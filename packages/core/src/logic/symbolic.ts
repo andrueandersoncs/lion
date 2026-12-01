@@ -1,21 +1,11 @@
+// Generated from specs/symbolic.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Symbolic values: what a variable that a schema types, and that no goal
- * binds, stands for, and the constraints the goals about it make.
+ * Symbolic evaluator translating Lion expressions into constraint branches, linear arithmetic, and SMT/SAT queries.
  *
- * A schema that cannot list the values it allows can still give them a
- * shape: `value/integer?` stands for a whole number, `value/number?` for
- * any number, a record or list of schemas for a record or list of what its
- * parts stand for, `schema/anyOf` for any of its schemas' shapes, and a list
- * of at most so many items for a list of each length up to that. Each
- * number in a shape is a variable of the solver.
- *
- * A goal about such values is worked out on them: arithmetic makes sums,
- * comparisons and `=` make constraints, `cond`, `number/min`,
- * `number/max`, `number/absolute`, `boolean/and`, `boolean/or`, and `not`
- * make choices between cases, and a lambda is run on the values by its body.
- * What the solver cannot decide, such as a product of two unknowns or a
- * string function on one, is refused by name.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] symbolic branch count additivity holds for all non-negative integer branch counts (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import {
   KeyNotFoundError,
@@ -144,10 +134,6 @@ import {
   parameterSchemas,
 } from "@/schemas/evaluation";
 
-/** Sentinel schema that allows no values, used to test inhabitedness. */
-export const EMPTY_SCHEMA = Symbol("empty schema");
-
-/** Hooks used by the inductive prover during structural and numeric induction. */
 export interface InductiveContext {
   /**
    * Intercepts a recursive call to a guarded lambda when its argument is an
@@ -194,7 +180,6 @@ export interface EufContext {
   readonly counter: { n: number };
 }
 
-/** The context a goal is worked out in. */
 export interface Context {
   /** Maps concrete values of opaque kinds (such as strings) to unique integer ids. */
   readonly atoms?: Map<unknown, number>;
@@ -225,6 +210,42 @@ export interface Context {
   /** Logic variables representing uninterpreted functions in a closed solver step. */
   readonly ufns?: ReadonlySet<string>;
 }
+
+interface SymQuantity {
+  readonly unit: SymUnit;
+  readonly value: Sym;
+}
+
+interface ListWay {
+  readonly items: Sym[];
+  readonly when: Formula;
+}
+
+interface Where {
+  readonly context: Context;
+  readonly depth: number;
+  readonly environment: Environment | undefined;
+  readonly guard: Formula;
+  readonly scope: ReadonlyMap<string, Cases>;
+}
+
+type Result = Effect.Effect<Cases, Error>;
+
+type BuiltinEntry = readonly [
+  min: number,
+  max: number,
+  fn: (
+    args: readonly Sym[],
+    name: string,
+    context: Context,
+    depth: number
+  ) => Result,
+];
+
+type Fit = Effect.Effect<Formula, Error>;
+
+/** Sentinel schema that allows no values, used to test inhabitedness. */
+export const EMPTY_SCHEMA = Symbol("empty schema");
 
 /** A symbolic context for pure schema/rule checks with no runtime evaluator. */
 export const noEvalContext = (
@@ -341,15 +362,7 @@ export const checkFormulaUnsat = (
   };
 };
 
-const LEAF_PARTS = /[.#/]/;
-const DIGIT_INDEX = /^\d+$/;
-
-/**
- * The exact floor of a linear expression: a whole variable `q` pinned in
- * `context.definitions` by `q <= u < q + 1`. Because every number has one
- * unique floor, these defining constraints hold under both positive and
- * negated formulas, and are attached outside any `not`.
- */
+/** The exact floor of a linear expression: a whole variable `q` pinned in `context.definitions` by `q <= u < q + 1`. Because every number has one unique floor, these defining constraints hold under both positive and negated formulas, and are attached outside any `not`. */
 const floorLinear = (linear: Linear, context: Context): Linear => {
   if (linear.coefficients.size === 0) {
     return constant(ratio(exactFloor(linear.constant)));
@@ -375,10 +388,7 @@ const floorLinear = (linear: Linear, context: Context): Linear => {
   return q;
 };
 
-/**
- * Appends every defining constraint for auxiliary variables referenced
- * (transitively) by `constraints` or `extra`.
- */
+/** Appends every defining constraint for auxiliary variables referenced (transitively) by `constraints` or `extra`. */
 export const withDefinitions = (
   constraints: readonly Constraint[],
   definitions: ReadonlyMap<string, readonly Constraint[]>,
@@ -413,19 +423,17 @@ export const withDefinitions = (
   return added.length === 0 ? constraints : [...added, ...constraints];
 };
 
-const MOST_DEPTH = 64;
-const ANY = Number.POSITIVE_INFINITY;
-
 const refused = (what: string) => Effect.fail(refusedError(what));
+
 const refuse = (what: string): never => {
   throw refusedError(what);
 };
+
 const refuseTwoUnknowns = (op = "number/multiply"): never =>
   refuse(`${op} of two unknowns`);
+
 const trySync = <A>(fn: () => A): Effect.Effect<A, Error> =>
   Effect.try({ catch: (e) => e as Error, try: fn });
-
-type Result = Effect.Effect<Cases, Error>;
 
 const symKindText = (sym: Sym) =>
   sym.kind === "value" ? show(sym.value) : `a ${sym.kind}`;
@@ -807,14 +815,6 @@ const numRemainderSync = (
   ]);
 };
 
-const TIME_UNIT_MS: Readonly<Record<string, bigint>> = {
-  days: 86_400_000n,
-  hours: 3_600_000n,
-  minutes: 60_000n,
-  ms: 1n,
-  seconds: 1000n,
-};
-
 const timeUnitMs = (unitSym: Sym | undefined): bigint | undefined =>
   unitSym?.kind === "value" && typeof unitSym.value === "string"
     ? TIME_UNIT_MS[unitSym.value]
@@ -844,14 +844,6 @@ const guaranteedIntPart = (
     context
   );
 
-const TIME_PART_SPECS: readonly (readonly [number, bigint, bigint, bigint])[] =
-  [
-    [3, 0n, 23n, 3_600_000n],
-    [4, 0n, 59n, 60_000n],
-    [5, 0n, 59n, 1000n],
-    [6, -840n, 840n, -60_000n],
-  ];
-
 const timeFromPartsSync = (
   args: readonly Sym[],
   name: string,
@@ -871,7 +863,7 @@ const timeFromPartsSync = (
     return refuse(name);
   }
   let total = numberSym(
-    constant(ratio(daysFromCivilBig(year, monthBig, dayBig) * 86_400_000n))
+    constant(ratio(daysFromCivilBig(year, monthBig, dayBig) * 86400000n))
   );
   for (const [idx, lo, hi, scale] of TIME_PART_SPECS) {
     const arg = args[idx];
@@ -983,11 +975,6 @@ const uniqueSymbolic = (
       )
     );
   });
-
-interface SymQuantity {
-  readonly unit: SymUnit;
-  readonly value: Sym;
-}
 
 const normalUnit = (raw: Record<string, unknown>): SymUnit | undefined => {
   for (const v of Object.values(raw)) {
@@ -1126,10 +1113,7 @@ export const applyCallable = (
 
 const listSym = (items: readonly Sym[]): Sym => ({ items, kind: "list" });
 
-/**
- * Every way a fold over a list of known length can go: the values it passes
- * through, starting with `initial`, each way with when it holds.
- */
+/** Every way a fold over a list of known length can go: the values it passes through, starting with `initial`, each way with when it holds. */
 const fold = (
   items: readonly Sym[],
   initial: Sym,
@@ -1192,11 +1176,6 @@ const quantified = (
     (holds) =>
       one(truthSym(some ? holds.reduce(or, FALSE) : holds.reduce(and, TRUE)))
   );
-
-interface ListWay {
-  readonly items: Sym[];
-  readonly when: Formula;
-}
 
 const filterSymbolic = (
   items: readonly Sym[],
@@ -1435,12 +1414,7 @@ const mutateRecordSync = (
   return one({ fields: next, kind: "record" });
 };
 
-/**
- * What a variable that `in` takes from a list of known length stands for:
- * one case for each item, told apart by a whole number the solver works
- * out, so that the cases never overlap, and asking about the variable
- * under `not` asks about the one item it is.
- */
+/** What a variable that `in` takes from a list of known length stands for: one case for each item, told apart by a whole number the solver works out, so that the cases never overlap, and asking about the variable under `not` asks about the one item it is. */
 export const members = (name: string, lists: Cases, context: Context) => {
   const index = `${name}#in`;
   context.sorts.set(index, "integer");
@@ -1551,17 +1525,6 @@ const argExtremumSync = (
   );
 };
 
-type BuiltinEntry = readonly [
-  min: number,
-  max: number,
-  fn: (
-    args: readonly Sym[],
-    name: string,
-    context: Context,
-    depth: number
-  ) => Result,
-];
-
 const syncOp = (
   min: number,
   max: number,
@@ -1634,10 +1597,6 @@ const recordProjOp = (
     return fields === undefined ? refuse(name) : one(listSym(proj(fields)));
   });
 
-const eqOp: BuiltinEntry = syncOp(2, 2, ([a, b], _name, ctx) =>
-  one(truthSym(equalSymSync(a as Sym, b as Sym, ctx)))
-);
-
 const aggExtremumOp = (greatest: boolean): BuiltinEntry =>
   syncOp(1, 1, ([list], name, ctx) => {
     const items = listOfSync(list, name);
@@ -1652,7 +1611,8 @@ const fitsIntegerSync = (sym: Sym, context: Context): Formula => {
   }
   const resolved = applyPolySubs(sym, context.inductive?.substitutions);
   if (resolved.denominator !== undefined) {
-    return refuse(`${"value/integer?"} of a ratio`);
+    const opName = "value/integer?";
+    return refuse(`${opName} of a ratio`);
   }
   if (resolved.nonlinear !== undefined) {
     return polyIntegral(resolved, context.sorts)
@@ -1675,6 +1635,1375 @@ const fitsOpaqueSync = (sym: Sym, want: string): Formula =>
     ? TRUE
     : FALSE;
 
+const valuePredicate = (
+  name: string
+): ((sym: Sym, context: Context) => Formula) | undefined => {
+  const direct = VALUE_PREDICATES_SYNC[name];
+  if (direct !== undefined) {
+    return direct;
+  }
+  const want = OPAQUE_PREDICATES[name];
+  return want === undefined ? undefined : (sym) => fitsOpaqueSync(sym, want);
+};
+
+const applyLambda = (
+  fn: unknown,
+  info: LambdaInfo,
+  args: readonly Sym[],
+  ctx: Context,
+  depth: number
+): Result =>
+  maybeInterceptInductive(fn, info, args, ctx, () =>
+    inline(fn, info, args, ctx, depth, ctx.guard ?? TRUE)
+  );
+
+/** Applies a function to symbolic values: a library function by what it does to them, a lambda by its body, and any function to values that hold no unknown by calling it. */
+const applyFunction = (
+  fn: unknown,
+  args: readonly Sym[],
+  context: Context,
+  depth: number,
+  guard: Formula = TRUE
+): Result => {
+  const ctx = withGuard(context, guard);
+  if (args.every(isConcrete)) {
+    return Effect.map(
+      call(fn, ...args.map(plainOf)) as Effect.Effect<unknown, Error>,
+      (value) => one(fromValue(value))
+    );
+  }
+  const info = lambdaInfo(fn);
+  if (info !== undefined) {
+    return applyLambda(fn, info, args, ctx, depth);
+  }
+  const built = buildOf(fn);
+  if (built !== undefined && nameOf(built.by) === "func/partial") {
+    const [target, ...fixed] = built.args;
+    return applyCallable(
+      target,
+      [...fixed.map(fromValue), ...args],
+      ctx,
+      depth,
+      ctx.guard ?? TRUE
+    );
+  }
+  const keys = recordKeys(fn);
+  if (keys !== undefined) {
+    return Effect.succeed(
+      one({
+        fields: new Map(keys.map((key, at) => [key, args[at] as Sym])),
+        kind: "record",
+      })
+    );
+  }
+  const name = nameOf(fn) ?? show(fn);
+  if (name === "array/make") {
+    return Effect.succeed(one({ items: args, kind: "list" }));
+  }
+  const pred = valuePredicate(name);
+  if (pred !== undefined) {
+    return args.length === 1
+      ? trySync(() => one(truthSym(pred(args[0] as Sym, ctx))))
+      : refused(`${name} with ${args.length} arguments`);
+  }
+  const entry = BUILTINS[name];
+  if (entry === undefined) {
+    return refused(name);
+  }
+  const [least, most, rule] = entry;
+  if (args.length < least || args.length > most) {
+    return refused(`${name} with ${args.length} arguments`);
+  }
+  return rule(args, name, ctx, depth);
+};
+
+/** Each case of each argument, applied. */
+const applyCases = (
+  fn: unknown,
+  args: readonly Cases[],
+  context: Context,
+  depth: number,
+  guard: Formula = TRUE
+): Result =>
+  Effect.map(
+    Effect.forEach(product(args), ({ syms, when }) =>
+      Effect.map(
+        applyCallable(fn, syms, withGuard(context, and(guard, when)), depth),
+        (cases) =>
+          cases.flatMap((each) => {
+            const both = and(when, each.when);
+            return both.length === 0 ? [] : [{ sym: each.sym, when: both }];
+          })
+      )
+    ),
+    (all) => all.flat()
+  );
+
+/** What a lambda's parameters stand for, given the arguments of a call: each name its argument, or one name, written in place of the list, the list of every argument. */
+const bound = (parameters: unknown, args: readonly Sym[]): [string, Cases][] =>
+  typeof parameters === "string"
+    ? [[parameters, one(listSym(args))]]
+    : (parameters as readonly string[]).map((name, at) => [
+        name,
+        one(args[at] ?? fromValue(null)),
+      ]);
+
+/** Runs a lambda's body on symbolic values, with an optional extra lexical scope. */
+export const inlineLambda = (
+  info: LambdaInfo,
+  args: readonly Sym[],
+  context: Context,
+  depth: number,
+  guard: Formula = TRUE,
+  extraScope?: ReadonlyMap<string, Cases>
+): Result => inline(undefined, info, args, context, depth, guard, extraScope);
+
+/** Checks every parameter contract against `args` under `context.guard`. */
+const checkContracts = (
+  checks: readonly unknown[],
+  args: readonly Sym[],
+  context: Context,
+  depth: number
+): Effect.Effect<void, Error> =>
+  Effect.forEach(
+    checks,
+    (schema, at) =>
+      schema === undefined
+        ? Effect.void
+        : Effect.asVoid(
+            provenFits(
+              args[at] ?? fromValue(null),
+              schema,
+              context,
+              depth,
+              "a lambda with a contract"
+            )
+          ),
+    { discard: true }
+  );
+
+/** Proves every returned case of a lambda fits its return contract. */
+const checkReturnCases = (
+  cases: Cases,
+  returnSchema: unknown,
+  context: Context,
+  depth: number
+): Result =>
+  Effect.forEach(
+    cases,
+    (each) =>
+      provenFits(
+        each.sym,
+        returnSchema,
+        withGuard(context, each.when),
+        depth,
+        "a lambda with a contract"
+      ),
+    { discard: true }
+  ).pipe(Effect.as(cases));
+
+const runBodyWithContracts = (
+  body: unknown,
+  where: Where,
+  args: readonly Sym[],
+  checks: readonly unknown[] | undefined,
+  returnCheck: unknown
+): Result => {
+  const runBody = () => {
+    const bodyResult = expressionAt(body, where);
+    return returnCheck === undefined
+      ? bodyResult
+      : Effect.flatMap(bodyResult, (cases) =>
+          checkReturnCases(cases, returnCheck, where.context, where.depth - 1)
+        );
+  };
+  return checks === undefined || !checks.some((schema) => schema !== undefined)
+    ? runBody()
+    : Effect.flatMap(
+        checkContracts(checks, args, where.context, where.depth - 1),
+        runBody
+      );
+};
+
+/** Runs a lambda's body on symbolic values. */
+const inline = (
+  fn: unknown,
+  info: LambdaInfo,
+  args: readonly Sym[],
+  context: Context,
+  depth: number,
+  guard: Formula = TRUE,
+  extraScope?: ReadonlyMap<string, Cases>
+): Result => {
+  if (depth > MOST_DEPTH) {
+    return refused("a function that calls itself");
+  }
+  const ctx = withGuard(context, guard);
+  const contract = fn === undefined ? undefined : lambdaOf(fn)?.contract;
+  const returnSchema = contract?.returns ?? info.returnCheck;
+  if (
+    (Array.isArray(info.written) && contract === undefined) ||
+    (info.returns !== undefined && returnSchema === undefined)
+  ) {
+    return refused("a lambda with a contract");
+  }
+  const scope = new Map<string, Cases>([
+    ...(extraScope ?? []),
+    ...bound(
+      typeof info.written === "string" ? info.written : info.parameters,
+      args
+    ),
+  ]);
+  return runBodyWithContracts(
+    info.body,
+    {
+      context: ctx,
+      depth: depth + 1,
+      environment: info.environment,
+      guard: ctx.guard ?? TRUE,
+      scope,
+    },
+    args,
+    contract?.checks,
+    returnSchema
+  );
+};
+
+const isName = (
+  text: string,
+  scope: ReadonlyMap<string, Cases>,
+  environment: Environment | undefined
+) =>
+  scope.has(text) ||
+  (environment !== undefined && lookup(environment, text) !== UNBOUND);
+
+/** Each case, held only where `when` holds too. */
+const under = (when: Formula, cases: Cases): Cases =>
+  cases.flatMap((each) => {
+    const both = and(when, each.when);
+    return both.length === 0 ? [] : [{ sym: each.sym, when: both }];
+  });
+
+/** Drops conjunctions whose linear constraints are unsatisfiable together. */
+const pruneFormula = (formula: Formula, context: Context): Formula =>
+  formula.length === 0
+    ? formula
+    : formula.filter(
+        (conj) =>
+          conj.length <= 1 ||
+          isConjunctionSat(conj, context.definitions, context.sorts, true)
+      );
+
+const each = (parts: readonly unknown[], where: Where) =>
+  Effect.forEach(parts, (part) => expressionAt(part, where));
+
+/** A name: a parameter, a definition, a logic variable, or a string. */
+const named = (code: string, where: Where): Result => {
+  const held = where.scope.get(code);
+  if (held !== undefined) {
+    return Effect.succeed(held);
+  }
+  if (where.environment !== undefined) {
+    const value = lookup(where.environment, code);
+    if (value !== UNBOUND) {
+      return Effect.succeed(one(fromValue(value)));
+    }
+  }
+  if (isLogicVariableName(code)) {
+    return term(new LogicVariable(code.slice(1)), where.context, where.depth);
+  }
+  return Effect.succeed(one(fromValue(code)));
+};
+
+const recordOf = (code: Record<string, unknown>, where: Where): Result =>
+  Effect.map(each(Object.values(code), where), (parts) =>
+    mapProduct(parts, (syms) => ({
+      fields: new Map(
+        Object.keys(code).map((key, at) => [key, syms[at] as Sym])
+      ),
+      kind: "record",
+    }))
+  );
+
+/** A lambda called where it is written: its body, its parameters bound. */
+const lambdaCall = (
+  [, parameters, body]: [string, readonly unknown[] | string, unknown],
+  rest: readonly unknown[],
+  where: Where
+): Result =>
+  Effect.flatMap(makeClosure([parameters, body], where), (fns) =>
+    Effect.flatMap(each(rest, where), (args) =>
+      applyCases(
+        callableOf((fns[0] as { readonly sym: Sym }).sym),
+        args,
+        { ...where.context, guard: where.guard },
+        where.depth
+      )
+    )
+  );
+
+/** A call of a function, whichever function each case of its head is. */
+const callOf = (
+  head: unknown,
+  rest: readonly unknown[],
+  where: Where
+): Result =>
+  Effect.flatMap(expressionAt(head, where), (heads) =>
+    Effect.flatMap(each(rest, where), (args) =>
+      Effect.map(
+        Effect.forEach(heads, ({ sym, when }) => {
+          const fn = callableOf(sym);
+          return fn === undefined
+            ? refused(`a call of ${show(head)}`)
+            : Effect.map(
+                applyCases(
+                  fn,
+                  args,
+                  { ...where.context, guard: and(where.guard, when) },
+                  where.depth
+                ),
+                (cases) => under(when, cases)
+              );
+        }),
+        (all) => all.flat()
+      )
+    )
+  );
+
+/** A lambda written where the solver runs: its body runs, when it is called, in the scope it was written in. */
+const closureOf = (
+  [parameters, body, returnSchema]: readonly unknown[],
+  where: Where,
+  checks?: readonly unknown[],
+  returnCheck?: unknown
+): Sym => {
+  const params =
+    typeof parameters === "string"
+      ? parameters
+      : parameterNames(parameters as readonly unknown[]);
+  return {
+    apply: (args, depth, callGuard) => {
+      const mergedGuard =
+        callGuard === undefined ? where.guard : and(where.guard, callGuard);
+      return runBodyWithContracts(
+        body,
+        {
+          ...where,
+          context: { ...where.context, guard: mergedGuard },
+          depth,
+          guard: mergedGuard,
+          scope: new Map([...where.scope, ...bound(params, args)]),
+        },
+        args,
+        checks,
+        returnCheck
+      );
+    },
+    info: {
+      body,
+      environment: where.environment,
+      parameters: Array.isArray(params) ? params : [params],
+      ...(returnCheck === undefined ? {} : { returnCheck }),
+      ...(returnSchema === undefined ? {} : { returns: returnSchema }),
+      ...(typeof parameters === "string" ? { written: parameters } : {}),
+    },
+    kind: "closure",
+    scope: where.scope,
+  };
+};
+
+/** Evaluates one contract schema expression in symbolic scope. */
+const evalContractSchema = (schemaExpr: unknown, where: Where) =>
+  Effect.flatMap(expressionAt(schemaExpr, where), (cases) => {
+    const first = cases[0];
+    if (
+      cases.length !== 1 ||
+      first === undefined ||
+      !(isConcrete(first.sym) || first.sym.kind === "closure")
+    ) {
+      return refused("a lambda with a contract");
+    }
+    return Effect.succeed(
+      first.sym.kind === "closure" ? first.sym : plainOf(first.sym)
+    );
+  });
+
+const makeClosure = (parts: readonly unknown[], where: Where): Result => {
+  const [parameters, body, returnSchema] = parts;
+  const schemas = parameterSchemas(parameters as readonly unknown[] | string);
+  const hasParamChecks = schemas.some((s) => s !== undefined);
+  if (!hasParamChecks && returnSchema === undefined) {
+    return Effect.succeed(one(closureOf([parameters, body], where)));
+  }
+  return Effect.gen(function* () {
+    const evaluated: unknown[] = [];
+    for (const schemaExpr of schemas) {
+      evaluated.push(
+        schemaExpr === undefined
+          ? undefined
+          : yield* evalContractSchema(schemaExpr, where)
+      );
+    }
+    const evaluatedReturn =
+      returnSchema === undefined
+        ? undefined
+        : yield* evalContractSchema(returnSchema, where);
+    return one(
+      closureOf(
+        [parameters, body, returnSchema],
+        where,
+        hasParamChecks ? evaluated : undefined,
+        evaluatedReturn
+      )
+    );
+  });
+};
+
+const binaryCases = (
+  a: Cases,
+  b: Cases,
+  rel: (x: Sym, y: Sym) => Formula
+): Result =>
+  trySync(() =>
+    one(
+      truthSym(
+        product([a, b]).reduce<Formula>(
+          (acc, { syms: [x, y], when }) =>
+            or(acc, and(when, rel(x as Sym, y as Sym))),
+          FALSE
+        )
+      )
+    )
+  );
+
+const casesEqual = (a: Cases, b: Cases, context: Context): Result =>
+  binaryCases(a, b, (x, y) => equalSymSync(x, y, context));
+
+const casesIn = (elements: Cases, lists: Cases, context: Context): Result =>
+  binaryCases(elements, lists, (el, list) =>
+    orEqualAnySync(el, listOfSync(list, "in"), context)
+  );
+
+const boolMode = (isAnd: boolean) =>
+  isAnd
+    ? {
+        activeOf: (h: Formula) => h,
+        combine: and,
+        emptyGuard: () => FALSE,
+        init: TRUE,
+        short: (h: Formula) => h.length === 0,
+        shortResult: FALSE,
+      }
+    : {
+        activeOf: not,
+        combine: or,
+        emptyGuard: (h: Formula) => h,
+        init: FALSE,
+        short: (h: Formula) => h.some((conj) => conj.length === 0),
+        shortResult: TRUE,
+      };
+
+/** Short-circuiting `and` / `or` inside a lambda body. */
+const shortCircuitBool = (
+  parts: readonly unknown[],
+  where: Where,
+  isAnd: boolean
+): Result =>
+  Effect.gen(function* () {
+    const mode = boolMode(isAnd);
+    let holds: Formula = mode.init;
+    for (const part of parts) {
+      const active = and(where.guard, mode.activeOf(holds));
+      if (active.length === 0) {
+        return one(truthSym(mode.emptyGuard(holds)));
+      }
+      holds = mode.combine(
+        holds,
+        yield* holdsWhere(part, { ...where, guard: active })
+      );
+      if (mode.short(holds)) {
+        return one(truthSym(mode.shortResult));
+      }
+    }
+    return one(truthSym(holds));
+  });
+
+/** Equality inside a lambda body, as `=` works in a goal. */
+const equalityExpr = (
+  [first, second]: readonly unknown[],
+  where: Where
+): Result =>
+  Effect.flatMap(
+    Effect.all([expressionAt(first, where), expressionAt(second, where)]),
+    ([a, b]) => casesEqual(a, b, where.context)
+  );
+
+/** Membership `in` inside a lambda body. */
+const membershipExpr = (
+  [element, list]: readonly unknown[],
+  where: Where
+): Result =>
+  Effect.flatMap(
+    Effect.all([expressionAt(element, where), expressionAt(list, where)]),
+    ([elements, lists]) => casesIn(elements, lists, where.context)
+  );
+
+/** Sequential `begin` with local `define` bindings inside a lambda body. */
+const sequenceExpr = (parts: readonly unknown[], where: Where): Result =>
+  Effect.gen(function* () {
+    if (parts.length === 0) {
+      return one(fromValue([]));
+    }
+    const scope = new Map(where.scope);
+    const local: Where = { ...where, scope };
+    let last: Cases = one(fromValue([]));
+    for (const part of parts) {
+      if (
+        Array.isArray(part) &&
+        part[0] === "define" &&
+        !isName("define", scope, where.environment) &&
+        typeof part[1] === "string" &&
+        part.length === 3
+      ) {
+        const value = yield* expressionAt(part[2], local);
+        scope.set(part[1], value);
+        last = value;
+      } else {
+        last = yield* expressionAt(part, local);
+      }
+    }
+    return last;
+  });
+
+/** Checks whether `sym` fits a symbolic schema (`concrete`, `closure`, or literal). */
+const fitsSchemaSym = (
+  sym: Sym,
+  schemaSym: Sym,
+  context: Context,
+  depth: number,
+  allowLiteralEq: boolean
+): Fit => {
+  if (isConcrete(schemaSym)) {
+    return fitsOf(sym, plainOf(schemaSym), context, depth);
+  }
+  if (schemaSym.kind === "closure") {
+    return Effect.flatMap(
+      applyCallable(schemaSym, [sym], context, depth),
+      formulaOf
+    );
+  }
+  if (
+    allowLiteralEq &&
+    (schemaSym.kind === "number" ||
+      schemaSym.kind === "truth" ||
+      schemaSym.kind === "value")
+  ) {
+    return trySync(() => equalSymSync(sym, schemaSym, context));
+  }
+  return refused("a schema made from a value no goal binds");
+};
+
+/** Whether `sym` fits a schema expression evaluated inside a lambda (`match`). */
+const fitsMatchSchema = (
+  sym: Sym,
+  schemaCases: Cases,
+  where: Where
+): Effect.Effect<Formula, Error> =>
+  Effect.gen(function* () {
+    let formula: Formula = FALSE;
+    for (const { sym: schemaSym, when } of schemaCases) {
+      const fit = yield* fitsSchemaSym(
+        sym,
+        schemaSym,
+        where.context,
+        where.depth,
+        true
+      );
+      formula = or(formula, and(when, fit));
+    }
+    return formula;
+  });
+
+const applyMatchHandler = (
+  fnExpr: unknown,
+  sym: Sym,
+  when: Formula,
+  guard: Formula,
+  where: Where
+): Result =>
+  Effect.gen(function* () {
+    const handlers = yield* expressionAt(fnExpr, { ...where, guard });
+    const out: { when: Formula; sym: Sym }[] = [];
+    for (const { sym: fnSym, when: fnWhen } of handlers) {
+      const fn = callableOf(fnSym);
+      if (fn === undefined) {
+        return yield* refused(`a call of ${show(fnExpr)}`);
+      }
+      const applied = yield* applyCallable(
+        fn,
+        [sym],
+        { ...where.context, guard: and(guard, fnWhen) },
+        where.depth
+      );
+      out.push(...under(and(when, fnWhen), applied));
+    }
+    return out;
+  });
+
+const matchSubject = (
+  sym: Sym,
+  when: Formula,
+  clauses: readonly (readonly [unknown, unknown])[],
+  fallback: { readonly has: boolean; readonly expr: unknown },
+  where: Where
+): Result =>
+  Effect.gen(function* () {
+    const out: { when: Formula; sym: Sym }[] = [];
+    let before = when;
+    for (const [schemaExpr, fnExpr] of clauses) {
+      const schemaCases = yield* expressionAt(schemaExpr, where);
+      const fits = yield* fitsMatchSchema(sym, schemaCases, where);
+      const here = and(before, fits);
+      const reachable =
+        where.depth > 1
+          ? pruneFormula(and(where.guard, here), where.context)
+          : and(where.guard, here);
+      if (reachable.length > 0) {
+        out.push(
+          ...(yield* applyMatchHandler(fnExpr, sym, here, reachable, where))
+        );
+      }
+      before = and(before, not(fits));
+      if (before.length === 0) {
+        return out;
+      }
+    }
+    const remaining = pruneFormula(and(where.guard, before), where.context);
+    if (remaining.length === 0) {
+      return out;
+    }
+    if (!fallback.has) {
+      return yield* refused("match");
+    }
+    out.push(
+      ...(yield* applyMatchHandler(
+        fallback.expr,
+        sym,
+        before,
+        remaining,
+        where
+      ))
+    );
+    return out;
+  });
+
+/** Pattern `match` inside a lambda body. */
+const matchExpr = (parts: readonly unknown[], where: Where): Result =>
+  Effect.gen(function* () {
+    if (parts.length < 2) {
+      return yield* refused("match");
+    }
+    const [subjectExpr, ...rest] = parts;
+    const last = rest.at(-1);
+    const hasFallback = !isMatchCase(last);
+    const clauses = (hasFallback ? rest.slice(0, -1) : rest) as readonly [
+      unknown,
+      unknown,
+    ][];
+    const subjects = yield* expressionAt(subjectExpr, where);
+    const out: { when: Formula; sym: Sym }[] = [];
+    for (const { sym, when } of subjects) {
+      out.push(
+        ...(yield* matchSubject(
+          sym,
+          when,
+          clauses,
+          { expr: last, has: hasFallback },
+          where
+        ))
+      );
+    }
+    return out;
+  });
+
+const expressionAt = (code: unknown, where: Where): Result => {
+  if (typeof code === "string") {
+    return named(code, where);
+  }
+  if (isPlainObject(code)) {
+    return recordOf(code, where);
+  }
+  if (!Array.isArray(code) || code.length === 0) {
+    return Effect.succeed(one(fromValue(code)));
+  }
+  const [head, ...rest] = code as unknown[];
+  if (Array.isArray(head) && head[0] === "lambda") {
+    return lambdaCall(
+      head as [string, readonly unknown[] | string, unknown],
+      rest,
+      where
+    );
+  }
+  if (
+    typeof head === "string" &&
+    !isName(head, where.scope, where.environment)
+  ) {
+    const handler = SPECIAL_EXPRESSIONS[head];
+    if (handler !== undefined) {
+      return handler(rest, where);
+    }
+    if (!head.includes("/")) {
+      return refused(`the form ${show(head)}`);
+    }
+  }
+  return callOf(head, rest, where);
+};
+
+const formulaOfSync = (cases: Cases, what: unknown = "a goal"): Formula =>
+  cases.reduce<Formula>(
+    (acc, { sym, when }) => or(acc, and(when, truthOfSync(sym, what))),
+    FALSE
+  );
+
+/** Where a `cond` test holds: the cases in which it is true. */
+const holdsWhere = (test: unknown, where: Where) =>
+  Effect.flatMap(expressionAt(test, where), (cases) =>
+    trySync(() => formulaOfSync(cases, test))
+  );
+
+/** A `cond`: each case under its test, and that no earlier test held. */
+const conditional = (clauses: readonly unknown[], where: Where): Result =>
+  Effect.gen(function* () {
+    let before: Formula = TRUE;
+    const out: { when: Formula; sym: Sym }[] = [];
+    for (const clause of clauses) {
+      const [test, result] = clause as [unknown, unknown];
+      const otherwise =
+        test === "else" && !isName("else", where.scope, where.environment);
+      const holds = otherwise
+        ? TRUE
+        : yield* holdsWhere(test, {
+            ...where,
+            guard: and(where.guard, before),
+          });
+      const here = and(before, holds);
+      const hasGuard = where.guard.some((conj) => conj.length > 0);
+      const reachable =
+        where.depth > 1 || hasGuard
+          ? pruneFormula(and(where.guard, here), where.context)
+          : and(where.guard, here);
+      if (reachable.length > 0) {
+        out.push(
+          ...under(
+            here,
+            yield* expressionAt(result, { ...where, guard: reachable })
+          )
+        );
+      }
+      before = and(before, not(holds));
+      if (
+        before.length === 0 ||
+        and(where.guard, before).length === 0 ||
+        otherwise
+      ) {
+        return out;
+      }
+    }
+    return [...out, { sym: fromValue(null), when: before }];
+  });
+
+const internEufApp = (
+  fnName: string,
+  args: readonly Sym[],
+  context: Context
+): Sym => {
+  const euf = context.euf;
+  if (euf === undefined) {
+    return numberSym(variable(`euf$${fnName}`));
+  }
+  const key = `${fnName}(${(args.map(symKey)).join(",")})`;
+  const app = getOrSet(euf.apps, key, () => {
+    euf.counter.n += 1;
+    const varName = `euf$${fnName}#${euf.counter.n}`;
+    context.sorts.set(varName, "real");
+    return { args, fn: fnName, varName };
+  });
+  return numberSym(variable(app.varName));
+};
+
+const isSymbolicName = (name: string, context: Context): boolean =>
+  context.symbols.has(name) || (context.ufns?.has(name) ?? false);
+
+/** Whether a term needs the value of a variable the solver reasons about. */
+const mentions = (value: unknown, context: Context) =>
+  value instanceof LogicVariable
+    ? isSymbolicName(value.name, context)
+    : value instanceof LogicValue &&
+      value.variables.some((name) => isSymbolicName(name, context));
+
+/** The cases of a term of the engine: a goal, a call that waits, or a value. */
+export const term = (value: unknown, context: Context, depth = 0): Result => {
+  if (!(value instanceof LogicValue)) {
+    return Effect.succeed(one(fromValue(value)));
+  }
+  if (value instanceof LogicVariable) {
+    const held = context.symbols.get(value.name);
+    return held === undefined
+      ? Effect.map(context.evaluate(value), (v) => one(fromValue(v)))
+      : Effect.succeed(held);
+  }
+  if (!value.variables.some((name) => isSymbolicName(name, context))) {
+    return Effect.map(context.evaluate(value), (v) => one(fromValue(v)));
+  }
+  if (value instanceof Atom) {
+    return refused(`the relation goal ${show(value)}`);
+  }
+  if (value instanceof DeferredCall) {
+    const evalArgs = () =>
+      Effect.forEach(value.args, (arg) => term(arg, context, depth));
+    if (isListTerm(value)) {
+      return Effect.map(evalArgs(), (parts) => mapProduct(parts, listSym));
+    }
+    if (value.fn instanceof LogicVariable && context.ufns?.has(value.fn.name)) {
+      const fnName = value.fn.name;
+      return Effect.map(evalArgs(), (parts) =>
+        mapProduct(parts, (syms) => internEufApp(fnName, syms, context))
+      );
+    }
+    if (mentions(value.fn, context)) {
+      return Effect.flatMap(term(value.fn, context, depth), (fns) =>
+        fns.some(({ sym }) => callableOf(sym) === undefined)
+          ? unboundFunction("a call")
+          : Effect.flatMap(evalArgs(), (args) =>
+              Effect.map(
+                Effect.forEach(fns, ({ sym, when }) =>
+                  Effect.map(
+                    applyCases(callableOf(sym), args, context, depth),
+                    (cases) => under(when, cases)
+                  )
+                ),
+                (all) => all.flat()
+              )
+            )
+      );
+    }
+    return Effect.flatMap(evalArgs(), (args) =>
+      Effect.flatMap(
+        value.fn instanceof LogicValue
+          ? context.evaluate(value.fn)
+          : Effect.succeed(value.fn),
+        (fn) => applyCases(fn, args, context, depth)
+      )
+    );
+  }
+  return goal(value as LogicForm, context, depth);
+};
+
+/** The formula a goal holds under, as one truth. */
+const goal = (form: LogicForm, context: Context, depth: number): Result => {
+  const [first, second] = form.parts;
+  const truths = (parts: readonly unknown[]) =>
+    Effect.forEach(parts, (part) =>
+      Effect.flatMap(term(part, context, depth), formulaOf)
+    );
+  switch (form.form) {
+    case "=":
+      return Effect.flatMap(
+        Effect.all([term(first, context, depth), term(second, context, depth)]),
+        ([a, b]) => casesEqual(a, b, context)
+      );
+    case "not":
+      return Effect.map(truths([first]), ([f]) =>
+        one(truthSym(not(f as Formula)))
+      );
+    case "and":
+      return Effect.map(truths(form.parts), (fs) =>
+        one(truthSym(fs.reduce(and, TRUE)))
+      );
+    case "or":
+      return Effect.map(truths(form.parts), (fs) =>
+        one(truthSym(fs.reduce(or, FALSE)))
+      );
+    case "in":
+      return Effect.flatMap(
+        Effect.all([term(first, context, depth), term(second, context, depth)]),
+        ([elements, lists]) => casesIn(elements, lists, context)
+      );
+    case "schema/fits?":
+      if (mentions(second, context)) {
+        return refused("a schema made from a value no goal binds");
+      }
+      return Effect.flatMap(term(first, context, depth), (values) =>
+        Effect.flatMap(context.evaluate(second), (schema) =>
+          Effect.map(
+            Effect.forEach(values, ({ sym, when }) =>
+              Effect.map(fitsOf(sym, schema, context, depth), (f) =>
+                and(when, f)
+              )
+            ),
+            (fs) => one(truthSym(fs.reduce(or, FALSE)))
+          )
+        )
+      );
+    default:
+      return refused(`the form ${form.form}`);
+  }
+};
+
+/** The formula under which the cases of a truth hold. */
+export const formulaOf = (cases: Cases) => trySync(() => formulaOfSync(cases));
+
+/** That each value fits its schema. */
+const allFit = (
+  pairs: readonly (readonly [Sym, unknown])[],
+  context: Context,
+  depth: number,
+  open: ReadonlySet<SchemaInfo> = NO_OPEN
+): Fit =>
+  Effect.gen(function* () {
+    let f: Formula = TRUE;
+    for (const [sym, schema] of pairs) {
+      f = and(f, yield* fitsOf(sym, schema, context, depth, open));
+      if (f.length === 0) {
+        return FALSE;
+      }
+    }
+    return f;
+  });
+
+/** That a value fits one of the schemas. */
+const anyFit = (
+  sym: Sym,
+  schemas: readonly unknown[],
+  context: Context,
+  depth: number,
+  open: ReadonlySet<SchemaInfo> = NO_OPEN
+): Fit =>
+  Effect.map(
+    Effect.forEach(schemas, (schema) =>
+      fitsOf(sym, schema, context, depth, open)
+    ),
+    (fs) => fs.reduce(or, FALSE)
+  );
+
+/** Whether `sub` is included in `sup`, using the context's recursive inclusion check. */
+const subschema = (
+  sub: unknown,
+  sup: unknown,
+  context: Context,
+  step = 0
+): Effect.Effect<boolean, Error> =>
+  context.checkIncludes === undefined
+    ? refused("a schema")
+    : context.checkIncludes(sub, sup, step);
+
+/** Whether `schema` allows at least one value (`!(schema <= EMPTY)`). */
+const isInhabited = (
+  schema: unknown,
+  context: Context,
+  step = 1
+): Effect.Effect<boolean, Error> =>
+  schema === ANY_REST_SCHEMA
+    ? Effect.succeed(true)
+    : Effect.map(
+        subschema(schema, EMPTY_SCHEMA, context, step),
+        (empty) => !empty
+      );
+
+/** That a value fits a schema that is a function: a predicate or a built schema. */
+const fitsFunction = (
+  sym: Sym,
+  shape: unknown,
+  context: Context,
+  depth: number,
+  open: ReadonlySet<SchemaInfo>
+): Fit => {
+  const allowed = allowedBy(shape);
+  if (allowed !== undefined) {
+    return trySync(() =>
+      orEqualAnySync(
+        sym,
+        allowed.map((v) => fromValue(v)),
+        context
+      )
+    );
+  }
+  const fnName = nameOf(shape);
+  const direct = fnName === undefined ? undefined : valuePredicate(fnName);
+  if (direct !== undefined) {
+    return trySync(() => direct(sym, context));
+  }
+  const built = buildOf(shape);
+  if (built !== undefined) {
+    return fitsBuilt(sym, nameOf(built.by), built.args, context, depth, open);
+  }
+  return Effect.flatMap(applyFunction(shape, [sym], context, depth), formulaOf);
+};
+
+/** The formula that a symbolic value fits a schema. */
+const fitsInductive = (
+  sym: Extract<Sym, { readonly kind: "inductive" }>,
+  schema: unknown,
+  context: Context
+): Fit => {
+  const symNamed = schemaOf(sym.schema);
+  const targetNamed = schemaOf(schema);
+  if (
+    schema === sym.schema ||
+    (symNamed !== undefined && symNamed === targetNamed) ||
+    nameOf(throughNames(schema)) === "value/any?"
+  ) {
+    return Effect.succeed(TRUE);
+  }
+  if (context.checkIncludes !== undefined) {
+    return Effect.map(
+      context.checkIncludes(sym.schema, schema, sym.depth),
+      (ok) => (ok ? TRUE : FALSE)
+    );
+  }
+  if (
+    sym.length !== undefined &&
+    nameOf(throughNames(schema)) === "value/array?"
+  ) {
+    return Effect.succeed(TRUE);
+  }
+  return refused("an inductive value");
+};
+
+export const fitsOf = (
+  sym: Sym,
+  schema: unknown,
+  context: Context,
+  depth: number,
+  open: ReadonlySet<SchemaInfo> = NO_OPEN
+): Fit => {
+  if (schema === ANY_REST_SCHEMA) {
+    return Effect.succeed(TRUE);
+  }
+  if (schema === EMPTY_SCHEMA) {
+    return Effect.succeed(FALSE);
+  }
+  if (sym.kind === "inductive") {
+    return fitsInductive(sym, schema, context);
+  }
+  if (isConcrete(sym)) {
+    const fit = fits(schema, plainOf(sym)) as unknown as Effect.Effect<
+      unknown,
+      Error
+    >;
+    return Effect.map(fit, (holds) => (holds === true ? TRUE : FALSE));
+  }
+  const named = schemaOf(schema);
+  if (named !== undefined && named.shape !== undefined) {
+    if (open.has(named)) {
+      return Effect.succeed(FALSE);
+    }
+    const next = new Set(open);
+    next.add(named);
+    return fitsOf(sym, named.shape, context, depth, next);
+  }
+  const shape = throughNames(schema);
+  if (typeof shape === "function") {
+    return fitsFunction(sym, shape, context, depth, open);
+  }
+  if (isPlainObject(shape)) {
+    return fitsRecordShape(
+      sym,
+      Object.entries(shape),
+      undefined,
+      context,
+      depth
+    );
+  }
+  if (Array.isArray(shape)) {
+    return fitsListShape(sym, shape, undefined, context, depth);
+  }
+  return trySync(() => equalSymSync(sym, fromValue(shape), context));
+};
+
+const fitsListShape = (
+  sym: Sym,
+  shape: readonly unknown[],
+  outerRest: unknown,
+  context: Context,
+  depth: number
+): Fit =>
+  Effect.gen(function* () {
+    const list = itemsWithRest(sym);
+    if (list === undefined || list.items.length < shape.length) {
+      return FALSE;
+    }
+    if (
+      outerRest === undefined &&
+      (list.items.length !== shape.length ||
+        (list.rest !== undefined && (yield* isInhabited(list.rest, context))))
+    ) {
+      return FALSE;
+    }
+    const pairs: (readonly [Sym, unknown])[] = shape.map(
+      (part, at) => [list.items[at] as Sym, part] as const
+    );
+    if (outerRest !== undefined && outerRest !== ANY_REST) {
+      pairs.push([
+        {
+          items: list.items.slice(shape.length),
+          kind: "list",
+          ...(list.rest === undefined ? {} : { rest: list.rest }),
+        },
+        outerRest,
+      ]);
+    }
+    return yield* allFit(pairs, context, depth);
+  });
+
+const remainingRecord = (
+  fields: ReadonlyMap<string, Sym>,
+  named: readonly (readonly [string, unknown])[],
+  symRest?: unknown
+): { readonly left: Sym; readonly count: number } => {
+  const others = [...fields.keys()].filter(
+    (key) => !named.some(([k]) => k === key)
+  );
+  const left: Sym = {
+    fields: new Map(others.map((key) => [key, fields.get(key) as Sym])),
+    kind: "record",
+    ...(symRest === undefined ? {} : { rest: symRest }),
+  };
+  return { count: others.length, left };
+};
+
+const matchNamedFields = (
+  fields: ReadonlyMap<string, Sym>,
+  named: readonly (readonly [string, unknown])[]
+):
+  | {
+      readonly missingOptional: readonly unknown[];
+      readonly pairs: (readonly [Sym, unknown])[];
+    }
+  | undefined => {
+  const pairs: (readonly [Sym, unknown])[] = [];
+  const missingOptional: unknown[] = [];
+  for (const [key, part] of named) {
+    const inner = optionalInner(part);
+    const field = fields.get(key);
+    if (field !== undefined) {
+      pairs.push([field, inner ?? part]);
+    } else if (inner === undefined) {
+      return undefined;
+    } else {
+      missingOptional.push(inner);
+    }
+  }
+  return { missingOptional, pairs };
+};
+
+const restFitsOptional = (
+  rest: unknown,
+  missingOptional: readonly unknown[],
+  context: Context
+): Effect.Effect<boolean, Error> =>
+  Effect.gen(function* () {
+    for (const inner of missingOptional) {
+      if (!(yield* subschema(rest, inner, context, 1))) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+const fitsRecordShape = (
+  sym: Sym,
+  named: readonly (readonly [string, unknown])[],
+  outerRest: unknown,
+  context: Context,
+  depth: number
+): Fit =>
+  Effect.gen(function* () {
+    const rec = fieldsWithRest(sym);
+    if (rec === undefined) {
+      return FALSE;
+    }
+    const restAlive =
+      rec.rest !== undefined && (yield* isInhabited(rec.rest, context));
+    if (restAlive && outerRest === undefined) {
+      return FALSE;
+    }
+    const matched = matchNamedFields(rec.fields, named);
+    if (
+      matched === undefined ||
+      (restAlive &&
+        !(yield* restFitsOptional(rec.rest, matched.missingOptional, context)))
+    ) {
+      return FALSE;
+    }
+    const { count, left } = remainingRecord(
+      rec.fields,
+      named,
+      restAlive ? rec.rest : undefined
+    );
+    if (!restAlive && outerRest === undefined && count > 0) {
+      return FALSE;
+    }
+    if (outerRest !== undefined && outerRest !== ANY_REST) {
+      matched.pairs.push([left, outerRest]);
+    }
+    return yield* allFit(matched.pairs, context, depth);
+  });
+
+const fitsOpen = (
+  sym: Sym,
+  [shape, ...rest]: readonly unknown[],
+  context: Context,
+  depth: number
+): Fit => {
+  const outerRest = rest.length === 0 ? ANY_REST : rest[0];
+  const items = throughNames(shape);
+  if (Array.isArray(items)) {
+    return fitsListShape(sym, items, outerRest, context, depth);
+  }
+  return isPlainObject(items)
+    ? fitsRecordShape(sym, Object.entries(items), outerRest, context, depth)
+    : Effect.succeed(FALSE);
+};
+
+const fitsUniformContainer = (
+  sym: Sym,
+  kind: "list" | "record",
+  itemSchema: unknown,
+  context: Context,
+  depth: number,
+  most?: number
+): Fit => {
+  const container = kind === "list" ? itemsWithRest(sym) : fieldsWithRest(sym);
+  if (container === undefined) {
+    return Effect.succeed(FALSE);
+  }
+  const entries =
+    "items" in container ? container.items : [...container.fields.values()];
+  const symRest = container.rest;
+  const checkEntries = () =>
+    allFit(
+      entries.map((item) => [item, itemSchema] as const),
+      context,
+      depth
+    );
+  if (symRest === undefined) {
+    return most !== undefined && entries.length > most
+      ? Effect.succeed(FALSE)
+      : checkEntries();
+  }
+  return Effect.gen(function* () {
+    const alive = yield* isInhabited(symRest, context);
+    if (most !== undefined && (entries.length > most || alive)) {
+      return FALSE;
+    }
+    if (alive && !(yield* subschema(symRest, itemSchema, context, 1))) {
+      return FALSE;
+    }
+    return yield* checkEntries();
+  });
+};
+
+const fitsBuilt = (
+  sym: Sym,
+  name: string | undefined,
+  args: readonly unknown[],
+  context: Context,
+  depth: number,
+  open: ReadonlySet<SchemaInfo>
+): Fit => {
+  switch (name) {
+    case "schema/anyOf":
+      return anyFit(sym, args, context, depth, open);
+    case "schema/allOf":
+      return allFit(
+        args.map((part) => [sym, part] as const),
+        context,
+        depth,
+        open
+      );
+    case "schema/optional":
+      return fitsOf(sym, args[0], context, depth, open);
+    case "schema/arrayOf":
+      return fitsUniformContainer(
+        sym,
+        "list",
+        args[0],
+        context,
+        depth,
+        args[1] as number | undefined
+      );
+    case "schema/recordOf":
+      return fitsUniformContainer(sym, "record", args[0], context, depth);
+    case "schema/open":
+      return fitsOpen(sym, args, context, depth);
+    default:
+      return refused(name ?? "a schema");
+  }
+};
+
+/** What a variable a schema types stands for: its cases, the checks its schema adds, and the sorts of its numbers. */
+export const shapeFor = (
+  name: string,
+  schema: unknown,
+  context: Context
+): Effect.Effect<{ cases: Cases; sorts: ReadonlyMap<string, Sort> }, Error> =>
+  Effect.gen(function* () {
+    const sorts = new Map<string, Sort>();
+    const shaped = shapeOf(
+      schema,
+      name,
+      sorts,
+      new Set(),
+      context.broad ?? false
+    );
+    if (shaped instanceof Shapeless) {
+      return yield* logicError(
+        `?${name} is a value no goal binds, and its schema cannot stand for it: ${shaped.why}.`
+      );
+    }
+    for (const [solverName, sort] of sorts) {
+      context.sorts.set(solverName, sort);
+    }
+    const cases: { when: Formula; sym: Sym }[] = [];
+    for (const each of shaped.cases) {
+      const fits = yield* fitsOf(each.sym, schema, context, 0);
+      const when = and(each.when, fits);
+      if (when.length > 0) {
+        cases.push({ sym: each.sym, when });
+      }
+    }
+    return { cases, sorts };
+  });
+
+const LEAF_PARTS = /[.#/]/;
+
+const DIGIT_INDEX = /^\d+$/;
+
+const MOST_DEPTH = 64;
+
+const ANY = Number.POSITIVE_INFINITY;
+
+const TIME_UNIT_MS: Readonly<Record<string, bigint>> = {
+  days: 86400000n,
+  hours: 3600000n,
+  minutes: 60000n,
+  ms: 1n,
+  seconds: 1000n,
+};
+
+const TIME_PART_SPECS: readonly (readonly [number, bigint, bigint, bigint])[] =
+  [
+    [3, 0n, 23n, 3600000n],
+    [4, 0n, 59n, 60000n],
+    [5, 0n, 59n, 1000n],
+    [6, -840n, 840n, -60000n],
+  ];
+
+const eqOp: BuiltinEntry = syncOp(2, 2, ([a, b], _name, ctx) =>
+  one(truthSym(equalSymSync(a as Sym, b as Sym, ctx)))
+);
+
 const VALUE_PREDICATES_SYNC: Readonly<
   Record<string, (sym: Sym, context: Context) => Formula>
 > = {
@@ -1696,17 +3025,6 @@ const VALUE_PREDICATES_SYNC: Readonly<
       : FALSE,
   "value/undefined?": (sym) =>
     sym.kind === "value" && sym.value === undefined ? TRUE : FALSE,
-};
-
-const valuePredicate = (
-  name: string
-): ((sym: Sym, context: Context) => Formula) | undefined => {
-  const direct = VALUE_PREDICATES_SYNC[name];
-  if (direct !== undefined) {
-    return direct;
-  }
-  const want = OPAQUE_PREDICATES[name];
-  return want === undefined ? undefined : (sym) => fitsOpaqueSync(sym, want);
 };
 
 const BUILTINS: Readonly<Record<string, BuiltinEntry>> = {
@@ -2231,703 +3549,6 @@ const BUILTINS: Readonly<Record<string, BuiltinEntry>> = {
   "value/identity": syncOp(1, 1, ([arg]) => one(arg as Sym)),
 };
 
-const applyLambda = (
-  fn: unknown,
-  info: LambdaInfo,
-  args: readonly Sym[],
-  ctx: Context,
-  depth: number
-): Result =>
-  maybeInterceptInductive(fn, info, args, ctx, () =>
-    inline(fn, info, args, ctx, depth, ctx.guard ?? TRUE)
-  );
-
-/**
- * Applies a function to symbolic values: a library function by what it
- * does to them, a lambda by its body, and any function to values that hold
- * no unknown by calling it.
- */
-const applyFunction = (
-  fn: unknown,
-  args: readonly Sym[],
-  context: Context,
-  depth: number,
-  guard: Formula = TRUE
-): Result => {
-  const ctx = withGuard(context, guard);
-  if (args.every(isConcrete)) {
-    return Effect.map(
-      call(fn, ...args.map(plainOf)) as Effect.Effect<unknown, Error>,
-      (value) => one(fromValue(value))
-    );
-  }
-  const info = lambdaInfo(fn);
-  if (info !== undefined) {
-    return applyLambda(fn, info, args, ctx, depth);
-  }
-  const built = buildOf(fn);
-  if (built !== undefined && nameOf(built.by) === "func/partial") {
-    const [target, ...fixed] = built.args;
-    return applyCallable(
-      target,
-      [...fixed.map(fromValue), ...args],
-      ctx,
-      depth,
-      ctx.guard ?? TRUE
-    );
-  }
-  const keys = recordKeys(fn);
-  if (keys !== undefined) {
-    return Effect.succeed(
-      one({
-        fields: new Map(keys.map((key, at) => [key, args[at] as Sym])),
-        kind: "record",
-      })
-    );
-  }
-  const name = nameOf(fn) ?? show(fn);
-  if (name === "array/make") {
-    return Effect.succeed(one({ items: args, kind: "list" }));
-  }
-  const pred = valuePredicate(name);
-  if (pred !== undefined) {
-    return args.length === 1
-      ? trySync(() => one(truthSym(pred(args[0] as Sym, ctx))))
-      : refused(`${name} with ${args.length} arguments`);
-  }
-  const entry = BUILTINS[name];
-  if (entry === undefined) {
-    return refused(name);
-  }
-  const [least, most, rule] = entry;
-  if (args.length < least || args.length > most) {
-    // As plain code does, which then says so when the goal runs on values.
-    return refused(`${name} with ${args.length} arguments`);
-  }
-  return rule(args, name, ctx, depth);
-};
-
-/** Each case of each argument, applied. */
-const applyCases = (
-  fn: unknown,
-  args: readonly Cases[],
-  context: Context,
-  depth: number,
-  guard: Formula = TRUE
-): Result =>
-  Effect.map(
-    Effect.forEach(product(args), ({ syms, when }) =>
-      Effect.map(
-        applyCallable(fn, syms, withGuard(context, and(guard, when)), depth),
-        (cases) =>
-          cases.flatMap((each) => {
-            const both = and(when, each.when);
-            return both.length === 0 ? [] : [{ sym: each.sym, when: both }];
-          })
-      )
-    ),
-    (all) => all.flat()
-  );
-
-/**
- * What a lambda's parameters stand for, given the arguments of a call: each
- * name its argument, or one name, written in place of the list, the list of
- * every argument.
- */
-const bound = (parameters: unknown, args: readonly Sym[]): [string, Cases][] =>
-  typeof parameters === "string"
-    ? [[parameters, one(listSym(args))]]
-    : (parameters as readonly string[]).map((name, at) => [
-        name,
-        one(args[at] ?? fromValue(null)),
-      ]);
-
-/** Runs a lambda's body on symbolic values, with an optional extra lexical scope. */
-export const inlineLambda = (
-  info: LambdaInfo,
-  args: readonly Sym[],
-  context: Context,
-  depth: number,
-  guard: Formula = TRUE,
-  extraScope?: ReadonlyMap<string, Cases>
-): Result => inline(undefined, info, args, context, depth, guard, extraScope);
-
-/** Checks every parameter contract against `args` under `context.guard`. */
-const checkContracts = (
-  checks: readonly unknown[],
-  args: readonly Sym[],
-  context: Context,
-  depth: number
-): Effect.Effect<void, Error> =>
-  Effect.forEach(
-    checks,
-    (schema, at) =>
-      schema === undefined
-        ? Effect.void
-        : Effect.asVoid(
-            provenFits(
-              args[at] ?? fromValue(null),
-              schema,
-              context,
-              depth,
-              "a lambda with a contract"
-            )
-          ),
-    { discard: true }
-  );
-
-/** Proves every returned case of a lambda fits its return contract. */
-const checkReturnCases = (
-  cases: Cases,
-  returnSchema: unknown,
-  context: Context,
-  depth: number
-): Result =>
-  Effect.forEach(
-    cases,
-    (each) =>
-      provenFits(
-        each.sym,
-        returnSchema,
-        withGuard(context, each.when),
-        depth,
-        "a lambda with a contract"
-      ),
-    { discard: true }
-  ).pipe(Effect.as(cases));
-
-const runBodyWithContracts = (
-  body: unknown,
-  where: Where,
-  args: readonly Sym[],
-  checks: readonly unknown[] | undefined,
-  returnCheck: unknown
-): Result => {
-  const runBody = () => {
-    const bodyResult = expressionAt(body, where);
-    return returnCheck === undefined
-      ? bodyResult
-      : Effect.flatMap(bodyResult, (cases) =>
-          checkReturnCases(cases, returnCheck, where.context, where.depth - 1)
-        );
-  };
-  return checks === undefined || !checks.some((schema) => schema !== undefined)
-    ? runBody()
-    : Effect.flatMap(
-        checkContracts(checks, args, where.context, where.depth - 1),
-        runBody
-      );
-};
-
-/** Runs a lambda's body on symbolic values. */
-const inline = (
-  fn: unknown,
-  info: LambdaInfo,
-  args: readonly Sym[],
-  context: Context,
-  depth: number,
-  guard: Formula = TRUE,
-  extraScope?: ReadonlyMap<string, Cases>
-): Result => {
-  if (depth > MOST_DEPTH) {
-    return refused("a function that calls itself");
-  }
-  const ctx = withGuard(context, guard);
-  const contract = fn === undefined ? undefined : lambdaOf(fn)?.contract;
-  const returnSchema = contract?.returns ?? info.returnCheck;
-  if (
-    (Array.isArray(info.written) && contract === undefined) ||
-    (info.returns !== undefined && returnSchema === undefined)
-  ) {
-    return refused("a lambda with a contract");
-  }
-  const scope = new Map<string, Cases>([
-    ...(extraScope ?? []),
-    ...bound(
-      typeof info.written === "string" ? info.written : info.parameters,
-      args
-    ),
-  ]);
-  return runBodyWithContracts(
-    info.body,
-    {
-      context: ctx,
-      depth: depth + 1,
-      environment: info.environment,
-      guard: ctx.guard ?? TRUE,
-      scope,
-    },
-    args,
-    contract?.checks,
-    returnSchema
-  );
-};
-
-const isName = (
-  text: string,
-  scope: ReadonlyMap<string, Cases>,
-  environment: Environment | undefined
-) =>
-  scope.has(text) ||
-  (environment !== undefined && lookup(environment, text) !== UNBOUND);
-
-/** Each case, held only where `when` holds too. */
-const under = (when: Formula, cases: Cases): Cases =>
-  cases.flatMap((each) => {
-    const both = and(when, each.when);
-    return both.length === 0 ? [] : [{ sym: each.sym, when: both }];
-  });
-
-interface Where {
-  readonly context: Context;
-  readonly depth: number;
-  readonly environment: Environment | undefined;
-  readonly guard: Formula;
-  readonly scope: ReadonlyMap<string, Cases>;
-}
-
-/** Drops conjunctions whose linear constraints are unsatisfiable together. */
-const pruneFormula = (formula: Formula, context: Context): Formula =>
-  formula.length === 0
-    ? formula
-    : formula.filter(
-        (conj) =>
-          conj.length <= 1 ||
-          isConjunctionSat(conj, context.definitions, context.sorts, true)
-      );
-
-const each = (parts: readonly unknown[], where: Where) =>
-  Effect.forEach(parts, (part) => expressionAt(part, where));
-
-/** A name: a parameter, a definition, a logic variable, or a string. */
-const named = (code: string, where: Where): Result => {
-  const held = where.scope.get(code);
-  if (held !== undefined) {
-    return Effect.succeed(held);
-  }
-  if (where.environment !== undefined) {
-    const value = lookup(where.environment, code);
-    if (value !== UNBOUND) {
-      return Effect.succeed(one(fromValue(value)));
-    }
-  }
-  if (isLogicVariableName(code)) {
-    return term(new LogicVariable(code.slice(1)), where.context, where.depth);
-  }
-  return Effect.succeed(one(fromValue(code)));
-};
-
-const recordOf = (code: Record<string, unknown>, where: Where): Result =>
-  Effect.map(each(Object.values(code), where), (parts) =>
-    mapProduct(parts, (syms) => ({
-      fields: new Map(
-        Object.keys(code).map((key, at) => [key, syms[at] as Sym])
-      ),
-      kind: "record",
-    }))
-  );
-
-/** A lambda called where it is written: its body, its parameters bound. */
-const lambdaCall = (
-  [, parameters, body]: [string, readonly unknown[] | string, unknown],
-  rest: readonly unknown[],
-  where: Where
-): Result =>
-  Effect.flatMap(makeClosure([parameters, body], where), (fns) =>
-    Effect.flatMap(each(rest, where), (args) =>
-      applyCases(
-        callableOf((fns[0] as { readonly sym: Sym }).sym),
-        args,
-        { ...where.context, guard: where.guard },
-        where.depth
-      )
-    )
-  );
-
-/** A call of a function, whichever function each case of its head is. */
-const callOf = (
-  head: unknown,
-  rest: readonly unknown[],
-  where: Where
-): Result =>
-  Effect.flatMap(expressionAt(head, where), (heads) =>
-    Effect.flatMap(each(rest, where), (args) =>
-      Effect.map(
-        Effect.forEach(heads, ({ sym, when }) => {
-          const fn = callableOf(sym);
-          return fn === undefined
-            ? refused(`a call of ${show(head)}`)
-            : Effect.map(
-                applyCases(
-                  fn,
-                  args,
-                  { ...where.context, guard: and(where.guard, when) },
-                  where.depth
-                ),
-                (cases) => under(when, cases)
-              );
-        }),
-        (all) => all.flat()
-      )
-    )
-  );
-
-/** A lambda written where the solver runs: its body runs, when it is called, in the scope it was written in. */
-const closureOf = (
-  [parameters, body, returnSchema]: readonly unknown[],
-  where: Where,
-  checks?: readonly unknown[],
-  returnCheck?: unknown
-): Sym => {
-  const params =
-    typeof parameters === "string"
-      ? parameters
-      : parameterNames(parameters as readonly unknown[]);
-  return {
-    apply: (args, depth, callGuard) => {
-      const mergedGuard =
-        callGuard === undefined ? where.guard : and(where.guard, callGuard);
-      return runBodyWithContracts(
-        body,
-        {
-          ...where,
-          context: { ...where.context, guard: mergedGuard },
-          depth,
-          guard: mergedGuard,
-          scope: new Map([...where.scope, ...bound(params, args)]),
-        },
-        args,
-        checks,
-        returnCheck
-      );
-    },
-    info: {
-      body,
-      environment: where.environment,
-      parameters: Array.isArray(params) ? params : [params],
-      ...(returnCheck === undefined ? {} : { returnCheck }),
-      ...(returnSchema === undefined ? {} : { returns: returnSchema }),
-      ...(typeof parameters === "string" ? { written: parameters } : {}),
-    },
-    kind: "closure",
-    scope: where.scope,
-  };
-};
-
-/** Evaluates one contract schema expression in symbolic scope. */
-const evalContractSchema = (schemaExpr: unknown, where: Where) =>
-  Effect.flatMap(expressionAt(schemaExpr, where), (cases) => {
-    const first = cases[0];
-    if (
-      cases.length !== 1 ||
-      first === undefined ||
-      !(isConcrete(first.sym) || first.sym.kind === "closure")
-    ) {
-      return refused("a lambda with a contract");
-    }
-    return Effect.succeed(
-      first.sym.kind === "closure" ? first.sym : plainOf(first.sym)
-    );
-  });
-
-const makeClosure = (parts: readonly unknown[], where: Where): Result => {
-  const [parameters, body, returnSchema] = parts;
-  const schemas = parameterSchemas(parameters as readonly unknown[] | string);
-  const hasParamChecks = schemas.some((s) => s !== undefined);
-  if (!hasParamChecks && returnSchema === undefined) {
-    return Effect.succeed(one(closureOf([parameters, body], where)));
-  }
-  return Effect.gen(function* () {
-    const evaluated: unknown[] = [];
-    for (const schemaExpr of schemas) {
-      evaluated.push(
-        schemaExpr === undefined
-          ? undefined
-          : yield* evalContractSchema(schemaExpr, where)
-      );
-    }
-    const evaluatedReturn =
-      returnSchema === undefined
-        ? undefined
-        : yield* evalContractSchema(returnSchema, where);
-    return one(
-      closureOf(
-        [parameters, body, returnSchema],
-        where,
-        hasParamChecks ? evaluated : undefined,
-        evaluatedReturn
-      )
-    );
-  });
-};
-
-const binaryCases = (
-  a: Cases,
-  b: Cases,
-  rel: (x: Sym, y: Sym) => Formula
-): Result =>
-  trySync(() =>
-    one(
-      truthSym(
-        product([a, b]).reduce<Formula>(
-          (acc, { syms: [x, y], when }) =>
-            or(acc, and(when, rel(x as Sym, y as Sym))),
-          FALSE
-        )
-      )
-    )
-  );
-
-const casesEqual = (a: Cases, b: Cases, context: Context): Result =>
-  binaryCases(a, b, (x, y) => equalSymSync(x, y, context));
-
-const casesIn = (elements: Cases, lists: Cases, context: Context): Result =>
-  binaryCases(elements, lists, (el, list) =>
-    orEqualAnySync(el, listOfSync(list, "in"), context)
-  );
-
-const boolMode = (isAnd: boolean) =>
-  isAnd
-    ? {
-        activeOf: (h: Formula) => h,
-        combine: and,
-        emptyGuard: () => FALSE,
-        init: TRUE,
-        short: (h: Formula) => h.length === 0,
-        shortResult: FALSE,
-      }
-    : {
-        activeOf: not,
-        combine: or,
-        emptyGuard: (h: Formula) => h,
-        init: FALSE,
-        short: (h: Formula) => h.some((conj) => conj.length === 0),
-        shortResult: TRUE,
-      };
-
-/** Short-circuiting `and` / `or` inside a lambda body. */
-const shortCircuitBool = (
-  parts: readonly unknown[],
-  where: Where,
-  isAnd: boolean
-): Result =>
-  Effect.gen(function* () {
-    const mode = boolMode(isAnd);
-    let holds: Formula = mode.init;
-    for (const part of parts) {
-      const active = and(where.guard, mode.activeOf(holds));
-      if (active.length === 0) {
-        return one(truthSym(mode.emptyGuard(holds)));
-      }
-      holds = mode.combine(
-        holds,
-        yield* holdsWhere(part, { ...where, guard: active })
-      );
-      if (mode.short(holds)) {
-        return one(truthSym(mode.shortResult));
-      }
-    }
-    return one(truthSym(holds));
-  });
-
-/** Equality inside a lambda body, as `=` works in a goal. */
-const equalityExpr = (
-  [first, second]: readonly unknown[],
-  where: Where
-): Result =>
-  Effect.flatMap(
-    Effect.all([expressionAt(first, where), expressionAt(second, where)]),
-    ([a, b]) => casesEqual(a, b, where.context)
-  );
-
-/** Membership `in` inside a lambda body. */
-const membershipExpr = (
-  [element, list]: readonly unknown[],
-  where: Where
-): Result =>
-  Effect.flatMap(
-    Effect.all([expressionAt(element, where), expressionAt(list, where)]),
-    ([elements, lists]) => casesIn(elements, lists, where.context)
-  );
-
-/** Sequential `begin` with local `define` bindings inside a lambda body. */
-const sequenceExpr = (parts: readonly unknown[], where: Where): Result =>
-  Effect.gen(function* () {
-    if (parts.length === 0) {
-      return one(fromValue([]));
-    }
-    const scope = new Map(where.scope);
-    const local: Where = { ...where, scope };
-    let last: Cases = one(fromValue([]));
-    for (const part of parts) {
-      if (
-        Array.isArray(part) &&
-        part[0] === "define" &&
-        !isName("define", scope, where.environment) &&
-        typeof part[1] === "string" &&
-        part.length === 3
-      ) {
-        const value = yield* expressionAt(part[2], local);
-        scope.set(part[1], value);
-        last = value;
-      } else {
-        last = yield* expressionAt(part, local);
-      }
-    }
-    return last;
-  });
-
-/** Checks whether `sym` fits a symbolic schema (`concrete`, `closure`, or literal). */
-const fitsSchemaSym = (
-  sym: Sym,
-  schemaSym: Sym,
-  context: Context,
-  depth: number,
-  allowLiteralEq: boolean
-): Fit => {
-  if (isConcrete(schemaSym)) {
-    return fitsOf(sym, plainOf(schemaSym), context, depth);
-  }
-  if (schemaSym.kind === "closure") {
-    return Effect.flatMap(
-      applyCallable(schemaSym, [sym], context, depth),
-      formulaOf
-    );
-  }
-  if (
-    allowLiteralEq &&
-    (schemaSym.kind === "number" ||
-      schemaSym.kind === "truth" ||
-      schemaSym.kind === "value")
-  ) {
-    return trySync(() => equalSymSync(sym, schemaSym, context));
-  }
-  return refused("a schema made from a value no goal binds");
-};
-
-/** Whether `sym` fits a schema expression evaluated inside a lambda (`match`). */
-const fitsMatchSchema = (
-  sym: Sym,
-  schemaCases: Cases,
-  where: Where
-): Effect.Effect<Formula, Error> =>
-  Effect.gen(function* () {
-    let formula: Formula = FALSE;
-    for (const { sym: schemaSym, when } of schemaCases) {
-      const fit = yield* fitsSchemaSym(
-        sym,
-        schemaSym,
-        where.context,
-        where.depth,
-        true
-      );
-      formula = or(formula, and(when, fit));
-    }
-    return formula;
-  });
-
-const applyMatchHandler = (
-  fnExpr: unknown,
-  sym: Sym,
-  when: Formula,
-  guard: Formula,
-  where: Where
-): Result =>
-  Effect.gen(function* () {
-    const handlers = yield* expressionAt(fnExpr, { ...where, guard });
-    const out: { when: Formula; sym: Sym }[] = [];
-    for (const { sym: fnSym, when: fnWhen } of handlers) {
-      const fn = callableOf(fnSym);
-      if (fn === undefined) {
-        return yield* refused(`a call of ${show(fnExpr)}`);
-      }
-      const applied = yield* applyCallable(
-        fn,
-        [sym],
-        { ...where.context, guard: and(guard, fnWhen) },
-        where.depth
-      );
-      out.push(...under(and(when, fnWhen), applied));
-    }
-    return out;
-  });
-
-const matchSubject = (
-  sym: Sym,
-  when: Formula,
-  clauses: readonly (readonly [unknown, unknown])[],
-  fallback: { readonly has: boolean; readonly expr: unknown },
-  where: Where
-): Result =>
-  Effect.gen(function* () {
-    const out: { when: Formula; sym: Sym }[] = [];
-    let before = when;
-    for (const [schemaExpr, fnExpr] of clauses) {
-      const schemaCases = yield* expressionAt(schemaExpr, where);
-      const fits = yield* fitsMatchSchema(sym, schemaCases, where);
-      const here = and(before, fits);
-      const reachable =
-        where.depth > 1
-          ? pruneFormula(and(where.guard, here), where.context)
-          : and(where.guard, here);
-      if (reachable.length > 0) {
-        out.push(
-          ...(yield* applyMatchHandler(fnExpr, sym, here, reachable, where))
-        );
-      }
-      before = and(before, not(fits));
-      if (before.length === 0) {
-        return out;
-      }
-    }
-    const remaining = pruneFormula(and(where.guard, before), where.context);
-    if (remaining.length === 0) {
-      return out;
-    }
-    if (!fallback.has) {
-      return yield* refused("match");
-    }
-    out.push(
-      ...(yield* applyMatchHandler(
-        fallback.expr,
-        sym,
-        before,
-        remaining,
-        where
-      ))
-    );
-    return out;
-  });
-
-/** Pattern `match` inside a lambda body. */
-const matchExpr = (parts: readonly unknown[], where: Where): Result =>
-  Effect.gen(function* () {
-    if (parts.length < 2) {
-      return yield* refused("match");
-    }
-    const [subjectExpr, ...rest] = parts;
-    const last = rest.at(-1);
-    const hasFallback = !isMatchCase(last);
-    const clauses = (hasFallback ? rest.slice(0, -1) : rest) as readonly [
-      unknown,
-      unknown,
-    ][];
-    const subjects = yield* expressionAt(subjectExpr, where);
-    const out: { when: Formula; sym: Sym }[] = [];
-    for (const { sym, when } of subjects) {
-      out.push(
-        ...(yield* matchSubject(
-          sym,
-          when,
-          clauses,
-          { expr: last, has: hasFallback },
-          where
-        ))
-      );
-    }
-    return out;
-  });
-
 const SPECIAL_EXPRESSIONS: Readonly<
   Record<string, (rest: readonly unknown[], where: Where) => Result>
 > = {
@@ -2944,661 +3565,6 @@ const SPECIAL_EXPRESSIONS: Readonly<
   quote: (rest) => Effect.succeed(one(fromValue(rest[0]))),
 };
 
-const expressionAt = (code: unknown, where: Where): Result => {
-  if (typeof code === "string") {
-    return named(code, where);
-  }
-  if (isPlainObject(code)) {
-    return recordOf(code, where);
-  }
-  if (!Array.isArray(code) || code.length === 0) {
-    return Effect.succeed(one(fromValue(code)));
-  }
-  const [head, ...rest] = code as unknown[];
-  if (Array.isArray(head) && head[0] === "lambda") {
-    return lambdaCall(
-      head as [string, readonly unknown[] | string, unknown],
-      rest,
-      where
-    );
-  }
-  if (
-    typeof head === "string" &&
-    !isName(head, where.scope, where.environment)
-  ) {
-    const handler = SPECIAL_EXPRESSIONS[head];
-    if (handler !== undefined) {
-      return handler(rest, where);
-    }
-    if (!head.includes("/")) {
-      return refused(`the form ${show(head)}`);
-    }
-  }
-  return callOf(head, rest, where);
-};
-
-const formulaOfSync = (cases: Cases, what: unknown = "a goal"): Formula =>
-  cases.reduce<Formula>(
-    (acc, { sym, when }) => or(acc, and(when, truthOfSync(sym, what))),
-    FALSE
-  );
-
-/** Where a `cond` test holds: the cases in which it is true. */
-const holdsWhere = (test: unknown, where: Where) =>
-  Effect.flatMap(expressionAt(test, where), (cases) =>
-    trySync(() => formulaOfSync(cases, test))
-  );
-
-/** A `cond`: each case under its test, and that no earlier test held. */
-const conditional = (clauses: readonly unknown[], where: Where): Result =>
-  Effect.gen(function* () {
-    let before: Formula = TRUE;
-    const out: { when: Formula; sym: Sym }[] = [];
-    for (const clause of clauses) {
-      const [test, result] = clause as [unknown, unknown];
-      const otherwise =
-        test === "else" && !isName("else", where.scope, where.environment);
-      const holds = otherwise
-        ? TRUE
-        : yield* holdsWhere(test, {
-            ...where,
-            guard: and(where.guard, before),
-          });
-      const here = and(before, holds);
-      const hasGuard = where.guard.some((conj) => conj.length > 0);
-      const reachable =
-        where.depth > 1 || hasGuard
-          ? pruneFormula(and(where.guard, here), where.context)
-          : and(where.guard, here);
-      if (reachable.length > 0) {
-        out.push(
-          ...under(
-            here,
-            yield* expressionAt(result, { ...where, guard: reachable })
-          )
-        );
-      }
-      before = and(before, not(holds));
-      if (
-        before.length === 0 ||
-        and(where.guard, before).length === 0 ||
-        otherwise
-      ) {
-        return out;
-      }
-    }
-    return [...out, { sym: fromValue(null), when: before }];
-  });
-
-const internEufApp = (
-  fnName: string,
-  args: readonly Sym[],
-  context: Context
-): Sym => {
-  const euf = context.euf;
-  if (euf === undefined) {
-    return numberSym(variable(`euf$${fnName}`));
-  }
-  const key = `${fnName}(${args.map(symKey).join(",")})`;
-  const app = getOrSet(euf.apps, key, () => {
-    euf.counter.n += 1;
-    const varName = `euf$${fnName}#${euf.counter.n}`;
-    context.sorts.set(varName, "real");
-    return { args, fn: fnName, varName };
-  });
-  return numberSym(variable(app.varName));
-};
-
-const isSymbolicName = (name: string, context: Context): boolean =>
-  context.symbols.has(name) || (context.ufns?.has(name) ?? false);
-
-/** Whether a term needs the value of a variable the solver reasons about. */
-const mentions = (value: unknown, context: Context) =>
-  value instanceof LogicVariable
-    ? isSymbolicName(value.name, context)
-    : value instanceof LogicValue &&
-      value.variables.some((name) => isSymbolicName(name, context));
-
-/** The cases of a term of the engine: a goal, a call that waits, or a value. */
-export const term = (value: unknown, context: Context, depth = 0): Result => {
-  if (!(value instanceof LogicValue)) {
-    return Effect.succeed(one(fromValue(value)));
-  }
-  if (value instanceof LogicVariable) {
-    const held = context.symbols.get(value.name);
-    return held === undefined
-      ? Effect.map(context.evaluate(value), (v) => one(fromValue(v)))
-      : Effect.succeed(held);
-  }
-  if (!value.variables.some((name) => isSymbolicName(name, context))) {
-    return Effect.map(context.evaluate(value), (v) => one(fromValue(v)));
-  }
-  if (value instanceof Atom) {
-    return refused(`the relation goal ${show(value)}`);
-  }
-  if (value instanceof DeferredCall) {
-    const evalArgs = () =>
-      Effect.forEach(value.args, (arg) => term(arg, context, depth));
-    if (isListTerm(value)) {
-      return Effect.map(evalArgs(), (parts) => mapProduct(parts, listSym));
-    }
-    if (value.fn instanceof LogicVariable && context.ufns?.has(value.fn.name)) {
-      const fnName = value.fn.name;
-      return Effect.map(evalArgs(), (parts) =>
-        mapProduct(parts, (syms) => internEufApp(fnName, syms, context))
-      );
-    }
-    if (mentions(value.fn, context)) {
-      return Effect.flatMap(term(value.fn, context, depth), (fns) =>
-        fns.some(({ sym }) => callableOf(sym) === undefined)
-          ? unboundFunction("a call")
-          : Effect.flatMap(evalArgs(), (args) =>
-              Effect.map(
-                Effect.forEach(fns, ({ sym, when }) =>
-                  Effect.map(
-                    applyCases(callableOf(sym), args, context, depth),
-                    (cases) => under(when, cases)
-                  )
-                ),
-                (all) => all.flat()
-              )
-            )
-      );
-    }
-    return Effect.flatMap(evalArgs(), (args) =>
-      Effect.flatMap(
-        value.fn instanceof LogicValue
-          ? context.evaluate(value.fn)
-          : Effect.succeed(value.fn),
-        (fn) => applyCases(fn, args, context, depth)
-      )
-    );
-  }
-  return goal(value as LogicForm, context, depth);
-};
-
-/** The formula a goal holds under, as one truth. */
-const goal = (form: LogicForm, context: Context, depth: number): Result => {
-  const [first, second] = form.parts;
-  const truths = (parts: readonly unknown[]) =>
-    Effect.forEach(parts, (part) =>
-      Effect.flatMap(term(part, context, depth), formulaOf)
-    );
-  switch (form.form) {
-    case "=":
-      return Effect.flatMap(
-        Effect.all([term(first, context, depth), term(second, context, depth)]),
-        ([a, b]) => casesEqual(a, b, context)
-      );
-    case "not":
-      return Effect.map(truths([first]), ([f]) =>
-        one(truthSym(not(f as Formula)))
-      );
-    case "and":
-      return Effect.map(truths(form.parts), (fs) =>
-        one(truthSym(fs.reduce(and, TRUE)))
-      );
-    case "or":
-      return Effect.map(truths(form.parts), (fs) =>
-        one(truthSym(fs.reduce(or, FALSE)))
-      );
-    case "in":
-      return Effect.flatMap(
-        Effect.all([term(first, context, depth), term(second, context, depth)]),
-        ([elements, lists]) => casesIn(elements, lists, context)
-      );
-    case "schema/fits?":
-      if (mentions(second, context)) {
-        return refused("a schema made from a value no goal binds");
-      }
-      return Effect.flatMap(term(first, context, depth), (values) =>
-        Effect.flatMap(context.evaluate(second), (schema) =>
-          Effect.map(
-            Effect.forEach(values, ({ sym, when }) =>
-              Effect.map(fitsOf(sym, schema, context, depth), (f) =>
-                and(when, f)
-              )
-            ),
-            (fs) => one(truthSym(fs.reduce(or, FALSE)))
-          )
-        )
-      );
-    default:
-      return refused(`the form ${form.form}`);
-  }
-};
-
-/** The formula under which the cases of a truth hold. */
-export const formulaOf = (cases: Cases) => trySync(() => formulaOfSync(cases));
-
-type Fit = Effect.Effect<Formula, Error>;
-
 const NO_OPEN: ReadonlySet<SchemaInfo> = new Set();
 
-/** That each value fits its schema. */
-const allFit = (
-  pairs: readonly (readonly [Sym, unknown])[],
-  context: Context,
-  depth: number,
-  open: ReadonlySet<SchemaInfo> = NO_OPEN
-): Fit =>
-  Effect.gen(function* () {
-    let f: Formula = TRUE;
-    for (const [sym, schema] of pairs) {
-      f = and(f, yield* fitsOf(sym, schema, context, depth, open));
-      if (f.length === 0) {
-        return FALSE;
-      }
-    }
-    return f;
-  });
-
-/** That a value fits one of the schemas. */
-const anyFit = (
-  sym: Sym,
-  schemas: readonly unknown[],
-  context: Context,
-  depth: number,
-  open: ReadonlySet<SchemaInfo> = NO_OPEN
-): Fit =>
-  Effect.map(
-    Effect.forEach(schemas, (schema) =>
-      fitsOf(sym, schema, context, depth, open)
-    ),
-    (fs) => fs.reduce(or, FALSE)
-  );
-
-/** Whether `sub` is included in `sup`, using the context's recursive inclusion check. */
-const subschema = (
-  sub: unknown,
-  sup: unknown,
-  context: Context,
-  step = 0
-): Effect.Effect<boolean, Error> =>
-  context.checkIncludes === undefined
-    ? refused("a schema")
-    : context.checkIncludes(sub, sup, step);
-
-/** Whether `schema` allows at least one value (`!(schema <= EMPTY)`). */
-const isInhabited = (
-  schema: unknown,
-  context: Context,
-  step = 1
-): Effect.Effect<boolean, Error> =>
-  schema === ANY_REST_SCHEMA
-    ? Effect.succeed(true)
-    : Effect.map(
-        subschema(schema, EMPTY_SCHEMA, context, step),
-        (empty) => !empty
-      );
-
-/** That a value fits a schema that is a function: a predicate or a built schema. */
-const fitsFunction = (
-  sym: Sym,
-  shape: unknown,
-  context: Context,
-  depth: number,
-  open: ReadonlySet<SchemaInfo>
-): Fit => {
-  const allowed = allowedBy(shape);
-  if (allowed !== undefined) {
-    return trySync(() =>
-      orEqualAnySync(
-        sym,
-        allowed.map((v) => fromValue(v)),
-        context
-      )
-    );
-  }
-  const fnName = nameOf(shape);
-  const direct = fnName === undefined ? undefined : valuePredicate(fnName);
-  if (direct !== undefined) {
-    return trySync(() => direct(sym, context));
-  }
-  const built = buildOf(shape);
-  if (built !== undefined) {
-    return fitsBuilt(sym, nameOf(built.by), built.args, context, depth, open);
-  }
-  // Any other predicate is run on the value.
-  return Effect.flatMap(applyFunction(shape, [sym], context, depth), formulaOf);
-};
-
-/** The formula that a symbolic value fits a schema. */
-const fitsInductive = (
-  sym: Extract<Sym, { readonly kind: "inductive" }>,
-  schema: unknown,
-  context: Context
-): Fit => {
-  const symNamed = schemaOf(sym.schema);
-  const targetNamed = schemaOf(schema);
-  if (
-    schema === sym.schema ||
-    (symNamed !== undefined && symNamed === targetNamed) ||
-    nameOf(throughNames(schema)) === "value/any?"
-  ) {
-    return Effect.succeed(TRUE);
-  }
-  if (context.checkIncludes !== undefined) {
-    return Effect.map(
-      context.checkIncludes(sym.schema, schema, sym.depth),
-      (ok) => (ok ? TRUE : FALSE)
-    );
-  }
-  if (
-    sym.length !== undefined &&
-    nameOf(throughNames(schema)) === "value/array?"
-  ) {
-    return Effect.succeed(TRUE);
-  }
-  return refused("an inductive value");
-};
-
-export const fitsOf = (
-  sym: Sym,
-  schema: unknown,
-  context: Context,
-  depth: number,
-  open: ReadonlySet<SchemaInfo> = NO_OPEN
-): Fit => {
-  if (schema === ANY_REST_SCHEMA) {
-    return Effect.succeed(TRUE);
-  }
-  if (schema === EMPTY_SCHEMA) {
-    return Effect.succeed(FALSE);
-  }
-  if (sym.kind === "inductive") {
-    return fitsInductive(sym, schema, context);
-  }
-  if (isConcrete(sym)) {
-    const fit = fits(schema, plainOf(sym)) as unknown as Effect.Effect<
-      unknown,
-      Error
-    >;
-    return Effect.map(fit, (holds) => (holds === true ? TRUE : FALSE));
-  }
-  const named = schemaOf(schema);
-  if (named !== undefined && named.shape !== undefined) {
-    if (open.has(named)) {
-      return Effect.succeed(FALSE);
-    }
-    const next = new Set(open);
-    next.add(named);
-    return fitsOf(sym, named.shape, context, depth, next);
-  }
-  const shape = throughNames(schema);
-  if (typeof shape === "function") {
-    return fitsFunction(sym, shape, context, depth, open);
-  }
-  if (isPlainObject(shape)) {
-    return fitsRecordShape(
-      sym,
-      Object.entries(shape),
-      undefined,
-      context,
-      depth
-    );
-  }
-  if (Array.isArray(shape)) {
-    return fitsListShape(sym, shape, undefined, context, depth);
-  }
-  return trySync(() => equalSymSync(sym, fromValue(shape), context));
-};
-
-const fitsListShape = (
-  sym: Sym,
-  shape: readonly unknown[],
-  outerRest: unknown,
-  context: Context,
-  depth: number
-): Fit =>
-  Effect.gen(function* () {
-    const list = itemsWithRest(sym);
-    if (list === undefined || list.items.length < shape.length) {
-      return FALSE;
-    }
-    if (
-      outerRest === undefined &&
-      (list.items.length !== shape.length ||
-        (list.rest !== undefined && (yield* isInhabited(list.rest, context))))
-    ) {
-      return FALSE;
-    }
-    const pairs: (readonly [Sym, unknown])[] = shape.map(
-      (part, at) => [list.items[at] as Sym, part] as const
-    );
-    if (outerRest !== undefined && outerRest !== ANY_REST) {
-      pairs.push([
-        {
-          items: list.items.slice(shape.length),
-          kind: "list",
-          ...(list.rest === undefined ? {} : { rest: list.rest }),
-        },
-        outerRest,
-      ]);
-    }
-    return yield* allFit(pairs, context, depth);
-  });
-
-const remainingRecord = (
-  fields: ReadonlyMap<string, Sym>,
-  named: readonly (readonly [string, unknown])[],
-  symRest?: unknown
-): { readonly left: Sym; readonly count: number } => {
-  const others = [...fields.keys()].filter(
-    (key) => !named.some(([k]) => k === key)
-  );
-  const left: Sym = {
-    fields: new Map(others.map((key) => [key, fields.get(key) as Sym])),
-    kind: "record",
-    ...(symRest === undefined ? {} : { rest: symRest }),
-  };
-  return { count: others.length, left };
-};
-
-const matchNamedFields = (
-  fields: ReadonlyMap<string, Sym>,
-  named: readonly (readonly [string, unknown])[]
-):
-  | {
-      readonly missingOptional: readonly unknown[];
-      readonly pairs: (readonly [Sym, unknown])[];
-    }
-  | undefined => {
-  const pairs: (readonly [Sym, unknown])[] = [];
-  const missingOptional: unknown[] = [];
-  for (const [key, part] of named) {
-    const inner = optionalInner(part);
-    const field = fields.get(key);
-    if (field !== undefined) {
-      pairs.push([field, inner ?? part]);
-    } else if (inner === undefined) {
-      return undefined;
-    } else {
-      missingOptional.push(inner);
-    }
-  }
-  return { missingOptional, pairs };
-};
-
-const restFitsOptional = (
-  rest: unknown,
-  missingOptional: readonly unknown[],
-  context: Context
-): Effect.Effect<boolean, Error> =>
-  Effect.gen(function* () {
-    for (const inner of missingOptional) {
-      if (!(yield* subschema(rest, inner, context, 1))) {
-        return false;
-      }
-    }
-    return true;
-  });
-
-const fitsRecordShape = (
-  sym: Sym,
-  named: readonly (readonly [string, unknown])[],
-  outerRest: unknown,
-  context: Context,
-  depth: number
-): Fit =>
-  Effect.gen(function* () {
-    const rec = fieldsWithRest(sym);
-    if (rec === undefined) {
-      return FALSE;
-    }
-    const restAlive =
-      rec.rest !== undefined && (yield* isInhabited(rec.rest, context));
-    if (restAlive && outerRest === undefined) {
-      return FALSE;
-    }
-    const matched = matchNamedFields(rec.fields, named);
-    if (
-      matched === undefined ||
-      (restAlive &&
-        !(yield* restFitsOptional(rec.rest, matched.missingOptional, context)))
-    ) {
-      return FALSE;
-    }
-    const { count, left } = remainingRecord(
-      rec.fields,
-      named,
-      restAlive ? rec.rest : undefined
-    );
-    if (!restAlive && outerRest === undefined && count > 0) {
-      return FALSE;
-    }
-    if (outerRest !== undefined && outerRest !== ANY_REST) {
-      matched.pairs.push([left, outerRest]);
-    }
-    return yield* allFit(matched.pairs, context, depth);
-  });
-
 const ANY_REST = Symbol("any rest");
-
-const fitsOpen = (
-  sym: Sym,
-  [shape, ...rest]: readonly unknown[],
-  context: Context,
-  depth: number
-): Fit => {
-  const outerRest = rest.length === 0 ? ANY_REST : rest[0];
-  const items = throughNames(shape);
-  if (Array.isArray(items)) {
-    return fitsListShape(sym, items, outerRest, context, depth);
-  }
-  return isPlainObject(items)
-    ? fitsRecordShape(sym, Object.entries(items), outerRest, context, depth)
-    : Effect.succeed(FALSE);
-};
-
-const fitsUniformContainer = (
-  sym: Sym,
-  kind: "list" | "record",
-  itemSchema: unknown,
-  context: Context,
-  depth: number,
-  most?: number
-): Fit => {
-  const container = kind === "list" ? itemsWithRest(sym) : fieldsWithRest(sym);
-  if (container === undefined) {
-    return Effect.succeed(FALSE);
-  }
-  const entries =
-    "items" in container ? container.items : [...container.fields.values()];
-  const symRest = container.rest;
-  const checkEntries = () =>
-    allFit(
-      entries.map((item) => [item, itemSchema] as const),
-      context,
-      depth
-    );
-  if (symRest === undefined) {
-    return most !== undefined && entries.length > most
-      ? Effect.succeed(FALSE)
-      : checkEntries();
-  }
-  return Effect.gen(function* () {
-    const alive = yield* isInhabited(symRest, context);
-    if (most !== undefined && (entries.length > most || alive)) {
-      return FALSE;
-    }
-    if (alive && !(yield* subschema(symRest, itemSchema, context, 1))) {
-      return FALSE;
-    }
-    return yield* checkEntries();
-  });
-};
-
-const fitsBuilt = (
-  sym: Sym,
-  name: string | undefined,
-  args: readonly unknown[],
-  context: Context,
-  depth: number,
-  open: ReadonlySet<SchemaInfo>
-): Fit => {
-  switch (name) {
-    case "schema/anyOf":
-      return anyFit(sym, args, context, depth, open);
-    case "schema/allOf":
-      return allFit(
-        args.map((part) => [sym, part] as const),
-        context,
-        depth,
-        open
-      );
-    case "schema/optional":
-      return fitsOf(sym, args[0], context, depth, open);
-    case "schema/arrayOf":
-      return fitsUniformContainer(
-        sym,
-        "list",
-        args[0],
-        context,
-        depth,
-        args[1] as number | undefined
-      );
-    case "schema/recordOf":
-      return fitsUniformContainer(sym, "record", args[0], context, depth);
-    case "schema/open":
-      return fitsOpen(sym, args, context, depth);
-    default:
-      return refused(name ?? "a schema");
-  }
-};
-
-/** What a variable a schema types stands for: its cases, the checks its schema adds, and the sorts of its numbers. */
-export const shapeFor = (
-  name: string,
-  schema: unknown,
-  context: Context
-): Effect.Effect<{ cases: Cases; sorts: ReadonlyMap<string, Sort> }, Error> =>
-  Effect.gen(function* () {
-    const sorts = new Map<string, Sort>();
-    const shaped = shapeOf(
-      schema,
-      name,
-      sorts,
-      new Set(),
-      context.broad ?? false
-    );
-    if (shaped instanceof Shapeless) {
-      return yield* logicError(
-        `?${name} is a value no goal binds, and its schema cannot stand for it: ${shaped.why}.`
-      );
-    }
-    for (const [solverName, sort] of sorts) {
-      context.sorts.set(solverName, sort);
-    }
-    // Each value the shape stands for must still fit the schema, which
-    // keeps what allOf and predicates in it say.
-    const cases: { when: Formula; sym: Sym }[] = [];
-    for (const each of shaped.cases) {
-      const fits = yield* fitsOf(each.sym, schema, context, 0);
-      const when = and(each.when, fits);
-      if (when.length > 0) {
-        cases.push({ sym: each.sym, when });
-      }
-    }
-    return { cases, sorts };
-  });

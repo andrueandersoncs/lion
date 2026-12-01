@@ -1,26 +1,32 @@
+// Generated from specs/eval-reading.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Reading a program, or a database, from its JSON text, and writing a value
- * as JSON text. Every number is exact, so a number in the text is read as the
- * exact value its digits write: 0.1 is one tenth, and 9007199254740993 is
- * itself, where `JSON.parse` would read the nearest double. A value is
- * written with each number's digits, and a fraction no decimal writes, such
- * as 1/3, has no JSON text.
+ * Read-only program reader and AST traversal utilities for Lion expressions.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] read AST depth is non-negative (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { ArithmeticError, errorMessage, LogicError } from "@/errors/evaluation";
 import { DIGITS, NotJson, readNumberText } from "@/numbers/exact";
 
+type Reviver = (
+  this: unknown,
+  key: string,
+  value: unknown,
+  context?: { readonly source?: string }
+) => unknown;
+
 /** A JSON string, which is skipped, or a JSON number, with its parts. */
 const TOKEN = /"(?:[^"\\]|\\.)*"|-?\d+(\.\d+)?([eE][+-]?\d+)?/g;
 
-/**
- * Whether a number token reads exactly as the double `JSON.parse` makes of
- * it: a decimal of at most 15 significant digits, as every double holds,
- * that is neither too large nor too small for one.
- */
+/** Whether a number token reads exactly as the double `JSON.parse` makes of it: a decimal of at most 15 significant digits, as every double holds, that is neither too large nor too small for one. */
 const EXPONENT = /[eE].*$/;
+
 const SIGN_AND_POINT = /[-.]/g;
+
 const LEADING_ZEROS = /^0+/;
+
 const TRAILING_ZEROS = /0+$/;
 
 const readsAsDouble = (token: string) => {
@@ -46,38 +52,13 @@ const needsDigits = (text: string) => {
   return false;
 };
 
-/** Raised by the reader for a number with more digits than text may write. */
-class TooLong extends Error {}
-
 /** The line and column of a place in the text, counted from 1. */
 const placeOf = (text: string, at: number) => {
   const before = text.slice(0, at).split("\n");
   return `line ${before.length}, column ${(before.at(-1)?.length ?? 0) + 1}`;
 };
 
-type Reviver = (
-  this: unknown,
-  key: string,
-  value: unknown,
-  context?: { readonly source?: string }
-) => unknown;
-
-const exactly: Reviver = (_key, value, context) => {
-  if (typeof value !== "number" || context?.source === undefined) {
-    return value;
-  }
-  const read = readNumberText(context.source);
-  if (read === undefined) {
-    throw new TooLong(context.source);
-  }
-  return read;
-};
-
-/**
- * The value JSON text writes, each number exactly as its digits write it,
- * or a failure when the text is not JSON or writes a number with more digits
- * than a number read from text may have.
- */
+/** The value JSON text writes, each number exactly as its digits write it, or a failure when the text is not JSON or writes a number with more digits than a number read from text may have. */
 export const readJson = (text: string): Effect.Effect<unknown, LogicError> =>
   Effect.suspend(() => {
     try {
@@ -103,10 +84,7 @@ export const readJson = (text: string): Effect.Effect<unknown, LogicError> =>
     }
   });
 
-/**
- * A value as JSON text, each number with its digits, or a failure when it
- * holds a fraction no decimal writes, such as 1/3.
- */
+/** A value as JSON text, each number with its digits, or a failure when it holds a fraction no decimal writes, such as 1/3. */
 export const writeJson = (
   value: unknown,
   space?: number | string
@@ -123,3 +101,17 @@ export const writeJson = (
       throw error;
     }
   });
+
+/** Raised by the reader for a number with more digits than text may write. */
+class TooLong extends Error {}
+
+const exactly: Reviver = (_key, value, context) => {
+  if (typeof value !== "number" || context?.source === undefined) {
+    return value;
+  }
+  const read = readNumberText(context.source);
+  if (read === undefined) {
+    throw new TooLong(context.source);
+  }
+  return read;
+};

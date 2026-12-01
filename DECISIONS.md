@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 269 questions have been decided, 140 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 438 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 270 questions have been decided, 141 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 439 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -275,6 +275,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-30 | [`compiler-v3-and-wave1-whole-modules`](#compiler-v3-and-wave1-whole-modules) | `upgrade-self-hosted-compiler-to-v3-and-generate-whole-core-modules` | [Self-hosted Lion-to-TS compiler v3 lowering and Wave 1 whole-module generation](#compiler-v3-and-wave1-whole-modules) |
 | 2026-11-30 | [`wave2-whole-core-modules`](#wave2-whole-core-modules) | `generate-10-core-algorithmic-and-runtime-modules-from-lion` | [Wave 2 whole-module Lion generation across 10 core logic and evaluation modules](#wave2-whole-core-modules) |
 | 2026-12-01 | [`core-consolidation-before-wave3`](#core-consolidation-before-wave3) | `consolidate-all-four-core-clusters-before-wave3-lion-generation` | [Deep behavior-preserving consolidation across @lionlang/core before Wave 3 Lion generation](#core-consolidation-before-wave3) |
+| 2026-12-01 | [`self-hosted-compiler-v4-full-core-generation`](#self-hosted-compiler-v4-full-core-generation) | `generate-98-percent-of-core-from-verified-lion-specs-via-compiler-v4` | [Self-hosted Lion compiler v4.0 and 98.33% verified Lion-to-TypeScript generation of @lionlang/core](#self-hosted-compiler-v4-full-core-generation) |
 
 <a id="program-representation"></a>
 
@@ -6396,3 +6397,32 @@ Recorded 2026-12-01 in `history/notes/core-consolidation-before-wave3.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `core-consolidation-before-wave3`: `consolidate-all-four-core-clusters-before-wave3-lion-generation`. "Executed behavior-preserving structural consolidations across all 4 core clusters: unified SMT/SAT boolean Tseitin encoding and EUF E-matching (`sat.ts`, `euf.ts`, `smt-theories.ts`, `smt.ts`), unified symbolic value predicates, list/record fitting, and solver certificate/scaling helpers (`symbolic.ts`, `symbols.ts`, `solver.ts`, `certificate.ts`), unified solver step execution, binding-form direction tables, single-pass `testEach`, shared net-delta counters, and `TupleSet` cold-path compaction (`model.ts`, `compile.ts`, `database.ts`, `weights.ts`, `explain.ts`, `maintain.ts`), and eliminated boilerplate across proof/induction/BMC/PDR/simp, analysis (`lint.ts`, `analyze.ts`, `checks.ts`), evaluation `resolveLogic`, storage `Effect.gen({ self: this })` + `ObjectStore` JSON helpers, `json-schema.ts`, `modules/object.ts`, and `modules/time.ts`."
+
+<a id="self-hosted-compiler-v4-full-core-generation"></a>
+
+## self-hosted-compiler-v4-full-core-generation
+
+Now: `generate-98-percent-of-core-from-verified-lion-specs-via-compiler-v4`.
+
+- 2026-12-01 `self-hosted-compiler-v4-full-core-generation`: `generate-98-percent-of-core-from-verified-lion-specs-via-compiler-v4` over `stop-at-zero-class-modules-only`, `generate-minimal-ts-host-boundary-tags-and-schemas`: "Upgraded both Stage 0 (`packages/metrics/src/extract-ts-core.ts`) and Stage 1 (`specs/lion-compiler.lion.json`) to compiler v4.0 while preserving the exact byte-for-byte 3-stage bootstrap fixed point (Stage 1 === Stage 2 === Stage 0)." (`self-hosted-compiler-v4-full-core-generation.json`)
+
+<a id="self-hosted-compiler-v4-full-core-generation"></a>
+
+### Self-hosted Lion compiler v4.0 and 98.33% verified Lion-to-TypeScript generation of @lionlang/core
+
+Recorded 2026-12-01 in `history/notes/self-hosted-compiler-v4-full-core-generation.json`.
+
+**Context.** After completing Direction (2.) soundness hardening and deep core consolidation (646d189), @lionlang/core stood at 11.81% generated (51/142 non-test files, 52 specs, 159 kernel-checked theorems) via self-hosted compiler v3.1. The remaining 91 handwritten modules (~57.4k lines) required class declarations, abstract classes, generators, async functions, generic nested lambdas, destructuring bindings/loops, switch statements, general C-style for loops, bitwise operators, BigInt literals, satisfies expressions, Effect.gen({ self }), and file-level Biome directives.
+
+**Decision.** Upgraded both Stage 0 (`packages/metrics/src/extract-ts-core.ts`) and Stage 1 (`specs/lion-compiler.lion.json`) to compiler v4.0 while preserving the exact byte-for-byte 3-stage bootstrap fixed point (Stage 1 === Stage 2 === Stage 0). Fixed three real compiler bugs caught during self-hosting (scientific-notation integer formatting for `1e100`, `yield*` precedence in ternary conditions, and escaping NUL/CR/LF bytes in template literals). Generated all 81 remaining non-host modules across Waves 3A (10 logic/prover modules), 3B (48 stdlib, evaluator, special-form, analysis, and zero-class logic engines), and 3C (23 class-bearing core engines including `model`, `database`, `solver`, `symbols`, `compile`, `terms`, `prolly`, `quorum`, `graph`, `object-store`, `journal`, `euf`, `spine`, `exact`, and `lambda`), leaving only the minimal 1,021-line (1.67%) TypeScript host/service/error/schema boundary (`services/*`, `types/evaluation.ts`, `schemas/*`, `errors/evaluation.ts`).
+
+**Consequences.** @lionlang/core is now 98.33% generated from formally verified Lion specs (132/142 non-test files, 60,290/61,311 lines; 133 total specs including the self-hosted compiler with 244 kernel-checked `proof/valid? = true` theorems). Exact 3-stage bootstrap holds byte-for-byte: Stage 1 (148,931 bytes) === Stage 2 (148,931 bytes) === Stage 0 across all 133 specs. Against `646d189`, `packages/core/src` (without tests) dropped by -2,574 code lines (59,830 -> 57,256, -4.3%), with 0 added functions/paths/value-kind tests. Against `main`, total `packages/core/src` dropped by -4,615 code lines (61,871 -> 57,256, -7.5%), -547 paths (-3.7%), -1,139 nesting-weighted decisions (-9.4%), and -45 value-kind tests (-11.7%). Every gate passes: 11/11 workspace test suites, 10/10 package builds and typechecks, 0 Biome issues across 1,451 files, 3,688 repo policy facts with 0 violations, 720/720 oracle, 79/79 capability tasks, 0/276,768 surprising grid pairs, 1,192 lint variants, and 0/133 doc diffs.
+
+**Alternatives considered.**
+
+- Stop at ~25–45% generated with zero-class modules only. Extending the self-hosted compiler cleanly with classes, generators, and generic lambdas keeps the compiler small (148,931 bytes) while letting 98.33% of @lionlang/core—including the Datalog engine, solver, Prolly trees, LSM spine, quorum consensus, and E-graph—compile directly from verified Lion specs.
+- Generate the remaining 10 host/service/error/schema boundary files too. The remaining 1,021 lines (1.67%) are Effect `Context.Tag` service tags, `Schema.TaggedError` definitions, and TypeScript host type/schema declarations that form the minimal trusted TypeScript host boundary.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `self-hosted-compiler-v4-full-core-generation`: `generate-98-percent-of-core-from-verified-lion-specs-via-compiler-v4`. "Upgraded both Stage 0 (`packages/metrics/src/extract-ts-core.ts`) and Stage 1 (`specs/lion-compiler.lion.json`) to compiler v4.0 while preserving the exact byte-for-byte 3-stage bootstrap fixed point (Stage 1 === Stage 2 === Stage 0)."

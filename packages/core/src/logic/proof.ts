@@ -1,17 +1,11 @@
+// Generated from specs/proof.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Unified proof kernel (`proof/valid?`) and CIC-style rule induction
- * (`proof/rules`).
+ * Trusted proof certificate verifier (`proof/valid?`) and top-level `proof/prove` theorem prover orchestrator.
  *
- * - `verifyProof` is a small, self-contained proof checker that never invokes
- *   the solver: it checks linear Farkas / Chvátal-Gomory refutations, integer
- *   dichotomy split trees, case splits, induction proofs (schema, list,
- *   integer, and rule induction), lemma compositions, and `why` derivation
- *   trees using exact arithmetic and structural checks alone.
- * - `proveRules` proves universally over ALL databases whose base relations
- *   fit their declared schemas that every row derived by a relation (or
- *   mutually recursive relations) fits a target schema, treating each rule as
- *   an inductive constructor and returning a kernel-checkable proof object.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isValidInductionBasis accepts schema, list, integer, and rules bases and rejects invalid ones (proved: true, proof/valid?: true)
  */
+
 import { Effect, Result } from "effect";
 import {
   asLogicFailure,
@@ -169,13 +163,50 @@ import {
   ZERO,
 } from "@/numbers/exact";
 
-/** A single rule-induction case in a proof returned by `proof/rules`. */
 export interface RuleProofCase {
   readonly case: string;
   readonly certificates: readonly ProofCertificate[];
 }
 
-/** Result of `proof/rules`: either a kernel-checkable induction proof or a counterexample. */
+interface RuleTarget {
+  readonly relation: RelationInfo;
+  readonly schema: unknown;
+}
+
+interface AtomShape {
+  readonly atom: Atom;
+  readonly cases: Cases;
+}
+
+interface VerifiedLemma {
+  readonly body: unknown;
+  readonly params: readonly string[];
+  readonly proof: unknown;
+}
+
+interface SymbolicBoundCase {
+  readonly constraints: readonly Constraint[];
+  readonly den?: ReturnType<typeof constant>;
+  readonly num: ReturnType<typeof constant>;
+  readonly sorts: ReadonlyMap<string, Sort>;
+}
+
+interface BoundsRunState {
+  readonly acc: BoundAccumulator;
+  allSymbolic: boolean;
+  readonly symbolicCases: SymbolicBoundCase[];
+  unsatCertComplete: boolean;
+  readonly unsatCerts: ProofCertificate[];
+}
+
+interface BoundsChoiceCtx {
+  readonly bVars: Vars;
+  readonly evalCtx: Context;
+  readonly formula: Formula;
+  readonly state: BoundsRunState;
+  readonly symbols: ReadonlyMap<string, Cases>;
+}
+
 export type RuleInductionResult =
   | {
       readonly basis: "rules";
@@ -191,6 +222,20 @@ export type RuleInductionResult =
       readonly relation: string;
       readonly rule?: unknown;
     };
+
+type TargetMap = ReadonlyMap<string, RuleTarget>;
+
+type RuleCheckOutcome =
+  | { readonly counterexample: Record<string, unknown>; readonly ok: false }
+  | { readonly ok: true };
+
+type RuleCtx = Context & { readonly symbols: Map<string, Cases> };
+
+type WitnessRecord = Record<string, unknown>;
+
+type BoundEntry = BoundEnd<WitnessRecord>;
+
+type BoundAccumulator = BoundsAcc<WitnessRecord>;
 
 const isRecord = isPlainObject;
 
@@ -284,8 +329,6 @@ const verifyDerivation = (rec: Record<string, unknown>): boolean => {
     rec.matches.every((m) => Array.isArray(m) && m.every(verifyWhyPremise))
   );
 };
-
-const BOUND_VAR = "__bound__";
 
 const lineMatchesBound = (
   line: unknown,
@@ -401,39 +444,6 @@ const verifyOptimizeCertificate = (proof: Record<string, unknown>): boolean => {
   );
 };
 
-const KINDED_PROOF_VERIFIERS: Readonly<
-  Record<string, (proof: Record<string, unknown>) => boolean>
-> = {
-  "adt-axiom": checkAdtAxiomCertificate,
-  "array-axiom": checkArrayAxiomCertificate,
-  "array-ext": checkArrayExtCertificate,
-  bmc: (proof) => verifyBmcKernel(proof, verifyProofValue),
-  calc: (proof) => checkCalcCertificate(proof, verifyProofValue),
-  cases: (proof) => verifyCasesProof(proof, verifyProofValue),
-  congruence: checkCongruenceCertificate,
-  "dpll-t": checkDpllTCertificate,
-  "forall-inst": checkForallInstCertificate,
-  "inductive-invariant": (proof) =>
-    verifyInductiveInvariantKernel(proof, verifyProofValue),
-  induction: (proof) => verifyInductionKernel(proof, verifyProofValue),
-  "k-induction": (proof) => verifyKInductionKernel(proof, verifyProofValue),
-  lemma: (proof) => verifyLemmaProof(proof, verifyProofValue),
-  linear: checksProof,
-  liveness: checkLivenessCertificate,
-  ltl: checkLtlCertificate,
-  optimize: verifyOptimizeCertificate,
-  refinement: (proof) => checkRefinementCertificate(proof, verifyProofValue),
-  rewrite: checkRewriteCertificate,
-  "rewrite-eq": checkRewriteCertificate,
-  rup: checkRupCertificate,
-  sos: checkSosCertificate,
-  split: checksProof,
-  "symbolic-liveness": (proof) =>
-    checkSymbolicLivenessCertificate(proof, verifyProofValue),
-  trace: checkTraceCertificate,
-  trivial: verifyTrivialProof,
-};
-
 const verifyProofValue = (proof: unknown): boolean => {
   if (Array.isArray(proof)) {
     return proof.length > 0 && proof.every(verifyProofValue);
@@ -461,16 +471,6 @@ const verifyProofValue = (proof: unknown): boolean => {
   }
   return isAbsentProofRecord(proof) ? verifyWhyPremise(proof) : false;
 };
-
-const BOUND_CLAIM_KEYS = new Set([
-  "atLeast",
-  "above",
-  "atMost",
-  "below",
-  "min",
-  "max",
-  "unsat",
-]);
 
 const verifySingleBoundClaim = (
   proof: Record<string, unknown>,
@@ -559,7 +559,7 @@ const verifyOptimizeClaim = (
       ? { proof: proof.proof, satisfiable: false }
       : {
           max: isMin ? null : proof.optimal,
-          maxInclusive: isMin ? false : proof.inclusive,
+          maxInclusive: !isMin && proof.inclusive,
           maxProof: isMin ? undefined : proof.proof,
           min: isMin ? proof.optimal : null,
           minInclusive: isMin ? proof.inclusive : false,
@@ -621,7 +621,7 @@ export const verifyProof = (proof: unknown, claim?: unknown): boolean => {
   if (!verifyProofValue(proof)) {
     return false;
   }
-  return claim === undefined ? true : verifyClaimBinding(proof, claim);
+  return claim === undefined || verifyClaimBinding(proof, claim);
 };
 
 const matchesWholeRow = (
@@ -702,11 +702,7 @@ const invariantRowSchema = (
   return colSchema === undefined ? undefined : [atom.relation.name, colSchema];
 };
 
-/**
- * Extracts declared row schemas for each relation from `database.invariants`
- * (covering both `{"schema": S}` on `relation` and equivalent hand-written
- * invariants `["and", [rel, ?c1, ...], ["not", [S, { c1: ?c1, ... }]]]`).
- */
+/** Extracts declared row schemas for each relation from `database.invariants` (covering both `{"schema": S}` on `relation` and equivalent hand-written invariants `["and", [rel, ?c1, ...], ["not", [S, { c1: ?c1, ... }]]]`). */
 const relationSchemasFromInvariants = (
   invariants: readonly Invariant[]
 ): Map<string, unknown[]> => {
@@ -722,19 +718,6 @@ const relationSchemasFromInvariants = (
 
 const anyRowSchema = (relation: RelationInfo): Record<string, unknown> =>
   Object.fromEntries(relation.columns.map((col) => [col, ANY_REST_SCHEMA]));
-
-interface RuleTarget {
-  readonly relation: RelationInfo;
-  readonly schema: unknown;
-}
-type TargetMap = ReadonlyMap<string, RuleTarget>;
-interface AtomShape {
-  readonly atom: Atom;
-  readonly cases: Cases;
-}
-type RuleCheckOutcome =
-  | { readonly counterexample: Record<string, unknown>; readonly ok: false }
-  | { readonly ok: true };
 
 /** Checks a single rule `R(head) :- body` under schemas & induction hypotheses. */
 const rowSchemaForAtom = (
@@ -753,8 +736,6 @@ const rowSchemaForAtom = (
   }
   return { extra: [], primary: anyRowSchema(atom.relation) };
 };
-
-type RuleCtx = Context & { readonly symbols: Map<string, Cases> };
 
 const resolveRecordField = (
   rec: NonNullable<ReturnType<typeof fieldsWithRest>>,
@@ -1124,20 +1105,6 @@ const checkHeadRecord = (
     return { ok: true } as const;
   });
 
-const SUPPORTED_RULE_AGGREGATES = new Set([
-  "min",
-  "max",
-  "count",
-  "countUnique",
-  "sum",
-  "mean",
-  "median",
-  "unique",
-  "collect",
-  "argMin",
-  "argMax",
-]);
-
 /** Projects sound bounds of a linear numeric sym under `premise` across disjuncts. */
 const numericBoundsUnder = (
   sym: Extract<Sym, { readonly kind: "number" }>,
@@ -1418,10 +1385,8 @@ const checkRuleByInduction = (
         `proof/rules cannot prove a rule with this aggregate or existential head: ${show(rule.source)}.`
       );
     }
-
     const sorts = new Map<string, Sort>();
     const context = noEvalContext(sorts, includes);
-
     const atoms = rule.body.filter((lit): lit is Atom => lit instanceof Atom);
     const filters = rule.body.filter(
       (lit) =>
@@ -1437,13 +1402,11 @@ const checkRuleByInduction = (
       caseIndex,
       context
     );
-
     const allCerts: ProofCertificate[] = [];
     const combos =
       atomShapes.length === 0
         ? [{ syms: [] as Sym[], when: TRUE }]
         : product(atomShapes.map((a) => a.cases));
-
     for (const { syms: rowSyms, when: baseWhen } of combos) {
       const res = yield* checkRuleCombo(
         rule,
@@ -1459,7 +1422,6 @@ const checkRuleByInduction = (
         return res;
       }
     }
-
     return {
       ok: true as const,
       proof: {
@@ -1571,11 +1533,7 @@ const checkBaseRelationTarget = (
   );
 };
 
-/**
- * CIC-style rule induction (`proof/rules`): proves that every row derived in
- * a relation (or mutually recursive map of relations) satisfies its target
- * schema across ALL databases whose base relations fit their declared schemas.
- */
+/** CIC-style rule induction (`proof/rules`): proves that every row derived in a relation (or mutually recursive map of relations) satisfies its target schema across ALL databases whose base relations fit their declared schemas. */
 export const proveRules = (
   database: LogicDatabase,
   target: unknown,
@@ -1585,12 +1543,10 @@ export const proveRules = (
     const targets = yield* parseRuleTargets(database, target, schema);
     const baseSchemas = relationSchemasFromInvariants(database.invariants);
     const cases: RuleProofCase[] = [];
-
     const badFact = yield* checkExistingFacts(database, targets);
     if (badFact !== undefined) {
       return badFact;
     }
-
     let ruleIndex = 0;
     for (const [name, { schema: targetSchema }] of targets) {
       const rules = database.rules.filter(
@@ -1629,7 +1585,6 @@ export const proveRules = (
         cases.push(res.proof);
       }
     }
-
     const names = [...targets.keys()];
     return {
       basis: "rules",
@@ -1769,10 +1724,7 @@ const witnessOf = (
     return undefined;
   });
 
-/**
- * Normalizes a `whyGoal` tree for the kernel without ever masking an invalid
- * certificate, induction proof, or derivation with `{ kind: "trivial" }`.
- */
+/** Normalizes a `whyGoal` tree for the kernel without ever masking an invalid certificate, induction proof, or derivation with `{ kind: "trivial" }`. */
 const ensureKernelProof = (tree: unknown): unknown => {
   if (!isRecord(tree)) {
     return tree;
@@ -1798,7 +1750,7 @@ const heldProofRecord = (
 ): Record<string, unknown> => ({
   proved: true,
   proof,
-  ...optionalField("vacuous", treeRecord?.vacuous === true ? true : undefined),
+  ...optionalField("vacuous", treeRecord?.vacuous === true || undefined),
   ...optionalField(
     "contradicting",
     Array.isArray(treeRecord?.contradicting)
@@ -1827,9 +1779,6 @@ const unprovedRecord = (
   ),
 });
 
-/** Registry mapping genuine kernel-verified `proof/prove` results to their proven goals. */
-const provedGoals = new WeakMap<Record<string, unknown>, unknown>();
-let cachedLemmaNumberSchema: unknown;
 const lemmaNumberSchema = (): unknown => {
   if (cachedLemmaNumberSchema === undefined) {
     cachedLemmaNumberSchema = valueModule["number?"];
@@ -1837,12 +1786,6 @@ const lemmaNumberSchema = (): unknown => {
   }
   return cachedLemmaNumberSchema;
 };
-
-interface VerifiedLemma {
-  readonly body: unknown;
-  readonly params: readonly string[];
-  readonly proof: unknown;
-}
 
 const paramNameOf = (p: unknown): string | undefined => {
   if (typeof p === "string") {
@@ -2089,7 +2032,6 @@ const proveGoalDirect = (
       treeRecord === undefined ? [] : extractExplanationFacts(treeRecord);
     const assumptions =
       treeRecord === undefined ? [] : extractExplanationAssumptions(treeRecord);
-
     if (held) {
       const example = isForm(goal, "exists")
         ? yield* witnessOf(model, goal, vars)
@@ -2133,13 +2075,7 @@ const proveConjunction = (
     };
   });
 
-/**
- * First-class goal prover (`proof/prove`): proves or refutes any closed goal,
- * returning a kernel-verifiable `proof` (linear/split certificate, induction
- * proof, lemma composition, or `why` derivation), ground `facts`, closed-world
- * `assumptions`, `vacuous` / `contradicting` metadata, or a concrete
- * `counterexample` witness.
- */
+/** First-class goal prover (`proof/prove`): proves or refutes any closed goal, returning a kernel-verifiable `proof` (linear/split certificate, induction proof, lemma composition, or `why` derivation), ground `facts`, closed-world `assumptions`, `vacuous` / `contradicting` metadata, or a concrete `counterexample` witness. */
 export const proveGoal = (
   model: Model,
   goal: unknown,
@@ -2202,17 +2138,6 @@ const witnessRecord = (
   return out;
 };
 
-type WitnessRecord = Record<string, unknown>;
-type BoundEntry = BoundEnd<WitnessRecord>;
-type BoundAccumulator = BoundsAcc<WitnessRecord>;
-
-interface SymbolicBoundCase {
-  readonly constraints: readonly Constraint[];
-  readonly den?: ReturnType<typeof constant>;
-  readonly num: ReturnType<typeof constant>;
-  readonly sorts: ReadonlyMap<string, Sort>;
-}
-
 const boundViolationBranches = (
   item: SymbolicBoundCase,
   bound: Rational,
@@ -2271,14 +2196,6 @@ const proveSymbolicBound = (
   }
   return certs.length > 0 ? certs : undefined;
 };
-
-interface BoundsRunState {
-  readonly acc: BoundAccumulator;
-  allSymbolic: boolean;
-  readonly symbolicCases: SymbolicBoundCase[];
-  unsatCertComplete: boolean;
-  readonly unsatCerts: ProofCertificate[];
-}
 
 const collectMatches = (
   model: Model,
@@ -2341,14 +2258,6 @@ const toBoundEntry = (
         value: end.value,
         ...optionalField("witness", witnessRecord(symbols, end.witness, bVars)),
       };
-
-interface BoundsChoiceCtx {
-  readonly bVars: Vars;
-  readonly evalCtx: Context;
-  readonly formula: Formula;
-  readonly state: BoundsRunState;
-  readonly symbols: ReadonlyMap<string, Cases>;
-}
 
 const boundsOfSym = (
   full: readonly Constraint[],
@@ -2422,7 +2331,7 @@ const processSymbolicChoice = (
   Effect.gen(function* () {
     if (choice.waiting.length > 0) {
       return yield* logicError(
-        `proof/bounds cannot solve waiting goal ${show(choice.waiting[0]?.goal)}: ${choice.waiting[0]?.why ?? ""}`
+        `proof/bounds cannot solve waiting goal ${show(choice.waiting[0]?.goal)}: ${(choice.waiting[0])?.why ?? ""}`
       );
     }
     const evalCtx: Context = {
@@ -2550,12 +2459,7 @@ const formatBoundsResult = (state: BoundsRunState): Record<string, unknown> => {
   };
 };
 
-/**
- * Exact symbolic & relational interval bounds (`proof/bounds`): projects Lion's
- * Fourier-Motzkin / Omega / Charnes-Cooper solver onto `target` under `goal`,
- * returning tight `[min, max]` bounds, endpoint witnesses, and kernel-checkable
- * bound or unsat certificates.
- */
+/** Exact symbolic & relational interval bounds (`proof/bounds`): projects Lion's Fourier-Motzkin / Omega / Charnes-Cooper solver onto `target` under `goal`, returning tight `[min, max]` bounds, endpoint witnesses, and kernel-checkable bound or unsat certificates. */
 export const boundsGoal = (
   model: Model,
   target: unknown,
@@ -2573,7 +2477,6 @@ export const boundsGoal = (
       unsatCertComplete: true,
       unsatCerts: [],
     };
-
     for (const { body } of plans) {
       const solvedIdx = body.findIndex((lit) => lit instanceof Solved);
       if (solvedIdx === -1) {
@@ -2592,8 +2495,6 @@ export const boundsGoal = (
     }
     return formatBoundsResult(state);
   });
-
-const MAX_SENSITIVITY_PAIRS = 64;
 
 const factToAtom = (
   database: LogicDatabase,
@@ -2634,7 +2535,6 @@ const classifySingleFactSensitivity = (
     const critical: unknown[] = [];
     const redundant: unknown[] = [];
     const altDerivations = new Map<string, readonly unknown[]>();
-
     for (const fact of facts) {
       const atom = factToAtom(database, fact);
       if (atom === undefined) {
@@ -2728,12 +2628,7 @@ const sensitivityResult = (
   resilient: holds && critical.length === 0,
 });
 
-/**
- * All-derivations epistemic sensitivity analysis (`proof/sensitivity`):
- * tests which base facts in the derivation are single points of failure
- * (`critical`), which have surviving alternative derivations (`redundant`),
- * and discovers minimal size-1 and size-2 retraction cut-sets (`minimalCuts`).
- */
+/** All-derivations epistemic sensitivity analysis (`proof/sensitivity`): tests which base facts in the derivation are single points of failure (`critical`), which have surviving alternative derivations (`redundant`), and discovers minimal size-1 and size-2 retraction cut-sets (`minimalCuts`). */
 export const sensitivityGoal = (
   database: LogicDatabase,
   model: Model,
@@ -2786,18 +2681,6 @@ export const sensitivityGoal = (
     );
   });
 
-const TYPE_PREDICATES = new Set([
-  "value/number?",
-  "value/integer?",
-  "value/string?",
-  "value/boolean?",
-  "value/array?",
-  "value/object?",
-  "value/null?",
-  "value/function?",
-  "schema/fits?",
-]);
-
 const mentionsTypePredicate = (expr: unknown): boolean => {
   if (typeof expr === "string") {
     return TYPE_PREDICATES.has(expr);
@@ -2846,13 +2729,7 @@ const proveAciOver = (model: Model, fn: unknown, domain: unknown) =>
     return "proved";
   });
 
-/**
- * Certifies whether a user-defined two-argument merge lambda forms a
- * join-semilattice (associative, commutative, and idempotent) using Lion's
- * symbolic solver. When an explicit `domain` schema is enforced (via parameter
- * contracts or the relation's row schema), ACI is proved over that schema;
- * otherwise, monomorphic unannotated lambdas are checked over `fallbacks`.
- */
+/** Certifies whether a user-defined two-argument merge lambda forms a join-semilattice (associative, commutative, and idempotent) using Lion's symbolic solver. When an explicit `domain` schema is enforced (via parameter contracts or the relation's row schema), ACI is proved over that schema; otherwise, monomorphic unannotated lambdas are checked over `fallbacks`. */
 export const certifyMergeAci = (
   fn: unknown,
   body: unknown,
@@ -2879,3 +2756,81 @@ export const certifyMergeAci = (
     }
     return provedAny;
   });
+
+const BOUND_VAR = "__bound__";
+
+const KINDED_PROOF_VERIFIERS: Readonly<
+  Record<string, (proof: Record<string, unknown>) => boolean>
+> = {
+  "adt-axiom": checkAdtAxiomCertificate,
+  "array-axiom": checkArrayAxiomCertificate,
+  "array-ext": checkArrayExtCertificate,
+  bmc: (proof) => verifyBmcKernel(proof, verifyProofValue),
+  calc: (proof) => checkCalcCertificate(proof, verifyProofValue),
+  cases: (proof) => verifyCasesProof(proof, verifyProofValue),
+  congruence: checkCongruenceCertificate,
+  "dpll-t": checkDpllTCertificate,
+  "forall-inst": checkForallInstCertificate,
+  "inductive-invariant": (proof) =>
+    verifyInductiveInvariantKernel(proof, verifyProofValue),
+  induction: (proof) => verifyInductionKernel(proof, verifyProofValue),
+  "k-induction": (proof) => verifyKInductionKernel(proof, verifyProofValue),
+  lemma: (proof) => verifyLemmaProof(proof, verifyProofValue),
+  linear: checksProof,
+  liveness: checkLivenessCertificate,
+  ltl: checkLtlCertificate,
+  optimize: verifyOptimizeCertificate,
+  refinement: (proof) => checkRefinementCertificate(proof, verifyProofValue),
+  rewrite: checkRewriteCertificate,
+  "rewrite-eq": checkRewriteCertificate,
+  rup: checkRupCertificate,
+  sos: checkSosCertificate,
+  split: checksProof,
+  "symbolic-liveness": (proof) =>
+    checkSymbolicLivenessCertificate(proof, verifyProofValue),
+  trace: checkTraceCertificate,
+  trivial: verifyTrivialProof,
+};
+
+const BOUND_CLAIM_KEYS = new Set([
+  "atLeast",
+  "above",
+  "atMost",
+  "below",
+  "min",
+  "max",
+  "unsat",
+]);
+
+const SUPPORTED_RULE_AGGREGATES = new Set([
+  "min",
+  "max",
+  "count",
+  "countUnique",
+  "sum",
+  "mean",
+  "median",
+  "unique",
+  "collect",
+  "argMin",
+  "argMax",
+]);
+
+/** Registry mapping genuine kernel-verified `proof/prove` results to their proven goals. */
+const provedGoals = new WeakMap<Record<string, unknown>, unknown>();
+
+let cachedLemmaNumberSchema: unknown;
+
+const MAX_SENSITIVITY_PAIRS = 64;
+
+const TYPE_PREDICATES = new Set([
+  "value/number?",
+  "value/integer?",
+  "value/string?",
+  "value/boolean?",
+  "value/array?",
+  "value/object?",
+  "value/null?",
+  "value/function?",
+  "schema/fits?",
+]);

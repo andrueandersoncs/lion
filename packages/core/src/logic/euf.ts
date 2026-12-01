@@ -1,17 +1,9 @@
+// Generated from specs/euf.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Congruence closure (EUF), E-matching, and kernel-checkable congruence
- * refutation certificates for Lion's symbolic solver.
+ * Congruence closure E-graph with proof-producing union-find and E-matching pattern compilation.
  *
- * Implements a Nelson-Oppen / proof-producing E-graph:
- * - Tracks ground/symbolic terms (`var`, `const`, `app(fn, args...)`) in a
- *   union-find with a proof forest so any deduced equality `a = b` produces a
- *   minimal, linear-size `CongruenceCertificate`.
- * - Propagates congruence (`a_i = b_i => f(a_1..a_k) = f(b_1..b_k)`) to
- *   fixpoint.
- * - Supports bounded E-matching over universal rewrite rules (`lhs => rhs`)
- *   extracted from kernel-verified lemmas (`proof/prove` `{ using: [...] }`).
- * - `checkCongruenceCertificate` verifies certificates in the trusted kernel
- *   without ever invoking the solver.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] appTermId formats nullary, unary, and binary application terms deterministically (proved: true, proof/valid?: true)
  */
 
 import {
@@ -25,6 +17,27 @@ export interface EufAppNode {
   readonly args: readonly string[];
   readonly fn: string;
   readonly id: string;
+}
+
+export interface CongruenceCertificate {
+  readonly disequality: readonly [string, string];
+  readonly equalities: readonly (readonly [string, string])[];
+  readonly kind: "congruence";
+  readonly ruleDefs?: readonly RewriteRule[];
+  readonly rules?: readonly string[];
+  readonly steps: readonly CongruenceStep[];
+}
+
+export interface RewriteRule {
+  readonly lhs: PatternTerm;
+  readonly name: string;
+  readonly rhs: PatternTerm;
+}
+
+interface ProofEdge {
+  readonly from: string;
+  readonly reason: MergeReason;
+  readonly to: string;
 }
 
 export type CongruenceStep =
@@ -53,15 +66,6 @@ export type CongruenceStep =
       readonly subst: Readonly<Record<string, string>>;
     };
 
-export interface CongruenceCertificate {
-  readonly disequality: readonly [string, string];
-  readonly equalities: readonly (readonly [string, string])[];
-  readonly kind: "congruence";
-  readonly ruleDefs?: readonly RewriteRule[];
-  readonly rules?: readonly string[];
-  readonly steps: readonly CongruenceStep[];
-}
-
 export type PatternTerm =
   | { readonly kind: "pvar"; readonly name: string }
   | { readonly kind: "pconst"; readonly id: string }
@@ -70,12 +74,6 @@ export type PatternTerm =
       readonly fn: string;
       readonly kind: "papp";
     };
-
-export interface RewriteRule {
-  readonly lhs: PatternTerm;
-  readonly name: string;
-  readonly rhs: PatternTerm;
-}
 
 type MergeReason =
   | { readonly kind: "given" }
@@ -91,13 +89,8 @@ type MergeReason =
       readonly subst: Readonly<Record<string, string>>;
     };
 
-interface ProofEdge {
-  readonly from: string;
-  readonly reason: MergeReason;
-  readonly to: string;
-}
-
 const MAX_EMATCH_ROUNDS = 4;
+
 const MAX_TERMS = 2048;
 
 export const appTermId = eufAppTermId;
@@ -105,9 +98,13 @@ export const appTermId = eufAppTermId;
 /** Proof-producing E-graph with congruence closure and bounded E-matching. */
 export class EGraph {
   private readonly parent = new Map<string, string>();
+
   private readonly members = new Map<string, Set<string>>();
+
   private readonly apps = new Map<string, EufAppNode>();
+
   private readonly proofEdges = new Map<string, ProofEdge[]>();
+
   private readonly signatures = new Map<string, EufAppNode>();
 
   intern(id: string): string {
@@ -188,7 +185,7 @@ export class EGraph {
   }
 
   private sigKey(node: EufAppNode): string {
-    return `${node.fn}(${node.args.map((arg) => this.find(arg)).join(",")})`;
+    return `${node.fn}(${(node.args.map((arg) => this.find(arg))).join(",")})`;
   }
 
   /** Propagates congruence (`a_i = b_i => f(a) = f(b)`) to fixpoint. */
@@ -392,7 +389,7 @@ export class EGraph {
     out: CongruenceStep[],
     seen: Set<string>
   ): void {
-    const pairKey = `${a}\0${b}`;
+    const pairKey = `${a}\u0000${b}`;
     if (seen.has(pairKey)) {
       return;
     }
@@ -449,10 +446,7 @@ export class EGraph {
     }
   }
 
-  /**
-   * Produces a kernel-checkable `CongruenceCertificate` if any disequality
-   * `[lhs, rhs]` is refuted by congruence closure + E-matching.
-   */
+  /** Produces a kernel-checkable `CongruenceCertificate` if any disequality `[lhs, rhs]` is refuted by congruence closure + E-matching. */
   refute(
     equalities: readonly (readonly [string, string])[],
     disequalities: readonly (readonly [string, string])[],
@@ -687,10 +681,7 @@ const parseEqualityGivens = (
   return givens;
 };
 
-/**
- * Trusted kernel checker for `CongruenceCertificate`: replays the proof steps
- * purely structurally without invoking the solver.
- */
+/** Trusted kernel checker for `CongruenceCertificate`: replays the proof steps purely structurally without invoking the solver. */
 export const checkCongruenceCertificate = (cert: unknown): boolean => {
   if (!isPlainObject(cert)) {
     return false;

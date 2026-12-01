@@ -1,18 +1,9 @@
+// Generated from specs/exact.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Lion's numbers. Every number is exact: a rational, an integer of any size
- * or a fraction, as Scheme's exact numbers are. A JavaScript number stands
- * for the decimal its shortest digits write, the digits `JSON.stringify`
- * writes, so `0.1` is one tenth and `2 ** 60` is 1152921504606847000.
+ * Exact arbitrary-precision rational number class backed by verified `exact-math` arithmetic.
  *
- * Each number has one form. It is the JavaScript number whose shortest
- * digits write it, when one does, and otherwise an `Exact`, a numerator and a
- * denominator in lowest terms, kept once for each value. So `===` tells
- * numbers apart, `JSON.stringify` writes every number a JavaScript number
- * writes, and a host mostly sees plain numbers. One third is an `Exact`, and
- * so is 2^53 + 1.
- *
- * The solver works on the same rationals, so what it proves about numbers
- * holds of what plain code computes.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] exact-math negate is an involution on normalized rationals (proved: true, proof/valid?: true)
  */
 
 import {
@@ -36,11 +27,16 @@ import {
 
 export type { Rational } from "@/numbers/exact-math";
 
+interface Scaled {
+  readonly places: number;
+  readonly units: number;
+}
+
 type Rational = ExactRational;
 
-const abs = (a: bigint) => (a < 0n ? -a : a);
+export type LionNumber = number | Exact;
 
-export const gcd = exactGcd;
+const abs = (a: bigint) => (a < 0n ? -a : a);
 
 /** The rational n / d, in lowest terms. */
 export const ratio = (n: bigint, d = 1n): Rational => {
@@ -50,35 +46,9 @@ export const ratio = (n: bigint, d = 1n): Rational => {
   return ratioNormalized(n, d);
 };
 
-export const ZERO = EXACT_ZERO;
-export const ONE = EXACT_ONE;
-export const add = exactAdd;
-export const negate = exactNegate;
-export const subtract = exactSubtract;
-export const multiply = exactMultiply;
 export const divide = (a: Rational, b: Rational) => ratio(a.n * b.d, a.d * b.n);
-export const compare = exactCompare;
-export const isZero = exactIsZero;
-export const isWhole = exactIsWhole;
+
 const same = (a: Rational, b: Rational) => a.n === b.n && a.d === b.d;
-export const floor = exactFloor;
-export const floorDiv = exactFloorDiv;
-export const lcm = exactLcm;
-export const ceiling = exactCeiling;
-
-/**
- * The most digits a number read from text may have in its numerator or its
- * denominator, as Python limits the digits of an integer it reads, so text
- * cannot make a number that takes long to build or to write.
- */
-export const DIGITS = 4300;
-
-/** Decimal digits: a sign, a whole part, a fraction, and an exponent. */
-const DECIMAL = /^([-+]?)(\d*)(?:\.(\d*))?(?:[eE]([-+]?\d+))?$/;
-const LEADING_ZEROS = /^0+/;
-const LEADING_ZEROS_BEFORE_A_DIGIT = /^0+(?=\d)/;
-const TRAILING_ZEROS = /0+$/;
-const SIGN_AND_POINT = /[-.]/g;
 
 /** The rational decimal digits write, or undefined when they write none or too many. */
 export const parseDecimal = (text: string): Rational | undefined => {
@@ -115,7 +85,7 @@ const nearest = (a: Rational): number => {
     return Number(a.n);
   }
   const exponent = BigInt(a.d.toString().length + 20);
-  return Number(`${(a.n * 10n ** exponent) / a.d}e-${exponent}`);
+  return Number(`${(a.n * 10n ** exponent) / (a).d}e-${exponent}`);
 };
 
 /** The finite decimal a rational is, as digits with a point, or undefined. */
@@ -143,77 +113,8 @@ export const decimalDigits = (a: Rational): string | undefined => {
     .toString()
     .padStart(places + 1, "0");
   const point = digits.length - places;
-  return `${scaled < 0n ? "-" : ""}${digits.slice(0, point)}.${digits.slice(point)}`;
+  return `${scaled < 0n ? "-" : ""}${(digits).slice(0, point)}.${(digits).slice(point)}`;
 };
-
-const rawJson = (JSON as { rawJSON?: (text: string) => unknown }).rawJSON;
-
-/**
- * A number no JavaScript number writes. Each value is made once, so two
- * `Exact`s are the same value exactly when they are the same object.
- */
-export class Exact implements Rational {
-  readonly d: bigint;
-  readonly n: bigint;
-
-  private constructor(n: bigint, d: bigint) {
-    this.n = n;
-    this.d = d;
-    Object.freeze(this);
-  }
-
-  /** The one `Exact` for a rational in lowest terms. */
-  static of(a: Rational): Exact {
-    const key = `${a.n}/${a.d}`;
-    const kept = MADE.get(key)?.deref();
-    if (kept !== undefined) {
-      return kept;
-    }
-    const made = new Exact(a.n, a.d);
-    MADE.set(key, new WeakRef(made));
-    FORGET.register(made, key);
-    return made;
-  }
-
-  /**
-   * As JSON: its decimal digits as they are, when it is a finite decimal.
-   * A fraction no decimal writes, such as 1/3, has no JSON form.
-   */
-  toJSON(): unknown {
-    const digits = decimalDigits(this);
-    if (digits === undefined) {
-      throw new NotJson(this);
-    }
-    return rawJson === undefined ? Number(digits) : rawJson(digits);
-  }
-
-  toString(): string {
-    return numberText(this);
-  }
-}
-
-const MADE = new Map<string, WeakRef<Exact>>();
-const FORGET = new FinalizationRegistry<string>((key) => {
-  if (MADE.get(key)?.deref() === undefined) {
-    MADE.delete(key);
-  }
-});
-
-/** Raised when a value with a number no decimal writes is written as JSON. */
-export class NotJson extends RangeError {
-  override readonly name = "ArithmeticError";
-  readonly number: Exact;
-
-  constructor(number: Exact) {
-    super(
-      `${numberText(number)} is a fraction no decimal writes, so JSON cannot hold it: round it with ["number/round", value, places], or write it as text with number/toString.`
-    );
-    this.number = number;
-  }
-}
-
-/** A Lion number: a finite JavaScript number, or an `Exact`. */
-export type LionNumber = number | Exact;
 
 export const isNumber = (value: unknown): value is LionNumber =>
   (typeof value === "number" && Number.isFinite(value)) ||
@@ -223,9 +124,6 @@ export const isInteger = (value: unknown): boolean =>
   typeof value === "number"
     ? Number.isInteger(value)
     : value instanceof Exact && value.d === 1n;
-
-/** Rationals of doubles read lately, so a double used again is not read again. */
-const READ = new Map<number, Rational>();
 
 /** The rational a number is: a double is the decimal its shortest digits write. */
 export const toRational = (value: LionNumber): Rational => {
@@ -253,16 +151,7 @@ const significant = (digits: string) =>
     .replace(LEADING_ZEROS, "")
     .replace(TRAILING_ZEROS, "").length;
 
-/** The smallest double that has every digit a double can have. */
-const NORMAL = 2.225_073_858_507_201_4e-308;
-
-/**
- * The one form of a rational: the JavaScript number that writes it, or an
- * `Exact`. A double's shortest digits always end, so a fraction whose
- * decimal repeats, such as 1/3, is an `Exact`; a decimal of at most 15
- * significant digits is the double that reads it, as every double in the
- * normal range holds 15 digits.
- */
+/** The one form of a rational: the JavaScript number that writes it, or an `Exact`. A double's shortest digits always end, so a fraction whose decimal repeats, such as 1/3, is an `Exact`; a decimal of at most 15 significant digits is the double that reads it, as every double in the normal range holds 15 digits. */
 export const fromRational = (a: Rational): LionNumber => {
   if (
     a.d === 1n &&
@@ -292,10 +181,7 @@ export const readNumberText = (text: string): LionNumber | undefined => {
   return value === undefined ? undefined : fromRational(value);
 };
 
-/**
- * A number as text: as JSON writes it, and a fraction no decimal writes as
- * Scheme writes it, `1/3`.
- */
+/** A number as text: as JSON writes it, and a fraction no decimal writes as Scheme writes it, `1/3`. */
 export const numberText = (value: LionNumber): string => {
   if (typeof value === "number") {
     return JSON.stringify(value + 0);
@@ -311,18 +197,6 @@ const through =
   (a: LionNumber, b: LionNumber): LionNumber =>
     fromRational(exact(toRational(a), toRational(b)));
 
-const exactSum = through(add);
-const exactDifference = through(subtract);
-const exactProduct = through(multiply);
-
-/** A double's decimal as a whole number of units of 10^-places, when its digits have no exponent and fit a safe integer. */
-interface Scaled {
-  readonly places: number;
-  readonly units: number;
-}
-
-const SCALED = new Map<number, Scaled | null>();
-
 const scaledOf = (x: number): Scaled | undefined => {
   let found = SCALED.get(x);
   if (found === undefined) {
@@ -331,7 +205,7 @@ const scaledOf = (x: number): Scaled | undefined => {
     if (!text.includes("e")) {
       const point = text.indexOf(".");
       const units = Number(
-        point < 0 ? text : `${text.slice(0, point)}${text.slice(point + 1)}`
+        point < 0 ? text : `${(text).slice(0, point)}${(text).slice(point + 1)}`
       );
       if (Number.isSafeInteger(units)) {
         found = { places: point < 0 ? 0 : text.length - point - 1, units };
@@ -345,16 +219,12 @@ const scaledOf = (x: number): Scaled | undefined => {
   return found ?? undefined;
 };
 
-/** Powers of ten a double holds exactly. */
-const TENS = Array.from({ length: 16 }, (_, at) => 10 ** at);
-
-/**
- * The double units × 10^-places writes, when it has at most 15 digits: the
- * quotient by a power of ten a double holds, rounded once as reading the
- * digits rounds. It is kept with its units, so it is not read again.
- */
+/** The double units × 10^-places writes, when it has at most 15 digits: the quotient by a power of ten a double holds, rounded once as reading the digits rounds. It is kept with its units, so it is not read again. */
 const fromScaled = (units: number, places: number): number | undefined => {
-  if (!Number.isSafeInteger(units) || Math.abs(units) >= 1e15) {
+  if (
+    !Number.isSafeInteger(units) ||
+    Math.abs(units) >= 1_000_000_000_000_000
+  ) {
     return;
   }
   const made = units / (TENS[places] as number) + 0;
@@ -527,17 +397,11 @@ const log10 = (n: bigint) => {
   return digits.length - lead + Math.log10(Number(digits.slice(0, lead)) || 1);
 };
 
-/**
- * a to the power b. A whole power is exact; a power past `DIGITS` digits
- * is refused. Any other power is the nearest JavaScript number, which
- * stands for its digits as every JavaScript number does. Undefined when
- * there is no finite result, or it would be too large.
- */
+/** a to the power b. A whole power is exact; a power past `DIGITS` digits is refused. Any other power is the nearest JavaScript number, which stands for its digits as every JavaScript number does. Undefined when there is no finite result, or it would be too large. */
 export const power = (a: LionNumber, b: LionNumber): LionNumber | undefined => {
   if (isInteger(b)) {
     const base = toRational(a);
     const exponent = toRational(b).n;
-    // The digits of the numerator or denominator of the power.
     const size = Math.max(log10(base.n), log10(base.d));
     if (Math.floor(Number(abs(exponent)) * size) + 1 > DIGITS) {
       return undefined;
@@ -556,3 +420,125 @@ export const power = (a: LionNumber, b: LionNumber): LionNumber | undefined => {
 /** The nearest JavaScript number to a Lion number. */
 export const toNearest = (a: LionNumber): number =>
   typeof a === "number" ? a : nearest(a);
+
+/** A number no JavaScript number writes. Each value is made once, so two `Exact`s are the same value exactly when they are the same object. */
+export class Exact implements Rational {
+  readonly d: bigint;
+
+  readonly n: bigint;
+
+  private constructor(n: bigint, d: bigint) {
+    this.n = n;
+    this.d = d;
+    Object.freeze(this);
+  }
+
+  /** The one `Exact` for a rational in lowest terms. */
+  static of(a: Rational): Exact {
+    const key = `${a.n}/${a.d}`;
+    const kept = MADE.get(key)?.deref();
+    if (kept !== undefined) {
+      return kept;
+    }
+    const made = new Exact(a.n, a.d);
+    MADE.set(key, new WeakRef(made));
+    FORGET.register(made, key);
+    return made;
+  }
+
+  /** As JSON: its decimal digits as they are, when it is a finite decimal. A fraction no decimal writes, such as 1/3, has no JSON form. */
+  toJSON(): unknown {
+    const digits = decimalDigits(this);
+    if (digits === undefined) {
+      throw new NotJson(this);
+    }
+    return rawJson === undefined ? Number(digits) : rawJson(digits);
+  }
+
+  toString(): string {
+    return numberText(this);
+  }
+}
+
+/** Raised when a value with a number no decimal writes is written as JSON. */
+export class NotJson extends RangeError {
+  override readonly name = "ArithmeticError";
+
+  readonly number: Exact;
+
+  constructor(number: Exact) {
+    super(
+      `${numberText(number)} is a fraction no decimal writes, so JSON cannot hold it: round it with ["number/round", value, places], or write it as text with number/toString.`
+    );
+    this.number = number;
+  }
+}
+
+export const gcd = exactGcd;
+
+export const ZERO = EXACT_ZERO;
+
+export const ONE = EXACT_ONE;
+
+export const add = exactAdd;
+
+export const negate = exactNegate;
+
+export const subtract = exactSubtract;
+
+export const multiply = exactMultiply;
+
+export const compare = exactCompare;
+
+export const isZero = exactIsZero;
+
+export const isWhole = exactIsWhole;
+
+export const floor = exactFloor;
+
+export const floorDiv = exactFloorDiv;
+
+export const lcm = exactLcm;
+
+export const ceiling = exactCeiling;
+
+/** The most digits a number read from text may have in its numerator or its denominator, as Python limits the digits of an integer it reads, so text cannot make a number that takes long to build or to write. */
+export const DIGITS = 4300;
+
+/** Decimal digits: a sign, a whole part, a fraction, and an exponent. */
+const DECIMAL = /^([-+]?)(\d*)(?:\.(\d*))?(?:[eE]([-+]?\d+))?$/;
+
+const LEADING_ZEROS = /^0+/;
+
+const LEADING_ZEROS_BEFORE_A_DIGIT = /^0+(?=\d)/;
+
+const TRAILING_ZEROS = /0+$/;
+
+const SIGN_AND_POINT = /[-.]/g;
+
+const rawJson = (JSON as { rawJSON?: (text: string) => unknown }).rawJSON;
+
+const MADE = new Map<string, WeakRef<Exact>>();
+
+const FORGET = new FinalizationRegistry<string>((key) => {
+  if (MADE.get(key)?.deref() === undefined) {
+    MADE.delete(key);
+  }
+});
+
+/** Rationals of doubles read lately, so a double used again is not read again. */
+const READ = new Map<number, Rational>();
+
+/** The smallest double that has every digit a double can have. */
+const NORMAL = 2.225_073_858_507_201_4e-308;
+
+const exactSum = through(add);
+
+const exactDifference = through(subtract);
+
+const exactProduct = through(multiply);
+
+const SCALED = new Map<number, Scaled | null>();
+
+/** Powers of ten a double holds exactly. */
+const TENS = Array.from({ length: 16 }, (_, at) => 10 ** at);

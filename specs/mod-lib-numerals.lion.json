@@ -1,0 +1,247 @@
+{
+  "module": "mod-lib-numerals",
+  "target": "packages/core/src/modules/lib/numerals.ts",
+  "description": "Exact numeral arithmetic bridge between JS numbers and Exact rationals.",
+  "imports": [
+    {
+      "from": "@/numbers/exact",
+      "names": ["fromRational", "parseDecimal", "ratio", "readNumberText"],
+      "typeNames": ["LionNumber"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "FRACTION",
+      "doc": "A fraction as Scheme writes one, \"1/3\", with an optional minus sign.",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["regex", "^([-−]?\\d+)\\/(\\d+)$", "u"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "literal",
+      "doc": "Text with the characters a pattern reads as its own taken as they are.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["text", "string"]],
+      "returns": "",
+      "body": [
+        ".call",
+        "text",
+        "replace",
+        ["regex", "[.*+?^${}()|[\\]\\\\/-]", "g"],
+        "\\$&"
+      ]
+    },
+    {
+      "name": "numeral",
+      "doc": "How a number is written: as JSON writes it, with \"−\" also a minus sign, and, given a separator, a whole part that may be in groups of three digits with the separator between them, as `number/toString` writes one. A minus sign counts only where no letter, digit, or point stands right before it, so \"2023-24\" holds 2023 and 24, and \"COVID-19\" holds 19.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["separator", "string"]],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "define",
+          "grouped",
+          [
+            "cond",
+            [["=", "separator", ""], ""],
+            [
+              "else",
+              [
+                "template",
+                ["quote", "\\d{1,3}(?:"],
+                ["literal", "separator"],
+                ["quote", "\\d{3})+(?!\\d)|"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            ["quote", "(?<sign>(?<![\\p{L}\\p{N}.])[-−])?(?<whole>"],
+            "grouped",
+            ["quote", "\\d+)(?<rest>(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "valued",
+      "doc": "The exact number a written numeral stands for, unless it has more digits than a number read from text may have.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["separator", "string"], ["found", "RegExpExecArray"]],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "{ rest = \"\", sign, whole = \"\" }",
+          ["rest", "sign", "whole"],
+          ["??", [".", "found", "groups"], ["object/spread"]]
+        ],
+        [
+          "define",
+          "digits",
+          [
+            "cond",
+            [["=", "separator", ""], "whole"],
+            [
+              "else",
+              [".call", [".call", "whole", "split", "separator"], "join", ""]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "readNumberText",
+            [
+              "template",
+              ["cond", [["=", "sign", ["undefined"]], ""], ["else", "-"]],
+              "digits",
+              "rest"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "fraction",
+      "doc": "The number a fraction's text writes, or undefined when it writes none.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["text", "string"]],
+      "returns": "LionNumber | undefined",
+      "body": [
+        "begin",
+        ["define", "found", [".call", "FRACTION", "exec", "text"]],
+        ["if", ["=", "found", ["null"]], ["begin", ["return", ["undefined"]]]],
+        [
+          "define-destr",
+          "[, top = \"\", bottom = \"\"]",
+          ["top", "bottom"],
+          "found"
+        ],
+        [
+          "define",
+          "n",
+          ["parseDecimal", [".call", "top", "replace", "−", "-"]]
+        ],
+        ["define", "d", ["parseDecimal", "bottom"]],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "or",
+                ["or", ["=", "n", ["undefined"]], ["=", "d", ["undefined"]]],
+                ["=", [".", "d", "n"], ["ts/bigint", "0"]]
+              ],
+              ["undefined"]
+            ],
+            [
+              "else",
+              ["fromRational", ["ratio", [".", "n", "n"], [".", "d", "n"]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readNumber",
+      "doc": "The text as a number, when all of it is one; otherwise null.",
+      "runtimeOnly": true,
+      "params": [["text", "string"], ["separator", "", ""]],
+      "returns": "LionNumber | null",
+      "body": [
+        "begin",
+        [
+          "define",
+          "found",
+          [
+            ".call",
+            [
+              "new",
+              "RegExp",
+              [
+                "template",
+                ["quote", "^(?:"],
+                ["numeral", "separator"],
+                ["quote", ")$"]
+              ],
+              "u"
+            ],
+            "exec",
+            "text"
+          ]
+        ],
+        [
+          "return",
+          [
+            "??",
+            [
+              "cond",
+              ["found", ["valued", "separator", "found"]],
+              ["else", ["fraction", "text"]]
+            ],
+            ["null"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "numbersIn",
+      "doc": "Every number written in the text, in order.",
+      "runtimeOnly": true,
+      "params": [["text", "string"], ["separator", "", ""]],
+      "returns": "LionNumber[]",
+      "body": [
+        ".call",
+        [
+          ".call",
+          ["global", "Array"],
+          "from",
+          [
+            ".call",
+            "text",
+            "matchAll",
+            ["new", "RegExp", ["numeral", "separator"], "gu"]
+          ],
+          ["lambda", ["found"], ["valued", "separator", "found"]]
+        ],
+        "filter",
+        ["lambda", ["n"], ["not", ["=", "n", ["undefined"]]]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "exact integer addition is commutative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "not",
+              ["=", ["number/add", "?a", "?b"], ["number/add", "?b", "?a"]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

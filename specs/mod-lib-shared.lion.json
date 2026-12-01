@@ -1,0 +1,390 @@
+{
+  "module": "mod-lib-shared",
+  "target": "packages/core/src/modules/lib/shared.ts",
+  "description": "Shared stdlib helpers for numeric coercion, equality, and collection indexing.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect", "Schema"],
+      "typeNames": ["SchemaAST"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["atLeast", "takes", "wrongArgument"],
+      "typeNames": ["Count", "LogicError"]
+    },
+    {
+      "from": "@/modules/lib/expected",
+      "names": ["argumentOf", "expected"]
+    },
+    {
+      "from": "@/modules/lib/guard",
+      "names": ["guardOf"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "decode",
+      "doc": "Checks a value against a schema, and goes on with `then` on the value it decodes to; without `then`, gives that value. A check that is done right away gives a finished Effect, so a library function on values of the right kinds finishes right away too, and compiled code goes on in direct style. A value the schema's guard accepts goes to `then` as it is, with no decoder run: for such a schema, the decoder would give back the same value. Any other value, and any value of a schema with no guard, goes through the decoder, which says what does not fit. Given `refuse`, a value that does not fit fails with what `refuse` makes of the decoder's error.",
+      "typeParams": "A, B = A, E = never, R = never, F = Schema.SchemaError",
+      "runtimeOnly": true,
+      "params": [
+        ["schema", "Schema.Decoder<A>"],
+        [
+          "then",
+          "(value: A) => Effect.Effect<B, E, R>",
+          ["as", [".", "Effect", "succeed"], "never"]
+        ],
+        ["refuse?", "(error: Schema.SchemaError, input: unknown) => F"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "define",
+          "decode",
+          [".call", "Schema", "decodeUnknownEffect", "schema"]
+        ],
+        [
+          "define",
+          "check",
+          [
+            "cond",
+            [
+              ["=", "refuse", ["undefined"]],
+              ["as", "decode", "(input: unknown) => Effect.Effect<A, F>"]
+            ],
+            [
+              "else",
+              [
+                "lambda",
+                [["input", "unknown"]],
+                [
+                  ".call",
+                  "Effect",
+                  "mapErrorEager",
+                  ["decode", "input"],
+                  ["lambda", ["error"], ["refuse", "error", "input"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "decoded",
+          [
+            "lambda",
+            [["input", "unknown"]],
+            [".call", "Effect", "flatMapEager", ["check", "input"], "then"]
+          ]
+        ],
+        ["define", "fits", ["guardOf", [".", "schema", "ast"]]],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "fits", ["undefined"]], "decoded"],
+            [
+              "else",
+              [
+                "lambda",
+                [["input", "unknown"]],
+                [
+                  "cond",
+                  [["fits", "input"], ["then", ["as", "input", "A"]]],
+                  ["else", ["decoded", "input"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "refusing",
+      "doc": "The failure of a call to `fn` whose arguments do not fit: it names the argument and what `fn` takes there, which `at` gives for each argument.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["fn", "() => unknown"],
+        ["at", "(index: number) => SchemaAST.AST | undefined"]
+      ],
+      "returns": "",
+      "body": [
+        "lambda",
+        [["error", "Schema.SchemaError"], ["input", "unknown"]],
+        [
+          "begin",
+          ["define", "index", ["argumentOf", [".", "error", "issue"]]],
+          [
+            "define",
+            "ast",
+            [
+              "cond",
+              [["=", "index", ["undefined"]], ["undefined"]],
+              ["else", ["at", "index"]]
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [
+                [
+                  "or",
+                  ["=", "index", ["undefined"]],
+                  ["=", "ast", ["undefined"]]
+                ],
+                "error"
+              ],
+              [
+                "else",
+                [
+                  "wrongArgument",
+                  ["fn"],
+                  "index",
+                  ["expected", "ast"],
+                  ["index", ["as", "input", "readonly unknown[]"], "index"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        "LogicError | Schema.SchemaError"
+      ]
+    },
+    {
+      "name": "overEffect",
+      "doc": "A library function over arguments of the given kinds: it takes one argument for each schema, and runs on them when each fits its schema. Given `least`, it takes as few as that many, and an argument left out is undefined, so `operate` gives it its default, as `(text, separator = \"\")` does.",
+      "typeParams": "const P extends readonly Schema.Constraint[], B, E, R",
+      "runtimeOnly": true,
+      "params": [
+        ["parameters", "P"],
+        [
+          "operate",
+          "(...args: Schema.Tuple<P>[\"Type\"]) => Effect.Effect<B, E, R>"
+        ],
+        ["least", "", [".", ["global", "parameters"], "length"]]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "named", ["object/spread"], "{ fn?: unknown }"],
+        [
+          "define",
+          "refuse",
+          [
+            "refusing",
+            ["lambda", [], [".", "named", "fn"]],
+            [
+              "lambda",
+              ["index"],
+              ["?.", ["index", "parameters", "index"], "ast"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "runs",
+          [
+            ".call",
+            ["global", "Array"],
+            "from",
+            [
+              "object/spread",
+              [
+                "kv",
+                "length",
+                [
+                  "number/add",
+                  ["number/subtract", [".", "parameters", "length"], "least"],
+                  1
+                ]
+              ]
+            ],
+            [
+              "lambda",
+              ["_", "more"],
+              [
+                "decode",
+                [
+                  "as",
+                  [
+                    "as",
+                    [
+                      ".call",
+                      "Schema",
+                      "Tuple",
+                      [
+                        ".call",
+                        "parameters",
+                        "slice",
+                        0,
+                        ["number/add", "least", "more"]
+                      ]
+                    ],
+                    "unknown"
+                  ],
+                  "Schema.Decoder<Schema.Tuple<P>[\"Type\"]>"
+                ],
+                ["lambda", ["values"], ["operate", ["spread", "values"]]],
+                "refuse"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "self",
+          [
+            "takes",
+            ["array/make", "least", [".", "parameters", "length"]],
+            [
+              "lambda",
+              [["...args", "unknown[]"]],
+              [
+                "ts/call",
+                [
+                  "as",
+                  [
+                    "index",
+                    "runs",
+                    ["number/subtract", [".", "args", "length"], "least"]
+                  ],
+                  "(typeof runs)[number]"
+                ],
+                "args"
+              ]
+            ]
+          ]
+        ],
+        ["set-prop!", "named", "fn", "self"],
+        ["return", "self"]
+      ]
+    },
+    {
+      "name": "over",
+      "doc": "The same for a function that returns a value right away.",
+      "typeParams": "const P extends readonly Schema.Constraint[], B",
+      "runtimeOnly": true,
+      "params": [
+        ["parameters", "P"],
+        ["operate", "(...args: Schema.Tuple<P>[\"Type\"]) => B"],
+        ["least", "", [".", ["global", "parameters"], "length"]]
+      ],
+      "returns": "",
+      "body": [
+        "overEffect",
+        "parameters",
+        [
+          "lambda",
+          [["...values", ""]],
+          [".call", "Effect", "succeed", ["operate", ["spread", "values"]]]
+        ],
+        "least"
+      ]
+    },
+    {
+      "name": "slicing",
+      "doc": "A library function that cuts a part out of a string or a list, from `start` up to, but not including, `end`, as JavaScript's `slice` does: a negative position counts from the end, and a position past either end stops there. Without `end`, the part runs to the end.",
+      "typeParams": "A extends string | readonly unknown[]",
+      "runtimeOnly": true,
+      "params": [["subject", "Schema.Decoder<A>"]],
+      "returns": "",
+      "body": [
+        "over",
+        [
+          "array/make",
+          ["as", "subject", "Schema.Codec<A>"],
+          [".", "Schema", "Int"],
+          [".", "Schema", "Int"]
+        ],
+        [
+          "lambda",
+          ["value", "start", "end"],
+          [".call", "value", "slice", "start", "end"]
+        ],
+        2
+      ]
+    },
+    {
+      "name": "combining",
+      "doc": "A library function that combines arguments of one kind: one or more of them unless `count` says otherwise, as `min` and `max` take one or more in Scheme. A function that takes none gives `none` for none, what combining nothing gives, as `(+)` is 0 and `(string-append)` is \"\" in Scheme.",
+      "typeParams": "A, B, E = never",
+      "runtimeOnly": true,
+      "params": [
+        ["item", "Schema.Decoder<A>"],
+        ["combine", "(items: readonly A[]) => Effect.Effect<B, E>"],
+        ["count", "Count", ["atLeast", 1]],
+        ["none?", "B"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "named", ["object/spread"], "{ fn?: unknown }"],
+        [
+          "define",
+          "run",
+          [
+            "decode",
+            [".call", "Schema", "Array", "item"],
+            "combine",
+            [
+              "refusing",
+              ["lambda", [], [".", "named", "fn"]],
+              ["lambda", [], [".", "item", "ast"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "self",
+          [
+            "takes",
+            "count",
+            [
+              "lambda",
+              [["...args", "unknown[]"]],
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["not", ["=", "none", ["undefined"]]],
+                    ["=", [".", "args", "length"], 0]
+                  ],
+                  [".call", "Effect", "succeed", "none"]
+                ],
+                ["else", ["run", "args"]]
+              ]
+            ]
+          ]
+        ],
+        ["set-prop!", "named", "fn", "self"],
+        ["return", "self"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "shared integer addition is commutative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "not",
+              ["=", ["number/add", "?a", "?b"], ["number/add", "?b", "?a"]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

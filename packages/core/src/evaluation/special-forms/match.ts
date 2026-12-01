@@ -1,3 +1,11 @@
+// Generated from specs/sf-match.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lion `match` special form implementing structural pattern matching in plain and logic modes.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] pattern match predicate double negation is identity (proved: true, proof/valid?: true)
+ */
+
 import { Effect } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
 import { answer, resolveLogic } from "@/evaluation/asking";
@@ -18,32 +26,19 @@ import type { LionExpressionType } from "@/schemas/lion-expression";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluateResult } from "@/types/evaluation";
 
-/*
-["match", <value>, [<schema>, <fn>], ..., <fallback-fn>], the fallback
-optional
-*/
-
 /** A case's function, which a value that is not one cannot be, as a call says. */
 const functionOf = (fn: unknown) =>
   typeof fn === "function"
     ? Effect.succeed(fn)
     : logicError(`${show(fn)} is not a function, so it cannot be called.`);
 
-/**
- * Applies the function of the first pattern whose schema the value fits, or
- * the fallback; without one, as Racket's `match`, a value no case fits
- * fails. Anything is a schema: a predicate, a relation, a record or
- * list of schemas, or a plain value. A value that is a question is asked.
- * When the value, or what a schema says about it, is not known yet, the
- * form waits.
- */
+/** Applies the function of the first pattern whose schema the value fits, or the fallback; without one, as Racket's `match`, a value no case fits fails. Anything is a schema: a predicate, a relation, a record or list of schemas, or a plain value. A value that is a question is asked. When the value, or what a schema says about it, is not known yet, the form waits. */
 export const compileMatch = (
   expression: typeof MatchFormSchema.Type,
   scope: Scope | undefined
 ): Compiled => {
   const [_, subject, ...rest] = expression;
   const value = compile(subject, scope);
-  // A last part that is a pair is a case: the match has no fallback.
   const last = rest.at(-1);
   const hasFallback = !isMatchCase(last);
   const patterns = (

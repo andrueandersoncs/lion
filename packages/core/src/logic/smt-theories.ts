@@ -1,13 +1,11 @@
+// Generated from specs/smt-theories.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Extended SMT theories for `proof/smt`:
- * - Fixed-width bit-vector bit-blasting (`bv/const`, `bv/add`, `bv/sub`,
- *   `bv/and`, `bv/or`, `bv/xor`, `bv/not`, `bv/shl`, `bv/lshr`, `bv/eq`,
- *   `bv/ult`, `bv/ule`) directly into Tseitin SAT clauses (producing RUP/LRAT proofs).
- * - Algebraic Datatype (ADT) theory: constructor injectivity, disjointness,
- *   and acyclicity (occurs-check) with kernel-verifiable `adt-axiom` certificates.
- * - Existential Skolemization (`exists` and negated `forall`).
- * - E-graph-modulo trigger matching for `forall` E-matching.
+ * SMT theory solvers and certificate checkers for algebraic data types (ADTs), arrays (read-over-write/extensionality), and universally quantified E-matching.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] hasValidArrayOps accepts select/store array theory ops and rejects empty op names (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { type EGraph, exprToPatternTerm } from "@/logic/euf";
 import { isNonNegativeInt } from "@/logic/query-options-kernel";
@@ -39,13 +37,19 @@ export interface BvContext {
   readonly widths: Map<string, number>;
 }
 
+export interface AdtConflict {
+  readonly certificate: AdtAxiomCertificate;
+  readonly injectivityEqualities?: readonly (readonly [unknown, unknown])[];
+  readonly kind: "contradiction" | "injectivity";
+  readonly satLit: number;
+}
+
 const DEFAULT_BV_WIDTH = 8;
+
 const MAX_BV_WIDTH = 64;
 
 export const isValidBvWidth = (w: unknown): w is number =>
   typeof w === "number" && Number.isInteger(w) && w >= 1 && w <= MAX_BV_WIDTH;
-
-const BV_PRED_OPS = new Set(["bv/eq", "bv/ule", "bv/ult"]);
 
 const isTaggedArray = (
   node: unknown,
@@ -139,14 +143,6 @@ const inferBvWidth = (expr: unknown, ctx: BvContext): number => {
   return DEFAULT_BV_WIDTH;
 };
 
-const BITWISE_GATES: Readonly<
-  Record<string, (ctx: BvContext, a: number, b: number) => number>
-> = {
-  "bv/and": gateAnd,
-  "bv/or": gateOr,
-  "bv/xor": gateXor,
-};
-
 const blastBvBinary = (
   op: string,
   a: readonly number[],
@@ -180,20 +176,6 @@ const blastBvShift = (
     return src >= 0 && src < w ? (bits[src] as number) : zero;
   });
 };
-
-const BV_BINARY_OPS = new Set([
-  ...Object.keys(BITWISE_GATES),
-  "bv/add",
-  "bv/sub",
-]);
-
-const BV_VALUE_OPS = new Set([
-  ...BV_BINARY_OPS,
-  "bv/const",
-  "bv/lshr",
-  "bv/not",
-  "bv/shl",
-]);
 
 const isValidShift = (op: string, expr: readonly unknown[]): boolean =>
   (op === "bv/shl" || op === "bv/lshr") &&
@@ -308,16 +290,6 @@ export const decodeBvModel = (
   return out;
 };
 
-/** Checks whether an expression is an application of one of the declared ADT constructors. */
-const isCtorApp = isTaggedArray;
-
-export interface AdtConflict {
-  readonly certificate: AdtAxiomCertificate;
-  readonly injectivityEqualities?: readonly (readonly [unknown, unknown])[];
-  readonly kind: "contradiction" | "injectivity";
-  readonly satLit: number;
-}
-
 const checkCtorVsCtor = (
   lhs: readonly [string, ...unknown[]],
   rhs: readonly [string, ...unknown[]],
@@ -372,10 +344,7 @@ const checkAdtAcyclicity = (
     : undefined;
 };
 
-/**
- * Checks ADT axioms (disjointness, acyclicity, injectivity) over asserted equalities.
- * `constructors` contains user-declared ADT constructors plus built-in `cons`/`nil`/`pair`.
- */
+/** Checks ADT axioms (disjointness, acyclicity, injectivity) over asserted equalities. `constructors` contains user-declared ADT constructors plus built-in `cons`/`nil`/`pair`. */
 export const checkAdtEqualities = (
   equalities: readonly {
     readonly lhs: unknown;
@@ -408,9 +377,6 @@ export const checkAdtEqualities = (
   return undefined;
 };
 
-/** Trusted kernel checker for `adt-axiom` (disjointness, injectivity, acyclicity) certificates. */
-export const checkAdtAxiomCertificate = checkAdtAxiomKernel;
-
 const buildSkolemSubst = (
   vars: readonly unknown[],
   counter: { value: number }
@@ -424,13 +390,6 @@ const buildSkolemSubst = (
   }
   return subst;
 };
-
-const SKOLEM_DISTRIBUTE_OPS = new Set([
-  "and",
-  "boolean/and",
-  "boolean/or",
-  "or",
-]);
 
 const isSkolemizableQuantifier = (
   node: readonly unknown[],
@@ -483,10 +442,7 @@ export const skolemizeFormula = (
   return node;
 };
 
-/**
- * Matches a trigger pattern against terms in an active `EGraph` modulo congruence
- * equivalence classes, returning substitutions mapping bound vars to term IDs.
- */
+/** Matches a trigger pattern against terms in an active `EGraph` modulo congruence equivalence classes, returning substitutions mapping bound vars to term IDs. */
 export const matchTriggerModuloEGraph = (
   pattern: unknown,
   termId: string,
@@ -495,3 +451,36 @@ export const matchTriggerModuloEGraph = (
   subst: ReadonlyMap<string, string>
 ): readonly ReadonlyMap<string, string>[] =>
   graph.matchPattern(exprToPatternTerm(pattern, bound), termId, subst);
+
+const BV_PRED_OPS = new Set(["bv/eq", "bv/ule", "bv/ult"]);
+
+const BITWISE_GATES: Readonly<
+  Record<string, (ctx: BvContext, a: number, b: number) => number>
+> = { "bv/and": gateAnd, "bv/or": gateOr, "bv/xor": gateXor };
+
+const BV_BINARY_OPS = new Set([
+  ...Object.keys(BITWISE_GATES),
+  "bv/add",
+  "bv/sub",
+]);
+
+const BV_VALUE_OPS = new Set([
+  ...BV_BINARY_OPS,
+  "bv/const",
+  "bv/lshr",
+  "bv/not",
+  "bv/shl",
+]);
+
+/** Checks whether an expression is an application of one of the declared ADT constructors. */
+const isCtorApp = isTaggedArray;
+
+/** Trusted kernel checker for `adt-axiom` (disjointness, injectivity, acyclicity) certificates. */
+export const checkAdtAxiomCertificate = checkAdtAxiomKernel;
+
+const SKOLEM_DISTRIBUTE_OPS = new Set([
+  "and",
+  "boolean/and",
+  "boolean/or",
+  "or",
+]);

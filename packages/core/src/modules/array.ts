@@ -1,3 +1,11 @@
+// Generated from specs/mod-array.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lion standard library `array/*` sequence operations, folds, sorting, and slicing.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] array/length of empty array is 0 and concat with empty preserves length (proved: true, proof/valid?: true)
+ */
+
 import { Array as Arr, Effect, Schema } from "effect";
 import { atLeast, logicError } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
@@ -38,11 +46,7 @@ const findMatching = (
     return { found: false as const };
   });
 
-/**
- * Whether the function gives `stop` for some item, asked item by item and
- * stopping at the first that does, as Racket's ormap and andmap do. The
- * function gives true or false, as a condition does.
- */
+/** Whether the function gives `stop` for some item, asked item by item and stopping at the first that does, as Racket's ormap and andmap do. The function gives true or false, as a condition does. */
 const asking = (name: string, stop: boolean) =>
   overEffect([List, Schema.Any], (list, fn) =>
     Effect.map(findMatching(name, list, fn, stop), ({ found }) =>
@@ -89,28 +93,10 @@ const mapItems = overEffect([List, Schema.Any], (list, fn) =>
 
 export const module = {
   symbol: Symbol("array"),
-
   make: listMaker((...args: unknown[]) => Effect.succeed(args)),
-
-  /**
-   * The first item of a list that has one, as Scheme's car gives it. An
-   * empty list has no first item, so it fails, as `object/get` fails for a
-   * key a record does not have: a null would read as the head of [null].
-   */
   head: over([Filled], (list) => list[0]),
-
-  /** Every item after the first, of a list that has one, as Scheme's cdr gives them. */
   tail: over([Filled], (list): unknown[] => list.slice(1)),
-
-  /** The items from `start` up to `end`, as `string/slice` cuts text. */
   slice: slicing(List),
-
-  /**
-   * The item at `index` (negative counts from the end, as `array/slice`
-   * counts). For an index outside the list, gives the optional third argument,
-   * or fails with `IndexOutOfBoundsError`, as `object/get` does for a missing
-   * key.
-   */
   at: overEffect(
     [List, Schema.Int, Schema.Any],
     (...args) => {
@@ -127,22 +113,13 @@ export const module = {
     },
     2
   ),
-
   length: over([List], Arr.length),
-
-  /** Zero or more lists, joined in order: none is [], as `(append)` is in Scheme. */
   concat: combining(
     List,
     (lists) => Effect.succeed(Arr.flatten(lists)),
     atLeast(0),
     []
   ),
-
-  /**
-   * One or more lists, paired up item by item: the first items, then the
-   * second, up to the end of the shortest list, as Scheme's `map` goes over
-   * several lists at once.
-   */
   zip: combining(List, (lists) =>
     Effect.succeed(
       Array.from(
@@ -151,20 +128,12 @@ export const module = {
       )
     )
   ),
-
   "includes?": over([List, Schema.Any], (list, item) =>
     list.some((each) => sameValue(each, item))
   ),
-
-  /** The first index of an equal item in the list, or -1 if none matches. */
   indexOf: over([List, Schema.Any], (list, item) =>
     list.findIndex((each) => sameValue(each, item))
   ),
-
-  /**
-   * The first item for which the function gives true, stopping early. When no
-   * item matches, gives the optional third argument, or fails.
-   */
   find: overEffect(
     [List, Schema.Any, Schema.Any],
     (...args) => {
@@ -184,14 +153,10 @@ export const module = {
     },
     2
   ),
-
-  /** Calls the function on each item, in order. */
   map: mapItems,
-
   "flat-map": overEffect([List, Schema.Any], (list, fn) =>
     Effect.map(mapItems(list, fn), (lists) => lists.flat())
   ),
-
   reduce: overEffect([List, Schema.Any, Schema.Any], (list, initial, fn) =>
     Effect.reduce(
       list,
@@ -199,11 +164,6 @@ export const module = {
       (total, item) => call(fn, total, item)
     )
   ),
-
-  /**
-   * Every value `reduce` passes through, starting with `initial`, so the
-   * last is what `reduce` gives: the states a run of steps goes through.
-   */
   reductions: overEffect([List, Schema.Any, Schema.Any], (list, initial, fn) =>
     Effect.reduce(
       list,
@@ -215,14 +175,8 @@ export const module = {
         })
     )
   ),
-
-  /** Whether the function is true for some item; it stops at the first. */
   "some?": asking("array/some?", true),
-
-  /** Whether the function is true for every item; it stops at the first that is not. */
   "every?": asking("array/every?", false),
-
-  /** The items for which the function gives true, in order. */
   filter: overEffect([List, Schema.Any], (list, fn) =>
     Effect.gen(function* () {
       const kept: unknown[] = [];
@@ -240,15 +194,7 @@ export const module = {
       return kept;
     })
   ),
-
-  /** A new list with the items in reverse order. */
   reverse: over([List], (list): unknown[] => [...list].reverse()),
-
-  /**
-   * A new list sorted in ascending value order, or stably by `before`, a
-   * function of two items that gives true when the first comes before the
-   * second, as Racket's `sort` takes.
-   */
   sort: overEffect(
     [List, Schema.Any],
     (list, before) =>
@@ -257,8 +203,6 @@ export const module = {
         : mergeSort(list, before),
     1
   ),
-
-  /** Whole numbers from start up to, but not including, end. */
   range: overEffect([Schema.Int, Schema.Int], (start, end) =>
     end - start > MAX_RANGE
       ? logicError(

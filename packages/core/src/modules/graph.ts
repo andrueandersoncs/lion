@@ -1,8 +1,9 @@
+// Generated from specs/mod-graph.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Graph algorithms over relations whose first two columns are edges, from and
- * to. Each is an algorithm goal: `["graph/pageRank", "edge", "?node", "?rank"]`.
- * Results never depend on the order facts were added: ties and component
- * names go to the smaller value.
+ * Lion standard library `graph/*` algorithms: Dijkstra, A*, BFS/DFS, Tarjan SCC, PageRank, Brandes betweenness, MST, and max-flow.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] binary heap parent/child index arithmetic inverts left and right child indices for all non-negative integers (proved: true, proof/valid?: true)
  */
 
 import { defineAlgorithm } from "@/logic/algorithms";
@@ -38,13 +39,34 @@ import {
   ZERO as ZERO_RAT,
 } from "@/numbers/exact";
 
-type Row = readonly unknown[];
-
 interface Edge {
   readonly from: unknown;
   readonly to: unknown;
   readonly weight: LionNumber;
 }
+
+interface Route {
+  readonly cost: LionNumber;
+  readonly node: unknown;
+  readonly path: readonly unknown[];
+}
+
+type Row = readonly unknown[];
+
+type WeightedAdj = readonly (readonly [number, LionNumber])[];
+
+type InfluenceAdj = Map<
+  string,
+  { readonly to: string; readonly weight: Rational }[]
+>;
+
+type GraphSpec = readonly [
+  key: string,
+  weighted: boolean,
+  extraInputs: readonly string[],
+  columns: readonly string[],
+  compute: (edges: readonly Edge[], ...rest: unknown[]) => Row[] | string,
+];
 
 const show = (value: unknown) => JSON.stringify(value);
 
@@ -81,67 +103,6 @@ const indexedNodes = (edges: readonly Edge[]) => {
   return { byKey, index, keys, nodes };
 };
 
-/** A binary heap ordered by `before`. */
-class Heap<T> {
-  private readonly items: T[] = [];
-  private readonly before: (a: T, b: T) => boolean;
-
-  constructor(before: (a: T, b: T) => boolean) {
-    this.before = before;
-  }
-
-  get size() {
-    return this.items.length;
-  }
-
-  push(item: T) {
-    const { items } = this;
-    items.push(item);
-    let at = items.length - 1;
-    while (at > 0) {
-      const parent = heapParent(at);
-      if (!this.before(items[at] as T, items[parent] as T)) {
-        break;
-      }
-      [items[at], items[parent]] = [items[parent] as T, items[at] as T];
-      at = parent;
-    }
-  }
-
-  pop(): T | undefined {
-    const { items } = this;
-    const top = items[0];
-    const last = items.pop();
-    if (items.length > 0 && last !== undefined) {
-      items[0] = last;
-      let at = 0;
-      for (;;) {
-        const left = heapLeft(at);
-        const right = heapRight(at);
-        let next = at;
-        if (
-          left < items.length &&
-          this.before(items[left] as T, items[next] as T)
-        ) {
-          next = left;
-        }
-        if (
-          right < items.length &&
-          this.before(items[right] as T, items[next] as T)
-        ) {
-          next = right;
-        }
-        if (next === at) {
-          break;
-        }
-        [items[at], items[next]] = [items[next] as T, items[at] as T];
-        at = next;
-      }
-    }
-    return top;
-  }
-}
-
 const adjacency = (edges: readonly Edge[]) => {
   const out = new Map<string, Edge[]>();
   for (const edge of edges) {
@@ -162,12 +123,6 @@ const targetSets = (edges: readonly Edge[], bothWays = false) => {
   }
   return out;
 };
-
-interface Route {
-  readonly cost: LionNumber;
-  readonly node: unknown;
-  readonly path: readonly unknown[];
-}
 
 const shorter = (a: Route, b: Route) => {
   const order = compareNumbers(a.cost, b.cost);
@@ -210,10 +165,6 @@ const shortestPath = (edges: readonly Edge[], start: unknown) => {
   }
   return rows;
 };
-
-const DAMPING = 0.85;
-const MAX_ITERATIONS = 100;
-const TOLERANCE = 1e-12;
 
 /** PageRank with damping 0.85; dangling nodes share their rank evenly. */
 const pageRank = (edges: readonly Edge[]) => {
@@ -258,11 +209,7 @@ const sccComponents = (edges: readonly Edge[], bothWays = false) => {
   return { byKey, nodes, sccs, targets };
 };
 
-/**
- * Groups nodes that reach each other, and names each group after its
- * smallest member. With `bothWays` every edge can be followed backwards too,
- * which makes the groups the connected components.
- */
+/** Groups nodes that reach each other, and names each group after its smallest member. With `bothWays` every edge can be followed backwards too, which makes the groups the connected components. */
 const groups = (bothWays: boolean) => (edges: readonly Edge[]) => {
   const { byKey, nodes, sccs } = sccComponents(edges, bothWays);
   const owner = new Map<string, unknown>();
@@ -318,7 +265,7 @@ const topologicalNodes = (name: string, edges: readonly Edge[]) => {
     const stuck = nodes.filter(
       (node) => (waiting.get(valueKey(node)) ?? 0) > 0
     );
-    return `${name} found a cycle among ${stuck.slice(0, 5).map(show).join(", ")}${stuck.length > 5 ? ", …" : ""}.`;
+    return `${name} found a cycle among ${(stuck.slice(0, 5).map(show)).join(", ")}${stuck.length > 5 ? ", …" : ""}.`;
   }
   return ordered;
 };
@@ -330,10 +277,7 @@ const topologicalOrder = (edges: readonly Edge[]) => {
     : ordered.map((node, position) => [node, position]);
 };
 
-/**
- * Finds the canonical shortest directed cycle starting and ending at `start`
- * inside `members`, breaking ties by `compareValues`.
- */
+/** Finds the canonical shortest directed cycle starting and ending at `start` inside `members`, breaking ties by `compareValues`. */
 const shortestCycleFrom = (
   start: unknown,
   startKey: string,
@@ -363,11 +307,7 @@ const shortestCycleFrom = (
   return [start, start];
 };
 
-/**
- * One canonical shortest directed cycle per cyclic strongly connected
- * component (including self-loops), named after the component's smallest node.
- * Returns no rows on an acyclic graph.
- */
+/** One canonical shortest directed cycle per cyclic strongly connected component (including self-loops), named after the component's smallest node. Returns no rows on an acyclic graph. */
 const cycles = (edges: readonly Edge[]) => {
   const { byKey, sccs, targets } = sccComponents(edges);
   const out = adjacency(edges);
@@ -428,10 +368,7 @@ const isRedundantEdge = (
   return false;
 };
 
-/**
- * The unique minimal edge set of a DAG with the same reachability: keeps each
- * distinct edge (u, v) that has no directed path of length >= 2 from u to v.
- */
+/** The unique minimal edge set of a DAG with the same reachability: keeps each distinct edge (u, v) that has no directed path of length >= 2 from u to v. */
 const transitiveReduction = (edges: readonly Edge[]) => {
   const ordered = topologicalNodes("graph/transitiveReduction", edges);
   if (typeof ordered === "string") {
@@ -450,8 +387,6 @@ const transitiveReduction = (edges: readonly Edge[]) => {
   }
   return rows.sort(compareValues);
 };
-
-type WeightedAdj = readonly (readonly [number, LionNumber])[];
 
 /** Minimum-weight deduplicated edge table keyed by canonical node keys. */
 const minEdgeMap = (edges: readonly Edge[], skipSelfLoops: boolean) => {
@@ -503,7 +438,6 @@ const brandesSearch = (
   const settled = new Uint8Array(count);
   sigma[s] = 1;
   dist[s] = 0;
-
   const queue = new Heap<{ readonly node: number; readonly cost: LionNumber }>(
     (a, b) => prefersRoute(compareNumbers(a.cost, b.cost), a.node - b.node)
   );
@@ -537,16 +471,12 @@ const brandesSearch = (
   return { stack, pred, sigma };
 };
 
-/**
- * Directed betweenness centrality by Brandes's algorithm. A third edge column
- * is the non-negative weight; without one each edge costs 1.
- */
+/** Directed betweenness centrality by Brandes's algorithm. A third edge column is the non-negative weight; without one each edge costs 1. */
 const betweenness = (edges: readonly Edge[]) => {
   const { index, keys, nodes } = indexedNodes(edges);
   const count = nodes.length;
   const out = weightedAdjacency(keys, index, edges);
   const centrality = new Array<number>(count).fill(0);
-
   for (let s = 0; s < count; s += 1) {
     const { stack, pred, sigma } = brandesSearch(s, count, out);
     const delta = new Array<number>(count).fill(0);
@@ -561,7 +491,6 @@ const betweenness = (edges: readonly Edge[]) => {
       }
     }
   }
-
   return nodes.map((node, at) => [node, roundMicro(centrality[at] ?? 0)]);
 };
 
@@ -588,10 +517,7 @@ const bfsDistances = (
   return { byKey, dist };
 };
 
-/**
- * Lowest (most specific) common ancestors of `a` and `b` in a DAG, following
- * edges from child to parent, with shortest hop distances from `a` and `b`.
- */
+/** Lowest (most specific) common ancestors of `a` and `b` in a DAG, following edges from child to parent, with shortest hop distances from `a` and `b`. */
 const lca = (edges: readonly Edge[], a: unknown, b: unknown) => {
   const ordered = topologicalNodes("graph/lca", edges);
   if (typeof ordered === "string") {
@@ -623,12 +549,7 @@ const lca = (edges: readonly Edge[], a: unknown, b: unknown) => {
   return rows.sort((x, y) => compareValues(x[0], y[0]));
 };
 
-const MAX_SIMPLE_PATHS = 10_000;
-
-/**
- * Deduplicated outgoing edges per node with minimum weight for parallel edges,
- * sorted canonically by target node.
- */
+/** Deduplicated outgoing edges per node with minimum weight for parallel edges, sorted canonically by target node. */
 const minOutgoing = (edges: readonly Edge[]) =>
   new Map(
     [...minEdgeMap(edges, false)].map(([fromKey, targets]) => [
@@ -639,10 +560,7 @@ const minOutgoing = (edges: readonly Edge[]) =>
     ])
   );
 
-/**
- * All cycle-free directed paths from `start` to `end` of at most `maxHops`
- * edges, with optional non-negative 3rd-column edge weights.
- */
+/** All cycle-free directed paths from `start` to `end` of at most `maxHops` edges, with optional non-negative 3rd-column edge weights. */
 const simplePaths = (
   edges: readonly Edge[],
   start: unknown,
@@ -659,7 +577,6 @@ const simplePaths = (
   const visited = new Set<string>([startKey]);
   const path: unknown[] = [start];
   let exceeded = false;
-
   const dfs = (currentKey: string, hops: number, cost: LionNumber) => {
     if (exceeded) {
       return;
@@ -689,7 +606,6 @@ const simplePaths = (
       }
     }
   };
-
   dfs(startKey, 0, 0);
   if (exceeded) {
     return `graph/simplePaths found more than ${MAX_SIMPLE_PATHS} paths; lower maxHops to bound the search.`;
@@ -714,7 +630,6 @@ const reachableRpo = (
   const seen = new Set<string>([startKey]);
   const preds = new Map<string, Set<string>>();
   const stack: { key: string; at: number }[] = [{ key: startKey, at: 0 }];
-
   while (stack.length > 0) {
     const top = stack.at(-1) as { key: string; at: number };
     const neighbors = out.get(top.key) ?? [];
@@ -765,11 +680,7 @@ const stepIdom = (
   return nextIdom;
 };
 
-/**
- * Immediate dominator tree for every node reachable from `start` (excluding
- * `start` itself, so the output edges form a rooted tree DAG).
- * Uses the Cooper–Harvey–Kennedy iterative algorithm on deterministic RPO.
- */
+/** Immediate dominator tree for every node reachable from `start` (excluding `start` itself, so the output edges form a rooted tree DAG). Uses the Cooper–Harvey–Kennedy iterative algorithm on deterministic RPO. */
 const dominators = (edges: readonly Edge[], start: unknown) => {
   const { byKey, preds, rpo } = reachableRpo(
     valueKey(start),
@@ -779,7 +690,6 @@ const dominators = (edges: readonly Edge[], start: unknown) => {
   const rpoIndex = new Map(rpo.map((key, at) => [key, at]));
   const idom = new Array<number>(rpo.length).fill(-1);
   idom[0] = 0;
-
   let changed = true;
   while (changed) {
     changed = false;
@@ -791,7 +701,6 @@ const dominators = (edges: readonly Edge[], start: unknown) => {
       }
     }
   }
-
   const rows: Row[] = [];
   for (let at = 1; at < rpo.length; at += 1) {
     rows.push([
@@ -801,13 +710,6 @@ const dominators = (edges: readonly Edge[], start: unknown) => {
   }
   return rows.sort((a, b) => compareValues(a[0], b[0]));
 };
-
-const MAX_INFLUENCE_PATHS = 50_000;
-
-type InfluenceAdj = Map<
-  string,
-  { readonly to: string; readonly weight: Rational }[]
->;
 
 const addTotal = (
   totals: Map<string, Rational>,
@@ -922,12 +824,7 @@ const influenceCyclic = (
   return dfs(startKey, ONE_RAT) ?? totals;
 };
 
-/**
- * Exact weighted influence propagation from `start`: sums the product of edge
- * weights over every directed simple path from `start` to each reachable node.
- * Uses O(V + E) exact rational DP on acyclic reachable subgraphs and exact
- * cycle-avoiding simple-path summation when cycles exist.
- */
+/** Exact weighted influence propagation from `start`: sums the product of edge weights over every directed simple path from `start` to each reachable node. Uses O(V + E) exact rational DP on acyclic reachable subgraphs and exact cycle-avoiding simple-path summation when cycles exist. */
 const influence = (edges: readonly Edge[], start: unknown): Row[] | string => {
   const out = adjacency(edges);
   const startKey = valueKey(start);
@@ -955,8 +852,6 @@ const influence = (edges: readonly Edge[], start: unknown): Row[] | string => {
   return rows.sort((a, b) => compareValues(a[0], b[0]));
 };
 
-const EDGES = { kind: "relation", name: "edges" } as const;
-
 const graphAlgorithm = (
   name: string,
   weighted: boolean,
@@ -977,13 +872,79 @@ const graphAlgorithm = (
     },
   });
 
-type GraphSpec = readonly [
-  key: string,
-  weighted: boolean,
-  extraInputs: readonly string[],
-  columns: readonly string[],
-  compute: (edges: readonly Edge[], ...rest: unknown[]) => Row[] | string,
-];
+/** A binary heap ordered by `before`. */
+class Heap<T> {
+  private readonly items: T[] = [];
+
+  private readonly before: (a: T, b: T) => boolean;
+
+  constructor(before: (a: T, b: T) => boolean) {
+    this.before = before;
+  }
+
+  get size() {
+    return this.items.length;
+  }
+
+  push(item: T) {
+    const { items } = this;
+    items.push(item);
+    let at = items.length - 1;
+    while (at > 0) {
+      const parent = heapParent(at);
+      if (!this.before(items[at] as T, items[parent] as T)) {
+        break;
+      }
+      [items[at], items[parent]] = [items[parent] as T, items[at] as T];
+      at = parent;
+    }
+  }
+
+  pop(): T | undefined {
+    const { items } = this;
+    const top = items[0];
+    const last = items.pop();
+    if (items.length > 0 && last !== undefined) {
+      items[0] = last;
+      let at = 0;
+      for (;;) {
+        const left = heapLeft(at);
+        const right = heapRight(at);
+        let next = at;
+        if (
+          left < items.length &&
+          this.before(items[left] as T, items[next] as T)
+        ) {
+          next = left;
+        }
+        if (
+          right < items.length &&
+          this.before(items[right] as T, items[next] as T)
+        ) {
+          next = right;
+        }
+        if (next === at) {
+          break;
+        }
+        [items[at], items[next]] = [items[next] as T, items[at] as T];
+        at = next;
+      }
+    }
+    return top;
+  }
+}
+
+const DAMPING = 0.85;
+
+const MAX_ITERATIONS = 100;
+
+const TOLERANCE = 1e-12;
+
+const MAX_SIMPLE_PATHS = 10_000;
+
+const MAX_INFLUENCE_PATHS = 50_000;
+
+const EDGES = { kind: "relation", name: "edges" } as const;
 
 const GRAPH_SPECS: readonly GraphSpec[] = [
   ["betweenness", true, [], ["node", "score"], betweenness],

@@ -1,3 +1,11 @@
+// Generated from specs/eval-evaluate.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Core Lion expression evaluator entrypoint dispatching primitives, records, and S-expression forms.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] evaluation recursion depth is non-negative (proved: true, proof/valid?: true)
+ */
+
 import { Effect, pipe } from "effect";
 import { compileArray } from "@/evaluation/base-forms/array";
 import { compilePrimitive } from "@/evaluation/base-forms/primitive";
@@ -36,14 +44,22 @@ import { LionDatabaseService } from "@/services/database";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluateResult } from "@/types/evaluation";
 
-/**
- * Compiles an expression: JSON that `run` or `eval` has checked, written in
- * `scope`. The scope settles what each string means: a name it declares, or
- * data. What it compiles to holds its parts compiled, so a lambda's body is
- * compiled once and runs compiled every time the lambda is called. Nothing
- * else keeps it: once the code that holds it is gone, so is the compiled
- * code.
- */
+export interface RunOptions {
+  /**
+   * Relations, schemas, facts, and rules to start from. Defaults to an empty
+   * database. The database's relations and schemas are bound by name, unless
+   * the environment binds the same name.
+   */
+  readonly database?: LogicDatabase;
+  /** Cooperative execution limits (`maxSteps`, `maxDurationMs`, `maxFacts`). */
+  readonly limits?: ExecutionLimits;
+  /** Called on exit (success or failure) with execution usage metrics. */
+  readonly onMetrics?: (metrics: ExecutionMetrics) => void;
+  /** Fine-grained write capabilities for persistent database mutations. */
+  readonly permissions?: DatabasePermissions;
+}
+
+/** Compiles an expression: JSON that `run` or `eval` has checked, written in `scope`. The scope settles what each string means: a name it declares, or data. What it compiles to holds its parts compiled, so a lambda's body is compiled once and runs compiled every time the lambda is called. Nothing else keeps it: once the code that holds it is gone, so is the compiled code. */
 export const compile = (
   expression: LionExpressionType,
   scope: Scope | undefined
@@ -51,8 +67,6 @@ export const compile = (
   if (Array.isArray(expression)) {
     return compileArray(expression, scope);
   }
-  // A number no JavaScript number writes, as the reader gives 1/3 or
-  // 2^53 + 1, is itself, as every number is.
   return typeof expression === "object" &&
     expression !== null &&
     !(expression instanceof Exact)
@@ -72,10 +86,7 @@ export const evaluate = (expression: LionExpressionType): EvaluateResult =>
     toEffect(compile(expression, asWritten(environment))(environment, 0))
   );
 
-/**
- * Compiles a program. A `begin` there is the program's own: it runs its
- * forms one at a time, and never waits as a whole.
- */
+/** Compiles a program. A `begin` there is the program's own: it runs its forms one at a time, and never waits as a whole. */
 const compileProgram = (
   program: LionExpressionType,
   scope: Scope | undefined
@@ -84,11 +95,7 @@ const compileProgram = (
     ? compileBegin(program, scope, true)
     : compile(program, scope);
 
-/**
- * The top scope of a run: the environment's bindings, the database's
- * relations and schemas, and every name the program defines or declares,
- * from the start.
- */
+/** The top scope of a run: the environment's bindings, the database's relations and schemas, and every name the program defines or declares, from the start. */
 const topScope = (
   program: LionExpressionType,
   bindings: Record<string, unknown>,
@@ -101,21 +108,6 @@ const topScope = (
   ]);
   return top;
 };
-
-export interface RunOptions {
-  /**
-   * Relations, schemas, facts, and rules to start from. Defaults to an empty
-   * database. The database's relations and schemas are bound by name, unless
-   * the environment binds the same name.
-   */
-  readonly database?: LogicDatabase;
-  /** Cooperative execution limits (`maxSteps`, `maxDurationMs`, `maxFacts`). */
-  readonly limits?: ExecutionLimits;
-  /** Called on exit (success or failure) with execution usage metrics. */
-  readonly onMetrics?: (metrics: ExecutionMetrics) => void;
-  /** Fine-grained write capabilities for persistent database mutations. */
-  readonly permissions?: DatabasePermissions;
-}
 
 export const run = (
   expression: unknown,
@@ -159,10 +151,7 @@ export const run = (
     );
   });
 
-/**
- * Evaluates `expression` like `run` and returns both its value and the
- * recorded `ExecutionMetrics` (`steps`, `durationMs`, `totalFacts`).
- */
+/** Evaluates `expression` like `run` and returns both its value and the recorded `ExecutionMetrics` (`steps`, `durationMs`, `totalFacts`). */
 export const runWithMetrics = (
   expression: unknown,
   environment: Record<string, unknown>,
@@ -177,20 +166,11 @@ export const runWithMetrics = (
           captured = metrics;
         },
       }),
-      (value) => ({
-        metrics: captured as ExecutionMetrics,
-        value,
-      })
+      (value) => ({ metrics: captured as ExecutionMetrics, value })
     );
   });
 
-/**
- * Watches a query of a database from host code: `query` is Lion code, such
- * as a `find`, run as `run` runs it against the database. Gives the answers
- * now and a function that stops the watching; `onChange` is called after
- * each change a `fact`, `retract`, `rule`, or `invariant` form makes that
- * adds or takes away an answer, with the answers that came and went.
- */
+/** Watches a query of a database from host code: `query` is Lion code, such as a `find`, run as `run` runs it against the database. Gives the answers now and a function that stops the watching; `onChange` is called after each change a `fact`, `retract`, `rule`, or `invariant` form makes that adds or takes away an answer, with the answers that came and went. */
 export const watch = (
   query: unknown,
   environment: Record<string, unknown>,

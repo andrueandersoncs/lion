@@ -1,0 +1,907 @@
+{
+  "module": "magic",
+  "target": "packages/core/src/logic/magic.ts",
+  "description": "Magic Sets query-driven Datalog rewriting for demand-bound evaluation.",
+  "imports": [
+    {
+      "from": "@/logic/compile",
+      "names": [
+        "bindVariables",
+        "compilable",
+        "headsOf",
+        "isEvaluable",
+        "planLiterals",
+        "scopeOf"
+      ],
+      "typeNames": ["CompiledRule", "Literal"]
+    },
+    {
+      "from": "@/logic/magic-kernel",
+      "fromSpec": "specs/magic-kernel.lion.json",
+      "names": ["adornedName", "factsName", "magicName"]
+    },
+    {
+      "from": "@/logic/strata",
+      "names": ["dependencyEdges", "reachableFrom", "strataOf"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "Atom",
+        "isGroundValue",
+        "LogicValue",
+        "LogicVariable",
+        "patternParts",
+        "pushMap",
+        "termVariables"
+      ],
+      "typeNames": ["RelationInfo"]
+    }
+  ],
+  "interfaces": {
+    "MagicProgram": "{\n  /** The query bodies, reading the rewritten relations. */\n  readonly bodies: readonly (readonly Literal[])[];\n  /** Relations whose facts the rewritten rules read, under `factsName`. */\n  readonly facts: ReadonlySet<string>;\n  /** Rewritten copies of rules, magic rules, and copies of base facts. */\n  readonly rules: readonly CompiledRule[];\n}"
+  },
+  "types": {
+    "private:Adornment": "readonly boolean[]"
+  },
+  "classes": [
+    {
+      "name": "Rewrite",
+      "export": false,
+      "afterFunctions": true,
+      "fields": [
+        {
+          "name": "rules",
+          "modifiers": "readonly",
+          "type": "CompiledRule[]",
+          "init": ["array/make"]
+        },
+        {
+          "name": "facts",
+          "modifiers": "readonly",
+          "init": ["new", "Set<string>"]
+        },
+        {
+          "name": "directed",
+          "doc": "True once a query asks a rewritten relation about a known argument.",
+          "init": false
+        },
+        {
+          "name": "byRelation",
+          "modifiers": "private readonly",
+          "type": "ReadonlyMap<string, readonly CompiledRule[]>"
+        },
+        {
+          "name": "done",
+          "modifiers": "private readonly",
+          "init": ["new", "Set<string>"]
+        },
+        {
+          "name": "eligible",
+          "modifiers": "private readonly",
+          "type": "(relation: string) => boolean"
+        },
+        {
+          "name": "hasFacts",
+          "modifiers": "private readonly",
+          "type": "(relation: string) => boolean"
+        },
+        {
+          "name": "pending",
+          "modifiers": "private readonly",
+          "type": "[RelationInfo, Adornment][]",
+          "init": ["array/make"]
+        }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [
+            ["rules", "readonly CompiledRule[]"],
+            ["eligible", "(relation: string) => boolean"],
+            ["hasFacts", "(relation: string) => boolean"]
+          ],
+          "body": [
+            "begin",
+            ["define", "byRelation", ["new", "Map<string, CompiledRule[]>"]],
+            [
+              "for-of",
+              "rule",
+              "rules",
+              [
+                "pushMap",
+                "byRelation",
+                [".", [".", [".", "rule", "head"], "relation"], "name"],
+                "rule"
+              ]
+            ],
+            ["set-prop!", "this", "byRelation", "byRelation"],
+            ["set-prop!", "this", "eligible", "eligible"],
+            ["set-prop!", "this", "hasFacts", "hasFacts"]
+          ]
+        },
+        {
+          "doc": "Swaps eligible relation goals in a planned body for their rewritten copies. Each swap adds a magic rule that asks the copy about the arguments known at that point: the literals before the goal are the magic rule's body.",
+          "name": "body",
+          "params": [
+            ["planned", "readonly Literal[]"],
+            ["source", "unknown"],
+            ["isQuery", "boolean"]
+          ],
+          "body": [
+            "begin",
+            ["define", "out", ["array/make"], "Literal[]"],
+            ["define", "bound", ["new", "Set<string>"]],
+            ["define", "scope", ["scopeOf", "planned"]],
+            [
+              "for-of",
+              "literal",
+              "planned",
+              [
+                "define",
+                "adornment",
+                [
+                  "cond",
+                  [
+                    [
+                      "and",
+                      ["instanceof", "literal", "Atom"],
+                      [
+                        ".call",
+                        "this",
+                        "eligible",
+                        [".", [".", "literal", "relation"], "name"]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [".", "literal", "args"],
+                      "map",
+                      [
+                        "lambda",
+                        ["arg"],
+                        ["isKnown", "arg", "bound", "scope", "isQuery"]
+                      ]
+                    ]
+                  ],
+                  ["else", ["array/make"]]
+                ]
+              ],
+              [
+                "define",
+                "copied",
+                [".call", "adornment", "some", ["global", "Boolean"]]
+              ],
+              [
+                "assign",
+                [".", "this", "directed"],
+                "||=",
+                ["and", "isQuery", "copied"]
+              ],
+              [
+                ".call",
+                "out",
+                "push",
+                [
+                  "cond",
+                  [
+                    "copied",
+                    [
+                      ".call",
+                      "this",
+                      "copy",
+                      ["as", "literal", "Atom"],
+                      "adornment",
+                      "out",
+                      "source"
+                    ]
+                  ],
+                  ["else", "literal"]
+                ]
+              ],
+              ["bindVariables", "literal", "bound", ["not", "isQuery"]]
+            ],
+            ["return", "out"]
+          ]
+        },
+        {
+          "doc": "The copy a goal reads for the arguments it knows, and the magic rule that asks it about them once the literals `before` the goal have run.",
+          "modifiers": "private",
+          "name": "copy",
+          "localNames": ["args", "relation", "adornment", "before", "source"],
+          "params": [
+            ["{ args, relation }", "Atom"],
+            ["adornment", "Adornment"],
+            ["before", "readonly Literal[]"],
+            ["source", "unknown"]
+          ],
+          "body": [
+            "begin",
+            [
+              ".call",
+              [".", "this", "rules"],
+              "push",
+              [
+                "object/spread",
+                ["kv", "aggregates", ["array/make"]],
+                ["kv", "body", ["array/make", ["spread", "before"]]],
+                ["kv", "demand", true],
+                [
+                  "kv",
+                  "head",
+                  [
+                    "new",
+                    "Atom",
+                    [".call", "this", "magic", "relation", "adornment"],
+                    ["pick", "args", "adornment"]
+                  ]
+                ],
+                ["kv", "source", "source"]
+              ]
+            ],
+            [
+              ".call",
+              [".", "this", "pending"],
+              "push",
+              ["array/make", "relation", "adornment"]
+            ],
+            [
+              "return",
+              [
+                "new",
+                "Atom",
+                [".call", "this", "adorned", "relation", "adornment"],
+                "args"
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Rewrites every relation queued so far.",
+          "name": "drain",
+          "params": [],
+          "body": [
+            "begin",
+            [
+              "for",
+              ["let", "next", [".call", [".", "this", "pending"], "pop"]],
+              ["not", ["=", "next", ["undefined"]]],
+              [
+                "assign",
+                "next",
+                "=",
+                [".call", [".", "this", "pending"], "pop"]
+              ],
+              [
+                "define-destr",
+                "[relation, adornment]",
+                ["relation", "adornment"],
+                "next"
+              ],
+              [
+                "define",
+                "name",
+                ["adornedName", [".", "relation", "name"], "adornment"]
+              ],
+              [
+                "if",
+                ["not", [".call", [".", "this", "done"], "has", "name"]],
+                [
+                  "begin",
+                  [".call", [".", "this", "done"], "add", "name"],
+                  [".call", "this", "relation", "relation", "adornment"]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "adorned",
+          "params": [["relation", "RelationInfo"], ["adornment", "Adornment"]],
+          "returns": "RelationInfo",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                ["...", "relation"],
+                [
+                  "kv",
+                  "name",
+                  ["adornedName", [".", "relation", "name"], "adornment"]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "magic",
+          "params": [["relation", "RelationInfo"], ["adornment", "Adornment"]],
+          "returns": "RelationInfo",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "name",
+                  ["magicName", [".", "relation", "name"], "adornment"]
+                ],
+                [
+                  "kv",
+                  "columns",
+                  ["pick", [".", "relation", "columns"], "adornment"]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "The copy of one relation for one adornment, guarded by its magic.",
+          "modifiers": "private",
+          "name": "relation",
+          "params": [["relation", "RelationInfo"], ["adornment", "Adornment"]],
+          "body": [
+            "begin",
+            [
+              "define",
+              "magic",
+              [".call", "this", "magic", "relation", "adornment"]
+            ],
+            [
+              "define",
+              "head",
+              [".call", "this", "adorned", "relation", "adornment"]
+            ],
+            [
+              "for-of",
+              "rule",
+              [".call", "this", "rulesOf", "relation"],
+              [
+                "define",
+                "guard",
+                [
+                  "new",
+                  "Atom",
+                  "magic",
+                  ["pick", [".", [".", "rule", "head"], "args"], "adornment"]
+                ]
+              ],
+              [
+                ".call",
+                [".", "this", "rules"],
+                "push",
+                [
+                  "object/spread",
+                  ["kv", "aggregates", ["array/make"]],
+                  [
+                    "kv",
+                    "body",
+                    [
+                      ".call",
+                      "this",
+                      "body",
+                      ["guarded", [".", "rule", "body"], "guard"],
+                      [".", "rule", "source"],
+                      false
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "head",
+                    [
+                      "new",
+                      "Atom",
+                      "head",
+                      [".", [".", "rule", "head"], "args"]
+                    ]
+                  ],
+                  ["kv", "source", [".", "rule", "source"]]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "A relation's rules, and for a relation with facts, a rule that reads them, under `factsName`.",
+          "modifiers": "private",
+          "name": "rulesOf",
+          "params": [["relation", "RelationInfo"]],
+          "returns": "readonly CompiledRule[]",
+          "body": [
+            "begin",
+            [
+              "define",
+              "rules",
+              [
+                "??",
+                [
+                  ".call",
+                  [".", "this", "byRelation"],
+                  "get",
+                  [".", "relation", "name"]
+                ],
+                ["array/make"]
+              ]
+            ],
+            [
+              "if",
+              ["not", [".call", "this", "hasFacts", [".", "relation", "name"]]],
+              ["begin", ["return", "rules"]]
+            ],
+            [".call", [".", "this", "facts"], "add", [".", "relation", "name"]],
+            [
+              "define",
+              "vars",
+              [
+                ".call",
+                [".", "relation", "columns"],
+                "map",
+                [
+                  "lambda",
+                  ["_", "position"],
+                  [
+                    "new",
+                    "LogicVariable",
+                    ["template", ["quote", "_fact"], "position"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "array/make",
+                ["spread", "rules"],
+                [
+                  "object/spread",
+                  ["kv", "aggregates", ["array/make"]],
+                  [
+                    "kv",
+                    "body",
+                    [
+                      "array/make",
+                      [
+                        "new",
+                        "Atom",
+                        [
+                          "object/spread",
+                          ["...", "relation"],
+                          [
+                            "kv",
+                            "name",
+                            ["factsName", [".", "relation", "name"]]
+                          ]
+                        ],
+                        "vars"
+                      ]
+                    ]
+                  ],
+                  ["kv", "head", ["new", "Atom", "relation", "vars"]],
+                  [
+                    "kv",
+                    "source",
+                    [
+                      "array/make",
+                      "fact",
+                      [
+                        "array/make",
+                        [".", "relation", "name"],
+                        [
+                          "spread",
+                          [".call", "vars", "map", ["lambda", [], "?_"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isKnown",
+      "doc": "A term is known when it is JSON data or a variable that is already bound. Inside rules only variables bound from facts count, so recursion never asks about values without end; a query runs once, so there a value computed from bound variables counts too. Other values, such as functions, can never match a fact, so they are left to filter the rewritten relation instead of seeding it. A question in a value waits only for the variables of `scope`, the body around it; the rest are its own.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["term", "unknown"],
+        ["bound", "ReadonlySet<string>"],
+        ["scope", "ReadonlySet<string>"],
+        ["isQuery", "boolean"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["instanceof", "term", "LogicVariable"],
+          [
+            "begin",
+            ["return", [".call", "bound", "has", [".", "term", "name"]]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["instanceof", "term", "LogicValue"],
+              ["and", "isQuery", ["isEvaluable", "term", "bound", "scope"]]
+            ],
+            ["else", ["isGroundValue", "term"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "pick",
+      "export": false,
+      "typeParams": "T",
+      "runtimeOnly": true,
+      "params": [["items", "readonly T[]"], ["adornment", "Adornment"]],
+      "returns": "",
+      "body": [
+        ".call",
+        "items",
+        "filter",
+        ["lambda", ["_", "position"], ["index", "adornment", "position"]]
+      ]
+    },
+    {
+      "name": "isLookup",
+      "doc": "True when an argument is data once the variables in `bound` have values, so rows can be looked up by it: data, one of those variables, or a record or list made of such.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["arg", "unknown"], ["bound", "ReadonlySet<string>"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["instanceof", "arg", "LogicVariable"],
+          ["begin", ["return", [".call", "bound", "has", [".", "arg", "name"]]]]
+        ],
+        ["define", "parts", ["patternParts", "arg", false]],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "parts", ["undefined"]], ["isGroundValue", "arg"]],
+            [
+              "else",
+              [
+                ".call",
+                "parts",
+                "every",
+                ["lambda", ["part"], ["isLookup", "part", "bound"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "guarded",
+      "doc": "A rule's planned body with the guard of its copy, which holds the arguments asked about. The guard leads when a relation goal of the body can look rows up by what it binds: the copy runs the guard, then that goal, then the rest of the body planned with all of that bound, and so reads only the rows asked about. Otherwise leading would make the rule scan the same rows once for each argument asked about, so the guard is a test instead, placed where the rule's own plan has bound what it holds: the copy does no more than the rule does, and keeps only what was asked.",
+      "runtimeOnly": true,
+      "params": [["body", "readonly Literal[]"], ["guard", "Atom"]],
+      "returns": "Literal[]",
+      "body": [
+        "begin",
+        ["define", "given", ["new", "Set<string>"]],
+        ["bindVariables", "guard", "given"],
+        [
+          "define",
+          "lookup",
+          [
+            ".call",
+            "body",
+            "find",
+            [
+              "lambda",
+              ["literal"],
+              [
+                "and",
+                ["instanceof", "literal", "Atom"],
+                [
+                  ".call",
+                  [".", "literal", "args"],
+                  "some",
+                  [
+                    "lambda",
+                    ["arg"],
+                    [
+                      "and",
+                      [
+                        ".call",
+                        ["termVariables", "arg"],
+                        "some",
+                        ["lambda", ["name"], [".call", "given", "has", "name"]]
+                      ],
+                      ["isLookup", "arg", "given"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "led",
+          [
+            "cond",
+            [["=", "lookup", ["undefined"]], ["undefined"]],
+            [
+              "else",
+              [
+                "compilable",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "begin",
+                    ["define", "bound", ["new", "Set", "given"]],
+                    ["planLiterals", ["array/make", "lookup"], "bound"],
+                    ["bindVariables", "lookup", "bound"],
+                    [
+                      "define",
+                      "rest",
+                      [
+                        ".call",
+                        "body",
+                        "filter",
+                        [
+                          "lambda",
+                          ["literal"],
+                          ["not", ["=", "literal", "lookup"]]
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "array/make",
+                        "guard",
+                        "lookup",
+                        ["spread", ["planLiterals", "rest", "bound"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "led", ["undefined"]]],
+          ["begin", ["return", "led"]]
+        ],
+        ["define", "scope", ["scopeOf", "body"]],
+        ["define", "known", ["new", "Set<string>"]],
+        ["let", "at", 0],
+        [
+          "for",
+          null,
+          [
+            "and",
+            ["number/lessThan", "at", [".", "body", "length"]],
+            ["not", ["isEvaluable", "guard", "known", "scope"]]
+          ],
+          ["assign", "at", "+=", 1],
+          ["bindVariables", ["as", ["index", "body", "at"], "Literal"], "known"]
+        ],
+        [
+          "return",
+          [
+            "array/make",
+            ["spread", [".call", "body", "slice", 0, "at"]],
+            "guard",
+            ["spread", [".call", "body", "slice", "at"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "threeValuedRelations",
+      "doc": "Relations in or downstream of any well-founded (recursive-`not`) stratum.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["rules", "readonly CompiledRule[]"]],
+      "returns": "Set<string>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "seeds",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "array/make",
+                ["spread", [".call", ["strataOf", "rules"], "values"]]
+              ],
+              "filter",
+              ["lambda", ["stratum"], [".", "stratum", "wellFounded"]]
+            ],
+            "flatMap",
+            [
+              "lambda",
+              ["stratum"],
+              ["array/make", ["spread", [".", "stratum", "members"]]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "seeds", "length"], 0],
+          ["begin", ["return", ["new", "Set"]]]
+        ],
+        ["define", "reverse", ["new", "Map<string, string[]>"]],
+        [
+          "for-of",
+          ["from", "targets"],
+          ["dependencyEdges", "rules"],
+          ["for-of", "to", "targets", ["pushMap", "reverse", "to", "from"]]
+        ],
+        ["return", ["reachableFrom", "seeds", "reverse"]]
+      ]
+    },
+    {
+      "name": "rewriteQueries",
+      "runtimeOnly": true,
+      "params": [
+        ["rules", "readonly CompiledRule[]"],
+        ["bodies", "readonly (readonly Literal[])[]"],
+        ["hasFacts", "(relation: string) => boolean"],
+        ["isComplete", "(relation: string) => boolean"]
+      ],
+      "returns": "MagicProgram | undefined",
+      "body": [
+        "begin",
+        ["define", "threeValued", ["threeValuedRelations", "rules"]],
+        ["define", "derived", ["new", "Map<string, boolean>"]],
+        [
+          "for-of",
+          "rule",
+          "rules",
+          [
+            "define",
+            "plain",
+            [
+              "and",
+              ["=", [".", [".", "rule", "aggregates"], "length"], 0],
+              ["=", [".", "rule", "invents"], ["undefined"]]
+            ]
+          ],
+          [
+            "for-of",
+            ["destr", "{ relation }", ["relation"]],
+            ["headsOf", "rule"],
+            [
+              ".call",
+              "derived",
+              "set",
+              [".", "relation", "name"],
+              [
+                "and",
+                [
+                  "and",
+                  "plain",
+                  [
+                    "not",
+                    [".call", "threeValued", "has", [".", "relation", "name"]]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [".call", "derived", "get", [".", "relation", "name"]],
+                    false
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rewrite",
+          [
+            "new",
+            "Rewrite",
+            "rules",
+            [
+              "lambda",
+              ["relation"],
+              [
+                "and",
+                ["=", [".call", "derived", "get", "relation"], true],
+                ["not", ["isComplete", "relation"]]
+              ]
+            ],
+            "hasFacts"
+          ]
+        ],
+        [
+          "define",
+          "rewritten",
+          [
+            ".call",
+            "bodies",
+            "map",
+            [
+              "lambda",
+              ["body"],
+              [".call", "rewrite", "body", "body", ["undefined"], true]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", [".", "rewrite", "directed"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "return",
+          [
+            "compilable",
+            [
+              "lambda",
+              [],
+              [
+                "begin",
+                [".call", "rewrite", "drain"],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    ["kv", "bodies", "rewritten"],
+                    ["kv", "facts", [".", "rewrite", "facts"]],
+                    ["kv", "rules", [".", "rewrite", "rules"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "originalName recovers relation names from adorned, magic, and facts relations",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "originalName",
+            ["adornedName", "path", ["array/make", true, false]]
+          ],
+          "path"
+        ],
+        [
+          "=",
+          ["originalName", ["magicName", "path", ["array/make", true, false]]],
+          "path"
+        ],
+        ["=", ["factsOf", ["factsName", "path"]], "path"]
+      ]
+    }
+  ]
+}

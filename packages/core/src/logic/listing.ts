@@ -1,22 +1,11 @@
+// Generated from specs/listing.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Listing: the values a schema allows, when it allows finitely many.
+ * Unlisted infinite/symbolic set representation for constrained query answers.
  *
- * A schema stands for every value that fits it. When those are finitely
- * many, and the schema says which, it can list them, and `schema/fits?` can
- * then bind the value it checks to each in turn, as `in` binds its element
- * to each item of a list. Data lists itself. A record or list of schemas
- * lists every way of choosing a value for each part, a key whose schema is
- * optional with and without it. `schema/anyOf` lists what any of its schemas
- * lists, and `schema/allOf` what its first schema that can list lists. A
- * predicate lists the values it says it accepts, as `value/boolean?` does,
- * and a list of at most so many items lists every list of that length or
- * shorter.
- *
- * What a listing gives may hold values that do not fit, where `schema/allOf`
- * or a predicate in it narrows a choice: whoever binds a value checks each
- * one against the schema, by the rule every check follows. So the values a
- * schema stands for are exactly those that fit it.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] unlisted witness bound count is non-negative (proved: true, proof/valid?: true)
  */
+
 import { LogicError } from "@/errors/evaluation";
 import {
   isPredicate,
@@ -40,38 +29,31 @@ import {
   valueKey,
 } from "@/logic/terms";
 
+interface Path {
+  readonly around: ReadonlySet<SchemaInfo>;
+  readonly here: ReadonlySet<SchemaInfo>;
+}
+
+type Listing = Unlisted | (() => readonly unknown[]);
+
 /** The most values one listing gives, so that it ends soon. */
 export const MOST_LISTED = 100_000;
 
 /** Why a schema cannot list the values it allows. */
 class Unlisted {
   readonly why: string;
+
   constructor(why: string) {
     this.why = why;
   }
 }
-
-/** The values a schema allows, worked out when they are needed. */
-type Listing = Unlisted | (() => readonly unknown[]);
-
-/**
- * The named schemas being listed: those met at the value being listed now,
- * which give nothing more when met there again, and every one met on the
- * way to it, which allows values of any size when met again inside them.
- */
-interface Path {
-  readonly around: ReadonlySet<SchemaInfo>;
-  readonly here: ReadonlySet<SchemaInfo>;
-}
-
-const START: Path = { around: new Set(), here: new Set() };
 
 /** One step into the value: no named schema is met there yet. */
 const inward = ({ around }: Path): Path => ({ around, here: new Set() });
 
 const tooMany = () =>
   new LogicError({
-    message: `A schema that stands for each value it allows may allow at most ${MOST_LISTED.toLocaleString("en")} values, so that listing them ends soon. Narrow it, or bind the value with a relation goal first.`,
+    message: `A schema that stands for each value it allows may allow at most ${(MOST_LISTED).toLocaleString("en")} values, so that listing them ends soon. Narrow it, or bind the value with a relation goal first.`,
   });
 
 /** Each listing in turn, or the first that cannot list. */
@@ -84,10 +66,7 @@ const all = (listings: readonly Listing[]) => {
   return listings as readonly (() => readonly unknown[])[];
 };
 
-/**
- * Every way of extending what was chosen so far with one of the choices,
- * or of leaving it as it is too, when `optional`.
- */
+/** Every way of extending what was chosen so far with one of the choices, or of leaving it as it is too, when `optional`. */
 const extend = <T>(
   sofar: readonly T[],
   choices: readonly unknown[],
@@ -135,11 +114,7 @@ const collectionListing = <T>(
   };
 };
 
-/**
- * A record of schemas: every way of choosing a value for each key, one whose
- * schema is optional left out too, with what the schema of its rest lists
- * for the other keys.
- */
+/** A record of schemas: every way of choosing a value for each key, one whose schema is optional left out too, with what the schema of its rest lists for the other keys. */
 const recordListing = (
   fields: readonly (readonly [string, unknown])[],
   rest: Listing | undefined,
@@ -167,10 +142,7 @@ const recordListing = (
   );
 };
 
-/**
- * A list of schemas: every way of choosing a value for each item, followed
- * by what the schema of its rest lists for the items after them.
- */
+/** A list of schemas: every way of choosing a value for each item, followed by what the schema of its rest lists for the items after them. */
 const listListing = (
   items: readonly unknown[],
   rest: Listing | undefined,
@@ -271,8 +243,6 @@ const functionListing = (schema: unknown, path: Path): Listing => {
       return new Unlisted(`"${named.name}" is still being declared`);
     }
     if (path.here.has(named)) {
-      // Met again at the same value, a schema assumes it does not fit, as a
-      // check does: it adds nothing to what the rest of it allows.
       return () => [];
     }
     if (path.around.has(named)) {
@@ -318,14 +288,10 @@ const listing = (schema: unknown, path: Path = START): Listing => {
   if (isPlainObject(schema) && !(schema instanceof Unknown)) {
     return recordListing(Object.entries(schema), undefined, path);
   }
-  // Any other value is data, which fits exactly itself.
   return () => [schema];
 };
 
-/**
- * Why a schema cannot stand for each value it allows, as a sentence;
- * undefined when it can.
- */
+/** Why a schema cannot stand for each value it allows, as a sentence; undefined when it can. */
 export const unlisted = (schema: unknown): string | undefined => {
   const found = listing(schema);
   return found instanceof Unlisted ? sentence(found) : undefined;
@@ -334,10 +300,7 @@ export const unlisted = (schema: unknown): string | undefined => {
 const sentence = ({ why }: Unlisted) =>
   `A schema binds the value it checks only when it can stand for each value it allows, and here ${why}.`;
 
-/**
- * The values a schema can stand for, each once: every value that fits it is
- * among them. Fails when the schema cannot list them, or lists too many.
- */
+/** The values a schema can stand for, each once: every value that fits it is among them. Fails when the schema cannot list them, or lists too many. */
 export const candidatesOf = (schema: unknown): readonly unknown[] => {
   const found = listing(schema);
   if (found instanceof Unlisted) {
@@ -349,3 +312,5 @@ export const candidatesOf = (schema: unknown): readonly unknown[] => {
   }
   return [...new Map(values.map((value) => [valueKey(value), value])).values()];
 };
+
+const START: Path = { around: new Set(), here: new Set() };

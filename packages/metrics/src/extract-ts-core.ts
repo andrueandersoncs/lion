@@ -23,11 +23,12 @@ export interface LionConstantSpec {
   readonly afterFunctions?: boolean;
   readonly doc?: string;
   readonly export?: boolean;
+  readonly mutable?: boolean;
   readonly name: string;
   readonly numericMode?: "bigint" | "number";
   readonly runtimeOnly?: boolean;
   readonly type?: string;
-  readonly value: unknown;
+  readonly value?: unknown;
 }
 
 export type LionParamSpec =
@@ -35,15 +36,55 @@ export type LionParamSpec =
   | readonly [string, string, unknown];
 
 export interface LionFunctionSpec {
+  readonly async?: boolean;
   readonly body: unknown;
   readonly doc?: string;
   readonly export?: boolean;
+  readonly functionDecl?: boolean;
+  readonly generator?: boolean;
+  readonly localNames?: readonly string[];
   readonly name: string;
   readonly nullAsUndefined?: boolean;
   readonly numericMode?: "bigint" | "number";
   readonly params: readonly LionParamSpec[];
   readonly returns: string;
   readonly runtimeOnly?: boolean;
+  readonly typeParams?: string;
+}
+
+export interface LionClassFieldSpec {
+  readonly doc?: string;
+  readonly init?: unknown;
+  readonly modifiers?: string;
+  readonly name: string;
+  readonly optional?: boolean;
+  readonly type?: string;
+}
+
+export interface LionClassMethodSpec {
+  readonly async?: boolean;
+  readonly body: unknown;
+  readonly doc?: string;
+  readonly generator?: boolean;
+  readonly kind?: "constructor" | "get" | "method" | "set";
+  readonly localNames?: readonly string[];
+  readonly modifiers?: string;
+  readonly name: string;
+  readonly params: readonly LionParamSpec[];
+  readonly returns?: string;
+  readonly typeParams?: string;
+}
+
+export interface LionClassSpec {
+  readonly abstract?: boolean;
+  readonly afterFunctions?: boolean;
+  readonly doc?: string;
+  readonly export?: boolean;
+  readonly extends?: string;
+  readonly fields?: readonly LionClassFieldSpec[];
+  readonly implements?: string;
+  readonly methods?: readonly LionClassMethodSpec[];
+  readonly name: string;
   readonly typeParams?: string;
 }
 
@@ -61,15 +102,19 @@ export interface LionReExportSpec {
 }
 
 export interface LionModuleSpec {
+  readonly classes?: readonly LionClassSpec[];
   readonly constants?: readonly LionConstantSpec[];
   readonly description: string;
   readonly dynamicTypes?: boolean;
+  readonly exportNames?: readonly string[];
+  readonly fileDirectives?: readonly string[];
   readonly functions: readonly LionFunctionSpec[];
   readonly imports?: readonly LionImportSpec[];
   readonly interfaces?: Readonly<Record<string, string>>;
   readonly module: string;
   readonly numericMode?: "bigint" | "number";
   readonly reExports?: readonly LionReExportSpec[];
+  readonly statements?: readonly unknown[];
   readonly target: string;
   readonly theorems: readonly LionTheoremSpec[];
   readonly types?: Readonly<Record<string, string>>;
@@ -99,6 +144,12 @@ export interface CompileEnv {
 
 const BINARY_OPS: Readonly<Record<string, string>> = {
   "=": "===",
+  "bit/and": "&",
+  "bit/or": "|",
+  "bit/shl": "<<",
+  "bit/shr": ">>",
+  "bit/ushr": ">>>",
+  "bit/xor": "^",
   "boolean/equals?": "===",
   "number/add": "+",
   "number/divide": "/",
@@ -159,7 +210,11 @@ const compileNumberLiteral = (value: number, env: CompileEnv): string => {
   if (env.numericMode === "bigint" && Number.isInteger(value)) {
     return `${value}n`;
   }
-  if (Number.isInteger(value) && Math.abs(value) >= 10_000) {
+  if (
+    Number.isInteger(value) &&
+    Math.abs(value) >= 10_000 &&
+    Math.abs(value) < 1_000_000_000_000_000
+  ) {
     const sign = value < 0 ? "-" : "";
     return `${sign}${groupThousands(String(Math.abs(value)))}`;
   }
@@ -300,7 +355,9 @@ const compileCondExpr = (
       : `!(${stripOuterParens(rawTest)})`;
     return elseTs === "true" ? negTest : `(${negTest} && ${elseTs})`;
   }
-  const testTs = stripOuterParens(rawTest);
+  const testTs = rawTest.startsWith("(yield")
+    ? rawTest
+    : stripOuterParens(rawTest);
   const thenTs = compileExpr(first[1], env);
   return `(${testTs} ? ${thenTs} : ${elseTs})`;
 };
@@ -429,24 +486,30 @@ const asSearchArray = (
   return asDyn(arrTs, "readonly unknown[]", env);
 };
 
-const compileLambda = (args: readonly unknown[], env: CompileEnv): string => {
-  if (args.length !== 2 || !Array.isArray(args[0])) {
-    throw new Error(`Invalid lambda form: ${JSON.stringify(args)}`);
+const compileLambdaParam = (p: unknown, env: CompileEnv): string => {
+  if (Array.isArray(p)) {
+    return emitParam(p as unknown as LionParamSpec, env);
   }
-  const params = args[0] as readonly unknown[];
-  const paramList = params
-    .map((p) => {
-      if (Array.isArray(p)) {
-        return `${String(p[0])}: ${String(p[1])}`;
-      }
-      const name = String(p);
-      return env.dynamicTypes === true ? `${name}: unknown` : name;
-    })
-    .join(", ");
+  const name = String(p);
+  return env.dynamicTypes === true ? `${name}: unknown` : name;
+};
+
+const buildFnEnv = (
+  params: readonly unknown[],
+  env: CompileEnv,
+  extraLocals: readonly string[],
+  includeThis: boolean
+): CompileEnv => {
   const nextLocals = new Set(env.locals);
   const nextParamTypes: Record<string, string> = {
     ...(env.paramTypes ?? {}),
   };
+  if (includeThis) {
+    nextLocals.add("this");
+  }
+  for (const extra of extraLocals) {
+    nextLocals.add(extra);
+  }
   for (const p of params) {
     const rawName = Array.isArray(p) ? String(p[0]) : String(p);
     const name = paramLocalName(rawName);
@@ -454,26 +517,78 @@ const compileLambda = (args: readonly unknown[], env: CompileEnv): string => {
     nextLocals.add(name);
     nextParamTypes[name] = ty;
   }
-  const nextEnv: CompileEnv = {
+  return {
     ...env,
     locals: nextLocals,
     paramTypes: nextParamTypes,
   };
-  const body = args[1];
+};
+
+const emitFnLikeBody = (
+  kind: "async-lambda" | "fn-expr" | "gen-expr" | "lambda",
+  tpStr: string,
+  paramList: string,
+  retAnn: string,
+  body: unknown,
+  bodyEnv: CompileEnv
+): string => {
+  if (kind === "fn-expr" || kind === "gen-expr") {
+    const kw = kind === "gen-expr" ? "function*" : "function";
+    const blockTs =
+      Array.isArray(body) && body[0] === "begin" && body.length >= 2
+        ? emitBlockBody(body.slice(1), bodyEnv, "  ")
+        : emitStatementReturn(body, bodyEnv, "  ");
+    return `(${kw} ${tpStr}(${paramList})${retAnn} {\n${blockTs}\n})`;
+  }
+  const asyncPrefix = kind === "async-lambda" ? "async " : "";
   if (Array.isArray(body) && body[0] === "begin" && body.length >= 2) {
-    return `((${paramList}) => {\n${emitBlockBody(body.slice(1), nextEnv, "  ")}\n})`;
+    return `(${asyncPrefix}${tpStr}(${paramList})${retAnn} => {\n${emitBlockBody(body.slice(1), bodyEnv, "  ")}\n})`;
   }
   if (
     Array.isArray(body) &&
     body[0] === "cond" &&
     (body.length >= 4 || hasNestedControl(body.slice(1)))
   ) {
-    return `((${paramList}) => {\n${emitCondStatements(body.slice(1), nextEnv, "  ")}\n})`;
+    return `(${asyncPrefix}${tpStr}(${paramList})${retAnn} => {\n${emitCondStatements(body.slice(1), bodyEnv, "  ")}\n})`;
   }
-  const bodyTs = stripOuterParens(compileExpr(body, nextEnv));
+  const bodyTs = stripOuterParens(compileExpr(body, bodyEnv));
   const safeBody = bodyTs.startsWith("{") ? `(${bodyTs})` : bodyTs;
-  return `((${paramList}) => ${safeBody})`;
+  return `(${asyncPrefix}${tpStr}(${paramList})${retAnn} => ${safeBody})`;
 };
+
+const compileFnLike = (
+  kind: "async-lambda" | "fn-expr" | "gen-expr" | "lambda",
+  args: readonly unknown[],
+  env: CompileEnv
+): string => {
+  if (args.length < 2 || !Array.isArray(args[0])) {
+    throw new Error(`Invalid ${kind} form: ${JSON.stringify(args)}`);
+  }
+  const params = args[0] as readonly unknown[];
+  const paramList = params.map((p) => compileLambdaParam(p, env)).join(", ");
+  const retTy =
+    args.length >= 3 && typeof args[2] === "string" && args[2].length > 0
+      ? args[2]
+      : undefined;
+  const extraLocals =
+    args.length >= 4 && Array.isArray(args[3])
+      ? (args[3] as readonly string[])
+      : [];
+  const tpStr =
+    args.length >= 5 && typeof args[4] === "string" && args[4].length > 0
+      ? `<${args[4]}>`
+      : "";
+  const isFunc = kind === "fn-expr" || kind === "gen-expr";
+  const nextEnv = buildFnEnv(params, env, extraLocals, isFunc);
+  const { returnType: _dropRet, ...rawEnv } = nextEnv;
+  const bodyEnv: CompileEnv =
+    retTy === undefined ? nextEnv : { ...rawEnv, returnType: retTy };
+  const retAnn = retTy === undefined ? "" : `: ${retTy}`;
+  return emitFnLikeBody(kind, tpStr, paramList, retAnn, args[1], bodyEnv);
+};
+
+const compileLambda = (args: readonly unknown[], env: CompileEnv): string =>
+  compileFnLike("lambda", args, env);
 
 const compileBeginExpr = (
   args: readonly unknown[],
@@ -567,6 +682,7 @@ const UNARY_CALLS: Readonly<
   "array/reverse": (a, env) =>
     `[...(${asDyn(a, "readonly unknown[]", env)})].reverse()`,
   "array/tail": (a, env) => `(${asDyn(a, "readonly unknown[]", env)}).slice(1)`,
+  "bit/not": (a) => `(~(${a}))`,
   "number/absolute": (a, env) =>
     env.numericMode === "bigint"
       ? compileBigintAbs(a)
@@ -832,8 +948,16 @@ const compileEffectCall = (
       const { returnType: _drop, ...genEnv } = env;
       return `Effect.gen(function* () {\n${emitBlockBody(args, genEnv, "  ")}\n})`;
     }
+    case "effect/gen-self": {
+      const { returnType: _drop, ...genEnv } = env;
+      return `Effect.gen({ self: ${compileExpr(args[0], env)} }, function* () {\n${emitBlockBody(args.slice(1), genEnv, "  ")}\n})`;
+    }
     case "yield*":
       return `(yield* ${compileExpr(args[0], env)})`;
+    case "yield":
+      return args.length === 0
+        ? "(yield)"
+        : `(yield ${compileExpr(args[0], env)})`;
     case "effect/succeed":
       return `Effect.succeed(${compileExpr(args[0], env)})`;
     case "effect/fail":
@@ -858,7 +982,13 @@ const compileEffectCall = (
 };
 
 const escapeTemplateChunk = (s: string): string =>
-  s.replaceAll("\\", "\\\\").replaceAll("`", "\\`").replaceAll("${", "\\${");
+  s
+    .replaceAll("\\", "\\\\")
+    .replaceAll("`", "\\`")
+    .replaceAll("${", "\\${")
+    .replaceAll("\u0000", "\\u0000")
+    .replaceAll("\r", "\\r")
+    .replaceAll("\n", "\\n");
 
 const compileTemplate = (args: readonly unknown[], env: CompileEnv): string => {
   const parts = args.map((part) => {
@@ -877,39 +1007,42 @@ const compileTemplate = (args: readonly unknown[], env: CompileEnv): string => {
   return `\`${parts.join("")}\``;
 };
 
+const formatKeyProp = (k: string, valTs: string): string =>
+  IDENT_REGEX.test(k) && valTs === k ? k : `${JSON.stringify(k)}: ${valTs}`;
+
+const compileObjectSpreadEntry = (entry: unknown, env: CompileEnv): string => {
+  if (!Array.isArray(entry) || entry.length < 2) {
+    throw new Error(
+      `Unsupported object/spread entry: ${JSON.stringify(entry)}`
+    );
+  }
+  if (entry[0] === "...") {
+    return `...(${compileExpr(entry[1], env)})`;
+  }
+  if (entry[0] === "computed" && entry.length === 3) {
+    return `[${stripOuterParens(compileExpr(entry[1], env))}]: ${stripOuterParens(compileExpr(entry[2], env))}`;
+  }
+  if ((entry[0] === "when" || entry[0] === "unless") && entry.length === 4) {
+    const keyProp = formatKeyProp(
+      String(entry[2]),
+      stripOuterParens(compileExpr(entry[3], env))
+    );
+    const condTs = stripOuterParens(compileExpr(entry[1], env));
+    return entry[0] === "unless"
+      ? `...(${condTs} ? {} : { ${keyProp} })`
+      : `...(${condTs} ? { ${keyProp} } : {})`;
+  }
+  return formatKeyProp(
+    String(entry[1]),
+    stripOuterParens(compileExpr(entry[2], env))
+  );
+};
+
 const compileObjectSpread = (
   entries: readonly unknown[],
   env: CompileEnv
-): string => {
-  const parts = entries.map((entry) => {
-    if (!Array.isArray(entry) || entry.length < 2) {
-      throw new Error(
-        `Unsupported object/spread entry: ${JSON.stringify(entry)}`
-      );
-    }
-    if (entry[0] === "...") {
-      return `...(${compileExpr(entry[1], env)})`;
-    }
-    if ((entry[0] === "when" || entry[0] === "unless") && entry.length === 4) {
-      const k = String(entry[2]);
-      const valTs = stripOuterParens(compileExpr(entry[3], env));
-      const keyProp =
-        IDENT_REGEX.test(k) && valTs === k
-          ? k
-          : `${JSON.stringify(k)}: ${valTs}`;
-      const condTs = stripOuterParens(compileExpr(entry[1], env));
-      return entry[0] === "unless"
-        ? `...(${condTs} ? {} : { ${keyProp} })`
-        : `...(${condTs} ? { ${keyProp} } : {})`;
-    }
-    const k = String(entry[1]);
-    const valTs = stripOuterParens(compileExpr(entry[2], env));
-    return IDENT_REGEX.test(k) && valTs === k
-      ? k
-      : `${JSON.stringify(k)}: ${valTs}`;
-  });
-  return `{ ${parts.join(", ")} }`;
-};
+): string =>
+  `{ ${entries.map((e) => compileObjectSpreadEntry(e, env)).join(", ")} }`;
 
 const compileInteropCall = (
   head: string,
@@ -934,15 +1067,25 @@ const compileInteropCall = (
         .join(", ")})`;
     case "regex":
       return `/${String(args[0])}/${args.length >= 2 ? String(args[1]) : ""}`;
-    case ".":
-      return `(${compileExpr(args[0], env)}).${String(args[1])}`;
+    case ".": {
+      const objTs = compileExpr(args[0], env);
+      return objTs === "super"
+        ? `super.${String(args[1])}`
+        : `(${objTs}).${String(args[1])}`;
+    }
     case "?.":
       return `(${compileExpr(args[0], env)})?.${String(args[1])}`;
-    case ".call":
-      return `(${compileExpr(args[0], env)}).${String(args[1])}(${args
+    case ".call": {
+      const objTs = compileExpr(args[0], env);
+      const recv =
+        objTs === "super"
+          ? `super.${String(args[1])}`
+          : `(${objTs}).${String(args[1])}`;
+      return `${recv}(${args
         .slice(2)
         .map((a) => compileExpr(a, env))
         .join(", ")})`;
+    }
     case "index":
       return `(${compileExpr(args[0], env)})[${compileExpr(args[1], env)}]`;
     case "template":
@@ -957,6 +1100,42 @@ const compileInteropCall = (
       return `...(${compileExpr(args[0], env)})`;
     case "object/spread":
       return compileObjectSpread(args, env);
+    case "ts/bigint":
+      return `${String(args[0])}n`;
+    case "ts/satisfies":
+      return `(${compileExpr(args[0], env)} satisfies ${String(args[1])})`;
+    case "ts/call":
+      return `(${compileExpr(args[0], env)})(${args
+        .slice(1)
+        .map((a) => compileExpr(a, env))
+        .join(", ")})`;
+    case "ts/call-t":
+      return `${stripOuterParens(compileExpr(args[0], env))}<${String(args[1])}>(${args
+        .slice(2)
+        .map((a) => compileExpr(a, env))
+        .join(", ")})`;
+    case "ts/inst":
+      return `${stripOuterParens(compileExpr(args[0], env))}<${String(args[1])}>`;
+    case "ts/opt-call":
+      return `(${compileExpr(args[0], env)})?.(${args
+        .slice(1)
+        .map((a) => compileExpr(a, env))
+        .join(", ")})`;
+    case "ts/opt-mcall":
+      return `(${compileExpr(args[0], env)})?.${String(args[1])}(${args
+        .slice(2)
+        .map((a) => compileExpr(a, env))
+        .join(", ")})`;
+    case "ts/opt-index":
+      return `(${compileExpr(args[0], env)})?.[${compileExpr(args[1], env)}]`;
+    case "ts/async-lambda":
+      return compileFnLike("async-lambda", args, env);
+    case "ts/fn":
+      return compileFnLike("fn-expr", args, env);
+    case "ts/gen":
+      return compileFnLike("gen-expr", args, env);
+    case "ts/await":
+      return `(await ${compileExpr(args[0], env)})`;
     case "bigint/from":
       return `BigInt(${compileExpr(args[0], env)})`;
     case "number/fromBigint":
@@ -1413,8 +1592,10 @@ const isExplicitStmtForm = (form: unknown): boolean =>
   Array.isArray(form) &&
   (form[0] === "if" ||
     form[0] === "while" ||
+    form[0] === "for" ||
     form[0] === "for-of" ||
     form[0] === "for-range" ||
+    form[0] === "switch" ||
     form[0] === "try" ||
     form[0] === "return" ||
     form[0] === "throw" ||
@@ -1422,32 +1603,60 @@ const isExplicitStmtForm = (form: unknown): boolean =>
     form[0] === "break" ||
     form[0] === "set!" ||
     form[0] === "set-prop!" ||
-    form[0] === "set-index!");
+    form[0] === "set-index!" ||
+    form[0] === "assign" ||
+    form[0] === "block" ||
+    form[0] === "stmt" ||
+    form[0] === "let-decl" ||
+    form[0] === "define-destr" ||
+    form[0] === "let-destr");
 
-const isBindingForm = (
-  form: unknown
-): form is
-  | readonly [string, string, unknown]
-  | readonly [string, string, unknown, unknown] =>
+const isBindingForm = (form: unknown): form is readonly unknown[] =>
   Array.isArray(form) &&
-  (form[0] === "define" || form[0] === "let") &&
-  typeof form[1] === "string" &&
-  (form.length === 3 || form.length === 4);
+  (((form[0] === "define" || form[0] === "let") &&
+    typeof form[1] === "string" &&
+    (form.length === 3 || form.length === 4)) ||
+    (form[0] === "let-decl" &&
+      typeof form[1] === "string" &&
+      form.length === 3) ||
+    ((form[0] === "define-destr" || form[0] === "let-destr") &&
+      typeof form[1] === "string" &&
+      Array.isArray(form[2]) &&
+      (form.length === 4 || form.length === 5)));
 
 const emitBindingLine = (
-  form:
-    | readonly [string, string, unknown]
-    | readonly [string, string, unknown, unknown],
+  form: readonly unknown[],
   blockLocals: Set<string>,
   blockParamTypes: Record<string, string>,
   blockEnv: CompileEnv,
   indent: string
 ): string => {
+  if (form[0] === "let-decl") {
+    const name = String(form[1]);
+    const ty = String(form[2]);
+    blockLocals.add(name);
+    blockParamTypes[name] = ty;
+    return `${indent}let ${name}: ${ty};`;
+  }
+  if (form[0] === "define-destr" || form[0] === "let-destr") {
+    const kw = form[0] === "let-destr" ? "let" : "const";
+    const pat = String(form[1]);
+    const locals = form[2] as readonly unknown[];
+    const tyAnn = form.length === 5 ? `: ${String(form[4])}` : "";
+    const line = `${indent}${kw} ${pat}${tyAnn} = ${stripOuterParens(compileExpr(form[3], blockEnv))};`;
+    for (const loc of locals) {
+      if (typeof loc === "string") {
+        blockLocals.add(loc);
+      }
+    }
+    return line;
+  }
   const kw = form[0] === "let" ? "let" : "const";
+  const name = String(form[1]);
   const tyAnn = form.length === 4 ? `: ${String(form[3])}` : "";
-  const line = `${indent}${kw} ${form[1]}${tyAnn} = ${stripOuterParens(compileExpr(form[2], blockEnv))};`;
-  blockLocals.add(form[1]);
-  blockParamTypes[form[1]] =
+  const line = `${indent}${kw} ${name}${tyAnn} = ${stripOuterParens(compileExpr(form[2], blockEnv))};`;
+  blockLocals.add(name);
+  blockParamTypes[name] =
     form.length === 4
       ? String(form[3])
       : (inferExprType(form[2], blockEnv) ?? "unknown");
@@ -1455,7 +1664,7 @@ const emitBindingLine = (
 };
 
 const emitCompoundAssign = (lhs: string, rhs: string): string => {
-  for (const op of ["+", "-", "*", "||", "&&"]) {
+  for (const op of ["+", "-", "*", "/", "%", "??", "||", "&&"]) {
     const prefix = `${lhs} ${op} `;
     if (rhs.startsWith(prefix)) {
       return `${lhs} ${op}= ${rhs.slice(prefix.length)};`;
@@ -1557,7 +1766,14 @@ const emitForOfStmt = (
   const binding = form[1];
   const loopLocals = new Set(env.locals);
   let bindTs: string;
-  if (Array.isArray(binding)) {
+  if (Array.isArray(binding) && binding[0] === "destr" && binding.length >= 3) {
+    for (const name of binding[2] as readonly unknown[]) {
+      if (typeof name === "string") {
+        loopLocals.add(name);
+      }
+    }
+    bindTs = String(binding[1]);
+  } else if (Array.isArray(binding)) {
     for (const name of binding) {
       if (typeof name === "string") {
         loopLocals.add(name);
@@ -1619,6 +1835,105 @@ const emitTryStmt = (
   return `${indent}try {\n${tryTs}\n${indent}} ${catchHeader} {\n${catchTs}\n${indent}}`;
 };
 
+const emitForUpdate = (upd: unknown, env: CompileEnv): string => {
+  if (upd === null || upd === undefined) {
+    return "";
+  }
+  if (Array.isArray(upd) && upd[0] === "set!" && upd.length === 3) {
+    return emitCompoundAssign(
+      String(upd[1]),
+      stripOuterParens(compileExpr(upd[2], env))
+    ).slice(0, -1);
+  }
+  if (Array.isArray(upd) && upd[0] === "assign" && upd.length === 4) {
+    return `${stripOuterParens(compileExpr(upd[1], env))} ${String(upd[2])} ${stripOuterParens(compileExpr(upd[3], env))}`;
+  }
+  return stripOuterParens(compileExpr(upd, env));
+};
+
+const emitForStmt = (
+  form: readonly unknown[],
+  env: CompileEnv,
+  indent: string,
+  tailTarget?: { readonly name: string; readonly params: readonly string[] }
+): string => {
+  const initForm = form[1];
+  const loopLocals = new Set(env.locals);
+  let initTs = "";
+  if (
+    Array.isArray(initForm) &&
+    initForm[0] === "let" &&
+    initForm.length >= 3
+  ) {
+    const name = String(initForm[1]);
+    const tyAnn = initForm.length === 4 ? `: ${String(initForm[3])}` : "";
+    initTs = `let ${name}${tyAnn} = ${stripOuterParens(compileExpr(initForm[2], env))}`;
+    loopLocals.add(name);
+  } else if (
+    Array.isArray(initForm) &&
+    initForm[0] === "let-destr" &&
+    initForm.length >= 4 &&
+    Array.isArray(initForm[2])
+  ) {
+    const pat = String(initForm[1]);
+    const tyAnn = initForm.length === 5 ? `: ${String(initForm[4])}` : "";
+    initTs = `let ${pat}${tyAnn} = ${stripOuterParens(compileExpr(initForm[3], env))}`;
+    for (const loc of initForm[2] as readonly unknown[]) {
+      if (typeof loc === "string") {
+        loopLocals.add(loc);
+      }
+    }
+  } else if (initForm !== null && initForm !== undefined) {
+    initTs = stripOuterParens(compileExpr(initForm, env));
+  }
+  const loopEnv: CompileEnv = { ...env, locals: loopLocals };
+  const condTs =
+    form[2] === null || form[2] === undefined
+      ? ""
+      : stripOuterParens(compileExpr(form[2], loopEnv));
+  const updTs = emitForUpdate(form[3], loopEnv);
+  const bodyTs = emitStmtSequence(
+    form.slice(4),
+    loopEnv,
+    `${indent}  `,
+    tailTarget
+  );
+  return `${indent}for (${initTs}; ${condTs}; ${updTs}) {\n${bodyTs}\n${indent}}`;
+};
+
+const emitSwitchStmt = (
+  form: readonly unknown[],
+  env: CompileEnv,
+  indent: string,
+  tailTarget?: { readonly name: string; readonly params: readonly string[] }
+): string => {
+  const discTs = stripOuterParens(compileExpr(form[1], env));
+  const innerIndent = `${indent}  `;
+  const bodyIndent = `${indent}    `;
+  const clauseLines: string[] = [];
+  for (const clause of form.slice(2)) {
+    if (!Array.isArray(clause) || clause.length < 2) {
+      continue;
+    }
+    if (clause[0] === "default") {
+      clauseLines.push(`${innerIndent}default:`);
+      clauseLines.push(
+        emitStmtSequence(clause.slice(1), env, bodyIndent, tailTarget)
+      );
+    } else if (clause[0] === "case" && Array.isArray(clause[1])) {
+      for (const val of clause[1]) {
+        clauseLines.push(
+          `${innerIndent}case ${stripOuterParens(compileExpr(val, env))}:`
+        );
+      }
+      clauseLines.push(
+        emitStmtSequence(clause.slice(2), env, bodyIndent, tailTarget)
+      );
+    }
+  }
+  return `${indent}switch (${discTs}) {\n${clauseLines.join("\n")}\n${indent}}`;
+};
+
 const emitControlStmt = (
   head: string,
   form: readonly unknown[],
@@ -1639,11 +1954,17 @@ const emitControlStmt = (
     );
     return `${indent}while (${condTs}) {\n${bodyTs}\n${indent}}`;
   }
+  if (head === "for" && form.length >= 5) {
+    return emitForStmt(form, env, indent, tailTarget);
+  }
   if (head === "for-of" && form.length >= 4) {
     return emitForOfStmt(form, env, indent, tailTarget);
   }
   if (head === "for-range" && form.length >= 5) {
     return emitForRangeStmt(form, env, indent, tailTarget);
+  }
+  if (head === "switch" && form.length >= 3) {
+    return emitSwitchStmt(form, env, indent, tailTarget);
   }
   if (head === "try" && form.length === 4) {
     return emitTryStmt(form, env, indent, tailTarget);
@@ -1669,6 +1990,15 @@ const emitStmt = (
   }
   if (head === "set-index!" && form.length === 4) {
     return `${indent}(${compileExpr(form[1], env)})[${compileExpr(form[2], env)}] = ${stripOuterParens(compileExpr(form[3], env))};`;
+  }
+  if (head === "assign" && form.length === 4) {
+    return `${indent}${stripOuterParens(compileExpr(form[1], env))} ${String(form[2])} ${stripOuterParens(compileExpr(form[3], env))};`;
+  }
+  if (head === "block") {
+    return `${indent}{\n${emitStmtSequence(form.slice(1), env, `${indent}  `, tailTarget)}\n${indent}}`;
+  }
+  if (head === "stmt" && form.length === 2) {
+    return `${indent}${stripOuterParens(compileExpr(form[1], env))};`;
   }
   if (head === "return") {
     return emitReturnStmt(form, env, indent);
@@ -1707,7 +2037,11 @@ const emitBlockBody = (
     }
   }
   const last = forms.at(-1);
-  if (isExplicitStmtForm(last) || env.returnType === "void") {
+  if (isBindingForm(last)) {
+    stmts.push(
+      emitBindingLine(last, blockLocals, blockParamTypes, blockEnv, indent)
+    );
+  } else if (isExplicitStmtForm(last) || env.returnType === "void") {
     stmts.push(emitStmt(last, blockEnv, indent, tailTarget));
   } else {
     stmts.push(emitStatementReturn(last, blockEnv, indent, tailTarget));
@@ -1929,47 +2263,19 @@ const emitParam = (param: LionParamSpec, env: CompileEnv): string => {
   const [name, type] = param;
   if (param.length === 3) {
     const defTs = stripOuterParens(compileExpr(param[2], env));
-    if (isInferrableDefault(type, defTs)) {
+    if (type === "" || isInferrableDefault(type, defTs)) {
       return `${name} = ${defTs}`;
     }
     return `${name}: ${type} = ${defTs}`;
   }
-  return `${name}: ${type}`;
+  return type === "" ? name : `${name}: ${type}`;
 };
 
-const emitFunction = (
+const emitArrowFunctionBody = (
   fn: LionFunctionSpec,
-  siblings: ReadonlySet<string>,
-  imported: ReadonlySet<string>,
-  moduleNumericMode: "bigint" | "number",
-  dynamicTypes: boolean,
-  fnReturns: Readonly<Record<string, string>>,
-  fnParamTypes: Readonly<Record<string, readonly string[]>>
+  header: string,
+  env: CompileEnv
 ): string => {
-  const numericMode = fn.numericMode ?? moduleNumericMode;
-  const paramTypes: Record<string, string> = {};
-  for (const [name, type] of fn.params) {
-    paramTypes[paramLocalName(name)] = type;
-  }
-  const env: CompileEnv = {
-    dynamicTypes,
-    fnParamTypes,
-    fnReturns,
-    imported,
-    locals: new Set(fn.params.map(([name]) => paramLocalName(name))),
-    nullAsUndefined: fn.nullAsUndefined === true,
-    numericMode,
-    paramTypes,
-    returnAsNumber: numericMode === "bigint" && fn.returns === "number",
-    returnType: fn.returns,
-    siblings,
-  };
-  const paramsTs = fn.params.map((p) => emitParam(p, env)).join(", ");
-  const exp = fn.export === false ? "" : "export ";
-  const doc = fn.doc ? `/** ${fn.doc} */\n` : "";
-  const typeParams = fn.typeParams ? `<${fn.typeParams}>` : "";
-  const header = `${doc}${exp}const ${fn.name} = ${typeParams}(${paramsTs}): ${fn.returns} =>`;
-
   const selfCalls = countSelfCalls(fn.body, fn.name, true);
   if (selfCalls.tail > 0 && selfCalls.nonTail === 0) {
     return emitTailRecursiveFunction(fn, header, env);
@@ -1997,6 +2303,57 @@ const emitFunction = (
   );
   const safeExpr = exprTs.startsWith("{") ? `(${exprTs})` : exprTs;
   return `${header}\n  ${safeExpr};`;
+};
+
+const emitFunction = (
+  fn: LionFunctionSpec,
+  siblings: ReadonlySet<string>,
+  imported: ReadonlySet<string>,
+  moduleNumericMode: "bigint" | "number",
+  dynamicTypes: boolean,
+  fnReturns: Readonly<Record<string, string>>,
+  fnParamTypes: Readonly<Record<string, readonly string[]>>
+): string => {
+  const numericMode = fn.numericMode ?? moduleNumericMode;
+  const paramTypes: Record<string, string> = {};
+  for (const [name, type] of fn.params) {
+    paramTypes[paramLocalName(name)] = type;
+  }
+  const locals = new Set(fn.params.map(([name]) => paramLocalName(name)));
+  for (const extra of fn.localNames ?? []) {
+    locals.add(extra);
+  }
+  const env: CompileEnv = {
+    dynamicTypes,
+    fnParamTypes,
+    fnReturns,
+    imported,
+    locals,
+    nullAsUndefined: fn.nullAsUndefined === true,
+    numericMode,
+    paramTypes,
+    returnAsNumber: numericMode === "bigint" && fn.returns === "number",
+    returnType: fn.returns,
+    siblings,
+  };
+  const paramsTs = fn.params.map((p) => emitParam(p, env)).join(", ");
+  const exp = fn.export === false ? "" : "export ";
+  const doc = fn.doc ? `/** ${fn.doc} */\n` : "";
+  const typeParams = fn.typeParams ? `<${fn.typeParams}>` : "";
+  const retAnn = fn.returns === "" ? "" : `: ${fn.returns}`;
+  if (fn.generator === true || fn.functionDecl === true) {
+    const asyncKw = fn.async === true ? "async " : "";
+    const star = fn.generator === true ? "*" : "";
+    const declHeader = `${doc}${exp}${asyncKw}function${star} ${fn.name}${typeParams}(${paramsTs})${retAnn}`;
+    const bodyTs =
+      Array.isArray(fn.body) && fn.body[0] === "begin" && fn.body.length >= 2
+        ? emitBlockBody(fn.body.slice(1), env, "  ")
+        : emitStatementReturn(fn.body, env, "  ");
+    return `${declHeader} {\n${bodyTs}\n}`;
+  }
+  const asyncPrefix = fn.async === true ? "async " : "";
+  const header = `${doc}${exp}const ${fn.name} = ${asyncPrefix}${typeParams}(${paramsTs})${retAnn} =>`;
+  return emitArrowFunctionBody(fn, header, env);
 };
 
 const importLocalName = (spec: string): string => {
@@ -2054,8 +2411,174 @@ const emitConstant = (
   };
   const exp = c.export === false ? "" : "export ";
   const doc = c.doc ? `/** ${c.doc} */\n` : "";
+  const kw = c.mutable === true ? "let" : "const";
   const typeAnn = c.type ? `: ${c.type}` : "";
-  return `${doc}${exp}const ${c.name}${typeAnn} = ${stripOuterParens(compileExpr(c.value, env))};`;
+  if (!Object.hasOwn(c, "value")) {
+    return `${doc}${exp}${kw} ${c.name}${typeAnn};`;
+  }
+  return `${doc}${exp}${kw} ${c.name}${typeAnn} = ${stripOuterParens(compileExpr(c.value, env))};`;
+};
+
+const emitClassField = (f: LionClassFieldSpec, env: CompileEnv): string => {
+  const doc = f.doc ? `  /** ${f.doc} */\n` : "";
+  const mods = f.modifiers ? `${f.modifiers} ` : "";
+  const opt = f.optional === true ? "?" : "";
+  const typeAnn = f.type ? `: ${f.type}` : "";
+  const initPart = Object.hasOwn(f, "init")
+    ? ` = ${stripOuterParens(compileExpr(f.init, env))}`
+    : "";
+  return `${doc}  ${mods}${f.name}${opt}${typeAnn}${initPart};`;
+};
+
+const emitMethodSig = (m: LionClassMethodSpec, paramsTs: string): string => {
+  const mods = m.modifiers ? `${m.modifiers} ` : "";
+  const retAnn = m.returns === undefined ? "" : `: ${m.returns}`;
+  if (m.kind === "constructor") {
+    return `${mods}constructor(${paramsTs})`;
+  }
+  if (m.kind === "get") {
+    return `${mods}get ${m.name}()${retAnn}`;
+  }
+  if (m.kind === "set") {
+    return `${mods}set ${m.name}(${paramsTs})`;
+  }
+  const typeParams = m.typeParams ? `<${m.typeParams}>` : "";
+  const asyncKw = m.async === true ? "async " : "";
+  const star = m.generator === true ? "*" : "";
+  return `${mods}${asyncKw}${star}${m.name}${typeParams}(${paramsTs})${retAnn}`;
+};
+
+const methodReturnType = (
+  m: LionClassMethodSpec,
+  isVoid: boolean
+): string | undefined => {
+  if (isVoid) {
+    return "void";
+  }
+  return m.returns;
+};
+
+const emitClassMethod = (
+  m: LionClassMethodSpec,
+  baseEnv: CompileEnv
+): string => {
+  const locals = new Set(baseEnv.locals);
+  locals.add("this");
+  locals.add("super");
+  const paramTypes: Record<string, string> = {};
+  for (const [name, type] of m.params) {
+    const clean = paramLocalName(name);
+    locals.add(clean);
+    paramTypes[clean] = type;
+  }
+  for (const extra of m.localNames ?? []) {
+    locals.add(extra);
+  }
+  const isVoid =
+    m.kind === "constructor" || m.kind === "set" || m.returns === "void";
+  const retTy = methodReturnType(m, isVoid);
+  const env: CompileEnv = {
+    ...baseEnv,
+    locals,
+    paramTypes,
+    ...(retTy === undefined ? {} : { returnType: retTy }),
+  };
+  const doc = m.doc ? `  /** ${m.doc} */\n` : "";
+  const paramsTs = m.params.map((p) => emitParam(p, env)).join(", ");
+  const sig = emitMethodSig(m, paramsTs);
+  let bodyTs: string;
+  if (Array.isArray(m.body) && m.body[0] === "begin" && m.body.length >= 2) {
+    bodyTs = emitBlockBody(m.body.slice(1), env, "    ");
+  } else if (isVoid) {
+    bodyTs = emitStmt(m.body, env, "    ");
+  } else {
+    bodyTs = emitStatementReturn(m.body, env, "    ");
+  }
+  return `${doc}  ${sig} {\n${bodyTs}\n  }`;
+};
+
+const emitClass = (
+  cls: LionClassSpec,
+  siblings: ReadonlySet<string>,
+  imported: ReadonlySet<string>,
+  moduleNumericMode: "bigint" | "number",
+  dynamicTypes: boolean,
+  fnReturns: Readonly<Record<string, string>>,
+  fnParamTypes: Readonly<Record<string, readonly string[]>>
+): string => {
+  const baseEnv: CompileEnv = {
+    dynamicTypes,
+    fnParamTypes,
+    fnReturns,
+    imported,
+    locals: new Set(["this", "super"]),
+    nullAsUndefined: false,
+    numericMode: moduleNumericMode,
+    siblings,
+  };
+  const doc = cls.doc ? `/** ${cls.doc} */\n` : "";
+  const exp = cls.export === false ? "" : "export ";
+  const abs = cls.abstract === true ? "abstract " : "";
+  const typeParams = cls.typeParams ? `<${cls.typeParams}>` : "";
+  const ext = cls.extends ? ` extends ${cls.extends}` : "";
+  const impl = cls.implements ? ` implements ${cls.implements}` : "";
+  const fieldLines = (cls.fields ?? []).map((f) => emitClassField(f, baseEnv));
+  const methodLines = (cls.methods ?? []).map((m) =>
+    emitClassMethod(m, baseEnv)
+  );
+  const members = [...fieldLines, ...methodLines];
+  if (members.length === 0) {
+    return `${doc}${exp}${abs}class ${cls.name}${typeParams}${ext}${impl} {}`;
+  }
+  return `${doc}${exp}${abs}class ${cls.name}${typeParams}${ext}${impl} {\n${members.join("\n\n")}\n}`;
+};
+
+const collectImportedSet = (
+  imports: readonly LionImportSpec[] | undefined
+): ReadonlySet<string> => {
+  const imported = new Set<string>();
+  for (const imp of imports ?? []) {
+    for (const name of imp.names ?? []) {
+      imported.add(importLocalName(name));
+    }
+  }
+  return imported;
+};
+
+const emitModuleHeader = (
+  spec: LionModuleSpec,
+  specRelPath: string,
+  theorems: readonly TheoremVerificationSummary[]
+): string => {
+  const theoremLines = theorems.map(
+    (t) =>
+      ` * - [${t.kind}] ${t.name} (proved: ${t.proved}, proof/valid?: ${t.proofValid})`
+  );
+  return [
+    `// Generated from ${specRelPath} by \`bun run extract\`. Do not edit by hand.`,
+    ...(spec.fileDirectives ?? []),
+    "/**",
+    ` * ${spec.description}`,
+    " *",
+    " * Formally verified in Lion (`proof/valid?` = true):",
+    ...theoremLines,
+    " */",
+  ].join("\n");
+};
+
+const emitTypeDeclBlocks = (spec: LionModuleSpec): readonly string[] => {
+  const interfaceBlocks = Object.entries(spec.interfaces ?? {}).map(
+    ([name, body]) =>
+      name.startsWith("private:")
+        ? `interface ${name.slice(8)} ${body}`
+        : `export interface ${name} ${body}`
+  );
+  const typeBlocks = Object.entries(spec.types ?? {}).map(([name, def]) =>
+    name.startsWith("private:")
+      ? `type ${name.slice(8)} = ${def};`
+      : `export type ${name} = ${def};`
+  );
+  return [...interfaceBlocks, ...typeBlocks];
 };
 
 /** Emits unformatted TypeScript source for a verified `LionModuleSpec`. */
@@ -2068,40 +2591,13 @@ export const emitModuleRaw = (
   const siblings = new Set([
     ...spec.functions.map((f) => f.name),
     ...(spec.constants ?? []).map((c) => c.name),
+    ...(spec.classes ?? []).map((c) => c.name),
   ]);
-  const imported = new Set<string>();
-  for (const imp of spec.imports ?? []) {
-    for (const name of imp.names ?? []) {
-      imported.add(importLocalName(name));
-    }
-  }
-  const theoremLines = theorems.map(
-    (t) =>
-      ` * - [${t.kind}] ${t.name} (proved: ${t.proved}, proof/valid?: ${t.proofValid})`
-  );
-  const header = [
-    `// Generated from ${specRelPath} by \`bun run extract\`. Do not edit by hand.`,
-    "/**",
-    ` * ${spec.description}`,
-    " *",
-    " * Formally verified in Lion (`proof/valid?` = true):",
-    ...theoremLines,
-    " */",
-  ].join("\n");
-
+  const imported = collectImportedSet(spec.imports);
+  const header = emitModuleHeader(spec, specRelPath, theorems);
   const importBlocks = (spec.imports ?? []).map(emitImportLine);
   const reExportBlocks = (spec.reExports ?? []).map(emitReExportLine);
-  const interfaceBlocks = Object.entries(spec.interfaces ?? {}).map(
-    ([name, body]) =>
-      name.startsWith("private:")
-        ? `interface ${name.slice(8)} ${body}`
-        : `export interface ${name} ${body}`
-  );
-  const typeBlocks = Object.entries(spec.types ?? {}).map(([name, def]) =>
-    name.startsWith("private:")
-      ? `type ${name.slice(8)} = ${def};`
-      : `export type ${name} = ${def};`
-  );
+  const typeDeclBlocks = emitTypeDeclBlocks(spec);
   const constBlocks = (spec.constants ?? [])
     .filter((c) => c.afterFunctions !== true)
     .map((c) => emitConstant(c, siblings, imported, moduleNumericMode));
@@ -2115,6 +2611,22 @@ export const emitModuleRaw = (
     fnReturns[fn.name] = fn.returns.includes(" is ") ? "boolean" : fn.returns;
     fnParamTypes[fn.name] = fn.params.map(([, type]) => type);
   }
+  const emitCls = (c: LionClassSpec): string =>
+    emitClass(
+      c,
+      siblings,
+      imported,
+      moduleNumericMode,
+      dynamicTypes,
+      fnReturns,
+      fnParamTypes
+    );
+  const classBlocks = (spec.classes ?? [])
+    .filter((c) => c.afterFunctions !== true)
+    .map(emitCls);
+  const lateClassBlocks = (spec.classes ?? [])
+    .filter((c) => c.afterFunctions === true)
+    .map(emitCls);
   const fnBlocks = spec.functions.map((fn) =>
     emitFunction(
       fn,
@@ -2132,17 +2644,37 @@ export const emitModuleRaw = (
           "const __get = (o: unknown, k: string, fb: unknown): unknown =>\n  Object.hasOwn(o as Record<string, unknown>, k)\n    ? (o as Record<string, unknown>)[k]\n    : fb;",
         ]
       : [];
+  const topEnv: CompileEnv = {
+    dynamicTypes,
+    fnParamTypes,
+    fnReturns,
+    imported,
+    locals: new Set(),
+    nullAsUndefined: false,
+    numericMode: moduleNumericMode,
+    siblings,
+  };
+  const stmtBlocks = (spec.statements ?? []).map((s) =>
+    emitStmt(s, topEnv, "")
+  );
+  const exportNamesBlock =
+    (spec.exportNames ?? []).length > 0
+      ? [`export { ${(spec.exportNames ?? []).join(", ")} };`]
+      : [];
 
   const sections = [
     header,
     ...(importBlocks.length > 0 ? [importBlocks.join("\n")] : []),
     ...(reExportBlocks.length > 0 ? [reExportBlocks.join("\n")] : []),
-    ...interfaceBlocks,
-    ...typeBlocks,
+    ...typeDeclBlocks,
     ...constBlocks,
+    ...classBlocks,
     ...helperBlocks,
     ...fnBlocks,
+    ...lateClassBlocks,
     ...lateConstBlocks,
+    ...stmtBlocks,
+    ...exportNamesBlock,
   ];
   return `${sections.join("\n\n")}\n`;
 };

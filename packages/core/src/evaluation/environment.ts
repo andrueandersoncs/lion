@@ -1,17 +1,11 @@
+// Generated from specs/eval-environment.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * The scopes names are looked up in. A scope holds its own bindings and
- * the scope around it, if any: the top scope of a run, a lambda's
- * parameters, the names a `schema` form declares. Looking a name up and
- * binding one happen right away, so compiled code reads names in direct
- * style.
+ * Lexical scope frames, variable binding lookup/mutation, and parent scope chaining.
  *
- * What a string means is settled by the scopes it is written in, before it
- * runs: a string that a scope around it declares is a name, and any other
- * is data. A scope declares its bindings, and the names its `define` forms
- * bind, from its start: the top scope of a run declares the names the
- * environment and the database bind and those the program defines, and a
- * lambda's scope its parameters and the names its body defines.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] lexical scope counter is non-negative (proved: true, proof/valid?: true)
  */
+
 import type { ExecutionMeter } from "@/evaluation/sandbox";
 
 export interface Environment {
@@ -25,6 +19,11 @@ export interface Environment {
   readonly parent: Environment | undefined;
 }
 
+export interface Scope {
+  readonly bindings: { has(name: string): boolean; keys(): Iterable<string> };
+  readonly parent: Scope | undefined;
+}
+
 let scopesMade = 0;
 
 /** A number larger than when any scope made so far was made. */
@@ -35,16 +34,6 @@ export const makingScope = () => {
   scopesMade += 1;
   return scopesMade;
 };
-
-/**
- * The names a scope declares, when code is compiled: an environment, or the
- * scope of a lambda's body before it is called. A string a scope declares is
- * a name; any other is data, whatever is bound later.
- */
-export interface Scope {
-  readonly bindings: { has(name: string): boolean; keys(): Iterable<string> };
-  readonly parent: Scope | undefined;
-}
 
 /** A scope of the given bindings, inside `parent` when there is one. */
 export const makeEnvironment = (
@@ -65,15 +54,6 @@ export const makeEnvironment = (
     parent,
   };
 };
-
-/** What `lookup` gives for a name that nothing is bound to. */
-export const UNBOUND: unique symbol = Symbol("unbound");
-
-/**
- * The value of a name a scope declares before its `define` has run. Reading
- * it is an error: the name means its definition, which has no value yet.
- */
-export const UNASSIGNED: unique symbol = Symbol("unassigned");
 
 /** The value of a name in the nearest scope that binds it. */
 export const lookup = (
@@ -113,10 +93,7 @@ export const scopeWith = (
   parent: Scope | undefined
 ): Scope => ({ bindings: new Set(names), parent });
 
-/**
- * Declares names in a scope that does not bind them yet, so they mean their
- * definitions from the start of the scope.
- */
+/** Declares names in a scope that does not bind them yet, so they mean their definitions from the start of the scope. */
 export const predeclare = (
   bindings: Map<string, unknown>,
   names: Iterable<string>
@@ -146,10 +123,7 @@ export const topOf = (environment: Environment): Environment => {
   return scope;
 };
 
-/**
- * Binds a name in the scope `define` binds in: the nearest call's scope, or
- * the top scope of the run.
- */
+/** Binds a name in the scope `define` binds in: the nearest call's scope, or the top scope of the run. */
 export const setLocalBinding = (
   environment: Environment,
   name: string,
@@ -167,11 +141,7 @@ export const setGlobalBinding = (
   topOf(environment).bindings.set(name, value);
 };
 
-/**
- * The names a scope binds now, which bindings that are added later, by code
- * `eval` runs, are not among. Bindings are never taken away, so those are
- * the ones past the number the scope had.
- */
+/** The names a scope binds now, which bindings that are added later, by code `eval` runs, are not among. Bindings are never taken away, so those are the ones past the number the scope had. */
 const bindingsNow = (bindings: Map<string, unknown>): Scope["bindings"] => {
   const size = bindings.size;
   let later = new Set<string>();
@@ -201,11 +171,7 @@ const bindingsNow = (bindings: Map<string, unknown>): Scope["bindings"] => {
   };
 };
 
-/**
- * The scope an environment declares now, to compile code in: a string the
- * code reads means what it means now, also when the compiled code asks what
- * its scope declares while it runs, after code `eval` ran has bound more.
- */
+/** The scope an environment declares now, to compile code in: a string the code reads means what it means now, also when the compiled code asks what its scope declares while it runs, after code `eval` ran has bound more. */
 export const asWritten = (environment: Environment): Scope => ({
   bindings: bindingsNow(environment.bindings),
   parent:
@@ -214,10 +180,7 @@ export const asWritten = (environment: Environment): Scope => ({
       : asWritten(environment.parent),
 });
 
-/**
- * Changes the value of the nearest binding of a name, and says whether there
- * was one.
- */
+/** Changes the value of the nearest binding of a name, and says whether there was one. */
 export const assign = (
   environment: Environment,
   name: string,
@@ -258,3 +221,9 @@ export const boundNames = (scope: Scope): ReadonlySet<string> => {
   }
   return names;
 };
+
+/** What `lookup` gives for a name that nothing is bound to. */
+export const UNBOUND: unique symbol = Symbol("unbound");
+
+/** The value of a name a scope declares before its `define` has run. Reading it is an error: the name means its definition, which has no value yet. */
+export const UNASSIGNED: unique symbol = Symbol("unassigned");

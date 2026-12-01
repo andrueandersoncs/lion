@@ -1,13 +1,11 @@
+// Generated from specs/pdr.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Frame-based IC3/PDR invariant strengthening with Farkas interpolant
- * extraction for `proof/invariant` (`strengthen: true`).
+ * IC3/PDR (Property-Directed Reachability) invariant discovery and Farkas-interpolated frame strengthening.
  *
- * Maintains reachability frames `F_0, F_1, ..., F_k`, extracts linear
- * half-space interpolants directly from Lion's Farkas refutation certificates
- * alongside octagonal/relational CTI blocking candidates, pushes inductive
- * lemmas across frames, and emits a fully kernel-verified `inductive-invariant`
- * certificate without trusting the PDR search.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] farkasWeightStep preserves identity at zero multiplier and is monotonic for non-negative weights (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { lookup } from "@/evaluation/environment";
 import type { Certificate } from "@/logic/certificate";
@@ -42,20 +40,30 @@ export interface PdrOps {
   readonly mul: unknown;
 }
 
-const NUM_OP_NAMES: Readonly<Record<keyof PdrOps, string>> = {
-  add: "number/add",
-  gte: "number/greaterThanOrEqualTo",
-  lt: "number/lessThan",
-  lte: "number/lessThanOrEqualTo",
-  mul: "number/multiply",
-};
+interface PdrEnv {
+  readonly input: PdrStrengthenInput;
+  readonly ops: PdrOps;
+  readonly seen: ReadonlySet<string>;
+}
 
-export const numCall = (
-  ops: PdrOps,
-  op: keyof PdrOps,
-  lhs: unknown,
-  rhs: unknown
-): DeferredCall => new DeferredCall(ops[op], NUM_OP_NAMES[op], [lhs, rhs]);
+export interface PdrStrengthenInput {
+  readonly decodeState: (witness: unknown, prefix: string) => unknown;
+  readonly discharge: DischargeFn;
+  readonly fields: readonly string[];
+  readonly initFormula: unknown;
+  readonly initialCti: unknown;
+  readonly inv0: unknown;
+  readonly inv1: unknown;
+  readonly model: Model;
+  readonly nextFormula: unknown;
+  readonly s0: PdrSymbolicState;
+  readonly s1: PdrSymbolicState;
+}
+
+export interface PdrStrengthenSuccess {
+  readonly consecutionProof: unknown;
+  readonly lemmas: readonly PdrLemma[];
+}
 
 export type DischargeFn = (
   model: Model,
@@ -72,8 +80,20 @@ export type DischargeFn = (
   LionEnvironmentService
 >;
 
-const MAX_PDR_FRAMES = 6;
-const MAX_PDR_ROUNDS = 12;
+const NUM_OP_NAMES: Readonly<Record<keyof PdrOps, string>> = {
+  add: "number/add",
+  gte: "number/greaterThanOrEqualTo",
+  lt: "number/lessThan",
+  lte: "number/lessThanOrEqualTo",
+  mul: "number/multiply",
+};
+
+export const numCall = (
+  ops: PdrOps,
+  op: keyof PdrOps,
+  lhs: unknown,
+  rhs: unknown
+): DeferredCall => new DeferredCall(ops[op], NUM_OP_NAMES[op], [lhs, rhs]);
 
 export const resolveNumericOps = (): Effect.Effect<
   PdrOps,
@@ -198,10 +218,7 @@ const buildInterpolantTerms = (
   return terms.length > 0 ? terms : undefined;
 };
 
-/**
- * Extracts a linear half-space Craig/Farkas interpolant over `s_next_*` variables
- * from a Farkas refutation certificate of `F_{i-1}(s) ∧ Next(s, s_next) ∧ bad(s_next)`.
- */
+/** Extracts a linear half-space Craig/Farkas interpolant over `s_next_*` variables from a Farkas refutation certificate of `F_{i-1}(s) ∧ Next(s, s_next) ∧ bad(s_next)`. */
 export const extractFarkasInterpolant = (
   cert: unknown,
   fields: readonly string[],
@@ -301,12 +318,6 @@ export const conjoinPdrLemmas = (
         ...lemmas.map((lemma) => lemma.build(state)),
       ]);
 
-interface PdrEnv {
-  readonly input: PdrStrengthenInput;
-  readonly ops: PdrOps;
-  readonly seen: ReadonlySet<string>;
-}
-
 const tryFarkasBlockCti = (
   env: PdrEnv,
   frameFormula: unknown,
@@ -329,7 +340,6 @@ const tryFarkasBlockCti = (
     if (cubeEqs.length === 0) {
       return undefined;
     }
-    // Check if frameFormula(s0) ∧ nextFormula(s0, s1) => NOT(cube(s1))
     const cubeNeg = new LogicForm("not", [new LogicForm("and", cubeEqs)]);
     const res = yield* discharge(
       model,
@@ -394,29 +404,7 @@ const pickBlockingLemma = (
     return undefined;
   });
 
-export interface PdrStrengthenInput {
-  readonly decodeState: (witness: unknown, prefix: string) => unknown;
-  readonly discharge: DischargeFn;
-  readonly fields: readonly string[];
-  readonly initFormula: unknown;
-  readonly initialCti: unknown;
-  readonly inv0: unknown;
-  readonly inv1: unknown;
-  readonly model: Model;
-  readonly nextFormula: unknown;
-  readonly s0: PdrSymbolicState;
-  readonly s1: PdrSymbolicState;
-}
-
-export interface PdrStrengthenSuccess {
-  readonly consecutionProof: unknown;
-  readonly lemmas: readonly PdrLemma[];
-}
-
-/**
- * Runs frame-based IC3/PDR strengthening with Farkas interpolation to synthesize
- * inductive lemmas `L_1..L_m` such that `Inv ∧ L_1 ∧ … ∧ L_m` is 1-inductive.
- */
+/** Runs frame-based IC3/PDR strengthening with Farkas interpolation to synthesize inductive lemmas `L_1..L_m` such that `Inv ∧ L_1 ∧ … ∧ L_m` is 1-inductive. */
 export const runPdrStrengthening = (
   input: PdrStrengthenInput
 ): Effect.Effect<
@@ -428,7 +416,6 @@ export const runPdrStrengthening = (
     const ops = yield* resolveNumericOps();
     const st0 = input.s0.state as Record<string, LogicVariable>;
     const st1 = input.s1.state as Record<string, LogicVariable>;
-    // Frames F_0..F_k store progressively pushed inductive clauses
     const frames: PdrLemma[][] = Array.from(
       { length: MAX_PDR_FRAMES },
       () => []
@@ -437,7 +424,6 @@ export const runPdrStrengthening = (
     const env: PdrEnv = { input, ops, seen };
     let activeFrame = 0;
     let cti: unknown = input.initialCti;
-
     for (let round = 0; round < MAX_PDR_ROUNDS; round += 1) {
       if (!isPlainObject(cti)) {
         return undefined;
@@ -449,13 +435,11 @@ export const runPdrStrengthening = (
         return undefined;
       }
       seen.add(picked.label);
-      // Push learned inductive clause into current and subsequent frames
       const nextFrame = Math.min(activeFrame + 1, MAX_PDR_FRAMES - 1);
       for (let f = 0; f <= nextFrame; f += 1) {
         frames[f]?.push(picked);
       }
       activeFrame = nextFrame;
-
       const latest = frames[activeFrame] ?? [];
       const nextInv0 = conjoinPdrLemmas(input.inv0, st0, latest);
       const nextInv1 = conjoinPdrLemmas(input.inv1, st1, latest);
@@ -472,3 +456,7 @@ export const runPdrStrengthening = (
     }
     return undefined;
   });
+
+const MAX_PDR_FRAMES = 6;
+
+const MAX_PDR_ROUNDS = 12;

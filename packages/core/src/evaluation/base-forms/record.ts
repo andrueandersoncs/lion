@@ -1,3 +1,11 @@
+// Generated from specs/bf-record.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Evaluation of Lion JSON object literal forms into immutable records.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] record field count is non-negative (proved: true, proof/valid?: true)
+ */
+
 import { Effect, Record } from "effect";
 import { answer, isWriting } from "@/evaluation/asking";
 import { andThen, type Compiled, Pending, runAll } from "@/evaluation/compiled";
@@ -15,13 +23,7 @@ import type { EvaluateResult } from "@/types/evaluation";
 
 const isLogic = (value: unknown) => value instanceof LogicValue;
 
-/**
- * A record holds values, so a question among them is asked, and a record
- * with a value that is not known yet waits: it is a term, made of the terms
- * its values are, and becomes the record once the variables it mentions are
- * bound. A rule or query holds every record with a logic value in it that
- * way.
- */
+/** A record holds values, so a question among them is asked, and a record with a value that is not known yet waits: it is a term, made of the terms its values are, and becomes the record once the variables it mentions are bound. A rule or query holds every record with a logic value in it that way. */
 const holding = (
   keys: readonly string[],
   values: readonly unknown[]

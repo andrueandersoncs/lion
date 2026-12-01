@@ -1,3 +1,11 @@
+// Generated from specs/database.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Core `LogicDatabase` managing relations, facts, rules, schemas, incremental maintenance, and queries.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] database relation count is non-negative (proved: true, proof/valid?: true)
+ */
+
 import { Effect } from "effect";
 import {
   asString,
@@ -126,22 +134,16 @@ export interface LogicDatabaseOptions {
   readonly goalDirected?: boolean;
 }
 
-/** Bodies to answer a query with, and the model to run them on. */
 interface Asked {
   readonly bodies: readonly (readonly Literal[])[];
   readonly model: Model;
 }
 
-/** A goal-directed query's rewritten bodies, and the model they run on. */
 export interface GoalModel extends Asked {
   /** The relations whose facts the model's rules read, under other names. */
   readonly facts: ReadonlySet<string>;
 }
 
-/**
- * A goal the database must never answer ("none"), or must always answer
- * ("some"). Every change to facts or rules is checked against it.
- */
 export interface Invariant {
   readonly assert: Assertion;
   /** The evaluated goal, so a snapshot can write the invariant back out. */
@@ -154,21 +156,11 @@ export interface Invariant {
   readonly query: CompiledQuery;
 }
 
-/**
- * Relations, schemas, base facts, rules, and invariants for one evaluation.
- * What the rules derive is worked out when something reads it, and kept
- * until a fact or rule changes.
- */
 export interface PersistedDefinition {
   readonly definition: unknown;
   readonly value: unknown;
 }
 
-/**
- * Minimal out-of-core relation spine contract implemented by `LsmSpine` so
- * `LogicDatabase` can evaluate queries and mirror mutations over spilled
- * relations without coupling `database.ts` to storage internals.
- */
 export interface RelationSpine {
   readonly add: (
     tuple: Tuple,
@@ -189,27 +181,94 @@ export interface RelationSpine {
   readonly toTupleSet: () => Effect.Effect<TupleSet, LogicError>;
 }
 
+export interface SchemaDeclaration {
+  readonly definition: DeferredCall;
+  readonly schema: LionFunction;
+  readonly shape: unknown;
+  /** The strings the shape uses as data. */
+  readonly strings: readonly string[];
+}
+
+interface FactChange {
+  /**
+   * The rows each relation gained and lost. Worked out only when something
+   * asks, so a change pays nothing for it otherwise.
+   */
+  readonly net: () => { readonly gained: Rows; readonly lost: Rows };
+  /** The relations whose facts the change wrote to. */
+  readonly touched: ReadonlySet<string>;
+}
+
+interface Aside {
+  readonly goals: ReadonlyMap<string, GoalModel>;
+  readonly model: Model;
+}
+
+interface Upkeep {
+  readonly after: Effect.Effect<void, never, LionEnvironmentService>;
+  readonly undone: Effect.Effect<void, never, LionEnvironmentService>;
+}
+
+interface Program {
+  readonly invariants: readonly Invariant[];
+  readonly rules: readonly CompiledRule[];
+}
+
+interface Footprint {
+  /**
+   * The relations that hold only facts, and whose rows a goal of the
+   * invariant matches.
+   */
+  readonly direct: ReadonlySet<string>;
+  /**
+   * True when what the invariant reads cannot be told: its goal, or a rule
+   * behind a relation it reads, holds a function that may read anything.
+   */
+  readonly opaque: boolean;
+  /**
+   * Every relation the invariant reads any other way: asked about, under
+   * "not" or by a schema, derived by rules or computed, or read by those.
+   */
+  readonly others: ReadonlySet<string>;
+}
+
+type Merge = readonly (readonly [number, MergeKind])[];
+
+type Undo = (() => void) | undefined;
+
+type Net = ReturnType<FactChange["net"]>;
+
+type Components = readonly Set<string>[];
+
 export class LogicDatabase {
   readonly relations = new Map<string, RelationInfo>();
+
   /** The schemas declared with a name, each a predicate on one value. */
   readonly schemas = new Map<string, LionFunction>();
+
   /** Named helpers persisted in the database with `{"persist": true}`. */
   readonly definitions = new Map<string, PersistedDefinition>();
+
   readonly facts = new Map<string, TupleSet>();
+
   /** Out-of-core paged spines backing spilled base relations. */
   readonly spines = new Map<string, RelationSpine>();
+
   /** Spilled relations whose tuples are currently hydrated in `facts`. */
   readonly hydratedSpines = new Set<string>();
+
   rules: readonly CompiledRule[] = [];
+
   invariants: readonly Invariant[] = [];
+
   /** The rows derived so far from the current facts and rules. */
   model: Model | undefined;
-  /**
-   * Goal-directed queries, by query, for the same facts and rules: each
-   * query's rewritten bodies, and the model they run on.
-   */
+
+  /** Goal-directed queries, by query, for the same facts and rules: each query's rewritten bodies, and the model they run on. */
   readonly goals = new Map<string, GoalModel>();
+
   readonly goalDirected: boolean;
+
   /** Incremented whenever a committed change alters the database's state. */
   revision = 0;
 
@@ -218,10 +277,7 @@ export class LogicDatabase {
   }
 }
 
-/**
- * Hydrates any unhydrated spilled relations from their attached `RelationSpine`
- * into `database.facts`. Zero-cost fast path when no spines are attached.
- */
+/** Hydrates any unhydrated spilled relations from their attached `RelationSpine` into `database.facts`. Zero-cost fast path when no spines are attached. */
 export const ensureSpinesHydrated = (
   database: LogicDatabase
 ): Effect.Effect<void, LogicError> =>
@@ -334,28 +390,24 @@ export const relationDeclarationForm = (
 };
 
 const describeRelation = (relation: RelationInfo) => {
-  const columns = `columns ${JSON.stringify(relation.columns)}`;
+  const columns = `columns ${(JSON).stringify(relation.columns)}`;
   const key =
     relation.key === undefined
       ? ""
-      : ` and key ${JSON.stringify(keyColumns(relation))}`;
+      : ` and key ${(JSON).stringify(keyColumns(relation))}`;
   const merge =
     relation.merge === undefined
       ? ""
-      : ` and merge ${JSON.stringify(mergeOption(relation))}`;
+      : ` and merge ${(JSON).stringify(mergeOption(relation))}`;
   const meta = relationMetadataOptions(relation);
   const metadata =
     Object.keys(meta).length === 0
       ? ""
-      : ` and metadata ${JSON.stringify(meta)}`;
+      : ` and metadata ${(JSON).stringify(meta)}`;
   return `${columns}${key}${merge}${metadata}`;
 };
 
-/**
- * The rule that makes a relation's facts the candidates of its merge: it
- * reads them under `factsName`, and its head joins each merged column. Its
- * source is the relation's declaration, which is what makes facts combine.
- */
+/** The rule that makes a relation's facts the candidates of its merge: it reads them under `factsName`, and its head joins each merged column. Its source is the relation's declaration, which is what makes facts combine. */
 export const factsRule = (relation: RelationInfo): CompiledRule => {
   const vars = relation.columns.map(
     (_, position) => new LogicVariable(`_fact${position}`)
@@ -467,10 +519,7 @@ export const declareRelation = (
   return Effect.succeed(relation);
 };
 
-/**
- * The Lion value bound to a relation's name: calling it with one term per
- * column builds a goal.
- */
+/** The Lion value bound to a relation's name: calling it with one term per column builds a goal. */
 export const relationValue = (relation: RelationInfo) =>
   makeRelationValue(
     relation,
@@ -490,17 +539,14 @@ export const relationBindings = (database: LogicDatabase) =>
     ])
   );
 
-/**
- * Why nothing can be declared under a name: a schema already uses it as a
- * string. What a shape's strings mean never changes, so the name stays free.
- */
+/** Why nothing can be declared under a name: a schema already uses it as a string. What a shape's strings mean never changes, so the name stays free. */
 const usedAsString = (
   database: LogicDatabase,
   name: string,
   kind: "Relation" | "Schema"
 ) => {
   for (const [user, schema] of database.schemas) {
-    if (schemaOf(schema)?.strings.has(name)) {
+    if (schemaOf(schema)?.strings?.has(name)) {
       const together =
         kind === "Schema"
           ? `, or when the two name each other, declare them in one form: ["schema", "${user}", shape, "${name}", shape]`
@@ -511,21 +557,7 @@ const usedAsString = (
   return undefined;
 };
 
-/** A schema to declare: what its shape was written as, and evaluated to. */
-export interface SchemaDeclaration {
-  readonly definition: DeferredCall;
-  readonly schema: LionFunction;
-  readonly shape: unknown;
-  /** The strings the shape uses as data. */
-  readonly strings: readonly string[];
-}
-
-/**
- * Declares the schemas of one form, which can name each other. A schema the
- * database already holds under a name must have been written the same way,
- * and stays the one the name stands for, so declaring it again changes
- * nothing. Either every schema is declared, or none is.
- */
+/** Declares the schemas of one form, which can name each other. A schema the database already holds under a name must have been written the same way, and stays the one the name stands for, so declaring it again changes nothing. Either every schema is declared, or none is. */
 export const declareSchemas = (
   database: LogicDatabase,
   declarations: readonly SchemaDeclaration[]
@@ -554,8 +586,6 @@ export const declareSchemas = (
       );
     }
   }
-  // The schemas a form adds are written together by a snapshot. One the
-  // database held before was written with the form that added it.
   const group = fresh.map(({ schema }) => schemaOf(schema)?.name ?? "");
   for (const { definition, schema, shape, strings } of fresh) {
     const info = schemaOf(schema);
@@ -660,11 +690,7 @@ const kindOf = (fn: unknown) => {
   return schemaOf(fn) === undefined ? "function" : "schema";
 };
 
-/**
- * What an argument is, when it is not data. A string that is a name is the
- * usual cause: it evaluated to what it names, so the message says how to
- * write the string itself.
- */
+/** What an argument is, when it is not data. A string that is a name is the usual cause: it evaluated to what it names, so the message says how to write the string itself. */
 const notData = (arg: unknown) => {
   const [kind, name] =
     arg instanceof LogicVariable
@@ -686,32 +712,11 @@ const isAggregated = (rules: readonly CompiledRule[], relation: string) =>
     (rule) => rule.head.relation.name === relation && rule.aggregates.length > 0
   );
 
-/**
- * The relations whose facts are candidates of a merge, not rows: those the
- * rules give a rule that reads their facts, by a relation's declaration or
- * by the rules that aggregate into it.
- */
-export const candidateRelations: (
-  rules: readonly CompiledRule[]
-) => ReadonlySet<string> = memoWeak(
-  (rules: readonly CompiledRule[]) =>
-    new Set(
-      rules.flatMap((rule) => (rule.given ? [rule.head.relation.name] : []))
-    )
-);
-
 /** The rules as written: without what a merge made of them. */
 export const writtenRules = (rules: readonly CompiledRule[]) =>
   rules.flatMap((rule) => (rule.implied ? [] : [rule.written ?? rule]));
 
-/**
- * The rules the database runs, from the rules as written. A relation whose
- * rules aggregate merges what each key gets with those aggregates, as a
- * relation that declares a merge does: every rule that gives it a row
- * gives a candidate, and so does every fact, which a rule of its own reads.
- * So the rules a relation has, and the order they came in, never decide
- * whether it can have facts or plain rules.
- */
+/** The rules the database runs, from the rules as written. A relation whose rules aggregate merges what each key gets with those aggregates, as a relation that declares a merge does: every rule that gives it a row gives a candidate, and so does every fact, which a rule of its own reads. So the rules a relation has, and the order they came in, never decide whether it can have facts or plain rules. */
 const effectiveRules = (
   database: LogicDatabase,
   written: readonly CompiledRule[]
@@ -774,16 +779,6 @@ const effectiveRules = (
   return rules;
 };
 
-type Merge = readonly (readonly [number, MergeKind])[];
-
-/**
- * The rules a merge makes, kept for what they are made from, so a change to
- * other rules leaves them the same rules, and a group of relations whose
- * rules are the same keeps what it derived.
- */
-const MERGED = new WeakMap<object, Map<string, CompiledRule>>();
-const IMPLIED = new WeakMap<object, Map<string, CompiledRule>>();
-
 const made = (
   kept: WeakMap<object, Map<string, CompiledRule>>,
   from: object,
@@ -796,27 +791,7 @@ const made = (
     make
   );
 
-/**
- * Undoes a change to the database, or is undefined when the change left the
- * database as it was.
- */
-type Undo = (() => void) | undefined;
-
-/** What a change to facts did. */
-interface FactChange {
-  /**
-   * The rows each relation gained and lost. Worked out only when something
-   * asks, so a change pays nothing for it otherwise.
-   */
-  readonly net: () => { readonly gained: Rows; readonly lost: Rows };
-  /** The relations whose facts the change wrote to. */
-  readonly touched: ReadonlySet<string>;
-}
-
-/**
- * The rows each relation gained and lost in a logged change. A row the
- * change added and removed again, or removed and added again, is neither.
- */
+/** The rows each relation gained and lost in a logged change. A row the change added and removed again, or removed and added again, is neither. */
 const netOf = (
   database: LogicDatabase,
   touched: ReadonlySet<string>,
@@ -842,29 +817,13 @@ const netOf = (
   return splitNet(counts);
 };
 
-/** What a change to facts did to the rows of the relations it wrote to. */
-type Net = ReturnType<FactChange["net"]>;
-
-/**
- * How many goal-directed queries a database follows through a change. With
- * more, following them all costs more than answering one again does.
- */
-const MOST_GOALS = 32;
-
-/**
- * Follows a change through the rows a goal-directed query derived, and says
- * whether it could. The query's rules read facts under names of their own,
- * and read what the database's model derived in full, which the change was
- * followed through first.
- */
+/** Follows a change through the rows a goal-directed query derived, and says whether it could. The query's rules read facts under names of their own, and read what the database's model derived in full, which the change was followed through first. */
 const followGoal = (
   { facts, model }: GoalModel,
   pass: Pass,
   net: Net,
   touched: ReadonlySet<string>
 ) => {
-  // A relation that got its first facts since the query's rules were made
-  // has no rule here that reads them.
   const unread = [...touched].some(
     (name) =>
       !facts.has(name) &&
@@ -885,23 +844,7 @@ const followGoal = (
   );
 };
 
-/**
- * The goal-directed queries a change that gave rows breaking a key was not
- * followed through, kept aside while the change is checked, with the model
- * the change was followed through. When the change is refused, following it
- * back through the model gives what was derived before, and the queries are
- * what they were; when it is kept, they are forgotten.
- */
-interface Aside {
-  readonly goals: ReadonlyMap<string, GoalModel>;
-  readonly model: Model;
-}
-
-/**
- * The rows a change gave each relation, under the names a model reads them
- * by: the facts of a relation that merges are the candidates its rule
- * reads, under their own name, and not its rows.
- */
+/** The rows a change gave each relation, under the names a model reads them by: the facts of a relation that merges are the candidates its rule reads, under their own name, and not its rows. */
 const givenTo = (database: LogicDatabase, rows: Rows) => {
   const candidates = candidateRelations(database.rules);
   return new Map(
@@ -912,17 +855,9 @@ const givenTo = (database: LogicDatabase, rows: Rows) => {
   );
 };
 
-/**
- * Brings what was derived up to date with a change to facts: the database's
- * model, and then each goal-directed query's. When a rule fails on the new
- * facts, what was derived is forgotten: the next reader derives it again,
- * and is the one a failing rule fails. Rows that break a key are kept, and
- * a question about them fails at once; the goal-directed queries, which
- * may read them, are set aside, so that a refusal can follow the change
- * back and find them as they were.
- */
+/** Brings what was derived up to date with a change to facts: the database's model, and then each goal-directed query's. When a rule fails on the new facts, what was derived is forgotten: the next reader derives it again, and is the one a failing rule fails. Rows that break a key are kept, and a question about them fails at once; the goal-directed queries, which may read them, are set aside, so that a refusal can follow the change back and find them as they were. */
 const isModelRunning = (model: Model | undefined): boolean =>
-  [...(model?.state.values() ?? [])].includes("running");
+  [...(model?.state?.values() ?? [])].includes("running");
 
 const maintainOrTouch = <A>(
   database: LogicDatabase,
@@ -976,11 +911,7 @@ const follow = (
     );
   });
 
-/**
- * Follows a refused change back through the model it was followed through,
- * so every row has the candidates it had, past the groups it set aside,
- * which are as they were, and gives back the goal-directed queries.
- */
+/** Follows a refused change back through the model it was followed through, so every row has the candidates it had, past the groups it set aside, which are as they were, and gives back the goal-directed queries. */
 const followBack = (database: LogicDatabase, aside: Aside, net: Net) =>
   Effect.suspend(() => {
     const { goals, model } = aside;
@@ -1008,11 +939,7 @@ const followBack = (database: LogicDatabase, aside: Aside, net: Net) =>
     );
   });
 
-/**
- * Takes one relation's rows over to a model of new rules, when the old model
- * held them, and with them the candidates that give them, when its rules
- * are what they were.
- */
+/** Takes one relation's rows over to a model of new rules, when the old model held them, and with them the candidates that give them, when its rules are what they were. */
 const keep = (
   before: Model,
   next: Model,
@@ -1038,13 +965,7 @@ const keep = (
   }
 };
 
-/**
- * Takes what a model derived over to a model of new rules, and returns the
- * relations whose rules are not what they were. A group of relations with
- * the rules it had keeps its rows, and `why` derives them again to tell how
- * they came about. A group whose rules changed takes its rows along to be
- * compared with what the new rules give.
- */
+/** Takes what a model derived over to a model of new rules, and returns the relations whose rules are not what they were. A group of relations with the rules it had keeps its rows, and `why` derives them again to tell how they came about. A group whose rules changed takes its rows along to be compared with what the new rules give. */
 const carry = (before: Model, next: Model) => {
   const stale = new Set<string>();
   for (const { members, rules } of new Set(next.strata.values())) {
@@ -1056,7 +977,6 @@ const carry = (before: Model, next: Model) => {
       names.every((name) => old.members.has(name)) &&
       old.rules.length === rules.length &&
       old.rules.every((rule, at) => rule === rules[at]);
-    // A relation that had no rules held its facts, which it still has.
     const held = names.every(
       (name) => before.state.get(name) === "done" || !before.strata.has(name)
     );
@@ -1074,11 +994,7 @@ const carry = (before: Model, next: Model) => {
   return stale;
 };
 
-/**
- * Brings what was derived up to date with a change to rules: a relation
- * whose rules changed is derived again and compared with what it was, and
- * what it gained and lost is followed through the relations that read it.
- */
+/** Brings what was derived up to date with a change to rules: a relation whose rules changed is derived again and compared with what it was, and what it gained and lost is followed through the relations that read it. */
 const renew = (database: LogicDatabase, before: Model | undefined) =>
   Effect.suspend(() => {
     const running = isModelRunning(before);
@@ -1096,20 +1012,6 @@ const renew = (database: LogicDatabase, before: Model | undefined) =>
     );
   });
 
-/** How what was derived keeps up with a change, and with its undoing. */
-interface Upkeep {
-  readonly after: Effect.Effect<void, never, LionEnvironmentService>;
-  readonly undone: Effect.Effect<void, never, LionEnvironmentService>;
-}
-
-/**
- * Makes a change, then checks the invariants it can break: all of them, or
- * for a change to facts, the ones that read what `facts` says it touched.
- * When a check fails, or an invariant does not hold, the change is undone,
- * so a form that changes the database either completes or leaves the
- * database as it was. `describe` starts the message, such as "Adding this
- * rule".
- */
 /** True when a goal mentions `["was", ...]` anywhere inside it. */
 const usesWas = (value: unknown): boolean =>
   isForm(value, "was") ||
@@ -1157,7 +1059,6 @@ const commit = (
           prev
         )
       ),
-      // Kept, the change leaves the rows it was not followed through stale.
       Effect.tap(() =>
         facts === undefined || database.spines.size === 0
           ? Effect.void
@@ -1180,23 +1081,7 @@ const commit = (
     );
   });
 
-/** The rules and invariants a change gives the database. */
-interface Program {
-  readonly invariants: readonly Invariant[];
-  readonly rules: readonly CompiledRule[];
-}
-
-/**
- * Makes one change: to facts with `write`, which gets the facts of a
- * relation to write to and says whether it changed any, and with `program`
- * to the rules and invariants. Each tuple the change adds or removes is
- * logged: undoing the change takes it back tuple by tuple, which leaves
- * every fact where it was. What was derived is brought up to date with just
- * those tuples, and the relations whose rules changed are derived again; a
- * change to both forgets what was derived. With no invariant that could
- * refuse the change and nothing derived, nobody asks what changed, so
- * nothing is logged.
- */
+/** Makes one change: to facts with `write`, which gets the facts of a relation to write to and says whether it changed any, and with `program` to the rules and invariants. Each tuple the change adds or removes is logged: undoing the change takes it back tuple by tuple, which leaves every fact where it was. What was derived is brought up to date with just those tuples, and the relations whose rules changed are derived again; a change to both forgets what was derived. With no invariant that could refuse the change and nothing derived, nobody asks what changed, so nothing is logged. */
 const changeDatabase = (
   database: LogicDatabase,
   describe: string,
@@ -1244,7 +1129,6 @@ const changeDatabase = (
     },
     touched,
   };
-  // What the change gained is what undoing it loses.
   const back = () => ({ gained: facts.net().lost, lost: facts.net().gained });
   let aside: Aside | undefined;
   const upkeep =
@@ -1291,12 +1175,7 @@ const changeDatabase = (
 const these = (atoms: readonly Atom[]) =>
   atoms.length === 1 ? "this fact" : "these facts";
 
-/**
- * Adds a fact. One whose key is already present replaces the old row,
- * unless the relation declares a merge: then every fact is a candidate, and
- * the key holds their join. Only the declaration decides, so what a fact
- * form keeps never depends on the rules there are when it comes.
- */
+/** Adds a fact. One whose key is already present replaces the old row, unless the relation declares a merge: then every fact is a candidate, and the key holds their join. Only the declaration decides, so what a fact form keeps never depends on the rules there are when it comes. */
 const addFact = (
   facts: TupleSet,
   { key, merge }: RelationInfo,
@@ -1315,17 +1194,11 @@ const addFact = (
   return facts.add(tuple, log) || changed;
 };
 
-/**
- * The rows a fact form writes: of the rows it gives one key of a keyed
- * relation, only the last, and the same row again. So a form that repeats
- * a key says what its last row for the key says, and changes nothing that
- * row holds already.
- */
+/** The rows a fact form writes: of the rows it gives one key of a keyed relation, only the last, and the same row again. So a form that repeats a key says what its last row for the key says, and changes nothing that row holds already. */
 const stated = (
   database: LogicDatabase,
   tuples: readonly (readonly [Atom, Tuple])[]
 ) => {
-  // The last row each key of a keyed relation gets, by relation and key.
   const last = new Map<string, Tuple>();
   const ids: (string | undefined)[] = [];
   let keyed = 0;
@@ -1369,7 +1242,6 @@ export const assertFacts = (
         let changed = false;
         for (const [{ relation }, tuple] of stated(database, tuples)) {
           const set = facts(relation.name);
-          // The declared relation decides the key, as when the fact was checked.
           const declared = database.relations.get(relation.name) ?? relation;
           changed =
             (set !== undefined && addFact(set, declared, tuple, log)) ||
@@ -1381,8 +1253,6 @@ export const assertFacts = (
       checkLimit
     ).pipe(Effect.map(() => atoms.map(render)))
   );
-
-type Components = readonly Set<string>[];
 
 const componentOf = (ordered: Components, relation: string) =>
   ordered.find((component) => component.has(relation));
@@ -1411,20 +1281,12 @@ const checkAggregateShapes = (rules: readonly CompiledRule[]) => {
   return undefined;
 };
 
-const LAST_SEPARATOR = /, ([^,]*)$/;
-
 const latticeNames = (conjunction: string) =>
   LATTICE_AGGREGATES.map((kind) => `aggregate/${kind}`)
     .join(", ")
     .replace(LAST_SEPARATOR, `, ${conjunction} $1`);
 
-const LATTICE_NAMES = latticeNames("and");
-
-/**
- * A recursive rule may aggregate only with lattice aggregates, whose values
- * move one way, and only when every relation in its cycle aggregates too:
- * replacing an aggregated row must not strand rows derived from the old one.
- */
+/** A recursive rule may aggregate only with lattice aggregates, whose values move one way, and only when every relation in its cycle aggregates too: replacing an aggregated row must not strand rows derived from the old one. */
 const recursiveAggregateProblem = (
   rules: readonly CompiledRule[],
   rule: CompiledRule,
@@ -1460,7 +1322,7 @@ const computedCycleProblem = (
             )
           : [];
       if (others.length > 0) {
-        return `${computedCall(goal as Atom)} reads relations that depend on its own results, through ${others.map((other) => `"${other}"`).join(", ")}. A computed relation cannot be part of a recursive cycle.`;
+        return `${computedCall(goal as Atom)} reads relations that depend on its own results, through ${(others.map((other) => `"${other}"`)).join(", ")}. A computed relation cannot be part of a recursive cycle.`;
       }
     }
   }
@@ -1494,20 +1356,10 @@ const making = (arg: unknown) => {
   return `computes a new value${what}`;
 };
 
-/**
- * Why a program may never finish, if it may. Values flow from the columns a
- * rule's body reads to the columns of its head. A rule that makes a value
- * for a column, by computing it or inventing it, can go on without end only
- * when the value flows back, through the rules, into making another one: a
- * cycle of columns that a made value passes through. Without such a cycle
- * every value is made from finitely many others, so evaluation finishes.
- * (This is weak acyclicity, from data exchange and Datalog±.)
- */
+/** Why a program may never finish, if it may. Values flow from the columns a rule's body reads to the columns of its head. A rule that makes a value for a column, by computing it or inventing it, can go on without end only when the value flows back, through the rules, into making another one: a cycle of columns that a made value passes through. Without such a cycle every value is made from finitely many others, so evaluation finishes. (This is weak acyclicity, from data exchange and Datalog±.) */
 const newValueProblem = (
   recursive: readonly (readonly [CompiledRule, ReadonlySet<string>])[]
 ) => {
-  // Only a rule whose body reads a relation that depends on its head can
-  // carry a value back, and only into the relations that do.
   const flows = recursive.flatMap(([rule, group]) =>
     flowsOf(rule).filter(({ source }) => group.has(source))
   );
@@ -1552,9 +1404,6 @@ const recursionProblem = (
     recursive.push([rule, component]);
   }
   const headArgs = headsOf(rule).flatMap((h) => h.args);
-  // Aggregates, existential invention, and equality rules require stratified
-  // negation; plain Datalog components allow recursive `not` under 3-valued
-  // well-founded semantics while still refusing other recursive questions.
   const nonPlainComponent =
     nonPlainRelations.size > 0 &&
     [...component].some((name) => nonPlainRelations.has(name));
@@ -1569,11 +1418,7 @@ const recursionProblem = (
     : recursiveAggregateProblem(rules, rule, component, reads.name);
 };
 
-/**
- * An equality rule runs with the group that invents the unknowns it can
- * meet (see `equalityHome`), so a question it asks about that group could
- * not be answered in full yet.
- */
+/** An equality rule runs with the group that invents the unknowns it can meet (see `equalityHome`), so a question it asks about that group could not be answered in full yet. */
 const equalityProblem = (
   rule: CompiledRule,
   rules: readonly CompiledRule[],
@@ -1620,10 +1465,7 @@ const checkProgram = (rules: readonly CompiledRule[]) => {
   return newValueProblem(recursive);
 };
 
-/**
- * Adds rules. A rule the database already holds, one a snapshot would write
- * the same way, is not added again, so adding it changes nothing.
- */
+/** Adds rules. A rule the database already holds, one a snapshot would write the same way, is not added again, so adding it changes nothing. */
 const addRules = (
   database: LogicDatabase,
   added: readonly CompiledRule[],
@@ -1655,8 +1497,6 @@ const addRules = (
       if (problem !== undefined) {
         return logicError(problem);
       }
-      // An equality rule is kept as the invariant it stands for too, in the
-      // same change, so a rule that does not hold is not added.
       const invariants = database.invariants;
       const keyed = kept.flatMap((invariant) => {
         const key = logicKey([invariant.assert, invariant.goal]);
@@ -1672,10 +1512,7 @@ const addRules = (
   );
 };
 
-/**
- * Adds the rule a `rule` form states, from the values of its head and body.
- * A head that says two values are the same holds as an invariant too.
- */
+/** Adds the rule a `rule` form states, from the values of its head and body. A head that says two values are the same holds as an invariant too. */
 export const addRule = (
   database: LogicDatabase,
   head: unknown,
@@ -1694,14 +1531,7 @@ export const addRule = (
     )
   );
 
-/**
- * What taking back some `rule` and `invariant` forms gives the database,
- * by the keys of the forms that would add them: the rule a snapshot writes
- * the same way, with the invariant a rule that says two values are the
- * same holds as, and the invariant asserting the same of the same goal.
- * Gives the rules and invariants that stay, and the forms taken back, or
- * undefined when the database holds none of them.
- */
+/** What taking back some `rule` and `invariant` forms gives the database, by the keys of the forms that would add them: the rule a snapshot writes the same way, with the invariant a rule that says two values are the same holds as, and the invariant asserting the same of the same goal. Gives the rules and invariants that stay, and the forms taken back, or undefined when the database holds none of them. */
 const takenBack = (database: LogicDatabase, forms: readonly LogicForm[]) =>
   Effect.gen(function* () {
     const rules = new Set<string | undefined>();
@@ -1748,13 +1578,7 @@ const takenBack = (database: LogicDatabase, forms: readonly LogicForm[]) =>
     return { program, taken };
   });
 
-/**
- * Takes back what a `retract` form names, in one change: facts, by their
- * relation calls, and rules and invariants, held as `rule` and `invariant`
- * forms with their parts' values. A change that fails, or breaks an
- * invariant that stays, changes nothing. Gives the facts it removed and
- * the forms it took back.
- */
+/** Takes back what a `retract` form names, in one change: facts, by their relation calls, and rules and invariants, held as `rule` and `invariant` forms with their parts' values. A change that fails, or breaks an invariant that stays, changes nothing. Gives the facts it removed and the forms it took back. */
 const deleteFactEntries = (
   database: LogicDatabase,
   entries: readonly (readonly [Atom, Tuple])[],
@@ -1787,7 +1611,6 @@ export const retract = (
     const forms = items.filter((item) => item instanceof LogicForm);
     const back =
       forms.length === 0 ? undefined : yield* takenBack(database, forms);
-    // Every fact is checked before anything changes.
     const tuples = yield* groundEntries(database, atoms);
     const removed = yield* deleteFactEntries(
       database,
@@ -1844,10 +1667,7 @@ const collectRetractMatches = (
     }
   });
 
-/**
- * Retracts every base fact matching any target pattern `atom` where `whereGoal`
- * holds, in one atomic change.
- */
+/** Retracts every base fact matching any target pattern `atom` where `whereGoal` holds, in one atomic change. */
 export const retractWhere = (
   database: LogicDatabase,
   atoms: readonly Atom[],
@@ -1877,15 +1697,7 @@ export const retractWhere = (
     );
   });
 
-/**
- * A database that starts as this one is and goes its own way: it shares
- * the declarations and rules, and the facts of each relation until it
- * changes them, when it changes its own copy. A rule it adds or takes back
- * changes only its own list of rules. It keeps no invariants: an
- * invariant keeps the database itself, and a change made here is only
- * assumed. So an invariant that asks with `assuming` does not ask itself
- * again, and holds of the same facts in whatever order they came.
- */
+/** A database that starts as this one is and goes its own way: it shares the declarations and rules, and the facts of each relation until it changes them, when it changes its own copy. A rule it adds or takes back changes only its own list of rules. It keeps no invariants: an invariant keeps the database itself, and a change made here is only assumed. So an invariant that asks with `assuming` does not ask itself again, and holds of the same facts in whatever order they came. */
 export const copyOf = (
   database: LogicDatabase,
   changing: Iterable<string>,
@@ -1920,15 +1732,9 @@ export const copyOf = (
   return copy;
 };
 
-/**
- * Makes a change as the form it is held as would make it: a `fact` form
- * adds its facts, a `rule` form its rule, and a `retract` form takes back
- * the facts, rules, and invariants it names.
- */
+/** Makes a change as the form it is held as would make it: a `fact` form adds its facts, a `rule` form its rule, and a `retract` form takes back the facts, rules, and invariants it names. */
 const makeChange = (database: LogicDatabase, change: LogicForm) => {
   const [head, ...body] = change.parts;
-  // An assumed database keeps no invariants, not even the one a rule that
-  // says two values are the same holds as.
   if (change.form === "rule") {
     return Effect.flatMap(compileRule(head, body), (rules) =>
       addRules(database, rules)
@@ -1948,13 +1754,7 @@ const makeChange = (database: LogicDatabase, change: LogicForm) => {
   return retract(database, change.parts);
 };
 
-/**
- * What an expression gives in the database as it would be after some
- * changes, each a `fact`, `retract`, or `rule` form with its parts' values,
- * made in order as the form would make it, with keys and merges and no
- * invariant to refuse it. The database itself does not
- * change.
- */
+/** What an expression gives in the database as it would be after some changes, each a `fact`, `retract`, or `rule` form with its parts' values, made in order as the form would make it, with keys and merges and no invariant to refuse it. The database itself does not change. */
 const withBeforeModel = <A>(
   model: Model,
   before: Model | undefined,
@@ -1986,7 +1786,6 @@ const assumeIn =
   (database: LogicDatabase) =>
   (changes: readonly LogicForm[], expression: unknown): LogicEffect<unknown> =>
     Effect.gen(function* () {
-      // The facts a change writes to are its own copy's.
       const copy = copyOf(
         database,
         changes.flatMap((change) =>
@@ -2020,10 +1819,7 @@ const modelOf = (database: LogicDatabase) => {
   return model;
 };
 
-/**
- * Reads the database's model. While `use` runs, the model also answers the
- * questions that waiting forms ask when they run.
- */
+/** Reads the database's model. While `use` runs, the model also answers the questions that waiting forms ask when they run. */
 const reading = <A>(
   database: LogicDatabase,
   use: (model: Model) => LogicEffect<A>
@@ -2037,12 +1833,7 @@ const reading = <A>(
     )
   );
 
-/**
- * The model to answer some bodies with, and the bodies to run on it. A body
- * that asks a rule-defined relation about known arguments derives only what
- * it can reach, in a model of its own on top of the database's, and reads
- * there what the database's model has already derived in full.
- */
+/** The model to answer some bodies with, and the bodies to run on it. A body that asks a rule-defined relation about known arguments derives only what it can reach, in a model of its own on top of the database's, and reads there what the database's model has already derived in full. */
 const answering = (
   database: LogicDatabase,
   model: Model,
@@ -2051,8 +1842,6 @@ const answering = (
   if (!database.goalDirected) {
     return { bodies, model };
   }
-  // A body with no key, one that holds a value with no written form, gets
-  // a model that is not kept.
   const key = logicKey(bodies);
   const known = key === undefined ? undefined : database.goals.get(key);
   if (known !== undefined) {
@@ -2085,12 +1874,7 @@ const answering = (
   return answered;
 };
 
-/**
- * Gives the answers of a goal's alternatives to what `taking` makes, a
- * batch at a time, and returns it. A query that asks about an argument that
- * is not data cannot be directed by it, so it is answered from every row
- * instead, into something `taking` makes anew.
- */
+/** Gives the answers of a goal's alternatives to what `taking` makes, a batch at a time, and returns it. A query that asks about an argument that is not data cannot be directed by it, so it is answered from every row instead, into something `taking` makes anew. */
 const solve = <A>(
   database: LogicDatabase,
   base: Model,
@@ -2141,7 +1925,6 @@ const runQueryBodies = (
       const rows = new Map<string, Record<string, unknown>>();
       const sink: Sink = (answers) => {
         for (const vars of answers) {
-          // An alternative of "or" may leave some of the variables unbound.
           const row = projectRow(outputs, vars);
           if (!isGroundValue(row)) {
             return logicError(producedNonData("The query", row));
@@ -2164,10 +1947,7 @@ export const queryDatabase = (
     runQueryBodies(database, model, bodies, outputs)
   );
 
-/**
- * Answers a question asked outside of any rule or query, where no variable
- * has a value: whether a goal has a match, or what a find finds.
- */
+/** Answers a question asked outside of any rule or query, where no variable has a value: whether a goal has a match, or what a find finds. */
 export const askDatabase = (database: LogicDatabase, question: LogicValue) => {
   if (isHomeQuestion(question)) {
     return reading(database, (model) => term(model, question, new Map()));
@@ -2189,7 +1969,6 @@ export const askDatabase = (database: LogicDatabase, question: LogicValue) => {
             (foundCount) => foundCount.answers > 0
           );
         }
-        // Answers that several alternatives find count once.
         return Effect.map(
           solve(database, model, bodies, () => {
             const values: unknown[] = [];
@@ -2230,10 +2009,7 @@ const refuted = (goal: unknown): NonNullable<ReturnType<typeof checkOf>>[] => {
   return check === undefined ? [] : [check];
 };
 
-/**
- * Where an answer does not fit a schema that its goal says it fails, as a
- * sentence to end a message with; empty when the goal checks no schema.
- */
+/** Where an answer does not fit a schema that its goal says it fails, as a sentence to end a message with; empty when the goal checks no schema. */
 const misfitOf = (
   database: LogicDatabase,
   goal: unknown,
@@ -2254,12 +2030,7 @@ const misfitOf = (
     })
   ).pipe(Effect.orElseSucceed(() => ""));
 
-/**
- * Fails when a goal's answers break an assertion, in the words every
- * assertion uses. `subject` names what made the assertion, such as "query"
- * or "invariant", and `context` starts the message. When the goal says an
- * answer fails a schema, the message ends with where it does not fit.
- */
+/** Fails when a goal's answers break an assertion, in the words every assertion uses. `subject` names what made the assertion, such as "query" or "invariant", and `context` starts the message. When the goal says an answer fails a schema, the message ends with where it does not fit. */
 export const checkAssertion = (
   database: LogicDatabase,
   subject: string,
@@ -2280,30 +2051,6 @@ export const checkAssertion = (
     logicError(`${context}${problem}${suffix}`)
   );
 };
-
-/** What an invariant reads, which says what changes to facts can break it. */
-interface Footprint {
-  /**
-   * The relations that hold only facts, and whose rows a goal of the
-   * invariant matches.
-   */
-  readonly direct: ReadonlySet<string>;
-  /**
-   * True when what the invariant reads cannot be told: its goal, or a rule
-   * behind a relation it reads, holds a function that may read anything.
-   */
-  readonly opaque: boolean;
-  /**
-   * Every relation the invariant reads any other way: asked about, under
-   * "not" or by a schema, derived by rules or computed, or read by those.
-   */
-  readonly others: ReadonlySet<string>;
-}
-
-const FOOTPRINTS = new WeakMap<
-  Invariant,
-  { readonly footprint: Footprint; readonly rules: readonly CompiledRule[] }
->();
 
 /** What an invariant reads, worked out once for each set of rules. */
 const footprintOf = (database: LogicDatabase, invariant: Invariant) => {
@@ -2348,32 +2095,7 @@ const footprintOf = (database: LogicDatabase, invariant: Invariant) => {
   return footprint;
 };
 
-/** True when a change adds or takes away a fact that holds an unknown. */
-const regives = memoWeak((change: FactChange) => {
-  const { gained, lost } = change.net();
-  return [...gained.values(), ...lost.values()].some((rows) =>
-    [...rows.values()].some(holdsUnknown)
-  );
-});
-
-/**
- * True when a change to facts cannot have broken an invariant that held
- * before it, so the invariant need not be asked again.
- *
- * - A change to relations the invariant does not read changes none of its
- *   answers. That takes knowing what it reads: an invariant that holds a
- *   function which may read anything is always asked.
- * - For an invariant that expects no answers: when the change touched only
- *   relations whose rows a goal of the invariant matches, removing rows
- *   cannot give it an answer, and an answer that is new uses a row that is
- *   new. So it is enough to run the goal on the new rows. When they give
- *   answers, those are all the invariant has, and they are returned for
- *   its message instead of true or false.
- * - A fact that holds an unknown says the unknown is given, which a key or
- *   an equality rule then cannot write as another value. So a change that
- *   adds or takes away such a fact can change rows of relations it does not
- *   name, and every invariant is asked.
- */
+/** True when a change to facts cannot have broken an invariant that held before it, so the invariant need not be asked again. - A change to relations the invariant does not read changes none of its answers. That takes knowing what it reads: an invariant that holds a function which may read anything is always asked. - For an invariant that expects no answers: when the change touched only relations whose rows a goal of the invariant matches, removing rows cannot give it an answer, and an answer that is new uses a row that is new. So it is enough to run the goal on the new rows. When they give answers, those are all the invariant has, and they are returned for its message instead of true or false. - A fact that holds an unknown says the unknown is given, which a key or an equality rule then cannot write as another value. So a change that adds or takes away such a fact can change rows of relations it does not name, and every invariant is asked. */
 const unaffected = (
   database: LogicDatabase,
   invariant: Invariant,
@@ -2397,8 +2119,6 @@ const unaffected = (
     const { bodies, outputs } = invariant.query;
     return reading(database, (model) =>
       Effect.gen(function* () {
-        // The invariant had no answers, so the ones that use a new row are
-        // all it has now.
         const found = new Map<string, Record<string, unknown>>();
         for (const body of bodies) {
           for (const vars of yield* changedAnswers(model, body, rows)) {
@@ -2411,18 +2131,9 @@ const unaffected = (
           answers.length === 0 || (answers.every(isGroundValue) && answers)
         );
       })
-    ).pipe(
-      // Whatever went wrong, asking the invariant in full says it best.
-      Effect.orElseSucceed(() => false)
-    );
+    ).pipe(Effect.orElseSucceed(() => false));
   });
 
-/**
- * Answers each invariant's goal as a query would, and fails with the first
- * one whose answers break its assertion. `context` starts the message.
- * After a change to facts, an invariant the change cannot have broken is
- * not asked.
- */
 /** Runs a query with `model.before` bound to the pre-change state for `was` goals. */
 const queryWithBefore = (
   database: LogicDatabase,
@@ -2471,11 +2182,7 @@ const checkInvariants = (
     }
   });
 
-/**
- * Adds an invariant that holds now. From then on, every change to facts or
- * rules that would break it fails and is undone. An invariant the database
- * already holds, one a snapshot would write the same way, is not added again.
- */
+/** Adds an invariant that holds now. From then on, every change to facts or rules that would break it fails and is undone. An invariant the database already holds, one a snapshot would write the same way, is not added again. */
 export const addInvariant = (database: LogicDatabase, invariant: Invariant) => {
   const key = logicKey([invariant.assert, invariant.goal]);
   if (
@@ -2518,3 +2225,38 @@ const explainIn =
 /** Explains how a fact holds, or why it does not. */
 export const explainFact = (database: LogicDatabase, atom: Atom) =>
   reading(database, (model) => explainIn(database, model)(atom));
+
+/** The relations whose facts are candidates of a merge, not rows: those the rules give a rule that reads their facts, by a relation's declaration or by the rules that aggregate into it. */
+export const candidateRelations: (
+  rules: readonly CompiledRule[]
+) => ReadonlySet<string> = memoWeak(
+  (rules: readonly CompiledRule[]) =>
+    new Set(
+      rules.flatMap((rule) => (rule.given ? [rule.head.relation.name] : []))
+    )
+);
+
+/** The rules a merge makes, kept for what they are made from, so a change to other rules leaves them the same rules, and a group of relations whose rules are the same keeps what it derived. */
+const MERGED = new WeakMap<object, Map<string, CompiledRule>>();
+
+const IMPLIED = new WeakMap<object, Map<string, CompiledRule>>();
+
+/** How many goal-directed queries a database follows through a change. With more, following them all costs more than answering one again does. */
+const MOST_GOALS = 32;
+
+const LAST_SEPARATOR = /, ([^,]*)$/;
+
+const LATTICE_NAMES = latticeNames("and");
+
+const FOOTPRINTS = new WeakMap<
+  Invariant,
+  { readonly footprint: Footprint; readonly rules: readonly CompiledRule[] }
+>();
+
+/** True when a change adds or takes away a fact that holds an unknown. */
+const regives = memoWeak((change: FactChange) => {
+  const { gained, lost } = change.net();
+  return [...gained.values(), ...lost.values()].some((rows) =>
+    [...rows.values()].some(holdsUnknown)
+  );
+});

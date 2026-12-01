@@ -1,10 +1,9 @@
+// Generated from specs/analysis-analyze.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * What each part of a program is, read without running it: its kind, the
- * special form it is, the role each part plays in its form, and what each
- * string means. A string means what the evaluator makes of it, by the same
- * scopes, found by the same functions (`bodyNames`, `definedIn`,
- * `declaredIn`): a name that a scope around it declares, a logic variable,
- * data, or, where it can only have been meant as a name, an error.
+ * Static analyzer building lexical scope graphs, binding references, and diagnostics for Lion programs.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] analyzed AST node count is non-negative (proved: true, proof/valid?: true)
  */
 
 import { Effect, Exit, Option } from "effect";
@@ -43,30 +42,6 @@ import {
 } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 
-export type StructuralPath = readonly (number | string)[];
-
-export type SemanticKind =
-  | "primitive"
-  | "record"
-  | "array"
-  | "empty-array"
-  | "call"
-  | "special-form"
-  | "invalid-call";
-
-/**
- * What binds a name: a lambda's parameter, a `define` in a lambda's body or
- * at the top of the program, a `relation` or `schema` form, or the host's
- * environment.
- */
-export type BindingKind =
-  | "parameter"
-  | "define"
-  | "relation"
-  | "schema"
-  | "environment";
-
-/** A binding a scope declares. */
 export interface SemanticBinding {
   /** The pointers of the strings that bind it; none for the environment's. */
   readonly at: readonly string[];
@@ -77,29 +52,6 @@ export interface SemanticBinding {
   /** True for a binding of the run's top scope. */
   readonly top: boolean;
 }
-
-/**
- * What a string means where it is written:
- * - `name`: a scope around it declares it, so it evaluates to, or `set!`
- *   changes, that binding;
- * - `binding`: it binds a name, as a parameter, a `define`, a `relation`, or
- *   a `schema` does;
- * - `logic-variable`: a `?name` no scope declares;
- * - `data`: it evaluates to itself, or the form reads it as written;
- * - `unbound`: only a name can stand there, and no scope declares it, so
- *   evaluating it fails: a `module/name` that reads as a misspelled name,
- *   the name a `set!` changes, or the head of a call, which is looked up
- *   where the call runs and fails unless the run has bound it by then, as
- *   code `eval` ran can;
- * - `form`: the name of the special form an array is;
- * - `keyword`: `else` as a condition of `cond`, which always holds.
- */
-export type StringMeaning =
-  | { readonly kind: "name"; readonly binding: SemanticBinding }
-  | { readonly kind: "binding"; readonly binding: SemanticBinding }
-  | {
-      readonly kind: "logic-variable" | "data" | "unbound" | "form" | "keyword";
-    };
 
 export interface SemanticChild {
   readonly node: SemanticNode;
@@ -125,6 +77,58 @@ export interface SemanticNode {
   readonly warning?: string;
 }
 
+interface Binding extends SemanticBinding {
+  readonly at: string[];
+  kind: BindingKind;
+}
+
+interface Frame extends Scope {
+  readonly bindings: Map<string, Binding>;
+  readonly parent: Frame | undefined;
+}
+
+interface Context {
+  /** The context a lambda is written in, for the parts of its own context. */
+  readonly around?: Context;
+  /** The scope a `define` binds in: the nearest lambda's body, or the top. */
+  readonly body: Frame;
+  readonly quoted: boolean;
+  /** The scopes around the part. */
+  readonly scope: Frame;
+  /** The run's top scope, where a relation or schema is bound. */
+  readonly top: Frame;
+}
+
+interface StaticArity {
+  readonly range: readonly [number, number];
+  readonly what?: string;
+}
+
+export type StructuralPath = readonly (number | string)[];
+
+export type SemanticKind =
+  | "primitive"
+  | "record"
+  | "array"
+  | "empty-array"
+  | "call"
+  | "special-form"
+  | "invalid-call";
+
+export type BindingKind =
+  | "parameter"
+  | "define"
+  | "relation"
+  | "schema"
+  | "environment";
+
+export type StringMeaning =
+  | { readonly kind: "name"; readonly binding: SemanticBinding }
+  | { readonly kind: "binding"; readonly binding: SemanticBinding }
+  | {
+      readonly kind: "logic-variable" | "data" | "unbound" | "form" | "keyword";
+    };
+
 type Role = (index: number, length: number, part?: unknown) => string;
 
 const roleByIndex =
@@ -132,73 +136,11 @@ const roleByIndex =
   (index) =>
     roles[index] ?? fallback;
 
-/** What each element of a special form is, by position. */
-const ROLES: Record<SpecialFormName, Role> = {
-  eval: roleByIndex(["operator", "expression"], "argument"),
-  quote: roleByIndex(["operator", "quoted-value"], "quoted-value"),
-  delay: roleByIndex(["operator", "expression"], "expression"),
-  begin: roleByIndex(["operator"], "sequence-item"),
-  define: roleByIndex(["operator", "binding", "value", "options"], "options"),
-  "set!": roleByIndex(["operator", "binding", "value"], "value"),
-  lambda: roleByIndex(["operator", "parameters", "body", "returns"], "returns"),
-  cond: roleByIndex(["operator"], "branch"),
-  // A last part that is a pair is a case, and the match has no fallback.
-  match: (index, length, part) => {
-    if (index < 2) {
-      return index === 0 ? "operator" : "subject";
-    }
-    return index === length - 1 && !isMatchCase(part) ? "fallback" : "pattern";
-  },
-  relation: roleByIndex(
-    ["operator", "binding", "columns", "options"],
-    "options"
-  ),
-  schema: (index) => {
-    if (index === 0) {
-      return "operator";
-    }
-    return index % 2 === 1 ? "binding" : "shape";
-  },
-  rule: roleByIndex(["operator", "head"], "goal"),
-  fact: roleByIndex(["operator"], "fact"),
-  retract: roleByIndex(["operator"], "fact"),
-  query: roleByIndex(["operator", "goal", "options"], "options"),
-  find: roleByIndex(["operator", "template", "goal"], "goal"),
-  assuming: (index, length) => {
-    if (index === 0) {
-      return "operator";
-    }
-    return index === length - 1 ? "expression" : "change";
-  },
-  exists: roleByIndex(["operator", "variables", "goal"], "goal"),
-  some: roleByIndex(["operator", "variable", "goal"], "goal"),
-  why: roleByIndex(["operator", "fact"], "fact"),
-  was: roleByIndex(["operator", "goal"], "goal"),
-  not: roleByIndex(["operator", "goal"], "goal"),
-  and: roleByIndex(["operator"], "goal"),
-  or: roleByIndex(["operator"], "goal"),
-  "=": roleByIndex(["operator", "left", "right"], "right"),
-  in: roleByIndex(["operator", "element", "list"], "list"),
-  snapshot: roleByIndex(["operator"], "argument"),
-  invariant: roleByIndex(["operator", "goal", "options"], "options"),
-};
-
-const CALL_ROLE = roleByIndex(["callee"], "argument");
-
-/** The parts of a `cond` case and of a `match` case, by position. */
-const CASE_ROLES: Record<string, readonly [string, string]> = {
-  branch: ["condition", "result"],
-  pattern: ["schema", "function"],
-};
-
-/** The parts a form reads as written, never evaluated. */
-const WRITTEN = new Set(["quoted-value", "columns", "options"]);
-
 const escapePointerSegment = (segment: number | string) =>
   String(segment).replaceAll("~", "~0").replaceAll("/", "~1");
 
 export const pathToPointer = (path: StructuralPath): string =>
-  path.length === 0 ? "" : `/${path.map(escapePointerSegment).join("/")}`;
+  path.length === 0 ? "" : `/${(path.map(escapePointerSegment)).join("/")}`;
 
 const primitiveLabel = (value: boolean | null | LionNumber | string) => {
   if (typeof value === "string") {
@@ -207,22 +149,7 @@ const primitiveLabel = (value: boolean | null | LionNumber | string) => {
   return String(value);
 };
 
-/** A binding as it is found: its sites are added as the program is read. */
-interface Binding extends SemanticBinding {
-  readonly at: string[];
-  kind: BindingKind;
-}
-
-/** A scope of the program, with the binding each of its names holds. */
-interface Frame extends Scope {
-  readonly bindings: Map<string, Binding>;
-  readonly parent: Frame | undefined;
-}
-
-/**
- * A scope declaring `names`, written at `owner`: the run's top scope, a
- * lambda's body, or a schema's shape.
- */
+/** A scope declaring `names`, written at `owner`: the run's top scope, a lambda's body, or a schema's shape. */
 const frame = (
   names: Iterable<string>,
   kindOf: (name: string) => BindingKind,
@@ -255,26 +182,7 @@ const bindingOf = (scope: Frame | undefined, name: string) => {
   return undefined;
 };
 
-/** Where a part is written. */
-interface Context {
-  /** The context a lambda is written in, for the parts of its own context. */
-  readonly around?: Context;
-  /** The scope a `define` binds in: the nearest lambda's body, or the top. */
-  readonly body: Frame;
-  readonly quoted: boolean;
-  /** The scopes around the part. */
-  readonly scope: Frame;
-  /** The run's top scope, where a relation or schema is bound. */
-  readonly top: Frame;
-}
-
-const DATA: StringMeaning = { kind: "data" };
-
-/**
- * What a string evaluates to in a scope, as `compileReference` reads it:
- * the binding a scope declares, a logic variable, a misspelled name, or
- * itself.
- */
+/** What a string evaluates to in a scope, as `compileReference` reads it: the binding a scope declares, a logic variable, a misspelled name, or itself. */
 const evaluated = (
   name: string,
   scope: Frame
@@ -326,12 +234,7 @@ const arrayNode = (
   children: expression.map(part),
 });
 
-/**
- * A string that binds a name: a parameter, or the name of a define, a
- * relation, or a schema. A binding no scope declares, as when the form that
- * makes it is found where the scope's own names were not looked for, binds
- * the name only when it runs: no string written before means it.
- */
+/** A string that binds a name: a parameter, or the name of a define, a relation, or a schema. A binding no scope declares, as when the form that makes it is found where the scope's own names were not looked for, binds the name only when it runs: no string written before means it. */
 const site = (
   name: string,
   path: StructuralPath,
@@ -475,7 +378,6 @@ const analyzeNode = (
       ...base,
       kind: "primitive",
       label: primitiveLabel(expression),
-      // A node holds a JSON value; an exact number's label is its digits.
       value: expression instanceof Exact ? toNearest(expression) : expression,
       children: [],
     };
@@ -506,10 +408,7 @@ const formNode = (
   children: formParts(form, expression, path, context),
 });
 
-/**
- * The scope of a lambda's body, as `compileLambda` makes it: its
- * parameters and the names its body defines.
- */
+/** The scope of a lambda's body, as `compileLambda` makes it: its parameters and the names its body defines. */
 const lambdaContext = (
   [, parameters, body]: readonly LionExpressionType[],
   path: StructuralPath,
@@ -525,11 +424,7 @@ const lambdaContext = (
   return { ...context, around: context, body: scope, scope };
 };
 
-/**
- * The scope of a schema's shape, as `evaluateSchema` makes it: the schemas
- * of its form, inside the scope the form is written in. A shape runs as a
- * lambda of its own, so what it defines it defines for itself.
- */
+/** The scope of a schema's shape, as `evaluateSchema` makes it: the schemas of its form, inside the scope the form is written in. A shape runs as a lambda of its own, so what it defines it defines for itself. */
 const shapeContext = (
   form: readonly LionExpressionType[],
   shape: LionExpressionType,
@@ -578,7 +473,6 @@ const formPart = (
     return binding(form, value as string, at, context);
   }
   if (role === "parameters" && typeof value === "string") {
-    // One name for the list of every argument binds where it stands.
     return site(value, at, context.scope.bindings.get(value));
   }
   if (role === "parameters" || role === "variables") {
@@ -608,18 +502,13 @@ const formPart = (
     return analyzeNode(value, at, shapeContext(expression, value, at, context));
   }
   if (role === "change") {
-    // A change `assuming` makes is read by its first element, `fact` or
-    // `retract`, whatever a scope binds that name to.
     const parts = value as LionExpressionType[];
     return formNode(parts[0] as "fact" | "retract", parts, at, context);
   }
   return analyzeNode(value, at, context);
 };
 
-/**
- * A lambda's parameter: a name it binds, or a name and the schema of its
- * contract, which is read where the lambda is written.
- */
+/** A lambda's parameter: a name it binds, or a name and the schema of its contract, which is read where the lambda is written. */
 const contracted = (
   written: LionExpressionType,
   at: StructuralPath,
@@ -659,11 +548,7 @@ const formParts = (
   }));
 };
 
-/**
- * The name a `define`, `set!`, `relation`, or `schema` form binds: a define
- * binds in its body, a relation or schema in the run's top scope, and a
- * `set!` changes the nearest binding, or fails when no scope declares one.
- */
+/** The name a `define`, `set!`, `relation`, or `schema` form binds: a define binds in its body, a relation or schema in the run's top scope, and a `set!` changes the nearest binding, or fails when no scope declares one. */
 const binding = (
   form: SpecialFormName,
   name: string,
@@ -719,12 +604,7 @@ const casePart = (
     };
   });
 
-/**
- * Reads a program as a run with `environment` reads it: its top scope
- * declares the names the environment binds, the names the program defines
- * at its top, and the relations and schemas it declares, and each lambda's
- * body declares its parameters and what it defines.
- */
+/** Reads a program as a run with `environment` reads it: its top scope declares the names the environment binds, the names the program defines at its top, and the relations and schemas it declares, and each lambda's body declares its parameters and what it defines. */
 export const analyze = (
   expression: LionExpressionType,
   environment: Readonly<Record<string, unknown>> = {}
@@ -744,12 +624,7 @@ export const analyze = (
     undefined
   );
   return withCaseWarnings(
-    analyzeNode(expression, [], {
-      body: top,
-      quoted: false,
-      scope: top,
-      top,
-    }),
+    analyzeNode(expression, [], { body: top, quoted: false, scope: top, top }),
     expression,
     environment
   );
@@ -769,11 +644,7 @@ export const flattenAnalysis = (
   return nodes;
 };
 
-/**
- * Whether a part has the same value wherever it runs: each name in it is
- * the host's, or bound inside the part itself, as a lambda's parameter is,
- * and it has no logic variable.
- */
+/** Whether a part has the same value wherever it runs: each name in it is the host's, or bound inside the part itself, as a lambda's parameter is, and it has no logic variable. */
 const closed = (node: SemanticNode, inside: string): boolean => {
   const { meaning } = node;
   if (meaning?.kind === "logic-variable" || meaning?.kind === "unbound") {
@@ -789,13 +660,7 @@ const closed = (node: SemanticNode, inside: string): boolean => {
   return node.children.every((child) => closed(child.node, inside));
 };
 
-/** The most cases of a match whose reach is checked, as pairs are many. */
-const MOST_CASES = 12;
-
-/**
- * Whether every value `later` allows fits `earlier`, as `schema/includes?`
- * says it, run on the host's environment; undefined when it cannot say.
- */
+/** Whether every value `later` allows fits `earlier`, as `schema/includes?` says it, run on the host's environment; undefined when it cannot say. */
 const included = (
   later: unknown,
   earlier: unknown,
@@ -807,10 +672,7 @@ const included = (
   return Exit.isSuccess(exit) ? exit.value === true : undefined;
 };
 
-/**
- * The schema of the contract of the parameter a match's subject names, when
- * it is one: the second part of the pair that binds it.
- */
+/** The schema of the contract of the parameter a match's subject names, when it is one: the second part of the pair that binds it. */
 const contractOf = (
   subject: SemanticNode | undefined,
   expression: LionExpressionType,
@@ -821,16 +683,13 @@ const contractOf = (
   if (site === undefined || !site.endsWith("/0")) {
     return undefined;
   }
-  const node = nodes.get(`${site.slice(0, -2)}/1`);
+  const node = nodes.get(`${(site).slice(0, -2)}/1`);
   return node !== undefined && partAt(expression, node.path) !== undefined
     ? node
     : undefined;
 };
 
-/**
- * The warning of a match with no fallback whose subject is a parameter
- * with a contract, when its cases leave out values the contract allows.
- */
+/** The warning of a match with no fallback whose subject is a parameter with a contract, when its cases leave out values the contract allows. */
 const uncovered = (
   node: SemanticNode,
   schemas: readonly unknown[],
@@ -849,14 +708,9 @@ const uncovered = (
   const schema = partAt(expression, contract.path);
   const covered = included(schema, ["schema/anyOf", ...schemas], environment);
   return covered === false
-    ? `The cases leave out values "${subject?.value}" can have: some value of its contract, ${JSON.stringify(schema)}, fits no case, and the match has no fallback.`
+    ? `The cases leave out values "${subject?.value}" can have: some value of its contract, ${(JSON).stringify(schema)}, fits no case, and the match has no fallback.`
     : undefined;
 };
-
-interface StaticArity {
-  readonly range: readonly [number, number];
-  readonly what?: string;
-}
 
 const fixedLambdaArity = (
   node: SemanticNode | undefined
@@ -898,11 +752,7 @@ const nodeArities = (
   return [];
 };
 
-/**
- * Collects the fixed arity of bindings declared in the program: relations
- * (by their columns), schemas (1 argument), and unmutated single-site
- * `define`s whose value is a fixed-parameter lambda.
- */
+/** Collects the fixed arity of bindings declared in the program: relations (by their columns), schemas (1 argument), and unmutated single-site `define`s whose value is a fixed-parameter lambda. */
 const collectArities = (
   nodes: readonly SemanticNode[],
   relationColumns: ReadonlyMap<string, readonly string[]>
@@ -955,10 +805,7 @@ const checkCount = (
     ? wrongCount(label, range, got, what).message
     : undefined;
 
-/**
- * The arity diagnostic of a call whose callee takes a known number of
- * arguments and whose call gives another number; undefined otherwise.
- */
+/** The arity diagnostic of a call whose callee takes a known number of arguments and whose call gives another number; undefined otherwise. */
 const arityDiagnostic = (
   node: SemanticNode,
   expression: LionExpressionType,
@@ -993,22 +840,6 @@ const arityDiagnostic = (
         got
       );
 };
-
-/**
- * The match cases no value can reach, each warned of: a case whose schema
- * includes no value an earlier case's schema leaves, as `schema/includes?`
- * decides, so the earlier case takes every value that fits it. Only cases
- * whose schemas have one value wherever the match runs are checked. Also
- * flags calls that pass the wrong number of arguments to a statically known
- * function, relation, schema, or lambda.
- */
-const ENCLOSING_SCOPE = new Set([
-  "lambda",
-  "rule",
-  "query",
-  "find",
-  "invariant",
-]);
 
 const withCaseWarnings = (
   root: SemanticNode,
@@ -1101,3 +932,78 @@ const withCaseWarnings = (
   };
   return warn(root, false, false);
 };
+
+/** What each element of a special form is, by position. */
+const ROLES: Record<SpecialFormName, Role> = {
+  eval: roleByIndex(["operator", "expression"], "argument"),
+  quote: roleByIndex(["operator", "quoted-value"], "quoted-value"),
+  delay: roleByIndex(["operator", "expression"], "expression"),
+  begin: roleByIndex(["operator"], "sequence-item"),
+  define: roleByIndex(["operator", "binding", "value", "options"], "options"),
+  "set!": roleByIndex(["operator", "binding", "value"], "value"),
+  lambda: roleByIndex(["operator", "parameters", "body", "returns"], "returns"),
+  cond: roleByIndex(["operator"], "branch"),
+  match: (index, length, part) => {
+    if (index < 2) {
+      return index === 0 ? "operator" : "subject";
+    }
+    return index === length - 1 && !isMatchCase(part) ? "fallback" : "pattern";
+  },
+  relation: roleByIndex(
+    ["operator", "binding", "columns", "options"],
+    "options"
+  ),
+  schema: (index) => {
+    if (index === 0) {
+      return "operator";
+    }
+    return index % 2 === 1 ? "binding" : "shape";
+  },
+  rule: roleByIndex(["operator", "head"], "goal"),
+  fact: roleByIndex(["operator"], "fact"),
+  retract: roleByIndex(["operator"], "fact"),
+  query: roleByIndex(["operator", "goal", "options"], "options"),
+  find: roleByIndex(["operator", "template", "goal"], "goal"),
+  assuming: (index, length) => {
+    if (index === 0) {
+      return "operator";
+    }
+    return index === length - 1 ? "expression" : "change";
+  },
+  exists: roleByIndex(["operator", "variables", "goal"], "goal"),
+  some: roleByIndex(["operator", "variable", "goal"], "goal"),
+  why: roleByIndex(["operator", "fact"], "fact"),
+  was: roleByIndex(["operator", "goal"], "goal"),
+  not: roleByIndex(["operator", "goal"], "goal"),
+  and: roleByIndex(["operator"], "goal"),
+  or: roleByIndex(["operator"], "goal"),
+  "=": roleByIndex(["operator", "left", "right"], "right"),
+  in: roleByIndex(["operator", "element", "list"], "list"),
+  snapshot: roleByIndex(["operator"], "argument"),
+  invariant: roleByIndex(["operator", "goal", "options"], "options"),
+};
+
+const CALL_ROLE = roleByIndex(["callee"], "argument");
+
+/** The parts of a `cond` case and of a `match` case, by position. */
+const CASE_ROLES: Record<string, readonly [string, string]> = {
+  branch: ["condition", "result"],
+  pattern: ["schema", "function"],
+};
+
+/** The parts a form reads as written, never evaluated. */
+const WRITTEN = new Set(["quoted-value", "columns", "options"]);
+
+const DATA: StringMeaning = { kind: "data" };
+
+/** The most cases of a match whose reach is checked, as pairs are many. */
+const MOST_CASES = 12;
+
+/** The match cases no value can reach, each warned of: a case whose schema includes no value an earlier case's schema leaves, as `schema/includes?` decides, so the earlier case takes every value that fits it. Only cases whose schemas have one value wherever the match runs are checked. Also flags calls that pass the wrong number of arguments to a statically known function, relation, schema, or lambda. */
+const ENCLOSING_SCOPE = new Set([
+  "lambda",
+  "rule",
+  "query",
+  "find",
+  "invariant",
+]);

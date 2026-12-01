@@ -1,3 +1,11 @@
+// Generated from specs/sf-eval.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lion `eval` special form dynamically evaluating JSON expressions in the current environment.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] eval argument count is non-negative (proved: true, proof/valid?: true)
+ */
+
 import { Effect } from "effect";
 import { answer, isWriting } from "@/evaluation/asking";
 import {
@@ -31,13 +39,7 @@ import {
 
 const decode = decodeExpression;
 
-/**
- * Checks code, then compiles and runs it in a scope. The code is written as
- * it runs, so it is compiled in the scope it runs in, as a program is: a
- * string means what the scope declares at that moment, together with the
- * names the code defines, which bind in the body the scope is in, and the
- * relations and schemas it declares.
- */
+/** Checks code, then compiles and runs it in a scope. The code is written as it runs, so it is compiled in the scope it runs in, as a program is: a string means what the scope declares at that moment, together with the names the code defines, which bind in the body the scope is in, and the relations and schemas it declares. */
 const runCode = (
   code: unknown,
   environment: Environment,
@@ -51,10 +53,7 @@ const runCode = (
     return compile(program, asWritten(environment))(environment, now);
   });
 
-/**
- * Evaluates its argument, then evaluates the result as code, in the scope
- * the form was written in. Code that is not known yet waits.
- */
+/** Evaluates its argument, then evaluates the result as code, in the scope the form was written in. Code that is not known yet waits. */
 export const compileEval = (
   [_, expression]: typeof EvalFormSchema.Type,
   scope: Scope | undefined

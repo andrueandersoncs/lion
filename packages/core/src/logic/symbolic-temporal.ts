@@ -1,21 +1,11 @@
+// Generated from specs/symbolic-temporal.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Symbolic unbounded TLA+ verification over Lion's exact SMT solver:
+ * Symbolic temporal safety and liveness proving via inductive invariants, well-founded ranking functions, and certificate verification.
  *
- * 1. **Symbolic Ranking Liveness (`proveSymbolicLiveness`)**:
- *    Verifies `P ~> Q` over infinite/unbounded state spaces using a well-founded
- *    numeric or lexicographic tuple ranking function `variant(s)` (TLA+ Lattice Rule):
- *    - `nonNeg`:      `Inv(s) ∧ P(s) ∧ ¬Q(s) => V(s) >= 0` (componentwise)
- *    - `nonIncrease`: `Inv(s) ∧ Next(s, s') ∧ ¬Q(s) => V(s') <=_{lex} V(s)`
- *    - `decrease`:    `Inv(s) ∧ FairAction(s, s') ∧ ¬Q(s) => V(s') <_{lex} V(s)`
- *    - `enabled` (opt): `Inv(s) ∧ P(s) ∧ ¬Q(s) => Enabled(s)`
- *
- * 2. **Symbolic Unbounded Refinement (`proveSymbolicRefinement`)**:
- *    Verifies TLA+ stuttering-invariant refinement `Concrete => Abstract` over
- *    unbounded state spaces under refinement mapping `map(c) -> a` (with optional
- *    concrete `invariant`):
- *    - `initiation`:  `Concrete.Init(c) => Abstract.Init(map(c))`
- *    - `consecution`: `Concrete.Inv(c) ∧ Concrete.Next(c, c') => map(c) = map(c') ∨ Abstract.Next(map(c), map(c'))`
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] hasValidRankArity accepts every positive integer arity and rejects all non-positive integers (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { writing } from "@/evaluation/asking";
@@ -49,6 +39,15 @@ export interface SymbolicLivenessCertificate {
   readonly rankArity: number;
 }
 
+export interface SymbolicRefinementCertificate {
+  readonly consecution: unknown;
+  readonly initiation: unknown;
+  readonly kind: "refinement";
+  readonly mode: "symbolic";
+  readonly proved: true;
+  readonly refines: true;
+}
+
 export type SymbolicLivenessResult =
   | (SymbolicLivenessCertificate & { readonly holds: true })
   | {
@@ -58,15 +57,6 @@ export type SymbolicLivenessResult =
       readonly phase: "decrease" | "enabled" | "non-increase" | "non-neg";
       readonly proved: false;
     };
-
-export interface SymbolicRefinementCertificate {
-  readonly consecution: unknown;
-  readonly initiation: unknown;
-  readonly kind: "refinement";
-  readonly mode: "symbolic";
-  readonly proved: true;
-  readonly refines: true;
-}
 
 export type SymbolicRefinementResult =
   | SymbolicRefinementCertificate
@@ -143,10 +133,7 @@ const evalOptionalStateFormula = (
     ? Effect.succeed(true)
     : evalSymbolicFormula(fn, [state], label);
 
-/**
- * Verifies symbolic unbounded `P ~> Q` liveness using a well-founded numeric
- * or lexicographic ranking function `variant(s)`.
- */
+/** Verifies symbolic unbounded `P ~> Q` liveness using a well-founded numeric or lexicographic ranking function `variant(s)`. */
 export const proveSymbolicLiveness = (
   database: LogicDatabase,
   spec: Record<string, unknown>
@@ -177,7 +164,6 @@ export const proveSymbolicLiveness = (
     const model = new Model(database.facts, database.rules);
     const s0 = buildSymbolicState("s", varsSpec);
     const s1 = buildSymbolicState("s_next", varsSpec);
-
     const inv0 = yield* evalOptionalStateFormula(
       invFn,
       s0.state,
@@ -192,7 +178,6 @@ export const proveSymbolicLiveness = (
     const notQ0 = new LogicForm("not", [q0]);
     const v0 = yield* evalVariantTerms(spec.variant, s0.state);
     const v1 = yield* evalVariantTerms(spec.variant, s1.state);
-
     const nonNegRes = yield* dischargeObligation(
       model,
       s0.varNames,
@@ -205,7 +190,6 @@ export const proveSymbolicLiveness = (
         decodeWitnessState(nonNegRes.counterexample, "s", varsSpec)
       );
     }
-
     const nextFormula = yield* evalSymbolicFormula(
       nextFn,
       [s0.state, s1.state],
@@ -225,7 +209,6 @@ export const proveSymbolicLiveness = (
         decodeWitnessPair(nonIncRes.counterexample, "s", "s_next", varsSpec)
       );
     }
-
     const fairFormula =
       fairFn === nextFn
         ? nextFormula
@@ -246,7 +229,6 @@ export const proveSymbolicLiveness = (
         decodeWitnessPair(decRes.counterexample, "s", "s_next", varsSpec)
       );
     }
-
     let enabledProof: unknown;
     if (enabledFn !== undefined) {
       const en0 = yield* evalSymbolicFormula(
@@ -268,7 +250,6 @@ export const proveSymbolicLiveness = (
       }
       enabledProof = enRes.proof;
     }
-
     return {
       decrease: decRes.proof,
       ...optionalField("enabled", enabledProof),
@@ -299,10 +280,7 @@ const symbolicEqual = (a: unknown, b: unknown): unknown => {
   return new LogicForm("=", [a, b]);
 };
 
-/**
- * Verifies symbolic unbounded stuttering refinement `Concrete => Abstract`
- * under refinement mapping `map(c) -> a`.
- */
+/** Verifies symbolic unbounded stuttering refinement `Concrete => Abstract` under refinement mapping `map(c) -> a`. */
 export const proveSymbolicRefinement = (
   database: LogicDatabase,
   concrete: Record<string, unknown>,
@@ -343,11 +321,9 @@ export const proveSymbolicRefinement = (
       "next",
       "proof/refines abstract"
     );
-
     const model = new Model(database.facts, database.rules);
     const s0 = buildSymbolicState("c", varsSpec);
     const s1 = buildSymbolicState("c_next", varsSpec);
-
     const a0 = yield* writing(apply(mapFn, [s0.state]));
     const a1 = yield* writing(apply(mapFn, [s1.state]));
     const failRefinement = (
@@ -361,8 +337,6 @@ export const proveSymbolicRefinement = (
       proved: false,
       refines: false,
     });
-
-    // 1. Initiation: Concrete.Init(c) => Abstract.Init(map(c))
     const cInit0 = yield* evalSymbolicFormula(
       cInitFn,
       [s0.state],
@@ -385,8 +359,6 @@ export const proveSymbolicRefinement = (
         decodeWitnessState(initRes.counterexample, "c", varsSpec)
       );
     }
-
-    // 2. Step Simulation: Inv(c) ∧ Concrete.Next(c, c') => map(c) = map(c') ∨ Abstract.Next(map(c), map(c'))
     const cInv0 = yield* evalOptionalStateFormula(
       cInvFn,
       s0.state,
@@ -415,7 +387,6 @@ export const proveSymbolicRefinement = (
         decodeWitnessPair(consRes.counterexample, "c", "c_next", varsSpec)
       );
     }
-
     return {
       consecution: consRes.proof,
       initiation: initRes.proof,

@@ -1,0 +1,877 @@
+{
+  "module": "mod-array",
+  "target": "packages/core/src/modules/array.ts",
+  "description": "Lion standard library `array/*` sequence operations, folds, sorting, and slicing.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Array as Arr", "Effect", "Schema"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["atLeast", "logicError"]
+    },
+    {
+      "from": "@/evaluation/special-forms/function",
+      "names": ["call"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": ["compareValues", "listMaker", "sameValue", "show"]
+    },
+    {
+      "from": "@/modules/lib/shared",
+      "names": ["combining", "over", "overEffect", "slicing"]
+    },
+    {
+      "from": "@/modules/object",
+      "names": ["IndexOutOfBoundsError"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "MAX_RANGE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 1000000
+    },
+    {
+      "name": "List",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [".call", "Schema", "Array", [".", "Schema", "Any"]]
+    },
+    {
+      "name": "Filled",
+      "doc": "A list with an item in it, as Scheme's car and cdr take.",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        "List",
+        "check",
+        [
+          ".call",
+          "Schema",
+          "isMinLength",
+          1,
+          ["object/spread", ["kv", "expected", "a value that is not empty"]]
+        ]
+      ]
+    },
+    {
+      "name": "mapItems",
+      "doc": "The function's result for each item of a list, in order.",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "overEffect",
+        ["array/make", "List", [".", "Schema", "Any"]],
+        [
+          "lambda",
+          ["list", "fn"],
+          [
+            ".call",
+            "Effect",
+            "all",
+            [
+              ".call",
+              "list",
+              "map",
+              ["lambda", ["item"], ["call", "fn", "item"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "module",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "object/spread",
+        ["kv", "symbol", ["ts/call", ["global", "Symbol"], "array"]],
+        [
+          "kv",
+          "make",
+          [
+            "listMaker",
+            [
+              "lambda",
+              [["...args", "unknown[]"]],
+              [".call", "Effect", "succeed", "args"]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "head",
+          [
+            "over",
+            ["array/make", "Filled"],
+            ["lambda", ["list"], ["index", "list", 0]]
+          ]
+        ],
+        [
+          "kv",
+          "tail",
+          [
+            "over",
+            ["array/make", "Filled"],
+            ["lambda", ["list"], [".call", "list", "slice", 1], "unknown[]"]
+          ]
+        ],
+        ["kv", "slice", ["slicing", "List"]],
+        [
+          "kv",
+          "at",
+          [
+            "overEffect",
+            [
+              "array/make",
+              "List",
+              [".", "Schema", "Int"],
+              [".", "Schema", "Any"]
+            ],
+            [
+              "lambda",
+              [["...args", ""]],
+              [
+                "begin",
+                [
+                  "define-destr",
+                  "[list, index, fallback]",
+                  ["list", "index", "fallback"],
+                  "args"
+                ],
+                [
+                  "define",
+                  "resolved",
+                  [
+                    "cond",
+                    [
+                      ["number/lessThan", "index", 0],
+                      ["number/add", [".", "list", "length"], "index"]
+                    ],
+                    ["else", "index"]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    ["number/greaterThanOrEqualTo", "resolved", 0],
+                    ["number/lessThan", "resolved", [".", "list", "length"]]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "Effect",
+                        "succeed",
+                        ["index", "list", "resolved"]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThanOrEqualTo",
+                        [".", ["as", "args", "readonly unknown[]"], "length"],
+                        3
+                      ],
+                      [".call", "Effect", "succeed", "fallback"]
+                    ],
+                    [
+                      "else",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "IndexOutOfBoundsError",
+                          [
+                            "object/spread",
+                            ["kv", "index", "index"],
+                            ["kv", "length", [".", "list", "length"]]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            2
+          ]
+        ],
+        [
+          "kv",
+          "length",
+          ["over", ["array/make", "List"], [".", "Arr", "length"]]
+        ],
+        [
+          "kv",
+          "concat",
+          [
+            "combining",
+            "List",
+            [
+              "lambda",
+              ["lists"],
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                [".call", "Arr", "flatten", "lists"]
+              ]
+            ],
+            ["atLeast", 0],
+            ["array/make"]
+          ]
+        ],
+        [
+          "kv",
+          "zip",
+          [
+            "combining",
+            "List",
+            [
+              "lambda",
+              ["lists"],
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                [
+                  ".call",
+                  ["global", "Array"],
+                  "from",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "length",
+                      [
+                        ".call",
+                        ["global", "Math"],
+                        "min",
+                        [
+                          "spread",
+                          [
+                            ".call",
+                            "lists",
+                            "map",
+                            ["lambda", ["list"], [".", "list", "length"]]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "lambda",
+                    ["_", "at"],
+                    [
+                      ".call",
+                      "lists",
+                      "map",
+                      ["lambda", ["list"], ["index", "list", "at"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "includes?",
+          [
+            "over",
+            ["array/make", "List", [".", "Schema", "Any"]],
+            [
+              "lambda",
+              ["list", "item"],
+              [
+                ".call",
+                "list",
+                "some",
+                ["lambda", ["each"], ["sameValue", "each", "item"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "indexOf",
+          [
+            "over",
+            ["array/make", "List", [".", "Schema", "Any"]],
+            [
+              "lambda",
+              ["list", "item"],
+              [
+                ".call",
+                "list",
+                "findIndex",
+                ["lambda", ["each"], ["sameValue", "each", "item"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "find",
+          [
+            "overEffect",
+            [
+              "array/make",
+              "List",
+              [".", "Schema", "Any"],
+              [".", "Schema", "Any"]
+            ],
+            [
+              "lambda",
+              [["...args", ""]],
+              [
+                "begin",
+                [
+                  "define-destr",
+                  "[list, fn, fallback]",
+                  ["list", "fn", "fallback"],
+                  "args"
+                ],
+                [
+                  "define",
+                  "hasFallback",
+                  [
+                    "number/greaterThanOrEqualTo",
+                    [".", ["as", "args", "readonly unknown[]"], "length"],
+                    3
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "flatMap",
+                    ["findMatching", "array/find", "list", "fn", true],
+                    [
+                      "lambda",
+                      ["match"],
+                      [
+                        "begin",
+                        [
+                          "if",
+                          [".", "match", "found"],
+                          [
+                            "begin",
+                            [
+                              "return",
+                              [
+                                ".call",
+                                "Effect",
+                                "succeed",
+                                [".", "match", "item"]
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "return",
+                          [
+                            "cond",
+                            [
+                              "hasFallback",
+                              [".call", "Effect", "succeed", "fallback"]
+                            ],
+                            [
+                              "else",
+                              [
+                                "logicError",
+                                "array/find found no matching item."
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            2
+          ]
+        ],
+        ["kv", "map", "mapItems"],
+        [
+          "kv",
+          "flat-map",
+          [
+            "overEffect",
+            ["array/make", "List", [".", "Schema", "Any"]],
+            [
+              "lambda",
+              ["list", "fn"],
+              [
+                ".call",
+                "Effect",
+                "map",
+                ["mapItems", "list", "fn"],
+                ["lambda", ["lists"], [".call", "lists", "flat"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "reduce",
+          [
+            "overEffect",
+            [
+              "array/make",
+              "List",
+              [".", "Schema", "Any"],
+              [".", "Schema", "Any"]
+            ],
+            [
+              "lambda",
+              ["list", "initial", "fn"],
+              [
+                ".call",
+                "Effect",
+                "reduce",
+                "list",
+                ["lambda", [], "initial", "unknown"],
+                ["lambda", ["total", "item"], ["call", "fn", "total", "item"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "reductions",
+          [
+            "overEffect",
+            [
+              "array/make",
+              "List",
+              [".", "Schema", "Any"],
+              [".", "Schema", "Any"]
+            ],
+            [
+              "lambda",
+              ["list", "initial", "fn"],
+              [
+                ".call",
+                "Effect",
+                "reduce",
+                "list",
+                ["lambda", [], ["array/make", "initial"], "unknown[]"],
+                [
+                  "lambda",
+                  ["states", "item"],
+                  [
+                    ".call",
+                    "Effect",
+                    "map",
+                    ["call", "fn", [".call", "states", "at", -1], "item"],
+                    [
+                      "lambda",
+                      ["next"],
+                      [
+                        "begin",
+                        [".call", "states", "push", "next"],
+                        ["return", "states"]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["kv", "some?", ["asking", "array/some?", true]],
+        ["kv", "every?", ["asking", "array/every?", false]],
+        [
+          "kv",
+          "filter",
+          [
+            "overEffect",
+            ["array/make", "List", [".", "Schema", "Any"]],
+            [
+              "lambda",
+              ["list", "fn"],
+              [
+                "effect/gen",
+                ["define", "kept", ["array/make"], "unknown[]"],
+                [
+                  "for-of",
+                  "item",
+                  "list",
+                  [
+                    "if",
+                    [
+                      "yield*",
+                      [
+                        "booleanResult",
+                        "array/filter",
+                        ["show", "item"],
+                        ["yield*", ["call", "fn", "item"]]
+                      ]
+                    ],
+                    ["begin", [".call", "kept", "push", "item"]]
+                  ]
+                ],
+                ["return", "kept"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "reverse",
+          [
+            "over",
+            ["array/make", "List"],
+            [
+              "lambda",
+              ["list"],
+              [".call", ["array/make", ["spread", "list"]], "reverse"],
+              "unknown[]"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "sort",
+          [
+            "overEffect",
+            ["array/make", "List", [".", "Schema", "Any"]],
+            [
+              "lambda",
+              ["list", "before"],
+              [
+                "cond",
+                [
+                  ["=", "before", ["undefined"]],
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    [
+                      ".call",
+                      ["array/make", ["spread", "list"]],
+                      "sort",
+                      "compareValues"
+                    ]
+                  ]
+                ],
+                ["else", ["mergeSort", "list", "before"]]
+              ]
+            ],
+            1
+          ]
+        ],
+        [
+          "kv",
+          "range",
+          [
+            "overEffect",
+            ["array/make", [".", "Schema", "Int"], [".", "Schema", "Int"]],
+            [
+              "lambda",
+              ["start", "end"],
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    ["number/subtract", "end", "start"],
+                    "MAX_RANGE"
+                  ],
+                  [
+                    "logicError",
+                    [
+                      "template",
+                      ["quote", "array/range can make at most "],
+                      "MAX_RANGE",
+                      ["quote", " numbers, but was asked for "],
+                      ["number/subtract", "end", "start"],
+                      ["quote", "."]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    [
+                      ".call",
+                      ["global", "Array"],
+                      "from",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "length",
+                          [
+                            ".call",
+                            ["global", "Math"],
+                            "max",
+                            0,
+                            ["number/subtract", "end", "start"]
+                          ]
+                        ]
+                      ],
+                      [
+                        "lambda",
+                        ["_", "index"],
+                        ["number/add", "start", "index"]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "booleanResult",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["name", "string"], ["input", "string"], ["value", "unknown"]],
+      "returns": "",
+      "body": [
+        "cond",
+        [
+          ["=", ["typeof", "value"], "boolean"],
+          [".call", "Effect", "succeed", "value"]
+        ],
+        [
+          "else",
+          [
+            "logicError",
+            [
+              "template",
+              "name",
+              ["quote", " needs its function to give true or false, but for "],
+              "input",
+              ["quote", " it gives "],
+              ["show", "value"],
+              ["quote", "."]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "findMatching",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["list", "readonly unknown[]"],
+        ["fn", "unknown"],
+        ["want", "boolean"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "for-of",
+          "item",
+          "list",
+          [
+            "if",
+            [
+              "=",
+              [
+                "yield*",
+                [
+                  "booleanResult",
+                  "name",
+                  ["show", "item"],
+                  ["yield*", ["call", "fn", "item"]]
+                ]
+              ],
+              "want"
+            ],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "object/spread",
+                  ["kv", "found", ["as", true, "const"]],
+                  ["kv", "item", "item"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["object/spread", ["kv", "found", ["as", false, "const"]]]]
+      ]
+    },
+    {
+      "name": "asking",
+      "doc": "Whether the function gives `stop` for some item, asked item by item and stopping at the first that does, as Racket's ormap and andmap do. The function gives true or false, as a condition does.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["name", "string"], ["stop", "boolean"]],
+      "returns": "",
+      "body": [
+        "overEffect",
+        ["array/make", "List", [".", "Schema", "Any"]],
+        [
+          "lambda",
+          ["list", "fn"],
+          [
+            ".call",
+            "Effect",
+            "map",
+            ["findMatching", "name", "list", "fn", "stop"],
+            [
+              "lambda",
+              ["{ found }"],
+              ["cond", ["found", "stop"], ["else", ["not", "stop"]]],
+              "",
+              ["found"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mergeSort",
+      "doc": "Stable merge sort with an Effect-returning strict boolean `before` comparator.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["items", "readonly unknown[]"], ["before", "unknown"]],
+      "returns": "Effect.Effect<unknown[], unknown>",
+      "body": [
+        "cond",
+        [
+          ["number/lessThan", [".", "items", "length"], 2],
+          [".call", "Effect", "succeed", ["array/make", ["spread", "items"]]]
+        ],
+        [
+          "else",
+          [
+            "effect/gen",
+            [
+              "define",
+              "mid",
+              [
+                ".call",
+                ["global", "Math"],
+                "floor",
+                ["number/divide", [".", "items", "length"], 2]
+              ]
+            ],
+            [
+              "define",
+              "left",
+              [
+                "yield*",
+                ["mergeSort", [".call", "items", "slice", 0, "mid"], "before"]
+              ]
+            ],
+            [
+              "define",
+              "right",
+              [
+                "yield*",
+                ["mergeSort", [".call", "items", "slice", "mid"], "before"]
+              ]
+            ],
+            ["define", "out", ["array/make"], "unknown[]"],
+            ["let", "i", 0],
+            ["let", "j", 0],
+            [
+              "while",
+              [
+                "and",
+                ["number/lessThan", "i", [".", "left", "length"]],
+                ["number/lessThan", "j", [".", "right", "length"]]
+              ],
+              [
+                "define",
+                "rightFirst",
+                [
+                  "yield*",
+                  [
+                    "booleanResult",
+                    "array/sort",
+                    [
+                      "template",
+                      ["show", ["index", "right", "j"]],
+                      ["quote", ", "],
+                      ["show", ["index", "left", "i"]]
+                    ],
+                    [
+                      "yield*",
+                      [
+                        "call",
+                        "before",
+                        ["index", "right", "j"],
+                        ["index", "left", "i"]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                "rightFirst",
+                [
+                  "begin",
+                  [".call", "out", "push", ["index", "right", "j"]],
+                  ["assign", "j", "+=", 1]
+                ],
+                [
+                  "begin",
+                  [".call", "out", "push", ["index", "left", "i"]],
+                  ["assign", "i", "+=", 1]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "out",
+              "push",
+              ["spread", [".call", "left", "slice", "i"]],
+              ["spread", [".call", "right", "slice", "j"]]
+            ],
+            ["return", "out"]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "array/length of empty array is 0 and concat with empty preserves length",
+      "goal": [
+        "and",
+        ["=", ["array/length", ["array/make"]], 0],
+        ["=", ["array/length", ["array/make", 1, 2, 3]], 3]
+      ]
+    }
+  ]
+}

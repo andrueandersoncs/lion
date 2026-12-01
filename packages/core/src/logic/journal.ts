@@ -1,13 +1,11 @@
+// Generated from specs/journal.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Incremental write-ahead journal (WAL), checkpoint compaction, optimistic
- * concurrency control, time-travel checkout, and persistent copy-on-write
- * branching for `LogicDatabase`.
+ * Append-only revisioned journal with optimistic concurrency, checkpoints, and copy-on-write branching.
  *
- * Keeps core strictly in-memory with zero I/O while providing a clean
- * `JournalStore` adapter interface for SQLite, Postgres, Durable Objects, or
- * file-backed stores. All persisted programs and snapshots are wire-encoded so
- * exact rationals (such as 1/3) and large integers round-trip losslessly.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] hasRevisionConflict detects revision mismatch iff expected differs from current (proved: true, proof/valid?: true)
  */
+
 import { Effect, Exit } from "effect";
 import { ConflictError, LogicError } from "@/errors/evaluation";
 import { type RunOptions, run, runWithMetrics } from "@/evaluation/evaluate";
@@ -37,7 +35,6 @@ import {
 import { loadDatabase, saveDatabase } from "@/logic/snapshot";
 import type { EvaluationError } from "@/types/evaluation";
 
-/** One committed transaction recorded in the append-only journal. */
 export interface JournalEntry {
   readonly baseRevision: number;
   readonly meta?: Readonly<Record<string, unknown>>;
@@ -47,7 +44,6 @@ export interface JournalEntry {
   readonly timestampMs: number;
 }
 
-/** A compacted full-database snapshot at a specific journal revision. */
 export interface JournalCheckpoint {
   /** Content-addressed Prolly Merkle root when backed by a `BlockStore`. */
   readonly prollyRoot?: ProllyRoot;
@@ -57,7 +53,6 @@ export interface JournalCheckpoint {
   readonly timestampMs: number;
 }
 
-/** Pluggable storage backend for journal entries and compacted checkpoints. */
 export interface JournalStore {
   readonly append: (entry: JournalEntry) => Effect.Effect<void, LogicError>;
   /** Optional group-commit batch append (falls back to sequential `append`). */
@@ -78,6 +73,34 @@ export interface JournalStore {
   ) => Effect.Effect<void, LogicError>;
 }
 
+export interface CommitOptions {
+  /** Optimistic concurrency check: fails with `ConflictError` if stale. */
+  readonly expectedRevision?: number;
+  readonly limits?: ExecutionLimits;
+  readonly meta?: Readonly<Record<string, unknown>>;
+  readonly permissions?: DatabasePermissions;
+}
+
+export interface CommitResult {
+  readonly changed: boolean;
+  readonly entry: JournalEntry | undefined;
+  readonly metrics: ExecutionMetrics;
+  readonly revision: number;
+  readonly value: unknown;
+}
+
+export interface Branch {
+  readonly baseRevision: number;
+  readonly journal: JournaledDatabase;
+  readonly name: string;
+}
+
+export interface ReplicaSyncResult {
+  readonly appliedEntries: number;
+  readonly fromRevision: number;
+  readonly toRevision: number;
+}
+
 export const selectLatestCheckpoint = <T extends { readonly revision: number }>(
   checkpoints: readonly T[],
   atOrBeforeRevision?: number
@@ -94,9 +117,86 @@ export const selectLatestCheckpoint = <T extends { readonly revision: number }>(
   return best;
 };
 
+/** Shallow-clones a `LogicDatabase`'s base relations, schemas, persisted definitions, facts, rules, and invariants without snapshot serialization. */
+const cloneDatabase = (source: LogicDatabase): LogicDatabase =>
+  copyOf(source, [], true);
+
+const applyJournalEntries = (
+  entries: readonly JournalEntry[],
+  environment: Record<string, unknown>,
+  database: LogicDatabase
+): Effect.Effect<number | undefined, EvaluationError> =>
+  Effect.gen(function* () {
+    let lastRevision: number | undefined;
+    for (const entry of entries) {
+      const program = yield* decodeWire(entry.program);
+      yield* run(program, environment, { database });
+      lastRevision = entry.revision;
+    }
+    return lastRevision;
+  });
+
+/** Rebuilds a `LogicDatabase` from a checkpoint and subsequent journal entries. */
+const replayIntoDatabase = (
+  store: JournalStore,
+  environment: Record<string, unknown>,
+  upToRevision?: number
+): Effect.Effect<
+  { readonly database: LogicDatabase; readonly revision: number },
+  EvaluationError
+> =>
+  Effect.gen(function* () {
+    const checkpoint = yield* store.latestCheckpoint(upToRevision);
+    let database = new LogicDatabase();
+    let revision = 0;
+    if (checkpoint !== undefined) {
+      if (
+        checkpoint.prollyRoot !== undefined &&
+        store.blockStore !== undefined
+      ) {
+        database = yield* loadDatabaseFromProlly(
+          checkpoint.prollyRoot,
+          store.blockStore,
+          environment
+        );
+      } else {
+        const snapshot = yield* decodeWire(checkpoint.snapshot);
+        database = yield* loadDatabase(snapshot, environment);
+      }
+      revision = checkpoint.revision;
+    }
+    const entries = yield* store.readRange(revision, upToRevision);
+    const replayed = yield* applyJournalEntries(entries, environment, database);
+    return { database, revision: replayed ?? revision };
+  });
+
+/** Opens a `JournaledDatabase` by loading the latest checkpoint in `store` and replaying any subsequent journal entries. */
+export const openJournal = (
+  store: JournalStore,
+  environment: Record<string, unknown>
+): Effect.Effect<JournaledDatabase, EvaluationError> =>
+  Effect.map(
+    replayIntoDatabase(store, environment),
+    ({ database, revision }) =>
+      new JournaledDatabase(store, environment, database, revision)
+  );
+
+/** Opens a read-only SWMR `ReadReplica` hydrated from `store`. */
+export const openReadReplica = (
+  store: JournalStore,
+  environment: Record<string, unknown>,
+  upToRevision?: number
+): Effect.Effect<ReadReplica, EvaluationError> =>
+  Effect.map(
+    replayIntoDatabase(store, environment, upToRevision),
+    ({ database, revision }) =>
+      new ReadReplica(store, environment, database, revision)
+  );
+
 /** Default in-memory `JournalStore` for tests, workers, and embedded hosts. */
 export class MemoryJournalStore implements JournalStore {
   private readonly entries: JournalEntry[] = [];
+
   private readonly checkpoints: JournalCheckpoint[] = [];
 
   append(entry: JournalEntry): Effect.Effect<void, LogicError> {
@@ -133,43 +233,12 @@ export class MemoryJournalStore implements JournalStore {
   }
 }
 
-export interface CommitOptions {
-  /** Optimistic concurrency check: fails with `ConflictError` if stale. */
-  readonly expectedRevision?: number;
-  readonly limits?: ExecutionLimits;
-  readonly meta?: Readonly<Record<string, unknown>>;
-  readonly permissions?: DatabasePermissions;
-}
-
-export interface CommitResult {
-  readonly changed: boolean;
-  readonly entry: JournalEntry | undefined;
-  readonly metrics: ExecutionMetrics;
-  readonly revision: number;
-  readonly value: unknown;
-}
-
-export interface Branch {
-  readonly baseRevision: number;
-  readonly journal: JournaledDatabase;
-  readonly name: string;
-}
-
-/**
- * Shallow-clones a `LogicDatabase`'s base relations, schemas, persisted
- * definitions, facts, rules, and invariants without snapshot serialization.
- */
-const cloneDatabase = (source: LogicDatabase): LogicDatabase =>
-  copyOf(source, [], true);
-
-/**
- * Copy-on-write `JournalStore` overlay for forked branches: reads parent
- * history up to `baseRevision` without duplicating checkpoints or WAL entries,
- * and writes all branch commits/checkpoints to `overlay`.
- */
+/** Copy-on-write `JournalStore` overlay for forked branches: reads parent history up to `baseRevision` without duplicating checkpoints or WAL entries, and writes all branch commits/checkpoints to `overlay`. */
 class ForkedJournalStore implements JournalStore {
   private readonly parent: JournalStore;
+
   private readonly baseRevision: number;
+
   private readonly overlay: JournalStore;
 
   constructor(
@@ -236,60 +305,12 @@ class ForkedJournalStore implements JournalStore {
   }
 }
 
-const applyJournalEntries = (
-  entries: readonly JournalEntry[],
-  environment: Record<string, unknown>,
-  database: LogicDatabase
-): Effect.Effect<number | undefined, EvaluationError> =>
-  Effect.gen(function* () {
-    let lastRevision: number | undefined;
-    for (const entry of entries) {
-      const program = yield* decodeWire(entry.program);
-      yield* run(program, environment, { database });
-      lastRevision = entry.revision;
-    }
-    return lastRevision;
-  });
-
-/** Rebuilds a `LogicDatabase` from a checkpoint and subsequent journal entries. */
-const replayIntoDatabase = (
-  store: JournalStore,
-  environment: Record<string, unknown>,
-  upToRevision?: number
-): Effect.Effect<
-  { readonly database: LogicDatabase; readonly revision: number },
-  EvaluationError
-> =>
-  Effect.gen(function* () {
-    const checkpoint = yield* store.latestCheckpoint(upToRevision);
-    let database = new LogicDatabase();
-    let revision = 0;
-    if (checkpoint !== undefined) {
-      if (
-        checkpoint.prollyRoot !== undefined &&
-        store.blockStore !== undefined
-      ) {
-        database = yield* loadDatabaseFromProlly(
-          checkpoint.prollyRoot,
-          store.blockStore,
-          environment
-        );
-      } else {
-        const snapshot = yield* decodeWire(checkpoint.snapshot);
-        database = yield* loadDatabase(snapshot, environment);
-      }
-      revision = checkpoint.revision;
-    }
-    const entries = yield* store.readRange(revision, upToRevision);
-    const replayed = yield* applyJournalEntries(entries, environment, database);
-    return { database, revision: replayed ?? revision };
-  });
-
 /** Shared revision-keyed Prolly Merkle root & block-fetch helper. */
 class MerkleTracker {
   private cached:
     | { readonly dbRevision: number; readonly root: ProllyRoot }
     | undefined;
+
   readonly blockStore: BlockStore = new MemoryBlockStore();
 
   invalidate(): void {
@@ -329,9 +350,13 @@ class MerkleTracker {
 /** Shared read-only view, Merkle root cache, and revision state for journaled DBs and replicas. */
 class JournalView {
   protected _database: LogicDatabase;
+
   protected _revision: number;
+
   protected readonly _merkle = new MerkleTracker();
+
   readonly store: JournalStore;
+
   protected readonly environment: Record<string, unknown>;
 
   constructor(
@@ -358,11 +383,7 @@ class JournalView {
     return this._merkle.blockStore;
   }
 
-  /**
-   * Returns the order-independent Prolly Merkle root of the current database
-   * state, cached per database revision for O(1) repeated `ProofEnvelope`
-   * hashing and sync comparisons.
-   */
+  /** Returns the order-independent Prolly Merkle root of the current database state, cached per database revision for O(1) repeated `ProofEnvelope` hashing and sync comparisons. */
   merkleRoot(): Effect.Effect<ProllyRoot, LogicError> {
     return this._merkle.rootOf(this._database);
   }
@@ -374,11 +395,7 @@ class JournalView {
     return this._merkle.getBlocks(this._database, hashes);
   }
 
-  /**
-   * Evaluates a read-only expression against the current database state
-   * (queries, `find`, `why`, `proof/*`, `assuming`). Persistent mutations are
-   * blocked automatically.
-   */
+  /** Evaluates a read-only expression against the current database state (queries, `find`, `why`, `proof/*`, `assuming`). Persistent mutations are blocked automatically. */
   read(
     expression: unknown,
     options: Pick<RunOptions, "limits" | "onMetrics"> = {}
@@ -391,21 +408,9 @@ class JournalView {
   }
 }
 
-/**
- * A `LogicDatabase` backed by an append-only `JournalStore` with:
- * - whole-transaction atomicity (multi-form `begin` rolls back on failure),
- * - optimistic concurrency (`expectedRevision`),
- * - checkpoint compaction (`compact()`),
- * - time-travel reads (`checkout(revision)`),
- * - persistent copy-on-write branching (`fork()`) and merging (`merge()`).
- */
+/** A `LogicDatabase` backed by an append-only `JournalStore` with: - whole-transaction atomicity (multi-form `begin` rolls back on failure), - optimistic concurrency (`expectedRevision`), - checkpoint compaction (`compact()`), - time-travel reads (`checkout(revision)`), - persistent copy-on-write branching (`fork()`) and merging (`merge()`). */
 export class JournaledDatabase extends JournalView {
-  /**
-   * Replaces the live database state from a verified Prolly Merkle snapshot
-   * (used by Raft `InstallSnapshot` catch-up and crash recovery), persisting
-   * a compacted checkpoint into `this.store` so subsequent reopens start from
-   * the installed snapshot.
-   */
+  /** Replaces the live database state from a verified Prolly Merkle snapshot (used by Raft `InstallSnapshot` catch-up and crash recovery), persisting a compacted checkpoint into `this.store` so subsequent reopens start from the installed snapshot. */
   installProllySnapshot(
     root: ProllyRoot,
     blocks: Readonly<Record<string, ProllyNode>>,
@@ -426,18 +431,11 @@ export class JournaledDatabase extends JournalView {
       this._database = restored;
       this._revision = Math.max(this._revision, revision);
       this._merkle.invalidate();
-      yield* this.compact();
+      return yield* this.compact();
     });
   }
 
-  /**
-   * Evaluates `program` as an atomic transaction.
-   * - Checks `expectedRevision` before mutating.
-   * - If `program` fails mid-way (even in a multi-form `begin`), rolls back to
-   *   the pre-commit state and appends nothing to the journal.
-   * - If the database changed, appends one wire-encoded `JournalEntry` and
-   *   advances `revision`.
-   */
+  /** Evaluates `program` as an atomic transaction. - Checks `expectedRevision` before mutating. - If `program` fails mid-way (even in a multi-form `begin`), rolls back to the pre-commit state and appends nothing to the journal. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`. */
   commit(
     program: unknown,
     options: CommitOptions = {}
@@ -470,7 +468,7 @@ export class JournaledDatabase extends JournalView {
         this._revision
       );
       this._database = restored.database;
-      yield* applyJournalEntries(
+      return yield* applyJournalEntries(
         pendingEntries,
         this.environment,
         this._database
@@ -551,11 +549,7 @@ export class JournaledDatabase extends JournalView {
     });
   }
 
-  /**
-   * Executes a group of transactions sequentially in memory (preserving
-   * per-item `expectedRevision` OCC and atomic rollback on individual failure)
-   * and flushes all committed entries in one batched WAL write (`appendBatch`).
-   */
+  /** Executes a group of transactions sequentially in memory (preserving per-item `expectedRevision` OCC and atomic rollback on individual failure) and flushes all committed entries in one batched WAL write (`appendBatch`). */
   commitBatch(
     items: readonly {
       readonly options?: CommitOptions;
@@ -569,7 +563,6 @@ export class JournaledDatabase extends JournalView {
       const outcomes: Exit.Exit<CommitResult, EvaluationError>[] = [];
       const pendingEntries: JournalEntry[] = [];
       let nextRev = this._revision;
-
       for (const item of items) {
         const res = yield* this.executeTx(
           item.program,
@@ -583,7 +576,6 @@ export class JournaledDatabase extends JournalView {
           nextRev = res.entry.revision;
         }
       }
-
       if (pendingEntries.length > 0) {
         if (this.store.appendBatch === undefined) {
           for (const entry of pendingEntries) {
@@ -598,11 +590,7 @@ export class JournaledDatabase extends JournalView {
     });
   }
 
-  /**
-   * Saves a compacted checkpoint at the current revision. When `store` exposes
-   * a content-addressed `blockStore`, writes an incremental structurally shared
-   * Prolly checkpoint instead of a monolithic JSON blob.
-   */
+  /** Saves a compacted checkpoint at the current revision. When `store` exposes a content-addressed `blockStore`, writes an incremental structurally shared Prolly checkpoint instead of a monolithic JSON blob. */
   compact(): Effect.Effect<JournalCheckpoint, LogicError> {
     return Effect.gen({ self: this }, function* () {
       const isBound = (name: string) => Object.hasOwn(this.environment, name);
@@ -652,11 +640,7 @@ export class JournaledDatabase extends JournalView {
     });
   }
 
-  /**
-   * Creates an independent copy-on-write branch rooted at the current revision.
-   * Shares parent journal history up to `baseRevision` without serializing or
-   * reloading a snapshot, and writes new branch commits into `branchStore`.
-   */
+  /** Creates an independent copy-on-write branch rooted at the current revision. Shares parent journal history up to `baseRevision` without serializing or reloading a snapshot, and writes new branch commits into `branchStore`. */
   fork(
     name = "branch",
     branchStore: JournalStore = new MemoryJournalStore()
@@ -682,11 +666,7 @@ export class JournaledDatabase extends JournalView {
     });
   }
 
-  /**
-   * Merges all commits made on `branch` since its `baseRevision` into this
-   * database as a single atomic transaction, checking optimistic concurrency
-   * unless `allowFastForwardOnly` is false.
-   */
+  /** Merges all commits made on `branch` since its `baseRevision` into this database as a single atomic transaction, checking optimistic concurrency unless `allowFastForwardOnly` is false. */
   merge(
     branch: Branch,
     options: Pick<CommitOptions, "limits" | "meta" | "permissions"> & {
@@ -720,39 +700,9 @@ export class JournaledDatabase extends JournalView {
   }
 }
 
-/**
- * Opens a `JournaledDatabase` by loading the latest checkpoint in `store` and
- * replaying any subsequent journal entries.
- */
-export const openJournal = (
-  store: JournalStore,
-  environment: Record<string, unknown>
-): Effect.Effect<JournaledDatabase, EvaluationError> =>
-  Effect.map(
-    replayIntoDatabase(store, environment),
-    ({ database, revision }) =>
-      new JournaledDatabase(store, environment, database, revision)
-  );
-
-export interface ReplicaSyncResult {
-  readonly appliedEntries: number;
-  readonly fromRevision: number;
-  readonly toRevision: number;
-}
-
-/**
- * Single-writer, multi-reader (SWMR) read-only replica backed by any shared
- * `JournalStore` (Datomic / SlateDB pattern).
- *
- * Serves Datalog queries, `find`, `why`, `proof/*`, and `assuming` locally in
- * memory with zero writer contention, and tails only new WAL entries via
- * `sync()` into the incremental `weights.ts` engine.
- */
+/** Single-writer, multi-reader (SWMR) read-only replica backed by any shared `JournalStore` (Datomic / SlateDB pattern). Serves Datalog queries, `find`, `why`, `proof/*`, and `assuming` locally in memory with zero writer contention, and tails only new WAL entries via `sync()` into the incremental `weights.ts` engine. */
 export class ReadReplica extends JournalView {
-  /**
-   * Incrementally pulls newly committed WAL entries past `revision` and
-   * applies them to the local `LogicDatabase`.
-   */
+  /** Incrementally pulls newly committed WAL entries past `revision` and applies them to the local `LogicDatabase`. */
   sync(
     upToRevision?: number
   ): Effect.Effect<ReplicaSyncResult, EvaluationError> {
@@ -773,15 +723,3 @@ export class ReadReplica extends JournalView {
     });
   }
 }
-
-/** Opens a read-only SWMR `ReadReplica` hydrated from `store`. */
-export const openReadReplica = (
-  store: JournalStore,
-  environment: Record<string, unknown>,
-  upToRevision?: number
-): Effect.Effect<ReadReplica, EvaluationError> =>
-  Effect.map(
-    replayIntoDatabase(store, environment, upToRevision),
-    ({ database, revision }) =>
-      new ReadReplica(store, environment, database, revision)
-  );

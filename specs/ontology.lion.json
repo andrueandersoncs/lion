@@ -1,0 +1,2575 @@
+{
+  "module": "ontology",
+  "target": "packages/core/src/logic/ontology.ts",
+  "description": "Schema discovery, foreign-key inference, semantic relation scoring, query answerability, and certified ontology extraction.",
+  "imports": [
+    {
+      "from": "@/logic/database",
+      "typeNames": ["LogicDatabase"]
+    },
+    {
+      "from": "@/logic/model",
+      "typeNames": ["TupleSet"]
+    },
+    {
+      "from": "@/logic/ontology-kernel",
+      "fromSpec": "specs/ontology-kernel.lion.json",
+      "names": [
+        "answerabilityCoverage",
+        "containmentRatio",
+        "distinctRatio",
+        "fkConfidence",
+        "flipFilterOp",
+        "isColumnUnique",
+        "isSmallDenseValue",
+        "scoreRelationParts",
+        "shouldSkipSelfRef"
+      ]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": ["pushMap", "render", "valueKey"],
+      "typeNames": ["RelationInfo"]
+    }
+  ],
+  "interfaces": {
+    "ColumnUniqueness": "{\n  readonly column: string;\n  readonly distinctCount: number;\n  readonly distinctRatio: number;\n  readonly isKey: boolean;\n  readonly isUnique: boolean;\n  readonly nullCount: number;\n}",
+    "RelationUniquenessProfile": "{\n  readonly columns: readonly ColumnUniqueness[];\n  readonly relation: string;\n  readonly rowCount: number;\n}",
+    "ForeignKeyEdge": "{\n  readonly confidence: number;\n  readonly containment: number;\n  readonly from: string;\n  readonly fromColumn: string;\n  readonly joinMatches: number;\n  readonly source: \"declared\" | \"inferred\";\n  readonly to: string;\n  readonly toColumn: string;\n}",
+    "DiscoverForeignKeysOptions": "{\n  readonly includeInferred?: boolean;\n  readonly minContainment?: number;\n}",
+    "JoinHop": "{\n  readonly direction: \"forward\" | \"reverse\";\n  readonly from: string;\n  readonly fromColumn: string;\n  readonly source: \"declared\" | \"inferred\";\n  readonly to: string;\n  readonly toColumn: string;\n}",
+    "OntologySearchHit": "{\n  readonly certified: boolean;\n  readonly columns: readonly string[];\n  readonly description?: string;\n  readonly joinPaths?: readonly (readonly JoinHop[])[];\n  readonly kind: \"derived\" | \"relation\";\n  readonly matchedFields: readonly string[];\n  readonly name: string;\n  readonly score: number;\n  readonly synonyms: readonly string[];\n}",
+    "SearchOntologyOptions": "{\n  readonly limit?: number;\n  readonly seenRelations?: readonly string[];\n}",
+    "ConceptCoverage": "{\n  readonly concept: string;\n  readonly matchedRelations: readonly string[];\n}",
+    "AnswerabilityReport": "{\n  readonly answerable: boolean;\n  readonly coverage: number;\n  readonly covered: readonly ConceptCoverage[];\n  readonly joinPaths: readonly (readonly JoinHop[])[];\n  readonly missing: readonly string[];\n  readonly suggestedRelations: readonly string[];\n}",
+    "EmptyFilterDiagnostic": "{\n  readonly caseMatches?: readonly string[];\n  readonly column: string;\n  readonly expected: unknown;\n  readonly hint: string;\n  readonly kind: \"conjunction-empty\" | \"empty-filter\";\n  readonly numericRange?: { readonly max: number; readonly min: number };\n  readonly operator: string;\n  readonly relation: string;\n  readonly sampleValues: readonly unknown[];\n  readonly soloMatches: number;\n  readonly typeMismatches?: readonly unknown[];\n}",
+    "private:ColumnValues": "{\n  readonly distinctKeys: ReadonlySet<string>;\n  readonly nonNullCount: number;\n  readonly rawValues: readonly unknown[];\n}",
+    "private:TargetCandidate": "{\n  readonly column: string;\n  readonly relation: string;\n  readonly values: ColumnValues;\n}",
+    "private:ExtractedFilter": "{\n  readonly column: string;\n  readonly columnIndex: number;\n  readonly operator: FilterOp;\n  readonly relation: string;\n  readonly value: unknown;\n}",
+    "private:VarConstraint": "{\n  readonly operator: FilterOp;\n  readonly value: unknown;\n}",
+    "private:FilterSummary": "{\n  readonly caseMatches: string[];\n  readonly numericRange:\n    | { readonly max: number; readonly min: number }\n    | undefined;\n  readonly sampleValues: unknown[];\n  readonly soloMatches: number;\n  readonly typeMismatches: unknown[];\n}"
+  },
+  "types": {
+    "private:FilterOp": "\"=\" | \"<\" | \"<=\" | \">\" | \">=\""
+  },
+  "constants": [
+    {
+      "name": "STOPWORDS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          ".call",
+          "a,all,an,and,are,as,at,average,avg,be,between,by,can,could,count,do,does,each,find,for,from,get,had,has,have,how,in,is,least,list,many,max,min,most,not,of,on,or,our,per,should,show,sum,that,the,these,this,those,to,top,total,we,what,when,where,which,who,will,with,would",
+          "split",
+          ","
+        ]
+      ]
+    },
+    {
+      "name": "SELF_REF_HINTS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        "parent,manager,supervisor,owner,prev,next,root,ref,target,source",
+        "split",
+        ","
+      ]
+    },
+    {
+      "name": "WHITESPACE_RE",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["regex", "\\s+"]
+    },
+    {
+      "name": "COMPARISON_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Readonly<Record<string, FilterOp>>",
+      "value": [
+        "object/spread",
+        ["kv", "=", "="],
+        ["kv", "<", "<"],
+        ["kv", "<=", "<="],
+        ["kv", ">", ">"],
+        ["kv", ">=", ">="],
+        ["kv", "number/<", "<"],
+        ["kv", "number/<=", "<="],
+        ["kv", "number/=", "="],
+        ["kv", "number/>", ">"],
+        ["kv", "number/>=", ">="],
+        ["kv", "number/equals?", "="],
+        ["kv", "string/equals?", "="],
+        ["kv", "value/equals?", "="]
+      ]
+    },
+    {
+      "name": "NUM_CMP",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Readonly<\n  Record<Exclude<FilterOp, \"=\">, (a: number, b: number) => boolean>\n>",
+      "value": [
+        "object/spread",
+        ["kv", "<", ["lambda", ["a", "b"], ["number/lessThan", "a", "b"]]],
+        [
+          "kv",
+          "<=",
+          ["lambda", ["a", "b"], ["number/lessThanOrEqualTo", "a", "b"]]
+        ],
+        ["kv", ">", ["lambda", ["a", "b"], ["number/greaterThan", "a", "b"]]],
+        [
+          "kv",
+          ">=",
+          ["lambda", ["a", "b"], ["number/greaterThanOrEqualTo", "a", "b"]]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "rowsOf",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"], ["relationName", "string"]],
+      "returns": "readonly (readonly unknown[])[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "derived",
+          [
+            "ts/opt-mcall",
+            ["?.", [".", "database", "model"], "relations"],
+            "get",
+            "relationName"
+          ]
+        ],
+        [
+          "define",
+          "base",
+          [".call", [".", "database", "facts"], "get", "relationName"],
+          "TupleSet | undefined"
+        ],
+        [
+          "define",
+          "set",
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["not", ["=", "derived", ["undefined"]]],
+                ["number/greaterThan", [".", "derived", "size"], 0]
+              ],
+              "derived"
+            ],
+            ["else", "base"]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "set", ["undefined"]], ["array/make"]],
+            ["else", ["array/make", ["spread", [".call", "set", "values"]]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "tokenizeIdentifier",
+      "doc": "Splits camelCase, snake_case, kebab-case, and prose into lowercase tokens.",
+      "runtimeOnly": true,
+      "params": [["text", "string"]],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "spaced",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  ".call",
+                  "text",
+                  "replaceAll",
+                  ["regex", "([a-z0-9])([A-Z])", "g"],
+                  "$1 $2"
+                ],
+                "replaceAll",
+                ["regex", "[^a-zA-Z0-9]+", "g"],
+                " "
+              ],
+              "trim"
+            ],
+            "toLowerCase"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", [".", "spaced", "length"], 0], ["array/make"]],
+            ["else", [".call", "spaced", "split", "WHITESPACE_RE"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSmallDenseDomain",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["values", "readonly unknown[]"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", [".", "values", "length"], 0],
+        [".call", "values", "every", "isSmallDenseValue"]
+      ]
+    },
+    {
+      "name": "columnNamesTarget",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["column", "string"], ["targetRelation", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "colTokens",
+          ["new", "Set", ["tokenizeIdentifier", "column"]]
+        ],
+        ["define", "targetTokens", ["tokenizeIdentifier", "targetRelation"]],
+        [
+          "return",
+          [
+            "and",
+            ["number/greaterThan", [".", "targetTokens", "length"], 0],
+            [
+              ".call",
+              "targetTokens",
+              "every",
+              ["lambda", ["token"], [".call", "colTokens", "has", "token"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "looksSelfReferential",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["column", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "tokens", ["tokenizeIdentifier", "column"]],
+        [
+          "return",
+          [
+            ".call",
+            "tokens",
+            "some",
+            [
+              "lambda",
+              ["token"],
+              [".call", "SELF_REF_HINTS", "includes", "token"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "profileRelationUniqueness",
+      "doc": "Profiles row count and per-column distinctness for a declared relation.",
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"], ["relationName", "string"]],
+      "returns": "RelationUniquenessProfile | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "relation",
+          [".call", [".", "database", "relations"], "get", "relationName"]
+        ],
+        [
+          "if",
+          ["=", "relation", ["undefined"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define", "rows", ["rowsOf", "database", "relationName"]],
+        ["define", "rowCount", [".", "rows", "length"]],
+        [
+          "define",
+          "keySet",
+          ["new", "Set", ["??", [".", "relation", "key"], ["array/make"]]]
+        ],
+        [
+          "define",
+          "columns",
+          [
+            ".call",
+            [".", "relation", "columns"],
+            "map",
+            [
+              "lambda",
+              ["column", "index"],
+              [
+                "begin",
+                [
+                  "define-destr",
+                  "{ distinctKeys, nonNullCount }",
+                  ["distinctKeys", "nonNullCount"],
+                  ["collectColumnValues", "rows", "index"]
+                ],
+                ["define", "distinctCount", [".", "distinctKeys", "size"]],
+                ["define", "isKey", [".call", "keySet", "has", "index"]],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    ["kv", "column", "column"],
+                    ["kv", "distinctCount", "distinctCount"],
+                    [
+                      "kv",
+                      "distinctRatio",
+                      ["distinctRatio", "distinctCount", "nonNullCount"]
+                    ],
+                    ["kv", "isKey", "isKey"],
+                    [
+                      "kv",
+                      "isUnique",
+                      [
+                        "isColumnUnique",
+                        ["??", ["?.", [".", "relation", "key"], "length"], 0],
+                        "isKey",
+                        "nonNullCount",
+                        "distinctCount"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "nullCount",
+                      ["number/subtract", "rowCount", "nonNullCount"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "ColumnUniqueness[]"
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "columns", "columns"],
+            ["kv", "relation", "relationName"],
+            ["kv", "rowCount", "rowCount"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectColumnValues",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["rows", "readonly (readonly unknown[])[]"],
+        ["index", "number"]
+      ],
+      "returns": "ColumnValues",
+      "body": [
+        "begin",
+        ["define", "distinctKeys", ["new", "Set<string>"]],
+        ["define", "rawValues", ["array/make"], "unknown[]"],
+        ["let", "nonNullCount", 0],
+        [
+          "for-of",
+          "row",
+          "rows",
+          ["define", "value", ["index", "row", "index"]],
+          [
+            "if",
+            [
+              "and",
+              ["not", ["=", "value", ["null"]]],
+              ["not", ["=", "value", ["undefined"]]]
+            ],
+            [
+              "begin",
+              ["assign", "nonNullCount", "+=", 1],
+              ["define", "key", ["valueKey", "value"]],
+              [
+                "if",
+                ["not", [".call", "distinctKeys", "has", "key"]],
+                [
+                  "begin",
+                  [".call", "distinctKeys", "add", "key"],
+                  [".call", "rawValues", "push", "value"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "distinctKeys", "distinctKeys"],
+            ["kv", "nonNullCount", "nonNullCount"],
+            ["kv", "rawValues", "rawValues"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "measureContainment",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["source", "ColumnValues"], ["target", "ColumnValues"]],
+      "returns": "{ readonly containment: number; readonly joinMatches: number }",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["=", [".", [".", "source", "distinctKeys"], "size"], 0],
+            ["=", [".", [".", "target", "distinctKeys"], "size"], 0]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                ["kv", "containment", 0],
+                ["kv", "joinMatches", 0]
+              ]
+            ]
+          ]
+        ],
+        ["let", "matched", 0],
+        [
+          "for-of",
+          "key",
+          [".", "source", "distinctKeys"],
+          [
+            "if",
+            [".call", [".", "target", "distinctKeys"], "has", "key"],
+            ["begin", ["assign", "matched", "+=", 1]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "containment",
+              [
+                "containmentRatio",
+                "matched",
+                [".", [".", "source", "distinctKeys"], "size"],
+                [".", [".", "target", "distinctKeys"], "size"]
+              ]
+            ],
+            ["kv", "joinMatches", "matched"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildColumnCache",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"]],
+      "returns": "Map<string, Map<string, ColumnValues>>",
+      "body": [
+        "begin",
+        ["define", "cache", ["new", "Map<string, Map<string, ColumnValues>>"]],
+        [
+          "for-of",
+          ["name", "relation"],
+          [".", "database", "relations"],
+          ["define", "rows", ["rowsOf", "database", "name"]],
+          ["define", "byColumn", ["new", "Map<string, ColumnValues>"]],
+          [
+            "for-of",
+            ["i", "col"],
+            [".call", [".", "relation", "columns"], "entries"],
+            [
+              ".call",
+              "byColumn",
+              "set",
+              "col",
+              ["collectColumnValues", "rows", "i"]
+            ]
+          ],
+          [".call", "cache", "set", "name", "byColumn"]
+        ],
+        ["return", "cache"]
+      ]
+    },
+    {
+      "name": "collectTargetCandidates",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["cache", "Map<string, Map<string, ColumnValues>>"]
+      ],
+      "returns": "readonly TargetCandidate[]",
+      "body": [
+        "begin",
+        ["define", "targets", ["array/make"], "TargetCandidate[]"],
+        [
+          "for-of",
+          "name",
+          [".call", [".", "database", "relations"], "keys"],
+          [
+            "define",
+            "profile",
+            ["profileRelationUniqueness", "database", "name"]
+          ],
+          ["define", "byColumn", [".call", "cache", "get", "name"]],
+          [
+            "if",
+            [
+              "or",
+              ["=", "profile", ["undefined"]],
+              ["=", "byColumn", ["undefined"]]
+            ],
+            ["begin", ["continue"]]
+          ],
+          [
+            "for-of",
+            "colProfile",
+            [".", "profile", "columns"],
+            [
+              "define",
+              "values",
+              [".call", "byColumn", "get", [".", "colProfile", "column"]]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "and",
+                  [".", "colProfile", "isUnique"],
+                  ["not", ["=", "values", ["undefined"]]]
+                ],
+                ["number/greaterThan", [".", "values", "nonNullCount"], 0]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "targets",
+                  "push",
+                  [
+                    "object/spread",
+                    ["kv", "column", [".", "colProfile", "column"]],
+                    ["kv", "relation", "name"],
+                    ["kv", "values", "values"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "targets"]
+      ]
+    },
+    {
+      "name": "inferForeignKeysForColumn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["sourceRelation", "string"],
+        ["sourceColumn", "string"],
+        ["sourceValues", "ColumnValues"],
+        ["targets", "readonly TargetCandidate[]"],
+        ["declaredKeys", "ReadonlySet<string>"],
+        ["minContainment", "number"]
+      ],
+      "returns": "readonly ForeignKeyEdge[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", [".", "sourceValues", "distinctKeys"], "size"], 0],
+          ["begin", ["return", ["array/make"]]]
+        ],
+        [
+          "define",
+          "smallDomain",
+          ["isSmallDenseDomain", [".", "sourceValues", "rawValues"]]
+        ],
+        ["define", "inferred", ["array/make"], "ForeignKeyEdge[]"],
+        [
+          "for-of",
+          "target",
+          "targets",
+          [
+            "define",
+            "edgeKey",
+            [
+              "template",
+              "sourceRelation",
+              ["quote", "."],
+              "sourceColumn",
+              ["quote", "->"],
+              [".", "target", "relation"],
+              ["quote", "."],
+              [".", "target", "column"]
+            ]
+          ],
+          [
+            "if",
+            [".call", "declaredKeys", "has", "edgeKey"],
+            ["begin", ["continue"]]
+          ],
+          [
+            "if",
+            [
+              "shouldSkipSelfRef",
+              "sourceRelation",
+              "sourceColumn",
+              [".", "target", "relation"],
+              [".", "target", "column"],
+              ["looksSelfReferential", "sourceColumn"]
+            ],
+            ["begin", ["continue"]]
+          ],
+          [
+            "define",
+            "namedTarget",
+            ["columnNamesTarget", "sourceColumn", [".", "target", "relation"]]
+          ],
+          [
+            "if",
+            ["and", "smallDomain", ["not", "namedTarget"]],
+            ["begin", ["continue"]]
+          ],
+          [
+            "define-destr",
+            "{ containment, joinMatches }",
+            ["containment", "joinMatches"],
+            ["measureContainment", "sourceValues", [".", "target", "values"]]
+          ],
+          [
+            "if",
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "joinMatches", 1],
+              ["number/greaterThanOrEqualTo", "containment", "minContainment"]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "confidence",
+                ["fkConfidence", "containment", "namedTarget"]
+              ],
+              [
+                ".call",
+                "inferred",
+                "push",
+                [
+                  "object/spread",
+                  ["kv", "confidence", "confidence"],
+                  ["kv", "containment", "containment"],
+                  ["kv", "from", "sourceRelation"],
+                  ["kv", "fromColumn", "sourceColumn"],
+                  ["kv", "joinMatches", "joinMatches"],
+                  ["kv", "source", ["quote", "inferred"]],
+                  ["kv", "to", [".", "target", "relation"]],
+                  ["kv", "toColumn", [".", "target", "column"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "inferred"]
+      ]
+    },
+    {
+      "name": "collectDeclaredForeignKeys",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["cache", "Map<string, Map<string, ColumnValues>>"]
+      ],
+      "returns": "{\n  readonly declaredKeys: Set<string>;\n  readonly edges: ForeignKeyEdge[];\n}",
+      "body": [
+        "begin",
+        ["define", "edges", ["array/make"], "ForeignKeyEdge[]"],
+        ["define", "declaredKeys", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "relation",
+          [".call", [".", "database", "relations"], "values"],
+          [
+            "if",
+            ["=", [".", "relation", "references"], ["undefined"]],
+            ["begin", ["continue"]]
+          ],
+          [
+            "define",
+            "srcMap",
+            [".call", "cache", "get", [".", "relation", "name"]]
+          ],
+          [
+            "for-of",
+            [
+              "destr",
+              "[col, [targetRel, targetCol]]",
+              ["col", "targetRel", "targetCol"]
+            ],
+            [
+              ".call",
+              ["global", "Object"],
+              "entries",
+              [".", "relation", "references"]
+            ],
+            [
+              ".call",
+              "declaredKeys",
+              "add",
+              [
+                "template",
+                [".", "relation", "name"],
+                ["quote", "."],
+                "col",
+                ["quote", "->"],
+                "targetRel",
+                ["quote", "."],
+                "targetCol"
+              ]
+            ],
+            ["define", "srcVals", ["ts/opt-mcall", "srcMap", "get", "col"]],
+            [
+              "define",
+              "dstVals",
+              [
+                "ts/opt-mcall",
+                [".call", "cache", "get", "targetRel"],
+                "get",
+                "targetCol"
+              ]
+            ],
+            [
+              "define",
+              "stats",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["not", ["=", "srcVals", ["undefined"]]],
+                    ["not", ["=", "dstVals", ["undefined"]]]
+                  ],
+                  ["measureContainment", "srcVals", "dstVals"]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    ["kv", "containment", 1],
+                    ["kv", "joinMatches", 0]
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "edges",
+              "push",
+              [
+                "object/spread",
+                ["kv", "confidence", 1],
+                ["kv", "containment", [".", "stats", "containment"]],
+                ["kv", "from", [".", "relation", "name"]],
+                ["kv", "fromColumn", "col"],
+                ["kv", "joinMatches", [".", "stats", "joinMatches"]],
+                ["kv", "source", "declared"],
+                ["kv", "to", "targetRel"],
+                ["kv", "toColumn", "targetCol"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "declaredKeys", "declaredKeys"],
+            ["kv", "edges", "edges"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectInferredForeignKeys",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["cache", "Map<string, Map<string, ColumnValues>>"],
+        ["declaredKeys", "ReadonlySet<string>"],
+        ["minContainment", "number"]
+      ],
+      "returns": "ForeignKeyEdge[]",
+      "body": [
+        "begin",
+        ["define", "edges", ["array/make"], "ForeignKeyEdge[]"],
+        ["define", "targets", ["collectTargetCandidates", "database", "cache"]],
+        [
+          "for-of",
+          "relation",
+          [".call", [".", "database", "relations"], "values"],
+          [
+            "define",
+            "srcMap",
+            [".call", "cache", "get", [".", "relation", "name"]]
+          ],
+          ["if", ["=", "srcMap", ["undefined"]], ["begin", ["continue"]]],
+          [
+            "for-of",
+            "column",
+            [".", "relation", "columns"],
+            ["define", "srcValues", [".call", "srcMap", "get", "column"]],
+            [
+              "if",
+              ["not", ["=", "srcValues", ["undefined"]]],
+              [
+                "begin",
+                [
+                  ".call",
+                  "edges",
+                  "push",
+                  [
+                    "spread",
+                    [
+                      "inferForeignKeysForColumn",
+                      [".", "relation", "name"],
+                      "column",
+                      "srcValues",
+                      "targets",
+                      "declaredKeys",
+                      "minContainment"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "edges"]
+      ]
+    },
+    {
+      "name": "discoverForeignKeys",
+      "doc": "Discovers foreign-key edges across declared relations: 1. Emits all declared `references` from `relation` metadata. 2. Infers data-confirmed FKs where source values are contained in a unique/key target column, skipping dense `0..16` domains unless FK-named.",
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["options", "DiscoverForeignKeysOptions", ["object/spread"]]
+      ],
+      "returns": "readonly ForeignKeyEdge[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "minContainment",
+          ["??", [".", "options", "minContainment"], 0.8]
+        ],
+        [
+          "define",
+          "includeInferred",
+          ["??", [".", "options", "includeInferred"], true]
+        ],
+        ["define", "cache", ["buildColumnCache", "database"]],
+        [
+          "define-destr",
+          "{ declaredKeys, edges }",
+          ["declaredKeys", "edges"],
+          ["collectDeclaredForeignKeys", "database", "cache"]
+        ],
+        [
+          "if",
+          "includeInferred",
+          [
+            "begin",
+            [
+              ".call",
+              "edges",
+              "push",
+              [
+                "spread",
+                [
+                  "collectInferredForeignKeys",
+                  "database",
+                  "cache",
+                  "declaredKeys",
+                  "minContainment"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "edges",
+            "sort",
+            [
+              "lambda",
+              ["a", "b"],
+              [
+                ".call",
+                [
+                  "template",
+                  [".", "a", "from"],
+                  ["quote", "."],
+                  [".", "a", "fromColumn"],
+                  ["quote", "->"],
+                  [".", "a", "to"],
+                  ["quote", "."],
+                  [".", "a", "toColumn"]
+                ],
+                "localeCompare",
+                [
+                  "template",
+                  [".", "b", "from"],
+                  ["quote", "."],
+                  [".", "b", "fromColumn"],
+                  ["quote", "->"],
+                  [".", "b", "to"],
+                  ["quote", "."],
+                  [".", "b", "toColumn"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "findJoinPath",
+      "doc": "Finds the shortest undirected foreign-key join path between two relations.",
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["fromRelation", "string"],
+        ["toRelation", "string"],
+        ["options", "DiscoverForeignKeysOptions", ["object/spread"]]
+      ],
+      "returns": "readonly JoinHop[] | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "and",
+              [".call", [".", "database", "relations"], "has", "fromRelation"],
+              [".call", [".", "database", "relations"], "has", "toRelation"]
+            ]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "if",
+          ["=", "fromRelation", "toRelation"],
+          ["begin", ["return", ["array/make"]]]
+        ],
+        ["define", "edges", ["discoverForeignKeys", "database", "options"]],
+        ["define", "adjacency", ["new", "Map<string, JoinHop[]>"]],
+        [
+          "define",
+          "pushHop",
+          [
+            "lambda",
+            [["hop", "JoinHop"]],
+            ["pushMap", "adjacency", [".", "hop", "from"], "hop"]
+          ]
+        ],
+        [
+          "for-of",
+          "edge",
+          "edges",
+          [
+            "pushHop",
+            [
+              "object/spread",
+              ["kv", "direction", "forward"],
+              ["kv", "from", [".", "edge", "from"]],
+              ["kv", "fromColumn", [".", "edge", "fromColumn"]],
+              ["kv", "source", [".", "edge", "source"]],
+              ["kv", "to", [".", "edge", "to"]],
+              ["kv", "toColumn", [".", "edge", "toColumn"]]
+            ]
+          ],
+          [
+            "pushHop",
+            [
+              "object/spread",
+              ["kv", "direction", "reverse"],
+              ["kv", "from", [".", "edge", "to"]],
+              ["kv", "fromColumn", [".", "edge", "toColumn"]],
+              ["kv", "source", [".", "edge", "source"]],
+              ["kv", "to", [".", "edge", "from"]],
+              ["kv", "toColumn", [".", "edge", "fromColumn"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "visited",
+          ["new", "Set<string>", ["array/make", "fromRelation"]]
+        ],
+        [
+          "define",
+          "queue",
+          [
+            "array/make",
+            [
+              "object/spread",
+              ["kv", "node", "fromRelation"],
+              ["kv", "path", ["array/make"]]
+            ]
+          ],
+          "{ readonly node: string; readonly path: readonly JoinHop[] }[]"
+        ],
+        [
+          "while",
+          ["number/greaterThan", [".", "queue", "length"], 0],
+          ["define", "current", [".call", "queue", "shift"]],
+          ["if", ["=", "current", ["undefined"]], ["begin", ["break"]]],
+          [
+            "for-of",
+            "hop",
+            [
+              "??",
+              [".call", "adjacency", "get", [".", "current", "node"]],
+              ["array/make"]
+            ],
+            [
+              "if",
+              [".call", "visited", "has", [".", "hop", "to"]],
+              ["begin", ["continue"]]
+            ],
+            [
+              "define",
+              "nextPath",
+              ["array/make", ["spread", [".", "current", "path"]], "hop"]
+            ],
+            [
+              "if",
+              ["=", [".", "hop", "to"], "toRelation"],
+              ["begin", ["return", "nextPath"]]
+            ],
+            [".call", "visited", "add", [".", "hop", "to"]],
+            [
+              ".call",
+              "queue",
+              "push",
+              [
+                "object/spread",
+                ["kv", "node", [".", "hop", "to"]],
+                ["kv", "path", "nextPath"]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "tokenOverlap",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["queryTokens", "readonly string[]"],
+        ["candidateTokens", "readonly string[]"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["let", "hits", 0],
+        [
+          "for-of",
+          "q",
+          "queryTokens",
+          [
+            "if",
+            [
+              ".call",
+              "candidateTokens",
+              "some",
+              [
+                "lambda",
+                ["c"],
+                [
+                  "or",
+                  ["or", ["=", "c", "q"], [".call", "c", "startsWith", "q"]],
+                  [".call", "q", "startsWith", "c"]
+                ]
+              ]
+            ],
+            ["begin", ["assign", "hits", "+=", 1]]
+          ]
+        ],
+        ["return", "hits"]
+      ]
+    },
+    {
+      "name": "scoreRelation",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["relation", "RelationInfo"],
+        ["queryLower", "string"],
+        ["queryTokens", "readonly string[]"]
+      ],
+      "returns": "{ readonly matchedFields: readonly string[]; readonly score: number }",
+      "body": [
+        "begin",
+        ["define", "matchedFields", ["array/make"], "string[]"],
+        [
+          "define",
+          "exactName",
+          [
+            "=",
+            [".call", [".", "relation", "name"], "toLowerCase"],
+            "queryLower"
+          ]
+        ],
+        [
+          "define",
+          "nameHits",
+          [
+            "cond",
+            ["exactName", 0],
+            [
+              "else",
+              [
+                "tokenOverlap",
+                "queryTokens",
+                ["tokenizeIdentifier", [".", "relation", "name"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["or", "exactName", ["number/greaterThan", "nameHits", 0]],
+          ["begin", [".call", "matchedFields", "push", ["quote", "name"]]]
+        ],
+        [
+          "define",
+          "synonyms",
+          ["??", [".", "relation", "synonyms"], ["array/make"]]
+        ],
+        [
+          "define",
+          "exactSynonym",
+          [
+            ".call",
+            "synonyms",
+            "some",
+            [
+              "lambda",
+              ["syn"],
+              ["=", [".call", "syn", "toLowerCase"], "queryLower"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "synHits",
+          [
+            "cond",
+            ["exactSynonym", 0],
+            [
+              "else",
+              [
+                "tokenOverlap",
+                "queryTokens",
+                [".call", "synonyms", "flatMap", "tokenizeIdentifier"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["or", "exactSynonym", ["number/greaterThan", "synHits", 0]],
+          ["begin", [".call", "matchedFields", "push", ["quote", "synonyms"]]]
+        ],
+        [
+          "define",
+          "colHits",
+          [
+            "tokenOverlap",
+            "queryTokens",
+            [
+              ".call",
+              [".", "relation", "columns"],
+              "flatMap",
+              "tokenizeIdentifier"
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", "colHits", 0],
+          ["begin", [".call", "matchedFields", "push", ["quote", "columns"]]]
+        ],
+        [
+          "define",
+          "descHits",
+          [
+            "cond",
+            [["=", [".", "relation", "description"], ["undefined"]], 0],
+            [
+              "else",
+              [
+                "tokenOverlap",
+                "queryTokens",
+                ["tokenizeIdentifier", [".", "relation", "description"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", "descHits", 0],
+          [
+            "begin",
+            [".call", "matchedFields", "push", ["quote", "description"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "matchedFields", "matchedFields"],
+            [
+              "kv",
+              "score",
+              [
+                "scoreRelationParts",
+                "exactName",
+                "nameHits",
+                "exactSynonym",
+                "synHits",
+                "colHits",
+                "descHits",
+                ["=", [".", "relation", "certified"], true]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "derivedRelationNames",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"]],
+      "returns": "ReadonlySet<string>",
+      "body": [
+        "begin",
+        ["define", "derived", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "rule",
+          [".", "database", "rules"],
+          [
+            ".call",
+            "derived",
+            "add",
+            [".", [".", [".", "rule", "head"], "relation"], "name"]
+          ]
+        ],
+        ["return", "derived"]
+      ]
+    },
+    {
+      "name": "joinPathsFromAnchors",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["seen", "readonly string[]"],
+        ["target", "string"]
+      ],
+      "returns": "readonly (readonly JoinHop[])[]",
+      "body": [
+        "begin",
+        ["define", "joinPaths", ["array/make"], "(readonly JoinHop[])[]"],
+        [
+          "for-of",
+          "anchor",
+          "seen",
+          ["if", ["=", "anchor", "target"], ["begin", ["continue"]]],
+          ["define", "path", ["findJoinPath", "database", "anchor", "target"]],
+          [
+            "if",
+            [
+              "and",
+              ["not", ["=", "path", ["undefined"]]],
+              ["number/greaterThan", [".", "path", "length"], 0]
+            ],
+            ["begin", [".call", "joinPaths", "push", "path"]]
+          ]
+        ],
+        ["return", "joinPaths"]
+      ]
+    },
+    {
+      "name": "searchOntology",
+      "doc": "Searches declared relations, columns, descriptions, synonyms, and derived rules with certified-relation boosting and optional join-path expansion.",
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["query", "string"],
+        ["options", "SearchOntologyOptions", ["object/spread"]]
+      ],
+      "returns": "readonly OntologySearchHit[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "queryLower",
+          [".call", [".call", "query", "trim"], "toLowerCase"]
+        ],
+        ["define", "queryTokens", ["tokenizeIdentifier", "query"]],
+        [
+          "if",
+          ["=", [".", "queryTokens", "length"], 0],
+          ["begin", ["return", ["array/make"]]]
+        ],
+        ["define", "derived", ["derivedRelationNames", "database"]],
+        [
+          "define",
+          "seen",
+          ["??", [".", "options", "seenRelations"], ["array/make"]]
+        ],
+        ["define", "hits", ["array/make"], "OntologySearchHit[]"],
+        [
+          "for-of",
+          "relation",
+          [".call", [".", "database", "relations"], "values"],
+          [
+            "define-destr",
+            "{ matchedFields, score }",
+            ["matchedFields", "score"],
+            ["scoreRelation", "relation", "queryLower", "queryTokens"]
+          ],
+          ["if", ["=", "score", 0], ["begin", ["continue"]]],
+          [
+            "define",
+            "joinPaths",
+            [
+              "joinPathsFromAnchors",
+              "database",
+              "seen",
+              [".", "relation", "name"]
+            ]
+          ],
+          [
+            ".call",
+            "hits",
+            "push",
+            [
+              "object/spread",
+              ["kv", "certified", ["=", [".", "relation", "certified"], true]],
+              [
+                "kv",
+                "columns",
+                ["array/make", ["spread", [".", "relation", "columns"]]]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    ["=", [".", "relation", "description"], ["undefined"]],
+                    ["object/spread"]
+                  ],
+                  [
+                    "else",
+                    [
+                      "object/spread",
+                      ["kv", "description", [".", "relation", "description"]]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [["=", [".", "joinPaths", "length"], 0], ["object/spread"]],
+                  ["else", ["object/spread", ["kv", "joinPaths", "joinPaths"]]]
+                ]
+              ],
+              [
+                "kv",
+                "kind",
+                [
+                  "cond",
+                  [
+                    [".call", "derived", "has", [".", "relation", "name"]],
+                    ["quote", "derived"]
+                  ],
+                  ["else", ["quote", "relation"]]
+                ]
+              ],
+              ["kv", "matchedFields", "matchedFields"],
+              ["kv", "name", [".", "relation", "name"]],
+              ["kv", "score", "score"],
+              [
+                "kv",
+                "synonyms",
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    ["??", [".", "relation", "synonyms"], ["array/make"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "hits",
+          "sort",
+          [
+            "lambda",
+            ["a", "b"],
+            [
+              "or",
+              ["number/subtract", [".", "b", "score"], [".", "a", "score"]],
+              [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", [".", "options", "limit"], ["undefined"]], "hits"],
+            ["else", [".call", "hits", "slice", 0, [".", "options", "limit"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "extractConcepts",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["input", "string | readonly string[]"]],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "input"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [
+                  ".call",
+                  "input",
+                  "map",
+                  ["lambda", ["item"], [".call", "item", "trim"]]
+                ],
+                "filter",
+                [
+                  "lambda",
+                  ["item"],
+                  ["number/greaterThan", [".", "item", "length"], 0]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "seen", ["new", "Set<string>"]],
+        ["define", "concepts", ["array/make"], "string[]"],
+        [
+          "for-of",
+          "token",
+          ["tokenizeIdentifier", ["as", "input", "string"]],
+          [
+            "if",
+            [
+              "and",
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", [".", "token", "length"], 2],
+                ["not", [".call", "STOPWORDS", "has", "token"]]
+              ],
+              ["not", [".call", "seen", "has", "token"]]
+            ],
+            [
+              "begin",
+              [".call", "seen", "add", "token"],
+              [".call", "concepts", "push", "token"]
+            ]
+          ]
+        ],
+        ["return", "concepts"]
+      ]
+    },
+    {
+      "name": "checkAnswerable",
+      "doc": "Pre-flight answerability check: grades how well the database ontology covers a natural-language question or explicit list of domain concepts.",
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["input", "string | readonly string[]"]
+      ],
+      "returns": "AnswerabilityReport",
+      "body": [
+        "begin",
+        ["define", "concepts", ["extractConcepts", "input"]],
+        ["define", "covered", ["array/make"], "ConceptCoverage[]"],
+        ["define", "missing", ["array/make"], "string[]"],
+        ["define", "suggested", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "concept",
+          "concepts",
+          [
+            "define",
+            "matches",
+            [
+              "searchOntology",
+              "database",
+              "concept",
+              ["object/spread", ["kv", "limit", 3]]
+            ]
+          ],
+          [
+            "if",
+            ["=", [".", "matches", "length"], 0],
+            ["begin", [".call", "missing", "push", "concept"]],
+            [
+              "begin",
+              [
+                "define",
+                "names",
+                [
+                  ".call",
+                  "matches",
+                  "map",
+                  ["lambda", ["hit"], [".", "hit", "name"]]
+                ]
+              ],
+              [
+                ".call",
+                "covered",
+                "push",
+                [
+                  "object/spread",
+                  ["kv", "concept", "concept"],
+                  ["kv", "matchedRelations", "names"]
+                ]
+              ],
+              [
+                "if",
+                ["not", ["=", ["index", "names", 0], ["undefined"]]],
+                ["begin", [".call", "suggested", "add", ["index", "names", 0]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "suggestedRelations",
+          [".call", ["array/make", ["spread", "suggested"]], "sort"]
+        ],
+        ["define", "joinPaths", ["array/make"], "(readonly JoinHop[])[]"],
+        [
+          "for",
+          ["let", "i", 0],
+          [
+            "number/lessThan",
+            "i",
+            ["number/subtract", [".", "suggestedRelations", "length"], 1]
+          ],
+          ["assign", "i", "+=", 1],
+          ["define", "from", ["index", "suggestedRelations", "i"]],
+          [
+            "define",
+            "to",
+            ["index", "suggestedRelations", ["number/add", "i", 1]]
+          ],
+          [
+            "if",
+            [
+              "and",
+              ["not", ["=", "from", ["undefined"]]],
+              ["not", ["=", "to", ["undefined"]]]
+            ],
+            [
+              "begin",
+              ["define", "path", ["findJoinPath", "database", "from", "to"]],
+              [
+                "if",
+                [
+                  "and",
+                  ["not", ["=", "path", ["undefined"]]],
+                  ["number/greaterThan", [".", "path", "length"], 0]
+                ],
+                ["begin", [".call", "joinPaths", "push", "path"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "coverage",
+          [
+            "answerabilityCoverage",
+            [".", "covered", "length"],
+            [".", "concepts", "length"]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "answerable", ["=", [".", "missing", "length"], 0]],
+            ["kv", "coverage", "coverage"],
+            ["kv", "covered", "covered"],
+            ["kv", "joinPaths", "joinPaths"],
+            ["kv", "missing", "missing"],
+            ["kv", "suggestedRelations", "suggestedRelations"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isVariableToken",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "value is string",
+      "body": [
+        "and",
+        ["=", ["typeof", "value"], "string"],
+        [".call", "value", "startsWith", "?"]
+      ]
+    },
+    {
+      "name": "isGroundLiteral",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["=", ["typeof", "value"], "string"],
+          ["not", [".call", "value", "startsWith", "?"]]
+        ],
+        [
+          "else",
+          [
+            "or",
+            [
+              "or",
+              ["=", ["typeof", "value"], "number"],
+              ["=", ["typeof", "value"], "boolean"]
+            ],
+            ["=", "value", ["null"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "extractGoalList",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["expression", "unknown"]],
+      "returns": "readonly unknown[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Array"], "isArray", "expression"]],
+            ["=", [".", "expression", "length"], 0]
+          ],
+          ["begin", ["return", ["array/make"]]]
+        ],
+        ["define", "head", ["index", "expression", 0]],
+        [
+          "if",
+          ["=", "head", "begin"],
+          [
+            "begin",
+            ["return", ["extractGoalList", [".call", "expression", "at", -1]]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", "head", "find"],
+            ["number/greaterThanOrEqualTo", [".", "expression", "length"], 3]
+          ],
+          ["begin", ["return", ["extractGoalList", ["index", "expression", 2]]]]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", "head", ["quote", "query"]],
+            ["number/greaterThanOrEqualTo", [".", "expression", "length"], 2]
+          ],
+          ["begin", ["return", ["extractGoalList", ["index", "expression", 1]]]]
+        ],
+        [
+          "if",
+          ["=", "head", "and"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [".call", "expression", "slice", 1],
+                "flatMap",
+                "extractGoalList"
+              ]
+            ]
+          ]
+        ],
+        ["return", ["array/make", "expression"]]
+      ]
+    },
+    {
+      "name": "collectVariableConstraints",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["goals", "readonly unknown[]"]],
+      "returns": "Map<string, VarConstraint[]>",
+      "body": [
+        "begin",
+        ["define", "map", ["new", "Map<string, VarConstraint[]>"]],
+        [
+          "for-of",
+          "goal",
+          "goals",
+          [
+            "if",
+            [
+              "or",
+              [
+                "or",
+                ["not", [".call", ["global", "Array"], "isArray", "goal"]],
+                ["not", ["=", [".", "goal", "length"], 3]]
+              ],
+              ["not", ["=", ["typeof", ["index", "goal", 0]], "string"]]
+            ],
+            ["begin", ["continue"]]
+          ],
+          ["define", "op", ["index", "COMPARISON_OPS", ["index", "goal", 0]]],
+          ["if", ["=", "op", ["undefined"]], ["begin", ["continue"]]],
+          [
+            "if",
+            [
+              "and",
+              ["isVariableToken", ["index", "goal", 1]],
+              ["isGroundLiteral", ["index", "goal", 2]]
+            ],
+            [
+              "begin",
+              [
+                "pushMap",
+                "map",
+                ["index", "goal", 1],
+                [
+                  "object/spread",
+                  ["kv", "operator", "op"],
+                  ["kv", "value", ["index", "goal", 2]]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["isGroundLiteral", ["index", "goal", 1]],
+                ["isVariableToken", ["index", "goal", 2]]
+              ],
+              [
+                "begin",
+                [
+                  "pushMap",
+                  "map",
+                  ["index", "goal", 2],
+                  [
+                    "object/spread",
+                    ["kv", "operator", ["flipFilterOp", "op"]],
+                    ["kv", "value", ["index", "goal", 1]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "map"]
+      ]
+    },
+    {
+      "name": "extractGoalFilters",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["relation", "RelationInfo"],
+        ["goal", "readonly unknown[]"],
+        ["varConstraints", "ReadonlyMap<string, VarConstraint[]>"],
+        ["filters", "ExtractedFilter[]"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "for",
+          ["let", "i", 0],
+          [
+            "number/lessThan",
+            "i",
+            [".", [".", "relation", "columns"], "length"]
+          ],
+          ["assign", "i", "+=", 1],
+          ["define", "arg", ["index", "goal", ["number/add", "i", 1]]],
+          ["define", "column", ["index", [".", "relation", "columns"], "i"]],
+          ["if", ["=", "column", ["undefined"]], ["begin", ["continue"]]],
+          [
+            "if",
+            ["isGroundLiteral", "arg"],
+            [
+              "begin",
+              [
+                ".call",
+                "filters",
+                "push",
+                [
+                  "object/spread",
+                  ["kv", "column", "column"],
+                  ["kv", "columnIndex", "i"],
+                  ["kv", "operator", "="],
+                  ["kv", "relation", [".", "relation", "name"]],
+                  ["kv", "value", "arg"]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["isVariableToken", "arg"],
+              [
+                "begin",
+                [
+                  "for-of",
+                  "constraint",
+                  [
+                    "??",
+                    [".call", "varConstraints", "get", "arg"],
+                    ["array/make"]
+                  ],
+                  [
+                    ".call",
+                    "filters",
+                    "push",
+                    [
+                      "object/spread",
+                      ["kv", "column", "column"],
+                      ["kv", "columnIndex", "i"],
+                      ["kv", "operator", [".", "constraint", "operator"]],
+                      ["kv", "relation", [".", "relation", "name"]],
+                      ["kv", "value", [".", "constraint", "value"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "extractFiltersFromQuery",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"], ["query", "unknown"]],
+      "returns": "readonly ExtractedFilter[]",
+      "body": [
+        "begin",
+        ["define", "goals", ["extractGoalList", "query"]],
+        ["define", "varConstraints", ["collectVariableConstraints", "goals"]],
+        ["define", "filters", ["array/make"], "ExtractedFilter[]"],
+        [
+          "for-of",
+          "goal",
+          "goals",
+          [
+            "if",
+            [
+              "or",
+              ["not", [".call", ["global", "Array"], "isArray", "goal"]],
+              ["not", ["=", ["typeof", ["index", "goal", 0]], "string"]]
+            ],
+            ["begin", ["continue"]]
+          ],
+          [
+            "define",
+            "relation",
+            [
+              ".call",
+              [".", "database", "relations"],
+              "get",
+              ["index", "goal", 0]
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              ["not", ["=", "relation", ["undefined"]]],
+              [
+                "=",
+                ["number/subtract", [".", "goal", "length"], 1],
+                [".", [".", "relation", "columns"], "length"]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "extractGoalFilters",
+                "relation",
+                "goal",
+                "varConstraints",
+                "filters"
+              ]
+            ]
+          ]
+        ],
+        ["return", "filters"]
+      ]
+    },
+    {
+      "name": "matchesOperator",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["actual", "unknown"],
+        ["operator", "FilterOp"],
+        ["expected", "unknown"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "operator", "="],
+          [
+            "begin",
+            ["return", ["=", ["valueKey", "actual"], ["valueKey", "expected"]]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "and",
+            [
+              "and",
+              ["=", ["typeof", "actual"], "number"],
+              ["=", ["typeof", "expected"], "number"]
+            ],
+            ["ts/call", ["index", "NUM_CMP", "operator"], "actual", "expected"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildFilterHint",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["filter", "ExtractedFilter"], ["summary", "FilterSummary"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "base",
+          [
+            "template",
+            ["quote", "Column \""],
+            [".", "filter", "column"],
+            ["quote", "\" of \""],
+            [".", "filter", "relation"],
+            ["quote", "\" has no row matching "],
+            [".", "filter", "operator"],
+            ["quote", " "],
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              ["render", [".", "filter", "value"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [".", [".", "summary", "caseMatches"], "length"],
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "template",
+                "base",
+                ["quote", ", but matches case-insensitively: "],
+                [
+                  ".call",
+                  ["global", "JSON"],
+                  "stringify",
+                  [".", "summary", "caseMatches"]
+                ],
+                ["quote", "."]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [".", [".", "summary", "typeMismatches"], "length"],
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "template",
+                "base",
+                ["quote", ", but has type-mismatched value(s): "],
+                [
+                  ".call",
+                  ["global", "JSON"],
+                  "stringify",
+                  [".", "summary", "typeMismatches"]
+                ],
+                ["quote", "."]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", [".", "summary", "numericRange"], ["undefined"]]],
+            ["=", ["typeof", [".", "filter", "value"]], "number"]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "template",
+                "base",
+                ["quote", " (actual numeric range: "],
+                [".", [".", "summary", "numericRange"], "min"],
+                ["quote", ".."],
+                [".", [".", "summary", "numericRange"], "max"],
+                ["quote", ")."]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                [".", [".", "summary", "sampleValues"], "length"],
+                0
+              ],
+              [
+                "template",
+                "base",
+                ["quote", ". Sample values: "],
+                [
+                  ".call",
+                  ["global", "JSON"],
+                  "stringify",
+                  [".", "summary", "sampleValues"]
+                ],
+                ["quote", "."]
+              ]
+            ],
+            [
+              "else",
+              ["template", "base", ["quote", " (relation has no rows)."]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "recordDistinct",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["cell", "unknown"],
+        ["expected", "unknown"],
+        ["expectedLower", "string | undefined"],
+        ["summary", "FilterSummary"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "number/lessThan",
+            [".", [".", "summary", "sampleValues"], "length"],
+            8
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              [".", "summary", "sampleValues"],
+              "push",
+              ["render", "cell"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                ["not", ["=", "expectedLower", ["undefined"]]],
+                ["=", ["typeof", "cell"], "string"]
+              ],
+              ["=", [".call", "cell", "toLowerCase"], "expectedLower"]
+            ],
+            ["not", ["=", "cell", "expected"]]
+          ],
+          ["begin", [".call", [".", "summary", "caseMatches"], "push", "cell"]]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "and",
+              [
+                "and",
+                ["=", ["typeof", "expected"], "number"],
+                ["=", ["typeof", "cell"], "string"]
+              ],
+              ["=", "cell", ["ts/call", ["global", "String"], "expected"]]
+            ],
+            [
+              "and",
+              [
+                "and",
+                ["=", ["typeof", "expected"], "string"],
+                ["=", ["typeof", "cell"], "number"]
+              ],
+              ["=", ["ts/call", ["global", "String"], "cell"], "expected"]
+            ]
+          ],
+          [
+            "begin",
+            [".call", [".", "summary", "typeMismatches"], "push", "cell"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "summarizeColumnForFilter",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["rows", "readonly (readonly unknown[])[]"],
+        ["filter", "ExtractedFilter"]
+      ],
+      "returns": "FilterSummary",
+      "body": [
+        "begin",
+        [
+          "define",
+          "summary",
+          [
+            "object/spread",
+            ["kv", "caseMatches", ["array/make"]],
+            ["kv", "numericRange", ["undefined"]],
+            ["kv", "sampleValues", ["array/make"]],
+            ["kv", "soloMatches", 0],
+            ["kv", "typeMismatches", ["array/make"]]
+          ],
+          "{\n    caseMatches: string[];\n    numericRange: { readonly max: number; readonly min: number } | undefined;\n    sampleValues: unknown[];\n    soloMatches: number;\n    typeMismatches: unknown[];\n  }"
+        ],
+        ["define", "distinctKeys", ["new", "Set<string>"]],
+        ["let-decl", "minNum", "number | undefined"],
+        ["let-decl", "maxNum", "number | undefined"],
+        [
+          "define",
+          "expectedLower",
+          [
+            "cond",
+            [
+              ["=", ["typeof", [".", "filter", "value"]], "string"],
+              [".call", [".", "filter", "value"], "toLowerCase"]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "for-of",
+          "row",
+          "rows",
+          ["define", "cell", ["index", "row", [".", "filter", "columnIndex"]]],
+          [
+            "if",
+            [
+              "matchesOperator",
+              "cell",
+              [".", "filter", "operator"],
+              [".", "filter", "value"]
+            ],
+            ["begin", ["assign", [".", "summary", "soloMatches"], "+=", 1]]
+          ],
+          ["define", "key", ["valueKey", "cell"]],
+          [
+            "if",
+            ["not", [".call", "distinctKeys", "has", "key"]],
+            [
+              "begin",
+              [".call", "distinctKeys", "add", "key"],
+              [
+                "recordDistinct",
+                "cell",
+                [".", "filter", "value"],
+                "expectedLower",
+                "summary"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              ["=", ["typeof", "cell"], "number"],
+              [".call", ["global", "Number"], "isFinite", "cell"]
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "minNum",
+                [
+                  "cond",
+                  [["=", "minNum", ["undefined"]], "cell"],
+                  [
+                    "else",
+                    [".call", ["global", "Math"], "min", "minNum", "cell"]
+                  ]
+                ]
+              ],
+              [
+                "set!",
+                "maxNum",
+                [
+                  "cond",
+                  [["=", "maxNum", ["undefined"]], "cell"],
+                  [
+                    "else",
+                    [".call", ["global", "Math"], "max", "maxNum", "cell"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "minNum", ["undefined"]]],
+            ["not", ["=", "maxNum", ["undefined"]]]
+          ],
+          [
+            "begin",
+            [
+              "set-prop!",
+              "summary",
+              "numericRange",
+              [
+                "object/spread",
+                ["kv", "max", "maxNum"],
+                ["kv", "min", "minNum"]
+              ]
+            ]
+          ]
+        ],
+        ["return", "summary"]
+      ]
+    },
+    {
+      "name": "diagnoseSingleFilter",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["rows", "readonly (readonly unknown[])[]"],
+        ["filter", "ExtractedFilter"]
+      ],
+      "returns": "EmptyFilterDiagnostic",
+      "body": [
+        "begin",
+        ["define", "summary", ["summarizeColumnForFilter", "rows", "filter"]],
+        [
+          "define-destr",
+          "{\n    caseMatches,\n    numericRange,\n    sampleValues,\n    soloMatches,\n    typeMismatches,\n  }",
+          [
+            "caseMatches",
+            "numericRange",
+            "sampleValues",
+            "soloMatches",
+            "typeMismatches"
+          ],
+          "summary"
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "...",
+              [
+                "cond",
+                [["=", [".", "caseMatches", "length"], 0], ["object/spread"]],
+                [
+                  "else",
+                  ["object/spread", ["kv", "caseMatches", "caseMatches"]]
+                ]
+              ]
+            ],
+            ["kv", "column", [".", "filter", "column"]],
+            ["kv", "expected", ["render", [".", "filter", "value"]]],
+            [
+              "kv",
+              "hint",
+              [
+                "cond",
+                [
+                  ["=", "soloMatches", 0],
+                  ["buildFilterHint", "filter", "summary"]
+                ],
+                [
+                  "else",
+                  [
+                    "template",
+                    ["quote", "Filter \""],
+                    [".", "filter", "relation"],
+                    ["quote", "."],
+                    [".", "filter", "column"],
+                    ["quote", " "],
+                    [".", "filter", "operator"],
+                    ["quote", " "],
+                    [
+                      ".call",
+                      ["global", "JSON"],
+                      "stringify",
+                      ["render", [".", "filter", "value"]]
+                    ],
+                    ["quote", "\" matched "],
+                    "soloMatches",
+                    [
+                      "quote",
+                      " row(s) alone, so the combination of filters or joins eliminated all rows."
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "kind",
+              [
+                "cond",
+                [["=", "soloMatches", 0], "empty-filter"],
+                ["else", "conjunction-empty"]
+              ]
+            ],
+            [
+              "...",
+              [
+                "cond",
+                [["=", "numericRange", ["undefined"]], ["object/spread"]],
+                [
+                  "else",
+                  ["object/spread", ["kv", "numericRange", "numericRange"]]
+                ]
+              ]
+            ],
+            ["kv", "operator", [".", "filter", "operator"]],
+            ["kv", "relation", [".", "filter", "relation"]],
+            ["kv", "sampleValues", "sampleValues"],
+            ["kv", "soloMatches", "soloMatches"],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  ["=", [".", "typeMismatches", "length"], 0],
+                  ["object/spread"]
+                ],
+                [
+                  "else",
+                  ["object/spread", ["kv", "typeMismatches", "typeMismatches"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "probeEmptyQuery",
+      "doc": "Probes an empty query by testing each single-relation literal filter on its own and reporting case mismatches, type mismatches, numeric ranges, sample values, or conjunction-only emptiness.",
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"], ["query", "unknown"]],
+      "returns": "readonly EmptyFilterDiagnostic[]",
+      "body": [
+        "begin",
+        ["define", "filters", ["extractFiltersFromQuery", "database", "query"]],
+        [
+          "if",
+          ["=", [".", "filters", "length"], 0],
+          ["begin", ["return", ["array/make"]]]
+        ],
+        [
+          "define",
+          "results",
+          [
+            ".call",
+            "filters",
+            "map",
+            [
+              "lambda",
+              ["filter"],
+              [
+                "diagnoseSingleFilter",
+                ["rowsOf", "database", [".", "filter", "relation"]],
+                "filter"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "zeroMatches",
+          [
+            ".call",
+            "results",
+            "filter",
+            ["lambda", ["diag"], ["=", [".", "diag", "soloMatches"], 0]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["number/greaterThan", [".", "zeroMatches", "length"], 0],
+              "zeroMatches"
+            ],
+            ["else", "results"]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "flipFilterOp is an involution on comparison filter operators",
+      "goal": [
+        "and",
+        ["=", ["flipFilterOp", ["flipFilterOp", "<"]], "<"],
+        ["=", ["flipFilterOp", ["flipFilterOp", "<="]], "<="],
+        ["=", ["flipFilterOp", ["flipFilterOp", ">"]], ">"],
+        ["=", ["flipFilterOp", ["flipFilterOp", ">="]], ">="],
+        ["=", ["flipFilterOp", ["flipFilterOp", "="]], "="]
+      ]
+    },
+    {
+      "name": "fkConfidence rewards named foreign-key targets over unnamed targets for all containment in [0, 1]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/number?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThanOrEqualTo", "?c", 1],
+            [
+              "number/greaterThan",
+              ["fkConfidence", "?c", false],
+              ["fkConfidence", "?c", true]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

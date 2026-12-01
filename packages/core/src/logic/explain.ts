@@ -1,20 +1,9 @@
+// Generated from specs/explain.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * `why`: how a goal holds, or why it does not.
+ * Provenance explanation trees and why/why-not derivation graph construction for Datalog facts.
  *
- * The two are told by one rule, in which `not` changes sides. A goal that
- * holds is told by what it rested on: the row a relation call matched,
- * explained in turn, the goal under a `not` as it is absent, and any other
- * goal as a check that held. A goal that is absent is told by every way it
- * could have held and what stood in each one's way: for a relation call,
- * each rule whose head could give a matching row, and for a goal made of
- * others, each of its alternatives. A way is a body, and it is told once
- * for each answer of its first goals that its next goal stops: the goals
- * that held, and the goal that did not.
- *
- * Lion is closed-world: what is not known does not hold. Most of what is
- * absent stays absent whatever is learned about an unknown, but not all: an
- * unknown mother is not known to be eve, and may be. A goal whose answer
- * could change once an unknown is known says so, with `assumed`.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] explanation depth is strictly positive after extending any non-negative path (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
@@ -76,7 +65,6 @@ import {
 } from "@/logic/terms";
 import { derivationOf } from "@/logic/weights";
 
-/** What one `why` has worked out so far. */
 interface Telling {
   /** Whether a relation that a relation reads holds an unknown, by name. */
   readonly fed: Map<string, boolean>;
@@ -99,7 +87,6 @@ interface Telling {
   readonly told: Set<string>;
 }
 
-/** A body to run, from the values some of its variables have. */
 interface Route {
   readonly body: readonly Literal[];
   /** The relation call of the rule's head that the goal asks about. */
@@ -107,6 +94,8 @@ interface Route {
   readonly rule?: CompiledRule;
   readonly start: Vars;
 }
+
+type Stop = readonly [at: number, vars: Vars];
 
 /** True for data with an unknown in it. */
 const isOpen = (value: unknown) => isGroundValue(value) && !isJson(value);
@@ -142,10 +131,7 @@ const callsIn = (item: unknown): readonly Atom[] => {
 const openRows = (telling: Telling, name: string) =>
   rowsOf(telling.model, name).keeping("open", (tuple) => tuple.some(isOpen));
 
-/**
- * True when a relation that a relation's rows are made from, however far,
- * holds an unknown: its rows can then change once the unknown is known.
- */
+/** True when a relation that a relation's rows are made from, however far, holds an unknown: its rows can then change once the unknown is known. */
 const isFed = (telling: Telling, relation: RelationInfo) =>
   Effect.gen(function* () {
     const known = telling.fed.get(relation.name);
@@ -168,27 +154,16 @@ const isFed = (telling: Telling, relation: RelationInfo) =>
     return found;
   });
 
-/**
- * True when a row that holds an unknown could match a relation call for an
- * answer, were the unknown the value the call asks for.
- */
+/** True when a row that holds an unknown could match a relation call for an answer, were the unknown the value the call asks for. */
 const couldMatch = (telling: Telling, call: Atom, vars: Vars) =>
   openRows(telling, call.relation.name).some((tuple) =>
     call.args.every((arg, at) => {
-      // An argument that asks for no value yet fits any row.
       const value = arg instanceof LogicVariable ? vars.get(arg.name) : arg;
       return !isData(value) || isOpen(tuple[at]) || sameValue(tuple[at], value);
     })
   );
 
-/**
- * True when some terms read an unknown for an answer: a value the answer
- * gives them holds one, a row one of their relation calls could match
- * holds one, or a relation they are handed holds one or is made from one
- * that does. With `far`, so does a relation they call that is made from
- * one that holds an unknown: what the terms give can then change either
- * way once the unknown is known.
- */
+/** True when some terms read an unknown for an answer: a value the answer gives them holds one, a row one of their relation calls could match holds one, or a relation they are handed holds one or is made from one that does. With `far`, so does a relation they call that is made from one that holds an unknown: what the terms give can then change either way once the unknown is known. */
 const readsUnknown = (
   telling: Telling,
   terms: readonly unknown[],
@@ -221,13 +196,7 @@ const readsUnknown = (
 const marked = <A extends object>(node: A, assumed: boolean) =>
   assumed ? { ...node, assumed: true } : node;
 
-/**
- * The values a goal gives a rule's variables through one relation call of
- * the rule's head: where the head has a variable, a value, or a record or
- * list of those, and the goal asks for a value. Undefined when the head
- * cannot give a row the goal matches. What the head computes, combines, or
- * invents is compared once the body has an answer.
- */
+/** The values a goal gives a rule's variables through one relation call of the rule's head: where the head has a variable, a value, or a record or list of those, and the goal asks for a value. Undefined when the head cannot give a row the goal matches. What the head computes, combines, or invents is compared once the body has an answer. */
 const startOf = (
   model: Model,
   rule: CompiledRule,
@@ -260,13 +229,7 @@ const startOf = (
     return start;
   });
 
-const PLANNED = new WeakMap<CompiledRule, Map<string, readonly Literal[]>>();
-
-/**
- * A rule's body in the order to run it once the head has given some of its
- * variables their values: the goals those values reach come first, so the
- * body stops where the goal asked about first parts from what is known.
- */
+/** A rule's body in the order to run it once the head has given some of its variables their values: the goals those values reach come first, so the body stops where the goal asked about first parts from what is known. */
 const bodyFor = (rule: CompiledRule, start: Vars) => {
   const names = [...start.keys()].sort();
   return getOrSet(
@@ -282,11 +245,7 @@ const hasRoutes = (goal: unknown): goal is Atom | LogicForm =>
     ? goal.relation.computed === undefined
     : isForm(goal, "and", "or", "exists") && isRelational(goal);
 
-/**
- * Every way a goal can hold for an answer, as a body to run. A relation
- * call can hold through each rule whose head can give a row it matches,
- * and a goal made of others through each of its alternatives.
- */
+/** Every way a goal can hold for an answer, as a body to run. A relation call can hold through each rule whose head can give a row it matches, and a goal made of others through each of its alternatives. */
 const routes = (model: Model, goal: Atom | LogicForm, vars: Vars) =>
   Effect.gen(function* () {
     if (!(goal instanceof Atom)) {
@@ -296,8 +255,6 @@ const routes = (model: Model, goal: Atom | LogicForm, vars: Vars) =>
       return plans.map(({ body }): Route => ({ body, start: vars }));
     }
     const out: Route[] = [];
-    // A relation's facts are not a way a row can be derived, also where a
-    // merge reads them as candidates.
     for (const rule of model.rules.filter(
       ({ equates, given }) => !(equates || given)
     )) {
@@ -314,16 +271,7 @@ const routes = (model: Model, goal: Atom | LogicForm, vars: Vars) =>
     return out;
   });
 
-type Stop = readonly [at: number, vars: Vars];
-
-/**
- * Runs a body one goal at a time. `stops` holds each answer of the goals
- * before one that the goal gives no answer for, with the goal's place, and
- * `full` the answers of the whole body. `visit` is handed every answer that
- * reaches a goal, and whether the goal has an answer for it. The order of
- * the rows a relation holds does not show: the answers a goal stops are
- * sorted.
- */
+/** Runs a body one goal at a time. `stops` holds each answer of the goals before one that the goal gives no answer for, with the goal's place, and `full` the answers of the whole body. `visit` is handed every answer that reaches a goal, and whether the goal has an answer for it. The order of the rows a relation holds does not show: the answers a goal stops are sorted. */
 const run = (
   model: Model,
   { body, start }: Route,
@@ -350,13 +298,7 @@ const run = (
     return { full: answers, stops };
   });
 
-/**
- * Settles whether a goal that was asked could come to hold. One that could
- * not, as long as a goal still being asked above it cannot, waits for that
- * goal with everything that waited for it. One that could not on its own
- * settles what waited for it as well, and one that could sends what waited
- * for it to be asked again.
- */
+/** Settles whether a goal that was asked could come to hold. One that could not, as long as a goal still being asked above it cannot, waits for that goal with everything that waited for it. One that could not on its own settles what waited for it as well, and one that could sends what waited for it to be asked again. */
 const settle = (
   telling: Telling,
   key: string,
@@ -382,13 +324,7 @@ const settle = (
   }
 };
 
-/**
- * True when a goal could come to have a match, or another match, for an
- * answer once an unknown is known: it reads an unknown itself, or along one
- * of the ways it can hold, a goal that was reached could gain a match, a
- * goal that stopped the way could come to hold, or what a goal computes
- * could change. A goal that would need itself to gain a match gains none.
- */
+/** True when a goal could come to have a match, or another match, for an answer once an unknown is known: it reads an unknown itself, or along one of the ways it can hold, a goal that was reached could gain a match, a goal that stopped the way could come to hold, or what a goal computes could change. A goal that would need itself to gain a match gains none. */
 const opens = (
   telling: Telling,
   goal: unknown,
@@ -423,7 +359,6 @@ const opens = (
         } else if (
           !(comparesValues(literal) || (passed && isForm(literal, "not")))
         ) {
-          // What a goal under "not" denies holds here, and could cease to.
           open = yield* readsUnknown(telling, [literal], reached, true);
         }
       });
@@ -436,13 +371,7 @@ const opens = (
     return open;
   });
 
-/**
- * The row a relation goal matched for an answer. The answer says what the
- * goal's variables are, and the row is the one that fits its arguments with
- * them. Where several do, since a variable of the goal is its own or an
- * argument is a schema, it is the one that sorts first, whatever order the
- * rows were added in.
- */
+/** The row a relation goal matched for an answer. The answer says what the goal's variables are, and the row is the one that fits its arguments with them. Where several do, since a variable of the goal is its own or an argument is a schema, it is the one that sorts first, whatever order the rows were added in. */
 const matchedRow = (model: Model, atom: Atom, vars: Vars) =>
   Effect.gen(function* () {
     const found = yield* lookup(
@@ -467,15 +396,7 @@ const matchedRow = (model: Model, atom: Atom, vars: Vars) =>
     return first ?? (yield* tupleOf(model, atom.args, vars));
   });
 
-/**
- * How a goal held for an answer: the row a relation call matched, the goal
- * under a `not` as it is absent, and any other goal as a check, with the
- * answer's values in place of its variables. A goal that computed a value,
- * such as `["=", "?ratio", ["number/divide", "?a", "?b"]]`, shows the
- * arithmetic on the values it was given. A relation call, and an "=" or
- * "in" between values, hold whatever an unknown is. Anything that computes
- * with one may not.
- */
+/** How a goal held for an answer: the row a relation call matched, the goal under a `not` as it is absent, and any other goal as a check, with the answer's values in place of its variables. A goal that computed a value, such as `["=", "?ratio", ["number/divide", "?a", "?b"]]`, shows the arithmetic on the values it was given. A relation call, and an "=" or "in" between values, hold whatever an unknown is. Anything that computes with one may not. */
 const held = (
   telling: Telling,
   goal: unknown,
@@ -486,7 +407,6 @@ const held = (
       return yield* missing(telling, goal.parts[0], vars);
     }
     if (goal instanceof Solved) {
-      // A step the solver took shows values that meet its goals.
       const example = yield* exampleOf(telling.model, goal, vars);
       return marked(
         {
@@ -509,13 +429,9 @@ const held = (
     return marked(row, yield* readsUnknown(telling, computed, vars, true));
   });
 
-/**
- * What a rule's body rested on for one answer: each goal as it held, and
- * what a key or an equality rule made equal.
- */
+/** What a rule's body rested on for one answer: each goal as it held, and what a key or an equality rule made equal. */
 const premises = (telling: Telling, { rule, same, vars }: Match) =>
   Effect.gen(function* () {
-    // A candidate of a relation's merge is one of its facts.
     if (rule.given) {
       return [
         {
@@ -535,12 +451,7 @@ const premises = (telling: Telling, { rule, same, vars }: Match) =>
     return [...out, ...(same ?? []).map((pair) => ({ same: [...pair] }))];
   });
 
-/**
- * True when what a rule combines for a row could change once an unknown is
- * known: the rule's body, asked for the row, reads an unknown. A match that
- * holds one took it from such a row, and could be another match once the
- * unknown is known.
- */
+/** True when what a rule combines for a row could change once an unknown is known: the rule's body, asked for the row, reads an unknown. A match that holds one took it from such a row, and could be another match once the unknown is known. */
 const combinesUnknown = (
   telling: Telling,
   rule: CompiledRule,
@@ -560,11 +471,7 @@ const combinesUnknown = (
   return opens(telling, new LogicForm("and", rule.body), group);
 };
 
-/**
- * Explains a row that holds: a fact, a computed row, or what derived it, as
- * deriving it from the facts as they now are finds it first. A row that
- * combines matches tells them in order, and counts what is known.
- */
+/** Explains a row that holds: a fact, a computed row, or what derived it, as deriving it from the facts as they now are finds it first. A row that combines matches tells them in order, and counts what is known. */
 const explain = (
   telling: Telling,
   { computed, name }: RelationInfo,
@@ -593,10 +500,7 @@ const explain = (
     );
   });
 
-/**
- * Tells each place a way stopped: the goals that held under `because`, and
- * under `but` the goal that did not.
- */
+/** Tells each place a way stopped: the goals that held under `because`, and under `but` the goal that did not. */
 const stopped = (
   telling: Telling,
   { body, rule }: Route,
@@ -614,12 +518,7 @@ const stopped = (
     })
   );
 
-/**
- * The rows a rule gave for the answers its whole body has: other rows than
- * the goal asked about, since it is absent. A row is looked up by what the
- * head says of it for the answer, apart from what the head combines or
- * invents, and is told once.
- */
+/** The rows a rule gave for the answers its whole body has: other rows than the goal asked about, since it is absent. A row is looked up by what the head says of it for the answer, apart from what the head combines or invents, and is told once. */
 const gave = (
   telling: Telling,
   rule: CompiledRule,
@@ -652,10 +551,7 @@ const gave = (
     );
   });
 
-/**
- * Every way an absent goal could have held, and what stood in its way: the
- * way's body stopped, or its rule gave another row.
- */
+/** Every way an absent goal could have held, and what stood in its way: the way's body stopped, or its rule gave another row. */
 const ways = (telling: Telling, goal: Atom | LogicForm, vars: Vars) =>
   Effect.gen(function* () {
     const out: object[] = [];
@@ -669,12 +565,7 @@ const ways = (telling: Telling, goal: Atom | LogicForm, vars: Vars) =>
     return out;
   });
 
-/**
- * A goal as it reads with an answer's values, so that asking it again asks
- * the same. A goal with a relation in it is a question, and the variables
- * the answer does not bind are its own. A goal with none, such as an "in"
- * that found nothing for its variable to be, says so with `exists`.
- */
+/** A goal as it reads with an answer's values, so that asking it again asks the same. A goal with a relation in it is a question, and the variables the answer does not bind are its own. A goal with none, such as an "in" that found nothing for its variable to be, says so with `exists`. */
 const asAsked = (goal: unknown, vars: Vars) => {
   const read = instantiate(goal, vars);
   const own =
@@ -686,13 +577,7 @@ const asAsked = (goal: unknown, vars: Vars) => {
   return own.length === 0 ? read : ["exists", [...new Set(own)], read];
 };
 
-/**
- * Why a goal does not hold for an answer. A goal under `not` does not hold
- * because what it denies does. Any other goal is absent, as it reads with
- * the answer's values, and one that could hold in several ways says what
- * stood in the way of each, the first time the tree comes to it. It is
- * `assumed` when it could come to hold once an unknown is known.
- */
+/** Why a goal does not hold for an answer. A goal under `not` does not hold because what it denies does. Any other goal is absent, as it reads with the answer's values, and one that could hold in several ways says what stood in the way of each, the first time the tree comes to it. It is `assumed` when it could come to hold once an unknown is known. */
 const missing = (
   telling: Telling,
   goal: unknown,
@@ -719,10 +604,7 @@ const missing = (
     return { ...node, because: yield* ways(telling, goal, vars) };
   });
 
-/**
- * The one solver step a goal made only of goals about values plans to, if
- * it plans to one: an `exists` or an `and` the solver decides as a whole.
- */
+/** The one solver step a goal made only of goals about values plans to, if it plans to one: an `exists` or an `and` the solver decides as a whole. */
 const stepOf = (goal: unknown, vars: Vars): LogicEffect<Solved | undefined> =>
   isForm(goal, "and", "exists") && !hasRoutes(goal)
     ? Effect.map(
@@ -739,14 +621,7 @@ const stepOf = (goal: unknown, vars: Vars): LogicEffect<Solved | undefined> =>
       ).pipe(Effect.catch(() => Effect.succeed(undefined)))
     : Effect.succeed(undefined);
 
-/**
- * Why no values meet a solver step's goals: a certificate for each case the
- * solver split them into, in arithmetic anyone can check, and the fewest of
- * the goals that already contradict each other. When the step denies a
- * goal, as a proof that a rule is kept denies that the rule breaks, and the
- * goals that contradict each other are not among those it denies, the
- * other goals allow no values at all: the proof is vacuous.
- */
+/** Why no values meet a solver step's goals: a certificate for each case the solver split them into, in arithmetic anyone can check, and the fewest of the goals that already contradict each other. When the step denies a goal, as a proof that a rule is kept denies that the rule breaks, and the goals that contradict each other are not among those it denies, the other goals allow no values at all: the proof is vacuous. */
 const refuted = (telling: Telling, step: Solved, vars: Vars) =>
   Effect.gen(function* () {
     const certificate = yield* certificateOf(telling.model, step, vars);
@@ -810,3 +685,5 @@ export const whyGoal = (
       ? { held: true, tree: yield* held(telling, goal, vars) }
       : { held: false, tree: yield* missing(telling, goal, vars) };
   });
+
+const PLANNED = new WeakMap<CompiledRule, Map<string, readonly Literal[]>>();

@@ -1,0 +1,3146 @@
+{
+  "module": "sf-logic",
+  "target": "packages/core/src/evaluation/special-forms/logic.ts",
+  "description": "Lion logic special forms: `relation`, `fact`, `rule`, `retract`, `query`, `find`, `count`, `exists`, `every`, `explain`, and `watch`.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect", "Schema"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["logicError", "MalformedFormError", "notList"]
+    },
+    {
+      "from": "@/evaluation/asking",
+      "names": ["answer", "database", "isWriting", "known", "writing"]
+    },
+    {
+      "from": "@/evaluation/compiled",
+      "names": ["andThen", "Pending", "runAll", "toEffect"],
+      "typeNames": ["Compiled"]
+    },
+    {
+      "from": "@/evaluation/environment",
+      "names": [
+        "boundNames",
+        "declares",
+        "lookup",
+        "madeNow",
+        "makeEnvironment",
+        "scopeWith",
+        "setGlobalBinding",
+        "UNBOUND"
+      ],
+      "typeNames": ["Environment", "Scope"]
+    },
+    {
+      "from": "@/evaluation/evaluate",
+      "names": ["compile", "compileAll", "evaluate"]
+    },
+    {
+      "from": "@/evaluation/special-forms/lambda",
+      "names": ["dataStrings", "lambdaOf", "suspend"]
+    },
+    {
+      "from": "@/logic/compile",
+      "names": ["compileQuery"]
+    },
+    {
+      "from": "@/logic/database",
+      "names": [
+        "addInvariant",
+        "addRule",
+        "assertFacts",
+        "checkAssertion",
+        "declareRelation",
+        "declareSchemas",
+        "queryDatabase",
+        "relationValue",
+        "retract",
+        "retractWhere"
+      ],
+      "typeNames": ["LogicDatabase", "SchemaDeclaration"]
+    },
+    {
+      "from": "@/logic/fit",
+      "names": ["makeSchema"]
+    },
+    {
+      "from": "@/logic/model",
+      "names": ["plainValue"]
+    },
+    {
+      "from": "@/logic/proof",
+      "names": ["certifyMergeAci"]
+    },
+    {
+      "from": "@/logic/query-options",
+      "names": [
+        "applyQueryOptions",
+        "isMergeLambdaForm",
+        "parseInvariantOptions",
+        "parseQueryOptions",
+        "parseRelationOptions",
+        "parseRetractOptions",
+        "validateRelationParts"
+      ]
+    },
+    {
+      "from": "@/logic/snapshot",
+      "names": ["saveDatabase"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "Atom",
+        "callsOf",
+        "DeferredCall",
+        "invoke",
+        "isForm",
+        "isGoal",
+        "isLogicVariableName",
+        "isPlainObject",
+        "isQuestion",
+        "isWaitingForm",
+        "LogicForm",
+        "LogicValue",
+        "LogicVariable",
+        "lambdaInfo",
+        "render",
+        "replaceVariables",
+        "sameValue",
+        "schemaOf",
+        "show",
+        "termVariables"
+      ],
+      "typeNames": ["CustomMerge", "Goal", "LionFunction", "RelationInfo"]
+    },
+    {
+      "from": "@/logic/watch",
+      "names": ["tellWatchers"]
+    },
+    {
+      "from": "@/schemas/evaluation",
+      "names": ["fitsForm", "USAGE", "ValidIdentifierSchema"],
+      "typeNames": [
+        "AndFormSchema",
+        "AssumingFormSchema",
+        "ExistsFormSchema",
+        "FactFormSchema",
+        "FindFormSchema",
+        "InFormSchema",
+        "InvariantFormSchema",
+        "NotFormSchema",
+        "OrFormSchema",
+        "QueryFormSchema",
+        "RelationFormSchema",
+        "RetractFormSchema",
+        "RuleFormSchema",
+        "SchemaFormSchema",
+        "SomeFormSchema",
+        "UnifyFormSchema",
+        "WasFormSchema",
+        "WhyFormSchema"
+      ]
+    },
+    {
+      "from": "@/schemas/lion-expression",
+      "typeNames": ["LionExpressionType"]
+    },
+    {
+      "from": "@/services/asker",
+      "names": ["LionAskerService"]
+    },
+    {
+      "from": "@/services/evaluation",
+      "names": ["LionEnvironmentService"]
+    },
+    {
+      "from": "@/types/evaluation",
+      "typeNames": ["EvaluateResult"]
+    }
+  ],
+  "types": {
+    "Part": "(expression: LionExpressionType) => EvaluateResult"
+  },
+  "constants": [
+    {
+      "name": "VARIABLE_NAME",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["regex", "^[A-Za-z][\\w-]*$"]
+    },
+    {
+      "name": "isIdentifier",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [".call", "Schema", "is", "ValidIdentifierSchema"]
+    },
+    {
+      "name": "compileNot",
+      "doc": "Negates a goal, or a boolean outside of logic.",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["unaryGoal", "not"]
+    },
+    {
+      "name": "compileWas",
+      "doc": "Reads a goal in the state before a change (TLA+ two-state action invariant).",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["unaryGoal", "was"]
+    },
+    {
+      "name": "compileAnd",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["connective", "and"]
+    },
+    {
+      "name": "compileOr",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["connective", "or"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "partIn",
+      "doc": "Evaluates the parts of a logic form compiled in `scope`, the scope the form is written in, so a string means in them what it means in plain code there. A part is compiled each time the form runs, as most run once, such as the facts of a `fact` form.",
+      "runtimeOnly": true,
+      "params": [["scope", "Scope | undefined"]],
+      "returns": "Part",
+      "body": [
+        "lambda",
+        ["expression"],
+        [
+          ".call",
+          "Effect",
+          "flatMap",
+          [".call", "Effect", "service", "LionEnvironmentService"],
+          [
+            "lambda",
+            ["environment"],
+            [
+              "toEffect",
+              [
+                "ts/call",
+                ["compile", "expression", ["??", "scope", "environment"]],
+                "environment",
+                0
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateAll",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["expressions", "readonly LionExpressionType[]"],
+        ["part", "Part", "evaluate"]
+      ],
+      "returns": "",
+      "body": [
+        ".call",
+        "Effect",
+        "all",
+        [".call", "expressions", "map", "part"]
+      ]
+    },
+    {
+      "name": "asked",
+      "doc": "A relation call with each question among its arguments asked.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["call", "Atom"]],
+      "returns": "",
+      "body": [
+        "cond",
+        [
+          [".call", [".", "call", "args"], "some", "isQuestion"],
+          [
+            ".call",
+            "Effect",
+            "map",
+            [".call", "Effect", "forEach", [".", "call", "args"], "answer"],
+            [
+              "lambda",
+              ["args"],
+              ["new", "Atom", [".", "call", "relation"], "args"]
+            ]
+          ]
+        ],
+        ["else", [".call", "Effect", "succeed", "call"]]
+      ]
+    },
+    {
+      "name": "notDescribed",
+      "doc": "What `some` describes, or what `exists` says holds, written in plain code, with the questions among its arguments asked.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["form", "string"], ["goal", "unknown"]],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          "form",
+          [
+            "quote",
+            " expects a relation call, or an \"and\" of them, but found "
+          ],
+          ["show", "goal"],
+          ["quote", "."]
+        ]
+      ]
+    },
+    {
+      "name": "notMentioned",
+      "doc": "The variable `some` or `exists` owns is one its goal mentions.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["form", "string"], ["name", "string"], ["goal", "unknown"]],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          "form",
+          ["quote", " owns \""],
+          "name",
+          ["quote", "\", but its goal does not mention it: "],
+          ["show", "goal"],
+          ["quote", "."]
+        ]
+      ]
+    },
+    {
+      "name": "notCalls",
+      "doc": "What a form that takes relation calls is told of a value that is not one.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["form", "unknown"], ["value", "unknown"]],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          "form",
+          ["quote", " expects relation calls, but found "],
+          ["show", "value"],
+          ["quote", "."]
+        ]
+      ]
+    },
+    {
+      "name": "described",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["form", "string"], ["goal", "unknown"]],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        ["define", "calls", ["callsOf", "goal"]],
+        [
+          "if",
+          ["=", "calls", ["undefined"]],
+          ["begin", ["return", ["yield*", ["notDescribed", "form", "goal"]]]]
+        ],
+        [
+          "define",
+          "answered",
+          ["yield*", [".call", "Effect", "forEach", "calls", "asked"]]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["=", [".", "answered", "length"], 1],
+              ["as", ["index", "answered", 0], "Atom"]
+            ],
+            ["else", ["new", "LogicForm", "and", "answered"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "heldRows",
+      "doc": "The rows that `exists` says hold: each relation call of what it describes, with a `some` term in place of each variable it lists, which stands for the unknown value the variable has.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["exists", "LogicForm"], ["description", "unknown"]],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "[names]",
+          ["names"],
+          ["as", [".", "exists", "parts"], "[readonly string[], unknown]"]
+        ],
+        [
+          "define",
+          "unknown",
+          [
+            "lambda",
+            [["variable", "LogicVariable"]],
+            [
+              "cond",
+              [
+                [".call", "names", "includes", [".", "variable", "name"]],
+                [
+                  "new",
+                  "LogicForm",
+                  ["quote", "some"],
+                  ["array/make", "variable", "description"]
+                ]
+              ],
+              ["else", ["undefined"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            ["??", ["callsOf", "description"], ["array/make"]],
+            "map",
+            [
+              "lambda",
+              ["call"],
+              [
+                "new",
+                "Atom",
+                [".", "call", "relation"],
+                [
+                  ".call",
+                  [".", "call", "args"],
+                  "map",
+                  ["lambda", ["arg"], ["replaceVariables", "arg", "unknown"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "rowsOf",
+      "doc": "The rows that `exists` says hold, in plain code: each with the unknown that `some` names in place of each variable it lists.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["exists", "LogicForm"]],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "description",
+          [
+            "yield*",
+            [
+              "described",
+              ["quote", "exists"],
+              ["index", [".", "exists", "parts"], 1]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "yield*",
+            [
+              ".call",
+              "Effect",
+              "forEach",
+              ["heldRows", "exists", "description"],
+              [
+                "lambda",
+                ["row"],
+                [
+                  ".call",
+                  "Effect",
+                  "map",
+                  [
+                    ".call",
+                    "Effect",
+                    "forEach",
+                    [".", "row", "args"],
+                    "plainValue"
+                  ],
+                  [
+                    "lambda",
+                    ["args"],
+                    ["new", "Atom", [".", "row", "relation"], "args"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isHeld",
+      "doc": "True for a `rule` or `invariant` form, where `retract` and `assuming` hold one rather than make it: one that no scope around it declares.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["scope", "Scope"]],
+      "returns": "",
+      "body": [
+        "lambda",
+        [["item", "unknown"]],
+        [
+          "and",
+          [
+            "and",
+            [".call", ["global", "Array"], "isArray", "item"],
+            [
+              "or",
+              ["=", ["index", "item", 0], "rule"],
+              ["=", ["index", "item", 0], "invariant"]
+            ]
+          ],
+          ["not", ["declares", "scope", ["index", "item", 0]]]
+        ]
+      ]
+    },
+    {
+      "name": "atoms",
+      "doc": "The facts a form names. A fact holds values, so a question among its arguments is asked, and `exists` names the rows it says hold. A rule or invariant form among them is refused before any is evaluated, since evaluating it would add it.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["form", "string"],
+        ["facts", "readonly LionExpressionType[]"],
+        ["part", "Part", "evaluate"],
+        ["scope?", "Scope"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "isTaken",
+          ["isHeld", ["??", "scope", ["yield*", "LionEnvironmentService"]]]
+        ],
+        ["define", "held", [".call", "facts", "find", "isTaken"]],
+        [
+          "if",
+          ["not", ["=", "held", ["undefined"]]],
+          ["begin", ["return", ["yield*", ["notCalls", "form", "held"]]]]
+        ],
+        ["define", "result", ["array/make"], "Atom[]"],
+        [
+          "for-of",
+          "value",
+          ["yield*", ["evaluateAll", "facts", "part"]],
+          [
+            "if",
+            ["isForm", "value", ["quote", "exists"]],
+            [
+              "begin",
+              [
+                ".call",
+                "result",
+                "push",
+                ["spread", ["yield*", ["rowsOf", "value"]]]
+              ]
+            ],
+            [
+              "if",
+              ["instanceof", "value", "Atom"],
+              [
+                "begin",
+                [".call", "result", "push", ["yield*", ["asked", "value"]]]
+              ],
+              ["begin", ["return", ["yield*", ["notCalls", "form", "value"]]]]
+            ]
+          ]
+        ],
+        ["return", "result"]
+      ]
+    },
+    {
+      "name": "columnVariables",
+      "doc": "A variable for each column: its name when that can be a variable's name, and otherwise, for every column, its position.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["columns", "readonly string[]"]],
+      "returns": "",
+      "body": [
+        "cond",
+        [
+          [
+            ".call",
+            "columns",
+            "every",
+            ["lambda", ["column"], [".call", "VARIABLE_NAME", "test", "column"]]
+          ],
+          [
+            ".call",
+            "columns",
+            "map",
+            ["lambda", ["column"], ["template", ["quote", "?"], "column"]]
+          ]
+        ],
+        [
+          "else",
+          [
+            ".call",
+            "columns",
+            "map",
+            [
+              "lambda",
+              ["_", "at"],
+              ["template", ["quote", "?column-"], ["number/add", "at", 1]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "rowsMustFit",
+      "doc": "Says that every row of a relation must fit a schema, as the invariant a program would write: no row, taken as a record of its columns, fails the schema. So a relation's schema is kept, reported, and saved like any other invariant.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["relation", "RelationInfo"],
+        ["value", "LionFunction"],
+        ["schemaName", "string"],
+        ["schema", "LionFunction"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "define",
+          "variables",
+          ["columnVariables", [".", "relation", "columns"]]
+        ],
+        [
+          "define",
+          "row",
+          [
+            ".call",
+            ["global", "Object"],
+            "fromEntries",
+            [
+              ".call",
+              [".", "relation", "columns"],
+              "map",
+              [
+                "lambda",
+                ["column", "at"],
+                ["array/make", "column", ["index", "variables", "at"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "form",
+          [
+            "array/make",
+            "invariant",
+            [
+              "array/make",
+              "and",
+              [
+                "array/make",
+                [".", "relation", "name"],
+                ["spread", "variables"]
+              ],
+              ["array/make", "not", ["array/make", "schemaName", "row"]]
+            ],
+            ["object/spread", ["kv", "assert", "none"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            ["evaluateInvariant", ["as", "form", "never"]],
+            "pipe",
+            [
+              ".call",
+              "Effect",
+              "provideService",
+              "LionEnvironmentService",
+              [
+                "makeEnvironment",
+                [
+                  "object/spread",
+                  ["computed", [".", "relation", "name"], "value"],
+                  ["computed", "schemaName", "schema"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveOneMerge",
+      "doc": "Evaluates one inline merge lambda and certifies its ACI lattice laws.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["column", "string"],
+        ["kind", "string | CustomMerge | readonly unknown[]"],
+        ["rowShape", "unknown"],
+        ["fallbacks", "readonly unknown[]"],
+        ["part", "Part"],
+        ["environment", "Environment"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          [
+            "or",
+            ["=", ["typeof", "kind"], "string"],
+            ["not", ["isMergeLambdaForm", "kind"]]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "as",
+                [
+                  "array/make",
+                  "column",
+                  ["as", "kind", "string | CustomMerge"]
+                ],
+                "const"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "fn",
+          ["yield*", ["part", ["as", "kind", "LionExpressionType"]]]
+        ],
+        [
+          "define",
+          "closed",
+          [
+            "yield*",
+            ["suspend", ["as", "kind", "LionExpressionType"], "environment"]
+          ]
+        ],
+        ["define", "info", ["lambdaInfo", "fn"]],
+        [
+          "define",
+          "checks",
+          ["?.", ["?.", ["lambdaOf", "fn"], "contract"], "checks"]
+        ],
+        [
+          "define",
+          "paramDomain",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "and",
+                  ["not", ["=", ["ts/opt-index", "checks", 0], ["undefined"]]],
+                  ["not", ["=", ["index", "checks", 1], ["undefined"]]]
+                ],
+                ["sameValue", ["index", "checks", 0], ["index", "checks", 1]]
+              ],
+              ["index", "checks", 0]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "define",
+          "columnDomain",
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["isPlainObject", "rowShape"],
+                ["in-op", "column", "rowShape"]
+              ],
+              ["index", "rowShape", "column"]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "define",
+          "aci",
+          [
+            "cond",
+            [["=", "info", ["undefined"]], false],
+            [
+              "else",
+              [
+                "yield*",
+                [
+                  "certifyMergeAci",
+                  "fn",
+                  [".", "info", "body"],
+                  ["??", "paramDomain", "columnDomain"],
+                  "fallbacks"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "as",
+            [
+              "array/make",
+              "column",
+              [
+                "object/spread",
+                ["kv", "aci", "aci"],
+                ["kv", "closed", "closed"],
+                ["kv", "fn", "fn"],
+                [
+                  "kv",
+                  "id",
+                  [
+                    "template",
+                    ["quote", "custom:"],
+                    [".call", ["global", "JSON"], "stringify", "kind"]
+                  ]
+                ],
+                ["kv", "written", "kind"]
+              ]
+            ],
+            "const"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveMerges",
+      "doc": "Evaluates any inline merge lambdas and certifies their ACI lattice laws.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["columns", "readonly string[]"],
+        ["key", "readonly string[] | undefined"],
+        [
+          "merge",
+          "| readonly (readonly [string, string | CustomMerge | readonly unknown[]])[]\n    | undefined"
+        ],
+        ["rowSchema", "unknown"],
+        ["part", "Part"],
+        ["environment", "Environment"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["=", "merge", ["undefined"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "problem",
+          ["validateRelationParts", "name", "columns", "key", "merge"]
+        ],
+        [
+          "if",
+          ["not", ["=", "problem", ["undefined"]]],
+          ["begin", ["return", ["yield*", ["logicError", "problem"]]]]
+        ],
+        [
+          "define",
+          "rowShape",
+          [
+            "cond",
+            [["=", "rowSchema", ["undefined"]], ["undefined"]],
+            ["else", ["?.", ["schemaOf", "rowSchema"], "shape"]]
+          ]
+        ],
+        [
+          "define",
+          "fallbacks",
+          [
+            ".call",
+            [
+              "array/make",
+              ["lookup", "environment", "value/number?"],
+              ["lookup", "environment", "value/boolean?"],
+              ["lookup", "environment", "value/string?"]
+            ],
+            "filter",
+            ["lambda", ["value"], ["not", ["=", "value", "UNBOUND"]]]
+          ]
+        ],
+        [
+          "define",
+          "resolved",
+          ["array/make"],
+          "(readonly [string, string | CustomMerge])[]"
+        ],
+        [
+          "for-of",
+          ["column", "kind"],
+          "merge",
+          [
+            ".call",
+            "resolved",
+            "push",
+            [
+              "yield*",
+              [
+                "resolveOneMerge",
+                "column",
+                "kind",
+                "rowShape",
+                "fallbacks",
+                "part",
+                "environment"
+              ]
+            ]
+          ]
+        ],
+        ["return", "resolved"]
+      ]
+    },
+    {
+      "name": "requirePermissions",
+      "doc": "[\"relation\", \"dep\", [\"from\", \"to\"]] declares a relation and binds it. [\"relation\", \"order\", [\"id\", \"status\"], {\"key\": [\"id\"]}] gives it a key, {\"schema\": \"Order\"} says that its rows must fit a declared schema, and {\"merge\": {\"price\": \"aggregate/min\"}} (or a 2-argument merge lambda) that the values a key gets join.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["meter", "Environment[\"meter\"]"],
+        ["action", "\"declare-schema\" | \"write-fact\""],
+        ["names", "readonly string[]"]
+      ],
+      "returns": "",
+      "body": [
+        "cond",
+        [["=", "meter", ["undefined"]], [".", "Effect", "void"]],
+        [
+          "else",
+          [
+            ".call",
+            "Effect",
+            "forEach",
+            "names",
+            [
+              "lambda",
+              ["name"],
+              [".call", "meter", "requirePermission", "action", "name"]
+            ],
+            ["object/spread", ["kv", "discard", true]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mutateDatabase",
+      "export": false,
+      "typeParams": "A, E, R",
+      "runtimeOnly": true,
+      "params": [["effect", "(db: LogicDatabase) => Effect.Effect<A, E, R>"]],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        ["define", "db", ["yield*", "database"]],
+        ["define", "made", ["yield*", ["effect", "db"]]],
+        ["yield*", ["tellWatchers", "db"]],
+        ["return", "made"]
+      ]
+    },
+    {
+      "name": "isWhereRetractParts",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["items", "readonly unknown[]"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", [".", "items", "length"], 2],
+        ["isPlainObject", [".call", "items", "at", -1]]
+      ]
+    },
+    {
+      "name": "emitQuestion",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["question", "LogicForm"]],
+      "returns": "",
+      "body": [
+        ".call",
+        "Effect",
+        "flatMap",
+        "isWriting",
+        [
+          "lambda",
+          ["w"],
+          [
+            "cond",
+            ["w", [".call", "Effect", "succeed", "question"]],
+            ["else", ["answer", "question"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateRelation",
+      "localNames": ["_", "name", "columns", "options", "part"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, name, columns, options]", "typeof RelationFormSchema.Type"],
+        ["part", "Part", "evaluate"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        ["define", "environment", ["yield*", "LionEnvironmentService"]],
+        [
+          "if",
+          ["not", ["=", [".", "environment", "meter"], ["undefined"]]],
+          [
+            "begin",
+            [
+              "yield*",
+              [
+                ".call",
+                [".", "environment", "meter"],
+                "requirePermission",
+                "declare-relation",
+                "name"
+              ]
+            ]
+          ]
+        ],
+        ["define", "store", ["yield*", "database"]],
+        [
+          "define-destr",
+          "{ key, merge, metadata, schema }",
+          ["key", "merge", "metadata", "schema"],
+          ["yield*", ["parseRelationOptions", "name", "options"]]
+        ],
+        [
+          "define",
+          "rowSchema",
+          [
+            "cond",
+            [["=", "schema", ["undefined"]], ["undefined"]],
+            ["else", [".call", [".", "store", "schemas"], "get", "schema"]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "schema", ["undefined"]]],
+            ["=", "rowSchema", ["undefined"]]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "logicError",
+                  [
+                    "template",
+                    ["quote", "Relation \""],
+                    "name",
+                    ["quote", "\" names the schema \""],
+                    "schema",
+                    [
+                      "quote",
+                      "\" for its rows, but no schema is declared under that name. Declare it first, as in [\"schema\", \""
+                    ],
+                    "schema",
+                    ["quote", "\", {...}]."]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "resolvedMerge",
+          [
+            "yield*",
+            [
+              "resolveMerges",
+              "name",
+              "columns",
+              "key",
+              "merge",
+              "rowSchema",
+              "part",
+              "environment"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "relation",
+          [
+            "yield*",
+            [
+              "declareRelation",
+              "store",
+              "name",
+              "columns",
+              "key",
+              "resolvedMerge",
+              "metadata"
+            ]
+          ]
+        ],
+        ["define", "value", ["relationValue", "relation"]],
+        ["setGlobalBinding", "environment", "name", "value"],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "schema", ["undefined"]]],
+            ["not", ["=", "rowSchema", ["undefined"]]]
+          ],
+          [
+            "begin",
+            [
+              "yield*",
+              ["rowsMustFit", "relation", "value", "schema", "rowSchema"]
+            ]
+          ]
+        ],
+        ["return", "value"]
+      ]
+    },
+    {
+      "name": "resolve",
+      "doc": "What a form that was closed over its names evaluates to, with the values those names had.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "EvaluateResult",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            ["instanceof", "value", "DeferredCall"],
+            ["isWaitingForm", "value"]
+          ],
+          [
+            ".call",
+            "Effect",
+            "flatMap",
+            [".call", "Effect", "forEach", [".", "value", "args"], "resolve"],
+            [
+              "lambda",
+              ["args"],
+              [
+                "as",
+                [
+                  "invoke",
+                  ["as", [".", "value", "fn"], "LionFunction"],
+                  "args"
+                ],
+                "EvaluateResult"
+              ]
+            ]
+          ]
+        ],
+        ["else", [".call", "Effect", "succeed", "value"]]
+      ]
+    },
+    {
+      "name": "declaring",
+      "doc": "A shape is what a snapshot writes, so it has to evaluate to the same schema whenever it is loaded. A shape that asks the database while it is declared would not.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["name", "string"]],
+      "returns": "",
+      "body": [
+        ".call",
+        "Effect",
+        "provideService",
+        "LionAskerService",
+        [
+          "object/spread",
+          [
+            "kv",
+            "answer",
+            [
+              "lambda",
+              ["question"],
+              [
+                "logicError",
+                [
+                  "template",
+                  ["quote", "The shape of schema \""],
+                  "name",
+                  ["quote", "\" asks "],
+                  ["show", "question"],
+                  [
+                    "quote",
+                    " while it is declared, so it would depend on the facts of the moment. Ask inside a lambda, or use the relation itself as a schema."
+                  ]
+                ]
+              ]
+            ]
+          ],
+          ["kv", "since", ["madeNow"]]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateSchema",
+      "doc": "[\"schema\", \"Order\", shape] declares a schema and binds it: a predicate on one value, which fits when it fits the shape. The shape is evaluated once, with the values its names have now, and can name the schema itself. More names and shapes in the same form declare schemas that can name each other: [\"schema\", \"Order\", shape, \"Line\", shape].",
+      "localNames": ["_", "parts", "_part", "written"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, ...parts]", "typeof SchemaFormSchema.Type"],
+        ["_part?", "Part"],
+        ["written?", "Scope"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        ["define", "store", ["yield*", "database"]],
+        ["define", "environment", ["yield*", "LionEnvironmentService"]],
+        [
+          "define",
+          "names",
+          [
+            ".call",
+            "parts",
+            "filter",
+            ["lambda", ["__", "at"], ["=", ["number/remainder", "at", 2], 0]]
+          ]
+        ],
+        [
+          "define",
+          "shapes",
+          [
+            ".call",
+            "parts",
+            "filter",
+            ["lambda", ["__", "at"], ["=", ["number/remainder", "at", 2], 1]]
+          ]
+        ],
+        [
+          "define",
+          "misnamed",
+          [
+            ".call",
+            "names",
+            "find",
+            ["lambda", ["name"], ["not", ["isIdentifier", "name"]]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["not", ["=", "misnamed", ["undefined"]]],
+            ["not", ["=", [".", "shapes", "length"], [".", "names", "length"]]]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "logicError",
+                  [
+                    "cond",
+                    [
+                      ["=", "misnamed", ["undefined"]],
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "The schema form takes a name and a shape for each schema, but "
+                        ],
+                        ["show", [".call", "names", "at", -1]],
+                        ["quote", " has no shape."]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "A schema's name must be a string that is not the name of a special form, but found "
+                        ],
+                        ["show", "misnamed"],
+                        ["quote", "."]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "yield*",
+          [
+            "requirePermissions",
+            [".", "environment", "meter"],
+            "declare-schema",
+            ["as", "names", "string[]"]
+          ]
+        ],
+        [
+          "define",
+          "schemas",
+          [
+            ".call",
+            ["as", "names", "string[]"],
+            "map",
+            [
+              "lambda",
+              ["name"],
+              [
+                "??",
+                [".call", [".", "store", "schemas"], "get", "name"],
+                ["makeSchema", "name"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "inner",
+          [
+            "makeEnvironment",
+            [
+              ".call",
+              ["global", "Object"],
+              "fromEntries",
+              [
+                ".call",
+                "schemas",
+                "map",
+                [
+                  "lambda",
+                  ["schema", "at"],
+                  ["array/make", ["index", "names", "at"], "schema"]
+                ]
+              ]
+            ],
+            "environment"
+          ]
+        ],
+        [
+          "define",
+          "scope",
+          [
+            "scopeWith",
+            ["as", "names", "string[]"],
+            ["??", "written", "environment"]
+          ]
+        ],
+        ["define", "declarations", ["array/make"], "SchemaDeclaration[]"],
+        [
+          "for-of",
+          ["at", "schema"],
+          [".call", "schemas", "entries"],
+          ["define", "name", ["as", ["index", "names", "at"], "string"]],
+          [
+            "define",
+            "form",
+            ["as", ["index", "shapes", "at"], "LionExpressionType"]
+          ],
+          [
+            "define",
+            "definition",
+            ["yield*", ["suspend", "form", "inner", ["undefined"], "scope"]]
+          ],
+          ["define", "strings", ["dataStrings", "form", "inner", "scope"]],
+          [
+            "define",
+            "shape",
+            [
+              "yield*",
+              [
+                ".call",
+                ["resolve", "definition"],
+                "pipe",
+                ["declaring", "name"]
+              ]
+            ]
+          ],
+          [
+            "if",
+            ["instanceof", "shape", "LogicValue"],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "yield*",
+                  [
+                    "logicError",
+                    [
+                      "template",
+                      ["quote", "The shape of schema \""],
+                      "name",
+                      ["quote", "\" must be known when it is declared, but "],
+                      ["show", "shape"],
+                      ["quote", " waits for a logic variable."]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "declarations",
+            "push",
+            [
+              "object/spread",
+              ["kv", "definition", "definition"],
+              ["kv", "schema", "schema"],
+              ["kv", "shape", "shape"],
+              ["kv", "strings", "strings"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "declared",
+          ["yield*", ["declareSchemas", "store", "declarations"]]
+        ],
+        [
+          "for-of",
+          ["at", "schema"],
+          [".call", "declared", "entries"],
+          [
+            "setGlobalBinding",
+            "environment",
+            ["as", ["index", "names", "at"], "string"],
+            "schema"
+          ]
+        ],
+        ["return", ["index", "declared", 0]]
+      ]
+    },
+    {
+      "name": "evaluateRule",
+      "localNames": ["_", "head", "body", "part"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, head, ...body]", "typeof RuleFormSchema.Type"],
+        ["part", "Part", "evaluate"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define-destr",
+          "{ meter }",
+          ["meter"],
+          ["yield*", "LionEnvironmentService"]
+        ],
+        [
+          "if",
+          ["not", ["=", "meter", ["undefined"]]],
+          [
+            "begin",
+            ["yield*", [".call", "meter", "requirePermission", "mutate-rule"]]
+          ]
+        ],
+        [
+          "define-destr",
+          "[headValue, ...bodyValues]",
+          ["headValue", "bodyValues"],
+          [
+            "yield*",
+            [
+              "writing",
+              [
+                "evaluateAll",
+                ["array/make", "head", ["spread", "body"]],
+                "part"
+              ]
+            ]
+          ]
+        ],
+        [
+          "yield*",
+          [
+            "mutateDatabase",
+            ["lambda", ["db"], ["addRule", "db", "headValue", "bodyValues"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "array/make",
+            "rule",
+            ["render", "headValue"],
+            ["spread", [".call", "bodyValues", "map", "render"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateFact",
+      "localNames": ["_", "facts", "part", "scope"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, ...facts]", "typeof FactFormSchema.Type"],
+        ["part", "Part", "evaluate"],
+        ["scope?", "Scope"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "values",
+          ["yield*", ["atoms", ["quote", "fact"], "facts", "part", "scope"]]
+        ],
+        [
+          "define-destr",
+          "{ meter }",
+          ["meter"],
+          ["yield*", "LionEnvironmentService"]
+        ],
+        [
+          "yield*",
+          [
+            "requirePermissions",
+            "meter",
+            "write-fact",
+            [
+              ".call",
+              "values",
+              "map",
+              ["lambda", ["atom"], [".", [".", "atom", "relation"], "name"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "yield*",
+            [
+              "mutateDatabase",
+              [
+                "lambda",
+                ["db"],
+                [
+                  "assertFacts",
+                  "db",
+                  "values",
+                  [
+                    "cond",
+                    [["=", "meter", ["undefined"]], ["undefined"]],
+                    [
+                      "else",
+                      ["lambda", [], [".call", "meter", "checkFactLimit", "db"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "heldForm",
+      "doc": "A `rule` or `invariant` form that `retract` takes back or `assuming` makes, held as a logic form of its parts' values: they are evaluated as the form would evaluate them, and nothing is added.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["form", "readonly LionExpressionType[]"], ["part", "Part"]],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "name",
+          ["as", ["index", "form", 0], "\"rule\" | \"invariant\""]
+        ],
+        [
+          "if",
+          ["not", ["fitsForm", "name", "form"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "new",
+                  "MalformedFormError",
+                  [
+                    "object/spread",
+                    ["kv", "expression", "form"],
+                    ["kv", "form", "name"],
+                    ["kv", "usage", ["index", "USAGE", "name"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", "name", "invariant"],
+          [
+            "begin",
+            [
+              "define-destr",
+              "[__, goal, options]",
+              ["__", "goal", "options"],
+              "form"
+            ],
+            [
+              "define-destr",
+              "{ assert, goalValue }",
+              ["assert", "goalValue"],
+              [
+                "yield*",
+                [
+                  "invariantOf",
+                  ["as", "goal", "LionExpressionType"],
+                  "options",
+                  "part"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "new",
+                "LogicForm",
+                "invariant",
+                ["array/make", "goalValue", "assert"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "parts",
+          [
+            "yield*",
+            [
+              "writing",
+              [
+                "evaluateAll",
+                ["as", [".call", "form", "slice", 1], "LionExpressionType[]"],
+                "part"
+              ]
+            ]
+          ]
+        ],
+        ["return", ["new", "LogicForm", "rule", "parts"]]
+      ]
+    },
+    {
+      "name": "retractWhereParts",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["items", "readonly LionExpressionType[]"],
+        ["options", "unknown"],
+        ["part", "Part"],
+        ["scope", "Scope | undefined"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        ["define", "whereExpr", ["yield*", ["parseRetractOptions", "options"]]],
+        [
+          "define",
+          "isTaken",
+          ["isHeld", ["??", "scope", ["yield*", "LionEnvironmentService"]]]
+        ],
+        ["define", "held", [".call", "items", "find", "isTaken"]],
+        [
+          "if",
+          ["not", ["=", "held", ["undefined"]]],
+          [
+            "begin",
+            ["return", ["yield*", ["notCalls", ["quote", "retract"], "held"]]]
+          ]
+        ],
+        ["define", "targetAtoms", ["array/make"], "Atom[]"],
+        [
+          "for-of",
+          "item",
+          "items",
+          ["define", "value", ["yield*", ["writing", ["part", "item"]]]],
+          [
+            "if",
+            ["not", ["instanceof", "value", "Atom"]],
+            [
+              "begin",
+              [
+                "return",
+                ["yield*", ["notCalls", ["quote", "retract"], "value"]]
+              ]
+            ]
+          ],
+          [".call", "targetAtoms", "push", "value"]
+        ],
+        [
+          "define",
+          "whereGoal",
+          [
+            "yield*",
+            ["writing", ["part", ["as", "whereExpr", "LionExpressionType"]]]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["isGoal", "whereGoal"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "logicError",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "retract \"where\" expects goals or booleans, but found "
+                    ],
+                    ["show", "whereGoal"],
+                    ["quote", "."]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "targetAtoms", "targetAtoms"],
+            ["kv", "whereGoal", "whereGoal"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "requireRetractPermissions",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["meter", "Environment[\"meter\"]"],
+        ["atomsToRetract", "readonly Atom[]"],
+        ["forms", "readonly LogicForm[]", ["array/make"]]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        ["if", ["=", "meter", ["undefined"]], ["begin", ["return"]]],
+        [
+          "yield*",
+          [
+            "requirePermissions",
+            "meter",
+            "write-fact",
+            [
+              ".call",
+              "atomsToRetract",
+              "map",
+              ["lambda", ["atom"], [".", [".", "atom", "relation"], "name"]]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "form",
+          "forms",
+          [
+            "yield*",
+            [
+              ".call",
+              "meter",
+              "requirePermission",
+              [
+                "cond",
+                [["=", [".", "form", "form"], "invariant"], "mutate-invariant"],
+                ["else", "mutate-rule"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateRetract",
+      "doc": "[\"retract\", goal, ...] takes facts back. A `rule` or `invariant` form among them, written as it was added, takes that rule or invariant back. With `{\"where\": goal}` as the last item, retracts every base fact matching the target relation patterns where `goal` holds.",
+      "localNames": ["_", "parts", "part", "scope"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, ...parts]", "typeof RetractFormSchema.Type"],
+        ["part", "Part", "evaluate"],
+        ["scope?", "Scope"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        ["define", "environment", ["yield*", "LionEnvironmentService"]],
+        ["define-destr", "{ meter }", ["meter"], "environment"],
+        [
+          "if",
+          ["isWhereRetractParts", "parts"],
+          [
+            "begin",
+            [
+              "define-destr",
+              "{ targetAtoms, whereGoal }",
+              ["targetAtoms", "whereGoal"],
+              [
+                "yield*",
+                [
+                  "retractWhereParts",
+                  [".call", "parts", "slice", 0, -1],
+                  [".call", "parts", "at", -1],
+                  "part",
+                  "scope"
+                ]
+              ]
+            ],
+            ["yield*", ["requireRetractPermissions", "meter", "targetAtoms"]],
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "mutateDatabase",
+                  [
+                    "lambda",
+                    ["db"],
+                    ["retractWhere", "db", "targetAtoms", "whereGoal"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "isTaken", ["isHeld", ["??", "scope", "environment"]]],
+        [
+          "define",
+          "values",
+          [
+            "yield*",
+            [
+              "atoms",
+              ["quote", "retract"],
+              [
+                ".call",
+                "parts",
+                "filter",
+                ["lambda", ["item"], ["not", ["isTaken", "item"]]]
+              ],
+              "part"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "forms",
+          [
+            "yield*",
+            [
+              ".call",
+              "Effect",
+              "forEach",
+              [
+                "as",
+                [".call", "parts", "filter", "isTaken"],
+                "LionExpressionType[][]"
+              ],
+              ["lambda", ["form"], ["heldForm", "form", "part"]]
+            ]
+          ]
+        ],
+        ["yield*", ["requireRetractPermissions", "meter", "values", "forms"]],
+        [
+          "return",
+          [
+            "yield*",
+            [
+              "mutateDatabase",
+              [
+                "lambda",
+                ["db"],
+                [
+                  "retract",
+                  "db",
+                  ["array/make", ["spread", "values"], ["spread", "forms"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateQuery",
+      "doc": "[\"query\", goal, options?]; options are read as written, not evaluated.",
+      "localNames": ["_", "goal", "options", "part"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, goal, options]", "typeof QueryFormSchema.Type"],
+        ["part", "Part", "evaluate"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        ["define", "goalValue", ["yield*", ["writing", ["part", "goal"]]]],
+        ["define", "query", ["yield*", ["compileQuery", "goalValue"]]],
+        [
+          "define",
+          "parsed",
+          [
+            "yield*",
+            ["parseQueryOptions", "options", [".", "query", "outputs"]]
+          ]
+        ],
+        ["define", "store", ["yield*", "database"]],
+        ["define", "rows", ["yield*", ["queryDatabase", "store", "query"]]],
+        [
+          "yield*",
+          [
+            "checkAssertion",
+            "store",
+            ["quote", "query"],
+            [".", "parsed", "assert"],
+            "rows",
+            "goalValue"
+          ]
+        ],
+        ["return", ["applyQueryOptions", "rows", "parsed"]]
+      ]
+    },
+    {
+      "name": "evaluateFind",
+      "doc": "[\"find\", template, goal] is the template's value for every match of the goal, as a sorted list. Outside of rules it is asked right away. In a rule, query, or other find it is part of what is written: it is asked for each answer of the rule, with the variables the rule has bound.",
+      "localNames": ["_", "template", "goal", "part"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, template, goal]", "typeof FindFormSchema.Type"],
+        ["part", "Part", "evaluate"]
+      ],
+      "returns": "",
+      "body": [
+        ".call",
+        "Effect",
+        "flatMap",
+        [
+          "writing",
+          ["evaluateAll", ["array/make", "template", "goal"], "part"]
+        ],
+        [
+          "lambda",
+          ["parts"],
+          ["emitQuestion", ["new", "LogicForm", ["quote", "find"], "parts"]]
+        ]
+      ]
+    },
+    {
+      "name": "changeOf",
+      "doc": "A change of an `assuming`, held as a logic form of its parts' values: a `fact` form's relation calls, a `retract` form's relation calls and the `rule` and `invariant` forms it takes back, or a `rule` form's head and body. Nothing is changed yet.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["change", "unknown"],
+        ["part", "Part"],
+        ["scope", "Scope | undefined"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define-destr",
+          "[form, ...items]",
+          ["form", "items"],
+          [
+            "cond",
+            [[".call", ["global", "Array"], "isArray", "change"], "change"],
+            ["else", ["array/make"]]
+          ]
+        ],
+        [
+          "define",
+          "notACall",
+          ["lambda", [["value", "unknown"]], ["notCalls", "form", "value"]]
+        ],
+        [
+          "if",
+          ["=", "form", "rule"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                ["heldForm", ["as", "change", "LionExpressionType[]"], "part"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "or",
+              ["=", "form", ["quote", "fact"]],
+              ["=", "form", ["quote", "retract"]]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "logicError",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "assuming takes fact, retract, and rule forms before its expression, but found "
+                    ],
+                    ["show", "change"],
+                    ["quote", "."]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "kind", "form", "\"fact\" | \"retract\""],
+        [
+          "if",
+          ["not", ["fitsForm", "kind", "change"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "new",
+                  "MalformedFormError",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "expression",
+                      ["as", "change", "LionExpressionType"]
+                    ],
+                    ["kv", "form", "kind"],
+                    ["kv", "usage", ["index", "USAGE", "kind"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", "form", ["quote", "retract"]],
+            ["isWhereRetractParts", "items"]
+          ],
+          [
+            "begin",
+            [
+              "define-destr",
+              "{ targetAtoms, whereGoal }",
+              ["targetAtoms", "whereGoal"],
+              [
+                "yield*",
+                [
+                  "retractWhereParts",
+                  [
+                    "as",
+                    [".call", "items", "slice", 0, -1],
+                    "LionExpressionType[]"
+                  ],
+                  [".call", "items", "at", -1],
+                  "part",
+                  "scope"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "new",
+                "LogicForm",
+                ["quote", "retract"],
+                [
+                  "array/make",
+                  ["spread", "targetAtoms"],
+                  ["new", "LogicForm", "where", ["array/make", "whereGoal"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isTaken",
+          ["isHeld", ["??", "scope", ["yield*", "LionEnvironmentService"]]]
+        ],
+        [
+          "define",
+          "values",
+          [
+            "yield*",
+            [
+              ".call",
+              "Effect",
+              "forEach",
+              ["as", "items", "LionExpressionType[]"],
+              [
+                "lambda",
+                ["item"],
+                [
+                  "begin",
+                  [
+                    "if",
+                    ["isTaken", "item"],
+                    [
+                      "begin",
+                      [
+                        "return",
+                        [
+                          "cond",
+                          [
+                            ["=", "form", ["quote", "retract"]],
+                            [
+                              "heldForm",
+                              ["as", "item", "LionExpressionType[]"],
+                              "part"
+                            ]
+                          ],
+                          ["else", ["notACall", "item"]]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      ".call",
+                      "Effect",
+                      "flatMap",
+                      ["writing", ["part", "item"]],
+                      [
+                        "lambda",
+                        ["value"],
+                        [
+                          "begin",
+                          [
+                            "if",
+                            ["instanceof", "value", "Atom"],
+                            [
+                              "begin",
+                              [
+                                "return",
+                                [
+                                  ".call",
+                                  "Effect",
+                                  "succeed",
+                                  ["array/make", "value"]
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "goal",
+                            [
+                              "cond",
+                              [
+                                ["isForm", "value", ["quote", "exists"]],
+                                ["index", [".", "value", "parts"], 1]
+                              ],
+                              ["else", ["undefined"]]
+                            ]
+                          ],
+                          [
+                            "return",
+                            [
+                              "cond",
+                              [
+                                [
+                                  "and",
+                                  ["not", ["=", "goal", ["undefined"]]],
+                                  [
+                                    "not",
+                                    ["=", ["callsOf", "goal"], ["undefined"]]
+                                  ]
+                                ],
+                                [
+                                  ".call",
+                                  "Effect",
+                                  "succeed",
+                                  [
+                                    "heldRows",
+                                    ["as", "value", "LogicForm"],
+                                    "goal"
+                                  ]
+                                ]
+                              ],
+                              ["else", ["notACall", "value"]]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "EvaluateResult"
+              ]
+            ]
+          ]
+        ],
+        ["return", ["new", "LogicForm", "form", [".call", "values", "flat"]]]
+      ]
+    },
+    {
+      "name": "evaluateAssuming",
+      "doc": "[\"assuming\", change, ..., expression] is what the expression gives in the database as it would be after the changes, made in order, each as its form would make it: `[\"fact\", goal, ...]` adds facts, `[\"retract\", goal, ...]` takes back facts and the rules and invariants it names, and `[\"rule\", head, goal, ...]` adds a rule, with keys, merges, and recursion included. The database itself does not change. It is a question, as a find is: outside of rules it is asked right away, and in a rule, query, or find it is asked for each answer, with the variables the rule has bound.",
+      "localNames": ["_", "parts", "part", "scope"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, ...parts]", "typeof AssumingFormSchema.Type"],
+        ["part", "Part", "evaluate"],
+        ["scope?", "Scope"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "expression",
+          ["as", [".call", "parts", "at", -1], "LionExpressionType"]
+        ],
+        ["define", "changes", [".call", "parts", "slice", 0, -1]],
+        [
+          "define",
+          "made",
+          [
+            "yield*",
+            [
+              ".call",
+              "Effect",
+              "forEach",
+              "changes",
+              ["lambda", ["change"], ["changeOf", "change", "part", "scope"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "value",
+          [
+            "yield*",
+            ["writing", ["part", ["as", "expression", "LionExpressionType"]]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "yield*",
+            [
+              "emitQuestion",
+              [
+                "new",
+                "LogicForm",
+                "assuming",
+                ["array/make", ["spread", "made"], "value"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateExists",
+      "doc": "[\"exists\", [\"?m\"], goal] holds when the goal holds for some value of each variable it lists, which are its own. In a rule's head it says the head holds for values nobody has given, which the rule invents. In a fact it states the rows of the goal with those values unknown.",
+      "localNames": ["_", "names", "goal", "part"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, names, goal]", "typeof ExistsFormSchema.Type"],
+        ["part", "Part", "evaluate"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "wrong",
+          [
+            ".call",
+            "names",
+            "find",
+            [
+              "lambda",
+              ["name"],
+              [
+                "or",
+                ["not", ["isLogicVariableName", "name"]],
+                [".call", "name", "startsWith", "?_"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["not", ["=", "wrong", ["undefined"]]],
+            [
+              "not",
+              [
+                "=",
+                [".", ["new", "Set", "names"], "size"],
+                [".", "names", "length"]
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "logicError",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "exists lists named logic variables, each once, such as [\"?m\"], but found "
+                    ],
+                    [".call", ["global", "JSON"], "stringify", "names"],
+                    ["quote", "."]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "value",
+          ["yield*", ["goalOrBoolean", ["quote", "exists"], "goal", "part"]]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "value"], "boolean"],
+          ["begin", ["return", "value"]]
+        ],
+        [
+          "define",
+          "own",
+          [
+            ".call",
+            "names",
+            "map",
+            ["lambda", ["name"], [".call", "name", "slice", 1]]
+          ]
+        ],
+        [
+          "define",
+          "missing",
+          [
+            ".call",
+            "own",
+            "find",
+            [
+              "lambda",
+              ["name"],
+              [
+                "not",
+                [".call", [".", "value", "variables"], "includes", "name"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "missing", ["undefined"]]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "notMentioned",
+                  ["quote", "exists"],
+                  ["template", ["quote", "?"], "missing"],
+                  "value"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "new",
+            "LogicForm",
+            ["quote", "exists"],
+            ["array/make", "own", "value"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateSome",
+      "doc": "[\"some\", \"?m\", goal] is the unknown value that ?m stands for in what the goal describes: the value a rule invents for ?m when its head says [\"exists\", [\"?m\"], goal]. Every other variable of the goal that a rule or query around it does not bind is its own too.",
+      "localNames": ["_", "name", "goal", "part"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, name, goal]", "typeof SomeFormSchema.Type"],
+        ["part", "Part", "evaluate"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["isLogicVariableName", "name"]],
+            [".call", "name", "startsWith", "?_"]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "logicError",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "some stands for a named logic variable, such as \"?m\", but found "
+                    ],
+                    [".call", ["global", "JSON"], "stringify", "name"],
+                    ["quote", "."]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "value", ["yield*", ["part", "goal"]]],
+        ["define", "variable", [".call", "name", "slice", 1]],
+        [
+          "if",
+          [
+            "not",
+            [".call", ["termVariables", "value"], "includes", "variable"]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              ["yield*", ["notMentioned", ["quote", "some"], "name", "value"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["yield*", "isWriting"],
+          [
+            "begin",
+            [
+              "if",
+              ["=", ["callsOf", "value"], ["undefined"]],
+              [
+                "begin",
+                [
+                  "return",
+                  ["yield*", ["notDescribed", ["quote", "some"], "value"]]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "new",
+                "LogicForm",
+                ["quote", "some"],
+                ["array/make", ["new", "LogicVariable", "variable"], "value"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "yield*",
+            [
+              "plainValue",
+              [
+                "new",
+                "LogicForm",
+                ["quote", "some"],
+                [
+                  "array/make",
+                  ["new", "LogicVariable", "variable"],
+                  ["yield*", ["described", ["quote", "some"], "value"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "invariantOf",
+      "doc": "The parts of an invariant form, checked as the form checks them: its goal, then its options.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["goal", "LionExpressionType"],
+        ["options", "unknown"],
+        ["part", "Part"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        ["define", "goalValue", ["yield*", ["writing", ["part", "goal"]]]],
+        ["define", "query", ["yield*", ["compileQuery", "goalValue"]]],
+        ["define", "assert", ["yield*", ["parseInvariantOptions", "options"]]],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "assert", "assert"],
+            ["kv", "goalValue", "goalValue"],
+            ["kv", "query", "query"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateInvariant",
+      "localNames": ["_", "goal", "options", "part"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, goal, options]", "typeof InvariantFormSchema.Type"],
+        ["part", "Part", "evaluate"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define-destr",
+          "{ meter }",
+          ["meter"],
+          ["yield*", "LionEnvironmentService"]
+        ],
+        [
+          "if",
+          ["not", ["=", "meter", ["undefined"]]],
+          [
+            "begin",
+            [
+              "yield*",
+              [".call", "meter", "requirePermission", "mutate-invariant"]
+            ]
+          ]
+        ],
+        [
+          "define-destr",
+          "{ assert, goalValue, query }",
+          ["assert", "goalValue", "query"],
+          ["yield*", ["invariantOf", "goal", "options", "part"]]
+        ],
+        [
+          "yield*",
+          [
+            "mutateDatabase",
+            [
+              "lambda",
+              ["db"],
+              [
+                "addInvariant",
+                "db",
+                [
+                  "object/spread",
+                  ["kv", "assert", "assert"],
+                  ["kv", "goal", "goalValue"],
+                  ["kv", "query", "query"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "array/make",
+            "invariant",
+            ["render", "goalValue"],
+            ["object/spread", ["kv", "assert", "assert"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateWhy",
+      "localNames": ["_", "fact", "part", "scope"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, fact]", "typeof WhyFormSchema.Type"],
+        ["part", "Part", "evaluate"],
+        ["scope?", "Scope"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["yield*", "isWriting"],
+          [
+            "begin",
+            [
+              "define",
+              "isTaken",
+              ["isHeld", ["??", "scope", ["yield*", "LionEnvironmentService"]]]
+            ],
+            [
+              "if",
+              ["isTaken", "fact"],
+              ["begin", ["return", ["yield*", ["notCalls", "why", "fact"]]]]
+            ],
+            ["define", "value", ["yield*", ["writing", ["part", "fact"]]]],
+            [
+              "if",
+              ["not", ["instanceof", "value", "Atom"]],
+              ["begin", ["return", ["yield*", ["notCalls", "why", "value"]]]]
+            ],
+            ["return", ["new", "LogicForm", "why", ["array/make", "value"]]]
+          ]
+        ],
+        [
+          "define-destr",
+          "[atom]",
+          ["atom"],
+          ["yield*", ["atoms", "why", ["array/make", "fact"], "part", "scope"]]
+        ],
+        [
+          "return",
+          [
+            "yield*",
+            [
+              "answer",
+              [
+                "new",
+                "LogicForm",
+                "why",
+                ["array/make", ["as", "atom", "Atom"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "notGoal",
+      "doc": "What `not`, `and`, and `or` give a value that is no goal or boolean.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["form", "string"], ["value", "unknown"]],
+      "returns": "",
+      "body": [
+        "new",
+        "Pending",
+        [
+          "logicError",
+          [
+            "template",
+            "form",
+            ["quote", " expects goals or booleans, but found "],
+            ["show", "value"],
+            ["quote", "."]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "goalOrBoolean",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["form", "string"],
+        ["expression", "LionExpressionType"],
+        ["part", "Part"]
+      ],
+      "returns": "",
+      "body": [
+        ".call",
+        "Effect",
+        "flatMap",
+        ["part", "expression"],
+        [
+          "lambda",
+          ["value"],
+          [
+            "cond",
+            [["isGoal", "value"], [".call", "Effect", "succeed", "value"]],
+            [
+              "else",
+              [
+                "logicError",
+                [
+                  "template",
+                  "form",
+                  ["quote", " expects goals or booleans, but found "],
+                  ["show", "value"],
+                  ["quote", "."]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "unaryGoal",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["form", "\"not\" | \"was\""]],
+      "returns": "",
+      "body": [
+        "lambda",
+        [
+          [
+            "[_, goal]",
+            "typeof NotFormSchema.Type | typeof WasFormSchema.Type"
+          ],
+          ["scope", "Scope | undefined"]
+        ],
+        [
+          "begin",
+          ["define", "value", ["compile", "goal", "scope"]],
+          [
+            "define",
+            "wrap",
+            [
+              "lambda",
+              [["made", "unknown"]],
+              [
+                "begin",
+                [
+                  "if",
+                  ["not", ["isGoal", "made"]],
+                  ["begin", ["return", ["notGoal", "form", "made"]]]
+                ],
+                [
+                  "if",
+                  ["=", ["typeof", "made"], "boolean"],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "cond",
+                        [["=", "form", "not"], ["not", "made"]],
+                        ["else", "made"]
+                      ]
+                    ]
+                  ]
+                ],
+                ["return", ["new", "LogicForm", "form", ["array/make", "made"]]]
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "lambda",
+              ["environment", "depth"],
+              ["andThen", ["value", "environment", "depth"], "depth", "wrap"]
+            ]
+          ]
+        ],
+        "Compiled",
+        ["_", "goal", "scope"]
+      ]
+    },
+    {
+      "name": "connective",
+      "doc": "`and` and `or` read their arguments in order. On booleans they stop at the first one that decides the result, false for `and` and true for `or`, as in Scheme. Once an argument is a goal, they combine goals.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["form", "\"and\" | \"or\""]],
+      "returns": "",
+      "body": [
+        "lambda",
+        [
+          [
+            "[_, ...items]",
+            "typeof AndFormSchema.Type | typeof OrFormSchema.Type"
+          ],
+          ["scope", "Scope | undefined"]
+        ],
+        [
+          "begin",
+          ["define", "decides", ["=", "form", "or"]],
+          ["define", "nodes", ["compileAll", "items", "scope"]],
+          [
+            "define",
+            "from",
+            [
+              "lambda",
+              [
+                ["at", "number"],
+                ["goals", "readonly Goal[]"],
+                ["environment", "Environment"],
+                ["depth", "number"]
+              ],
+              [
+                "begin",
+                [
+                  "if",
+                  ["=", "at", [".", "nodes", "length"]],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "cond",
+                        [
+                          ["=", [".", "goals", "length"], 0],
+                          ["not", "decides"]
+                        ],
+                        ["else", ["new", "LogicForm", "form", "goals"]]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "andThen",
+                    [
+                      "ts/call",
+                      ["as", ["index", "nodes", "at"], "Compiled"],
+                      "environment",
+                      "depth"
+                    ],
+                    "depth",
+                    [
+                      "lambda",
+                      ["value", "now"],
+                      [
+                        "begin",
+                        [
+                          "if",
+                          ["not", ["isGoal", "value"]],
+                          ["begin", ["return", ["notGoal", "form", "value"]]]
+                        ],
+                        [
+                          "if",
+                          [
+                            "and",
+                            ["=", "value", "decides"],
+                            ["=", [".", "goals", "length"], 0]
+                          ],
+                          ["begin", ["return", "decides"]]
+                        ],
+                        [
+                          "define",
+                          "kept",
+                          [
+                            "cond",
+                            [["=", "value", ["not", "decides"]], "goals"],
+                            [
+                              "else",
+                              ["array/make", ["spread", "goals"], "value"]
+                            ]
+                          ]
+                        ],
+                        [
+                          "return",
+                          [
+                            "ts/call",
+                            ["global", "from"],
+                            ["number/add", "at", 1],
+                            "kept",
+                            "environment",
+                            "now"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "unknown"
+            ]
+          ],
+          [
+            "return",
+            [
+              "lambda",
+              ["environment", "depth"],
+              ["from", 0, ["array/make"], "environment", "depth"]
+            ]
+          ]
+        ],
+        "Compiled",
+        ["_", "items", "scope"]
+      ]
+    },
+    {
+      "name": "binding",
+      "doc": "The values of the operands of a form that binds or tests, or a goal of the form when it is one: see `known`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["form", "\"=\" | \"in\""],
+        ["operands", "readonly unknown[]"],
+        ["test", "(values: readonly unknown[]) => unknown"]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              "operands",
+              "some",
+              ["lambda", ["operand"], ["instanceof", "operand", "LogicValue"]]
+            ]
+          ],
+          ["begin", ["return", ["test", "operands"]]]
+        ],
+        [
+          "return",
+          [
+            "new",
+            "Pending",
+            [
+              ".call",
+              "Effect",
+              "flatMap",
+              ["known", "operands"],
+              [
+                "lambda",
+                ["values"],
+                [
+                  "cond",
+                  [
+                    ["=", "values", ["undefined"]],
+                    [
+                      ".call",
+                      "Effect",
+                      "succeed",
+                      ["new", "LogicForm", "form", "operands"]
+                    ]
+                  ],
+                  ["else", ["toEffect", ["test", "values"]]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "binaryBinding",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["form", "\"=\" | \"in\""],
+        ["parts", "readonly LionExpressionType[]"],
+        ["scope", "Scope | undefined"],
+        ["test", "(values: readonly unknown[]) => unknown"]
+      ],
+      "returns": "Compiled",
+      "body": [
+        "begin",
+        ["define", "operands", ["compileAll", "parts", "scope"]],
+        [
+          "return",
+          [
+            "lambda",
+            ["environment", "depth"],
+            [
+              "andThen",
+              ["runAll", "operands", "environment", "depth"],
+              "depth",
+              [
+                "lambda",
+                ["made"],
+                [
+                  "binding",
+                  "form",
+                  ["as", "made", "readonly unknown[]"],
+                  "test"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compileUnify",
+      "doc": "Unifies two terms; without logic variables it is plain equality.",
+      "localNames": ["_", "left", "right", "scope"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, left, right]", "typeof UnifyFormSchema.Type"],
+        ["scope", "Scope | undefined"]
+      ],
+      "returns": "Compiled",
+      "body": [
+        "binaryBinding",
+        "=",
+        ["array/make", "left", "right"],
+        "scope",
+        ["lambda", ["[a, b]"], ["sameValue", "a", "b"], "", ["a", "b"]]
+      ]
+    },
+    {
+      "name": "compileIn",
+      "doc": "[\"in\", element, list] binds the element to each item of the list, or tests that it is one. Without logic variables it is plain membership.",
+      "localNames": ["_", "element", "list", "scope"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, element, list]", "typeof InFormSchema.Type"],
+        ["scope", "Scope | undefined"]
+      ],
+      "returns": "Compiled",
+      "body": [
+        "binaryBinding",
+        "in",
+        ["array/make", "element", "list"],
+        "scope",
+        [
+          "lambda",
+          ["[elementValue, listValue]"],
+          [
+            "cond",
+            [
+              [".call", ["global", "Array"], "isArray", "listValue"],
+              [
+                ".call",
+                "listValue",
+                "some",
+                ["lambda", ["item"], ["sameValue", "item", "elementValue"]]
+              ]
+            ],
+            [
+              "else",
+              [
+                "new",
+                "Pending",
+                ["logicError", ["notList", "list", "listValue"]]
+              ]
+            ]
+          ],
+          "",
+          ["elementValue", "listValue"]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateSnapshot",
+      "doc": "[\"snapshot\"] returns a Lion program that rebuilds the current database. Strings bound in the environment are quoted so they load as strings.",
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "names",
+          ["boundNames", ["yield*", "LionEnvironmentService"]]
+        ],
+        [
+          "return",
+          [
+            "yield*",
+            [
+              "saveDatabase",
+              ["yield*", "database"],
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "isBound",
+                  ["lambda", ["name"], [".call", "names", "has", "name"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "logic query result count is non-negative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            ["number/lessThan", ["number/add", "?n", 1], 1]
+          ]
+        ]
+      ]
+    }
+  ]
+}

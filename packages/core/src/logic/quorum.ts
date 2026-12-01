@@ -1,19 +1,11 @@
+// Generated from specs/quorum.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * In-memory Raft-style Quorum WAL consensus for `JournaledDatabase`, with
- * pluggable crash-durable `QuorumStateStore` persistence and Prolly Merkle
- * `InstallSnapshot` log compaction and catch-up.
+ * Raft-style quorum consensus coordinator with leader election, log replication, and verified vote safety.
  *
- * Complements Lion's CALM layer:
- * - Confluent (monotone / ACI-lattice) relations sync coordination-free via
- *   Prolly Merkle diffs (`syncProllyTrees` + `mergeMonotonicDelta`).
- * - Coordinated relations (`not`, aggregates, retractions, invariants) require
- *   a single linearizable order across replicas.
- *
- * Keeps `@lionlang/core` strictly in-memory with zero I/O via pluggable
- * `QuorumTransport` and `QuorumStateStore` interfaces, enabling deterministic
- * partition/failover/crash-restart verification in tests and durable HTTP peer
- * replication in `lion serve`.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] quorum intersection: any two quorums of a cluster of size n >= 1 strictly exceed n in combined size (proved: true, proof/valid?: true)
  */
+
 import { Effect, Exit } from "effect";
 import { ConflictError, LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
@@ -35,9 +27,6 @@ import {
 import { canGrantVote, quorumSizeOf } from "@/logic/quorum-core";
 import type { EvaluationError } from "@/types/evaluation";
 
-export type QuorumRole = "candidate" | "follower" | "leader";
-
-/** One replicated WAL entry carrying a wire-encoded Lion transaction program. */
 export interface QuorumLogEntry {
   readonly index: number;
   readonly meta?: Readonly<Record<string, unknown>>;
@@ -87,7 +76,6 @@ export interface InstallSnapshotResponse {
   readonly term: number;
 }
 
-/** Durable Raft consensus metadata persisted across crashes and restarts. */
 export interface PersistedQuorumState {
   readonly commitIndex: number;
   readonly log: readonly QuorumLogEntry[];
@@ -99,7 +87,6 @@ export interface PersistedQuorumState {
   readonly votedFor: string | undefined;
 }
 
-/** Pluggable durable storage adapter for Raft term, vote, WAL, and snapshot metadata. */
 export interface QuorumStateStore {
   readonly load: () => Effect.Effect<
     PersistedQuorumState | undefined,
@@ -110,66 +97,6 @@ export interface QuorumStateStore {
   ) => Effect.Effect<void, LogicError>;
 }
 
-const cloneState = (state: PersistedQuorumState): PersistedQuorumState =>
-  JSON.parse(JSON.stringify(state)) as PersistedQuorumState;
-
-/** Pure in-memory `QuorumStateStore` for deterministic crash-restart tests. */
-export class MemoryQuorumStateStore implements QuorumStateStore {
-  private state: PersistedQuorumState | undefined;
-
-  load(): Effect.Effect<PersistedQuorumState | undefined, LogicError> {
-    return Effect.sync(() =>
-      this.state === undefined ? undefined : cloneState(this.state)
-    );
-  }
-
-  save(state: PersistedQuorumState): Effect.Effect<void, LogicError> {
-    return Effect.sync(() => {
-      this.state = cloneState(state);
-    });
-  }
-}
-
-/**
- * Persists `QuorumNode` Raft state (`term`, `votedFor`, `log`, `commitIndex`,
- * and Prolly snapshot pointers) into any `ObjectStore` (such as
- * `MemoryObjectStore`, `FileObjectStore`, or `SqliteObjectStore`).
- */
-export class ObjectStoreQuorumStateStore implements QuorumStateStore {
-  private readonly store: ObjectStore;
-  private readonly path: string;
-
-  constructor(store: ObjectStore, nodeId: string, prefix = "quorum") {
-    this.store = store;
-    const cleanPrefix = prefix.replace(/^\/+|\/+$/g, "");
-    const safeNode = nodeId.replace(/[^a-zA-Z0-9._-]/g, "_");
-    this.path =
-      cleanPrefix === ""
-        ? `quorum-${safeNode}.json`
-        : `${cleanPrefix}/${safeNode}.json`;
-  }
-
-  load(): Effect.Effect<PersistedQuorumState | undefined, LogicError> {
-    return readJsonObject<PersistedQuorumState>(
-      this.store,
-      this.path,
-      this.path,
-      (detail) =>
-        new LogicError({
-          message: `Invalid persisted quorum state at "${this.path}": ${detail}.`,
-        })
-    );
-  }
-
-  save(state: PersistedQuorumState): Effect.Effect<void, LogicError> {
-    return writeJsonObject(this.store, this.path, state);
-  }
-}
-
-/**
- * Transport adapter for Raft RPCs. Returning `undefined` signals that the peer
- * is unreachable, partitioned, or timed out.
- */
 export interface QuorumTransport {
   readonly appendEntries: (
     peerId: string,
@@ -225,44 +152,108 @@ export interface QuorumNodeOptions {
   readonly transport: QuorumTransport;
 }
 
+export type QuorumRole = "candidate" | "follower" | "leader";
+
+const cloneState = (state: PersistedQuorumState): PersistedQuorumState =>
+  JSON.parse(JSON.stringify(state)) as PersistedQuorumState;
+
 const uniquePeers = (
   nodeId: string,
   peers: readonly string[]
 ): readonly string[] => [...new Set([nodeId, ...peers])].sort();
 
-/**
- * One consensus replica wrapping a `JournaledDatabase`.
- *
- * Enforces Raft's five core safety properties across partitions and crashes:
- * 1. Election Safety: at most one leader per term (`term` + `votedFor` persisted).
- * 2. Leader Append-Only: a leader never overwrites or deletes its own entries.
- * 3. Log Matching: identical `(index, term)` implies identical log prefix.
- * 4. Leader Completeness: committed entries survive every subsequent election.
- * 5. State Machine Safety: every node applies the same committed WAL / Prolly
- *    snapshot sequence.
- */
+/** Pure in-memory `QuorumStateStore` for deterministic crash-restart tests. */
+export class MemoryQuorumStateStore implements QuorumStateStore {
+  private state: PersistedQuorumState | undefined;
+
+  load(): Effect.Effect<PersistedQuorumState | undefined, LogicError> {
+    return Effect.sync(() =>
+      this.state === undefined ? undefined : cloneState(this.state)
+    );
+  }
+
+  save(state: PersistedQuorumState): Effect.Effect<void, LogicError> {
+    return Effect.sync(() => {
+      this.state = cloneState(state);
+    });
+  }
+}
+
+/** Persists `QuorumNode` Raft state (`term`, `votedFor`, `log`, `commitIndex`, and Prolly snapshot pointers) into any `ObjectStore` (such as `MemoryObjectStore`, `FileObjectStore`, or `SqliteObjectStore`). */
+export class ObjectStoreQuorumStateStore implements QuorumStateStore {
+  private readonly store: ObjectStore;
+
+  private readonly path: string;
+
+  constructor(store: ObjectStore, nodeId: string, prefix = "quorum") {
+    this.store = store;
+    const cleanPrefix = prefix.replace(/^\/+|\/+$/g, "");
+    const safeNode = nodeId.replace(/[^a-zA-Z0-9._-]/g, "_");
+    this.path =
+      cleanPrefix === ""
+        ? `quorum-${safeNode}.json`
+        : `${cleanPrefix}/${safeNode}.json`;
+  }
+
+  load(): Effect.Effect<PersistedQuorumState | undefined, LogicError> {
+    return readJsonObject<PersistedQuorumState>(
+      this.store,
+      this.path,
+      this.path,
+      (detail) =>
+        new LogicError({
+          message: `Invalid persisted quorum state at "${this.path}": ${detail}.`,
+        })
+    );
+  }
+
+  save(state: PersistedQuorumState): Effect.Effect<void, LogicError> {
+    return writeJsonObject(this.store, this.path, state);
+  }
+}
+
+/** One consensus replica wrapping a `JournaledDatabase`. Enforces Raft's five core safety properties across partitions and crashes: 1. Election Safety: at most one leader per term (`term` + `votedFor` persisted). 2. Leader Append-Only: a leader never overwrites or deletes its own entries. 3. Log Matching: identical `(index, term)` implies identical log prefix. 4. Leader Completeness: committed entries survive every subsequent election. 5. State Machine Safety: every node applies the same committed WAL / Prolly snapshot sequence. */
 export class QuorumNode {
   readonly nodeId: string;
+
   readonly peers: readonly string[];
+
   readonly remotePeers: readonly string[];
+
   readonly quorumSize: number;
+
   readonly journal: JournaledDatabase;
+
   private readonly transport: QuorumTransport;
+
   private readonly stateStore: QuorumStateStore | undefined;
 
   private _term = 0;
+
   private _votedFor: string | undefined;
+
   private _role: QuorumRole = "follower";
+
   private _leaderId: string | undefined;
+
   private readonly _log: QuorumLogEntry[] = [];
+
   private _commitIndex = 0;
+
   private _lastApplied = 0;
+
   private _snapshotIndex = 0;
+
   private _snapshotTerm = 0;
+
   private _snapshotRoot: ProllyRoot | undefined;
+
   private _snapshotBlocks: Readonly<Record<string, ProllyNode>> | undefined;
+
   private readonly _nextIndex = new Map<string, number>();
+
   private readonly _matchIndex = new Map<string, number>();
+
   private _lastCommitResult: CommitResult | undefined;
 
   constructor(options: QuorumNodeOptions) {
@@ -275,10 +266,7 @@ export class QuorumNode {
     this.stateStore = options.stateStore;
   }
 
-  /**
-   * Opens a `QuorumNode`, recovering persisted Raft `term`, `votedFor`, log,
-   * Prolly snapshot, and committed state from `options.stateStore` when present.
-   */
+  /** Opens a `QuorumNode`, recovering persisted Raft `term`, `votedFor`, log, Prolly snapshot, and committed state from `options.stateStore` when present. */
   static open(
     options: QuorumNodeOptions
   ): Effect.Effect<QuorumNode, EvaluationError> {
@@ -529,10 +517,7 @@ export class QuorumNode {
     });
   }
 
-  /**
-   * Compacts the committed WAL prefix `1..upToIndex` into a content-addressed
-   * Prolly Merkle snapshot and trims compacted entries from the in-memory log.
-   */
+  /** Compacts the committed WAL prefix `1..upToIndex` into a content-addressed Prolly Merkle snapshot and trims compacted entries from the in-memory log. */
   compactLog(
     upToIndex?: number
   ): Effect.Effect<QuorumCompactResult, EvaluationError> {
@@ -591,13 +576,11 @@ export class QuorumNode {
         yield* this.persistState();
         return this.replicationReply(true);
       }
-
       yield* this.journal.installProllySnapshot(
         request.root,
         request.blocks,
         request.lastIncludedIndex
       );
-
       const matching = this.entryAt(request.lastIncludedIndex);
       if (
         matching !== undefined &&
@@ -633,7 +616,6 @@ export class QuorumNode {
       if (!this.acceptLeaderTerm(request.term, request.leaderId)) {
         return this.replicationReply(false);
       }
-
       if (request.prevLogIndex > 0) {
         const prevTerm = this.termAt(request.prevLogIndex);
         if (prevTerm === undefined || prevTerm !== request.prevLogTerm) {
@@ -648,7 +630,6 @@ export class QuorumNode {
           };
         }
       }
-
       this.mergeEntries(request.entries);
       if (request.leaderCommit > this._commitIndex) {
         this._commitIndex = Math.min(request.leaderCommit, this.lastLogIndex());
@@ -668,7 +649,6 @@ export class QuorumNode {
       this._votedFor = this.nodeId;
       this._leaderId = undefined;
       yield* this.persistState();
-
       let votes = 1;
       const request: VoteRequest = {
         candidateId: this.nodeId,
@@ -676,7 +656,6 @@ export class QuorumNode {
         lastLogTerm: this.lastLogTerm(),
         term: electionTerm,
       };
-
       for (const peerId of this.remotePeers) {
         const response = yield* this.transport.requestVote(peerId, request);
         if (response === undefined) {
@@ -691,7 +670,6 @@ export class QuorumNode {
           votes += 1;
         }
       }
-
       if (
         this._role === "candidate" &&
         this._term === electionTerm &&
@@ -858,11 +836,7 @@ export class QuorumNode {
     );
   }
 
-  /**
-   * Replicates uncommitted entries and leader commit state to every reachable
-   * peer, advancing `commitIndex` once a majority quorum acknowledges an entry
-   * from the current term.
-   */
+  /** Replicates uncommitted entries and leader commit state to every reachable peer, advancing `commitIndex` once a majority quorum acknowledges an entry from the current term. */
   replicateAll(): Effect.Effect<number, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
       if (this._role !== "leader") {
@@ -885,14 +859,7 @@ export class QuorumNode {
     });
   }
 
-  /**
-   * Executes a linearizable quorum commit on the leader:
-   * 1. Validates leadership and pre-checks majority reachability.
-   * 2. Dry-runs `program` on a copy-on-write fork so invalid transactions fail
-   *    fast without polluting the WAL and read-only expressions skip the WAL.
-   * 3. Appends to the WAL, persists state, replicates to a majority quorum,
-   *    and applies cleanly.
-   */
+  /** Executes a linearizable quorum commit on the leader: 1. Validates leadership and pre-checks majority reachability. 2. Dry-runs `program` on a copy-on-write fork so invalid transactions fail fast without polluting the WAL and read-only expressions skip the WAL. 3. Appends to the WAL, persists state, replicates to a majority quorum, and applies cleanly. */
   commit(
     program: unknown,
     options: CommitOptions = {}
@@ -903,7 +870,6 @@ export class QuorumNode {
           `Node "${this.nodeId}" is not the quorum leader.`
         );
       }
-
       const reachable =
         this.remotePeers.length === 0 ||
         (yield* this.replicatePeers()) >= this.quorumSize;
@@ -912,7 +878,6 @@ export class QuorumNode {
           `Quorum unreachable on node "${this.nodeId}" (requires ${this.quorumSize} of ${this.peers.length}).`
         );
       }
-
       const preview = yield* this.journal.fork("__quorum_preview");
       const previewResult = yield* preview.journal.commit(program, options);
       if (!previewResult.changed) {
@@ -923,7 +888,6 @@ export class QuorumNode {
           term: this._term,
         };
       }
-
       const entry: QuorumLogEntry = {
         index: this.lastLogIndex() + 1,
         ...(options.meta === undefined ? {} : { meta: options.meta }),
@@ -932,14 +896,12 @@ export class QuorumNode {
       };
       this._log.push(entry);
       yield* this.persistState();
-
       yield* this.replicateAll();
       if (this._role !== "leader" || this._commitIndex < entry.index) {
         return yield* this.conflict(
           `Quorum commit failed at index ${entry.index} on node "${this.nodeId}".`
         );
       }
-
       const applied = this._lastCommitResult ?? previewResult;
       return {
         ...applied,
@@ -951,13 +913,10 @@ export class QuorumNode {
   }
 }
 
-/**
- * Deterministic in-memory network simulator for `QuorumNode` clusters.
- * Supports arbitrary symmetric/asymmetric network partitions, crash-restarts
- * (re-registering a recovered node), and instant heal.
- */
+/** Deterministic in-memory network simulator for `QuorumNode` clusters. Supports arbitrary symmetric/asymmetric network partitions, crash-restarts (re-registering a recovered node), and instant heal. */
 export class InMemoryQuorumNetwork {
   private readonly nodes = new Map<string, QuorumNode>();
+
   private readonly blocked = new Set<string>();
 
   register(node: QuorumNode): void {

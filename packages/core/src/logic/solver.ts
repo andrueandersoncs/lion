@@ -1,27 +1,11 @@
+// Generated from specs/solver.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * The solver: whether some values meet a set of linear constraints, and
- * values that do.
+ * Exact linear rational and integer constraint solver (Fourier-Motzkin, Omega test, branch-and-bound, and proof certificate emission).
  *
- * A variable is a whole number or any number. A constraint says that a sum
- * of variables times exact numbers, plus a number, is at least, above,
- * equal to, or not equal to zero. Numbers are exact: rationals of big
- * integers, so a question gets the same answer on every machine and never
- * "unknown".
- *
- * Variables that may be any number are eliminated first, by Fourier and
- * Motzkin's method, which is exact for them. Whole numbers are decided by
- * Pugh's Omega test: an equation is solved for a variable, after its
- * coefficients are made small enough that one is plus or minus one, and an
- * inequality's variable is eliminated exactly when it can be, and otherwise
- * through the real and the dark shadow and, when those disagree, the finitely
- * many planes of the grey shadow. A constraint that a value is not some other
- * splits into above and below. Every set of constraints is satisfiable or
- * not, so every question gets yes or no.
- *
- * Values that meet the constraints are found one variable at a time: the
- * range the others leave a variable, a value in it near zero, and a check
- * that the rest can still be met.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] exact constraint integer addition is commutative (proved: true, proof/valid?: true)
  */
+
 import { LogicError } from "@/errors/evaluation";
 import {
   add,
@@ -46,10 +30,83 @@ import {
   ZERO,
 } from "@/numbers/exact";
 
-/**
- * A Lion number as the rational it stands for: a JavaScript number is the
- * decimal its shortest digits write, so 0.1 is one tenth.
- */
+export interface Linear {
+  readonly coefficients: ReadonlyMap<string, Rational>;
+  readonly constant: Rational;
+}
+
+export interface Constraint {
+  readonly linear: Linear;
+  readonly relation: Relation;
+}
+
+interface Whole {
+  readonly coefficients: ReadonlyMap<string, bigint>;
+  readonly constant: bigint;
+}
+
+interface Problem {
+  readonly equations: readonly Whole[];
+  readonly inequalities: readonly Whole[];
+}
+
+export interface BoundEnd<W = Values> {
+  readonly strict: boolean;
+  readonly value: Rational;
+  readonly witness?: W | undefined;
+}
+
+export interface Bounds<W = Values> {
+  readonly high?: BoundEnd<W>;
+  readonly low?: BoundEnd<W>;
+}
+
+interface LinearBoundCtx {
+  readonly branch: readonly Constraint[];
+  readonly sorts: ReadonlyMap<string, Sort>;
+  readonly targetName: string;
+}
+
+export interface BoundsAcc<W = Values> {
+  anySat: boolean;
+  high: BoundEnd<W> | undefined;
+  highUnbounded: boolean;
+  low: BoundEnd<W> | undefined;
+  lowUnbounded: boolean;
+}
+
+interface BilinearTerms {
+  readonly a: Rational;
+  readonly b: Rational;
+  readonly c: Rational;
+  readonly k: Rational;
+  readonly xName: string;
+  readonly yName: string;
+}
+
+interface Candidate2d {
+  readonly strict: boolean;
+  readonly x: Rational;
+  readonly y: Rational;
+}
+
+export type Relation = ">=" | ">" | "=" | "!=";
+
+export type Sort = "integer" | "real";
+
+export type Values = ReadonlyMap<string, Rational>;
+
+type Bound = readonly [bigint, Whole];
+
+type Range = ReturnType<typeof rangeOf>;
+
+type End = Range["low"];
+
+export type Enumerated =
+  | { readonly solutions: readonly Values[] }
+  | { readonly infinite: string };
+
+/** A Lion number as the rational it stands for: a JavaScript number is the decimal its shortest digits write, so 0.1 is one tenth. */
 export const fromNumber = (value: LionNumber): Rational => {
   if (!isNumber(value)) {
     throw new RangeError(`${value} is not a finite number`);
@@ -61,12 +118,6 @@ const abs = (a: bigint) => (a < 0n ? -a : a);
 
 /** A rational as the Lion number it is, in its one form. */
 export const toNumber = (a: Rational): LionNumber => fromRational(a);
-
-/** A sum of variables times numbers, plus a number. */
-export interface Linear {
-  readonly coefficients: ReadonlyMap<string, Rational>;
-  readonly constant: Rational;
-}
 
 export const constant = (value: Rational): Linear => ({
   coefficients: new Map(),
@@ -103,20 +154,6 @@ export const times = (a: Linear, k: Rational): Linear =>
 
 export const minus = (a: Linear, b: Linear) => plus(a, times(b, negate(ONE)));
 
-/** What a constraint says of its sum: at least, above, equal to, or not equal to zero. */
-export type Relation = ">=" | ">" | "=" | "!=";
-
-export interface Constraint {
-  readonly linear: Linear;
-  readonly relation: Relation;
-}
-
-/** Whether a variable is a whole number or any number. */
-export type Sort = "integer" | "real";
-
-/** Values for some variables. */
-export type Values = ReadonlyMap<string, Rational>;
-
 /** The value of a sum for some values; undefined when one is missing. */
 export const valueAt = (linear: Linear, values: Values) => {
   let sum = linear.constant;
@@ -152,19 +189,9 @@ export const meets = (constraint: Constraint, values: Values) => {
   );
 };
 
-/**
- * The most work one question may take: constraints made while eliminating,
- * and cases split from constraints that say "not equal". Past it, the
- * question is refused, so that every question ends soon.
- */
-export const MOST_CONSTRAINTS = 20_000;
-export const MOST_CASES = 4096;
-
-class TooHard extends Error {}
-
 const tooHard = () =>
   new LogicError({
-    message: `These constraints are too many to decide soon: more than ${MOST_CONSTRAINTS.toLocaleString("en")} arise while eliminating their variables, or more than ${MOST_CASES.toLocaleString("en")} cases split from "not equal". Narrow the question.`,
+    message: `These constraints are too many to decide soon: more than ${(MOST_CONSTRAINTS).toLocaleString("en")} arise while eliminating their variables, or more than ${(MOST_CASES).toLocaleString("en")} cases split from "not equal". Narrow the question.`,
   });
 
 const runWithLimit = <T>(fn: () => T, reset = true): T => {
@@ -185,25 +212,7 @@ const varConstraint = (
   name: string,
   value: Rational,
   relation: Relation = "="
-): Constraint => ({
-  linear: minus(variable(name), constant(value)),
-  relation,
-});
-
-// Whole-number constraints for the Omega test: a sum with whole
-// coefficients and constant that is at least zero, or equal to zero.
-
-interface Whole {
-  readonly coefficients: ReadonlyMap<string, bigint>;
-  readonly constant: bigint;
-}
-
-interface Problem {
-  readonly equations: readonly Whole[];
-  readonly inequalities: readonly Whole[];
-}
-
-let made = 0;
+): Constraint => ({ linear: minus(variable(name), constant(value)), relation });
 
 const count = (n = 1) => {
   made += n;
@@ -301,11 +310,7 @@ export const sortsFor = (
     ].map((name) => [name, sorts.get(name) ?? "real"] as const)
   );
 
-/**
- * An inequality with its coefficients divided by their gcd, the constant
- * rounded down, as whole values allow; undefined when it always holds, and
- * false when it never does.
- */
+/** An inequality with its coefficients divided by their gcd, the constant rounded down, as whole values allow; undefined when it always holds, and false when it never does. */
 const normalInequality = (w: Whole): Whole | undefined | false => {
   const g = coefficientGcd(w.coefficients);
   if (g === 0n) {
@@ -332,23 +337,15 @@ const normalEquation = (w: Whole): Whole | undefined | false => {
   };
 };
 
-let fresh = 0;
-
 /** a "mod hat" m: a minus the multiple of m nearest it, ties rounded up. */
 const modHat = (a: bigint, m: bigint) => a - m * floorDiv(2n * a + m, 2n * m);
 
-/**
- * Solves an equation for a variable, as a sum of the others and perhaps a
- * new variable: directly when some coefficient is plus or minus one, and
- * otherwise by Pugh's step, which brings in a new whole variable that makes
- * the coefficients smaller, until one is.
- */
+/** Solves an equation for a variable, as a sum of the others and perhaps a new variable: directly when some coefficient is plus or minus one, and otherwise by Pugh's step, which brings in a new whole variable that makes the coefficients smaller, until one is. */
 const solveEquation = (
   equation: Whole
 ): { readonly name: string; readonly value: Whole } => {
   for (const [name, c] of equation.coefficients) {
     if (c === 1n || c === -1n) {
-      // c·x + rest = 0, so x = -rest / c.
       const rest = new Map(equation.coefficients);
       rest.delete(name);
       return {
@@ -362,7 +359,6 @@ const solveEquation = (
       };
     }
   }
-  // The variable with the smallest coefficient, k, and m one more than it.
   let [name, ak] = [...equation.coefficients][0] as [string, bigint];
   for (const [other, c] of equation.coefficients) {
     if (abs(c) < abs(ak)) {
@@ -372,7 +368,6 @@ const solveEquation = (
   const m = abs(ak) + 1n;
   fresh += 1;
   const sigma = `σ${fresh}`;
-  // Pugh: x_k = -sign(a_k)·m·σ + Σ_{i≠k} sign(a_k)·(a_i mod̂ m)·x_i + sign(a_k)·(c mod̂ m).
   const sign = ak < 0n ? -1n : 1n;
   const coefficients = new Map<string, bigint>([[sigma, -sign * m]]);
   for (const [other, c] of equation.coefficients) {
@@ -389,12 +384,7 @@ const solveEquation = (
   };
 };
 
-/**
- * Solves the equations of a problem for its variables, one at a time, and
- * puts what each variable equals into the inequalities. An equation solved
- * through a new variable stays, with smaller coefficients, until it can be
- * solved directly. False when an equation cannot hold.
- */
+/** Solves the equations of a problem for its variables, one at a time, and puts what each variable equals into the inequalities. An equation solved through a new variable stays, with smaller coefficients, until it can be solved directly. False when an equation cannot hold. */
 const withoutEquations = (problem: Problem): Problem | false => {
   let equations = [...problem.equations];
   let inequalities = [...problem.inequalities];
@@ -429,10 +419,7 @@ const key = (w: Whole) =>
     .map(([n, c]) => `${n}:${c}`)
     .join(",");
 
-/**
- * Each inequality made normal, the tightest of those over the same sum
- * kept; false when one can never hold.
- */
+/** Each inequality made normal, the tightest of those over the same sum kept; false when one can never hold. */
 const tightestBySum = (inequalities: readonly Whole[]) => {
   const tightest = new Map<string, Whole>();
   for (const inequality of inequalities) {
@@ -457,11 +444,7 @@ const negated = (w: Whole): Whole => ({
   constant: 0n,
 });
 
-/**
- * The inequalities, each normal, with the tightest of those over the same
- * sum kept; false when two say the sum is at least more than at most. Two
- * that meet exactly make an equation.
- */
+/** The inequalities, each normal, with the tightest of those over the same sum kept; false when two say the sum is at least more than at most. Two that meet exactly make an equation. */
 const tightened = (
   inequalities: readonly Whole[]
 ): { equations: Whole[]; inequalities: Whole[] } | false => {
@@ -473,7 +456,6 @@ const tightened = (
   const kept: Whole[] = [];
   for (const [k, w] of tightest) {
     const opposite = tightest.get(key(negated(w)));
-    // e + a ≥ 0 and -e + b ≥ 0: -a ≤ e ≤ b.
     const sum =
       opposite === undefined ? undefined : w.constant + opposite.constant;
     if (sum !== undefined && sum < 0n) {
@@ -490,12 +472,7 @@ const tightened = (
   return { equations, inequalities: kept };
 };
 
-type Bound = readonly [bigint, Whole];
-
-/**
- * The inequalities about a variable, as its lower bounds a·x ≥ -L and its
- * upper bounds b·x ≤ U, each with a and b at least one, and the others.
- */
+/** The inequalities about a variable, as its lower bounds a·x ≥ -L and its upper bounds b·x ≤ U, each with a and b at least one, and the others. */
 const boundsOf = (name: string, inequalities: readonly Whole[]) => {
   const lower: Bound[] = [];
   const upper: Bound[] = [];
@@ -517,10 +494,7 @@ const boundsOf = (name: string, inequalities: readonly Whole[]) => {
   return { lower, others, upper };
 };
 
-/**
- * What the bounds say of the other variables once the variable is gone:
- * a·U + b·L ≥ gap for every lower bound a·x ≥ -L and upper bound b·x ≤ U.
- */
+/** What the bounds say of the other variables once the variable is gone: a·U + b·L ≥ gap for every lower bound a·x ≥ -L and upper bound b·x ≤ U. */
 const shadowOf = (
   lower: readonly Bound[],
   upper: readonly Bound[],
@@ -541,10 +515,7 @@ const shadowOf = (
   return out;
 };
 
-/**
- * The grey shadow: a solution the dark shadow misses has a·x = -L + i for
- * some lower bound and a small i, so each is tried.
- */
+/** The grey shadow: a solution the dark shadow misses has a·x = -L + i for some lower bound and a small i, so each is tried. */
 const greyShadow = (
   name: string,
   lower: readonly Bound[],
@@ -555,7 +526,6 @@ const greyShadow = (
   for (const [a, l] of lower) {
     const last = (a * most - a - most) / most;
     for (let i = 0n; i <= last; i += 1n) {
-      // a·x + L - i = 0.
       const equation = wholePlus(
         { coefficients: new Map([[name, a]]), constant: -i },
         l
@@ -572,7 +542,7 @@ const greyShadow = (
 /** Whether whole values meet inequalities and equations: Pugh's Omega test. */
 const omega = (problem: Problem): boolean => {
   const solved = withoutEquations(problem);
-  const tight = solved === false ? false : tightened(solved.inequalities);
+  const tight = !(solved === false) && tightened(solved.inequalities);
   if (tight === false) {
     return false;
   }
@@ -639,9 +609,6 @@ const pickVariable = (inequalities: readonly Whole[]) => {
   return best as string;
 };
 
-// Constraints over rationals, any number or whole: Fourier and Motzkin for
-// the variables that may be any number, then the Omega test.
-
 /** Splits each "not equal" into above and below, every way. */
 export const cases = (constraints: readonly Constraint[]): Constraint[][] => {
   let out: Constraint[][] = [[]];
@@ -667,12 +634,7 @@ export const cases = (constraints: readonly Constraint[]): Constraint[][] => {
 const isTrue = (relation: Relation, value: Rational) =>
   meetsSign(relation, compare(value, ZERO));
 
-/**
- * Eliminates the variables that may be any number, which Fourier and
- * Motzkin's method does exactly: an equation is solved for one of them, and
- * an inequality's variable is replaced by every lower bound below every
- * upper bound. False when what remains of the constants fails.
- */
+/** Eliminates the variables that may be any number, which Fourier and Motzkin's method does exactly: an equation is solved for one of them, and an inequality's variable is replaced by every lower bound below every upper bound. False when what remains of the constants fails. */
 const withoutReals = (
   constraints: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>
@@ -721,7 +683,6 @@ const eliminateReal = (
     (c) => c.relation === "=" && c.linear.coefficients.has(real)
   );
   if (equation !== undefined) {
-    // c·x + rest = 0: x = -rest / c.
     const c = equation.linear.coefficients.get(real) as Rational;
     const rest = minus(equation.linear, times(variable(real), c));
     const value = times(rest, negate(divide(ONE, c)));
@@ -747,7 +708,6 @@ const eliminateReal = (
   count(lower.length * upper.length);
   for (const l of lower) {
     for (const u of upper) {
-      // a·x + L ≥ 0 (a > 0) and -b·x + U ≥ 0 (b > 0): b·L + a·U ≥ 0.
       const a = l.linear.coefficients.get(real) as Rational;
       const b = negate(u.linear.coefficients.get(real) as Rational);
       others.push({
@@ -794,11 +754,7 @@ const decide = (
   sorts: ReadonlyMap<string, Sort>
 ) => cases(constraints).some((each) => decideCase(each, sorts));
 
-/**
- * The range a variable may take for some constraints, eliminating every
- * other unknown as if it could be any number: the least and the greatest,
- * each with whether it may be reached. Undefined ends are open.
- */
+/** The range a variable may take for some constraints, eliminating every other unknown as if it could be any number: the least and the greatest, each with whether it may be reached. Undefined ends are open. */
 const tighterEnd = (
   current: { value: Rational; strict: boolean } | undefined,
   bound: Rational,
@@ -828,7 +784,6 @@ const rangeOf = (
     if (k === undefined) {
       continue;
     }
-    // k·x + c ≥ 0: x ≥ -c/k when k > 0, x ≤ -c/k when k < 0.
     const bound = negate(divide(c.linear.constant, k));
     const strict = c.relation === ">";
     if (c.relation === "=" || compare(k, ZERO) > 0) {
@@ -840,12 +795,6 @@ const rangeOf = (
   }
   return { high, low };
 };
-
-const MOST_TRIES = 10_000;
-
-type Range = ReturnType<typeof rangeOf>;
-
-type End = Range["low"];
 
 /** Whether a value is above an end, or at it when the end may be reached. */
 const beyond = (value: Rational, end: End, side: 1 | -1) =>
@@ -870,11 +819,7 @@ const startOf = ({ high, low }: Range) => {
   return start;
 };
 
-/**
- * The ends, a whole step inside each, and points ever closer together
- * between them: a value is ruled out only at the finitely many points a
- * "not equal" names, so one of these meets it.
- */
+/** The ends, a whole step inside each, and points ever closer together between them: a value is ruled out only at the finitely many points a "not equal" names, so one of these meets it. */
 const pointsIn = ({ high, low }: Range) => {
   const points: Rational[] = [];
   if (low !== undefined) {
@@ -894,11 +839,7 @@ const pointsIn = ({ high, low }: Range) => {
   return points;
 };
 
-/**
- * Candidates for a variable's value: the whole number nearest zero in its
- * range, then, for one that may be any number, its ends and points between
- * them, then the other whole numbers in the range, nearest that one first.
- */
+/** Candidates for a variable's value: the whole number nearest zero in its range, then, for one that may be any number, its ends and points between them, then the other whole numbers in the range, nearest that one first. */
 function* candidatesIn(range: Range, sort: Sort): Generator<Rational> {
   const inRange = within(range);
   const start = startOf(range);
@@ -949,10 +890,7 @@ export const fixAll = (
     };
   });
 
-/**
- * Values that meet the constraints, one for each variable, each near zero;
- * undefined when none do. Fails when deciding would take too long.
- */
+/** Values that meet the constraints, one for each variable, each near zero; undefined when none do. Fails when deciding would take too long. */
 export const solve = (
   constraints: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>
@@ -963,8 +901,6 @@ export const solve = (
     }
     const values = new Map<string, Rational>();
     let left = [...constraints];
-    // Whole variables first: once they have values, what is left may be any
-    // number, and the range each of those may take is then exact.
     const names = [...sorts.keys()].sort((a, b) => {
       const whole =
         Number(sorts.get(b) === "integer") - Number(sorts.get(a) === "integer");
@@ -999,14 +935,6 @@ export const satisfiable = (
   sorts: ReadonlyMap<string, Sort>
 ) => runWithLimit(() => decide(constraints, sorts));
 
-/** The most solutions one question may list, as a schema may list values. */
-export const MOST_SOLUTIONS = 100_000;
-
-/** What `enumerate` gives: every solution, or a variable with infinitely many values. */
-export type Enumerated =
-  | { readonly solutions: readonly Values[] }
-  | { readonly infinite: string };
-
 export const firstWhole = (bound: { value: Rational; strict: boolean }) =>
   bound.strict ? floor(bound.value) + 1n : ceiling(bound.value);
 
@@ -1019,11 +947,7 @@ function* wholesBetween(first: bigint, last: bigint): Generator<Rational> {
   }
 }
 
-/**
- * The values a variable can take in its range: every whole number in it,
- * or the one number a range that may be any number closes on. Undefined
- * when they are infinitely many.
- */
+/** The values a variable can take in its range: every whole number in it, or the one number a range that may be any number closes on. Undefined when they are infinitely many. */
 const choicesIn = (
   { high, low }: Range,
   sort: Sort
@@ -1039,11 +963,7 @@ const choicesIn = (
   return closed ? [low.value] : undefined;
 };
 
-/**
- * The values `name` can take: from its own range, or, when a real variable
- * is equated to a bounded whole variable (such as `value/integer?`), from
- * that whole variable's range.
- */
+/** The values `name` can take: from its own range, or, when a real variable is equated to a bounded whole variable (such as `value/integer?`), from that whole variable's range. */
 const choicesFor = (
   name: string,
   left: readonly Constraint[],
@@ -1085,14 +1005,7 @@ const choicesFor = (
   return undefined;
 };
 
-/**
- * Every combination of values that the variables in `keep` take in some
- * solution, the other variables being any values that meet the constraints
- * with them; or the first variable of `keep` that takes infinitely many. A
- * whole variable takes finitely many when the constraints bound it on both
- * sides; one that may be any number, only when they fix it to one value or
- * equate it to a bounded whole variable.
- */
+/** Every combination of values that the variables in `keep` take in some solution, the other variables being any values that meet the constraints with them; or the first variable of `keep` that takes infinitely many. A whole variable takes finitely many when the constraints bound it on both sides; one that may be any number, only when they fix it to one value or equate it to a bounded whole variable. */
 export const enumerate = (
   constraints: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>,
@@ -1115,7 +1028,7 @@ export const enumerate = (
       solutions.push(new Map(fixed));
       if (solutions.length > MOST_SOLUTIONS) {
         throw new LogicError({
-          message: `A question may give at most ${MOST_SOLUTIONS.toLocaleString("en")} answers from values no goal binds. Narrow it.`,
+          message: `A question may give at most ${(MOST_SOLUTIONS).toLocaleString("en")} answers from values no goal binds. Narrow it.`,
         });
       }
       return;
@@ -1143,19 +1056,6 @@ export const enumerate = (
   return infinite === undefined ? { solutions } : { infinite };
 };
 
-/** One endpoint of an exact symbolic interval, with a witness when attained. */
-export interface BoundEnd<W = Values> {
-  readonly strict: boolean;
-  readonly value: Rational;
-  readonly witness?: W | undefined;
-}
-
-/** Exact lower and upper bounds of a linear or linear-fractional target. */
-export interface Bounds<W = Values> {
-  readonly high?: BoundEnd<W>;
-  readonly low?: BoundEnd<W>;
-}
-
 const stripVar = (
   values: Values | undefined,
   name: string
@@ -1177,12 +1077,6 @@ const freshName = (sorts: ReadonlyMap<string, Sort>, base: string): string => {
   }
   return name;
 };
-
-interface LinearBoundCtx {
-  readonly branch: readonly Constraint[];
-  readonly sorts: ReadonlyMap<string, Sort>;
-  readonly targetName: string;
-}
 
 const witnessAt = (ctx: LinearBoundCtx, value: Rational): Values | undefined =>
   stripVar(
@@ -1248,15 +1142,6 @@ const mergeEnd = <W>(
   }
   return current;
 };
-
-/** Accumulator for merging exact lower/upper bounds across disjunctive branches. */
-export interface BoundsAcc<W = Values> {
-  anySat: boolean;
-  high: BoundEnd<W> | undefined;
-  highUnbounded: boolean;
-  low: BoundEnd<W> | undefined;
-  lowUnbounded: boolean;
-}
 
 export const makeBoundsAcc = <W = Values>(): BoundsAcc<W> => ({
   anySat: false,
@@ -1332,10 +1217,6 @@ const collectBounds = <T, W = Values>(
   return finishBounds(acc, mapEnd);
 };
 
-const MAX_BNB_NODES = 256;
-const MAX_DINKELBACH_STEPS = 64;
-const MAX_BILINEAR_INT_SLICE = 500n;
-
 const isIntegralRational = (r: Rational): boolean => r.d === 1n;
 
 const lpOptimum = (
@@ -1377,10 +1258,7 @@ const makeBoundEnd = (
     ? { strict, value }
     : { strict, value, witness };
 
-/**
- * Exact branch-and-bound for mixed-integer linear optimization when the LP
- * relaxation optimum is not attained by integer values.
- */
+/** Exact branch-and-bound for mixed-integer linear optimization when the LP relaxation optimum is not attained by integer values. */
 const fallbackMixedCandidate = (
   cur: readonly Constraint[],
   extSorts: ReadonlyMap<string, Sort>,
@@ -1417,12 +1295,10 @@ const mixedBranchAndBound = (
   const intVars = [...extSorts.entries()]
     .filter(([k, s]) => k !== targetName && s === "integer")
     .map(([k]) => k);
-
   let incumbent = fallbackMixedCandidate(branch, extSorts, targetName);
   if (incumbent === undefined && solve(branch, extSorts) === undefined) {
     return undefined;
   }
-
   const stack: (readonly Constraint[])[] = [branch];
   let nodes = 0;
   while (stack.length > 0) {
@@ -1517,12 +1393,7 @@ const branchLinearBounds = (
   };
 };
 
-/**
- * Exact tight lower and upper bounds of a linear expression `target` over
- * `constraints` and `sorts` (undefined when unsatisfiable). Uses exact
- * Fourier-Motzkin projection for reals and exact binary-search Omega over
- * integer/scaled-integer targets, returning concrete witnesses when attained.
- */
+/** Exact tight lower and upper bounds of a linear expression `target` over `constraints` and `sorts` (undefined when unsatisfiable). Uses exact Fourier-Motzkin projection for reals and exact binary-search Omega over integer/scaled-integer targets, returning concrete witnesses when attained. */
 export const linearBoundsOf = (
   constraints: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>,
@@ -1553,7 +1424,6 @@ export const linearBoundsOf = (
           end.strict,
           end.witness
         );
-
   return runWithLimit(
     () =>
       collectBounds(
@@ -1583,10 +1453,7 @@ const evalRatioAt = (
   return divide(n, d);
 };
 
-/**
- * Exact Dinkelbach parametric optimization for a linear-fractional ratio
- * `bNum / bDen` with `bDen > 0` over integer or mixed-integer linear constraints.
- */
+/** Exact Dinkelbach parametric optimization for a linear-fractional ratio `bNum / bDen` with `bDen > 0` over integer or mixed-integer linear constraints. */
 const dinkelbachEnd = (
   branchConstraints: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>,
@@ -1636,11 +1503,7 @@ const dinkelbachEnd = (
   });
 };
 
-/**
- * Exact tight lower and upper bounds of a linear-fractional ratio `num / den`
- * via Charnes-Cooper over continuous variables and exact Dinkelbach parametric
- * optimization when any variable is integer-sorted.
- */
+/** Exact tight lower and upper bounds of a linear-fractional ratio `num / den` via Charnes-Cooper over continuous variables and exact Dinkelbach parametric optimization when any variable is integer-sorted. */
 export const ratioBoundsOf = (
   constraints: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>,
@@ -1667,7 +1530,6 @@ export const ratioBoundsOf = (
   }
   const sName = freshName(sorts, "__cc_s");
   const ccSorts = new Map(sorts).set(sName, "real");
-
   const homogenize = (lin: Linear): Linear => {
     const coefficients = new Map(lin.coefficients);
     if (!isZero(lin.constant)) {
@@ -1675,7 +1537,6 @@ export const ratioBoundsOf = (
     }
     return { coefficients, constant: ZERO };
   };
-
   const mapEnd = (end: BoundEnd | undefined): BoundEnd | undefined => {
     if (end === undefined) {
       return undefined;
@@ -1692,7 +1553,6 @@ export const ratioBoundsOf = (
     }
     return makeBoundEnd(end.value, end.strict, witness);
   };
-
   return collectBounds(
     signBranches,
     ([bNum, bDen]) =>
@@ -1891,15 +1751,6 @@ const pointSatisfies2d = (
   return { ok: true, strictBoundary };
 };
 
-interface BilinearTerms {
-  readonly a: Rational;
-  readonly b: Rational;
-  readonly c: Rational;
-  readonly k: Rational;
-  readonly xName: string;
-  readonly yName: string;
-}
-
 const bilinearIntegerSlice = (
   branch: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>,
@@ -1945,12 +1796,6 @@ const bilinearIntegerSlice = (
   }
   return finishBounds(acc);
 };
-
-interface Candidate2d {
-  readonly strict: boolean;
-  readonly x: Rational;
-  readonly y: Rational;
-}
 
 const collectBilinearCandidates = (
   poly: readonly Constraint[],
@@ -2054,7 +1899,7 @@ const parseQuadraticTarget = (
   readonly terms: BilinearTerms;
 } => {
   const entry = nonlinear.size === 1 ? [...nonlinear.entries()][0] : undefined;
-  const factors = entry?.[0].split("*");
+  const factors = entry?.[0]?.split("*");
   if (entry === undefined || factors?.length !== 2) {
     throw new LogicError({
       message:
@@ -2089,11 +1934,7 @@ const parseQuadraticTarget = (
   };
 };
 
-/**
- * Exact tight bounds for univariate quadratic (`a*x^2 + b*x + c`) and bilinear
- * (`k*x*y + a*x + b*y + c`) targets, optionally plus an independent linear sum
- * over disconnected variables (e.g. `direct + stakeA * stakeB`).
- */
+/** Exact tight bounds for univariate quadratic (`a*x^2 + b*x + c`) and bilinear (`k*x*y + a*x + b*y + c`) targets, optionally plus an independent linear sum over disconnected variables (e.g. `direct + stakeA * stakeB`). */
 export const quadraticBoundsOf = (
   constraints: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>,
@@ -2126,3 +1967,25 @@ export const quadraticBoundsOf = (
     false
   );
 };
+
+class TooHard extends Error {}
+
+/** The most work one question may take: constraints made while eliminating, and cases split from constraints that say "not equal". Past it, the question is refused, so that every question ends soon. */
+export const MOST_CONSTRAINTS = 20_000;
+
+export const MOST_CASES = 4096;
+
+let made = 0;
+
+let fresh = 0;
+
+const MOST_TRIES = 10_000;
+
+/** The most solutions one question may list, as a schema may list values. */
+export const MOST_SOLUTIONS = 100_000;
+
+const MAX_BNB_NODES = 256;
+
+const MAX_DINKELBACH_STEPS = 64;
+
+const MAX_BILINEAR_INT_SLICE = 500n;

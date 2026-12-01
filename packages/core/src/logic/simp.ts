@@ -1,16 +1,11 @@
+// Generated from specs/simp.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Terminating directed & conditional term rewriting (`proof/simp`) with
- * kernel-verifiable step-by-step rewrite certificates (`kind: "rewrite"` and
- * `kind: "rewrite-eq"`).
+ * Term rewriting simplifier with certified congruence steps, rewrite-rule instantiation, and path-addressed term substitution.
  *
- * Rules may be:
- * - Unconditional `[lhs, rhs]` pairs
- * - Conditional `[lhs, rhs, when]` triples or `{ lhs, rhs, when }` objects,
- *   whose instantiated `when` guard is discharged under `assumptions` by `solveSmt`
- *   and attached as `conditionProof` in the certificate
- * - Certified equalities passed via `using: [provedEq1, ...]` from `proof/simp`
- *   (`rewrite-eq`) or `proof/calc` (`=`).
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] replaceAtPath at empty path replaces any term and isPatternVar distinguishes ?-vars (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { optionsObjectError, readBoundedInt } from "@/logic/bmc";
@@ -24,13 +19,6 @@ import {
 import { checkDpllTCertificate, solveSmt } from "@/logic/smt";
 import { isPlainObject, sameValue, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
-
-const DEFAULT_MAX_STEPS = 256;
-const MAX_ALLOWED_STEPS = 4096;
-
-export type SimpRule =
-  | readonly [unknown, unknown]
-  | readonly [unknown, unknown, unknown];
 
 export interface RewriteStep {
   readonly bindings: Readonly<Record<string, unknown>>;
@@ -68,6 +56,14 @@ export interface SimpResult {
   readonly rightNormalForm?: unknown;
   readonly steps?: number;
 }
+
+export type SimpRule =
+  | readonly [unknown, unknown]
+  | readonly [unknown, unknown, unknown];
+
+const DEFAULT_MAX_STEPS = 256;
+
+const MAX_ALLOWED_STEPS = 4096;
 
 const matchPattern = (
   pattern: unknown,
@@ -164,12 +160,7 @@ const tryRulesAtRoot = (
         }
         return {
           next,
-          step: {
-            bindings,
-            conditionProof: check.proof,
-            path,
-            rule: i,
-          },
+          step: { bindings, conditionProof: check.proof, path, rule: i },
         };
       }
       return { next, step: { bindings, path, rule: i } };
@@ -300,11 +291,7 @@ const parseRules = (
   return Effect.succeed([...parsed, ...certified]);
 };
 
-/**
- * Simplifies `term` (and optionally checks equality against `target`) under
- * directed, conditional, or certified rewrite `rules`, returning a
- * kernel-verifiable rewrite certificate.
- */
+/** Simplifies `term` (and optionally checks equality against `target`) under directed, conditional, or certified rewrite `rules`, returning a kernel-verifiable rewrite certificate. */
 export const runSimplifier = (
   spec: unknown
 ): Effect.Effect<SimpResult, EvaluationError> =>
@@ -329,7 +316,6 @@ export const runSimplifier = (
     const assumptions = Array.isArray(spec.assumptions) ? spec.assumptions : [];
     const left = yield* normalizeTerm(spec.term, rules, assumptions, maxSteps);
     const assumField = assumptions.length > 0 ? { assumptions } : {};
-
     if (!("target" in spec) || spec.target === undefined) {
       return {
         normalForm: left.normalForm,
@@ -345,7 +331,6 @@ export const runSimplifier = (
         steps: left.steps.length,
       };
     }
-
     const right = yield* normalizeTerm(
       spec.target,
       rules,
@@ -455,16 +440,6 @@ const replayRewriteChain = (
   return sameValue(current, expectedEnd);
 };
 
-const REWRITE_CHAINS: Readonly<
-  Record<string, readonly (readonly [string, string, string])[]>
-> = {
-  rewrite: [["from", "to", "steps"]],
-  "rewrite-eq": [
-    ["left", "normalForm", "leftSteps"],
-    ["right", "normalForm", "rightSteps"],
-  ],
-};
-
 /** Small trusted kernel checker for `rewrite` and `rewrite-eq` certificates. */
 export const checkRewriteCertificate = (proof: unknown): boolean => {
   if (!isPlainObject(proof)) {
@@ -492,4 +467,14 @@ export const checkRewriteCertificate = (proof: unknown): boolean => {
         )
     ) ?? false
   );
+};
+
+const REWRITE_CHAINS: Readonly<
+  Record<string, readonly (readonly [string, string, string])[]>
+> = {
+  rewrite: [["from", "to", "steps"]],
+  "rewrite-eq": [
+    ["left", "normalForm", "leftSteps"],
+    ["right", "normalForm", "rightSteps"],
+  ],
 };

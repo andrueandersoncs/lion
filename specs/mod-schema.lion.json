@@ -1,0 +1,101 @@
+{
+  "module": "mod-schema",
+  "target": "packages/core/src/modules/schema.ts",
+  "description": "Lion standard library `schema/*` constructors, assertions, and JSON Schema export.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["logicError", "takes"]
+    },
+    {
+      "from": "@/evaluation/special-forms/lambda",
+      "names": ["checkContractsWith"]
+    },
+    {
+      "from": "@/logic/fit",
+      "names": ["builders", "checking", "fitsValue", "misfit", "problemsOf"]
+    },
+    {
+      "from": "@/logic/inclusion",
+      "names": ["includes"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "module",
+      "doc": "Schemas: what a value must be. Anything is a schema. A function is a predicate, a record or list fits part by part, and any other value fits a value equal to it. These functions check values and build schemas out of others; `[\"schema\", name, shape]` gives one a name.",
+      "runtimeOnly": true,
+      "value": [
+        "object/spread",
+        [
+          "kv",
+          "symbol",
+          ["ts/call", ["global", "Symbol"], ["quote", "schema"]]
+        ],
+        ["kv", "fits?", "fitsValue"],
+        [
+          "kv",
+          "problems",
+          [
+            "checking",
+            ["lambda", ["value", "schema"], ["problemsOf", "schema", "value"]]
+          ]
+        ],
+        [
+          "kv",
+          "assert",
+          [
+            "checking",
+            [
+              "lambda",
+              ["value", "schema"],
+              [
+                ".call",
+                "Effect",
+                "flatMap",
+                ["misfit", "schema", "value"],
+                [
+                  "lambda",
+                  ["message"],
+                  [
+                    "cond",
+                    [
+                      ["=", "message", ["undefined"]],
+                      [".call", "Effect", "succeed", "value"]
+                    ],
+                    ["else", ["logicError", "message"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["kv", "includes?", ["takes", 2, "includes", "a schema and a schema"]],
+        ["...", "builders"]
+      ]
+    }
+  ],
+  "functions": [],
+  "statements": [["checkContractsWith", [".", "module", "assert"]]],
+  "theorems": [
+    {
+      "name": "schema predicate negation is an involution",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?b"],
+          [
+            "and",
+            ["schema/fits?", "?b", "value/boolean?"],
+            ["not", ["=", ["boolean/not", ["boolean/not", "?b"]], "?b"]]
+          ]
+        ]
+      ]
+    }
+  ]
+}

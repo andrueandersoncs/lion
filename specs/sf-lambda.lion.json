@@ -1,0 +1,2833 @@
+{
+  "module": "sf-lambda",
+  "target": "packages/core/src/evaluation/special-forms/lambda.ts",
+  "description": "Lion `lambda` closure compiler, arity/schema contract binding, and `array/make` built-in.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect", "Option"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["atLeast", "counted", "leaving", "wrongCount"],
+      "typeNames": ["UnboundNameError"]
+    },
+    {
+      "from": "@/evaluation/base-forms/primitive",
+      "names": ["nameOrString", "readsAsName"]
+    },
+    {
+      "from": "@/evaluation/compiled",
+      "names": ["andThen", "DEEPEST", "Pending", "runAll", "toEffect"],
+      "typeNames": ["Compiled"]
+    },
+    {
+      "from": "@/evaluation/environment",
+      "names": [
+        "asWritten",
+        "lookup",
+        "makingScope",
+        "predeclare",
+        "scopeWith",
+        "UNBOUND"
+      ],
+      "typeNames": ["Environment", "Scope"]
+    },
+    {
+      "from": "@/evaluation/evaluate",
+      "names": ["compile"]
+    },
+    {
+      "from": "@/evaluation/hoisting",
+      "names": ["bodyNames"]
+    },
+    {
+      "from": "@/evaluation/sandbox",
+      "typeNames": ["ExecutionMeter"]
+    },
+    {
+      "from": "@/evaluation/special-forms/function",
+      "names": ["applyIn"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "addMapSet",
+        "buildOf",
+        "DeferredCall",
+        "getOrSet",
+        "isLogicVariableName",
+        "isNamespacedName",
+        "isPlainObject",
+        "LogicValue",
+        "LogicVariable",
+        "lambdaInfo",
+        "listMaker",
+        "nameFunctions",
+        "nameOf",
+        "readsOnlyArguments",
+        "recordMaker",
+        "registerLambda",
+        "sameValue",
+        "valueChildren"
+      ],
+      "typeNames": ["LambdaInfo"]
+    },
+    {
+      "from": "@/schemas/evaluation",
+      "names": ["isSpecialFormName", "parameterNames", "parameterSchemas"],
+      "typeNames": ["LambdaFormSchema"]
+    },
+    {
+      "from": "@/schemas/lion-expression",
+      "typeNames": ["LionExpressionType"]
+    },
+    {
+      "from": "@/services/evaluation",
+      "names": ["LionEnvironmentService"]
+    }
+  ],
+  "interfaces": {
+    "private:Lambda": "{\n  readonly body: LionExpressionType;\n  compiled: Compiled | undefined;\n  /** Its contracts: the parameters as written, and each one's schema. */\n  readonly contract: Contract | undefined;\n  /** The names its body defines, which a call declares from its start. */\n  readonly defined: readonly string[];\n  readonly environment: Environment | undefined;\n  /** The name the `define` that bound it gave it, for its failures. */\n  name: string | undefined;\n  readonly parameters: readonly string[];\n  /** Whether its one parameter is bound to the list of every argument. */\n  readonly rest: boolean;\n  /** The scope its form is written in, which settles what its strings mean. */\n  readonly scope: Scope | undefined;\n}",
+    "private:Contract": "{\n  readonly checks: readonly unknown[];\n  readonly returns?: unknown;\n  readonly returnWritten?: LionExpressionType;\n  readonly written?: readonly unknown[];\n}",
+    "private:FreeEntry": "{\n  readonly isQuoted: boolean;\n  readonly name: string;\n  readonly value: unknown;\n}",
+    "private:CycleState": "{\n  readonly allocateOuter: (preferred: string, closedValue: unknown) => string;\n  readonly allRefNames: ReadonlySet<string>;\n  readonly binder: ReadonlyMap<unknown, string>;\n  readonly closed: Map<unknown, unknown>;\n  readonly compoundDefines: LionExpressionType[];\n  readonly compoundNames: Set<string>;\n  readonly inCycle: ReadonlySet<unknown>;\n  readonly outerNames: string[];\n  readonly usedBinders: ReadonlySet<string>;\n}"
+  },
+  "types": {
+    "private:References": "Map<string, boolean>"
+  },
+  "constants": [
+    {
+      "name": "REFERENCES",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["new", "WeakMap<object, References>"]
+    },
+    {
+      "name": "LAMBDAS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["new", "WeakMap<object, Lambda>"]
+    },
+    {
+      "name": "assertFit",
+      "doc": "How a contract checks an argument: `schema/assert`, which its module gives.",
+      "export": false,
+      "mutable": true,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "unknown"
+    },
+    {
+      "name": "makeList",
+      "doc": "Makes a list of its arguments, as `array/make` does.",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["listMaker", ["lambda", [["...items", "unknown[]"]], "items"]]
+    }
+  ],
+  "classes": [
+    {
+      "name": "Called",
+      "doc": "What a call gave that needs Effect. A body that gives it back as it is made the call in tail position, so its own frame is gone, as in Scheme: it adds nothing to the call, not even its name to a failure.",
+      "export": false,
+      "afterFunctions": true,
+      "extends": "Pending"
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectLambda",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["parameters", "unknown"],
+        ["body", "unknown"],
+        ["returnSchema", "unknown"],
+        ["into", "References"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", ["typeof", "parameters"], "string"]],
+            ["not", [".call", ["global", "Array"], "isArray", "parameters"]]
+          ],
+          ["begin", ["return"]]
+        ],
+        ["define", "names", ["parameterNames", "parameters"]],
+        [
+          "for-of",
+          "schema",
+          ["parameterSchemas", "parameters"],
+          ["collect", "schema", false, "into"]
+        ],
+        [
+          "if",
+          ["not", ["=", "returnSchema", ["undefined"]]],
+          ["begin", ["collect", "returnSchema", false, "into"]]
+        ],
+        [
+          "for-of",
+          ["name", "isQuoted"],
+          ["references", "body"],
+          [
+            "if",
+            ["not", [".call", "names", "includes", "name"]],
+            ["begin", ["collect", "name", "isQuoted", "into"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collect",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["form", "unknown"],
+        ["quoted", "boolean"],
+        ["into", "References"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", ["typeof", "form"], "string"],
+          [
+            "begin",
+            [
+              ".call",
+              "into",
+              "set",
+              "form",
+              ["and", "quoted", ["??", [".call", "into", "get", "form"], true]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["not", ["=", ["typeof", "form"], "object"]],
+            ["=", "form", ["null"]]
+          ],
+          ["begin", ["return"]]
+        ],
+        [
+          "define-destr",
+          "[head, parameters, body, returnSchema]",
+          ["head", "parameters", "body", "returnSchema"],
+          [
+            "cond",
+            [[".call", ["global", "Array"], "isArray", "form"], "form"],
+            ["else", ["array/make"]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["and", ["not", "quoted"], ["=", "head", ["quote", "lambda"]]],
+            [
+              "or",
+              [".call", ["global", "Array"], "isArray", "parameters"],
+              ["=", ["typeof", "parameters"], "string"]
+            ]
+          ],
+          [
+            "begin",
+            ["collectLambda", "parameters", "body", "returnSchema", "into"],
+            ["return"]
+          ]
+        ],
+        [
+          "for-of",
+          "item",
+          [".call", ["global", "Object"], "values", "form"],
+          ["collect", "item", ["or", "quoted", ["=", "head", "quote"]], "into"]
+        ]
+      ]
+    },
+    {
+      "name": "references",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["form", "unknown"]],
+      "returns": "References",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["=", ["typeof", "form"], "object"]],
+            ["=", "form", ["null"]]
+          ],
+          [
+            "begin",
+            ["define", "found", ["new", "Map"], "References"],
+            ["collect", "form", false, "found"],
+            ["return", "found"]
+          ]
+        ],
+        [
+          "return",
+          [
+            "getOrSet",
+            "REFERENCES",
+            "form",
+            [
+              "lambda",
+              [],
+              [
+                "begin",
+                ["define", "found", ["new", "Map"], "References"],
+                ["collect", "form", false, "found"],
+                ["return", "found"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkContractsWith",
+      "doc": "Sets the function a contract checks an argument with.",
+      "runtimeOnly": true,
+      "params": [["assert", "unknown"]],
+      "returns": "",
+      "body": ["begin", ["set!", "assertFit", "assert"]]
+    },
+    {
+      "name": "checked",
+      "doc": "The arguments of a call, each that a contract covers checked as `schema/assert` checks it, where the call is made: a misfit fails before the body runs, so the failure leaves the caller first. A check of a value that waits for a logic variable waits too, as any call does.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["lambda", "Lambda"],
+        ["contract", "Contract"],
+        ["args", "readonly unknown[]"],
+        ["depth", "number"]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        ["define", "values", ["array/make", ["spread", "args"]]],
+        [
+          "define",
+          "from",
+          [
+            "lambda",
+            [["start", "number"], ["now", "number"]],
+            [
+              "begin",
+              [
+                "for",
+                ["let", "at", "start"],
+                ["number/lessThan", "at", [".", "values", "length"]],
+                ["assign", "at", "+=", 1],
+                [
+                  "define",
+                  "schema",
+                  ["index", [".", "contract", "checks"], "at"]
+                ],
+                [
+                  "if",
+                  ["not", ["=", "schema", ["undefined"]]],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "result",
+                      [
+                        "applyIn",
+                        "assertFit",
+                        ["array/make", ["index", "values", "at"], "schema"],
+                        "schema/assert",
+                        [".", "lambda", "environment"],
+                        "now"
+                      ]
+                    ],
+                    [
+                      "if",
+                      ["instanceof", "result", "Pending"],
+                      [
+                        "begin",
+                        [
+                          "return",
+                          [
+                            "andThen",
+                            "result",
+                            "now",
+                            [
+                              "lambda",
+                              ["value", "later"],
+                              [
+                                "begin",
+                                ["set-index!", "values", "at", "value"],
+                                [
+                                  "return",
+                                  [
+                                    "ts/call",
+                                    ["global", "from"],
+                                    ["number/add", "at", 1],
+                                    "later"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    ["set-index!", "values", "at", "result"]
+                  ]
+                ]
+              ],
+              ["return", "values"]
+            ],
+            "unknown"
+          ]
+        ],
+        ["return", ["from", 0, "depth"]]
+      ]
+    },
+    {
+      "name": "lambdaOf",
+      "doc": "The compiled form of a Lion function, when a value is one.",
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "Lambda | undefined",
+      "body": [
+        "cond",
+        [
+          ["=", ["typeof", "value"], "function"],
+          [".call", "LAMBDAS", "get", "value"]
+        ],
+        ["else", ["undefined"]]
+      ]
+    },
+    {
+      "name": "nameLambda",
+      "doc": "Names a Lion function that has no name yet, as the `define` that binds it does, so a failure that leaves its body says it did.",
+      "runtimeOnly": true,
+      "params": [["value", "unknown"], ["name", "string"]],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "lambda", ["lambdaOf", "value"]],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "lambda", ["undefined"]]],
+            ["=", [".", "lambda", "name"], ["undefined"]]
+          ],
+          ["begin", ["set-prop!", "lambda", "name", "name"]]
+        ]
+      ]
+    },
+    {
+      "name": "refused",
+      "doc": "The failure of a call that gives a Lion function a number of arguments other than its parameters, as a library function's says: by the name a `define` gave it, or else as it is written.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["lambda", "Lambda"], ["got", "number"]],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "count", [".", [".", "lambda", "parameters"], "length"]],
+        [
+          "return",
+          [
+            "wrongCount",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              [
+                "??",
+                [".", "lambda", "name"],
+                [
+                  "array/make",
+                  ["quote", "lambda"],
+                  [
+                    "??",
+                    ["?.", [".", "lambda", "contract"], "written"],
+                    [".", "lambda", "parameters"]
+                  ],
+                  [".", "lambda", "body"],
+                  [
+                    "spread",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          ["?.", [".", "lambda", "contract"], "returnWritten"],
+                          ["undefined"]
+                        ],
+                        ["array/make"]
+                      ],
+                      [
+                        "else",
+                        [
+                          "array/make",
+                          [".", [".", "lambda", "contract"], "returnWritten"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["array/make", "count", "count"],
+            "got"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "enter",
+      "doc": "Calls a Lion function from compiled code that is `depth` calls deep. Its body runs right away, in a scope of its parameters inside the scope it closes over, when the call gives it one argument for each parameter, as every function takes as many as it says. A call too deep for the stack starts again at the bottom of it.",
+      "runtimeOnly": true,
+      "params": [
+        ["lambda", "Lambda"],
+        ["args", "readonly unknown[]"],
+        ["depth", "number"],
+        ["meter?", "ExecutionMeter"]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "define",
+          "activeMeter",
+          ["??", "meter", ["?.", [".", "lambda", "environment"], "meter"]]
+        ],
+        [
+          "if",
+          ["number/greaterThanOrEqualTo", "depth", "DEEPEST"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "new",
+                "Called",
+                [
+                  ".call",
+                  "Effect",
+                  "suspend",
+                  [
+                    "lambda",
+                    [],
+                    ["toEffect", ["enter", "lambda", "args", 0, "activeMeter"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define-destr",
+          "{ contract, parameters, rest }",
+          ["contract", "parameters", "rest"],
+          "lambda"
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", "rest"],
+            [
+              "not",
+              ["=", [".", "args", "length"], [".", "parameters", "length"]]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "new",
+                "Pending",
+                [
+                  ".call",
+                  "Effect",
+                  "fail",
+                  ["refused", "lambda", [".", "args", "length"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "ts/opt-mcall",
+            ["?.", "contract", "checks"],
+            "some",
+            ["lambda", ["c"], ["not", ["=", "c", ["undefined"]]]]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "andThen",
+                ["checked", "lambda", "contract", "args", "depth"],
+                "depth",
+                [
+                  "lambda",
+                  ["values", "now"],
+                  [
+                    "run",
+                    "lambda",
+                    ["as", "values", "readonly unknown[]"],
+                    "now",
+                    "activeMeter"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["run", "lambda", "args", "depth", "activeMeter"]]
+      ]
+    },
+    {
+      "name": "blameLambda",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["lambda", "Lambda"], ["pending", "Pending"]],
+      "returns": "Called",
+      "body": [
+        "new",
+        "Called",
+        [
+          "cond",
+          [
+            ["=", [".", "lambda", "name"], ["undefined"]],
+            [".", "pending", "effect"]
+          ],
+          [
+            "else",
+            [
+              ".call",
+              "Effect",
+              "mapError",
+              [".", "pending", "effect"],
+              [
+                "lambda",
+                ["error"],
+                ["leaving", "error", ["as", [".", "lambda", "name"], "string"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkReturn",
+      "doc": "Checks a lambda's return value against its return contract, blaming the function.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["lambda", "Lambda"],
+        ["result", "unknown"],
+        ["returnSchema", "unknown"],
+        ["depth", "number"]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "define",
+          "checkedResult",
+          [
+            "andThen",
+            "result",
+            "depth",
+            [
+              "lambda",
+              ["value", "now"],
+              [
+                "applyIn",
+                "assertFit",
+                ["array/make", "value", "returnSchema"],
+                "schema/assert",
+                [".", "lambda", "environment"],
+                "now"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["instanceof", "checkedResult", "Pending"],
+              ["blameLambda", "lambda", "checkedResult"]
+            ],
+            ["else", "checkedResult"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "run",
+      "doc": "Runs a Lion function's body on arguments it takes. A lambda with one name for its parameters runs it on the list of them, once that list is made.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["lambda", "Lambda"],
+        ["args", "readonly unknown[]"],
+        ["depth", "number"],
+        ["meter?", "ExecutionMeter"]
+      ],
+      "returns": "unknown",
+      "body": [
+        "cond",
+        [
+          [".", "lambda", "rest"],
+          [
+            "andThen",
+            ["argumentList", "args"],
+            "depth",
+            [
+              "lambda",
+              ["list", "now"],
+              ["runBody", "lambda", ["array/make", "list"], "now", "meter"]
+            ]
+          ]
+        ],
+        ["else", ["runBody", "lambda", "args", "depth", "meter"]]
+      ]
+    },
+    {
+      "name": "runBody",
+      "doc": "Runs a Lion function's body with its parameters bound to the values given.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["lambda", "Lambda"],
+        ["args", "readonly unknown[]"],
+        ["depth", "number"],
+        ["meter?", "ExecutionMeter"]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        ["define-destr", "{ parameters }", ["parameters"], "lambda"],
+        ["define", "bindings", ["new", "Map<string, unknown>"]],
+        [
+          "for-of",
+          ["at", "parameter"],
+          [".call", "parameters", "entries"],
+          [".call", "bindings", "set", "parameter", ["index", "args", "at"]]
+        ],
+        ["predeclare", "bindings", [".", "lambda", "defined"]],
+        [
+          "define",
+          "scope",
+          [
+            "object/spread",
+            ["kv", "bindings", "bindings"],
+            ["kv", "body", true],
+            ["kv", "made", ["makingScope"]],
+            [
+              "...",
+              [
+                "cond",
+                [["=", "meter", ["undefined"]], ["object/spread"]],
+                ["else", ["object/spread", ["kv", "meter", "meter"]]]
+              ]
+            ],
+            ["kv", "parent", [".", "lambda", "environment"]]
+          ],
+          "Environment"
+        ],
+        [
+          "assign",
+          [".", "lambda", "compiled"],
+          "??=",
+          ["compile", [".", "lambda", "body"], ["asWritten", "scope"]]
+        ],
+        [
+          "define",
+          "result",
+          [".call", "lambda", "compiled", "scope", ["number/add", "depth", 1]]
+        ],
+        [
+          "define",
+          "returnSchema",
+          ["?.", [".", "lambda", "contract"], "returns"]
+        ],
+        [
+          "if",
+          ["not", ["=", "returnSchema", ["undefined"]]],
+          [
+            "begin",
+            [
+              "return",
+              ["checkReturn", "lambda", "result", "returnSchema", "depth"]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["instanceof", "result", "Pending"],
+                ["not", ["instanceof", "result", "Called"]]
+              ],
+              ["blameLambda", "lambda", "result"]
+            ],
+            ["else", "result"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "makeLambda",
+      "doc": "A Lion function over `body`. Without an environment it closes over nothing: its body sees only its parameters. Host code that calls it gets an Effect, which runs the body when it runs. `scope` is the scope the lambda form is written in, which the environment declares unless code `eval` ran has bound more since. With `rest`, its one parameter is bound to the list of every argument, so it takes any number of them.",
+      "runtimeOnly": true,
+      "params": [
+        ["parameters", "readonly string[]"],
+        ["body", "LionExpressionType"],
+        ["environment?", "Environment"],
+        ["compiled?", "Compiled"],
+        ["scope", "Scope | undefined", ["global", "environment"]],
+        ["contract?", "Contract"],
+        ["rest", "", false],
+        ["scoped", "", false]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "define",
+          "defined",
+          [
+            ".call",
+            ["bodyNames", "parameters", "body", "scope"],
+            "filter",
+            [
+              "lambda",
+              ["name"],
+              ["not", [".call", "parameters", "includes", "name"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lambda",
+          [
+            "object/spread",
+            ["kv", "body", "body"],
+            ["kv", "compiled", "compiled"],
+            ["kv", "defined", "defined"],
+            ["kv", "contract", "contract"],
+            ["kv", "environment", "environment"],
+            ["kv", "name", ["undefined"]],
+            ["kv", "parameters", "parameters"],
+            ["kv", "rest", "rest"],
+            ["kv", "scope", "scope"]
+          ],
+          "Lambda"
+        ],
+        [
+          "define",
+          "fn",
+          [
+            "registerLambda",
+            [
+              "lambda",
+              [["...args", "unknown[]"]],
+              [
+                ".call",
+                "Effect",
+                "flatMap",
+                [".call", "Effect", "serviceOption", "LionEnvironmentService"],
+                [
+                  "lambda",
+                  ["caller"],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "activeMeter",
+                      [
+                        "??",
+                        [
+                          "?.",
+                          [".call", "Option", "getOrUndefined", "caller"],
+                          "meter"
+                        ],
+                        ["?.", [".", "lambda", "environment"], "meter"]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "exceeded",
+                      ["ts/opt-mcall", "activeMeter", "tick"]
+                    ],
+                    [
+                      "if",
+                      ["not", ["=", "exceeded", ["undefined"]]],
+                      [
+                        "begin",
+                        ["return", [".call", "Effect", "fail", "exceeded"]]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "toEffect",
+                        ["enter", "lambda", "args", 0, "activeMeter"]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "object/spread",
+              ["kv", "parameters", "parameters"],
+              ["kv", "body", "body"],
+              ["kv", "environment", "environment"],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    "scoped",
+                    ["object/spread", ["kv", "scoped", ["as", true, "const"]]]
+                  ],
+                  ["else", ["object/spread"]]
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    "rest",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "written",
+                        ["as", ["index", "parameters", 0], "string"]
+                      ]
+                    ]
+                  ],
+                  ["else", ["object/spread"]]
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    ["=", ["?.", "contract", "written"], ["undefined"]],
+                    ["object/spread"]
+                  ],
+                  [
+                    "else",
+                    [
+                      "object/spread",
+                      ["kv", "written", [".", "contract", "written"]]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    ["=", ["?.", "contract", "returnWritten"], ["undefined"]],
+                    ["object/spread"]
+                  ],
+                  [
+                    "else",
+                    [
+                      "object/spread",
+                      ["kv", "returnCheck", [".", "contract", "returns"]],
+                      ["kv", "returns", [".", "contract", "returnWritten"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [".call", "LAMBDAS", "set", "fn", "lambda"],
+        [
+          "return",
+          [
+            "counted",
+            "fn",
+            [
+              "cond",
+              ["rest", ["atLeast", 0]],
+              ["else", [".", "parameters", "length"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compileLambda",
+      "doc": "Makes a lambda that closes over the scope it is made in. Its body is compiled in a scope of its own, which declares its parameters and the names its body defines, inside the scope the form is written in.",
+      "localNames": ["_", "parameters", "body", "returnSchema", "scope"],
+      "runtimeOnly": true,
+      "params": [
+        ["[_, parameters, body, returnSchema]", "typeof LambdaFormSchema.Type"],
+        ["scope", "Scope | undefined"]
+      ],
+      "returns": "Compiled",
+      "body": [
+        "begin",
+        ["define", "isRest", ["=", ["typeof", "parameters"], "string"]],
+        ["define", "names", ["parameterNames", "parameters"]],
+        [
+          "define",
+          "compiled",
+          [
+            "compile",
+            "body",
+            ["scopeWith", ["bodyNames", "names", "body", "scope"], "scope"]
+          ]
+        ],
+        [
+          "define",
+          "compiledReturn",
+          [
+            "cond",
+            [["=", "returnSchema", ["undefined"]], ["undefined"]],
+            ["else", ["compile", "returnSchema", "scope"]]
+          ]
+        ],
+        [
+          "define",
+          "schemas",
+          [
+            "cond",
+            ["isRest", ["array/make"]],
+            ["else", ["parameterSchemas", "parameters"]]
+          ]
+        ],
+        [
+          "define",
+          "hasParamChecks",
+          [
+            ".call",
+            "schemas",
+            "some",
+            ["lambda", ["schema"], ["not", ["=", "schema", ["undefined"]]]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "or",
+              "hasParamChecks",
+              ["not", ["=", "compiledReturn", ["undefined"]]]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "lambda",
+                ["environment"],
+                [
+                  "makeLambda",
+                  "names",
+                  "body",
+                  "environment",
+                  "compiled",
+                  "scope",
+                  ["undefined"],
+                  "isRest"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "made",
+          [
+            "array/make",
+            [
+              "spread",
+              [
+                "cond",
+                [
+                  "hasParamChecks",
+                  [
+                    ".call",
+                    "schemas",
+                    "map",
+                    [
+                      "lambda",
+                      ["schema"],
+                      [
+                        "cond",
+                        [
+                          ["=", "schema", ["undefined"]],
+                          ["lambda", [], ["undefined"]]
+                        ],
+                        [
+                          "else",
+                          [
+                            "compile",
+                            ["as", "schema", "LionExpressionType"],
+                            "scope"
+                          ]
+                        ]
+                      ],
+                      "Compiled"
+                    ]
+                  ]
+                ],
+                ["else", ["array/make"]]
+              ]
+            ],
+            [
+              "spread",
+              [
+                "cond",
+                [["=", "compiledReturn", ["undefined"]], ["array/make"]],
+                ["else", ["array/make", "compiledReturn"]]
+              ]
+            ]
+          ],
+          "Compiled[]"
+        ],
+        [
+          "return",
+          [
+            "lambda",
+            ["environment", "depth"],
+            [
+              "andThen",
+              ["runAll", "made", "environment", "depth"],
+              "depth",
+              [
+                "lambda",
+                ["evaluated"],
+                [
+                  "begin",
+                  ["define", "all", ["as", "evaluated", "readonly unknown[]"]],
+                  [
+                    "define",
+                    "checks",
+                    [
+                      "cond",
+                      [
+                        "hasParamChecks",
+                        [".call", "all", "slice", 0, [".", "schemas", "length"]]
+                      ],
+                      ["else", ["array/make"]]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "returns",
+                    [
+                      "cond",
+                      [["=", "compiledReturn", ["undefined"]], ["undefined"]],
+                      ["else", [".call", "all", "at", -1]]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "makeLambda",
+                      "names",
+                      "body",
+                      "environment",
+                      "compiled",
+                      "scope",
+                      [
+                        "object/spread",
+                        ["kv", "checks", "checks"],
+                        [
+                          "...",
+                          [
+                            "cond",
+                            [
+                              "hasParamChecks",
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "written",
+                                  ["as", "parameters", "readonly unknown[]"]
+                                ]
+                              ]
+                            ],
+                            ["else", ["object/spread"]]
+                          ]
+                        ],
+                        [
+                          "...",
+                          [
+                            "cond",
+                            [
+                              ["=", "returnSchema", ["undefined"]],
+                              ["object/spread"]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread",
+                                ["kv", "returns", "returns"],
+                                ["kv", "returnWritten", "returnSchema"]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      "isRest"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "argumentList",
+      "doc": "The list of a call's arguments, which a lambda with one name for its parameters is given: what `array/make` gives with them, as a list written with the arguments would be. A goal among them is asked, and when one waits for a logic variable, the list is the call of `array/make` that makes it once the variable is bound.",
+      "runtimeOnly": true,
+      "params": [["args", "readonly unknown[]"]],
+      "returns": "unknown",
+      "body": [
+        "applyIn",
+        "makeList",
+        "args",
+        "array/make",
+        ["undefined"],
+        ["undefined"]
+      ]
+    },
+    {
+      "name": "holderParts",
+      "doc": "Direct sub-values of a compound holder that may carry a lambda.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "readonly unknown[] | undefined",
+      "body": [
+        "??",
+        ["?.", ["buildOf", "value"], "args"],
+        ["valueChildren", "value"]
+      ]
+    },
+    {
+      "name": "isCompoundValue",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["=", ["typeof", "value"], "function"],
+        [
+          "and",
+          ["=", ["typeof", "value"], "object"],
+          ["not", ["=", "value", ["null"]]]
+        ]
+      ]
+    },
+    {
+      "name": "closeHolder",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"], ["closed", "Map<unknown, unknown>"]],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "parts", ["holderParts", "value"]],
+        [
+          "if",
+          ["=", "parts", ["undefined"]],
+          ["begin", ["return", [".call", "Effect", "succeed", "value"]]]
+        ],
+        ["define", "built", ["buildOf", "value"]],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "map",
+            [
+              ".call",
+              "Effect",
+              "forEach",
+              "parts",
+              ["lambda", ["part"], ["close", "part", "closed"]]
+            ],
+            [
+              "lambda",
+              ["copies"],
+              [
+                "begin",
+                [
+                  "define",
+                  "waits",
+                  [
+                    "ts/opt-mcall",
+                    ["?.", "built", "args"],
+                    "some",
+                    ["lambda", ["part"], ["instanceof", "part", "LogicValue"]]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    ["not", "waits"],
+                    [
+                      ".call",
+                      "copies",
+                      "every",
+                      [
+                        "lambda",
+                        ["copy", "at"],
+                        ["=", "copy", ["index", "parts", "at"]]
+                      ]
+                    ]
+                  ],
+                  ["begin", ["return", "value"]]
+                ],
+                [
+                  "if",
+                  ["not", ["=", "built", ["undefined"]]],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "new",
+                        "DeferredCall",
+                        [".", "built", "by"],
+                        ["undefined"],
+                        "copies"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "cond",
+                    [
+                      [".call", ["global", "Array"], "isArray", "value"],
+                      [
+                        "new",
+                        "DeferredCall",
+                        "makeList",
+                        "array/make",
+                        "copies"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "new",
+                        "DeferredCall",
+                        [
+                          "recordMaker",
+                          [
+                            ".call",
+                            ["global", "Object"],
+                            "keys",
+                            ["as", "value", "Record<string, unknown>"]
+                          ]
+                        ],
+                        ["undefined"],
+                        "copies"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "unknown"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "lambdaFormOf",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["info", "LambdaInfo"]],
+      "returns": "LionExpressionType",
+      "body": [
+        "as",
+        [
+          "array/make",
+          ["quote", "lambda"],
+          ["??", [".", "info", "written"], [".", "info", "parameters"]],
+          [".", "info", "body"],
+          [
+            "spread",
+            [
+              "cond",
+              [["=", [".", "info", "returns"], ["undefined"]], ["array/make"]],
+              ["else", ["array/make", [".", "info", "returns"]]]
+            ]
+          ]
+        ],
+        "LionExpressionType"
+      ]
+    },
+    {
+      "name": "directLambdas",
+      "doc": "Collects lambdas with live scopes reachable from `value` without entering them.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["value", "unknown"],
+        ["into", "Set<unknown>"],
+        ["seen", "Set<unknown>"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "info", ["lambdaInfo", "value"]],
+        [
+          "if",
+          ["not", ["=", "info", ["undefined"]]],
+          [
+            "begin",
+            [
+              "if",
+              ["not", ["=", [".", "info", "environment"], ["undefined"]]],
+              ["begin", [".call", "into", "add", "value"]]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["not", ["isCompoundValue", "value"]],
+            [".call", "seen", "has", "value"]
+          ],
+          ["begin", ["return"]]
+        ],
+        [".call", "seen", "add", "value"],
+        [
+          "for-of",
+          "part",
+          ["??", ["holderParts", "value"], ["array/make"]],
+          ["directLambdas", "part", "into", "seen"]
+        ]
+      ]
+    },
+    {
+      "name": "containsAny",
+      "doc": "Whether `value` contains any member of `targets` through lists, records, or built functions.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["value", "unknown"],
+        ["targets", "ReadonlySet<unknown>"],
+        ["seen", "Set<unknown>"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [".call", "targets", "has", "value"],
+          ["begin", ["return", true]]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["not", ["isCompoundValue", "value"]],
+            [".call", "seen", "has", "value"]
+          ],
+          ["begin", ["return", false]]
+        ],
+        [".call", "seen", "add", "value"],
+        [
+          "return",
+          [
+            ".call",
+            ["??", ["holderParts", "value"], ["array/make"]],
+            "some",
+            ["lambda", ["part"], ["containsAny", "part", "targets", "seen"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "freeEntries",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["fn", "unknown"]],
+      "returns": "readonly FreeEntry[]",
+      "body": [
+        "begin",
+        ["define", "info", ["as", ["lambdaInfo", "fn"], "LambdaInfo"]],
+        ["define", "env", ["as", [".", "info", "environment"], "Environment"]],
+        ["define", "scope", ["??", ["?.", ["lambdaOf", "fn"], "scope"], "env"]],
+        [
+          "return",
+          [
+            ".call",
+            [
+              "array/make",
+              ["spread", ["references", ["lambdaFormOf", "info"]]]
+            ],
+            "map",
+            [
+              "lambda",
+              ["[name, isQuoted]"],
+              [
+                "object/spread",
+                ["kv", "isQuoted", "isQuoted"],
+                ["kv", "name", "name"],
+                ["kv", "value", ["valueIn", "env", "scope", "name"]]
+              ],
+              "",
+              ["name", "isQuoted"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildLambdaGraph",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["root", "unknown"]],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "edges", ["new", "Map<unknown, Set<unknown>>"]],
+        ["define", "rev", ["new", "Map<unknown, Set<unknown>>"]],
+        ["define", "queue", ["array/make", "root"], "unknown[]"],
+        [
+          "for-of",
+          "node",
+          "queue",
+          ["if", [".call", "edges", "has", "node"], ["begin", ["continue"]]],
+          ["define", "next", ["new", "Set<unknown>"]],
+          ["define", "seen", ["new", "Set<unknown>"]],
+          [
+            "for-of",
+            ["destr", "{ value }", ["value"]],
+            ["freeEntries", "node"],
+            [
+              "if",
+              ["not", ["=", "value", "UNBOUND"]],
+              ["begin", ["directLambdas", "value", "next", "seen"]]
+            ]
+          ],
+          [".call", "edges", "set", "node", "next"],
+          [
+            "for-of",
+            "target",
+            "next",
+            ["addMapSet", "rev", "target", "node"],
+            [
+              "if",
+              ["not", [".call", "edges", "has", "target"]],
+              ["begin", [".call", "queue", "push", "target"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          ["object/spread", ["kv", "edges", "edges"], ["kv", "rev", "rev"]]
+        ]
+      ]
+    },
+    {
+      "name": "reverseReachable",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["root", "unknown"],
+        ["rev", "ReadonlyMap<unknown, ReadonlySet<unknown>>"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "canReach", ["new", "Set<unknown>"]],
+        [
+          "define",
+          "backQueue",
+          [
+            "array/make",
+            ["spread", ["??", [".call", "rev", "get", "root"], ["array/make"]]]
+          ]
+        ],
+        [
+          "for-of",
+          "node",
+          "backQueue",
+          ["if", [".call", "canReach", "has", "node"], ["begin", ["continue"]]],
+          [".call", "canReach", "add", "node"],
+          [
+            "for-of",
+            "prev",
+            ["??", [".call", "rev", "get", "node"], ["array/make"]],
+            [
+              "if",
+              ["not", [".call", "canReach", "has", "prev"]],
+              ["begin", [".call", "backQueue", "push", "prev"]]
+            ]
+          ]
+        ],
+        ["return", "canReach"]
+      ]
+    },
+    {
+      "name": "cycleOf",
+      "doc": "The strongly connected cycle of lambdas containing `root` (starting with `root`), or undefined when `root` cannot reach itself.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["root", "unknown"]],
+      "returns": "readonly unknown[] | undefined",
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "{ edges, rev }",
+          ["edges", "rev"],
+          ["buildLambdaGraph", "root"]
+        ],
+        ["define", "canReach", ["reverseReachable", "root", "rev"]],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [".call", "canReach", "has", "root"],
+              [
+                ".call",
+                ["array/make", ["spread", [".call", "edges", "keys"]]],
+                "filter",
+                ["lambda", ["node"], [".call", "canReach", "has", "node"]]
+              ]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSafeParamName",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["name", "string"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            ["number/greaterThan", [".", "name", "length"], 0],
+            ["not", ["=", "name", "__proto__"]]
+          ],
+          ["not", ["isSpecialFormName", "name"]]
+        ],
+        ["not", ["=", "name", "else"]]
+      ]
+    },
+    {
+      "name": "freshName",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["prefix", "string"], ["forbidden", "ReadonlySet<string>"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["let", "index", 0],
+        [
+          "while",
+          [
+            ".call",
+            "forbidden",
+            "has",
+            ["template", "prefix", ["quote", "#"], "index"]
+          ],
+          ["assign", "index", "+=", 1]
+        ],
+        ["return", ["template", "prefix", ["quote", "#"], "index"]]
+      ]
+    },
+    {
+      "name": "canReuseName",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["preferred", "string | undefined"],
+        ["used", "ReadonlySet<string>"]
+      ],
+      "returns": "preferred is string",
+      "body": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              ["not", ["=", "preferred", ["undefined"]]],
+              ["isSafeParamName", "preferred"]
+            ],
+            ["not", ["isLogicVariableName", "preferred"]]
+          ],
+          ["not", [".call", "preferred", "includes", "/"]]
+        ],
+        ["not", [".call", "used", "has", "preferred"]]
+      ]
+    },
+    {
+      "name": "pickOwnerName",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["member", "unknown"],
+        ["used", "ReadonlySet<string>"],
+        ["ambiguous", "ReadonlySet<string>"],
+        ["owner", "ReadonlyMap<string, unknown>"]
+      ],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          ["name", "target"],
+          "owner",
+          [
+            "if",
+            [
+              "and",
+              [
+                "and",
+                ["=", "target", "member"],
+                ["canReuseName", "name", "used"]
+              ],
+              ["not", [".call", "ambiguous", "has", "name"]]
+            ],
+            ["begin", ["return", "name"]]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "pickBinders",
+      "doc": "Chooses unique lexical `define` names for every lambda in a cycle.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["cycle", "readonly unknown[]"],
+        ["inCycle", "ReadonlySet<unknown>"],
+        ["byMember", "ReadonlyMap<unknown, readonly FreeEntry[]>"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "allRefNames", ["new", "Set<string>"]],
+        ["define", "ambiguous", ["new", "Set<string>"]],
+        ["define", "owner", ["new", "Map<string, unknown>"]],
+        [
+          "for-of",
+          "entries",
+          [".call", "byMember", "values"],
+          [
+            "for-of",
+            ["destr", "{ name, value }", ["name", "value"]],
+            "entries",
+            [".call", "allRefNames", "add", "name"],
+            [
+              "define",
+              "isMember",
+              [
+                "and",
+                ["not", ["=", "value", "UNBOUND"]],
+                [".call", "inCycle", "has", "value"]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                ["not", "isMember"],
+                [
+                  "and",
+                  [".call", "owner", "has", "name"],
+                  ["not", ["=", [".call", "owner", "get", "name"], "value"]]
+                ]
+              ],
+              ["begin", [".call", "ambiguous", "add", "name"]],
+              ["begin", [".call", "owner", "set", "name", "value"]]
+            ]
+          ]
+        ],
+        ["define", "usedBinders", ["new", "Set<string>"]],
+        ["define", "binder", ["new", "Map<unknown, string>"]],
+        [
+          "for-of",
+          "member",
+          "cycle",
+          [
+            "define",
+            "chosen",
+            [
+              "??",
+              ["pickOwnerName", "member", "usedBinders", "ambiguous", "owner"],
+              [
+                "freshName",
+                "rec",
+                [
+                  "new",
+                  "Set",
+                  [
+                    "array/make",
+                    ["spread", "usedBinders"],
+                    ["spread", "allRefNames"]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [".call", "binder", "set", "member", "chosen"],
+          [".call", "usedBinders", "add", "chosen"]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "allRefNames", "allRefNames"],
+            ["kv", "binder", "binder"],
+            ["kv", "usedBinders", "usedBinders"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "reifyCyclic",
+      "doc": "Rebuilds a compound value that contains a cycle member as a Lion expression.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"], ["state", "CycleState"]],
+      "returns": "Effect.Effect<LionExpressionType, UnboundNameError>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          [".call", [".", "state", "inCycle"], "has", "value"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "as",
+                [".call", [".", "state", "binder"], "get", "value"],
+                "string"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            ["containsAny", "value", [".", "state", "inCycle"], ["new", "Set"]]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "closedVal",
+              ["yield*", ["close", "value", [".", "state", "closed"]]]
+            ],
+            [
+              "define",
+              "pref",
+              [
+                "??",
+                [
+                  "cond",
+                  [["=", ["typeof", "value"], "function"], ["nameOf", "value"]],
+                  ["else", ["undefined"]]
+                ],
+                "val"
+              ]
+            ],
+            ["return", [".call", "state", "allocateOuter", "pref", "closedVal"]]
+          ]
+        ],
+        ["define", "built", ["buildOf", "value"]],
+        [
+          "if",
+          ["not", ["=", "built", ["undefined"]]],
+          [
+            "begin",
+            [
+              "define",
+              "byParam",
+              [
+                ".call",
+                "state",
+                "allocateOuter",
+                ["??", ["nameOf", [".", "built", "by"]], ["quote", "fn"]],
+                [".", "built", "by"]
+              ]
+            ],
+            [
+              "define",
+              "args",
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Effect",
+                  "forEach",
+                  [".", "built", "args"],
+                  ["lambda", ["arg"], ["reifyCyclic", "arg", "state"]]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "as",
+                ["array/make", "byParam", ["spread", "args"]],
+                "LionExpressionType"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "value"],
+          [
+            "begin",
+            [
+              "define",
+              "listParam",
+              [".call", "state", "allocateOuter", "array/make", "makeList"]
+            ],
+            [
+              "define",
+              "items",
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Effect",
+                  "forEach",
+                  "value",
+                  ["lambda", ["item"], ["reifyCyclic", "item", "state"]]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "as",
+                ["array/make", "listParam", ["spread", "items"]],
+                "LionExpressionType"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["isPlainObject", "value"],
+          [
+            "begin",
+            [
+              "define",
+              "entries",
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Effect",
+                  "forEach",
+                  [".call", ["global", "Object"], "entries", "value"],
+                  [
+                    "lambda",
+                    ["[key, item]"],
+                    [
+                      ".call",
+                      "Effect",
+                      "map",
+                      ["reifyCyclic", "item", "state"],
+                      [
+                        "lambda",
+                        ["expr"],
+                        ["as", ["array/make", "key", "expr"], "const"]
+                      ]
+                    ],
+                    "",
+                    ["key", "item"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "as",
+                [".call", ["global", "Object"], "fromEntries", "entries"],
+                "LionExpressionType"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "state",
+            "allocateOuter",
+            "val",
+            ["yield*", ["close", "value", [".", "state", "closed"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "wrapRenames",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["renames", "readonly (readonly [string, string])[]"],
+        ["body", "LionExpressionType"]
+      ],
+      "returns": "LionExpressionType",
+      "body": [
+        "cond",
+        [["=", [".", "renames", "length"], 0], "body"],
+        [
+          "else",
+          [
+            "as",
+            [
+              "array/make",
+              [
+                "array/make",
+                ["quote", "lambda"],
+                [
+                  ".call",
+                  "renames",
+                  "map",
+                  ["lambda", ["[k]"], "k", "", ["k"]]
+                ],
+                "body"
+              ],
+              [
+                "spread",
+                [
+                  ".call",
+                  "renames",
+                  "map",
+                  ["lambda", ["[, v]"], "v", "", ["v"]]
+                ]
+              ]
+            ],
+            "LionExpressionType"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "recordRename",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["renames", "[string, string][]"],
+        ["name", "string"],
+        ["target", "string"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["=", "target", "name"]],
+          [
+            "begin",
+            [".call", "renames", "push", ["array/make", "name", "target"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bindCompoundEntry",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["value", "unknown"],
+        ["state", "CycleState"],
+        ["innerRenames", "[string, string][]"]
+      ],
+      "returns": "Effect.Effect<void, UnboundNameError>",
+      "body": [
+        ".call",
+        "Effect",
+        "map",
+        ["reifyCyclic", "value", "state"],
+        [
+          "lambda",
+          ["expr"],
+          [
+            "begin",
+            [
+              "define",
+              "taken",
+              [
+                "new",
+                "Set",
+                [
+                  "array/make",
+                  ["spread", [".", "state", "usedBinders"]],
+                  ["spread", [".", "state", "outerNames"]],
+                  ["spread", [".", "state", "compoundNames"]]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "valName",
+              [
+                "cond",
+                [["canReuseName", "name", "taken"], "name"],
+                [
+                  "else",
+                  [
+                    "freshName",
+                    "val",
+                    [
+                      "new",
+                      "Set",
+                      [
+                        "array/make",
+                        ["spread", "taken"],
+                        ["spread", [".", "state", "allRefNames"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [".call", [".", "state", "compoundNames"], "add", "valName"],
+            [
+              ".call",
+              [".", "state", "compoundDefines"],
+              "push",
+              ["array/make", "define", "valName", "expr"]
+            ],
+            ["stmt", ["recordRename", "innerRenames", "name", "valName"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bindFreeEntry",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["entry", "FreeEntry"],
+        ["info", "LambdaInfo"],
+        ["state", "CycleState"],
+        ["outerRenames", "[string, string][]"],
+        ["innerRenames", "[string, string][]"]
+      ],
+      "returns": "Effect.Effect<void, UnboundNameError>",
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "{ name, isQuoted, value }",
+          ["name", "isQuoted", "value"],
+          "entry"
+        ],
+        [
+          "if",
+          ["=", "value", "UNBOUND"],
+          [
+            "begin",
+            [
+              "if",
+              ["and", ["not", "isQuoted"], ["isLogicVariableName", "name"]],
+              [
+                "begin",
+                [
+                  "define",
+                  "param",
+                  [
+                    ".call",
+                    "state",
+                    "allocateOuter",
+                    "name",
+                    ["new", "LogicVariable", [".call", "name", "slice", 1]]
+                  ]
+                ],
+                ["recordRename", "outerRenames", "name", "param"],
+                ["return", [".", "Effect", "void"]]
+              ]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  ["and", ["not", "isQuoted"], ["isNamespacedName", "name"]],
+                  [
+                    ".call",
+                    "Effect",
+                    "asVoid",
+                    [
+                      "nameOrString",
+                      ["as", [".", "info", "environment"], "Environment"],
+                      "name"
+                    ]
+                  ]
+                ],
+                ["else", [".", "Effect", "void"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", [".", "state", "inCycle"], "has", "value"],
+          [
+            "begin",
+            [
+              "recordRename",
+              "innerRenames",
+              "name",
+              [
+                "as",
+                [".call", [".", "state", "binder"], "get", "value"],
+                "string"
+              ]
+            ],
+            ["return", [".", "Effect", "void"]]
+          ]
+        ],
+        [
+          "if",
+          ["containsAny", "value", [".", "state", "inCycle"], ["new", "Set"]],
+          [
+            "begin",
+            [
+              "return",
+              ["bindCompoundEntry", "name", "value", "state", "innerRenames"]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "map",
+            ["close", "value", [".", "state", "closed"]],
+            [
+              "lambda",
+              ["closedVal"],
+              [
+                "begin",
+                [
+                  "stmt",
+                  [
+                    "recordRename",
+                    "outerRenames",
+                    "name",
+                    [".call", "state", "allocateOuter", "name", "closedVal"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "defineMember",
+      "doc": "Builds the `[\"define\", name, lambda]` form for one lambda in a cycle.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["member", "unknown"],
+        ["entries", "readonly FreeEntry[]"],
+        ["state", "CycleState"]
+      ],
+      "returns": "Effect.Effect<LionExpressionType, UnboundNameError>",
+      "body": [
+        "effect/gen",
+        ["define", "info", ["as", ["lambdaInfo", "member"], "LambdaInfo"]],
+        ["define", "outerRenames", ["array/make"], "[string, string][]"],
+        ["define", "innerRenames", ["array/make"], "[string, string][]"],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "yield*",
+            [
+              "bindFreeEntry",
+              "entry",
+              "info",
+              "state",
+              "outerRenames",
+              "innerRenames"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "bodyExpr",
+          [
+            "wrapRenames",
+            "innerRenames",
+            ["as", [".", "info", "body"], "LionExpressionType"]
+          ]
+        ],
+        [
+          "define",
+          "lambdaExpr",
+          [
+            "as",
+            [
+              "array/make",
+              ["quote", "lambda"],
+              ["??", [".", "info", "written"], [".", "info", "parameters"]],
+              "bodyExpr"
+            ],
+            "LionExpressionType"
+          ]
+        ],
+        [
+          "return",
+          [
+            "as",
+            [
+              "array/make",
+              "define",
+              [
+                "as",
+                [".call", [".", "state", "binder"], "get", "member"],
+                "string"
+              ],
+              ["wrapRenames", "outerRenames", "lambdaExpr"]
+            ],
+            "LionExpressionType"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "closeCycle",
+      "doc": "Closes a recursive or mutually recursive cycle of lambdas into one self-contained waiting block: `[[\"lambda\", outerNames, [\"begin\", [\"define\", f, ...], ..., f]], ...outerValues]`. Each lambda's `define` is lexically scoped inside the block, so snapshots, rule keys, and retraction all work.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["cycle", "readonly unknown[]"],
+        ["closed", "Map<unknown, unknown>"]
+      ],
+      "returns": "Effect.Effect<unknown, UnboundNameError>",
+      "body": [
+        "effect/gen",
+        ["define", "inCycle", ["new", "Set", "cycle"]],
+        [
+          "define",
+          "byMember",
+          [
+            "new",
+            "Map",
+            [
+              ".call",
+              "cycle",
+              "map",
+              [
+                "lambda",
+                ["member"],
+                ["array/make", "member", ["freeEntries", "member"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define-destr",
+          "{ allRefNames, binder, usedBinders }",
+          ["allRefNames", "binder", "usedBinders"],
+          ["pickBinders", "cycle", "inCycle", "byMember"]
+        ],
+        ["define", "outerNames", ["array/make"], "string[]"],
+        ["define", "outerValues", ["array/make"], "unknown[]"],
+        [
+          "define",
+          "allocateOuter",
+          [
+            "lambda",
+            [["preferred", "string"], ["closedValue", "unknown"]],
+            [
+              "begin",
+              ["define", "at", [".call", "outerNames", "indexOf", "preferred"]],
+              [
+                "if",
+                [
+                  "and",
+                  ["number/greaterThanOrEqualTo", "at", 0],
+                  ["sameValue", ["index", "outerValues", "at"], "closedValue"]
+                ],
+                ["begin", ["return", "preferred"]]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "and",
+                    ["number/lessThan", "at", 0],
+                    ["isSafeParamName", "preferred"]
+                  ],
+                  ["not", [".call", "usedBinders", "has", "preferred"]]
+                ],
+                [
+                  "begin",
+                  [".call", "outerNames", "push", "preferred"],
+                  [".call", "outerValues", "push", "closedValue"],
+                  ["return", "preferred"]
+                ]
+              ],
+              [
+                "define",
+                "chosen",
+                [
+                  "freshName",
+                  ["quote", "env"],
+                  [
+                    "new",
+                    "Set",
+                    [
+                      "array/make",
+                      ["spread", "usedBinders"],
+                      ["spread", "allRefNames"],
+                      ["spread", "outerNames"]
+                    ]
+                  ]
+                ]
+              ],
+              [".call", "outerNames", "push", "chosen"],
+              [".call", "outerValues", "push", "closedValue"],
+              ["return", "chosen"]
+            ],
+            "string"
+          ]
+        ],
+        [
+          "define",
+          "state",
+          [
+            "object/spread",
+            ["kv", "allRefNames", "allRefNames"],
+            ["kv", "allocateOuter", "allocateOuter"],
+            ["kv", "binder", "binder"],
+            ["kv", "closed", "closed"],
+            ["kv", "compoundDefines", ["array/make"]],
+            ["kv", "compoundNames", ["new", "Set"]],
+            ["kv", "inCycle", "inCycle"],
+            ["kv", "outerNames", "outerNames"],
+            ["kv", "usedBinders", "usedBinders"]
+          ],
+          "CycleState"
+        ],
+        [
+          "define",
+          "memberDefines",
+          [
+            "yield*",
+            [
+              ".call",
+              "Effect",
+              "forEach",
+              "cycle",
+              [
+                "lambda",
+                ["member"],
+                [
+                  "defineMember",
+                  "member",
+                  [
+                    "??",
+                    [".call", "byMember", "get", "member"],
+                    ["array/make"]
+                  ],
+                  "state"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "block",
+          [
+            "as",
+            [
+              "array/make",
+              "begin",
+              ["spread", "memberDefines"],
+              ["spread", [".", "state", "compoundDefines"]],
+              [
+                "as",
+                [".call", "binder", "get", ["index", "cycle", 0]],
+                "string"
+              ]
+            ],
+            "LionExpressionType"
+          ]
+        ],
+        [
+          "define",
+          "result",
+          [
+            "new",
+            "DeferredCall",
+            [
+              "makeLambda",
+              "outerNames",
+              "block",
+              ["undefined"],
+              ["undefined"],
+              ["undefined"],
+              ["undefined"],
+              false,
+              true
+            ],
+            ["quote", "lambda"],
+            "outerValues"
+          ]
+        ],
+        [".call", "closed", "set", ["index", "cycle", 0], "result"],
+        ["return", "result"]
+      ]
+    },
+    {
+      "name": "close",
+      "doc": "A lambda that closes over a scope becomes a waiting copy of itself, closed over the values its names have now, and so does a lambda inside a value that holds it. Recursive and mutually recursive lambdas close together as a self-contained lexically scoped `begin` block.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"], ["closed", "Map<unknown, unknown>"]],
+      "returns": "Effect.Effect<unknown, UnboundNameError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          [".call", "closed", "has", "value"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                [".call", "closed", "get", "value"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "info", ["lambdaInfo", "value"]],
+        [
+          "if",
+          ["=", "info", ["undefined"]],
+          ["begin", ["return", ["closeHolder", "value", "closed"]]]
+        ],
+        [
+          "if",
+          ["=", [".", "info", "environment"], ["undefined"]],
+          ["begin", ["return", [".call", "Effect", "succeed", "value"]]]
+        ],
+        ["define", "cycle", ["cycleOf", "value"]],
+        [
+          "if",
+          ["not", ["=", "cycle", ["undefined"]]],
+          ["begin", ["return", ["closeCycle", "cycle", "closed"]]]
+        ],
+        [".call", "closed", "set", "value", "value"],
+        ["define", "lambda", ["lambdaOf", "value"]],
+        [
+          "return",
+          [
+            ".call",
+            [
+              "suspendIn",
+              ["lambdaFormOf", "info"],
+              [".", "info", "environment"],
+              "closed",
+              [
+                "lambda",
+                ["environment"],
+                [
+                  "makeLambda",
+                  [".", "info", "parameters"],
+                  ["as", [".", "info", "body"], "LionExpressionType"],
+                  "environment",
+                  ["?.", "lambda", "compiled"],
+                  "environment",
+                  ["?.", "lambda", "contract"],
+                  ["=", ["typeof", [".", "info", "written"]], "string"]
+                ]
+              ],
+              ["?.", "lambda", "scope"]
+            ],
+            "pipe",
+            [
+              ".call",
+              "Effect",
+              "tap",
+              [
+                "lambda",
+                ["copy"],
+                [
+                  ".call",
+                  "Effect",
+                  "sync",
+                  ["lambda", [], [".call", "closed", "set", "value", "copy"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "valueIn",
+      "doc": "The value of a name a form reads where it is written, as its compiled code reads it: a `?name`'s value wherever the form is written, as when a form that waited runs with the variable bound and waits again, and any other name's value when the scope the form is written in declares it.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["environment", "Environment"],
+        ["scope", "Scope | undefined"],
+        ["name", "string"]
+      ],
+      "returns": "",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["=", "scope", ["undefined"]],
+            ["readsAsName", "scope", "name"]
+          ],
+          ["lookup", "environment", "name"]
+        ],
+        ["else", "UNBOUND"]
+      ]
+    },
+    {
+      "name": "suspendIn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["form", "LionExpressionType"],
+        ["environment", "Environment"],
+        ["closed", "Map<unknown, unknown>"],
+        ["compiled?", "Compiled"],
+        ["scope", "Scope | undefined", ["global", "environment"]]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        ["define", "names", ["array/make"], "string[]"],
+        ["define", "values", ["array/make"], "unknown[]"],
+        [
+          "for-of",
+          ["name", "quoted"],
+          ["references", "form"],
+          ["define", "binding", ["valueIn", "environment", "scope", "name"]],
+          [
+            "if",
+            ["not", ["=", "binding", "UNBOUND"]],
+            [
+              "begin",
+              [".call", "names", "push", "name"],
+              [
+                ".call",
+                "values",
+                "push",
+                ["yield*", ["close", "binding", "closed"]]
+              ]
+            ],
+            [
+              "if",
+              ["and", ["not", "quoted"], ["isLogicVariableName", "name"]],
+              [
+                "begin",
+                [".call", "names", "push", "name"],
+                [
+                  ".call",
+                  "values",
+                  "push",
+                  ["new", "LogicVariable", [".call", "name", "slice", 1]]
+                ]
+              ],
+              [
+                "if",
+                ["and", ["not", "quoted"], ["isNamespacedName", "name"]],
+                ["begin", ["yield*", ["nameOrString", "environment", "name"]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "new",
+            "DeferredCall",
+            ["makeLambda", "names", "form", ["undefined"], "compiled"],
+            ["quote", "lambda"],
+            "values"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "dataStrings",
+      "doc": "The strings a form uses as data: those it mentions outside `quote` that nothing is bound to, and that are not logic variables or the names of special forms.",
+      "runtimeOnly": true,
+      "params": [
+        ["form", "LionExpressionType"],
+        ["environment", "Environment"],
+        ["scope", "Scope | undefined", ["global", "environment"]]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "strings", ["array/make"], "string[]"],
+        [
+          "for-of",
+          ["name", "quoted"],
+          ["references", "form"],
+          [
+            "define",
+            "isName",
+            [
+              "or",
+              ["or", "quoted", ["isLogicVariableName", "name"]],
+              ["isSpecialFormName", "name"]
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              ["not", "isName"],
+              ["=", ["valueIn", "environment", "scope", "name"], "UNBOUND"]
+            ],
+            ["begin", [".call", "strings", "push", "name"]]
+          ]
+        ],
+        ["return", "strings"]
+      ]
+    },
+    {
+      "name": "suspend",
+      "doc": "Makes a form wait for the logic variables it mentions. The result is a call to a lambda that holds the form and takes the value of every name the form mentions that `scope`, the scope it is written in, declares, so the form runs later as it would run now, once the engine has bound those variables. `compiled` is the form compiled, when the caller has it.",
+      "runtimeOnly": true,
+      "params": [
+        ["form", "LionExpressionType"],
+        ["environment", "Environment"],
+        ["compiled?", "Compiled"],
+        ["scope", "Scope | undefined", ["global", "environment"]]
+      ],
+      "returns": "",
+      "body": [
+        "suspendIn",
+        "form",
+        "environment",
+        ["new", "Map"],
+        "compiled",
+        "scope"
+      ]
+    },
+    {
+      "name": "suspendArguments",
+      "doc": "The arguments of a call that waits: lambdas among them become copies.",
+      "runtimeOnly": true,
+      "params": [["args", "readonly unknown[]"]],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "closed", ["new", "Map<unknown, unknown>"]],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "forEach",
+            "args",
+            ["lambda", ["arg"], ["close", "arg", "closed"]]
+          ]
+        ]
+      ]
+    }
+  ],
+  "statements": [
+    ["nameFunctions", ["object/spread", ["kv", "array/make", "makeList"]]],
+    ["readsOnlyArguments", ["object/spread", ["kv", "makeList", "makeList"]]]
+  ],
+  "theorems": [
+    {
+      "name": "lambda parameter count is non-negative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            ["number/lessThan", ["number/add", "?n", 1], 1]
+          ]
+        ]
+      ]
+    }
+  ]
+}

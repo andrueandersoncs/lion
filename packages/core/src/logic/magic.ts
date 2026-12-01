@@ -1,24 +1,11 @@
+// Generated from specs/magic.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Goal-directed queries by the magic-sets rewrite.
+ * Magic Sets query-driven Datalog rewriting for demand-bound evaluation.
  *
- * Bottom-up evaluation derives every fact a relation's rules imply, so asking
- * for `["path", "a", "?to"]` would otherwise compute paths from every node.
- * The rewrite gives a rule-defined relation a copy for the arguments a goal
- * knows ("adornment"), guarded by a "magic" relation that holds the
- * arguments someone asked about. Magic rules pass those arguments down
- * through rule bodies, so evaluation derives only facts the query can reach.
- * The copies hold a subset of the original facts, so the rewritten program
- * still finishes.
- *
- * Only a relation goal that knows an argument is swapped for a copy, and
- * only while the database has not derived the relation in full. Any other
- * goal reads the relation under its own name: a copy for a goal that knows
- * nothing would hold every row, so the database derives the relation itself,
- * the first time a goal reads it, and keeps it for every later query. So
- * does a question, under `not`, in a find, or as a value, which needs every
- * row of the relations it asks about, and so do aggregated and computed
- * relations and relations that rules invent rows of, which have no copies.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] originalName recovers relation names from adorned, magic, and facts relations (proved: true, proof/valid?: true)
  */
+
 import {
   bindVariables,
   type CompiledRule,
@@ -53,15 +40,7 @@ export interface MagicProgram {
 
 type Adornment = readonly boolean[];
 
-/**
- * A term is known when it is JSON data or a variable that is already bound.
- * Inside rules only variables bound from facts count, so recursion never
- * asks about values without end; a query runs once, so there a value
- * computed from bound variables counts too. Other values, such as functions,
- * can never match a fact, so they are left to filter the rewritten relation
- * instead of seeding it. A question in a value waits only for the variables
- * of `scope`, the body around it; the rest are its own.
- */
+/** A term is known when it is JSON data or a variable that is already bound. Inside rules only variables bound from facts count, so recursion never asks about values without end; a query runs once, so there a value computed from bound variables counts too. Other values, such as functions, can never match a fact, so they are left to filter the rewritten relation instead of seeding it. A question in a value waits only for the variables of `scope`, the body around it; the rest are its own. */
 const isKnown = (
   term: unknown,
   bound: ReadonlySet<string>,
@@ -79,11 +58,7 @@ const isKnown = (
 const pick = <T>(items: readonly T[], adornment: Adornment) =>
   items.filter((_, position) => adornment[position]);
 
-/**
- * True when an argument is data once the variables in `bound` have values,
- * so rows can be looked up by it: data, one of those variables, or a record
- * or list made of such.
- */
+/** True when an argument is data once the variables in `bound` have values, so rows can be looked up by it: data, one of those variables, or a record or list made of such. */
 const isLookup = (arg: unknown, bound: ReadonlySet<string>): boolean => {
   if (arg instanceof LogicVariable) {
     return bound.has(arg.name);
@@ -94,16 +69,7 @@ const isLookup = (arg: unknown, bound: ReadonlySet<string>): boolean => {
     : parts.every((part) => isLookup(part, bound));
 };
 
-/**
- * A rule's planned body with the guard of its copy, which holds the
- * arguments asked about. The guard leads when a relation goal of the body
- * can look rows up by what it binds: the copy runs the guard, then that
- * goal, then the rest of the body planned with all of that bound, and so
- * reads only the rows asked about. Otherwise leading would make the rule
- * scan the same rows once for each argument asked about, so the guard is a
- * test instead, placed where the rule's own plan has bound what it holds:
- * the copy does no more than the rule does, and keeps only what was asked.
- */
+/** A rule's planned body with the guard of its copy, which holds the arguments asked about. The guard leads when a relation goal of the body can look rows up by what it binds: the copy runs the guard, then that goal, then the rest of the body planned with all of that bound, and so reads only the rows asked about. Otherwise leading would make the rule scan the same rows once for each argument asked about, so the guard is a test instead, placed where the rule's own plan has bound what it holds: the copy does no more than the rule does, and keeps only what was asked. */
 export const guarded = (body: readonly Literal[], guard: Atom): Literal[] => {
   const given = new Set<string>();
   bindVariables(guard, given);
@@ -129,7 +95,6 @@ export const guarded = (body: readonly Literal[], guard: Atom): Literal[] => {
   if (led !== undefined) {
     return led;
   }
-  // What the guard holds can ask questions, of variables of their own.
   const scope = scopeOf(body);
   const known = new Set<string>();
   let at = 0;
@@ -139,15 +104,73 @@ export const guarded = (body: readonly Literal[], guard: Atom): Literal[] => {
   return [...body.slice(0, at), guard, ...body.slice(at)];
 };
 
+/** Relations in or downstream of any well-founded (recursive-`not`) stratum. */
+const threeValuedRelations = (rules: readonly CompiledRule[]): Set<string> => {
+  const seeds = [...strataOf(rules).values()]
+    .filter((stratum) => stratum.wellFounded)
+    .flatMap((stratum) => [...stratum.members]);
+  if (seeds.length === 0) {
+    return new Set();
+  }
+  const reverse = new Map<string, string[]>();
+  for (const [from, targets] of dependencyEdges(rules)) {
+    for (const to of targets) {
+      pushMap(reverse, to, from);
+    }
+  }
+  return reachableFrom(seeds, reverse);
+};
+
+export const rewriteQueries = (
+  rules: readonly CompiledRule[],
+  bodies: readonly (readonly Literal[])[],
+  hasFacts: (relation: string) => boolean,
+  isComplete: (relation: string) => boolean
+): MagicProgram | undefined => {
+  const threeValued = threeValuedRelations(rules);
+  const derived = new Map<string, boolean>();
+  for (const rule of rules) {
+    const plain = rule.aggregates.length === 0 && rule.invents === undefined;
+    for (const { relation } of headsOf(rule)) {
+      derived.set(
+        relation.name,
+        plain &&
+          !threeValued.has(relation.name) &&
+          derived.get(relation.name) !== false
+      );
+    }
+  }
+  const rewrite = new Rewrite(
+    rules,
+    (relation) => derived.get(relation) === true && !isComplete(relation),
+    hasFacts
+  );
+  const rewritten = bodies.map((body) => rewrite.body(body, undefined, true));
+  if (!rewrite.directed) {
+    return undefined;
+  }
+  return compilable(() => {
+    rewrite.drain();
+    return { bodies: rewritten, facts: rewrite.facts, rules: rewrite.rules };
+  });
+};
+
 class Rewrite {
   readonly rules: CompiledRule[] = [];
+
   readonly facts = new Set<string>();
+
   /** True once a query asks a rewritten relation about a known argument. */
   directed = false;
+
   private readonly byRelation: ReadonlyMap<string, readonly CompiledRule[]>;
+
   private readonly done = new Set<string>();
+
   private readonly eligible: (relation: string) => boolean;
+
   private readonly hasFacts: (relation: string) => boolean;
+
   private readonly pending: [RelationInfo, Adornment][] = [];
 
   constructor(
@@ -164,12 +187,7 @@ class Rewrite {
     this.hasFacts = hasFacts;
   }
 
-  /**
-   * Swaps eligible relation goals in a planned body for their rewritten
-   * copies. Each swap adds a magic rule that asks the copy about the
-   * arguments known at that point: the literals before the goal are the
-   * magic rule's body.
-   */
+  /** Swaps eligible relation goals in a planned body for their rewritten copies. Each swap adds a magic rule that asks the copy about the arguments known at that point: the literals before the goal are the magic rule's body. */
   body(planned: readonly Literal[], source: unknown, isQuery: boolean) {
     const out: Literal[] = [];
     const bound = new Set<string>();
@@ -189,10 +207,7 @@ class Rewrite {
     return out;
   }
 
-  /**
-   * The copy a goal reads for the arguments it knows, and the magic rule
-   * that asks it about them once the literals `before` the goal have run.
-   */
+  /** The copy a goal reads for the arguments it knows, and the magic rule that asks it about them once the literals `before` the goal have run. */
   private copy(
     { args, relation }: Atom,
     adornment: Adornment,
@@ -252,10 +267,7 @@ class Rewrite {
     }
   }
 
-  /**
-   * A relation's rules, and for a relation with facts, a rule that reads
-   * them, under `factsName`.
-   */
+  /** A relation's rules, and for a relation with facts, a rule that reads them, under `factsName`. */
   private rulesOf(relation: RelationInfo): readonly CompiledRule[] {
     const rules = this.byRelation.get(relation.name) ?? [];
     if (!this.hasFacts(relation.name)) {
@@ -276,64 +288,3 @@ class Rewrite {
     ];
   }
 }
-
-/**
- * Rewrites query bodies to derive only what they can reach, or returns
- * undefined when none asks a rule-defined relation about a known argument.
- * `isComplete` says which relations the database has derived in full, which
- * the rewritten rules read as they are.
- */
-/** Relations in or downstream of any well-founded (recursive-`not`) stratum. */
-const threeValuedRelations = (rules: readonly CompiledRule[]): Set<string> => {
-  const seeds = [...strataOf(rules).values()]
-    .filter((stratum) => stratum.wellFounded)
-    .flatMap((stratum) => [...stratum.members]);
-  if (seeds.length === 0) {
-    return new Set();
-  }
-  const reverse = new Map<string, string[]>();
-  for (const [from, targets] of dependencyEdges(rules)) {
-    for (const to of targets) {
-      pushMap(reverse, to, from);
-    }
-  }
-  return reachableFrom(seeds, reverse);
-};
-
-export const rewriteQueries = (
-  rules: readonly CompiledRule[],
-  bodies: readonly (readonly Literal[])[],
-  hasFacts: (relation: string) => boolean,
-  isComplete: (relation: string) => boolean
-): MagicProgram | undefined => {
-  // A relation with a copy is one that rules derive without aggregating,
-  // inventing, or participating in / depending on well-founded recursive
-  // negation, which must be derived in full under 3-valued semantics.
-  const threeValued = threeValuedRelations(rules);
-  const derived = new Map<string, boolean>();
-  for (const rule of rules) {
-    const plain = rule.aggregates.length === 0 && rule.invents === undefined;
-    for (const { relation } of headsOf(rule)) {
-      derived.set(
-        relation.name,
-        plain &&
-          !threeValued.has(relation.name) &&
-          derived.get(relation.name) !== false
-      );
-    }
-  }
-  const rewrite = new Rewrite(
-    rules,
-    (relation) => derived.get(relation) === true && !isComplete(relation),
-    hasFacts
-  );
-  const rewritten = bodies.map((body) => rewrite.body(body, undefined, true));
-  if (!rewrite.directed) {
-    return undefined;
-  }
-  // A copy whose guarded body cannot be planned leaves the query as it is.
-  return compilable(() => {
-    rewrite.drain();
-    return { bodies: rewritten, facts: rewrite.facts, rules: rewrite.rules };
-  });
-};

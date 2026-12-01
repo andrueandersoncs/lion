@@ -1,0 +1,427 @@
+{
+  "module": "mod-lib-expected",
+  "target": "packages/core/src/modules/lib/expected.ts",
+  "description": "Argument validation and structured type/arity error constructors for stdlib modules.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["SchemaIssue"],
+      "typeNames": ["SchemaAST"]
+    }
+  ],
+  "interfaces": {
+    "private:Taken": "{\n  readonly many: string;\n  readonly one: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "ANY",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["taken", "any value", "any values"]
+    },
+    {
+      "name": "KINDS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Partial<Record<SchemaAST.AST[\"_tag\"], Taken>>",
+      "value": [
+        "object/spread",
+        ["kv", "Any", "ANY"],
+        ["kv", "Unknown", "ANY"],
+        ["kv", "String", ["taken", "a string", "strings"]],
+        ["kv", "Number", ["taken", "a number", "numbers"]],
+        ["kv", "Boolean", ["taken", "a boolean", "booleans"]],
+        ["kv", "Null", ["taken", "null"]],
+        ["kv", "Objects", ["taken", "a record", "records"]],
+        ["kv", "Declaration", ["taken", "a function", "functions"]]
+      ]
+    },
+    {
+      "name": "DESCRIBED",
+      "doc": "What a declared schema takes, as a schema that names its own kind says it.",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["new", "WeakMap<SchemaAST.AST, Taken>"]
+    },
+    {
+      "name": "INTEGER",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": "an integer"
+    },
+    {
+      "name": "A_VALUE",
+      "doc": "How a check that says what a value is starts.",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": "a value "
+    },
+    {
+      "name": "FORMATTER",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [".call", "SchemaIssue", "makeFormatterStandardSchemaV1"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "taken",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["one", "string"], ["many", "", ["global", "one"]]],
+      "returns": "Taken",
+      "body": ["object/spread", ["kv", "many", "many"], ["kv", "one", "one"]]
+    },
+    {
+      "name": "describedAs",
+      "doc": "A schema whose values a message calls `one`, and `many` in the plural.",
+      "typeParams": "S extends { readonly ast: SchemaAST.AST }",
+      "runtimeOnly": true,
+      "params": [["schema", "S"], ["one", "string"], ["many", "string"]],
+      "returns": "S",
+      "body": [
+        "begin",
+        [
+          ".call",
+          "DESCRIBED",
+          "set",
+          [".", "schema", "ast"],
+          ["taken", "one", "many"]
+        ],
+        ["return", "schema"]
+      ]
+    },
+    {
+      "name": "checked",
+      "doc": "What the checks on a schema add to what its kind takes.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["kind", "Taken"], ["ast", "SchemaAST.AST"]],
+      "returns": "Taken",
+      "body": [
+        "begin",
+        [
+          "define",
+          "said",
+          [
+            ".call",
+            [
+              ".call",
+              ["??", [".", "ast", "checks"], ["array/make"]],
+              "map",
+              [
+                "lambda",
+                ["check"],
+                ["?.", [".", "check", "annotations"], "expected"]
+              ]
+            ],
+            "filter",
+            [
+              "lambda",
+              ["expected"],
+              ["=", ["typeof", "expected"], "string"],
+              "expected is string"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "base",
+          [
+            "cond",
+            [
+              [".call", "said", "includes", "INTEGER"],
+              ["taken", "INTEGER", "integers"]
+            ],
+            ["else", "kind"]
+          ]
+        ],
+        [
+          "define",
+          "more",
+          [
+            ".call",
+            [
+              ".call",
+              "said",
+              "filter",
+              ["lambda", ["expected"], ["not", ["=", "expected", "INTEGER"]]]
+            ],
+            "map",
+            [
+              "lambda",
+              ["expected"],
+              [
+                "cond",
+                [
+                  [".call", "expected", "startsWith", "A_VALUE"],
+                  [
+                    "array/make",
+                    [".call", "expected", "slice", [".", "A_VALUE", "length"]]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    ["template", ["quote", "that is "], "expected"],
+                    ["template", ["quote", "that are each "], "expected"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "one",
+          [
+            ".call",
+            [
+              ".call",
+              "more",
+              "map",
+              [
+                "lambda",
+                ["[each]"],
+                ["template", ["quote", " "], "each"],
+                "",
+                ["each"]
+              ]
+            ],
+            "join",
+            " and"
+          ]
+        ],
+        [
+          "define",
+          "many",
+          [
+            ".call",
+            [
+              ".call",
+              "more",
+              "map",
+              [
+                "lambda",
+                ["[each, all = each]"],
+                ["template", ["quote", " "], "all"],
+                "",
+                ["each", "all"]
+              ]
+            ],
+            "join",
+            " and"
+          ]
+        ],
+        [
+          "return",
+          [
+            "taken",
+            ["template", [".", "base", "one"], "one"],
+            ["template", [".", "base", "many"], "many"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "takenBy",
+      "doc": "What a schema takes, said as a library function's message says it.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["ast", "SchemaAST.AST"]],
+      "returns": "Taken",
+      "body": [
+        "begin",
+        ["define", "described", [".call", "DESCRIBED", "get", "ast"]],
+        [
+          "if",
+          ["not", ["=", "described", ["undefined"]]],
+          ["begin", ["return", ["checked", "described", "ast"]]]
+        ],
+        [
+          "if",
+          ["=", [".", "ast", "_tag"], "Arrays"],
+          [
+            "begin",
+            ["define-destr", "[rest]", ["rest"], [".", "ast", "rest"]],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", [".", [".", "ast", "elements"], "length"], 0],
+                    ["not", ["=", "rest", ["undefined"]]]
+                  ],
+                  [
+                    "checked",
+                    [
+                      "taken",
+                      [
+                        "cond",
+                        [
+                          [
+                            "or",
+                            ["=", [".", "rest", "_tag"], ["quote", "Any"]],
+                            ["=", [".", "rest", "_tag"], ["quote", "Unknown"]]
+                          ],
+                          "a list"
+                        ],
+                        [
+                          "else",
+                          [
+                            "template",
+                            ["quote", "a list of "],
+                            [".", ["takenBy", "rest"], "many"]
+                          ]
+                        ]
+                      ],
+                      "lists"
+                    ],
+                    "ast"
+                  ]
+                ],
+                ["else", ["checked", ["taken", "a list", "lists"], "ast"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "ast", "_tag"], "Union"],
+          [
+            "begin",
+            [
+              "define",
+              "parts",
+              [".call", [".", "ast", "types"], "map", "takenBy"]
+            ],
+            [
+              "return",
+              [
+                "taken",
+                [
+                  ".call",
+                  [
+                    ".call",
+                    "parts",
+                    "map",
+                    ["lambda", ["part"], [".", "part", "one"]]
+                  ],
+                  "join",
+                  " or "
+                ],
+                [
+                  ".call",
+                  [
+                    ".call",
+                    "parts",
+                    "map",
+                    ["lambda", ["part"], [".", "part", "many"]]
+                  ],
+                  "join",
+                  " or "
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "ast", "_tag"], "Literal"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "taken",
+                [
+                  ".call",
+                  ["global", "JSON"],
+                  "stringify",
+                  [".", "ast", "literal"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "ast", "_tag"], "Suspend"],
+          ["begin", ["return", ["takenBy", [".call", "ast", "thunk"]]]]
+        ],
+        [
+          "return",
+          [
+            "checked",
+            [
+              "??",
+              ["index", "KINDS", [".", "ast", "_tag"]],
+              ["taken", "another kind of value"]
+            ],
+            "ast"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "expected",
+      "doc": "What a schema takes, as \"a number\" or \"a list of strings\".",
+      "runtimeOnly": true,
+      "params": [["ast", "SchemaAST.AST"]],
+      "returns": "",
+      "body": [".", ["takenBy", "ast"], "one"]
+    },
+    {
+      "name": "argumentOf",
+      "doc": "The argument an issue of a list of arguments is about, from 0.",
+      "runtimeOnly": true,
+      "params": [["issue", "SchemaIssue.Issue"]],
+      "returns": "number | undefined",
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "[first]",
+          ["first"],
+          [".", ["FORMATTER", "issue"], "issues"]
+        ],
+        ["define", "at", ["ts/opt-index", ["?.", "first", "path"], 0]],
+        [
+          "return",
+          [
+            "cond",
+            [["=", ["typeof", "at"], "number"], "at"],
+            ["else", ["undefined"]]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "expected arity lower bound is non-negative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            ["number/lessThan", ["number/add", "?n", 1], 1]
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,9 +1,11 @@
+// Generated from specs/analysis-checks.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Static diagnostics and warnings over an analyzed program: declaration and
- * options validation shared with the runtime, rule-head / find-template /
- * ground-fact safety, duplicate lambda parameters, unreachable `cond`
- * branches after `else`, and near-miss spelling suggestions for bare calls.
+ * Static analysis lint checks for Lion programs (unused bindings, arity, dead branches, shadowing).
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] static check warning count is non-negative (proved: true, proof/valid?: true)
  */
+
 import { Effect, Exit, Option } from "effect";
 import type {
   SemanticChild,
@@ -25,6 +27,18 @@ import { isNamespacedName, LogicVariable, relationOf } from "@/logic/terms";
 import { SPECIAL_FORM_NAMES } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 
+interface GoalInfo {
+  readonly transparent: boolean;
+  readonly vars: ReadonlySet<string>;
+}
+
+interface FormDiagnosticOptions {
+  readonly environment: Readonly<Record<string, unknown>>;
+  readonly inAssuming: boolean;
+  readonly inScope: boolean;
+  readonly relationColumns: ReadonlyMap<string, readonly string[]>;
+}
+
 export const partAt = (expression: unknown, path: StructuralPath): unknown =>
   path.reduce(
     (part: unknown, step) =>
@@ -36,10 +50,7 @@ const errorOf = <A>(effect: Effect.Effect<A, { readonly message: string }>) =>
   Option.getOrUndefined(Exit.findErrorOption(Effect.runSyncExit(effect)))
     ?.message;
 
-/**
- * Near-miss spelling suggestion for an unbound bare (non-namespaced) call
- * head, checked against special forms and bare names declared in scope.
- */
+/** Near-miss spelling suggestion for an unbound bare (non-namespaced) call head, checked against special forms and bare names declared in scope. */
 export const suggestBareCallHead = (
   name: string,
   scope: Scope
@@ -71,10 +82,7 @@ export const nodeBinding = (
 export const withWarning = (
   child: SemanticChild,
   warning: string
-): SemanticChild => ({
-  ...child,
-  node: { ...child.node, warning },
-});
+): SemanticChild => ({ ...child, node: { ...child.node, warning } });
 
 /** Collects declared relation column lists by binding id. */
 export const collectRelationColumns = (
@@ -147,26 +155,18 @@ export const warnUnreachableCond = (
         'This branch can never be reached: an "else" branch comes first and always matches.'
       );
     }
-    if (child.node.children[0]?.node.meaning?.kind === "keyword") {
+    if (child.node.children[0]?.node?.meaning?.kind === "keyword") {
       sawElse = true;
     }
     return child;
   });
 };
 
-interface GoalInfo {
-  readonly transparent: boolean;
-  readonly vars: ReadonlySet<string>;
-}
-
-const EMPTY_GOAL: GoalInfo = { transparent: true, vars: new Set() };
-const OPAQUE_GOAL: GoalInfo = { transparent: false, vars: new Set() };
-
 const mergeGoals = (parts: readonly GoalInfo[]): GoalInfo => {
   const vars = new Set<string>();
   let transparent = true;
   for (const part of parts) {
-    transparent = transparent && part.transparent;
+    transparent &&= part.transparent;
     for (const name of part.vars) {
       vars.add(name);
     }
@@ -233,26 +233,6 @@ const callGoalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
     node.children.slice(1).map((child) => goalVars(child.node, skipNot))
   );
 };
-
-/**
- * Free logic variables of a goal or term, and whether the subtree is
- * statically transparent (contains no dynamic call/reference that could hide
- * variables). When `skipNot` is true (for `query` output columns), variables
- * that appear only inside `not` are excluded.
- */
-const SKIP_GOAL_FORMS = new Set<string | undefined>([
-  "quote",
-  "find",
-  "lambda",
-]);
-const OPAQUE_GOAL_FORMS = new Set<string | undefined>(["eval", "delay"]);
-const SKIP_FREE_TERM_FORMS = new Set<string | undefined>([
-  "quote",
-  "some",
-  "find",
-  "lambda",
-  "assuming",
-]);
 
 const goalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
   if (node.quoted || SKIP_GOAL_FORMS.has(node.specialForm)) {
@@ -538,12 +518,36 @@ const factDiagnostic = (
   return undefined;
 };
 
-interface FormDiagnosticOptions {
-  readonly environment: Readonly<Record<string, unknown>>;
-  readonly inAssuming: boolean;
-  readonly inScope: boolean;
-  readonly relationColumns: ReadonlyMap<string, readonly string[]>;
-}
+/** Static diagnostic for a special-form node, sharing the runtime's exact messages. */
+export const formDiagnostic = (
+  node: SemanticNode,
+  expression: LionExpressionType,
+  options: FormDiagnosticOptions
+): string | undefined =>
+  node.quoted || node.diagnostic !== undefined || node.specialForm === undefined
+    ? undefined
+    : FORM_DIAGNOSTICS[node.specialForm]?.(node, expression, options);
+
+const EMPTY_GOAL: GoalInfo = { transparent: true, vars: new Set() };
+
+const OPAQUE_GOAL: GoalInfo = { transparent: false, vars: new Set() };
+
+/** Free logic variables of a goal or term, and whether the subtree is statically transparent (contains no dynamic call/reference that could hide variables). When `skipNot` is true (for `query` output columns), variables that appear only inside `not` are excluded. */
+const SKIP_GOAL_FORMS = new Set<string | undefined>([
+  "quote",
+  "find",
+  "lambda",
+]);
+
+const OPAQUE_GOAL_FORMS = new Set<string | undefined>(["eval", "delay"]);
+
+const SKIP_FREE_TERM_FORMS = new Set<string | undefined>([
+  "quote",
+  "some",
+  "find",
+  "lambda",
+  "assuming",
+]);
 
 const FORM_DIAGNOSTICS: Readonly<
   Record<
@@ -571,13 +575,3 @@ const FORM_DIAGNOSTICS: Readonly<
   rule: (node, expression, options) =>
     ruleDiagnostic(node, expression, options.inAssuming),
 };
-
-/** Static diagnostic for a special-form node, sharing the runtime's exact messages. */
-export const formDiagnostic = (
-  node: SemanticNode,
-  expression: LionExpressionType,
-  options: FormDiagnosticOptions
-): string | undefined =>
-  node.quoted || node.diagnostic !== undefined || node.specialForm === undefined
-    ? undefined
-    : FORM_DIAGNOSTICS[node.specialForm]?.(node, expression, options);

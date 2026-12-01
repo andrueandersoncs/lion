@@ -1,0 +1,4504 @@
+{
+  "module": "smt",
+  "target": "packages/core/src/logic/smt.ts",
+  "description": "DPLL(T) SMT solver combining CDCL SAT with LIA/LRA, EUF, ADTs, arrays, and E-matching theories.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "@/logic/certificate",
+      "names": ["checksProof", "refuteCases"]
+    },
+    {
+      "from": "@/logic/dpll-t-kernel",
+      "fromSpec": "specs/dpll-t-kernel.lion.json",
+      "names": [
+        "checkAdtAtomBinding",
+        "checkArrayAtomBinding",
+        "checkAxiomMembership",
+        "clauseKey",
+        "isFalseConstantConstraint",
+        "isValidDpllTLemmaShape"
+      ]
+    },
+    {
+      "from": "@/logic/euf",
+      "names": [
+        "appTermId",
+        "checkCongruenceCertificate",
+        "EGraph",
+        "exprToPatternTerm"
+      ]
+    },
+    {
+      "from": "@/logic/polynomial",
+      "names": ["numberSym", "polyAdd", "polyMul", "polySub"],
+      "typeNames": ["NumberSym"]
+    },
+    {
+      "from": "@/logic/polynomial-ops",
+      "names": ["evaluateCmp"]
+    },
+    {
+      "from": "@/logic/sat",
+      "names": [
+        "checkRupCertificate",
+        "encodeBoolFormula",
+        "freshSatVar",
+        "solveSat"
+      ],
+      "typeNames": ["BoolEncodeContext", "BoolEncodeHooks", "RupCertificate"]
+    },
+    {
+      "from": "@/logic/smt-theories",
+      "names": [
+        "blastBvPredicate",
+        "checkAdtAxiomCertificate",
+        "checkAdtEqualities",
+        "decodeBvModel",
+        "isBvExpr",
+        "isBvPredicate",
+        "isValidBvWidth",
+        "skolemizeFormula"
+      ],
+      "typeNames": ["BvContext"]
+    },
+    {
+      "from": "@/logic/smt-theory-kernel",
+      "names": [
+        "checkArrayAxiomCertificate as checkArrayAxiomKernel",
+        "checkArrayExtCertificate as checkArrayExtKernel",
+        "checkForallInstCertificate as checkForallInstKernel",
+        "substituteBoundVars"
+      ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": ["constant", "fromNumber", "solve", "toNumber", "variable"],
+      "typeNames": ["Constraint", "Relation", "Sort"]
+    },
+    {
+      "from": "@/logic/sos-kernel",
+      "names": [
+        "checkSosCertificate as checkSosKernel",
+        "isEvenSquareMonomial",
+        "sosConstantProvesUnsat",
+        "sosNormOp"
+      ]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "DeferredCall",
+        "getOrSet",
+        "isPlainObject",
+        "LogicForm",
+        "LogicVariable"
+      ]
+    },
+    {
+      "from": "@/numbers/exact",
+      "names": ["compare", "negate", "ZERO"],
+      "typeNames": ["Rational"]
+    },
+    {
+      "from": "@/types/evaluation",
+      "typeNames": ["EvaluationError"]
+    }
+  ],
+  "interfaces": {
+    "SosCertificate": "{\n  readonly constant: readonly [string, string];\n  readonly kind: \"sos\";\n  readonly monomials: readonly {\n    readonly coeff: readonly [string, string];\n    readonly key: string;\n  }[];\n  readonly op: \"<\" | \"<=\" | \"=\";\n}",
+    "ArrayAxiomCertificate": "{\n  readonly array: unknown;\n  readonly expected: unknown;\n  readonly index: unknown;\n  readonly kind: \"array-axiom\";\n  readonly readIndex: unknown;\n  readonly readOp: \"object/get\" | \"select\";\n  readonly readTerm: readonly unknown[];\n  readonly rule: \"row-other\" | \"row-same\";\n  readonly value: unknown;\n  readonly writeOp: \"object/set\" | \"store\";\n}",
+    "ForallInstCertificate": "{\n  readonly body: unknown;\n  readonly instance: unknown;\n  readonly kind: \"forall-inst\";\n  readonly subst: Readonly<Record<string, unknown>>;\n  readonly vars: readonly string[];\n}",
+    "ArrayExtCertificate": "{\n  readonly kind: \"array-ext\";\n  readonly lhs: unknown;\n  readonly readOp: \"object/get\" | \"select\";\n  readonly rhs: unknown;\n  readonly witness: string;\n}",
+    "DpllTLemma": "{\n  readonly certificate: unknown;\n  readonly clause: readonly number[];\n}",
+    "DpllTCertificate": "{\n  readonly atoms?: Readonly<Record<string, readonly [CmpOp, unknown, unknown]>>;\n  readonly axioms?: readonly {\n    readonly body: unknown;\n    readonly vars: readonly string[];\n  }[];\n  readonly formula?: unknown;\n  readonly kind: \"dpll-t\";\n  readonly lemmas: readonly DpllTLemma[];\n  readonly rup: RupCertificate;\n}",
+    "SmtResult": "{\n  readonly model?: Readonly<Record<string, unknown>>;\n  readonly proof?: DpllTCertificate;\n  readonly proved?: boolean;\n  readonly reason?: \"decision-limit\" | \"round-limit\" | \"uncertified\";\n  readonly satisfiable: boolean;\n  readonly unknown?: boolean;\n}",
+    "private:TheoryAtom": "{\n  readonly id: number;\n  readonly lhs: unknown;\n  readonly op: CmpOp;\n  readonly rhs: unknown;\n}",
+    "private:SmtEncodeContext": "extends BoolEncodeContext {\n  readonly atomByKey: Map<string, number>;\n  readonly atomsByVar: Map<number, TheoryAtom>;\n  readonly boolVars: Map<string, number>;\n  readonly bv: BvContext;\n}",
+    "private:ArrayWriteTerm": "{\n  readonly array: unknown;\n  readonly index: unknown;\n  readonly readOp: \"object/get\" | \"select\";\n  readonly term: readonly unknown[];\n  readonly value: unknown;\n  readonly writeOp: \"object/set\" | \"store\";\n}",
+    "private:ArrayReadSite": "{\n  readonly readIndex: unknown;\n  readonly readOp: \"object/get\" | \"select\";\n}",
+    "private:AssertedLiteral": "{\n  readonly atom: TheoryAtom;\n  readonly effOp: CmpOp;\n  readonly satLit: number;\n}",
+    "private:LinearEntry": "{\n  readonly constraint: Constraint;\n  readonly satLit: number;\n}",
+    "private:DpllTState": "{\n  readonly arrayTerms: Map<string, \"object/get\" | \"select\">;\n  readonly axioms: readonly ForallAxiom[];\n  readonly constructors: ReadonlySet<string>;\n  readonly ctx: SmtEncodeContext;\n  readonly extUsed: Set<string>;\n  readonly lemmas: DpllTLemma[];\n  readonly rawFormula: unknown;\n  readonly seenInstances: Set<string>;\n  readonly varSorts: ReadonlyMap<string, Sort>;\n}",
+    "private:ForallAxiom": "{\n  readonly body: unknown;\n  readonly triggers?: readonly unknown[];\n  readonly vars: readonly string[];\n}"
+  },
+  "types": {
+    "private:CmpOp": "\"=\" | \"!=\" | \"<\" | \"<=\" | \">\" | \">=\""
+  },
+  "constants": [
+    {
+      "name": "MAX_DPLLT_ROUNDS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 128
+    },
+    {
+      "name": "MAX_ARRAY_AXIOMS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 64
+    },
+    {
+      "name": "MAX_FORALL_INSTANCES",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 32
+    },
+    {
+      "name": "CMP_OP_MAP",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Readonly<Record<string, CmpOp>>",
+      "value": [
+        "object/spread",
+        ["kv", "!=", "!="],
+        ["kv", "<", "<"],
+        ["kv", "<=", "<="],
+        ["kv", "=", "="],
+        ["kv", ">", ">"],
+        ["kv", ">=", ">="],
+        ["kv", "number/equals?", "="],
+        ["kv", "number/greaterThan", ">"],
+        ["kv", "number/greaterThanOrEqualTo", ">="],
+        ["kv", "number/lessThan", "<"],
+        ["kv", "number/lessThanOrEqualTo", "<="]
+      ]
+    },
+    {
+      "name": "NEGATE_CMP",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Readonly<Record<CmpOp, CmpOp>>",
+      "value": [
+        "object/spread",
+        ["kv", "!=", "="],
+        ["kv", "<", ">="],
+        ["kv", "<=", ">"],
+        ["kv", "=", "!="],
+        ["kv", ">", "<="],
+        ["kv", ">=", "<"]
+      ]
+    },
+    {
+      "name": "BOOL_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          "and",
+          "boolean/and",
+          "boolean/not",
+          "boolean/or",
+          "iff",
+          "implies",
+          "not",
+          "or",
+          "xor"
+        ]
+      ]
+    },
+    {
+      "name": "ARITH_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          "+",
+          "-",
+          "*",
+          "number/add",
+          "number/multiply",
+          "number/subtract"
+        ]
+      ]
+    },
+    {
+      "name": "SMT_ENCODE_HOOKS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "BoolEncodeHooks<SmtEncodeContext>",
+      "value": [
+        "object/spread",
+        ["kv", "allowBooleanPrefix", true],
+        [
+          "kv",
+          "onCompound",
+          [
+            "lambda",
+            ["head", "node", "ctx"],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "and",
+                  ["isBvPredicate", "node"],
+                  ["=", [".", "node", "length"], 3]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    [
+                      "blastBvPredicate",
+                      ["as", "head", "\"bv/eq\" | \"bv/ule\" | \"bv/ult\""],
+                      ["index", "node", 1],
+                      ["index", "node", 2],
+                      [".", "ctx", "bv"]
+                    ]
+                  ]
+                ]
+              ],
+              ["define", "cmp", ["index", "CMP_OP_MAP", "head"]],
+              [
+                "if",
+                [
+                  "and",
+                  ["not", ["=", "cmp", ["undefined"]]],
+                  ["=", [".", "node", "length"], 3]
+                ],
+                [
+                  "begin",
+                  [
+                    "if",
+                    [
+                      "and",
+                      ["or", ["=", "cmp", "="], ["=", "cmp", "!="]],
+                      [
+                        "or",
+                        ["usesBvOperand", ["index", "node", 1], "ctx"],
+                        ["usesBvOperand", ["index", "node", 2], "ctx"]
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "return",
+                        [
+                          "blastBvPredicate",
+                          "cmp",
+                          ["index", "node", 1],
+                          ["index", "node", 2],
+                          [".", "ctx", "bv"]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      ".call",
+                      "Effect",
+                      "succeed",
+                      [
+                        "internAtom",
+                        "ctx",
+                        "cmp",
+                        ["index", "node", 1],
+                        ["index", "node", 2]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              ["return", ["undefined"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkSosCertificate",
+      "doc": "Trusted kernel checker for `SosCertificate` (even-power positive sum of squares).",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": "checkSosKernel"
+    },
+    {
+      "name": "DEFAULT_ADT_CONSTRUCTORS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        ["array/make", "cons", "left", "nil", "none", "pair", "right", "some"],
+        "const"
+      ]
+    },
+    {
+      "name": "BV_WIDTH_RE",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["regex", "^bv(\\d+)$", "i"]
+    },
+    {
+      "name": "checkArrayAxiomCertificate",
+      "doc": "Independent kernel checker for McCarthy `array-axiom` (Read-over-Write) certificates.",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": "checkArrayAxiomKernel"
+    },
+    {
+      "name": "checkArrayExtCertificate",
+      "doc": "Independent kernel checker for `array-ext` (extensionality witness) certificates.",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": "checkArrayExtKernel"
+    },
+    {
+      "name": "checkForallInstCertificate",
+      "doc": "Independent kernel checker for bounded `forall-inst` E-matching certificates.",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": "checkForallInstKernel"
+    },
+    {
+      "name": "THEORY_CERT_CHECKERS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Readonly<\n  Record<string, (cert: unknown) => boolean>\n>",
+      "value": [
+        "object/spread",
+        ["kv", "adt-axiom", "checkAdtAxiomCertificate"],
+        ["kv", "array-axiom", "checkArrayAxiomCertificate"],
+        ["kv", "array-ext", "checkArrayExtCertificate"],
+        ["kv", "congruence", "checkCongruenceCertificate"],
+        ["kv", "forall-inst", "checkForallInstCertificate"],
+        ["kv", "sos", "checkSosCertificate"]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isQuotedLiteral",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["expr", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "and",
+          [".call", ["global", "Array"], "isArray", "expr"],
+          ["=", [".", "expr", "length"], 2]
+        ],
+        ["=", ["index", "expr", 0], "quote"]
+      ]
+    },
+    {
+      "name": "isScalarLiteral",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["expr", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "or",
+          ["=", ["typeof", "expr"], "number"],
+          ["=", ["typeof", "expr"], "boolean"]
+        ],
+        ["isQuotedLiteral", "expr"]
+      ]
+    },
+    {
+      "name": "pairKey",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["a", "string"], ["b", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          ["number/lessThan", "a", "b"],
+          ["template", "a", ["quote", "\u0000"], "b"]
+        ],
+        ["else", ["template", "b", ["quote", "\u0000"], "a"]]
+      ]
+    },
+    {
+      "name": "isFormulaHead",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["head", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [".call", "BOOL_OPS", "has", "head"],
+        ["in-op", "head", "CMP_OP_MAP"]
+      ]
+    },
+    {
+      "name": "internAtom",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["ctx", "SmtEncodeContext"],
+        ["op", "CmpOp"],
+        ["lhs", "unknown"],
+        ["rhs", "unknown"]
+      ],
+      "returns": "number",
+      "body": [
+        "getOrSet",
+        [".", "ctx", "atomByKey"],
+        [
+          ".call",
+          ["global", "JSON"],
+          "stringify",
+          ["array/make", "op", "lhs", "rhs"]
+        ],
+        [
+          "lambda",
+          [],
+          [
+            "begin",
+            ["define", "id", ["freshSatVar", "ctx"]],
+            [
+              ".call",
+              [".", "ctx", "atomsByVar"],
+              "set",
+              "id",
+              [
+                "object/spread",
+                ["kv", "id", "id"],
+                ["kv", "lhs", "lhs"],
+                ["kv", "op", "op"],
+                ["kv", "rhs", "rhs"]
+              ]
+            ],
+            ["return", "id"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "usesBvOperand",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["expr", "unknown"], ["ctx", "SmtEncodeContext"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["isBvExpr", "expr"],
+        [
+          "and",
+          ["=", ["typeof", "expr"], "string"],
+          [".call", [".", [".", "ctx", "bv"], "widths"], "has", "expr"]
+        ]
+      ]
+    },
+    {
+      "name": "encodeSmtNode",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["node", "unknown"], ["ctx", "SmtEncodeContext"]],
+      "returns": "Effect.Effect<number, EvaluationError>",
+      "body": ["encodeBoolFormula", "node", "ctx", "SMT_ENCODE_HOOKS"]
+    },
+    {
+      "name": "eufTermKey",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["expr", "unknown"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["isScalarLiteral", "expr"],
+          [
+            "begin",
+            ["return", [".call", ["global", "JSON"], "stringify", "expr"]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [".call", ["global", "Array"], "isArray", "expr"],
+            ["=", ["typeof", ["index", "expr", 0]], "string"]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "appTermId",
+                ["index", "expr", 0],
+                [".call", [".call", "expr", "slice", 1], "map", "eufTermKey"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", ["typeof", "expr"], "string"], "expr"],
+            ["else", [".call", ["global", "JSON"], "stringify", "expr"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isOpaqueArithTerm",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["expr", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                [".call", ["global", "Array"], "isArray", "expr"],
+                ["=", ["typeof", ["index", "expr", 0]], "string"]
+              ],
+              ["not", [".call", "ARITH_OPS", "has", ["index", "expr", 0]]]
+            ],
+            ["not", ["=", ["index", "expr", 0], "quote"]]
+          ],
+          ["not", ["=", ["index", "expr", 0], "store"]]
+        ],
+        ["not", ["=", ["index", "expr", 0], "object/set"]]
+      ]
+    },
+    {
+      "name": "isArithExpr",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["expr", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["=", ["typeof", "expr"], "number"],
+            ["=", ["typeof", "expr"], "bigint"]
+          ],
+          ["begin", ["return", true]]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "expr"], "string"],
+          ["begin", ["return", true]]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Array"], "isArray", "expr"]],
+            ["not", ["=", ["typeof", ["index", "expr", 0]], "string"]]
+          ],
+          ["begin", ["return", false]]
+        ],
+        [
+          "if",
+          [".call", "ARITH_OPS", "has", ["index", "expr", 0]],
+          [
+            "begin",
+            [
+              "return",
+              [".call", [".call", "expr", "slice", 1], "every", "isArithExpr"]
+            ]
+          ]
+        ],
+        ["return", ["isOpaqueArithTerm", "expr"]]
+      ]
+    },
+    {
+      "name": "combinePolyParts",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["op", "string"], ["parts", "readonly NumberSym[]"]],
+      "returns": "NumberSym",
+      "body": [
+        "begin",
+        ["define", "first", ["as", ["index", "parts", 0], "NumberSym"]],
+        [
+          "if",
+          ["or", ["=", "op", "+"], ["=", "op", "number/add"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [".call", "parts", "slice", 1],
+                "reduce",
+                "polyAdd",
+                "first"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["or", ["=", "op", "*"], ["=", "op", "number/multiply"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [".call", "parts", "slice", 1],
+                "reduce",
+                "polyMul",
+                "first"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["=", [".", "parts", "length"], 1],
+              ["polySub", ["numberSym", ["constant", "ZERO"]], "first"]
+            ],
+            [
+              "else",
+              [
+                ".call",
+                [".call", "parts", "slice", 1],
+                "reduce",
+                "polySub",
+                "first"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "toPoly",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["expr", "unknown"],
+        ["arithVars", "Set<string>"],
+        ["arithExprs", "Map<string, unknown>"]
+      ],
+      "returns": "NumberSym | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["=", ["typeof", "expr"], "number"],
+            [".call", ["global", "Number"], "isFinite", "expr"]
+          ],
+          [
+            "begin",
+            ["return", ["numberSym", ["constant", ["fromNumber", "expr"]]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "expr"], "string"],
+          [
+            "begin",
+            [".call", "arithVars", "add", "expr"],
+            [".call", "arithExprs", "set", "expr", "expr"],
+            ["return", ["numberSym", ["variable", "expr"]]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Array"], "isArray", "expr"]],
+            ["not", ["=", ["typeof", ["index", "expr", 0]], "string"]]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "if",
+          ["isOpaqueArithTerm", "expr"],
+          [
+            "begin",
+            ["define", "key", ["eufTermKey", "expr"]],
+            [".call", "arithVars", "add", "key"],
+            [".call", "arithExprs", "set", "key", "expr"],
+            ["return", ["numberSym", ["variable", "key"]]]
+          ]
+        ],
+        ["define-destr", "[op, ...args]", ["op", "args"], "expr"],
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", "ARITH_OPS", "has", "op"]],
+            ["=", [".", "args", "length"], 0]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define", "parts", ["array/make"], "NumberSym[]"],
+        [
+          "for-of",
+          "arg",
+          "args",
+          ["define", "p", ["toPoly", "arg", "arithVars", "arithExprs"]],
+          [
+            "if",
+            ["=", "p", ["undefined"]],
+            ["begin", ["return", ["undefined"]]]
+          ],
+          [".call", "parts", "push", "p"]
+        ],
+        ["return", ["combinePolyParts", "op", "parts"]]
+      ]
+    },
+    {
+      "name": "ratTuple",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["r", "Rational"]],
+      "returns": "readonly [string, string]",
+      "body": [
+        "array/make",
+        [".call", [".", "r", "n"], "toString"],
+        [".call", [".", "r", "d"], "toString"]
+      ]
+    },
+    {
+      "name": "collectPositiveSquares",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["nonlinear", "ReadonlyMap<string, Rational>"],
+        ["flipSign", "boolean"]
+      ],
+      "returns": "| readonly {\n      readonly coeff: readonly [string, string];\n      readonly key: string;\n    }[]\n  | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "monomials",
+          ["array/make"],
+          "{\n    readonly coeff: readonly [string, string];\n    readonly key: string;\n  }[]"
+        ],
+        [
+          "for-of",
+          ["key", "rawCoeff"],
+          "nonlinear",
+          [
+            "define",
+            "coeff",
+            ["cond", ["flipSign", ["negate", "rawCoeff"]], ["else", "rawCoeff"]]
+          ],
+          [
+            "if",
+            [
+              "or",
+              ["not", ["isEvenSquareMonomial", "key"]],
+              ["number/lessThanOrEqualTo", ["compare", "coeff", "ZERO"], 0]
+            ],
+            ["begin", ["return", ["undefined"]]]
+          ],
+          [
+            ".call",
+            "monomials",
+            "push",
+            [
+              "object/spread",
+              ["kv", "coeff", ["ratTuple", "coeff"]],
+              ["kv", "key", "key"]
+            ]
+          ]
+        ],
+        ["return", "monomials"]
+      ]
+    },
+    {
+      "name": "checkSosContradiction",
+      "doc": "Checks whether `diff op 0` is algebraically impossible by sum-of-squares non-negativity.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["diff", "NumberSym"], ["op", "CmpOp"]],
+      "returns": "SosCertificate | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "or",
+              ["=", [".", "diff", "nonlinear"], ["undefined"]],
+              ["=", [".", [".", "diff", "nonlinear"], "size"], 0]
+            ],
+            [
+              "number/greaterThan",
+              [".", [".", [".", "diff", "linear"], "coefficients"], "size"],
+              0
+            ]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define", "normOp", ["sosNormOp", "op"]],
+        [
+          "if",
+          ["=", "normOp", ["undefined"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define", "flipSign", ["or", ["=", "op", ">"], ["=", "op", ">="]]],
+        [
+          "define",
+          "constVal",
+          [
+            "cond",
+            [
+              "flipSign",
+              ["negate", [".", [".", "diff", "linear"], "constant"]]
+            ],
+            ["else", [".", [".", "diff", "linear"], "constant"]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "sosConstantProvesUnsat",
+              "normOp",
+              ["compare", "constVal", "ZERO"]
+            ]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "monomials",
+          ["collectPositiveSquares", [".", "diff", "nonlinear"], "flipSign"]
+        ],
+        [
+          "if",
+          ["=", "monomials", ["undefined"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "constant", ["ratTuple", "constVal"]],
+            ["kv", "kind", ["quote", "sos"]],
+            ["kv", "monomials", "monomials"],
+            ["kv", "op", "normOp"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "polyToConstraint",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["diff", "NumberSym"], ["op", "CmpOp"]],
+      "returns": "Constraint | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", [".", "diff", "nonlinear"], ["undefined"]]],
+            ["number/greaterThan", [".", [".", "diff", "nonlinear"], "size"], 0]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define", "lin", [".", "diff", "linear"]],
+        [
+          "define",
+          "negLin",
+          [
+            ".",
+            ["polySub", ["numberSym", ["constant", "ZERO"]], "diff"],
+            "linear"
+          ]
+        ],
+        [
+          "define",
+          "relMap",
+          [
+            "object/spread",
+            [
+              "kv",
+              "!=",
+              [
+                "object/spread",
+                ["kv", "linear", "lin"],
+                ["kv", "relation", "!="]
+              ]
+            ],
+            [
+              "kv",
+              "<",
+              [
+                "object/spread",
+                ["kv", "linear", "negLin"],
+                ["kv", "relation", ">"]
+              ]
+            ],
+            [
+              "kv",
+              "<=",
+              [
+                "object/spread",
+                ["kv", "linear", "negLin"],
+                ["kv", "relation", ">="]
+              ]
+            ],
+            [
+              "kv",
+              "=",
+              [
+                "object/spread",
+                ["kv", "linear", "lin"],
+                ["kv", "relation", "="]
+              ]
+            ],
+            [
+              "kv",
+              ">",
+              [
+                "object/spread",
+                ["kv", "linear", "lin"],
+                ["kv", "relation", ">"]
+              ]
+            ],
+            [
+              "kv",
+              ">=",
+              [
+                "object/spread",
+                ["kv", "linear", "lin"],
+                ["kv", "relation", ">="]
+              ]
+            ]
+          ],
+          "Readonly<\n    Record<CmpOp, { readonly linear: typeof lin; readonly relation: Relation }>\n  >"
+        ],
+        ["return", ["index", "relMap", "op"]]
+      ]
+    },
+    {
+      "name": "certifyUnsatLinear",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["constraints", "readonly Constraint[]"],
+        ["sorts", "ReadonlyMap<string, Sort>"]
+      ],
+      "returns": "unknown | undefined",
+      "body": [
+        "begin",
+        ["define", "certs", ["refuteCases", "constraints", "sorts"]],
+        [
+          "if",
+          ["=", "certs", ["undefined"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", [".", "certs", "length"], 1], ["index", "certs", 0]],
+            [
+              "else",
+              [
+                "object/spread",
+                ["kv", "cases", "certs"],
+                ["kv", "kind", ["quote", "cases"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "registerEufTerm",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["graph", "EGraph"],
+        ["expr", "unknown"],
+        ["seenTerms", "Set<string>"],
+        ["literalIds", "Set<string>"],
+        ["exprById?", "Map<string, unknown>"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["let-decl", "id", "string"],
+        [
+          "if",
+          ["isScalarLiteral", "expr"],
+          [
+            "begin",
+            ["set!", "id", [".call", ["global", "JSON"], "stringify", "expr"]],
+            [".call", "graph", "intern", "id"],
+            [".call", "literalIds", "add", "id"]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [".call", ["global", "Array"], "isArray", "expr"],
+              ["=", ["typeof", ["index", "expr", 0]], "string"]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "argIds",
+                [
+                  ".call",
+                  [".call", "expr", "slice", 1],
+                  "map",
+                  [
+                    "lambda",
+                    ["a"],
+                    [
+                      "registerEufTerm",
+                      "graph",
+                      "a",
+                      "seenTerms",
+                      "literalIds",
+                      "exprById"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "set!",
+                "id",
+                [".call", "graph", "internApp", ["index", "expr", 0], "argIds"]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "id",
+                [
+                  "cond",
+                  [["=", ["typeof", "expr"], "string"], "expr"],
+                  ["else", [".call", ["global", "JSON"], "stringify", "expr"]]
+                ]
+              ],
+              [".call", "graph", "intern", "id"]
+            ]
+          ]
+        ],
+        [".call", "seenTerms", "add", "id"],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "exprById", ["undefined"]]],
+            ["not", [".call", "exprById", "has", "id"]]
+          ],
+          ["begin", [".call", "exprById", "set", "id", "expr"]]
+        ],
+        ["return", "id"]
+      ]
+    },
+    {
+      "name": "walkSmtExpr",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["node", "unknown"],
+        ["visit", "(node: unknown) => boolean | undefined"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "or",
+              ["=", ["visit", "node"], false],
+              ["not", [".call", ["global", "Array"], "isArray", "node"]]
+            ],
+            ["isQuotedLiteral", "node"]
+          ],
+          ["begin", ["return"]]
+        ],
+        [
+          "for",
+          ["let", "i", 1],
+          ["number/lessThan", "i", [".", "node", "length"]],
+          ["assign", "i", "+=", 1],
+          ["walkSmtExpr", ["index", "node", "i"], "visit"]
+        ]
+      ]
+    },
+    {
+      "name": "collectArrayTerms",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["root", "unknown"],
+        ["writes", "Map<string, ArrayWriteTerm>"],
+        ["reads", "Map<string, ArrayReadSite>"],
+        ["arrayTerms", "Map<string, \"object/get\" | \"select\">"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "stmt",
+          [
+            "walkSmtExpr",
+            "root",
+            [
+              "lambda",
+              ["node"],
+              [
+                "begin",
+                [
+                  "if",
+                  ["not", [".call", ["global", "Array"], "isArray", "node"]],
+                  ["begin", ["return", ["undefined"]]]
+                ],
+                ["define", "head", ["index", "node", 0]],
+                [
+                  "if",
+                  [
+                    "and",
+                    ["or", ["=", "head", "store"], ["=", "head", "object/set"]],
+                    ["=", [".", "node", "length"], 4]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "readOp",
+                      [
+                        "cond",
+                        [["=", "head", "store"], "select"],
+                        ["else", "object/get"]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "key",
+                      [".call", ["global", "JSON"], "stringify", "node"]
+                    ],
+                    [".call", "arrayTerms", "set", "key", "readOp"],
+                    [
+                      ".call",
+                      "arrayTerms",
+                      "set",
+                      [
+                        ".call",
+                        ["global", "JSON"],
+                        "stringify",
+                        ["index", "node", 1]
+                      ],
+                      "readOp"
+                    ],
+                    [
+                      "if",
+                      ["not", [".call", "writes", "has", "key"]],
+                      [
+                        "begin",
+                        [
+                          ".call",
+                          "writes",
+                          "set",
+                          "key",
+                          [
+                            "object/spread",
+                            ["kv", "array", ["index", "node", 1]],
+                            ["kv", "index", ["index", "node", 2]],
+                            ["kv", "readOp", "readOp"],
+                            ["kv", "term", "node"],
+                            ["kv", "value", ["index", "node", 3]],
+                            ["kv", "writeOp", "head"]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        "or",
+                        ["=", "head", "select"],
+                        ["=", "head", "object/get"]
+                      ],
+                      ["=", [".", "node", "length"], 3]
+                    ],
+                    [
+                      "begin",
+                      [
+                        ".call",
+                        "arrayTerms",
+                        "set",
+                        [
+                          ".call",
+                          ["global", "JSON"],
+                          "stringify",
+                          ["index", "node", 1]
+                        ],
+                        "head"
+                      ],
+                      [
+                        "define",
+                        "key",
+                        [
+                          ".call",
+                          ["global", "JSON"],
+                          "stringify",
+                          ["array/make", "head", ["index", "node", 2]]
+                        ]
+                      ],
+                      [
+                        "if",
+                        ["not", [".call", "reads", "has", "key"]],
+                        [
+                          "begin",
+                          [
+                            ".call",
+                            "reads",
+                            "set",
+                            "key",
+                            [
+                              "object/spread",
+                              ["kv", "readIndex", ["index", "node", 2]],
+                              ["kv", "readOp", "head"]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                ["return", ["undefined"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "registerArrayTerms",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["formula", "unknown"], ["state", "DpllTState"]],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["define", "writes", ["new", "Map<string, ArrayWriteTerm>"]],
+        ["define", "reads", ["new", "Map<string, ArrayReadSite>"]],
+        [
+          "collectArrayTerms",
+          "formula",
+          "writes",
+          "reads",
+          [".", "state", "arrayTerms"]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["=", [".", "writes", "size"], 0],
+            ["=", [".", "reads", "size"], 0]
+          ],
+          ["begin", ["return"]]
+        ],
+        ["let", "added", 0],
+        [
+          "for-of",
+          "w",
+          [".call", "writes", "values"],
+          [
+            "for-of",
+            "r",
+            [".call", "reads", "values"],
+            [
+              "if",
+              [
+                "or",
+                ["not", ["=", [".", "r", "readOp"], [".", "w", "readOp"]]],
+                ["number/greaterThanOrEqualTo", "added", "MAX_ARRAY_AXIOMS"]
+              ],
+              ["begin", ["continue"]]
+            ],
+            [
+              "define",
+              "readTerm",
+              [
+                "as",
+                [
+                  "array/make",
+                  [".", "w", "readOp"],
+                  [".", "w", "term"],
+                  [".", "r", "readIndex"]
+                ],
+                "const"
+              ]
+            ],
+            [
+              "define",
+              "readBase",
+              [
+                "as",
+                [
+                  "array/make",
+                  [".", "w", "readOp"],
+                  [".", "w", "array"],
+                  [".", "r", "readIndex"]
+                ],
+                "const"
+              ]
+            ],
+            [
+              "define",
+              "eqIdx",
+              [
+                "internAtom",
+                [".", "state", "ctx"],
+                "=",
+                [".", "w", "index"],
+                [".", "r", "readIndex"]
+              ]
+            ],
+            [
+              "define",
+              "eqSame",
+              [
+                "internAtom",
+                [".", "state", "ctx"],
+                "=",
+                "readTerm",
+                [".", "w", "value"]
+              ]
+            ],
+            [
+              "define",
+              "eqOther",
+              ["internAtom", [".", "state", "ctx"], "=", "readTerm", "readBase"]
+            ],
+            [
+              "define",
+              "baseCert",
+              [
+                "object/spread",
+                ["kv", "array", [".", "w", "array"]],
+                ["kv", "index", [".", "w", "index"]],
+                ["kv", "kind", ["as", "array-axiom", "const"]],
+                ["kv", "readIndex", [".", "r", "readIndex"]],
+                ["kv", "readOp", [".", "w", "readOp"]],
+                ["kv", "readTerm", "readTerm"],
+                ["kv", "value", [".", "w", "value"]],
+                ["kv", "writeOp", [".", "w", "writeOp"]]
+              ]
+            ],
+            [
+              "define",
+              "sameClause",
+              ["array/make", ["number/negate", "eqIdx"], "eqSame"]
+            ],
+            ["define", "otherClause", ["array/make", "eqIdx", "eqOther"]],
+            [
+              ".call",
+              [".", [".", "state", "ctx"], "clauses"],
+              "push",
+              "sameClause",
+              "otherClause"
+            ],
+            [
+              ".call",
+              [".", "state", "lemmas"],
+              "push",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "certificate",
+                  [
+                    "object/spread",
+                    ["...", "baseCert"],
+                    ["kv", "expected", [".", "w", "value"]],
+                    ["kv", "rule", "row-same"]
+                  ]
+                ],
+                ["kv", "clause", "sameClause"]
+              ],
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "certificate",
+                  [
+                    "object/spread",
+                    ["...", "baseCert"],
+                    ["kv", "expected", "readBase"],
+                    ["kv", "rule", "row-other"]
+                  ]
+                ],
+                ["kv", "clause", "otherClause"]
+              ]
+            ],
+            ["assign", "added", "+=", 2]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shrinkLinearCore",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["entries", "readonly LinearEntry[]"],
+        ["sorts", "ReadonlyMap<string, Sort>"]
+      ],
+      "returns": "readonly LinearEntry[]",
+      "body": [
+        "begin",
+        ["let", "active", ["array/make", ["spread", "entries"]]],
+        [
+          "for",
+          ["let", "i", ["number/subtract", [".", "active", "length"], 1]],
+          ["number/greaterThanOrEqualTo", "i", 0],
+          ["assign", "i", "-=", 1],
+          [
+            "define",
+            "candidate",
+            [
+              ".call",
+              "active",
+              "filter",
+              ["lambda", ["_", "idx"], ["not", ["=", "idx", "i"]]]
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              ["number/greaterThan", [".", "candidate", "length"], 0],
+              [
+                "=",
+                [
+                  "solve",
+                  [
+                    ".call",
+                    "candidate",
+                    "map",
+                    ["lambda", ["e"], [".", "e", "constraint"]]
+                  ],
+                  "sorts"
+                ],
+                ["undefined"]
+              ]
+            ],
+            ["begin", ["set!", "active", "candidate"]]
+          ]
+        ],
+        ["return", "active"]
+      ]
+    },
+    {
+      "name": "negateUniqueLits",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["lits", "readonly number[]"]],
+      "returns": "number[]",
+      "body": [
+        ".call",
+        ["array/make", ["spread", ["new", "Set", "lits"]]],
+        "map",
+        ["lambda", ["l"], ["number/negate", "l"]]
+      ]
+    },
+    {
+      "name": "findPairwiseEufRefutation",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["graph", "EGraph"],
+        ["equalities", "readonly (readonly [string, string])[]"],
+        ["keys", "readonly string[]"],
+        [
+          "onHit",
+          "(\n    u: string,\n    v: string,\n    cert: ReturnType<EGraph[\"refute\"]>\n  ) => DpllTLemma"
+        ],
+        ["skipPair?", "(u: string, v: string) => boolean"]
+      ],
+      "returns": "DpllTLemma | undefined",
+      "body": [
+        "begin",
+        [
+          "for",
+          ["let", "i", 0],
+          ["number/lessThan", "i", [".", "keys", "length"]],
+          ["assign", "i", "+=", 1],
+          [
+            "for",
+            ["let", "j", ["number/add", "i", 1]],
+            ["number/lessThan", "j", [".", "keys", "length"]],
+            ["assign", "j", "+=", 1],
+            ["define", "u", ["as", ["index", "keys", "i"], "string"]],
+            ["define", "v", ["as", ["index", "keys", "j"], "string"]],
+            [
+              "if",
+              ["ts/opt-call", "skipPair", "u", "v"],
+              ["begin", ["continue"]]
+            ],
+            [
+              "define",
+              "cert",
+              [
+                ".call",
+                "graph",
+                "refute",
+                "equalities",
+                ["array/make", ["array/make", "u", "v"]]
+              ]
+            ],
+            [
+              "if",
+              ["not", ["=", "cert", ["undefined"]]],
+              ["begin", ["return", ["onHit", "u", "v", "cert"]]]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "shareArithEqualitiesToEuf",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["linearEntries", "readonly LinearEntry[]"],
+        ["sorts", "ReadonlyMap<string, Sort>"],
+        ["sharedVars", "readonly string[]"]
+      ],
+      "returns": "{\n  readonly equalities: (readonly [string, string])[];\n  readonly lits: number[];\n}",
+      "body": [
+        "begin",
+        [
+          "define",
+          "linearConstraints",
+          [
+            ".call",
+            "linearEntries",
+            "map",
+            ["lambda", ["e"], [".", "e", "constraint"]]
+          ]
+        ],
+        [
+          "define",
+          "equalities",
+          ["array/make"],
+          "(readonly [string, string])[]"
+        ],
+        ["define", "lits", ["array/make"], "number[]"],
+        [
+          "for",
+          ["let", "i", 0],
+          ["number/lessThan", "i", [".", "sharedVars", "length"]],
+          ["assign", "i", "+=", 1],
+          [
+            "for",
+            ["let", "j", ["number/add", "i", 1]],
+            ["number/lessThan", "j", [".", "sharedVars", "length"]],
+            ["assign", "j", "+=", 1],
+            ["define", "u", ["as", ["index", "sharedVars", "i"], "string"]],
+            ["define", "v", ["as", ["index", "sharedVars", "j"], "string"]],
+            [
+              "define",
+              "diffConstraint",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "linear",
+                  [
+                    ".",
+                    [
+                      "polySub",
+                      ["numberSym", ["variable", "u"]],
+                      ["numberSym", ["variable", "v"]]
+                    ],
+                    "linear"
+                  ]
+                ],
+                ["kv", "relation", "!="]
+              ],
+              "Constraint"
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  "solve",
+                  [
+                    "array/make",
+                    ["spread", "linearConstraints"],
+                    "diffConstraint"
+                  ],
+                  "sorts"
+                ],
+                ["undefined"]
+              ],
+              [
+                "begin",
+                [".call", "equalities", "push", ["array/make", "u", "v"]],
+                [
+                  ".call",
+                  "lits",
+                  "push",
+                  [
+                    "spread",
+                    [
+                      ".call",
+                      "linearEntries",
+                      "map",
+                      ["lambda", ["e"], [".", "e", "satLit"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "equalities", "equalities"],
+            ["kv", "lits", "lits"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkEufAndNelsonOppen",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["eufLits", "readonly AssertedLiteral[]"],
+        ["linearEntries", "readonly LinearEntry[]"],
+        ["sorts", "ReadonlyMap<string, Sort>"],
+        ["arithVars", "ReadonlySet<string>"],
+        ["arithExprs", "ReadonlyMap<string, unknown>"],
+        ["ctx", "SmtEncodeContext"]
+      ],
+      "returns": "DpllTLemma | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", "eufLits", "length"], 0],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        ["define", "graph", ["new", "EGraph"]],
+        ["define", "seenTerms", ["new", "Set<string>"]],
+        ["define", "literalIds", ["new", "Set<string>"]],
+        [
+          "define",
+          "eufEqualities",
+          ["array/make"],
+          "(readonly [string, string])[]"
+        ],
+        ["define", "assertedEqPairs", ["new", "Set<string>"]],
+        [
+          "define",
+          "disequalities",
+          ["array/make"],
+          "{\n    readonly a: string;\n    readonly b: string;\n    readonly satLit: number;\n  }[]"
+        ],
+        ["define", "eqLits", ["array/make"], "number[]"],
+        [
+          "for-of",
+          "expr",
+          [".call", "arithExprs", "values"],
+          ["registerEufTerm", "graph", "expr", "seenTerms", "literalIds"]
+        ],
+        [
+          "for-of",
+          "item",
+          "eufLits",
+          [
+            "define",
+            "a",
+            [
+              "registerEufTerm",
+              "graph",
+              [".", [".", "item", "atom"], "lhs"],
+              "seenTerms",
+              "literalIds"
+            ]
+          ],
+          [
+            "define",
+            "b",
+            [
+              "registerEufTerm",
+              "graph",
+              [".", [".", "item", "atom"], "rhs"],
+              "seenTerms",
+              "literalIds"
+            ]
+          ],
+          [
+            "if",
+            ["=", [".", "item", "effOp"], "="],
+            [
+              "begin",
+              [".call", "eufEqualities", "push", ["array/make", "a", "b"]],
+              [".call", "assertedEqPairs", "add", ["pairKey", "a", "b"]],
+              [".call", "eqLits", "push", [".", "item", "satLit"]]
+            ],
+            [
+              "if",
+              ["=", [".", "item", "effOp"], "!="],
+              [
+                "begin",
+                [
+                  ".call",
+                  "disequalities",
+                  "push",
+                  [
+                    "object/spread",
+                    ["kv", "a", "a"],
+                    ["kv", "b", "b"],
+                    ["kv", "satLit", [".", "item", "satLit"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sharedVars",
+          [
+            ".call",
+            ["array/make", ["spread", "arithVars"]],
+            "filter",
+            ["lambda", ["v"], [".call", "seenTerms", "has", "v"]]
+          ]
+        ],
+        [
+          "define",
+          "shared",
+          ["shareArithEqualitiesToEuf", "linearEntries", "sorts", "sharedVars"]
+        ],
+        [
+          "define",
+          "allEqualities",
+          [
+            "array/make",
+            ["spread", "eufEqualities"],
+            ["spread", [".", "shared", "equalities"]]
+          ]
+        ],
+        [
+          "for-of",
+          "d",
+          "disequalities",
+          [
+            "define",
+            "cert",
+            [
+              ".call",
+              "graph",
+              "refute",
+              "allEqualities",
+              ["array/make", ["array/make", [".", "d", "a"], [".", "d", "b"]]]
+            ]
+          ],
+          [
+            "if",
+            ["not", ["=", "cert", ["undefined"]]],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "object/spread",
+                  ["kv", "certificate", "cert"],
+                  [
+                    "kv",
+                    "clause",
+                    [
+                      "negateUniqueLits",
+                      [
+                        "array/make",
+                        ["spread", "eqLits"],
+                        ["spread", [".", "shared", "lits"]],
+                        [".", "d", "satLit"]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "literalHit",
+          [
+            "findPairwiseEufRefutation",
+            "graph",
+            "allEqualities",
+            ["array/make", ["spread", "literalIds"]],
+            [
+              "lambda",
+              ["_u", "_v", "cert"],
+              [
+                "object/spread",
+                ["kv", "certificate", "cert"],
+                [
+                  "kv",
+                  "clause",
+                  [
+                    "negateUniqueLits",
+                    [
+                      "array/make",
+                      ["spread", "eqLits"],
+                      ["spread", [".", "shared", "lits"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "literalHit", ["undefined"]]],
+          ["begin", ["return", "literalHit"]]
+        ],
+        [
+          "return",
+          [
+            "findPairwiseEufRefutation",
+            "graph",
+            "eufEqualities",
+            ["array/make", ["spread", [".call", "arithExprs", "keys"]]],
+            [
+              "lambda",
+              ["u", "v", "cert"],
+              [
+                "object/spread",
+                ["kv", "certificate", "cert"],
+                [
+                  "kv",
+                  "clause",
+                  [
+                    "array/make",
+                    ["spread", ["negateUniqueLits", "eqLits"]],
+                    [
+                      "internAtom",
+                      "ctx",
+                      "=",
+                      [".call", "arithExprs", "get", "u"],
+                      [".call", "arithExprs", "get", "v"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "lambda",
+              ["u", "v"],
+              [".call", "assertedEqPairs", "has", ["pairKey", "u", "v"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectArithAndEuf",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["asserted", "readonly AssertedLiteral[]"]],
+      "returns": "| { readonly conflict: DpllTLemma; readonly ok: false }\n  | {\n      readonly arithExprs: Map<string, unknown>;\n      readonly arithVars: Set<string>;\n      readonly eufLits: AssertedLiteral[];\n      readonly linearEntries: LinearEntry[];\n      readonly ok: true;\n    }",
+      "body": [
+        "begin",
+        ["define", "arithVars", ["new", "Set<string>"]],
+        ["define", "arithExprs", ["new", "Map<string, unknown>"]],
+        ["define", "linearEntries", ["array/make"], "LinearEntry[]"],
+        ["define", "eufLits", ["array/make"], "AssertedLiteral[]"],
+        [
+          "for-of",
+          "item",
+          "asserted",
+          [
+            "define-destr",
+            "{ lhs, rhs }",
+            ["lhs", "rhs"],
+            [".", "item", "atom"]
+          ],
+          [
+            "if",
+            [
+              "or",
+              ["=", [".", "item", "effOp"], "="],
+              ["=", [".", "item", "effOp"], "!="]
+            ],
+            ["begin", [".call", "eufLits", "push", "item"]]
+          ],
+          [
+            "if",
+            ["not", ["and", ["isArithExpr", "lhs"], ["isArithExpr", "rhs"]]],
+            ["begin", ["continue"]]
+          ],
+          ["define", "lp", ["toPoly", "lhs", "arithVars", "arithExprs"]],
+          ["define", "rp", ["toPoly", "rhs", "arithVars", "arithExprs"]],
+          [
+            "if",
+            ["or", ["=", "lp", ["undefined"]], ["=", "rp", ["undefined"]]],
+            ["begin", ["continue"]]
+          ],
+          ["define", "diff", ["polySub", "lp", "rp"]],
+          [
+            "define",
+            "sos",
+            ["checkSosContradiction", "diff", [".", "item", "effOp"]]
+          ],
+          [
+            "if",
+            ["not", ["=", "sos", ["undefined"]]],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "conflict",
+                    [
+                      "object/spread",
+                      ["kv", "certificate", "sos"],
+                      [
+                        "kv",
+                        "clause",
+                        [
+                          "array/make",
+                          ["number/negate", [".", "item", "satLit"]]
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["kv", "ok", false]
+                ]
+              ]
+            ]
+          ],
+          ["define", "c", ["polyToConstraint", "diff", [".", "item", "effOp"]]],
+          [
+            "if",
+            ["not", ["=", "c", ["undefined"]]],
+            [
+              "begin",
+              [
+                ".call",
+                "linearEntries",
+                "push",
+                [
+                  "object/spread",
+                  ["kv", "constraint", "c"],
+                  ["kv", "satLit", [".", "item", "satLit"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "arithExprs", "arithExprs"],
+            ["kv", "arithVars", "arithVars"],
+            ["kv", "eufLits", "eufLits"],
+            ["kv", "linearEntries", "linearEntries"],
+            ["kv", "ok", true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkAdtTheory",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["eufLits", "readonly AssertedLiteral[]"],
+        ["constructors", "ReadonlySet<string>"],
+        ["ctx", "SmtEncodeContext"]
+      ],
+      "returns": "DpllTLemma | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "eqs",
+          ["array/make"],
+          "{\n    readonly lhs: unknown;\n    readonly rhs: unknown;\n    readonly satLit: number;\n  }[]"
+        ],
+        ["define", "eqKeys", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "item",
+          "eufLits",
+          [
+            "if",
+            ["=", [".", "item", "effOp"], "="],
+            [
+              "begin",
+              [
+                ".call",
+                "eqs",
+                "push",
+                [
+                  "object/spread",
+                  ["kv", "lhs", [".", [".", "item", "atom"], "lhs"]],
+                  ["kv", "rhs", [".", [".", "item", "atom"], "rhs"]],
+                  ["kv", "satLit", [".", "item", "satLit"]]
+                ]
+              ],
+              [
+                ".call",
+                "eqKeys",
+                "add",
+                [
+                  ".call",
+                  ["global", "JSON"],
+                  "stringify",
+                  [
+                    "array/make",
+                    [".", [".", "item", "atom"], "lhs"],
+                    [".", [".", "item", "atom"], "rhs"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hit",
+          ["checkAdtEqualities", "eqs", "constructors", "eqKeys"]
+        ],
+        [
+          "if",
+          ["=", "hit", ["undefined"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "if",
+          ["=", [".", "hit", "kind"], "contradiction"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                ["kv", "certificate", [".", "hit", "certificate"]],
+                [
+                  "kv",
+                  "clause",
+                  ["array/make", ["number/negate", [".", "hit", "satLit"]]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "first",
+          ["ts/opt-index", [".", "hit", "injectivityEqualities"], 0]
+        ],
+        [
+          "if",
+          ["=", "first", ["undefined"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "argEq",
+          [
+            "internAtom",
+            "ctx",
+            "=",
+            ["index", "first", 0],
+            ["index", "first", 1]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "certificate", [".", "hit", "certificate"]],
+            [
+              "kv",
+              "clause",
+              ["array/make", ["number/negate", [".", "hit", "satLit"]], "argEq"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkArrayExtensionality",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["eufLits", "readonly AssertedLiteral[]"],
+        ["state", "DpllTState"]
+      ],
+      "returns": "DpllTLemma | undefined",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "item",
+          "eufLits",
+          [
+            "if",
+            ["not", ["=", [".", "item", "effOp"], "!="]],
+            ["begin", ["continue"]]
+          ],
+          [
+            "define",
+            "lk",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              [".", [".", "item", "atom"], "lhs"]
+            ]
+          ],
+          [
+            "define",
+            "rk",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              [".", [".", "item", "atom"], "rhs"]
+            ]
+          ],
+          [
+            "define",
+            "readOp",
+            [
+              "??",
+              [".call", [".", "state", "arrayTerms"], "get", "lk"],
+              [".call", [".", "state", "arrayTerms"], "get", "rk"]
+            ]
+          ],
+          ["if", ["=", "readOp", ["undefined"]], ["begin", ["continue"]]],
+          ["define", "key", ["pairKey", "lk", "rk"]],
+          [
+            "if",
+            [".call", [".", "state", "extUsed"], "has", "key"],
+            ["begin", ["continue"]]
+          ],
+          [".call", [".", "state", "extUsed"], "add", "key"],
+          [
+            "define",
+            "witness",
+            [
+              "template",
+              ["quote", "ext$"],
+              [".", [".", "state", "extUsed"], "size"]
+            ]
+          ],
+          [
+            "define",
+            "selEq",
+            [
+              "internAtom",
+              [".", "state", "ctx"],
+              "=",
+              [
+                "array/make",
+                "readOp",
+                [".", [".", "item", "atom"], "lhs"],
+                "witness"
+              ],
+              [
+                "array/make",
+                "readOp",
+                [".", [".", "item", "atom"], "rhs"],
+                "witness"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "cert",
+            [
+              "object/spread",
+              ["kv", "kind", "array-ext"],
+              ["kv", "lhs", [".", [".", "item", "atom"], "lhs"]],
+              ["kv", "readOp", "readOp"],
+              ["kv", "rhs", [".", [".", "item", "atom"], "rhs"]],
+              ["kv", "witness", "witness"]
+            ],
+            "ArrayExtCertificate"
+          ],
+          [
+            "return",
+            [
+              "object/spread",
+              ["kv", "certificate", "cert"],
+              [
+                "kv",
+                "clause",
+                [
+                  "array/make",
+                  ["number/negate", [".", "item", "satLit"]],
+                  ["number/negate", "selEq"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "checkTheoryConjunction",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["asserted", "readonly AssertedLiteral[]"],
+        ["state", "DpllTState"]
+      ],
+      "returns": "| { readonly conflict: DpllTLemma; readonly ok: false }\n  | {\n      readonly eufLits: readonly AssertedLiteral[];\n      readonly model: Readonly<Record<string, unknown>>;\n      readonly ok: true;\n    }",
+      "body": [
+        "begin",
+        ["define", "collected", ["collectArithAndEuf", "asserted"]],
+        [
+          "if",
+          ["not", [".", "collected", "ok"]],
+          ["begin", ["return", "collected"]]
+        ],
+        [
+          "define-destr",
+          "{ arithExprs, arithVars, eufLits, linearEntries }",
+          ["arithExprs", "arithVars", "eufLits", "linearEntries"],
+          "collected"
+        ],
+        [
+          "define",
+          "adtConflict",
+          [
+            "checkAdtTheory",
+            "eufLits",
+            [".", "state", "constructors"],
+            [".", "state", "ctx"]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "adtConflict", ["undefined"]]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                ["kv", "conflict", "adtConflict"],
+                ["kv", "ok", false]
+              ]
+            ]
+          ]
+        ],
+        ["define", "sorts", ["new", "Map<string, Sort>"]],
+        [
+          "for-of",
+          "name",
+          "arithVars",
+          [
+            ".call",
+            "sorts",
+            "set",
+            "name",
+            [
+              "??",
+              [".call", [".", "state", "varSorts"], "get", "name"],
+              "integer"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "linearConstraints",
+          [
+            ".call",
+            "linearEntries",
+            "map",
+            ["lambda", ["e"], [".", "e", "constraint"]]
+          ]
+        ],
+        [
+          "define",
+          "arithSolution",
+          [
+            "cond",
+            [
+              ["number/greaterThan", [".", "linearConstraints", "length"], 0],
+              ["solve", "linearConstraints", "sorts"]
+            ],
+            ["else", ["new", "Map"]]
+          ]
+        ],
+        [
+          "if",
+          ["=", "arithSolution", ["undefined"]],
+          [
+            "begin",
+            ["define", "core", ["shrinkLinearCore", "linearEntries", "sorts"]],
+            [
+              "define",
+              "cert",
+              [
+                "certifyUnsatLinear",
+                [
+                  ".call",
+                  "core",
+                  "map",
+                  ["lambda", ["e"], [".", "e", "constraint"]]
+                ],
+                "sorts"
+              ]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "conflict",
+                  [
+                    "object/spread",
+                    ["kv", "certificate", "cert"],
+                    [
+                      "kv",
+                      "clause",
+                      [
+                        ".call",
+                        "core",
+                        "map",
+                        [
+                          "lambda",
+                          ["e"],
+                          ["number/negate", [".", "e", "satLit"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                ["kv", "ok", false]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "conflict",
+          [
+            "??",
+            [
+              "checkEufAndNelsonOppen",
+              "eufLits",
+              "linearEntries",
+              "sorts",
+              "arithVars",
+              "arithExprs",
+              [".", "state", "ctx"]
+            ],
+            ["checkArrayExtensionality", "eufLits", "state"]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "conflict", ["undefined"]]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                ["kv", "conflict", "conflict"],
+                ["kv", "ok", false]
+              ]
+            ]
+          ]
+        ],
+        ["define", "model", ["object/spread"], "Record<string, unknown>"],
+        [
+          "for-of",
+          ["name", "rat"],
+          "arithSolution",
+          ["set-index!", "model", "name", ["toNumber", "rat"]]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "eufLits", "eufLits"],
+            ["kv", "model", "model"],
+            ["kv", "ok", true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseBvWidthSpec",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["spec", "string"]],
+      "returns": "number | undefined",
+      "body": [
+        "begin",
+        ["define", "m", [".call", "BV_WIDTH_RE", "exec", "spec"]],
+        [
+          "define",
+          "w",
+          [
+            "cond",
+            [["=", "m", ["null"]], [".", ["global", "Number"], "NaN"]],
+            ["else", ["ts/call", ["global", "Number"], ["index", "m", 1]]]
+          ]
+        ],
+        [
+          "return",
+          ["cond", [["isValidBvWidth", "w"], "w"], ["else", ["undefined"]]]
+        ]
+      ]
+    },
+    {
+      "name": "parseVarSortsAndBv",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["vars", "unknown"]],
+      "returns": "{\n  readonly bvWidths: Map<string, number>;\n  readonly sorts: Map<string, Sort>;\n}",
+      "body": [
+        "begin",
+        ["define", "sorts", ["new", "Map<string, Sort>"]],
+        ["define", "bvWidths", ["new", "Map<string, number>"]],
+        [
+          "if",
+          ["not", ["isPlainObject", "vars"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                ["kv", "bvWidths", "bvWidths"],
+                ["kv", "sorts", "sorts"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          ["name", "spec"],
+          [".call", ["global", "Object"], "entries", "vars"],
+          ["define", "s", ["ts/call", ["global", "String"], "spec"]],
+          ["define", "bw", ["parseBvWidthSpec", "s"]],
+          [
+            "if",
+            ["not", ["=", "bw", ["undefined"]]],
+            ["begin", [".call", "bvWidths", "set", "name", "bw"], ["continue"]]
+          ],
+          [
+            ".call",
+            "sorts",
+            "set",
+            "name",
+            [
+              "cond",
+              [
+                [
+                  "or",
+                  ["or", ["=", "s", "real"], ["=", "s", "value/number?"]],
+                  ["=", "s", "number"]
+                ],
+                "real"
+              ],
+              ["else", "integer"]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "bvWidths", "bvWidths"],
+            ["kv", "sorts", "sorts"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "logicFormToSmtExpr",
+      "doc": "Converts a `LogicForm` / `DeferredCall` / `LogicVariable` symbolic tree from `bmc.ts` into an SMT formula.",
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["instanceof", "value", "LogicVariable"],
+          ["begin", ["return", [".", "value", "name"]]]
+        ],
+        [
+          "if",
+          ["instanceof", "value", "LogicForm"],
+          [
+            "begin",
+            [
+              "if",
+              ["=", [".", "value", "form"], "schema/fits?"],
+              ["begin", ["return", true]]
+            ],
+            [
+              "return",
+              [
+                "array/make",
+                [".", "value", "form"],
+                [
+                  "spread",
+                  [
+                    ".call",
+                    [".", "value", "parts"],
+                    "map",
+                    "logicFormToSmtExpr"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["instanceof", "value", "DeferredCall"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make",
+                [".", "value", "callee"],
+                [
+                  "spread",
+                  [".call", [".", "value", "args"], "map", "logicFormToSmtExpr"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "value"],
+          ["begin", ["return", [".call", "value", "map", "logicFormToSmtExpr"]]]
+        ],
+        ["return", "value"]
+      ]
+    },
+    {
+      "name": "isForallForm",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["node", "unknown"]],
+      "returns": "node is readonly [\"forall\", readonly string[], unknown, ...unknown[]]",
+      "body": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              [".call", ["global", "Array"], "isArray", "node"],
+              [
+                "or",
+                ["=", [".", "node", "length"], 3],
+                ["=", [".", "node", "length"], 4]
+              ]
+            ],
+            ["=", ["index", "node", 0], "forall"]
+          ],
+          [".call", ["global", "Array"], "isArray", ["index", "node", 1]]
+        ],
+        [
+          ".call",
+          ["index", "node", 1],
+          "every",
+          [
+            "lambda",
+            ["v"],
+            [
+              "and",
+              ["=", ["typeof", "v"], "string"],
+              ["number/greaterThan", [".", "v", "length"], 0]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "toForallAxiom",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "node",
+          "readonly [\"forall\", readonly string[], unknown, ...unknown[]]"
+        ]
+      ],
+      "returns": "ForallAxiom",
+      "body": [
+        "begin",
+        ["define", "opts", ["index", "node", 3]],
+        [
+          "define",
+          "triggers",
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["isPlainObject", "opts"],
+                [
+                  ".call",
+                  ["global", "Array"],
+                  "isArray",
+                  [".", "opts", "triggers"]
+                ]
+              ],
+              [".", "opts", "triggers"]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["=", "triggers", ["undefined"]],
+              [
+                "object/spread",
+                ["kv", "body", ["index", "node", 2]],
+                ["kv", "vars", ["index", "node", 1]]
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/spread",
+                ["kv", "body", ["index", "node", 2]],
+                ["kv", "triggers", "triggers"],
+                ["kv", "vars", ["index", "node", 1]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "splitForallAxioms",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["formula", "unknown"], ["axioms", "ForallAxiom[]"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["isForallForm", "formula"],
+          [
+            "begin",
+            [".call", "axioms", "push", ["toForallAxiom", "formula"]],
+            ["return", true]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [".call", ["global", "Array"], "isArray", "formula"],
+            [
+              "or",
+              ["=", ["index", "formula", 0], "and"],
+              ["=", ["index", "formula", 0], "boolean/and"]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "rest",
+              [
+                ".call",
+                [
+                  ".call",
+                  [".call", "formula", "slice", 1],
+                  "map",
+                  ["lambda", ["part"], ["splitForallAxioms", "part", "axioms"]]
+                ],
+                "filter",
+                ["lambda", ["part"], ["not", ["=", "part", true]]]
+              ]
+            ],
+            [
+              "if",
+              ["=", [".", "rest", "length"], 0],
+              ["begin", ["return", true]]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [["=", [".", "rest", "length"], 1], ["index", "rest", 0]],
+                ["else", ["array/make", "and", ["spread", "rest"]]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "formula"]
+      ]
+    },
+    {
+      "name": "collectGroundTerms",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["root", "unknown"], ["out", "Map<string, unknown>"]],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "stmt",
+          [
+            "walkSmtExpr",
+            "root",
+            [
+              "lambda",
+              ["node"],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "or",
+                      ["=", ["typeof", "node"], "number"],
+                      ["=", ["typeof", "node"], "string"]
+                    ],
+                    ["isQuotedLiteral", "node"]
+                  ],
+                  [
+                    "begin",
+                    [
+                      ".call",
+                      "out",
+                      "set",
+                      [".call", ["global", "JSON"], "stringify", "node"],
+                      "node"
+                    ],
+                    ["return", false]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["not", [".call", ["global", "Array"], "isArray", "node"]],
+                    ["not", ["=", ["typeof", ["index", "node", 0]], "string"]]
+                  ],
+                  ["begin", ["return", false]]
+                ],
+                [
+                  "if",
+                  ["not", ["isFormulaHead", ["index", "node", 0]]],
+                  [
+                    "begin",
+                    [
+                      ".call",
+                      "out",
+                      "set",
+                      [".call", ["global", "JSON"], "stringify", "node"],
+                      "node"
+                    ]
+                  ]
+                ],
+                ["return", ["undefined"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hasBoundVar",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["expr", "unknown"], ["bound", "ReadonlySet<string>"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["let", "found", false],
+        [
+          "walkSmtExpr",
+          "expr",
+          [
+            "lambda",
+            ["node"],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "and",
+                  ["=", ["typeof", "node"], "string"],
+                  [".call", "bound", "has", "node"]
+                ],
+                ["begin", ["set!", "found", true], ["return", false]]
+              ],
+              ["return", ["cond", ["found", false], ["else", ["undefined"]]]]
+            ]
+          ]
+        ],
+        ["return", "found"]
+      ]
+    },
+    {
+      "name": "triggersForAxiom",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["axiom", "ForallAxiom"], ["bound", "ReadonlySet<string>"]],
+      "returns": "readonly unknown[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", [".", "axiom", "triggers"], ["undefined"]]],
+            [
+              "number/greaterThan",
+              [".", [".", "axiom", "triggers"], "length"],
+              0
+            ]
+          ],
+          ["begin", ["return", [".", "axiom", "triggers"]]]
+        ],
+        ["define", "triggers", ["array/make"], "unknown[]"],
+        [
+          "walkSmtExpr",
+          [".", "axiom", "body"],
+          [
+            "lambda",
+            ["node"],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "or",
+                  ["not", [".call", ["global", "Array"], "isArray", "node"]],
+                  ["not", ["=", ["typeof", ["index", "node", 0]], "string"]]
+                ],
+                ["begin", ["return", false]]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  ["not", ["isFormulaHead", ["index", "node", 0]]],
+                  ["hasBoundVar", "node", "bound"]
+                ],
+                ["begin", [".call", "triggers", "push", "node"]]
+              ],
+              ["return", ["undefined"]]
+            ]
+          ]
+        ],
+        ["return", "triggers"]
+      ]
+    },
+    {
+      "name": "emitForallInstance",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["axiom", "ForallAxiom"],
+        ["subst", "Readonly<Record<string, unknown>>"],
+        ["state", "DpllTState"]
+      ],
+      "returns": "Effect.Effect<unknown | undefined, EvaluationError>",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "instance",
+          [
+            "substituteBoundVars",
+            [".", "axiom", "body"],
+            [".", "axiom", "vars"],
+            "subst"
+          ]
+        ],
+        [
+          "define",
+          "key",
+          [".call", ["global", "JSON"], "stringify", "instance"]
+        ],
+        [
+          "if",
+          [".call", [".", "state", "seenInstances"], "has", "key"],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [".call", [".", "state", "seenInstances"], "add", "key"],
+        [
+          "define",
+          "lit",
+          ["yield*", ["encodeSmtNode", "instance", [".", "state", "ctx"]]]
+        ],
+        [
+          "define",
+          "cert",
+          [
+            "object/spread",
+            ["kv", "body", [".", "axiom", "body"]],
+            ["kv", "instance", "instance"],
+            ["kv", "kind", "forall-inst"],
+            ["kv", "subst", "subst"],
+            ["kv", "vars", [".", "axiom", "vars"]]
+          ],
+          "ForallInstCertificate"
+        ],
+        [
+          ".call",
+          [".", [".", "state", "ctx"], "clauses"],
+          "push",
+          ["array/make", "lit"]
+        ],
+        [
+          ".call",
+          [".", "state", "lemmas"],
+          "push",
+          [
+            "object/spread",
+            ["kv", "certificate", "cert"],
+            ["kv", "clause", ["array/make", "lit"]]
+          ]
+        ],
+        ["return", "instance"]
+      ]
+    },
+    {
+      "name": "emitAxiomSubsts",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["axiom", "ForallAxiom"],
+        ["substs", "readonly Readonly<Record<string, unknown>>[]"],
+        ["state", "DpllTState"],
+        ["added", "unknown[]"]
+      ],
+      "returns": "Effect.Effect<void, EvaluationError>",
+      "body": [
+        "effect/gen",
+        [
+          "for-of",
+          "subst",
+          "substs",
+          [
+            "if",
+            [
+              "number/greaterThanOrEqualTo",
+              [".", [".", "state", "seenInstances"], "size"],
+              "MAX_FORALL_INSTANCES"
+            ],
+            ["begin", ["return"]]
+          ],
+          [
+            "define",
+            "inst",
+            ["yield*", ["emitForallInstance", "axiom", "subst", "state"]]
+          ],
+          [
+            "if",
+            ["not", ["=", "inst", ["undefined"]]],
+            ["begin", [".call", "added", "push", "inst"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "instantiateForallAxioms",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["groundFormula", "unknown"], ["state", "DpllTState"]],
+      "returns": "Effect.Effect<readonly unknown[], EvaluationError>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["=", [".", [".", "state", "axioms"], "length"], 0],
+          ["begin", ["return", ["array/make"]]]
+        ],
+        ["define", "termMap", ["new", "Map<string, unknown>"]],
+        ["collectGroundTerms", "groundFormula", "termMap"],
+        [
+          "define",
+          "groundTerms",
+          ["array/make", ["spread", [".call", "termMap", "values"]]]
+        ],
+        ["define", "graph", ["new", "EGraph"]],
+        ["define", "seen", ["new", "Set<string>"]],
+        ["define", "lits", ["new", "Set<string>"]],
+        ["define", "exprById", ["new", "Map<string, unknown>"]],
+        [
+          "for-of",
+          "t",
+          "groundTerms",
+          ["registerEufTerm", "graph", "t", "seen", "lits", "exprById"]
+        ],
+        ["define", "roots", [".call", "graph", "getRoots"]],
+        ["define", "instances", ["array/make"], "unknown[]"],
+        [
+          "for-of",
+          "axiom",
+          [".", "state", "axioms"],
+          ["define", "before", [".", "instances", "length"]],
+          [
+            "yield*",
+            [
+              "ematchSingleAxiom",
+              "axiom",
+              "roots",
+              "graph",
+              "exprById",
+              "state",
+              "instances"
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [
+                "and",
+                ["=", [".", "instances", "length"], "before"],
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      "triggersForAxiom",
+                      "axiom",
+                      ["new", "Set", [".", "axiom", "vars"]]
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              ["=", [".", [".", "axiom", "vars"], "length"], 1]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "v",
+                ["as", ["index", [".", "axiom", "vars"], 0], "string"]
+              ],
+              [
+                "yield*",
+                [
+                  "emitAxiomSubsts",
+                  "axiom",
+                  [
+                    ".call",
+                    "groundTerms",
+                    "map",
+                    [
+                      "lambda",
+                      ["term"],
+                      ["object/spread", ["computed", "v", "term"]]
+                    ]
+                  ],
+                  "state",
+                  "instances"
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "instances"]
+      ]
+    },
+    {
+      "name": "buildActiveEGraph",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["eufLits", "readonly AssertedLiteral[]"]],
+      "returns": "{ readonly exprById: Map<string, unknown>; readonly graph: EGraph }",
+      "body": [
+        "begin",
+        ["define", "graph", ["new", "EGraph"]],
+        ["define", "seen", ["new", "Set<string>"]],
+        ["define", "lits", ["new", "Set<string>"]],
+        ["define", "exprById", ["new", "Map<string, unknown>"]],
+        [
+          "for-of",
+          "item",
+          "eufLits",
+          [
+            "define",
+            "a",
+            [
+              "registerEufTerm",
+              "graph",
+              [".", [".", "item", "atom"], "lhs"],
+              "seen",
+              "lits",
+              "exprById"
+            ]
+          ],
+          [
+            "define",
+            "b",
+            [
+              "registerEufTerm",
+              "graph",
+              [".", [".", "item", "atom"], "rhs"],
+              "seen",
+              "lits",
+              "exprById"
+            ]
+          ],
+          [
+            "if",
+            ["=", [".", "item", "effOp"], "="],
+            [
+              "begin",
+              [
+                ".call",
+                "graph",
+                "merge",
+                "a",
+                "b",
+                ["object/spread", ["kv", "kind", "given"]]
+              ]
+            ]
+          ]
+        ],
+        [".call", "graph", "propagate"],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "exprById", "exprById"],
+            ["kv", "graph", "graph"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "materializeSubsts",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["matches", "readonly ReadonlyMap<string, string>[]"],
+        ["vars", "readonly string[]"],
+        ["exprById", "ReadonlyMap<string, unknown>"]
+      ],
+      "returns": "Record<string, unknown>[]",
+      "body": [
+        "begin",
+        ["define", "substs", ["array/make"], "Record<string, unknown>[]"],
+        [
+          "for-of",
+          "raw",
+          "matches",
+          [
+            "if",
+            [
+              "not",
+              [
+                ".call",
+                "vars",
+                "every",
+                ["lambda", ["v"], [".call", "raw", "has", "v"]]
+              ]
+            ],
+            ["begin", ["continue"]]
+          ],
+          ["define", "subst", ["object/spread"], "Record<string, unknown>"],
+          [
+            "for-of",
+            "v",
+            "vars",
+            ["define", "id", ["as", [".call", "raw", "get", "v"], "string"]],
+            [
+              "set-index!",
+              "subst",
+              "v",
+              ["??", [".call", "exprById", "get", "id"], "id"]
+            ]
+          ],
+          [".call", "substs", "push", "subst"]
+        ],
+        ["return", "substs"]
+      ]
+    },
+    {
+      "name": "ematchSingleAxiom",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["axiom", "ForallAxiom"],
+        ["roots", "readonly string[]"],
+        ["graph", "EGraph"],
+        ["exprById", "ReadonlyMap<string, unknown>"],
+        ["state", "DpllTState"],
+        ["added", "unknown[]"]
+      ],
+      "returns": "Effect.Effect<void, EvaluationError>",
+      "body": [
+        "effect/gen",
+        ["define", "bound", ["new", "Set", [".", "axiom", "vars"]]],
+        [
+          "for-of",
+          "trigger",
+          ["triggersForAxiom", "axiom", "bound"],
+          ["define", "pattern", ["exprToPatternTerm", "trigger", "bound"]],
+          [
+            "for-of",
+            "root",
+            "roots",
+            [
+              "if",
+              [
+                "number/greaterThanOrEqualTo",
+                [".", [".", "state", "seenInstances"], "size"],
+                "MAX_FORALL_INSTANCES"
+              ],
+              ["begin", ["return"]]
+            ],
+            [
+              "define",
+              "matches",
+              [
+                ".call",
+                "graph",
+                "matchPattern",
+                "pattern",
+                "root",
+                ["new", "Map"]
+              ]
+            ],
+            [
+              "yield*",
+              [
+                "emitAxiomSubsts",
+                "axiom",
+                [
+                  "materializeSubsts",
+                  "matches",
+                  [".", "axiom", "vars"],
+                  "exprById"
+                ],
+                "state",
+                "added"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "ematchAxiomsModuloEGraph",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["eufLits", "readonly AssertedLiteral[]"],
+        ["state", "DpllTState"]
+      ],
+      "returns": "Effect.Effect<boolean, EvaluationError>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          [
+            "or",
+            ["=", [".", [".", "state", "axioms"], "length"], 0],
+            [
+              "number/greaterThanOrEqualTo",
+              [".", [".", "state", "seenInstances"], "size"],
+              "MAX_FORALL_INSTANCES"
+            ]
+          ],
+          ["begin", ["return", false]]
+        ],
+        [
+          "define-destr",
+          "{ exprById, graph }",
+          ["exprById", "graph"],
+          ["buildActiveEGraph", "eufLits"]
+        ],
+        ["define", "roots", [".call", "graph", "getRoots"]],
+        ["define", "added", ["array/make"], "unknown[]"],
+        [
+          "for-of",
+          "axiom",
+          [".", "state", "axioms"],
+          [
+            "yield*",
+            [
+              "ematchSingleAxiom",
+              "axiom",
+              "roots",
+              "graph",
+              "exprById",
+              "state",
+              "added"
+            ]
+          ],
+          [
+            "if",
+            [
+              "number/greaterThanOrEqualTo",
+              [".", [".", "state", "seenInstances"], "size"],
+              "MAX_FORALL_INSTANCES"
+            ],
+            ["begin", ["break"]]
+          ]
+        ],
+        ["for-of", "inst", "added", ["registerArrayTerms", "inst", "state"]],
+        ["return", ["number/greaterThan", [".", "added", "length"], 0]]
+      ]
+    },
+    {
+      "name": "parseSmtInput",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["input", "unknown"]],
+      "returns": "{\n  readonly axioms: readonly ForallAxiom[];\n  readonly bvWidths: Map<string, number>;\n  readonly constructors: Set<string>;\n  readonly formula: unknown;\n  readonly rawFormula: unknown;\n  readonly varSorts: Map<string, Sort>;\n}",
+      "body": [
+        "begin",
+        [
+          "define",
+          "isSpec",
+          [
+            "and",
+            ["isPlainObject", "input"],
+            ["in-op", ["quote", "formula"], "input"]
+          ]
+        ],
+        [
+          "define",
+          "rawFormula",
+          ["cond", ["isSpec", [".", "input", "formula"]], ["else", "input"]]
+        ],
+        [
+          "define-destr",
+          "{ bvWidths, sorts: varSorts }",
+          ["bvWidths", "varSorts"],
+          [
+            "cond",
+            ["isSpec", ["parseVarSortsAndBv", [".", "input", "vars"]]],
+            [
+              "else",
+              [
+                "object/spread",
+                ["kv", "bvWidths", ["new", "Map<string, number>"]],
+                ["kv", "sorts", ["new", "Map<string, Sort>"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "constructors",
+          ["new", "Set<string>", "DEFAULT_ADT_CONSTRUCTORS"]
+        ],
+        [
+          "if",
+          [
+            "and",
+            "isSpec",
+            [
+              ".call",
+              ["global", "Array"],
+              "isArray",
+              [".", "input", "constructors"]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "for-of",
+              "item",
+              [".", "input", "constructors"],
+              [
+                "if",
+                [
+                  "and",
+                  ["=", ["typeof", "item"], "string"],
+                  ["number/greaterThan", [".", "item", "length"], 0]
+                ],
+                ["begin", [".call", "constructors", "add", "item"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "axioms", ["array/make"], "ForallAxiom[]"],
+        [
+          "if",
+          [
+            "and",
+            "isSpec",
+            [".call", ["global", "Array"], "isArray", [".", "input", "axioms"]]
+          ],
+          [
+            "begin",
+            [
+              "for-of",
+              "ax",
+              [".", "input", "axioms"],
+              [
+                "if",
+                ["isForallForm", "ax"],
+                ["begin", [".call", "axioms", "push", ["toForallAxiom", "ax"]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "formula",
+          ["splitForallAxioms", ["skolemizeFormula", "rawFormula"], "axioms"]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "axioms", "axioms"],
+            ["kv", "bvWidths", "bvWidths"],
+            ["kv", "constructors", "constructors"],
+            ["kv", "formula", "formula"],
+            ["kv", "rawFormula", "rawFormula"],
+            ["kv", "varSorts", "varSorts"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "unknownSmtResult",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["reason", "\"decision-limit\" | \"round-limit\" | \"uncertified\""]
+      ],
+      "returns": "SmtResult",
+      "body": [
+        "object/spread",
+        ["kv", "proved", false],
+        ["kv", "reason", "reason"],
+        ["kv", "satisfiable", false],
+        ["kv", "unknown", true]
+      ]
+    },
+    {
+      "name": "buildUnsatSmtResult",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["state", "DpllTState"], ["rup", "RupCertificate"]],
+      "returns": "SmtResult",
+      "body": [
+        "object/spread",
+        [
+          "kv",
+          "proof",
+          [
+            "object/spread",
+            [
+              "kv",
+              "atoms",
+              [
+                ".call",
+                ["global", "Object"],
+                "fromEntries",
+                [
+                  ".call",
+                  [
+                    "array/make",
+                    ["spread", [".", [".", "state", "ctx"], "atomsByVar"]]
+                  ],
+                  "map",
+                  [
+                    "lambda",
+                    ["[id, a]"],
+                    [
+                      "array/make",
+                      ["ts/call", ["global", "String"], "id"],
+                      [
+                        "as",
+                        [
+                          "array/make",
+                          [".", "a", "op"],
+                          [".", "a", "lhs"],
+                          [".", "a", "rhs"]
+                        ],
+                        "const"
+                      ]
+                    ],
+                    "",
+                    ["id", "a"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    [".", [".", "state", "axioms"], "length"],
+                    0
+                  ],
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "axioms",
+                      [
+                        ".call",
+                        [".", "state", "axioms"],
+                        "map",
+                        [
+                          "lambda",
+                          ["a"],
+                          [
+                            "object/spread",
+                            ["kv", "body", [".", "a", "body"]],
+                            ["kv", "vars", [".", "a", "vars"]]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                ["else", ["object/spread"]]
+              ]
+            ],
+            ["kv", "formula", [".", "state", "rawFormula"]],
+            ["kv", "kind", "dpll-t"],
+            ["kv", "lemmas", [".", "state", "lemmas"]],
+            ["kv", "rup", "rup"]
+          ]
+        ],
+        ["kv", "proved", true],
+        ["kv", "satisfiable", false]
+      ]
+    },
+    {
+      "name": "buildSatSmtModel",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["state", "DpllTState"],
+        ["theoryModel", "Readonly<Record<string, unknown>>"],
+        ["satModel", "Readonly<Record<string, boolean>>"]
+      ],
+      "returns": "Record<string, unknown>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "model",
+          [
+            "object/spread",
+            ["...", "theoryModel"],
+            [
+              "...",
+              ["decodeBvModel", [".", [".", "state", "ctx"], "bv"], "satModel"]
+            ]
+          ],
+          "Record<string, unknown>"
+        ],
+        [
+          "for-of",
+          ["name", "id"],
+          [".", [".", "state", "ctx"], "boolVars"],
+          [
+            "set-index!",
+            "model",
+            "name",
+            [
+              "=",
+              ["index", "satModel", ["ts/call", ["global", "String"], "id"]],
+              true
+            ]
+          ]
+        ],
+        ["return", "model"]
+      ]
+    },
+    {
+      "name": "assertedLiterals",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["atomsByVar", "ReadonlyMap<number, TheoryAtom>"],
+        ["satModel", "Readonly<Record<string, boolean>>"]
+      ],
+      "returns": "AssertedLiteral[]",
+      "body": [
+        ".call",
+        ["array/make", ["spread", "atomsByVar"]],
+        "map",
+        [
+          "lambda",
+          ["[varId, atom]"],
+          [
+            "begin",
+            [
+              "define",
+              "truth",
+              [
+                "=",
+                [
+                  "index",
+                  "satModel",
+                  ["ts/call", ["global", "String"], "varId"]
+                ],
+                true
+              ]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                ["kv", "atom", "atom"],
+                [
+                  "kv",
+                  "effOp",
+                  [
+                    "cond",
+                    ["truth", [".", "atom", "op"]],
+                    ["else", ["index", "NEGATE_CMP", [".", "atom", "op"]]]
+                  ]
+                ],
+                [
+                  "kv",
+                  "satLit",
+                  [
+                    "cond",
+                    ["truth", "varId"],
+                    ["else", ["number/negate", "varId"]]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "",
+          ["varId", "atom"]
+        ]
+      ]
+    },
+    {
+      "name": "runDpllTLoop",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["state", "DpllTState"]],
+      "returns": "Effect.Effect<SmtResult, EvaluationError>",
+      "body": [
+        "effect/gen",
+        [
+          "for",
+          ["let", "round", 0],
+          ["number/lessThan", "round", "MAX_DPLLT_ROUNDS"],
+          ["assign", "round", "+=", 1],
+          [
+            "define",
+            "satRes",
+            ["yield*", ["solveSat", [".", [".", "state", "ctx"], "clauses"]]]
+          ],
+          [
+            "if",
+            ["=", [".", "satRes", "unknown"], true],
+            ["begin", ["return", ["unknownSmtResult", "decision-limit"]]]
+          ],
+          [
+            "if",
+            [
+              "and",
+              ["not", [".", "satRes", "satisfiable"]],
+              ["not", ["=", [".", "satRes", "proof"], ["undefined"]]]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                ["buildUnsatSmtResult", "state", [".", "satRes", "proof"]]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "satModel",
+            ["??", [".", "satRes", "model"], ["object/spread"]]
+          ],
+          [
+            "define",
+            "checked",
+            [
+              "checkTheoryConjunction",
+              [
+                "assertedLiterals",
+                [".", [".", "state", "ctx"], "atomsByVar"],
+                "satModel"
+              ],
+              "state"
+            ]
+          ],
+          [
+            "if",
+            ["not", [".", "checked", "ok"]],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "=",
+                  [".", [".", "checked", "conflict"], "certificate"],
+                  ["undefined"]
+                ],
+                ["begin", ["return", ["unknownSmtResult", "uncertified"]]]
+              ],
+              [
+                ".call",
+                [".", "state", "lemmas"],
+                "push",
+                [".", "checked", "conflict"]
+              ],
+              [
+                ".call",
+                [".", [".", "state", "ctx"], "clauses"],
+                "push",
+                [
+                  "array/make",
+                  ["spread", [".", [".", "checked", "conflict"], "clause"]]
+                ]
+              ],
+              ["continue"]
+            ]
+          ],
+          [
+            "if",
+            [
+              "yield*",
+              ["ematchAxiomsModuloEGraph", [".", "checked", "eufLits"], "state"]
+            ],
+            ["begin", ["continue"]]
+          ],
+          [
+            "return",
+            [
+              "object/spread",
+              [
+                "kv",
+                "model",
+                [
+                  "buildSatSmtModel",
+                  "state",
+                  [".", "checked", "model"],
+                  "satModel"
+                ]
+              ],
+              ["kv", "satisfiable", true]
+            ]
+          ]
+        ],
+        ["return", ["unknownSmtResult", "round-limit"]]
+      ]
+    },
+    {
+      "name": "solveSmt",
+      "doc": "Solves an SMT formula via lazy DPLL(T) over SAT + LIA/LRA + polynomial SOS + EUF congruence closure + Theory of Arrays with Extensionality + Bit-Vectors + Algebraic Datatypes + iterative E-graph `forall` E-matching + Skolemization, returning a model, a kernel-verifiable `DpllTCertificate`, or `unknown`.",
+      "runtimeOnly": true,
+      "params": [["input", "unknown"]],
+      "returns": "Effect.Effect<SmtResult, EvaluationError>",
+      "body": [
+        "effect/gen",
+        [
+          "define-destr",
+          "{ axioms, bvWidths, constructors, formula, rawFormula, varSorts }",
+          [
+            "axioms",
+            "bvWidths",
+            "constructors",
+            "formula",
+            "rawFormula",
+            "varSorts"
+          ],
+          ["parseSmtInput", "input"]
+        ],
+        ["define", "clauses", ["array/make"], "number[][]"],
+        ["define", "boolVars", ["new", "Map<string, number>"]],
+        [
+          "define",
+          "ctx",
+          [
+            "object/spread",
+            ["kv", "atomByKey", ["new", "Map"]],
+            ["kv", "atomsByVar", ["new", "Map"]],
+            ["kv", "boolVars", "boolVars"],
+            [
+              "kv",
+              "bv",
+              [
+                "object/spread",
+                ["kv", "clauses", "clauses"],
+                [
+                  "kv",
+                  "freshVar",
+                  ["lambda", [], ["freshSatVar", ["global", "ctx"]]]
+                ],
+                ["kv", "varBits", ["new", "Map"]],
+                ["kv", "widths", "bvWidths"]
+              ]
+            ],
+            ["kv", "clauses", "clauses"],
+            ["kv", "nextVar", 1],
+            ["kv", "varByName", "boolVars"]
+          ],
+          "SmtEncodeContext"
+        ],
+        [
+          ".call",
+          [".", "ctx", "clauses"],
+          "push",
+          ["array/make", ["yield*", ["encodeSmtNode", "formula", "ctx"]]]
+        ],
+        [
+          "define",
+          "state",
+          [
+            "object/spread",
+            ["kv", "arrayTerms", ["new", "Map"]],
+            ["kv", "axioms", "axioms"],
+            ["kv", "constructors", "constructors"],
+            ["kv", "ctx", "ctx"],
+            ["kv", "extUsed", ["new", "Set"]],
+            ["kv", "lemmas", ["array/make"]],
+            ["kv", "rawFormula", "rawFormula"],
+            ["kv", "seenInstances", ["new", "Set"]],
+            ["kv", "varSorts", "varSorts"]
+          ],
+          "DpllTState"
+        ],
+        [
+          "define",
+          "forallInstances",
+          ["yield*", ["instantiateForallAxioms", "formula", "state"]]
+        ],
+        [
+          "define",
+          "combinedFormula",
+          [
+            "cond",
+            [
+              ["number/greaterThan", [".", "forallInstances", "length"], 0],
+              ["array/make", "and", "formula", ["spread", "forallInstances"]]
+            ],
+            ["else", "formula"]
+          ]
+        ],
+        ["registerArrayTerms", "combinedFormula", "state"],
+        ["return", ["yield*", ["runDpllTLoop", "state"]]]
+      ]
+    },
+    {
+      "name": "checkTheoryLemmaCertificate",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["cert", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["isPlainObject", "cert"]],
+          ["begin", ["return", false]]
+        ],
+        [
+          "define",
+          "checker",
+          [
+            "cond",
+            [
+              ["=", ["typeof", [".", "cert", "kind"]], "string"],
+              ["index", "THEORY_CERT_CHECKERS", [".", "cert", "kind"]]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "checker", ["undefined"]]],
+          ["begin", ["return", ["checker", "cert"]]]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", [".", "cert", "kind"], ["quote", "cases"]],
+            [".call", ["global", "Array"], "isArray", [".", "cert", "cases"]]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [".", [".", "cert", "cases"], "length"],
+                  0
+                ],
+                [".call", [".", "cert", "cases"], "every", "checksProof"]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["checksProof", "cert"]]
+      ]
+    },
+    {
+      "name": "isConstantFalsePoly",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["op", "CmpOp"], ["lhs", "NumberSym"], ["rhs", "NumberSym"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "diff", ["polySub", "lhs", "rhs"]],
+        [
+          "return",
+          [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                ["=", [".", "diff", "nonlinear"], ["undefined"]],
+                ["=", [".", "diff", "denominator"], ["undefined"]]
+              ],
+              [
+                "=",
+                [".", [".", [".", "diff", "linear"], "coefficients"], "size"],
+                0
+              ]
+            ],
+            [
+              "not",
+              [
+                "evaluateCmp",
+                "op",
+                ["compare", [".", [".", "diff", "linear"], "constant"], "ZERO"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkLinearCertAtomBinding",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["clause", "readonly number[]"],
+        ["cert", "Record<string, unknown>"],
+        ["atoms", "Readonly<Record<string, unknown>>"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["=", [".", "cert", "kind"], ["quote", "cases"]],
+            [".call", ["global", "Array"], "isArray", [".", "cert", "cases"]]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [".", "cert", "cases"],
+                "every",
+                [
+                  "lambda",
+                  ["c"],
+                  [
+                    "and",
+                    ["isPlainObject", "c"],
+                    ["checkLinearCertAtomBinding", "clause", "c", "atoms"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              ["global", "Array"],
+              "isArray",
+              [".", "cert", "constraints"]
+            ]
+          ],
+          ["begin", ["return", true]]
+        ],
+        ["define", "clauseSymbols", ["new", "Set<string>"]],
+        ["define", "exprs", ["new", "Map<string, unknown>"]],
+        ["let", "hasConstantFalseAtom", false],
+        [
+          "for-of",
+          "lit",
+          "clause",
+          [
+            "define",
+            "atom",
+            [
+              "index",
+              "atoms",
+              [
+                "ts/call",
+                ["global", "String"],
+                [".call", ["global", "Math"], "abs", "lit"]
+              ]
+            ]
+          ],
+          [
+            "if",
+            ["not", [".call", ["global", "Array"], "isArray", "atom"]],
+            ["begin", ["continue"]]
+          ],
+          [
+            "define",
+            "lhs",
+            ["toPoly", ["index", "atom", 1], "clauseSymbols", "exprs"]
+          ],
+          [
+            "define",
+            "rhs",
+            ["toPoly", ["index", "atom", 2], "clauseSymbols", "exprs"]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  ["=", ["typeof", ["index", "atom", 0]], "string"],
+                  ["not", ["=", "lhs", ["undefined"]]]
+                ],
+                ["not", ["=", "rhs", ["undefined"]]]
+              ],
+              [
+                "isConstantFalsePoly",
+                [
+                  "as",
+                  [
+                    "cond",
+                    [["number/lessThan", "lit", 0], ["index", "atom", 0]],
+                    [
+                      "else",
+                      [
+                        "index",
+                        "NEGATE_CMP",
+                        ["as", ["index", "atom", 0], "CmpOp"]
+                      ]
+                    ]
+                  ],
+                  "CmpOp"
+                ],
+                "lhs",
+                "rhs"
+              ]
+            ],
+            ["begin", ["set!", "hasConstantFalseAtom", true]]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [".", "cert", "constraints"],
+            "every",
+            [
+              "lambda",
+              ["line"],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "and",
+                    ["isFalseConstantConstraint", "line"],
+                    ["not", "hasConstantFalseAtom"]
+                  ],
+                  ["begin", ["return", false]]
+                ],
+                [
+                  "return",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        ["isPlainObject", "line"],
+                        ["isPlainObject", [".", "line", "sum"]]
+                      ],
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          ["global", "Object"],
+                          "keys",
+                          [".", "line", "sum"]
+                        ],
+                        "every",
+                        [
+                          "lambda",
+                          ["name"],
+                          [".call", "clauseSymbols", "has", "name"]
+                        ]
+                      ]
+                    ],
+                    ["else", true]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkAtomBinding",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["clause", "readonly number[]"],
+        ["cert", "Record<string, unknown>"],
+        ["atoms", "Readonly<Record<string, unknown>>"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", "cert", "kind"], "array-axiom"],
+          [
+            "begin",
+            ["return", ["checkArrayAtomBinding", "clause", "cert", "atoms"]]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "cert", "kind"], "adt-axiom"],
+          [
+            "begin",
+            ["return", ["checkAdtAtomBinding", "clause", "cert", "atoms"]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "or",
+              ["=", [".", "cert", "kind"], ["quote", "cases"]],
+              ["=", [".", "cert", "kind"], "split"]
+            ],
+            [
+              "and",
+              ["in-op", ["quote", "constraints"], "cert"],
+              ["in-op", "steps", "cert"]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              ["checkLinearCertAtomBinding", "clause", "cert", "atoms"]
+            ]
+          ]
+        ],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "checkSingleDpllTLemma",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["lemma", "unknown"],
+        ["rupClauses", "ReadonlySet<string>"],
+        ["atoms", "Readonly<Record<string, unknown>> | undefined"],
+        ["axioms", "readonly unknown[] | undefined"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["isValidDpllTLemmaShape", "lemma"]],
+          ["begin", ["return", false]]
+        ],
+        ["define", "clause", [".", "lemma", "clause"]],
+        [
+          "if",
+          ["not", [".call", "rupClauses", "has", ["clauseKey", "clause"]]],
+          ["begin", ["return", false]]
+        ],
+        [
+          "if",
+          [
+            "not",
+            ["checkTheoryLemmaCertificate", [".", "lemma", "certificate"]]
+          ],
+          ["begin", ["return", false]]
+        ],
+        [
+          "if",
+          ["not", ["isPlainObject", [".", "lemma", "certificate"]]],
+          ["begin", ["return", true]]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "and",
+              [
+                "=",
+                [".", [".", "lemma", "certificate"], "kind"],
+                "forall-inst"
+              ],
+              ["not", ["=", "axioms", ["undefined"]]]
+            ],
+            [
+              "not",
+              ["checkAxiomMembership", [".", "lemma", "certificate"], "axioms"]
+            ]
+          ],
+          ["begin", ["return", false]]
+        ],
+        [
+          "return",
+          [
+            "or",
+            ["=", "atoms", ["undefined"]],
+            [
+              "checkAtomBinding",
+              "clause",
+              [".", "lemma", "certificate"],
+              "atoms"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkDpllTCertificate",
+      "doc": "Independent kernel checker for `DpllTCertificate`: verifies every learned theory lemma certificate (EUF congruence, polynomial SOS, linear/split Farkas proof, array RoW/extensionality, ADT axiom, or `forall-inst`), checks axiom/atom bindings when present, verifies every lemma clause is in the RUP clause base, and verifies the final RUP/LRAT UNSAT derivation.",
+      "runtimeOnly": true,
+      "params": [["proof", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "or",
+              [
+                "or",
+                ["not", ["isPlainObject", "proof"]],
+                ["not", ["=", [".", "proof", "kind"], "dpll-t"]]
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  ["global", "Array"],
+                  "isArray",
+                  [".", "proof", "lemmas"]
+                ]
+              ]
+            ],
+            ["not", ["checkRupCertificate", [".", "proof", "rup"]]]
+          ],
+          ["begin", ["return", false]]
+        ],
+        ["define", "rup", ["as", [".", "proof", "rup"], "RupCertificate"]],
+        [
+          "define",
+          "rupClauses",
+          ["new", "Set", [".call", [".", "rup", "clauses"], "map", "clauseKey"]]
+        ],
+        [
+          "define",
+          "atoms",
+          [
+            "cond",
+            [
+              ["isPlainObject", [".", "proof", "atoms"]],
+              [".", "proof", "atoms"]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "define",
+          "axioms",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                ["global", "Array"],
+                "isArray",
+                [".", "proof", "axioms"]
+              ],
+              [".", "proof", "axioms"]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [".", "proof", "lemmas"],
+            "every",
+            [
+              "lambda",
+              ["lemma"],
+              [
+                "checkSingleDpllTLemma",
+                "lemma",
+                "rupClauses",
+                "atoms",
+                "axioms"
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "exportNames": ["BOOL_OPS"],
+  "theorems": [
+    {
+      "name": "isFalseConstantConstraint accepts all non-positive strict inequalities and rejects positive constants",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isFalseConstantConstraint",
+            {
+              "constant": 0,
+              "relation": ">",
+              "sum": {}
+            }
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isFalseConstantConstraint",
+            {
+              "constant": -1,
+              "relation": ">=",
+              "sum": {}
+            }
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isFalseConstantConstraint",
+            {
+              "constant": 1,
+              "relation": ">=",
+              "sum": {}
+            }
+          ],
+          false
+        ]
+      ]
+    }
+  ]
+}

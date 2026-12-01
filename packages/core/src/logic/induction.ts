@@ -1,18 +1,11 @@
+// Generated from specs/induction.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Structural and numeric induction for universal proofs in Lion.
+ * Structural and mathematical induction prover for recursive Lion functions, lists, naturals, and algebraic data types.
  *
- * Inspired by the Calculus of Inductive Constructions (CIC):
- * - A recursive named schema or unbounded `schema/arrayOf` directly generates
- *   its structural induction scheme (one base case per non-recursive branch,
- *   one inductive step per recursive branch with the induction hypothesis on
- *   every strictly smaller inductive sub-value).
- * - A lower-bounded integer (`n >= base`) generates mathematical induction
- *   (`n = base`, and `n = k + 1` with `k >= base` and IH at `k`).
- * - Before admitting any recursive lambda into an inductive proof, the CIC
- *   guard condition verifies purity and termination (structural descent on
- *   strict sub-parts, or arithmetic measure descent proved by the solver) and
- *   verifies the lambda's return sort inductively.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] induction step preserves non-negative natural depth invariant (proved: true, proof/valid?: true)
  */
+
 import { Effect, Result } from "effect";
 import { errorMessage } from "@/errors/evaluation";
 import { lookup, UNBOUND } from "@/evaluation/environment";
@@ -101,6 +94,172 @@ import {
   ratio,
 } from "@/numbers/exact";
 
+export interface GuardInfo {
+  readonly function: string;
+  readonly kind: "structural" | "numeric";
+  readonly parameter: string;
+}
+
+export interface InductionCaseProof {
+  readonly case: string;
+  readonly certificates?: readonly ProofCertificate[];
+}
+
+export interface InductionProof {
+  readonly basis: "schema" | "list" | "integer";
+  readonly cases: readonly InductionCaseProof[];
+  readonly guards: readonly GuardInfo[];
+  readonly kind: "induction";
+  readonly target: string;
+}
+
+interface VerifiedFunction {
+  readonly guard: GuardInfo;
+  readonly lookahead?: 1 | 2;
+  readonly paramIndex: number;
+  readonly returnSort: ReturnSort;
+}
+
+interface GuardTarget {
+  readonly baseContext: Context;
+  readonly fn: unknown;
+  readonly info: LambdaInfo;
+  readonly otherArgs: readonly Sym[];
+  readonly paramIndex: number;
+}
+
+interface RecordedNumericCall {
+  readonly allArgs: readonly Sym[];
+  readonly arg: Linear;
+  readonly guard: Formula;
+}
+
+interface NumericGuardEnv {
+  readonly base: bigint;
+  readonly baseRat: Rational;
+  readonly definitions: ReadonlyMap<string, readonly Constraint[]>;
+  readonly fnName: string;
+  readonly localSorts: ReadonlyMap<string, Sort>;
+  readonly otherArgs: readonly Sym[];
+  readonly paramIndex: number;
+  readonly paramName: string;
+  readonly pGeBase: Constraint;
+  readonly pLinear: Linear;
+  readonly pLtBase: Constraint;
+}
+
+interface InductionProblem {
+  readonly baseContext: Context;
+  readonly defines: Solved["defines"];
+  readonly goals: readonly Literal[];
+  readonly otherSymbols: ReadonlyMap<string, Cases>;
+  readonly schema: unknown;
+  readonly varName: string;
+}
+
+interface StructuralCtor {
+  readonly label: string;
+  readonly sym: Sym;
+  readonly when: Formula;
+}
+
+interface StructuralEnv {
+  readonly constructors: readonly StructuralCtor[];
+  readonly constructors2?: readonly StructuralCtor[];
+  readonly ctorSorts: ReadonlyMap<string, Sort>;
+  readonly guards: GuardInfo[];
+  readonly isList: boolean;
+  readonly problem: InductionProblem;
+  readonly verified: VerifiedMap;
+}
+
+interface DiscoveredFold {
+  readonly fn: Sym;
+  readonly initial: Sym;
+}
+
+interface SnocSubEnv {
+  readonly assumptions: readonly Constraint[];
+  readonly evalAt: (
+    lenExpr: Linear,
+    tag: string,
+    foldCases: Cases
+  ) => Effect.Effect<Formula, Error>;
+  readonly fold: DiscoveredFold;
+  readonly label: string;
+  readonly lastSym: Sym;
+  readonly nLinear: Linear;
+  readonly stepCtx: Context;
+}
+
+interface StrongNumericCall {
+  readonly args: readonly Sym[];
+  readonly body: unknown;
+  readonly paramIndex: number;
+  readonly sym: Sym;
+}
+
+interface NumericInductiveState {
+  readonly base: bigint;
+  callCounter: number;
+  readonly guards: GuardInfo[];
+  readonly ihVars: Set<string>;
+  readonly kGeBaseFormula: Formula;
+  readonly kLinear: Linear;
+  readonly kName: string;
+  readonly kPlus1Sym: Sym;
+  readonly kSym: Sym;
+  readonly localDefs: Map<string, readonly Constraint[]>;
+  readonly localFloors: Map<string, string>;
+  readonly localSorts: Map<string, Sort>;
+  readonly memo: Map<string, { readonly sym: Sym; readonly varName: string }>;
+  readonly paramBindings: Map<unknown, readonly (readonly [number, string])[]>;
+  readonly paramGuard: Formula;
+  readonly problem: InductionProblem;
+  readonly verified: VerifiedMap;
+}
+
+interface IHBranch {
+  readonly subs: ReadonlyMap<string, NumberSym>;
+  readonly unique: boolean;
+  readonly when: Formula;
+}
+
+export type InductionResult =
+  | { readonly proof: InductionProof; readonly status: "proved" }
+  | {
+      readonly status: "disproved";
+      readonly witness?: Record<string, unknown>;
+    }
+  | { readonly reason: string; readonly status: "refused" };
+
+type ReturnSort = "integer" | "real" | "truth" | "list";
+
+type BoundedDomain =
+  | { readonly kind: "schema"; readonly schema: unknown }
+  | { readonly kind: "list"; readonly schema: unknown }
+  | {
+      readonly base: bigint;
+      readonly kind: "integer";
+      readonly schema: unknown;
+    };
+
+type VerifiedMap = Map<unknown, VerifiedFunction & { readonly id: number }>;
+
+type FitAndGoalsResult =
+  | { readonly formula: Formula; readonly ok: true }
+  | { readonly error: string; readonly ok: false };
+
+type StepVerdict =
+  | {
+      readonly certificates?: readonly ProofCertificate[];
+      readonly unsat: true;
+    }
+  | {
+      readonly assignment: ReadonlyMap<string, Rational>;
+      readonly unsat: false;
+    };
+
 const errorText = errorMessage;
 
 const cmp = (
@@ -138,7 +297,7 @@ const provedInduction = (
 });
 
 const elemSchemaOf = (schema: unknown): unknown =>
-  buildOf(throughNames(schema))?.args[0];
+  buildOf(throughNames(schema))?.args?.[0];
 
 const withVarSymbols = (
   otherSymbols: ReadonlyMap<string, Cases>,
@@ -169,57 +328,6 @@ const sortMatches = (
   return got === candidate;
 };
 
-/** Guard verification record for a recursive lambda admitted to induction. */
-export interface GuardInfo {
-  readonly function: string;
-  readonly kind: "structural" | "numeric";
-  readonly parameter: string;
-}
-
-/** Proof certificate for one case of an induction proof. */
-export interface InductionCaseProof {
-  readonly case: string;
-  readonly certificates?: readonly ProofCertificate[];
-}
-
-/** Structured proof object produced by structural or numeric induction. */
-export interface InductionProof {
-  readonly basis: "schema" | "list" | "integer";
-  readonly cases: readonly InductionCaseProof[];
-  readonly guards: readonly GuardInfo[];
-  readonly kind: "induction";
-  readonly target: string;
-}
-
-export type InductionResult =
-  | { readonly proof: InductionProof; readonly status: "proved" }
-  | {
-      readonly status: "disproved";
-      readonly witness?: Record<string, unknown>;
-    }
-  | { readonly reason: string; readonly status: "refused" };
-
-/** Special forms that are impure or cannot participate in pure inductive proofs. */
-const IMPURE_FORMS = new Set([
-  "assuming",
-  "delay",
-  "eval",
-  "fact",
-  "find",
-  "invariant",
-  "proof/bounds",
-  "proof/optimize",
-  "proof/prove",
-  "proof/sensitivity",
-  "query",
-  "relation",
-  "retract",
-  "rule",
-  "schema",
-  "set!",
-  "why",
-]);
-
 const scopeOf = (fn: unknown): ReadonlyMap<string, Cases> | undefined =>
   isClosure(fn) ? fn.scope : undefined;
 
@@ -243,8 +351,6 @@ const resolveIn = (
   }
   return env === undefined ? UNBOUND : lookup(env, name);
 };
-
-const PURE_PASS_FORMS = new Set(["begin", "and", "or", "not", "=", "match"]);
 
 const isPureResolvedHead = (
   resolved: unknown,
@@ -316,8 +422,6 @@ const isIntegralLinear = (
   sorts: ReadonlyMap<string, Sort>
 ): boolean => polyIntegral(numberSym(linear), sorts);
 
-type ReturnSort = "integer" | "real" | "truth" | "list";
-
 const sortOfSym = (
   sym: Sym,
   sorts: ReadonlyMap<string, Sort>
@@ -378,7 +482,6 @@ const freshReturnSym = (
 ): Sym => {
   if (sort === "truth") {
     sorts.set(name, "integer");
-    // A symbolic boolean encoded via a 0/1 integer constraint.
     return truthSym(atom(cmp(variable(name), "=", constant(ONE))));
   }
   if (sort === "list") {
@@ -445,7 +548,7 @@ const fnLabel = (fn: unknown, info: LambdaInfo): string => {
       }
     }
   }
-  return `lambda(${info.parameters.join(",")})`;
+  return `lambda(${(info.parameters).join(",")})`;
 };
 
 /** Collects every `inductive` sub-value inside a constructor shape. */
@@ -474,13 +577,6 @@ const collectInductive = (
       return out;
   }
 };
-
-interface VerifiedFunction {
-  readonly guard: GuardInfo;
-  readonly lookahead?: 1 | 2;
-  readonly paramIndex: number;
-  readonly returnSort: ReturnSort;
-}
 
 const concreteItemsOf = (sym: Sym): readonly Sym[] | undefined => {
   if (sym.kind === "list") {
@@ -519,14 +615,6 @@ const listItemsFitSchema = (
     }
     return true;
   });
-
-interface GuardTarget {
-  readonly baseContext: Context;
-  readonly fn: unknown;
-  readonly info: LambdaInfo;
-  readonly otherArgs: readonly Sym[];
-  readonly paramIndex: number;
-}
 
 const inlineGuarded = (
   target: GuardTarget,
@@ -677,10 +765,7 @@ const verifyGuardedFunction = (
       : `${fnName} does not return a uniform number or truth sort`;
   });
 
-/**
- * Verifies the CIC structural guard condition and infers return sort for a
- * recursive lambda over constructor shapes (recursive schema or `arrayOf`).
- */
+/** Verifies the CIC structural guard condition and infers return sort for a recursive lambda over constructor shapes (recursive schema or `arrayOf`). */
 const verifyStructuralFunction = (
   target: GuardTarget,
   constructors: readonly { readonly sym: Sym; readonly when: Formula }[],
@@ -704,26 +789,6 @@ const verifyStructuralFunction = (
       ),
     lookahead
   );
-
-interface RecordedNumericCall {
-  readonly allArgs: readonly Sym[];
-  readonly arg: Linear;
-  readonly guard: Formula;
-}
-
-interface NumericGuardEnv {
-  readonly base: bigint;
-  readonly baseRat: Rational;
-  readonly definitions: ReadonlyMap<string, readonly Constraint[]>;
-  readonly fnName: string;
-  readonly localSorts: ReadonlyMap<string, Sort>;
-  readonly otherArgs: readonly Sym[];
-  readonly paramIndex: number;
-  readonly paramName: string;
-  readonly pGeBase: Constraint;
-  readonly pLinear: Linear;
-  readonly pLtBase: Constraint;
-}
 
 const isLinearIntSym = (
   sym: Sym | undefined,
@@ -903,11 +968,7 @@ const checkNumericSort = (
       : "wrong-sort";
   });
 
-/**
- * Verifies the CIC numeric well-founded guard condition (`base <= arg' < n`,
- * or `arg' < n` with no recursion below `base`, or lexicographic descent) and
- * infers return sort.
- */
+/** Verifies the CIC numeric well-founded guard condition (`base <= arg' < n`, or `arg' < n` with no recursion below `base`, or lexicographic descent) and infers return sort. */
 const verifyNumericFunction = (
   target: GuardTarget,
   base: bigint,
@@ -956,10 +1017,7 @@ const evaluateGoals = (
     return formula;
   });
 
-/**
- * Extracts a linear/polynomial equality `r = poly` when `a` and `b` equate a
- * fresh IH variable `r` (coefficient ±1) to a polynomial not mentioning `r`.
- */
+/** Extracts a linear/polynomial equality `r = poly` when `a` and `b` equate a fresh IH variable `r` (coefficient ±1) to a polynomial not mentioning `r`. */
 const extractPolyEquality = (
   a: NumberSym,
   b: NumberSym,
@@ -977,7 +1035,6 @@ const extractPolyEquality = (
     if (appearsNonlinear) {
       continue;
     }
-    // coeff * v + rest = 0  ==>  v = -rest / coeff
     const rest = polySub(diff, numberSym(times(variable(v), coeff)));
     const rhs = polyScale(rest, divide(negate(ONE), coeff));
     return [v, rhs];
@@ -1020,10 +1077,7 @@ const conjunctionLowerBound = (
   return conjBest;
 };
 
-/**
- * Extracts a tight integer lower bound `base` for integer variable `varName`
- * from the non-recursive goals of `step`.
- */
+/** Extracts a tight integer lower bound `base` for integer variable `varName` from the non-recursive goals of `step`. */
 const findIntegerLowerBound = (
   varName: string,
   schema: unknown,
@@ -1074,15 +1128,6 @@ const witnessValueOf = (
   return sym.kind === "value" ? sym.value : undefined;
 };
 
-type BoundedDomain =
-  | { readonly kind: "schema"; readonly schema: unknown }
-  | { readonly kind: "list"; readonly schema: unknown }
-  | {
-      readonly base: bigint;
-      readonly kind: "integer";
-      readonly schema: unknown;
-    };
-
 const boundedInstancesFor = (
   varName: string,
   domain: BoundedDomain,
@@ -1103,17 +1148,6 @@ const boundedInstancesFor = (
   );
 };
 
-type VerifiedMap = Map<unknown, VerifiedFunction & { readonly id: number }>;
-
-interface InductionProblem {
-  readonly baseContext: Context;
-  readonly defines: Solved["defines"];
-  readonly goals: readonly Literal[];
-  readonly otherSymbols: ReadonlyMap<string, Cases>;
-  readonly schema: unknown;
-  readonly varName: string;
-}
-
 const caseProof = (
   label: string,
   certificates?: readonly ProofCertificate[]
@@ -1121,10 +1155,6 @@ const caseProof = (
   case: label,
   ...optionalField("certificates", certificates),
 });
-
-type FitAndGoalsResult =
-  | { readonly formula: Formula; readonly ok: true }
-  | { readonly error: string; readonly ok: false };
 
 const evalFitAndGoals = (
   sym: Sym,
@@ -1137,10 +1167,7 @@ const evalFitAndGoals = (
     Effect.result(fitsOf(sym, schema, ctx, 0)),
     (fitRes): Effect.Effect<FitAndGoalsResult, never> => {
       if (Result.isFailure(fitRes)) {
-        return Effect.succeed({
-          error: errorText(fitRes.failure),
-          ok: false,
-        });
+        return Effect.succeed({ error: errorText(fitRes.failure), ok: false });
       }
       return Effect.map(
         Effect.result(evaluateGoals(goals, defines, ctx)),
@@ -1152,10 +1179,7 @@ const evalFitAndGoals = (
     }
   );
 
-/**
- * Checks if any bounded concrete unfolding of the inducted variable satisfies
- * `goals` (i.e. yields a genuine counterexample).
- */
+/** Checks if any bounded concrete unfolding of the inducted variable satisfies `goals` (i.e. yields a genuine counterexample). */
 const findBoundedCounterexample = (
   problem: InductionProblem,
   domain: BoundedDomain
@@ -1210,12 +1234,6 @@ const stepUnproved = (label: string): InductionResult =>
   refused(
     `induction step "${label}" could not be proved (the property may need a stronger invariant)`
   );
-
-interface StructuralCtor {
-  readonly label: string;
-  readonly sym: Sym;
-  readonly when: Formula;
-}
 
 const makeShapeContext = (
   baseContext: Context,
@@ -1356,16 +1374,6 @@ const getOrVerify = (
   });
 };
 
-interface StructuralEnv {
-  readonly constructors: readonly StructuralCtor[];
-  readonly constructors2?: readonly StructuralCtor[];
-  readonly ctorSorts: ReadonlyMap<string, Sort>;
-  readonly guards: GuardInfo[];
-  readonly isList: boolean;
-  readonly problem: InductionProblem;
-  readonly verified: VerifiedMap;
-}
-
 const ensureStructuralVerified = (
   fn: unknown,
   info: LambdaInfo,
@@ -1452,7 +1460,7 @@ const makeStructuralInterceptor = (
         ) {
           return undefined;
         }
-        const key = `f${infoVerified.id}#${args.map(symKey).join(",")}`;
+        const key = `f${infoVerified.id}#${(args.map(symKey)).join(",")}`;
         const sym = getOrSet(memo, key, () => {
           callCounter += 1;
           return freshReturnSym(
@@ -1600,11 +1608,6 @@ const isPureCallableSym = (fnSym: Sym): boolean => {
   return info === undefined ? isArgumentsOnly(fn) : isPureLambda(fn, info);
 };
 
-interface DiscoveredFold {
-  readonly fn: Sym;
-  readonly initial: Sym;
-}
-
 const fnBodyOf = (sym: Sym): unknown => {
   const fn = callableOf(sym);
   if (fn === undefined) {
@@ -1626,9 +1629,7 @@ const sameFoldSpec = (a: DiscoveredFold, b: DiscoveredFold): boolean => {
   );
 };
 
-/**
- * Discovers whether `goals` passes `varName` into a pure `array/reduce(xs, init, step)`.
- */
+/** Discovers whether `goals` passes `varName` into a pure `array/reduce(xs, init, step)`. */
 const discoverListFold = (
   problem: InductionProblem
 ): Effect.Effect<DiscoveredFold | undefined, never> =>
@@ -1675,20 +1676,6 @@ const foldCaseProof = (
   verdict: ReturnType<typeof checkFormulaUnsat>
 ): InductionCaseProof | undefined =>
   verdict.unsat ? caseProof(`fold:${label}`, verdict.certificates) : undefined;
-
-interface SnocSubEnv {
-  readonly assumptions: readonly Constraint[];
-  readonly evalAt: (
-    lenExpr: Linear,
-    tag: string,
-    foldCases: Cases
-  ) => Effect.Effect<Formula, Error>;
-  readonly fold: DiscoveredFold;
-  readonly label: string;
-  readonly lastSym: Sym;
-  readonly nLinear: Linear;
-  readonly stepCtx: Context;
-}
 
 const trySnocSubIH = (
   baseFormula: Formula,
@@ -1788,7 +1775,6 @@ const checkSnocFoldCtor = (
       guardCtx,
       assumptions
     );
-
     const evalAt = (
       lenExpr: Linear,
       tag: string,
@@ -1810,7 +1796,6 @@ const checkSnocFoldCtor = (
       };
       return evaluateGoals(goals, defines, ctx);
     };
-
     const stepCtx: Context = { ...guardCtx, inductive: baseInterceptor };
     const stepOut = yield* tryOpt(
       invokeStepFn(fold.fn, [ctor.sym, lastCase.sym], stepCtx)
@@ -1825,7 +1810,6 @@ const checkSnocFoldCtor = (
     if (outerIH === undefined || outerStep === undefined) {
       return undefined;
     }
-
     const combined = conjoinAll(
       and(and(and(ctor.when, lastCase.when), not(outerIH)), outerStep),
       assumptions
@@ -1863,12 +1847,7 @@ const checkListBaseCase = (
   });
 };
 
-/**
- * Snoc-induction for `array/reduce` over unbounded `schema/arrayOf` lists:
- * proves the base case `xs = []`, then proves the fold step lemma
- * `∀ acc, x, n >= 0. P(n, acc) => P(n + 1, step(acc, x))` by nested
- * 2-lookahead structural induction on `acc`.
- */
+/** Snoc-induction for `array/reduce` over unbounded `schema/arrayOf` lists: proves the base case `xs = []`, then proves the fold step lemma `∀ acc, x, n >= 0. P(n, acc) => P(n + 1, step(acc, x))` by nested 2-lookahead structural induction on `acc`. */
 const proveListSnocFold = (
   problem: InductionProblem
 ): Effect.Effect<InductionResult | undefined, never> =>
@@ -1911,7 +1890,6 @@ const proveListSnocFold = (
     ) {
       return undefined;
     }
-
     const env: StructuralEnv = {
       constructors: ctors1,
       constructors2: ctors2,
@@ -1922,7 +1900,6 @@ const proveListSnocFold = (
       verified: new Map(),
     };
     const caseProofs: InductionCaseProof[] = [baseProof];
-
     for (const lastCase of lastShape.cases) {
       for (const ctor of ctors2) {
         const res = yield* checkSnocFoldCtor(ctor, lastCase, fold, env);
@@ -1932,13 +1909,10 @@ const proveListSnocFold = (
         caseProofs.push(res);
       }
     }
-
     return provedInduction("list", `?${varName}`, caseProofs, env.guards);
   });
 
-/**
- * Attempts structural induction over a recursive schema or unbounded `arrayOf`.
- */
+/** Attempts structural induction over a recursive schema or unbounded `arrayOf`. */
 const proveStructural = (
   problem: InductionProblem,
   isList: boolean
@@ -1950,7 +1924,6 @@ const proveStructural = (
         caseProof("uninhabited", [contradictionCertificate()]),
       ]);
     }
-
     const ctorSorts = new Map(baseContext.sorts);
     const builtCtors = yield* buildStructuralConstructors(
       varName,
@@ -1962,7 +1935,6 @@ const proveStructural = (
     if (!Array.isArray(builtCtors)) {
       return builtCtors as InductionResult;
     }
-
     const runCtors = (
       ctors: readonly StructuralCtor[],
       constructors2?: readonly StructuralCtor[]
@@ -1992,12 +1964,10 @@ const proveStructural = (
           env.guards
         );
       });
-
     const first = yield* runCtors(builtCtors);
     if (first.status === "proved" || first.status === "disproved" || !isList) {
       return first;
     }
-
     const ctors2 = yield* buildListConstructors(
       varName,
       schema,
@@ -2011,12 +1981,10 @@ const proveStructural = (
         return second;
       }
     }
-
     const folded = yield* proveListSnocFold(problem);
     if (folded !== undefined) {
       return folded;
     }
-
     return yield* disproveOrRefuse(problem, { kind: "list", schema }, first);
   });
 
@@ -2040,33 +2008,6 @@ const findNumericParamIndex = (
   }
   return -1;
 };
-
-interface StrongNumericCall {
-  readonly args: readonly Sym[];
-  readonly body: unknown;
-  readonly paramIndex: number;
-  readonly sym: Sym;
-}
-
-interface NumericInductiveState {
-  readonly base: bigint;
-  callCounter: number;
-  readonly guards: GuardInfo[];
-  readonly ihVars: Set<string>;
-  readonly kGeBaseFormula: Formula;
-  readonly kLinear: Linear;
-  readonly kName: string;
-  readonly kPlus1Sym: Sym;
-  readonly kSym: Sym;
-  readonly localDefs: Map<string, readonly Constraint[]>;
-  readonly localFloors: Map<string, string>;
-  readonly localSorts: Map<string, Sort>;
-  readonly memo: Map<string, { readonly sym: Sym; readonly varName: string }>;
-  readonly paramBindings: Map<unknown, readonly (readonly [number, string])[]>;
-  readonly paramGuard: Formula;
-  readonly problem: InductionProblem;
-  readonly verified: VerifiedMap;
-}
 
 const linearVarName = (sym: Sym | undefined): string | undefined => {
   if (
@@ -2241,7 +2182,7 @@ const makeNumericInterceptor = (
       ) {
         return undefined;
       }
-      const key = `f${entry.id}#k#${args.map((a, i) => (i === idx ? "_" : show(a))).join(",")}`;
+      const key = `f${entry.id}#k#${(args.map((a, i) => (i === idx ? "_" : show(a)))).join(",")}`;
       const cached = getOrSet(state.memo, key, () => {
         state.callCounter += 1;
         const rName = `ih$r${state.callCounter}`;
@@ -2466,11 +2407,7 @@ const runNumericStepBranches = (
     return caseProof(`step(?${state.problem.varName}=k+1)`, stepCerts);
   });
 
-/**
- * Attempts numeric induction on integer `?n >= base` for goals calling a
- * guarded recursive lambda on `?n`. Supports both linear inequalities and
- * polynomial equality cancellation (`sum-odd(n) = n^2`, etc.).
- */
+/** Attempts numeric induction on integer `?n >= base` for goals calling a guarded recursive lambda on `?n`. Supports both linear inequalities and polynomial equality cancellation (`sum-odd(n) = n^2`, etc.). */
 const proveNumeric = (
   problem: InductionProblem,
   base: bigint
@@ -2483,7 +2420,6 @@ const proveNumeric = (
     const kSym = numberSym(kLinear);
     const kPlus1Sym = numberSym(plus(kLinear, constant(ONE)));
     const kGeBaseFormula = atom(cmp(kLinear, ">=", constant(baseRat)));
-
     const localSorts = new Map(baseContext.sorts);
     localSorts.set(kName, "integer");
     const paramDefs = new Map(baseContext.definitions);
@@ -2505,7 +2441,6 @@ const proveNumeric = (
     const paramGuard = Result.isSuccess(paramGuardRes)
       ? paramGuardRes.success
       : TRUE;
-
     const state: NumericInductiveState = {
       base,
       callCounter: 0,
@@ -2525,7 +2460,6 @@ const proveNumeric = (
       problem,
       verified: new Map(),
     };
-
     const probeCtx = makeNumericContext(
       state,
       kPlus1Sym,
@@ -2542,22 +2476,18 @@ const proveNumeric = (
           : "no guarded recursive function found for numeric induction"
       );
     }
-
     const baseCase = yield* checkNumericBaseCase(problem, base);
     if ("status" in baseCase) {
       return baseCase;
     }
-
     const ihBranches = yield* buildNumericIHBranches(state);
     if (typeof ihBranches === "string") {
       return refused(ihBranches);
     }
-
     const stepCase = yield* runNumericStepBranches(ihBranches, state);
     if ("status" in stepCase) {
       return stepCase;
     }
-
     return provedInduction(
       "integer",
       `?${varName}`,
@@ -2582,12 +2512,7 @@ const mapWrapperArgs = (
   return mapped;
 };
 
-/**
- * Normalizes a call `(fn, info, args)` when `fn` is either a recursive lambda
- * directly or a `suspendIn`-created wrapper carrying the recursive lambda and
- * its closed-over bindings as extra parameters. Returns the canonical recursive
- * `{ fn, info, args }` (matching `info.parameters`), or undefined if not recursive.
- */
+/** Normalizes a call `(fn, info, args)` when `fn` is either a recursive lambda directly or a `suspendIn`-created wrapper carrying the recursive lambda and its closed-over bindings as extra parameters. Returns the canonical recursive `{ fn, info, args }` (matching `info.parameters`), or undefined if not recursive. */
 const unwrapRecursiveCall = (
   fn: unknown,
   info: LambdaInfo,
@@ -2635,12 +2560,6 @@ const mentionsSelf = (fn: unknown, info: LambdaInfo): boolean => {
   };
   return walk(info.body);
 };
-
-interface IHBranch {
-  readonly subs: ReadonlyMap<string, NumberSym>;
-  readonly unique: boolean;
-  readonly when: Formula;
-}
 
 /** Extracts `[left, right]` from `not (= a b)` or `not (number/equals? a b)`. */
 const extractDeniedEquality = (
@@ -2758,11 +2677,7 @@ const findDeniedEqualityIndex = (
     ? -1
     : goals.findIndex((g) => extractDeniedEquality(g) !== undefined);
 
-/**
- * Builds the Induction Hypothesis branches for `¬Bad(k)`.
- * Handles both standard linear IH formulas and nonlinear equality IHs
- * (`not (sum-odd(k) = f(k))` -> `IH: r_0 = f(k)` per branch of `f(k)`).
- */
+/** Builds the Induction Hypothesis branches for `¬Bad(k)`. Handles both standard linear IH formulas and nonlinear equality IHs (`not (sum-odd(k) = f(k))` -> `IH: r_0 = f(k)` per branch of `f(k)`). */
 const buildNumericIHBranches = (
   state: NumericInductiveState
 ): Effect.Effect<readonly IHBranch[] | string, never> =>
@@ -2793,16 +2708,6 @@ const buildNumericIHBranches = (
     ];
   });
 
-type StepVerdict =
-  | {
-      readonly certificates?: readonly ProofCertificate[];
-      readonly unsat: true;
-    }
-  | {
-      readonly assignment: ReadonlyMap<string, Rational>;
-      readonly unsat: false;
-    };
-
 const checkStepEqualityCase = (
   a: Sym | undefined,
   b: Sym | undefined,
@@ -2828,11 +2733,7 @@ const checkStepEqualityCase = (
     : fallbackError;
 };
 
-/**
- * Fallback for `Bad(k + 1)` under an IH branch `branchCond` when direct
- * evaluation fails (e.g., polynomial equality cancellation): splits the denied
- * equality and evaluates concrete nonlinear points when pinned.
- */
+/** Fallback for `Bad(k + 1)` under an IH branch `branchCond` when direct evaluation fails (e.g., polynomial equality cancellation): splits the denied equality and evaluates concrete nonlinear points when pinned. */
 const evaluateStepEqualityFallback = (
   goals: readonly Literal[],
   defines: Solved["defines"],
@@ -2849,7 +2750,6 @@ const evaluateStepEqualityFallback = (
     if (evaled === undefined) {
       return fallbackError;
     }
-
     let allCerts: ProofCertificate[] | undefined = [];
     for (const {
       syms: [a, b],
@@ -2935,11 +2835,7 @@ const tryNumericCandidates = (
     return firstRefused;
   });
 
-/**
- * Entry point called by `model.ts` when a universal proof step (`keeps === []`)
- * involves an inductive schema (`Tree`, `PosList`, unbounded `arrayOf`) or a
- * recursive lambda on a lower-bounded integer.
- */
+/** Entry point called by `model.ts` when a universal proof step (`keeps === []`) involves an inductive schema (`Tree`, `PosList`, unbounded `arrayOf`) or a recursive lambda on a lower-bounded integer. */
 export const proveByInduction = (
   step: Solved,
   evaluate: (part: unknown) => Effect.Effect<unknown, Error>
@@ -2955,7 +2851,6 @@ export const proveByInduction = (
     const typing = (literal: unknown) =>
       isForm(literal, "schema/fits?") &&
       step.symbols.includes((literal.parts[0] as LogicVariable).name);
-
     const typedSchemas: { readonly name: string; readonly schema: unknown }[] =
       [];
     for (const literal of step.parts) {
@@ -2972,12 +2867,10 @@ export const proveByInduction = (
         schema: schemaRes.success,
       });
     }
-
     const goals = (step.parts as readonly Literal[]).filter(
       (literal) =>
         !(typing(literal) || step.defines.some(([, , by]) => by === literal))
     );
-
     const inductiveVar = typedSchemas.find(({ schema }) =>
       isInductiveSchema(schema)
     );
@@ -3002,7 +2895,6 @@ export const proveByInduction = (
         !isRecursiveNamedSchema(inductiveVar.schema)
       );
     }
-
     const numeric = yield* tryNumericCandidates(
       typedSchemas,
       goals,
@@ -3014,3 +2906,26 @@ export const proveByInduction = (
       refused("no inductive schema or lower-bounded integer variable found")
     );
   });
+
+/** Special forms that are impure or cannot participate in pure inductive proofs. */
+const IMPURE_FORMS = new Set([
+  "assuming",
+  "delay",
+  "eval",
+  "fact",
+  "find",
+  "invariant",
+  "proof/bounds",
+  "proof/optimize",
+  "proof/prove",
+  "proof/sensitivity",
+  "query",
+  "relation",
+  "retract",
+  "rule",
+  "schema",
+  "set!",
+  "why",
+]);
+
+const PURE_PASS_FORMS = new Set(["begin", "and", "or", "not", "=", "match"]);

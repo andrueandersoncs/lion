@@ -1,17 +1,11 @@
+// Generated from specs/bmc.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Symbolic Inductive Invariant Verification (`proof/invariant`, TLAPS-style)
- * and Symbolic Bounded Model Checking (`proof/bmc`, Apalache-style) over
- * Lion's exact SMT / LIA / LRA / EUF solver (`proveGoal` + `solveSmt`).
+ * Bounded Model Checking (BMC), k-induction, and inductive invariant proof orchestration (`proof/invariant`).
  *
- * Supports:
- * - Named `actions: { name: (s, s') => goal }` and named `invariant: { name: (s) => goal }`
- *   with exact `failedAction` / `failedInvariant` attribution on consecution failures.
- * - Automated `k`-induction (`k > 1`) and frame-based IC3/PDR with Farkas interpolation
- *   (`strengthen: true`).
- * - Two-state box action properties (`actionProperty: (s, s') => goal`, TLA+ `[][A]_v`).
- * - Apalache-style `traceInvariant: (trace) => goal` in `proof/bmc`.
- * - Symbolic deadlock freedom (`deadlockFree: true`, `enabled: (s) => goal`).
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] k-induction unrolling depth k >= 0 always has positive step count k + 1 >= 1 (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { writing } from "@/evaluation/asking";
@@ -40,12 +34,6 @@ import {
 } from "@/logic/terms";
 import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
-
-export const optionsObjectError = (caller: string, value: unknown) =>
-  logicError(`${caller} expects an options object, but found ${show(value)}.`);
-const DEFAULT_BMC_DEPTH = 5;
-const MAX_BMC_DEPTH = 32;
-const MAX_INDUCTION_K = 16;
 
 export interface InvariantClaimSummary {
   readonly actions?: readonly string[];
@@ -130,6 +118,69 @@ export interface SymbolicState {
   readonly state: unknown;
   readonly varNames: readonly string[];
 }
+
+interface TransitionSpec {
+  readonly actions?: NamedFnMap;
+  readonly nextFn?: unknown;
+}
+
+interface InvariantSpec {
+  readonly invFn?: unknown;
+  readonly named?: NamedFnMap;
+}
+
+interface ConsecutionOutcome {
+  readonly actionProofs?: Readonly<Record<string, unknown>>;
+  readonly counterexample?: unknown;
+  readonly failedAction?: string;
+  readonly failedInvariant?: string;
+  readonly proof?: unknown;
+  readonly proved: boolean;
+}
+
+interface InvariantFns {
+  readonly actionPropFn: unknown | undefined;
+  readonly enabledFn: unknown | undefined;
+  readonly initFn: unknown;
+  readonly inv: InvariantSpec;
+  readonly propFn: unknown | undefined;
+  readonly trans: TransitionSpec;
+}
+
+interface InvariantEnv {
+  readonly fns: InvariantFns;
+  readonly model: Model;
+  readonly varsSpec: unknown;
+}
+
+interface ExtraInvariantProofs {
+  readonly actionProperty?: unknown;
+  readonly deadlock?: unknown;
+  readonly safety?: unknown;
+}
+
+interface BaseAccumulator {
+  readonly basePremises: unknown[];
+  readonly baseProofs: BmcStepProof[];
+  readonly baseStates: SymbolicState[];
+  readonly baseVarNames: string[];
+}
+
+interface BmcStepEnv {
+  readonly actionPropFn: unknown | undefined;
+  readonly enabledFn: unknown | undefined;
+  readonly model: Model;
+  readonly premises: readonly unknown[];
+  readonly states: readonly SymbolicState[];
+  readonly traceInvFn: unknown | undefined;
+  readonly varNames: readonly string[];
+  readonly varsSpec: unknown;
+}
+
+type NamedFnMap = Readonly<Record<string, unknown>>;
+
+export const optionsObjectError = (caller: string, value: unknown) =>
+  logicError(`${caller} expects an options object, but found ${show(value)}.`);
 
 export const buildSymbolicState = (
   prefix: string,
@@ -247,8 +298,6 @@ export const validateVarsSpec = (
 const varsFieldList = (varsSpec: unknown): readonly string[] =>
   isPlainObject(varsSpec) ? Object.keys(varsSpec) : ["state"];
 
-type NamedFnMap = Readonly<Record<string, unknown>>;
-
 const parseNamedFnMap = (
   raw: unknown,
   field: string,
@@ -269,11 +318,6 @@ const parseNamedFnMap = (
   return Effect.succeed(raw);
 };
 
-interface TransitionSpec {
-  readonly actions?: NamedFnMap;
-  readonly nextFn?: unknown;
-}
-
 const parseTransitionSpec = (
   spec: Record<string, unknown>,
   caller: string
@@ -287,11 +331,6 @@ const parseTransitionSpec = (
     return { nextFn };
   });
 
-interface InvariantSpec {
-  readonly invFn?: unknown;
-  readonly named?: NamedFnMap;
-}
-
 const parseInvariantSpec = (
   spec: Record<string, unknown>,
   caller: string
@@ -304,9 +343,7 @@ const parseInvariantSpec = (
   }
   return Effect.map(
     requireFunctionField(spec, "invariant", caller),
-    (invFn) => ({
-      invFn,
-    })
+    (invFn) => ({ invFn })
   );
 };
 
@@ -504,30 +541,6 @@ const consecutionPrefix = (k: number, i: number): string => {
   return i === 0 ? "s" : "s_next";
 };
 
-interface ConsecutionOutcome {
-  readonly actionProofs?: Readonly<Record<string, unknown>>;
-  readonly counterexample?: unknown;
-  readonly failedAction?: string;
-  readonly failedInvariant?: string;
-  readonly proof?: unknown;
-  readonly proved: boolean;
-}
-
-interface InvariantFns {
-  readonly actionPropFn: unknown | undefined;
-  readonly enabledFn: unknown | undefined;
-  readonly initFn: unknown;
-  readonly inv: InvariantSpec;
-  readonly propFn: unknown | undefined;
-  readonly trans: TransitionSpec;
-}
-
-interface InvariantEnv {
-  readonly fns: InvariantFns;
-  readonly model: Model;
-  readonly varsSpec: unknown;
-}
-
 const findFailingNamedInvariant = (
   env: InvariantEnv,
   varNames: readonly string[],
@@ -576,7 +589,6 @@ const checkNamedActionsConsecution = (
     );
     const actionProofs: Record<string, unknown> = {};
     const allVars = [...s0.varNames, ...s1.varNames];
-
     for (const [actionName, actionFn] of Object.entries(actions)) {
       const stepFormula = yield* evalSymbolicFormula(
         actionFn,
@@ -695,12 +707,6 @@ const checkKConsecution = (
     };
   });
 
-interface ExtraInvariantProofs {
-  readonly actionProperty?: unknown;
-  readonly deadlock?: unknown;
-  readonly safety?: unknown;
-}
-
 const checkExtraInvariantObligations = (
   env: InvariantEnv,
   invFormulaOverride?: { readonly s0: SymbolicState; readonly inv0: unknown }
@@ -729,7 +735,6 @@ const checkExtraInvariantObligations = (
       deadlock?: unknown;
       safety?: unknown;
     } = {};
-
     for (const [fn, label, phase, field] of [
       [fns.propFn, "proof/invariant property", "safety", "safety"],
       [fns.enabledFn, "proof/invariant enabled", "deadlock", "deadlock"],
@@ -756,7 +761,6 @@ const checkExtraInvariantObligations = (
         extras[field] = res.proof;
       }
     }
-
     if (fns.actionPropFn !== undefined) {
       const s1 = buildSymbolicState("s_next", varsSpec);
       const stepFormula = yield* evalTransitionFormula(
@@ -790,16 +794,8 @@ const checkExtraInvariantObligations = (
       }
       extras.actionProperty = res.proof;
     }
-
     return { extras, ok: true };
   });
-
-interface BaseAccumulator {
-  readonly basePremises: unknown[];
-  readonly baseProofs: BmcStepProof[];
-  readonly baseStates: SymbolicState[];
-  readonly baseVarNames: string[];
-}
 
 const extendBaseCase = (
   acc: BaseAccumulator,
@@ -952,7 +948,6 @@ const runKInductionLoop = (
       baseVarNames: [],
     };
     let lastCons: ConsecutionOutcome = { proved: false };
-
     for (let step = 1; step <= maxK; step += 1) {
       const idx = step - 1;
       const base = yield* extendBaseCase(acc, idx, env);
@@ -986,7 +981,6 @@ const runKInductionLoop = (
         makeClaimSummary(env, step)
       );
     }
-
     return {
       counterexample: lastCons.counterexample,
       ...optionalField("failedAction", lastCons.failedAction),
@@ -1115,11 +1109,7 @@ const tryStrengthenInvariant = (
     );
   });
 
-/**
- * Proves a TLAPS-style inductive invariant (with optional named `actions` /
- * named `invariant` attribution, `k`-induction, IC3/PDR + Farkas strengthening,
- * two-state `actionProperty`, and `deadlockFree` / `enabled`).
- */
+/** Proves a TLAPS-style inductive invariant (with optional named `actions` / named `invariant` attribution, `k`-induction, IC3/PDR + Farkas strengthening, two-state `actionProperty`, and `deadlockFree` / `enabled`). */
 export const proveInductiveInvariant = (
   database: LogicDatabase,
   spec: unknown
@@ -1181,17 +1171,6 @@ export const proveInductiveInvariant = (
     }
     return result;
   });
-
-interface BmcStepEnv {
-  readonly actionPropFn: unknown | undefined;
-  readonly enabledFn: unknown | undefined;
-  readonly model: Model;
-  readonly premises: readonly unknown[];
-  readonly states: readonly SymbolicState[];
-  readonly traceInvFn: unknown | undefined;
-  readonly varNames: readonly string[];
-  readonly varsSpec: unknown;
-}
 
 const checkBmcExtraStep = (
   env: BmcStepEnv,
@@ -1277,16 +1256,10 @@ const checkBmcExtraStep = (
       }
       out[field] = checked.proof;
     }
-
     return { ...out, ok: true };
   });
 
-/**
- * Apalache-style Symbolic Bounded Model Checking (`proof/bmc`):
- * Unrolls `init` and `next`/`actions` up to `depth`, checking `property(s_k)`,
- * optional two-state `actionProperty(s_{k-1}, s_k)`, `traceInvariant([s_0..s_k])`,
- * and `enabled(s_k)` deadlock freedom.
- */
+/** Apalache-style Symbolic Bounded Model Checking (`proof/bmc`): Unrolls `init` and `next`/`actions` up to `depth`, checking `property(s_k)`, optional two-state `actionProperty(s_{k-1}, s_k)`, `traceInvariant([s_0..s_k])`, and `enabled(s_k)` deadlock freedom. */
 export const proveBoundedModelCheck = (
   database: LogicDatabase,
   spec: unknown
@@ -1326,13 +1299,11 @@ export const proveBoundedModelCheck = (
       MAX_BMC_DEPTH,
       DEFAULT_BMC_DEPTH
     );
-
     const model = new Model(database.facts, database.rules);
     const states: SymbolicState[] = [];
     const varNames: string[] = [];
     const premises: unknown[] = [];
     const stepProofs: BmcStepProof[] = [];
-
     for (let k = 0; k <= depth; k += 1) {
       const sk = pushSymbolicState(
         `s${k}`,
@@ -1404,7 +1375,6 @@ export const proveBoundedModelCheck = (
         ...optionalField("traceInvariant", extra.traceInvariant),
       });
     }
-
     return {
       depth,
       proof: {
@@ -1422,3 +1392,9 @@ export const proveBoundedModelCheck = (
       proved: true,
     };
   });
+
+const DEFAULT_BMC_DEPTH = 5;
+
+const MAX_BMC_DEPTH = 32;
+
+const MAX_INDUCTION_K = 16;

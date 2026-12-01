@@ -1,21 +1,11 @@
+// Generated from specs/temporal.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * TLA+-style finite-state temporal liveness (`P ~> Q` under Weak and Strong
- * Fairness), stuttering-invariant refinement checking (`Impl => Spec`), and
- * TLC-style symmetry-reduced state-space exploration.
+ * Temporal model checker for safety, liveness, fairness, symmetry/CEGAR refinement, and CTL/LTL state-space exploration.
  *
- * - Liveness (`checkLeadsTo` / `proof/liveness`): checks `[](P => <>Q)` over a
- *   finite labeled transition system using Tarjan's iterative SCC algorithm
- *   (`stronglyConnected`) and Emerson-Lei fair-cycle elimination under `WF(A)`
- *   and `SF(A)` with TLA+ stuttering semantics (`⟨A⟩_vars` requires a state
- *   change `from !== to`). Returns either a kernel-verifiable
- *   `LivenessCertificate` or an exact lasso counterexample (`prefix`, `cycle`).
- * - Refinement (`checkRefinement` / `proof/refines`): checks that every
- *   concrete initial state maps into `abstract.init` and every concrete
- *   transition maps to either a stuttering step (`map(s) = map(s')`) or a
- *   valid abstract transition.
- * - Symmetry reduction: accepts an optional canonicalizing function
- *   `symmetry(state) -> canonicalState` to explore quotient equivalence classes.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] hasValidRankArity accepts positive integer arities and rejects non-positive integers (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
@@ -61,11 +51,6 @@ import {
 import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
 
-const DEFAULT_MAX_STATES = 10_000;
-const STUTTER_ACTION = "stutter";
-
-export type IndexedEdge = LtlEdge;
-
 export interface FairElimination {
   readonly action: string;
   readonly rule: "sf" | "wf";
@@ -96,21 +81,6 @@ export interface LivenessCounterexample {
   readonly prefixActions: readonly string[];
 }
 
-export type LivenessResult =
-  | (LivenessCertificate & {
-      readonly holds: true;
-      readonly symmetryReduced?: boolean;
-    })
-  | {
-      readonly checkedStates: number;
-      readonly checkedTransitions: number;
-      readonly counterexample: LivenessCounterexample;
-      readonly holds: false;
-      readonly kind: "liveness";
-      readonly proved: false;
-      readonly symmetryReduced?: boolean;
-    };
-
 export interface RefinementCertificate {
   readonly abstractEdgeKeys?: readonly string[];
   readonly abstractInitKeys?: readonly string[];
@@ -137,17 +107,6 @@ export interface RefinementCounterexample {
   readonly trace: readonly unknown[];
 }
 
-export type RefinementResult =
-  | RefinementCertificate
-  | {
-      readonly checkedStates: number;
-      readonly checkedTransitions: number;
-      readonly counterexample: RefinementCounterexample;
-      readonly kind: "refinement";
-      readonly proved: false;
-      readonly refines: false;
-    };
-
 export interface IndexedTransitionSystem {
   readonly edges: readonly IndexedEdge[];
   readonly initial: readonly number[];
@@ -168,6 +127,88 @@ interface FairGraphEnv {
   readonly sf: readonly string[];
   readonly wf: readonly string[];
 }
+
+interface TransitionStep {
+  readonly action: string;
+  readonly to: unknown;
+}
+
+interface ExploredGraph {
+  readonly edges: readonly IndexedEdge[];
+  readonly initial: readonly number[];
+  readonly parents: ReadonlyMap<number, BfsNode>;
+  readonly states: readonly unknown[];
+}
+
+interface StateInterner<Extra = undefined> {
+  readonly extra: Extra[];
+  readonly intern: (
+    rawState: unknown,
+    parent?: number,
+    action?: string
+  ) => Effect.Effect<number, EvaluationError>;
+  readonly parents: Map<number, BfsNode>;
+  readonly queue: number[];
+  readonly states: unknown[];
+}
+
+interface FiniteLivenessCtx {
+  readonly database: LogicDatabase;
+  readonly explored: ExploredGraph;
+  readonly sf: readonly string[];
+  readonly spec: Record<string, unknown>;
+  readonly stuttering: boolean;
+  readonly symmetryReduced: boolean;
+  readonly wf: readonly string[];
+}
+
+interface RefinementContext {
+  readonly checkAbstractInit: (
+    aState: unknown
+  ) => Effect.Effect<boolean, EvaluationError>;
+  readonly checkAbstractStep: (
+    aFrom: unknown,
+    aTo: unknown
+  ) => Effect.Effect<boolean, EvaluationError>;
+  readonly concreteSucc: (
+    state: unknown
+  ) => Effect.Effect<readonly TransitionStep[], EvaluationError>;
+  readonly mapFn: unknown;
+  readonly maxStates: number;
+  readonly symmetry: unknown;
+}
+
+export type IndexedEdge = LtlEdge;
+
+export type LivenessResult =
+  | (LivenessCertificate & {
+      readonly holds: true;
+      readonly symmetryReduced?: boolean;
+    })
+  | {
+      readonly checkedStates: number;
+      readonly checkedTransitions: number;
+      readonly counterexample: LivenessCounterexample;
+      readonly holds: false;
+      readonly kind: "liveness";
+      readonly proved: false;
+      readonly symmetryReduced?: boolean;
+    };
+
+export type RefinementResult =
+  | RefinementCertificate
+  | {
+      readonly checkedStates: number;
+      readonly checkedTransitions: number;
+      readonly counterexample: RefinementCounterexample;
+      readonly kind: "refinement";
+      readonly proved: false;
+      readonly refines: false;
+    };
+
+const DEFAULT_MAX_STATES = 10_000;
+
+const STUTTER_ACTION = "stutter";
 
 const findSccWitnessEdge = (
   action: string,
@@ -196,16 +237,11 @@ const buildFairCycleWalk = (
 } => {
   if (members.size === 1) {
     const selfEdge = (env.adj.get(entry) ?? []).find((e) => e.to === entry);
-    return {
-      actions: [selfEdge?.action ?? STUTTER_ACTION],
-      nodes: [entry],
-    };
+    return { actions: [selfEdge?.action ?? STUTTER_ACTION], nodes: [entry] };
   }
-
   const walkNodes: number[] = [entry];
   const walkActions: string[] = [];
   let cursor = entry;
-
   const moveTo = (target: number) => {
     if (cursor === target) {
       return;
@@ -215,9 +251,6 @@ const buildFairCycleWalk = (
     walkActions.push(...seg.actions);
     cursor = target;
   };
-
-  // Witness each WF/SF constraint: either take a non-stuttering edge inside SCC
-  // or (for WF) visit a state in SCC where the action is disabled.
   for (const action of new Set([...env.wf, ...env.sf])) {
     const witnessEdge = findSccWitnessEdge(action, members, env.adj);
     if (witnessEdge !== undefined) {
@@ -233,8 +266,6 @@ const buildFairCycleWalk = (
       moveTo(disabled);
     }
   }
-
-  // Ensure the cycle traverses at least one edge even when wf/sf are empty.
   if (walkActions.length === 0) {
     const first = (env.adj.get(cursor) ?? []).find((e) => members.has(e.to));
     if (first !== undefined) {
@@ -243,20 +274,14 @@ const buildFairCycleWalk = (
       cursor = first.to;
     }
   }
-
   moveTo(entry);
-  // Drop the repeated closing `entry` so cycle.length === cycleActions.length.
   if (walkNodes.length > 1 && walkNodes.at(-1) === entry) {
     walkNodes.pop();
   }
   return { actions: walkActions, nodes: walkNodes };
 };
 
-/**
- * Core indexed Emerson-Lei liveness checker for `P ~> Q` under `WF`/`SF`.
- * Pure, deterministic, zero-I/O, used by both `proof/liveness` and the
- * trusted `checkLivenessCertificate` proof kernel.
- */
+/** Core indexed Emerson-Lei liveness checker for `P ~> Q` under `WF`/`SF`. Pure, deterministic, zero-I/O, used by both `proof/liveness` and the trusted `checkLivenessCertificate` proof kernel. */
 export const checkIndexedLeadsTo = (
   system: IndexedTransitionSystem,
   options: IndexedLivenessOptions = {}
@@ -267,16 +292,11 @@ export const checkIndexedLeadsTo = (
   const fullAdj = buildTransitionAdj(system.edges);
   const initParents = bfsParents(system.initial, fullAdj);
   const reachable = new Set(initParents.keys());
-
   const qSet = new Set(system.qIndices.filter((i) => reachable.has(i)));
   const pNotQ = system.pIndices.filter((i) => reachable.has(i) && !qSet.has(i));
-
-  // Subgraph U = states in (reachable \ Q) reachable from (P \ Q) without hitting Q.
   const notQ = new Set([...reachable].filter((i) => !qSet.has(i)));
   const pToNotQParents = bfsParents(pNotQ, fullAdj, notQ);
   const uSet = new Set(pToNotQParents.keys());
-
-  // Build adjacency on U, adding implicit TLA+ stuttering self-loops when enabled.
   const subAdj = new Map<number, IndexedEdge[]>();
   for (const u of uSet) {
     const out = (fullAdj.get(u) ?? []).filter((e) => uSet.has(e.to));
@@ -285,7 +305,6 @@ export const checkIndexedLeadsTo = (
     }
     subAdj.set(u, out);
   }
-
   const enabled = computeEnabledSets(system.edges);
   const eliminated: FairElimination[] = [];
   const members = findFairAcceptingScc(uSet, {
@@ -295,16 +314,13 @@ export const checkIndexedLeadsTo = (
     sf,
     wf,
   });
-
   if (members !== undefined) {
     const entry = members.values().next().value as number;
-    // Prefix: initial ->* p ->* entry (joining at the P \ Q root of entry).
     const pToEntry = reconstructPath(pToNotQParents, entry);
     const pRoot = pToEntry.nodes[0] ?? entry;
     const initToP = reconstructPath(initParents, pRoot);
     const prefixIndices = [...initToP.nodes, ...pToEntry.nodes.slice(1)];
     const prefixActions = [...initToP.actions, ...pToEntry.actions];
-
     const walk = buildFairCycleWalk(entry, members, {
       adj: subAdj,
       enabled,
@@ -326,8 +342,6 @@ export const checkIndexedLeadsTo = (
       proved: false,
     };
   }
-
-  // Build compact kernel-verifiable certificate over the reachable indexed graph.
   const actionList: string[] = [];
   const actionIndex = new Map<string, number>();
   const internAction = (name: string): number => {
@@ -346,7 +360,6 @@ export const checkIndexedLeadsTo = (
       compactEdges.push([edge.from, edge.to, internAction(edge.action)]);
     }
   }
-
   return {
     actions: actionList,
     checkedStates: system.states.length,
@@ -397,11 +410,7 @@ const isLivenessCertShape = (
   );
 };
 
-/**
- * Trusted proof-kernel verifier for `kind: "liveness"` certificates.
- * Independently replays the Tarjan/Emerson-Lei fair-cycle check on the
- * embedded indexed transition graph without invoking the Lion evaluator.
- */
+/** Trusted proof-kernel verifier for `kind: "liveness"` certificates. Independently replays the Tarjan/Emerson-Lei fair-cycle check on the embedded indexed transition graph without invoking the Lion evaluator. */
 export const checkLivenessCertificate = (
   cert: Record<string, unknown>
 ): boolean => {
@@ -510,10 +519,7 @@ const replayFiniteRefinement = (cert: Record<string, unknown>): boolean => {
   );
 };
 
-/**
- * Trusted proof-kernel verifier for `kind: "refinement"` certificates
- * (both finite replayable simulation graphs and symbolic SMT certificates).
- */
+/** Trusted proof-kernel verifier for `kind: "refinement"` certificates (both finite replayable simulation graphs and symbolic SMT certificates). */
 export const checkRefinementCertificate = (
   cert: Record<string, unknown>,
   verifySub?: (sub: unknown) => boolean
@@ -660,11 +666,6 @@ const readInitialStates = (
   );
 };
 
-interface TransitionStep {
-  readonly action: string;
-  readonly to: unknown;
-}
-
 /** Reads `(from, action, to)` triples from a 2- or 3-column step relation. */
 const readStepRelationRows = (
   database: LogicDatabase,
@@ -768,25 +769,6 @@ const readStringArrayOption = (
   return Effect.succeed(value);
 };
 
-interface ExploredGraph {
-  readonly edges: readonly IndexedEdge[];
-  readonly initial: readonly number[];
-  readonly parents: ReadonlyMap<number, BfsNode>;
-  readonly states: readonly unknown[];
-}
-
-interface StateInterner<Extra = undefined> {
-  readonly extra: Extra[];
-  readonly intern: (
-    rawState: unknown,
-    parent?: number,
-    action?: string
-  ) => Effect.Effect<number, EvaluationError>;
-  readonly parents: Map<number, BfsNode>;
-  readonly queue: number[];
-  readonly states: unknown[];
-}
-
 const createStateInterner = <Extra = undefined>(
   symmetry: unknown,
   maxStates: number,
@@ -798,7 +780,6 @@ const createStateInterner = <Extra = undefined>(
   const indexByKey = new Map<string, number>();
   const parents = new Map<number, BfsNode>();
   const queue: number[] = [];
-
   const intern = (
     rawState: unknown,
     parent?: number,
@@ -832,7 +813,6 @@ const createStateInterner = <Extra = undefined>(
       queue.push(idx);
       return idx;
     });
-
   return { extra, intern, parents, queue, states };
 };
 
@@ -851,14 +831,12 @@ const exploreReachable = (
     const initial: number[] = [];
     const edges: IndexedEdge[] = [];
     const edgeDedup = new Set<string>();
-
     for (const rawInit of initialStates) {
       const idx = yield* bfs.intern(rawInit);
       if (!initial.includes(idx)) {
         initial.push(idx);
       }
     }
-
     for (const fromIdx of bfs.queue) {
       const nextSteps = yield* successors(bfs.states[fromIdx]);
       for (const step of nextSteps) {
@@ -870,7 +848,6 @@ const exploreReachable = (
         }
       }
     }
-
     return { edges, initial, parents: bfs.parents, states: bfs.states };
   });
 
@@ -968,16 +945,6 @@ const checkDeadlockFree = (
   return undefined;
 };
 
-interface FiniteLivenessCtx {
-  readonly database: LogicDatabase;
-  readonly explored: ExploredGraph;
-  readonly sf: readonly string[];
-  readonly spec: Record<string, unknown>;
-  readonly stuttering: boolean;
-  readonly symmetryReduced: boolean;
-  readonly wf: readonly string[];
-}
-
 const runFiniteLivenessCheck = (
   ctx: FiniteLivenessCtx
 ): Effect.Effect<
@@ -1057,15 +1024,7 @@ const runFiniteLivenessCheck = (
     return symmetryReduced ? { ...result, symmetryReduced: true } : result;
   });
 
-/**
- * Evaluates `proof/liveness` in Lion:
- * - Symbolic mode (`vars` + `variant`): unbounded `P ~> Q` via well-founded ranking functions.
- * - General LTL mode (`formula`): arbitrary LTL (`always`, `eventually`, `until`, `weak-until`, `leads-to`, `next`).
- * - Leads-to mode (`p`, `q`, `wf`, `sf`): Tarjan/Emerson-Lei fair-SCC checking.
- * - Safety-only mode (`invariant`, optional `symmetry`, optional `deadlockFree`).
- *
- * Enforces TLC's soundness rule: rejects combining `symmetry` with liveness checking.
- */
+/** Evaluates `proof/liveness` in Lion: - Symbolic mode (`vars` + `variant`): unbounded `P ~> Q` via well-founded ranking functions. - General LTL mode (`formula`): arbitrary LTL (`always`, `eventually`, `until`, `weak-until`, `leads-to`, `next`). - Leads-to mode (`p`, `q`, `wf`, `sf`): Tarjan/Emerson-Lei fair-SCC checking. - Safety-only mode (`invariant`, optional `symmetry`, optional `deadlockFree`). Enforces TLC's soundness rule: rejects combining `symmetry` with liveness checking. */
 const loadTransitionSystem = (
   database: LogicDatabase,
   spec: Record<string, unknown>,
@@ -1199,22 +1158,6 @@ const makeAbstractInitChecker = (
   return makeStateMatcher(database, init, "proof/refines abstract.init");
 };
 
-interface RefinementContext {
-  readonly checkAbstractInit: (
-    aState: unknown
-  ) => Effect.Effect<boolean, EvaluationError>;
-  readonly checkAbstractStep: (
-    aFrom: unknown,
-    aTo: unknown
-  ) => Effect.Effect<boolean, EvaluationError>;
-  readonly concreteSucc: (
-    state: unknown
-  ) => Effect.Effect<readonly TransitionStep[], EvaluationError>;
-  readonly mapFn: unknown;
-  readonly maxStates: number;
-  readonly symmetry: unknown;
-}
-
 const refinementFailure = (
   checkedStates: number,
   checkedTransitions: number,
@@ -1240,7 +1183,6 @@ const verifyConcreteTransitions = (
     const abstractEdgeKeys = new Set<string>();
     let stutteringSteps = 0;
     let abstractSteps = 0;
-
     for (const fromIdx of bfs.queue) {
       const fromState = bfs.states[fromIdx];
       const aFrom = bfs.extra[fromIdx];
@@ -1283,7 +1225,6 @@ const verifyConcreteTransitions = (
         );
       }
     }
-
     return {
       abstractEdgeKeys: [...abstractEdgeKeys],
       abstractInitKeys,
@@ -1315,7 +1256,6 @@ const runRefinementBfs = (
     );
     const initialIndices: number[] = [];
     const abstractInitKeys = new Set<string>();
-
     for (const rawInit of concreteInit) {
       const idx = yield* bfs.intern(rawInit);
       initialIndices.push(idx);
@@ -1330,18 +1270,12 @@ const runRefinementBfs = (
       }
       abstractInitKeys.add(valueKey(aInit));
     }
-
     return yield* verifyConcreteTransitions(bfs, ctx, initialIndices, [
       ...abstractInitKeys,
     ]);
   });
 
-/**
- * Evaluates `proof/refines` in Lion: verifies TLA+ stuttering-invariant
- * refinement `concrete => abstract` under refinement mapping `map(c) -> a`,
- * supporting both explicit finite-state BFS (with replayable certificates)
- * and unbounded symbolic SMT mode (`concrete.vars`).
- */
+/** Evaluates `proof/refines` in Lion: verifies TLA+ stuttering-invariant refinement `concrete => abstract` under refinement mapping `map(c) -> a`, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT mode (`concrete.vars`). */
 export const proveRefinement = (
   database: LogicDatabase,
   spec: unknown
@@ -1372,7 +1306,6 @@ export const proveRefinement = (
         spec.map
       );
     }
-
     const { initialStates: concreteInit, successors: concreteSucc } =
       yield* loadTransitionSystem(
         database,
@@ -1387,7 +1320,6 @@ export const proveRefinement = (
       database,
       spec.abstract
     );
-
     return yield* runRefinementBfs(concreteInit, {
       checkAbstractInit,
       checkAbstractStep,

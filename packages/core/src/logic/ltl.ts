@@ -1,22 +1,12 @@
+// Generated from specs/ltl.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * General Linear Temporal Logic (LTL / TLA+) model checking over finite
- * labeled transition systems with Weak Fairness (`WF`) and Strong Fairness (`SF`).
+ * Linear Temporal Logic (LTL) parser, NNF/tableau/Büchi automaton compiler, and nested-DFS product model checker.
  *
- * Supported formula constructors:
- * - `["always", P]` (`[]P`)
- * - `["eventually", P]` (`<>P`)
- * - `["leads-to", P, Q]` (`[](P => <>Q)`)
- * - `["until", P, Q]` (`P U Q`)
- * - `["weak-until", P, Q]` (`P W Q`)
- * - `["next", P]` (`X P`)
- * - `["and", ...]`, `["or", ...]`, `["not", P]`, `["implies", A, B]`
- * - Atomic state predicates (function, relation, string/number/boolean literal)
- *
- * Algorithm: negates `φ` to Negation Normal Form (NNF), builds a Generalized
- * Büchi Automaton (GBA) via tableau expansion, forms the synchronous product
- * with the transition system, and runs Tarjan + Emerson-Lei fair-SCC elimination
- * enforcing BOTH all GBA acceptance sets AND all `WF`/`SF` fairness constraints.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] dualOp swaps conjunction and disjunction under negation and is identity otherwise (proved: true, proof/valid?: true)
+ * - [prove] dualTemporalOp is an involution on until/release under negation (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import {
@@ -27,6 +17,109 @@ import {
 import { stronglyConnected } from "@/logic/strata";
 import { addMapSet, isPlainObject, pushMap, show } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
+
+export interface ParsedLtl {
+  readonly atoms: readonly unknown[];
+  readonly nnfNegated: NnfFormula;
+}
+
+interface GbaNode {
+  readonly id: number;
+  readonly incoming: Set<number>;
+  readonly next: Map<string, NnfFormula>;
+  readonly now: Map<string, NnfFormula>;
+}
+
+interface Gba {
+  readonly acceptSets: readonly ReadonlySet<number>[];
+  readonly initial: readonly number[];
+  readonly nodes: readonly GbaNode[];
+  readonly transitions: ReadonlyMap<number, readonly number[]>;
+}
+
+interface TableauWork {
+  readonly incoming: Set<number>;
+  readonly newForms: NnfFormula[];
+  readonly next: Map<string, NnfFormula>;
+  readonly now: Map<string, NnfFormula>;
+}
+
+export interface LtlEdge {
+  readonly action: string;
+  readonly from: number;
+  readonly to: number;
+}
+
+export interface LtlCheckInput {
+  readonly atomMatches: readonly ReadonlySet<number>[];
+  readonly edges: readonly LtlEdge[];
+  readonly initial: readonly number[];
+  readonly nnfNegated: NnfFormula;
+  readonly sf: readonly string[];
+  readonly states: readonly unknown[];
+  readonly stuttering: boolean;
+  readonly wf: readonly string[];
+}
+
+export interface LtlCertificate {
+  readonly acceptSets: readonly (readonly number[])[];
+  readonly actions: readonly string[];
+  readonly checkedStates: number;
+  readonly checkedTransitions: number;
+  readonly edges: readonly (readonly [number, number, number])[];
+  readonly enabledByAction?: Readonly<Record<string, readonly number[]>>;
+  readonly initial: readonly number[];
+  readonly kind: "ltl";
+  readonly origState?: readonly number[];
+  readonly productStates: number;
+  readonly proved: true;
+  readonly sf: readonly string[];
+  readonly stuttering: boolean;
+  readonly wf: readonly string[];
+}
+
+export interface LtlLasso {
+  readonly cycle: readonly unknown[];
+  readonly cycleActions: readonly string[];
+  readonly kind: "lasso";
+  readonly prefix: readonly unknown[];
+  readonly prefixActions: readonly string[];
+}
+
+interface ProductGraph {
+  readonly acceptSets: readonly ReadonlySet<number>[];
+  readonly adj: Map<number, { readonly action: string; readonly to: number }[]>;
+  readonly edges: {
+    readonly action: string;
+    readonly from: number;
+    readonly to: number;
+  }[];
+  readonly initial: number[];
+  readonly origState: number[];
+  readonly size: number;
+}
+
+export interface FairSccEnv {
+  readonly acceptSets?: readonly ReadonlySet<number>[];
+  readonly adj: ReadonlyMap<
+    number,
+    readonly { readonly action: string; readonly to: number }[]
+  >;
+  readonly eliminated?: {
+    readonly action: string;
+    readonly rule: "sf" | "wf";
+    readonly size: number;
+  }[];
+  readonly enabledByAction: ReadonlyMap<string, ReadonlySet<number>>;
+  readonly origState?: readonly number[];
+  readonly sf: readonly string[];
+  readonly wf: readonly string[];
+}
+
+export interface BfsNode {
+  readonly action?: string;
+  readonly parent?: number;
+}
 
 export type NnfFormula =
   | { readonly kind: "true" }
@@ -54,10 +147,16 @@ export type NnfFormula =
       readonly right: NnfFormula;
     };
 
-export interface ParsedLtl {
-  readonly atoms: readonly unknown[];
-  readonly nnfNegated: NnfFormula;
-}
+export type LtlCheckResult =
+  | (LtlCertificate & { readonly holds: true })
+  | {
+      readonly checkedStates: number;
+      readonly checkedTransitions: number;
+      readonly counterexample: LtlLasso;
+      readonly holds: false;
+      readonly kind: "ltl";
+      readonly proved: false;
+    };
 
 const nnfKey = (f: NnfFormula): string => {
   switch (f.kind) {
@@ -189,20 +288,6 @@ export const parseNegatedLtl = (
     },
   });
 
-interface GbaNode {
-  readonly id: number;
-  readonly incoming: Set<number>;
-  readonly next: Map<string, NnfFormula>;
-  readonly now: Map<string, NnfFormula>;
-}
-
-interface Gba {
-  readonly acceptSets: readonly ReadonlySet<number>[];
-  readonly initial: readonly number[];
-  readonly nodes: readonly GbaNode[];
-  readonly transitions: ReadonlyMap<number, readonly number[]>;
-}
-
 const collectUntilSubformulas = (
   f: NnfFormula,
   out: Map<string, Extract<NnfFormula, { readonly kind: "until" }>>
@@ -236,13 +321,6 @@ const contradictsNow = (
   }
   return false;
 };
-
-interface TableauWork {
-  readonly incoming: Set<number>;
-  readonly newForms: NnfFormula[];
-  readonly next: Map<string, NnfFormula>;
-  readonly now: Map<string, NnfFormula>;
-}
 
 const cloneWork = (w: TableauWork): TableauWork => ({
   incoming: new Set(w.incoming),
@@ -370,7 +448,6 @@ const expandTableau = (root: NnfFormula): Gba => {
     },
   ];
   const MAX_GBA_NODES = 256;
-
   while (stack.length > 0 && nodes.length < MAX_GBA_NODES) {
     const cur = stack.pop() as TableauWork;
     if (cur.newForms.length === 0) {
@@ -379,7 +456,6 @@ const expandTableau = (root: NnfFormula): Gba => {
       stepTableauWork(cur, stack);
     }
   }
-
   const initial: number[] = [];
   const transitions = new Map<number, number[]>();
   for (const node of nodes) {
@@ -415,72 +491,6 @@ const gbaNodeMatchesState = (
   }
   return true;
 };
-
-export interface LtlEdge {
-  readonly action: string;
-  readonly from: number;
-  readonly to: number;
-}
-
-export interface LtlCheckInput {
-  readonly atomMatches: readonly ReadonlySet<number>[];
-  readonly edges: readonly LtlEdge[];
-  readonly initial: readonly number[];
-  readonly nnfNegated: NnfFormula;
-  readonly sf: readonly string[];
-  readonly states: readonly unknown[];
-  readonly stuttering: boolean;
-  readonly wf: readonly string[];
-}
-
-export interface LtlCertificate {
-  readonly acceptSets: readonly (readonly number[])[];
-  readonly actions: readonly string[];
-  readonly checkedStates: number;
-  readonly checkedTransitions: number;
-  readonly edges: readonly (readonly [number, number, number])[];
-  readonly enabledByAction?: Readonly<Record<string, readonly number[]>>;
-  readonly initial: readonly number[];
-  readonly kind: "ltl";
-  readonly origState?: readonly number[];
-  readonly productStates: number;
-  readonly proved: true;
-  readonly sf: readonly string[];
-  readonly stuttering: boolean;
-  readonly wf: readonly string[];
-}
-
-export interface LtlLasso {
-  readonly cycle: readonly unknown[];
-  readonly cycleActions: readonly string[];
-  readonly kind: "lasso";
-  readonly prefix: readonly unknown[];
-  readonly prefixActions: readonly string[];
-}
-
-export type LtlCheckResult =
-  | (LtlCertificate & { readonly holds: true })
-  | {
-      readonly checkedStates: number;
-      readonly checkedTransitions: number;
-      readonly counterexample: LtlLasso;
-      readonly holds: false;
-      readonly kind: "ltl";
-      readonly proved: false;
-    };
-
-interface ProductGraph {
-  readonly acceptSets: readonly ReadonlySet<number>[];
-  readonly adj: Map<number, { readonly action: string; readonly to: number }[]>;
-  readonly edges: {
-    readonly action: string;
-    readonly from: number;
-    readonly to: number;
-  }[];
-  readonly initial: number[];
-  readonly origState: number[];
-  readonly size: number;
-}
 
 /** Builds an adjacency map from an indexed edge list. */
 export const buildTransitionAdj = (
@@ -542,7 +552,6 @@ const buildProductGraph = (input: LtlCheckInput, gba: Gba): ProductGraph => {
   const gbaOf: number[] = [];
   const queue: number[] = [];
   const initial: number[] = [];
-
   const intern = (s: number, q: number): number => {
     const key = `${s}|${q}`;
     const existing = pairToId.get(key);
@@ -556,7 +565,6 @@ const buildProductGraph = (input: LtlCheckInput, gba: Gba): ProductGraph => {
     queue.push(id);
     return id;
   };
-
   for (const s0 of input.initial) {
     for (const q0 of gba.initial) {
       const node = gba.nodes[q0];
@@ -568,7 +576,6 @@ const buildProductGraph = (input: LtlCheckInput, gba: Gba): ProductGraph => {
       }
     }
   }
-
   const edges: {
     readonly action: string;
     readonly from: number;
@@ -598,7 +605,6 @@ const buildProductGraph = (input: LtlCheckInput, gba: Gba): ProductGraph => {
     }
     adj.set(pid, out);
   }
-
   return {
     acceptSets: liftAcceptSets(gba, gbaOf),
     adj,
@@ -673,27 +679,7 @@ export const findFairnessViolation = (
   return sfFail === undefined ? undefined : { action: sfFail, rule: "sf" };
 };
 
-export interface FairSccEnv {
-  readonly acceptSets?: readonly ReadonlySet<number>[];
-  readonly adj: ReadonlyMap<
-    number,
-    readonly { readonly action: string; readonly to: number }[]
-  >;
-  readonly eliminated?: {
-    readonly action: string;
-    readonly rule: "sf" | "wf";
-    readonly size: number;
-  }[];
-  readonly enabledByAction: ReadonlyMap<string, ReadonlySet<number>>;
-  readonly origState?: readonly number[];
-  readonly sf: readonly string[];
-  readonly wf: readonly string[];
-}
-
-/**
- * Emerson-Lei fair-SCC search over `subset`, enforcing optional GBA acceptance
- * sets and all `WF`/`SF` constraints (recording eliminations if requested).
- */
+/** Emerson-Lei fair-SCC search over `subset`, enforcing optional GBA acceptance sets and all `WF`/`SF` constraints (recording eliminations if requested). */
 export const findFairAcceptingScc = (
   subset: ReadonlySet<number>,
   env: FairSccEnv
@@ -741,11 +727,6 @@ export const findFairAcceptingScc = (
   }
   return undefined;
 };
-
-export interface BfsNode {
-  readonly action?: string;
-  readonly parent?: number;
-}
 
 /** Computes reachable node indices and shortest BFS parent pointers from `seeds`. */
 export const bfsParents = (
@@ -815,8 +796,6 @@ const buildProductLasso = (
 ): LtlLasso => {
   const entry = scc.values().next().value as number;
   const pre = reconstructPath(bfsParents(product.initial, product.adj), entry);
-
-  // Build cycle starting at entry that visits a representative of each accept set
   const cycleNodes: number[] = [entry];
   const cycleActions: string[] = [];
   let cur = entry;

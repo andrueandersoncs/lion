@@ -1,0 +1,5407 @@
+{
+  "module": "symbols",
+  "target": "packages/core/src/logic/symbols.ts",
+  "description": "Symbolic constraint AST, value shapes, polynomial arithmetic, and logical formula combinators.",
+  "imports": [
+    {
+      "from": "@/errors/evaluation",
+      "names": ["LogicError"]
+    },
+    {
+      "from": "@/evaluation/special-forms/delay",
+      "names": ["Delayed"]
+    },
+    {
+      "from": "@/logic/polynomial",
+      "names": [
+        "numberSym",
+        "numeratorOf",
+        "polyMul",
+        "polySub",
+        "polySubstitute",
+        "polyTrySub",
+        "solveUnivariateQuadratic"
+      ],
+      "typeNames": ["NumberSym", "PolyComparison"]
+    },
+    {
+      "from": "@/logic/polynomial-ops",
+      "names": ["flipOp"]
+    },
+    {
+      "from": "@/logic/reasons",
+      "names": [
+        "isPredicate",
+        "listWithoutMost",
+        "namesItself",
+        "notAShape",
+        "openWithoutRest"
+      ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "constant",
+        "fromNumber",
+        "meets",
+        "meetsSign",
+        "minus",
+        "times",
+        "toNumber",
+        "valueAt",
+        "variable"
+      ],
+      "typeNames": ["Constraint", "Linear", "Sort", "Values"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "allowedBy",
+        "buildOf",
+        "isPlainObject",
+        "nameOf",
+        "sameValue",
+        "schemaOf",
+        "show",
+        "Unknown",
+        "valueKey"
+      ],
+      "typeNames": ["LambdaInfo", "SchemaInfo"]
+    },
+    {
+      "from": "@/numbers/exact",
+      "names": [
+        "add",
+        "compare",
+        "divide",
+        "isNumber",
+        "multiply",
+        "negate",
+        "ONE",
+        "ratio",
+        "ZERO"
+      ],
+      "typeNames": ["Rational"]
+    }
+  ],
+  "interfaces": {
+    "private:Shaped": "{\n  readonly cases: readonly { readonly when: Formula; readonly sym: Sym }[];\n  /** True when some number in it is unknown, so it cannot simply be listed. */\n  readonly unknown: boolean;\n}",
+    "private:ShapeCtx": "{\n  readonly broad: boolean;\n  readonly depth: number;\n  readonly seen: ReadonlyMap<SchemaInfo, number>;\n  readonly sorts: Map<string, Sort>;\n  readonly unfold?: { readonly depthLeft: number; readonly maxList: number };\n}"
+  },
+  "types": {
+    "Formula": "readonly (readonly Constraint[])[]",
+    "OpaqueKind": "| \"string\"\n  | \"function\"\n  | \"symbol\"\n  | \"promise\"\n  | \"unknown\"",
+    "Sym": "| NumberSym\n  | { readonly kind: \"truth\"; readonly formula: Formula }\n  | { readonly kind: \"value\"; readonly value: unknown }\n  | {\n      readonly kind: \"opaque\";\n      readonly of: OpaqueKind;\n      readonly id: Linear;\n    }\n  | {\n      readonly kind: \"record\";\n      readonly fields: ReadonlyMap<string, Sym>;\n      /** Schema for any extra keys not in `fields`; undefined for an exact record. */\n      readonly rest?: unknown;\n    }\n  | {\n      readonly kind: \"list\";\n      readonly items: readonly Sym[];\n      /** Schema for zero or more trailing items; undefined for a fixed-length list. */\n      readonly rest?: unknown;\n      /** Strictly smaller inductive tail list (from structural list induction). */\n      readonly tail?: Extract<Sym, { readonly kind: \"inductive\" }>;\n    }\n  /**\n   * A strictly smaller sub-value fitting a recursive schema (or unbounded list)\n   * encountered during inductive inclusion or structural induction.\n   */\n  | {\n      readonly kind: \"inductive\";\n      readonly schema: unknown;\n      readonly depth: number;\n      readonly name: string;\n      readonly length?: Linear;\n    }\n  /**\n   * A lambda written where the solver runs, over values it works out: its\n   * body runs on the arguments it is given, in the scope it was written in.\n   */\n  | {\n      readonly kind: \"closure\";\n      readonly apply: (\n        args: readonly Sym[],\n        depth: number,\n        guard?: Formula\n      ) => unknown;\n      readonly info?: LambdaInfo;\n      readonly scope?: ReadonlyMap<string, Cases>;\n    }",
+    "Cases": "readonly { readonly when: Formula; readonly sym: Sym }[]"
+  },
+  "constants": [
+    {
+      "name": "TRUE",
+      "runtimeOnly": true,
+      "type": "Formula",
+      "value": ["array/make", ["array/make"]]
+    },
+    {
+      "name": "FALSE",
+      "runtimeOnly": true,
+      "type": "Formula",
+      "value": ["array/make"]
+    },
+    {
+      "name": "MOST_WAYS",
+      "doc": "The most ways a formula may hold, so that working it out ends soon.",
+      "runtimeOnly": true,
+      "value": 4096
+    },
+    {
+      "name": "VAR_SUFFIX_RE",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["regex", "#\\d+$"]
+    },
+    {
+      "name": "ANY_REST_SCHEMA",
+      "doc": "Sentinel schema meaning any value, used as the rest of open records/lists.",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["ts/call", ["global", "Symbol"], "any rest schema"]
+    },
+    {
+      "name": "MOST_SHAPES",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": 4096
+    },
+    {
+      "name": "OPAQUE_PREDICATES",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Readonly<Record<string, OpaqueKind>>",
+      "value": [
+        "object/spread",
+        ["kv", "value/function?", "function"],
+        ["kv", "value/promise?", "promise"],
+        ["kv", "value/string?", "string"],
+        ["kv", "value/symbol?", "symbol"],
+        ["kv", "value/unknown?", ["quote", "unknown"]]
+      ]
+    },
+    {
+      "name": "BROAD_SHAPES",
+      "doc": "What a schema stands for as symbolic values, with a fresh variable of the solver for each number it leaves open, named by where it stands under `path`. With `broad`, also represents opaque kinds, `value/any?`, open schemas without a rest, and unbounded lists/records for `schema/includes?`. Fails, saying why, when the schema cannot give its values a shape.",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Readonly<Record<string, Shaped>>",
+      "value": [
+        "object/spread",
+        [
+          "kv",
+          "value/array?",
+          [
+            "object/spread",
+            [
+              "kv",
+              "cases",
+              [
+                "array/make",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "sym",
+                    [
+                      "object/spread",
+                      ["kv", "items", ["array/make"]],
+                      ["kv", "kind", ["quote", "list"]],
+                      ["kv", "rest", "ANY_REST_SCHEMA"]
+                    ]
+                  ],
+                  ["kv", "when", "TRUE"]
+                ]
+              ]
+            ],
+            ["kv", "unknown", true]
+          ]
+        ],
+        [
+          "kv",
+          "value/object?",
+          [
+            "object/spread",
+            [
+              "kv",
+              "cases",
+              [
+                "array/make",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "sym",
+                    [
+                      "object/spread",
+                      ["kv", "fields", ["new", "Map"]],
+                      ["kv", "kind", ["quote", "record"]],
+                      ["kv", "rest", "ANY_REST_SCHEMA"]
+                    ]
+                  ],
+                  ["kv", "when", "TRUE"]
+                ]
+              ]
+            ],
+            ["kv", "unknown", true]
+          ]
+        ],
+        [
+          "kv",
+          "value/undefined?",
+          [
+            "object/spread",
+            [
+              "kv",
+              "cases",
+              [
+                "array/make",
+                [
+                  "object/spread",
+                  ["kv", "sym", ["fromValue", ["undefined"]]],
+                  ["kv", "when", "TRUE"]
+                ]
+              ]
+            ],
+            ["kv", "unknown", false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "EMPTY_SHAPED",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Shaped",
+      "value": [
+        "object/spread",
+        ["kv", "cases", ["array/make"]],
+        ["kv", "unknown", false]
+      ]
+    },
+    {
+      "name": "MISSING",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["ts/call", ["global", "Symbol"], "missing"]
+    }
+  ],
+  "classes": [
+    {
+      "name": "Shapeless",
+      "doc": "A schema that cannot give its values a shape, and why.",
+      "afterFunctions": true,
+      "fields": [
+        {
+          "name": "why",
+          "modifiers": "readonly",
+          "type": "string"
+        }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [["why", "string"]],
+          "body": ["begin", ["set-prop!", "this", "why", "why"]]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "tooManyWays",
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "",
+      "body": [
+        "new",
+        "LogicError",
+        [
+          "object/spread",
+          [
+            "kv",
+            "message",
+            [
+              "template",
+              [
+                "quote",
+                "The goals about values no goal binds split into more than "
+              ],
+              [".call", "MOST_WAYS", "toLocaleString", "en"],
+              ["quote", " cases. Narrow the question."]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "positive",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["r", "Rational"]],
+      "returns": "Rational",
+      "body": [
+        "cond",
+        [
+          ["number/lessThan", [".", "r", "n"], ["ts/bigint", "0"]],
+          ["negate", "r"]
+        ],
+        ["else", "r"]
+      ]
+    },
+    {
+      "name": "canonical",
+      "doc": "Canonical linear scaling so equivalent constraints share one form and key.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["c", "Constraint"]],
+      "returns": "Constraint",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", [".", [".", "c", "linear"], "coefficients"], "size"], 0],
+          ["begin", ["return", "c"]]
+        ],
+        [
+          "define",
+          "first",
+          [
+            "as",
+            [
+              "index",
+              [
+                ".call",
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    [
+                      ".call",
+                      [".", [".", "c", "linear"], "coefficients"],
+                      "keys"
+                    ]
+                  ]
+                ],
+                "sort"
+              ],
+              0
+            ],
+            "string"
+          ]
+        ],
+        [
+          "define",
+          "lead",
+          [
+            "as",
+            [
+              ".call",
+              [".", [".", "c", "linear"], "coefficients"],
+              "get",
+              "first"
+            ],
+            "Rational"
+          ]
+        ],
+        [
+          "define",
+          "divisor",
+          [
+            "cond",
+            [
+              [
+                "or",
+                ["=", [".", "c", "relation"], "="],
+                ["=", [".", "c", "relation"], "!="]
+              ],
+              "lead"
+            ],
+            ["else", ["positive", "lead"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "linear",
+              ["times", [".", "c", "linear"], ["divide", "ONE", "divisor"]]
+            ],
+            ["kv", "relation", [".", "c", "relation"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "cleanVar",
+      "doc": "Formats an internal solver/variable name for user-facing display (`?x`).",
+      "runtimeOnly": true,
+      "params": [["name", "string"]],
+      "returns": "",
+      "body": [
+        "template",
+        ["quote", "?"],
+        [".call", "name", "replace", "VAR_SUFFIX_RE", ""]
+      ]
+    },
+    {
+      "name": "applyPolySubs",
+      "doc": "Applies polynomial variable substitutions (`var -> poly`) to a `NumberSym`.",
+      "runtimeOnly": true,
+      "params": [
+        ["sym", "NumberSym"],
+        ["subs", "ReadonlyMap<string, NumberSym> | undefined"]
+      ],
+      "returns": "NumberSym",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["=", "subs", ["undefined"]], ["=", [".", "subs", "size"], 0]],
+          ["begin", ["return", "sym"]]
+        ],
+        ["let", "out", "sym"],
+        [
+          "for-of",
+          ["name", "replacement"],
+          "subs",
+          ["set!", "out", ["polySubstitute", "out", "name", "replacement"]]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "linearText",
+      "doc": "Canonical text for a linear expression, used for memoization and deduplication keys.",
+      "runtimeOnly": true,
+      "params": [["linear", "Linear"]],
+      "returns": "",
+      "body": [
+        "template",
+        [".", [".", "linear", "constant"], "n"],
+        ["quote", "/"],
+        [".", [".", "linear", "constant"], "d"],
+        ["quote", "|"],
+        [
+          ".call",
+          [
+            ".call",
+            [
+              ".call",
+              ["array/make", ["spread", [".", "linear", "coefficients"]]],
+              "sort",
+              [
+                "lambda",
+                ["[a]", "[b]"],
+                ["cond", [["number/lessThan", "a", "b"], -1], ["else", 1]],
+                "",
+                ["a", "b"]
+              ]
+            ],
+            "map",
+            [
+              "lambda",
+              ["[name, k]"],
+              [
+                "template",
+                "name",
+                ["quote", ":"],
+                [".", "k", "n"],
+                ["quote", "/"],
+                [".", "k", "d"]
+              ],
+              "",
+              ["name", "k"]
+            ]
+          ],
+          "join",
+          ","
+        ]
+      ]
+    },
+    {
+      "name": "constraintKey",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["c", "Constraint"]],
+      "returns": "",
+      "body": [
+        "template",
+        [".", "c", "relation"],
+        ["quote", "|"],
+        ["linearText", [".", "c", "linear"]]
+      ]
+    },
+    {
+      "name": "negatedLinearText",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["linear", "Linear"]],
+      "returns": "",
+      "body": ["linearText", ["times", "linear", ["negate", "ONE"]]]
+    },
+    {
+      "name": "atom",
+      "doc": "A single constraint as a formula, simplifying constants immediately.",
+      "runtimeOnly": true,
+      "params": [["c", "Constraint"]],
+      "returns": "Formula",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", [".", [".", "c", "linear"], "coefficients"], "size"], 0],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [
+                  [
+                    "meetsSign",
+                    [".", "c", "relation"],
+                    ["compare", [".", [".", "c", "linear"], "constant"], "ZERO"]
+                  ],
+                  "TRUE"
+                ],
+                ["else", "FALSE"]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["array/make", ["array/make", ["canonical", "c"]]]]
+      ]
+    },
+    {
+      "name": "opposite",
+      "export": false,
+      "localNames": ["linear", "relation"],
+      "runtimeOnly": true,
+      "params": [["{ linear, relation }", "Constraint"]],
+      "returns": "Constraint",
+      "body": [
+        "begin",
+        [
+          "switch",
+          "relation",
+          [
+            "case",
+            [">="],
+            [
+              "return",
+              [
+                "canonical",
+                [
+                  "object/spread",
+                  ["kv", "linear", ["times", "linear", ["negate", "ONE"]]],
+                  ["kv", "relation", ">"]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            [">"],
+            [
+              "return",
+              [
+                "canonical",
+                [
+                  "object/spread",
+                  ["kv", "linear", ["times", "linear", ["negate", "ONE"]]],
+                  ["kv", "relation", ">="]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            ["="],
+            [
+              "return",
+              [
+                "canonical",
+                [
+                  "object/spread",
+                  ["kv", "linear", "linear"],
+                  ["kv", "relation", "!="]
+                ]
+              ]
+            ]
+          ],
+          [
+            "default",
+            [
+              "return",
+              [
+                "canonical",
+                [
+                  "object/spread",
+                  ["kv", "linear", "linear"],
+                  ["kv", "relation", "="]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "contradicts",
+      "doc": "Whether `c` directly contradicts any constraint already in `byKey`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["c", "Constraint"], ["byKey", "ReadonlySet<string>"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [".call", "byKey", "has", ["constraintKey", ["opposite", "c"]]],
+          ["begin", ["return", true]]
+        ],
+        ["define", "pos", ["linearText", [".", "c", "linear"]]],
+        ["define", "neg", ["negatedLinearText", [".", "c", "linear"]]],
+        [
+          "if",
+          ["=", [".", "c", "relation"], ">"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "or",
+                [
+                  "or",
+                  [
+                    ".call",
+                    "byKey",
+                    "has",
+                    ["template", ["quote", ">|"], "neg"]
+                  ],
+                  [
+                    ".call",
+                    "byKey",
+                    "has",
+                    ["template", ["quote", "=|"], "pos"]
+                  ]
+                ],
+                [".call", "byKey", "has", ["template", ["quote", "=|"], "neg"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "c", "relation"], "="],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "or",
+                [".call", "byKey", "has", ["template", ["quote", ">|"], "pos"]],
+                [".call", "byKey", "has", ["template", ["quote", ">|"], "neg"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "mergeConjunction",
+      "doc": "Merges two conjunctions, dropping duplicates and rejecting contradictions.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["x", "readonly Constraint[]"],
+        ["y", "readonly Constraint[]"]
+      ],
+      "returns": "readonly Constraint[] | undefined",
+      "body": [
+        "begin",
+        ["define", "out", ["array/make"], "Constraint[]"],
+        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "raw",
+          ["array/make", ["spread", "x"], ["spread", "y"]],
+          [
+            "if",
+            [
+              "=",
+              [".", [".", [".", "raw", "linear"], "coefficients"], "size"],
+              0
+            ],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "meetsSign",
+                    [".", "raw", "relation"],
+                    [
+                      "compare",
+                      [".", [".", "raw", "linear"], "constant"],
+                      "ZERO"
+                    ]
+                  ]
+                ],
+                ["begin", ["return", ["undefined"]]]
+              ],
+              ["continue"]
+            ]
+          ],
+          ["define", "c", ["canonical", "raw"]],
+          ["define", "key", ["constraintKey", "c"]],
+          ["if", [".call", "seen", "has", "key"], ["begin", ["continue"]]],
+          [
+            "if",
+            ["contradicts", "c", "seen"],
+            ["begin", ["return", ["undefined"]]]
+          ],
+          [".call", "seen", "add", "key"],
+          [".call", "out", "push", "c"]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "conjunctionKey",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["conj", "readonly Constraint[]"]],
+      "returns": "",
+      "body": [
+        ".call",
+        [".call", [".call", "conj", "map", "constraintKey"], "sort"],
+        "join",
+        "&"
+      ]
+    },
+    {
+      "name": "and",
+      "runtimeOnly": true,
+      "params": [["a", "Formula"], ["b", "Formula"]],
+      "returns": "Formula",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["=", [".", "a", "length"], 0],
+            ["=", [".", "b", "length"], 0]
+          ],
+          ["begin", ["return", "FALSE"]]
+        ],
+        ["define", "out", ["array/make"], "(readonly Constraint[])[]"],
+        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "x",
+          "a",
+          [
+            "for-of",
+            "y",
+            "b",
+            ["define", "merged", ["mergeConjunction", "x", "y"]],
+            ["if", ["=", "merged", ["undefined"]], ["begin", ["continue"]]],
+            [
+              "if",
+              ["=", [".", "merged", "length"], 0],
+              ["begin", ["return", "TRUE"]]
+            ],
+            ["define", "key", ["conjunctionKey", "merged"]],
+            [
+              "if",
+              ["not", [".call", "seen", "has", "key"]],
+              [
+                "begin",
+                [".call", "seen", "add", "key"],
+                [".call", "out", "push", "merged"],
+                [
+                  "if",
+                  ["number/greaterThan", [".", "out", "length"], "MOST_WAYS"],
+                  ["begin", ["throw", ["tooManyWays"]]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "or",
+      "runtimeOnly": true,
+      "params": [["a", "Formula"], ["b", "Formula"]],
+      "returns": "Formula",
+      "body": [
+        "begin",
+        ["if", ["=", [".", "a", "length"], 0], ["begin", ["return", "b"]]],
+        ["if", ["=", [".", "b", "length"], 0], ["begin", ["return", "a"]]],
+        ["define", "out", ["array/make"], "(readonly Constraint[])[]"],
+        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "conj",
+          ["array/make", ["spread", "a"], ["spread", "b"]],
+          [
+            "if",
+            ["=", [".", "conj", "length"], 0],
+            ["begin", ["return", "TRUE"]]
+          ],
+          ["define", "key", ["conjunctionKey", "conj"]],
+          [
+            "if",
+            ["not", [".call", "seen", "has", "key"]],
+            [
+              "begin",
+              [".call", "seen", "add", "key"],
+              [".call", "out", "push", "conj"],
+              [
+                "if",
+                ["number/greaterThan", [".", "out", "length"], "MOST_WAYS"],
+                ["begin", ["throw", ["tooManyWays"]]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "normalized",
+      "doc": "Normalizes every conjunction of a formula before negating it.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["a", "Formula"]],
+      "returns": "readonly (readonly Constraint[])[]",
+      "body": [
+        "begin",
+        ["define", "out", ["array/make"], "(readonly Constraint[])[]"],
+        [
+          "for-of",
+          "conj",
+          "a",
+          ["define", "clean", ["mergeConjunction", "conj", ["array/make"]]],
+          [
+            "if",
+            ["not", ["=", "clean", ["undefined"]]],
+            ["begin", [".call", "out", "push", "clean"]]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "shannonPivot",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["maps", "readonly Map<string, Constraint>[]"]],
+      "returns": "| { c: Constraint; key: string; oppKey: string; score: number }\n  | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "counts",
+          ["new", "Map<string, { c: Constraint; count: number }>"]
+        ],
+        [
+          "for-of",
+          "m",
+          "maps",
+          [
+            "for-of",
+            ["key", "c"],
+            "m",
+            ["define", "entry", [".call", "counts", "get", "key"]],
+            [
+              "if",
+              ["=", "entry", ["undefined"]],
+              [
+                "begin",
+                [
+                  ".call",
+                  "counts",
+                  "set",
+                  "key",
+                  ["object/spread", ["kv", "c", "c"], ["kv", "count", 1]]
+                ]
+              ],
+              ["begin", ["assign", [".", "entry", "count"], "+=", 1]]
+            ]
+          ]
+        ],
+        [
+          "let-decl",
+          "pivot",
+          "| { c: Constraint; key: string; oppKey: string; score: number }\n    | undefined"
+        ],
+        [
+          "for-of",
+          ["destr", "[key, { c, count }]", ["key", "c", "count"]],
+          "counts",
+          ["define", "oppKey", ["constraintKey", ["opposite", "c"]]],
+          ["define", "opp", [".call", "counts", "get", "oppKey"]],
+          [
+            "if",
+            [
+              "and",
+              ["not", ["=", "opp", ["undefined"]]],
+              [
+                "number/greaterThan",
+                ["number/add", "count", [".", "opp", "count"]],
+                ["??", ["?.", "pivot", "score"], 0]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "pivot",
+                [
+                  "object/spread",
+                  ["kv", "c", "c"],
+                  ["kv", "key", "key"],
+                  ["kv", "oppKey", "oppKey"],
+                  [
+                    "kv",
+                    "score",
+                    ["number/add", "count", [".", "opp", "count"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "pivot"]
+      ]
+    },
+    {
+      "name": "negateNormalized",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["a", "readonly (readonly Constraint[])[]"]],
+      "returns": "Formula",
+      "body": [
+        "begin",
+        ["if", ["=", [".", "a", "length"], 0], ["begin", ["return", "TRUE"]]],
+        [
+          "if",
+          [
+            ".call",
+            "a",
+            "some",
+            ["lambda", ["conj"], ["=", [".", "conj", "length"], 0]]
+          ],
+          ["begin", ["return", "FALSE"]]
+        ],
+        [
+          "if",
+          ["=", [".", "a", "length"], 1],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                ["as", ["index", "a", 0], "readonly Constraint[]"],
+                "map",
+                ["lambda", ["c"], ["array/make", ["opposite", "c"]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "maps",
+          [
+            ".call",
+            "a",
+            "map",
+            [
+              "lambda",
+              ["conj"],
+              [
+                "new",
+                "Map",
+                [
+                  ".call",
+                  "conj",
+                  "map",
+                  [
+                    "lambda",
+                    ["c"],
+                    ["as", ["array/make", ["constraintKey", "c"], "c"], "const"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "firstMap",
+          ["as", ["index", "maps", 0], "Map<string, Constraint>"]
+        ],
+        ["define", "commonKeys", ["new", "Set<string>"]],
+        ["define", "common", ["array/make"], "Constraint[]"],
+        [
+          "for-of",
+          ["key", "c"],
+          "firstMap",
+          [
+            "if",
+            [
+              ".call",
+              "maps",
+              "every",
+              ["lambda", ["m"], [".call", "m", "has", "key"]]
+            ],
+            [
+              "begin",
+              [".call", "commonKeys", "add", "key"],
+              [".call", "common", "push", "c"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", "common", "length"], 0],
+          [
+            "begin",
+            [
+              "define",
+              "stripped",
+              [
+                ".call",
+                "a",
+                "map",
+                [
+                  "lambda",
+                  ["conj"],
+                  [
+                    ".call",
+                    "conj",
+                    "filter",
+                    [
+                      "lambda",
+                      ["c"],
+                      [
+                        "not",
+                        [".call", "commonKeys", "has", ["constraintKey", "c"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "ts/call",
+                "or",
+                [
+                  ".call",
+                  "common",
+                  "map",
+                  ["lambda", ["c"], ["array/make", ["opposite", "c"]]]
+                ],
+                ["negateNormalized", "stripped"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "pivot", ["shannonPivot", "maps"]],
+        [
+          "if",
+          ["not", ["=", "pivot", ["undefined"]]],
+          [
+            "begin",
+            [
+              "define-destr",
+              "{ c, key, oppKey }",
+              ["c", "key", "oppKey"],
+              "pivot"
+            ],
+            [
+              "define",
+              "pos",
+              [
+                ".call",
+                [
+                  ".call",
+                  "a",
+                  "filter",
+                  [
+                    "lambda",
+                    ["_", "at"],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        [
+                          "as",
+                          ["index", "maps", "at"],
+                          "Map<string, Constraint>"
+                        ],
+                        "has",
+                        "oppKey"
+                      ]
+                    ]
+                  ]
+                ],
+                "map",
+                [
+                  "lambda",
+                  ["conj"],
+                  [
+                    ".call",
+                    "conj",
+                    "filter",
+                    [
+                      "lambda",
+                      ["each"],
+                      ["not", ["=", ["constraintKey", "each"], "key"]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "neg",
+              [
+                ".call",
+                [
+                  ".call",
+                  "a",
+                  "filter",
+                  [
+                    "lambda",
+                    ["_", "at"],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        [
+                          "as",
+                          ["index", "maps", "at"],
+                          "Map<string, Constraint>"
+                        ],
+                        "has",
+                        "key"
+                      ]
+                    ]
+                  ]
+                ],
+                "map",
+                [
+                  "lambda",
+                  ["conj"],
+                  [
+                    ".call",
+                    "conj",
+                    "filter",
+                    [
+                      "lambda",
+                      ["each"],
+                      ["not", ["=", ["constraintKey", "each"], "oppKey"]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "ts/call",
+                "or",
+                [
+                  "ts/call",
+                  "and",
+                  ["array/make", ["array/make", "c"]],
+                  ["negateNormalized", "pos"]
+                ],
+                [
+                  "ts/call",
+                  "and",
+                  ["array/make", ["array/make", ["opposite", "c"]]],
+                  ["negateNormalized", "neg"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "ts/call-t",
+            [".", "a", "reduce"],
+            "Formula",
+            [
+              "lambda",
+              ["sofar", "conjunction"],
+              [
+                "ts/call",
+                "and",
+                "sofar",
+                [
+                  ".call",
+                  "conjunction",
+                  "map",
+                  ["lambda", ["c"], ["array/make", ["opposite", "c"]]]
+                ]
+              ]
+            ],
+            "TRUE"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "not",
+      "runtimeOnly": true,
+      "params": [["a", "Formula"]],
+      "returns": "Formula",
+      "body": ["negateNormalized", ["normalized", "a"]]
+    },
+    {
+      "name": "opaqueKindOf",
+      "doc": "The opaque kind of a concrete value, or undefined if it is another kind.",
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "OpaqueKind | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", ["typeof", "value"], "string"],
+          ["begin", ["return", "string"]]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "value"], "function"],
+          ["begin", ["return", "function"]]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "value"], "symbol"],
+          ["begin", ["return", "symbol"]]
+        ],
+        [
+          "if",
+          ["instanceof", "value", "Delayed"],
+          ["begin", ["return", "promise"]]
+        ],
+        [
+          "if",
+          ["instanceof", "value", "Unknown"],
+          ["begin", ["return", ["quote", "unknown"]]]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "one",
+      "runtimeOnly": true,
+      "params": [["sym", "Sym"]],
+      "returns": "Cases",
+      "body": [
+        "array/make",
+        ["object/spread", ["kv", "sym", "sym"], ["kv", "when", "TRUE"]]
+      ]
+    },
+    {
+      "name": "quadraticFormula",
+      "doc": "Reduces a univariate quadratic `sym op 0` to a canonical linear formula, or undefined.",
+      "runtimeOnly": true,
+      "params": [
+        ["sym", "NumberSym"],
+        ["op", "PolyComparison"],
+        ["sorts?", "ReadonlyMap<string, Sort>"]
+      ],
+      "returns": "Formula | undefined",
+      "body": [
+        "begin",
+        ["define", "raw", ["solveUnivariateQuadratic", "sym", "op", "sorts"]],
+        [
+          "if",
+          ["=", "raw", ["undefined"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "return",
+          [
+            "ts/call-t",
+            [".", "raw", "reduce"],
+            "Formula",
+            [
+              "lambda",
+              ["sofar", "conj"],
+              [
+                "ts/call",
+                "or",
+                "sofar",
+                [
+                  "ts/call-t",
+                  [".", "conj", "reduce"],
+                  "Formula",
+                  [
+                    "lambda",
+                    ["g", "c"],
+                    ["ts/call", "and", "g", ["atom", "c"]]
+                  ],
+                  "TRUE"
+                ]
+              ]
+            ],
+            "FALSE"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "polyFormula",
+      "doc": "Reduces `sym op 0` to a canonical linear formula, or undefined when nonlinear cannot be decided.",
+      "runtimeOnly": true,
+      "params": [
+        ["sym", "NumberSym"],
+        ["op", "PolyComparison"],
+        ["sorts?", "ReadonlyMap<string, Sort>"]
+      ],
+      "returns": "Formula | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["=", [".", "sym", "denominator"], ["undefined"]]],
+          [
+            "begin",
+            ["define", "num", ["numeratorOf", "sym"]],
+            ["define", "posNum", ["polyFormula", "num", "op", "sorts"]],
+            [
+              "define",
+              "negNum",
+              ["polyFormula", "num", ["flipOp", "op"], "sorts"]
+            ],
+            [
+              "if",
+              [
+                "or",
+                ["=", "posNum", ["undefined"]],
+                ["=", "negNum", ["undefined"]]
+              ],
+              ["begin", ["return", ["undefined"]]]
+            ],
+            [
+              "define",
+              "posDen",
+              [
+                "atom",
+                [
+                  "object/spread",
+                  ["kv", "linear", [".", "sym", "denominator"]],
+                  ["kv", "relation", ">"]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "negDen",
+              [
+                "atom",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "linear",
+                    ["times", [".", "sym", "denominator"], ["negate", "ONE"]]
+                  ],
+                  ["kv", "relation", ">"]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "ts/call",
+                "or",
+                ["ts/call", "and", "posDen", "posNum"],
+                ["ts/call", "and", "negDen", "negNum"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "sym", "nonlinear"], ["undefined"]],
+          [
+            "begin",
+            [
+              "if",
+              ["=", "op", "<"],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "atom",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "linear",
+                        ["times", [".", "sym", "linear"], ["negate", "ONE"]]
+                      ],
+                      ["kv", "relation", ">"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["=", "op", "<="],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "atom",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "linear",
+                        ["times", [".", "sym", "linear"], ["negate", "ONE"]]
+                      ],
+                      ["kv", "relation", ">="]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "atom",
+                [
+                  "object/spread",
+                  ["kv", "linear", [".", "sym", "linear"]],
+                  ["kv", "relation", "op"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["quadraticFormula", "sym", "op", "sorts"]]
+      ]
+    },
+    {
+      "name": "compareNumbers",
+      "doc": "Reduces `a op b` (supporting exact linear-fractional ratios) to a canonical linear formula, or undefined.",
+      "runtimeOnly": true,
+      "params": [
+        ["a", "NumberSym"],
+        ["b", "NumberSym"],
+        ["op", "PolyComparison"],
+        ["sorts?", "ReadonlyMap<string, Sort>"]
+      ],
+      "returns": "Formula | undefined",
+      "body": [
+        "begin",
+        ["define", "direct", ["polyTrySub", "a", "b"]],
+        [
+          "if",
+          ["not", ["=", "direct", ["undefined"]]],
+          ["begin", ["return", ["polyFormula", "direct", "op", "sorts"]]]
+        ],
+        ["define", "d1", ["as", [".", "a", "denominator"], "Linear"]],
+        ["define", "d2", ["as", [".", "b", "denominator"], "Linear"]],
+        [
+          "define",
+          "diff",
+          [
+            "polySub",
+            ["polyMul", ["numeratorOf", "a"], ["numberSym", "d2"]],
+            ["polyMul", ["numeratorOf", "b"], ["numberSym", "d1"]]
+          ]
+        ],
+        ["define", "posF", ["polyFormula", "diff", "op", "sorts"]],
+        ["define", "negF", ["polyFormula", "diff", ["flipOp", "op"], "sorts"]],
+        [
+          "if",
+          ["or", ["=", "posF", ["undefined"]], ["=", "negF", ["undefined"]]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "p1",
+          [
+            "atom",
+            ["object/spread", ["kv", "linear", "d1"], ["kv", "relation", ">"]]
+          ]
+        ],
+        [
+          "define",
+          "n1",
+          [
+            "atom",
+            [
+              "object/spread",
+              ["kv", "linear", ["times", "d1", ["negate", "ONE"]]],
+              ["kv", "relation", ">"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "p2",
+          [
+            "atom",
+            ["object/spread", ["kv", "linear", "d2"], ["kv", "relation", ">"]]
+          ]
+        ],
+        [
+          "define",
+          "n2",
+          [
+            "atom",
+            [
+              "object/spread",
+              ["kv", "linear", ["times", "d2", ["negate", "ONE"]]],
+              ["kv", "relation", ">"]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "ts/call",
+            "or",
+            [
+              "ts/call",
+              "and",
+              [
+                "ts/call",
+                "or",
+                ["ts/call", "and", "p1", "p2"],
+                ["ts/call", "and", "n1", "n2"]
+              ],
+              "posF"
+            ],
+            [
+              "ts/call",
+              "and",
+              [
+                "ts/call",
+                "or",
+                ["ts/call", "and", "p1", "n2"],
+                ["ts/call", "and", "n1", "p2"]
+              ],
+              "negF"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "truthSym",
+      "runtimeOnly": true,
+      "params": [["formula", "Formula"]],
+      "returns": "Sym",
+      "body": [
+        "object/spread",
+        ["kv", "formula", "formula"],
+        ["kv", "kind", "truth"]
+      ]
+    },
+    {
+      "name": "fromValue",
+      "doc": "A value as a symbolic value: a number as a sum, a truth as a formula.",
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "Sym",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["isNumber", "value"],
+          [
+            "begin",
+            ["return", ["numberSym", ["constant", ["fromNumber", "value"]]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "value"], "boolean"],
+          [
+            "begin",
+            [
+              "return",
+              ["truthSym", ["cond", ["value", "TRUE"], ["else", "FALSE"]]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "kind", ["quote", "value"]],
+            ["kv", "value", "value"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evalNumberSym",
+      "doc": "Evaluates a `NumberSym` (linear, polynomial, or ratio) at concrete variable values.",
+      "runtimeOnly": true,
+      "params": [["sym", "NumberSym"], ["values", "Values"]],
+      "returns": "Rational | undefined",
+      "body": [
+        "begin",
+        ["let", "total", ["valueAt", [".", "sym", "linear"], "values"]],
+        [
+          "if",
+          ["=", "total", ["undefined"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "if",
+          ["not", ["=", [".", "sym", "nonlinear"], ["undefined"]]],
+          [
+            "begin",
+            [
+              "for-of",
+              ["key", "k"],
+              [".", "sym", "nonlinear"],
+              ["let", "term", "k"],
+              [
+                "for-of",
+                "factor",
+                [".call", "key", "split", "*"],
+                ["define", "v", [".call", "values", "get", "factor"]],
+                [
+                  "if",
+                  ["=", "v", ["undefined"]],
+                  ["begin", ["return", ["undefined"]]]
+                ],
+                ["set!", "term", ["multiply", "term", "v"]]
+              ],
+              ["set!", "total", ["add", "total", "term"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", [".", "sym", "denominator"], ["undefined"]]],
+          [
+            "begin",
+            [
+              "define",
+              "den",
+              ["valueAt", [".", "sym", "denominator"], "values"]
+            ],
+            [
+              "if",
+              [
+                "or",
+                ["=", "den", ["undefined"]],
+                ["=", ["compare", "den", "ZERO"], 0]
+              ],
+              ["begin", ["return", ["undefined"]]]
+            ],
+            ["return", ["divide", "total", "den"]]
+          ]
+        ],
+        ["return", "total"]
+      ]
+    },
+    {
+      "name": "concreteNumber",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["sym", "NumberSym"], ["values", "Values"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        ["define", "rat", ["evalNumberSym", "sym", "values"]],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "rat", ["undefined"]], ["undefined"]],
+            ["else", ["toNumber", "rat"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "concrete",
+      "doc": "The value a symbolic value has once its variables have values; undefined when one has none.",
+      "runtimeOnly": true,
+      "params": [["sym", "Sym"], ["values", "Values"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "switch",
+          [".", "sym", "kind"],
+          ["case", ["number"], ["return", ["concreteNumber", "sym", "values"]]],
+          [
+            "case",
+            ["truth"],
+            [
+              "return",
+              [
+                ".call",
+                [".", "sym", "formula"],
+                "some",
+                [
+                  "lambda",
+                  ["conjunction"],
+                  [
+                    ".call",
+                    "conjunction",
+                    "every",
+                    ["lambda", ["c"], ["meets", "c", "values"]]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          ["case", [["quote", "value"]], ["return", [".", "sym", "value"]]],
+          [
+            "case",
+            ["closure", "inductive", ["quote", "opaque"]],
+            ["return", ["undefined"]]
+          ],
+          [
+            "case",
+            [["quote", "record"]],
+            [
+              "block",
+              [
+                "if",
+                ["not", ["=", [".", "sym", "rest"], ["undefined"]]],
+                ["begin", ["return", ["undefined"]]]
+              ],
+              ["define", "out", ["object/spread"], "Record<string, unknown>"],
+              [
+                "for-of",
+                ["key", "field"],
+                [".", "sym", "fields"],
+                ["define", "value", ["concrete", "field", "values"]],
+                [
+                  "if",
+                  ["=", "value", ["undefined"]],
+                  ["begin", ["return", ["undefined"]]]
+                ],
+                ["set-index!", "out", "key", "value"]
+              ],
+              ["return", "out"]
+            ]
+          ],
+          [
+            "default",
+            [
+              "block",
+              [
+                "if",
+                [
+                  "or",
+                  ["not", ["=", [".", "sym", "rest"], ["undefined"]]],
+                  ["not", ["=", [".", "sym", "tail"], ["undefined"]]]
+                ],
+                ["begin", ["return", ["undefined"]]]
+              ],
+              [
+                "define",
+                "items",
+                [
+                  ".call",
+                  [".", "sym", "items"],
+                  "map",
+                  ["lambda", ["item"], ["concrete", "item", "values"]]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "cond",
+                  [
+                    [".call", "items", "includes", ["undefined"]],
+                    ["undefined"]
+                  ],
+                  ["else", "items"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "symKey",
+      "doc": "Canonical structural key for a symbolic value (used for EUF and induction memoization).",
+      "runtimeOnly": true,
+      "params": [["sym", "Sym"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "switch",
+          [".", "sym", "kind"],
+          [
+            "case",
+            ["number"],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", [".", "sym", "nonlinear"], ["undefined"]],
+                    ["=", [".", "sym", "denominator"], ["undefined"]]
+                  ],
+                  [
+                    "template",
+                    ["quote", "n:"],
+                    ["linearText", [".", "sym", "linear"]]
+                  ]
+                ],
+                ["else", ["template", ["quote", "o:"], ["show", "sym"]]]
+              ]
+            ]
+          ],
+          [
+            "case",
+            ["inductive"],
+            ["return", ["template", ["quote", "i:"], [".", "sym", "name"]]]
+          ],
+          [
+            "case",
+            [["quote", "value"]],
+            [
+              "return",
+              ["template", ["quote", "v:"], ["valueKey", [".", "sym", "value"]]]
+            ]
+          ],
+          [
+            "case",
+            [["quote", "list"]],
+            [
+              "return",
+              [
+                "template",
+                ["quote", "l:["],
+                [
+                  ".call",
+                  [".call", [".", "sym", "items"], "map", "symKey"],
+                  "join",
+                  ","
+                ],
+                [
+                  "cond",
+                  [["=", [".", "sym", "tail"], ["undefined"]], ""],
+                  [
+                    "else",
+                    [
+                      "template",
+                      ["quote", "|"],
+                      [".", [".", "sym", "tail"], "name"]
+                    ]
+                  ]
+                ],
+                ["quote", "]"]
+              ]
+            ]
+          ],
+          [
+            "case",
+            [["quote", "record"]],
+            [
+              "return",
+              [
+                "template",
+                ["quote", "r:{"],
+                [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      ["array/make", ["spread", [".", "sym", "fields"]]],
+                      "sort",
+                      [
+                        "lambda",
+                        ["[a]", "[b]"],
+                        [
+                          "cond",
+                          [["number/lessThan", "a", "b"], -1],
+                          ["else", 1]
+                        ],
+                        "",
+                        ["a", "b"]
+                      ]
+                    ],
+                    "map",
+                    [
+                      "lambda",
+                      ["[k, v]"],
+                      ["template", "k", ["quote", ":"], ["symKey", "v"]],
+                      "",
+                      ["k", "v"]
+                    ]
+                  ],
+                  "join",
+                  ","
+                ],
+                ["quote", "}"]
+              ]
+            ]
+          ],
+          [
+            "default",
+            ["return", ["template", ["quote", "o:"], ["show", "sym"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "leavesOf",
+      "doc": "The solver variables a symbolic value holds.",
+      "runtimeOnly": true,
+      "params": [["sym", "Sym"]],
+      "returns": "string[]",
+      "body": [
+        "begin",
+        [
+          "switch",
+          [".", "sym", "kind"],
+          [
+            "case",
+            ["number"],
+            [
+              "return",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".call",
+                    [".", [".", "sym", "linear"], "coefficients"],
+                    "keys"
+                  ]
+                ],
+                [
+                  "spread",
+                  [
+                    "cond",
+                    [
+                      ["=", [".", "sym", "nonlinear"], ["undefined"]],
+                      ["array/make"]
+                    ],
+                    [
+                      "else",
+                      [
+                        ".call",
+                        [
+                          "array/make",
+                          [
+                            "spread",
+                            [".call", [".", "sym", "nonlinear"], "keys"]
+                          ]
+                        ],
+                        "flatMap",
+                        ["lambda", ["k"], [".call", "k", "split", "*"]]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "spread",
+                  [
+                    "cond",
+                    [
+                      ["=", [".", "sym", "denominator"], ["undefined"]],
+                      ["array/make"]
+                    ],
+                    [
+                      "else",
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          [
+                            ".call",
+                            [".", [".", "sym", "denominator"], "coefficients"],
+                            "keys"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            [["quote", "opaque"]],
+            [
+              "return",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [".call", [".", [".", "sym", "id"], "coefficients"], "keys"]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            ["truth"],
+            [
+              "return",
+              [
+                ".call",
+                [".", "sym", "formula"],
+                "flatMap",
+                [
+                  "lambda",
+                  ["conjunction"],
+                  [
+                    ".call",
+                    "conjunction",
+                    "flatMap",
+                    [
+                      "lambda",
+                      ["c"],
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          [
+                            ".call",
+                            [".", [".", "c", "linear"], "coefficients"],
+                            "keys"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          ["case", [["quote", "value"], "closure"], ["return", ["array/make"]]],
+          [
+            "case",
+            ["inductive"],
+            [
+              "return",
+              [
+                "cond",
+                [["=", [".", "sym", "length"], ["undefined"]], ["array/make"]],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      [
+                        ".call",
+                        [".", [".", "sym", "length"], "coefficients"],
+                        "keys"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            [["quote", "record"]],
+            [
+              "return",
+              [
+                ".call",
+                [
+                  "array/make",
+                  ["spread", [".call", [".", "sym", "fields"], "values"]]
+                ],
+                "flatMap",
+                "leavesOf"
+              ]
+            ]
+          ],
+          [
+            "default",
+            [
+              "return",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [".call", [".", "sym", "items"], "flatMap", "leavesOf"]
+                ],
+                [
+                  "spread",
+                  [
+                    "cond",
+                    [
+                      ["=", [".", "sym", "tail"], ["undefined"]],
+                      ["array/make"]
+                    ],
+                    ["else", ["leavesOf", [".", "sym", "tail"]]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "atomId",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["atoms", "Map<unknown, number>"], ["value", "unknown"]],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "known", [".call", "atoms", "get", "value"]],
+        [
+          "if",
+          ["not", ["=", "known", ["undefined"]]],
+          ["begin", ["return", "known"]]
+        ],
+        ["define", "next", [".", "atoms", "size"]],
+        [".call", "atoms", "set", "value", "next"],
+        ["return", "next"]
+      ]
+    },
+    {
+      "name": "equalOpaque",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["a", "Extract<Sym, { readonly kind: \"opaque\" }>"],
+        ["b", "Sym"],
+        ["atoms?", "Map<unknown, number>"]
+      ],
+      "returns": "Formula",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", "b", "kind"], ["quote", "opaque"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [
+                  ["=", [".", "a", "of"], [".", "b", "of"]],
+                  [
+                    "atom",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "linear",
+                        ["minus", [".", "a", "id"], [".", "b", "id"]]
+                      ],
+                      ["kv", "relation", "="]
+                    ]
+                  ]
+                ],
+                ["else", "FALSE"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["not", ["=", [".", "b", "kind"], ["quote", "value"]]],
+            [
+              "not",
+              ["=", ["opaqueKindOf", [".", "b", "value"]], [".", "a", "of"]]
+            ]
+          ],
+          ["begin", ["return", "FALSE"]]
+        ],
+        [
+          "define",
+          "id",
+          [
+            "cond",
+            [["=", "atoms", ["undefined"]], 0],
+            ["else", ["atomId", "atoms", [".", "b", "value"]]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "atom",
+            [
+              "object/spread",
+              [
+                "kv",
+                "linear",
+                [
+                  "minus",
+                  [".", "a", "id"],
+                  [
+                    "constant",
+                    ["ratio", ["ts/call", ["global", "BigInt"], "id"]]
+                  ]
+                ]
+              ],
+              ["kv", "relation", "="]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isEmptyListSym",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["sym", "Sym"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "and",
+          [
+            "and",
+            ["=", [".", "sym", "kind"], ["quote", "value"]],
+            [".call", ["global", "Array"], "isArray", [".", "sym", "value"]]
+          ],
+          ["=", [".", [".", "sym", "value"], "length"], 0]
+        ],
+        [
+          "and",
+          [
+            "and",
+            ["=", [".", "sym", "kind"], ["quote", "list"]],
+            ["=", [".", [".", "sym", "items"], "length"], 0]
+          ],
+          ["=", [".", "sym", "rest"], ["undefined"]]
+        ]
+      ]
+    },
+    {
+      "name": "equalInductive",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["a", "Sym"], ["b", "Sym"]],
+      "returns": "Formula | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "and",
+              ["=", [".", "a", "kind"], "inductive"],
+              ["=", [".", "b", "kind"], "inductive"]
+            ],
+            ["=", [".", "a", "name"], [".", "b", "name"]]
+          ],
+          ["begin", ["return", "TRUE"]]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "and",
+              ["=", [".", "a", "kind"], "inductive"],
+              ["not", ["=", [".", "a", "length"], ["undefined"]]]
+            ],
+            ["isEmptyListSym", "b"]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "atom",
+                [
+                  "object/spread",
+                  ["kv", "linear", [".", "a", "length"]],
+                  ["kv", "relation", "="]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "and",
+              ["=", [".", "b", "kind"], "inductive"],
+              ["not", ["=", [".", "b", "length"], ["undefined"]]]
+            ],
+            ["isEmptyListSym", "a"]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "atom",
+                [
+                  "object/spread",
+                  ["kv", "linear", [".", "b", "length"]],
+                  ["kv", "relation", "="]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "matchingRecordPairs",
+      "runtimeOnly": true,
+      "params": [["a", "Sym"], ["b", "Sym"]],
+      "returns": "readonly (readonly [Sym, Sym])[] | undefined",
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "[left, right]",
+          ["left", "right"],
+          ["array/make", ["fieldsOf", "a"], ["fieldsOf", "b"]]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "or",
+              [
+                "or",
+                ["=", "left", ["undefined"]],
+                ["=", "right", ["undefined"]]
+              ],
+              ["not", ["=", [".", "left", "size"], [".", "right", "size"]]]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                ["array/make", ["spread", [".call", "left", "keys"]]],
+                "every",
+                ["lambda", ["key"], [".call", "right", "has", "key"]]
+              ]
+            ]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            ["array/make", ["spread", [".call", "left", "entries"]]],
+            "map",
+            [
+              "lambda",
+              ["[key, field]"],
+              [
+                "as",
+                [
+                  "array/make",
+                  "field",
+                  ["as", [".call", "right", "get", "key"], "Sym"]
+                ],
+                "const"
+              ],
+              "",
+              ["key", "field"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "matchingListPairs",
+      "runtimeOnly": true,
+      "params": [["a", "Sym"], ["b", "Sym"]],
+      "returns": "readonly (readonly [Sym, Sym])[] | undefined",
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "[left, right]",
+          ["left", "right"],
+          ["array/make", ["itemsOf", "a"], ["itemsOf", "b"]]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["or", ["=", "left", ["undefined"]], ["=", "right", ["undefined"]]],
+            ["not", ["=", [".", "left", "length"], [".", "right", "length"]]]
+          ],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "left",
+            "map",
+            [
+              "lambda",
+              ["item", "at"],
+              [
+                "as",
+                ["array/make", "item", ["as", ["index", "right", "at"], "Sym"]],
+                "const"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "equalPairs",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["pairs", "readonly (readonly [Sym, Sym])[] | undefined"],
+        ["atoms?", "Map<unknown, number>"],
+        ["sorts?", "ReadonlyMap<string, Sort>"],
+        ["subs?", "ReadonlyMap<string, NumberSym>"]
+      ],
+      "returns": "Formula | undefined",
+      "body": [
+        "begin",
+        ["if", ["=", "pairs", ["undefined"]], ["begin", ["return", "FALSE"]]],
+        ["let", "sofar", "TRUE", "Formula"],
+        [
+          "for-of",
+          ["l", "r"],
+          "pairs",
+          ["define", "each", ["tryEqual", "l", "r", "atoms", "sorts", "subs"]],
+          [
+            "if",
+            ["=", "each", ["undefined"]],
+            ["begin", ["return", ["undefined"]]]
+          ],
+          ["set!", "sofar", ["ts/call", "and", "sofar", "each"]]
+        ],
+        ["return", "sofar"]
+      ]
+    },
+    {
+      "name": "equalNumber",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["a", "NumberSym"],
+        ["b", "NumberSym"],
+        ["sorts?", "ReadonlyMap<string, Sort>"],
+        ["subs?", "ReadonlyMap<string, NumberSym>"]
+      ],
+      "returns": "Formula | undefined",
+      "body": [
+        "begin",
+        ["define", "pa", ["applyPolySubs", "a", "subs"]],
+        ["define", "pb", ["applyPolySubs", "b", "subs"]],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    ["=", [".", "pa", "nonlinear"], ["undefined"]],
+                    ["=", [".", "pb", "nonlinear"], ["undefined"]]
+                  ],
+                  ["=", [".", "pa", "denominator"], ["undefined"]]
+                ],
+                ["=", [".", "pb", "denominator"], ["undefined"]]
+              ],
+              [
+                "atom",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "linear",
+                    ["minus", [".", "pa", "linear"], [".", "pb", "linear"]]
+                  ],
+                  ["kv", "relation", "="]
+                ]
+              ]
+            ],
+            ["else", ["compareNumbers", "pa", "pb", "=", "sorts"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "tryEqualCompound",
+      "doc": "The formula that two symbolic values are the same value, or undefined when equality involves a nonlinear polynomial that cannot be decided.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["a", "Sym"],
+        ["b", "Sym"],
+        ["atoms?", "Map<unknown, number>"],
+        ["sorts?", "ReadonlyMap<string, Sort>"],
+        ["subs?", "ReadonlyMap<string, NumberSym>"]
+      ],
+      "returns": "Formula | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["=", [".", "a", "kind"], ["quote", "record"]],
+            ["=", [".", "b", "kind"], ["quote", "record"]]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "equalPairs",
+                ["matchingRecordPairs", "a", "b"],
+                "atoms",
+                "sorts",
+                "subs"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["=", [".", "a", "kind"], ["quote", "list"]],
+            ["=", [".", "b", "kind"], ["quote", "list"]]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "equalPairs",
+                ["matchingListPairs", "a", "b"],
+                "atoms",
+                "sorts",
+                "subs"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "and",
+                  ["=", [".", "a", "kind"], ["quote", "value"]],
+                  ["=", [".", "b", "kind"], ["quote", "value"]]
+                ],
+                ["sameValue", [".", "a", "value"], [".", "b", "value"]]
+              ],
+              "TRUE"
+            ],
+            ["else", "FALSE"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "tryEqual",
+      "runtimeOnly": true,
+      "params": [
+        ["a", "Sym"],
+        ["b", "Sym"],
+        ["atoms?", "Map<unknown, number>"],
+        ["sorts?", "ReadonlyMap<string, Sort>"],
+        ["subs?", "ReadonlyMap<string, NumberSym>"]
+      ],
+      "returns": "Formula | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["=", [".", "a", "kind"], "number"],
+            ["=", [".", "b", "kind"], "number"]
+          ],
+          ["begin", ["return", ["equalNumber", "a", "b", "sorts", "subs"]]]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", [".", "a", "kind"], "truth"],
+            ["=", [".", "b", "kind"], "truth"]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "ts/call",
+                "or",
+                [
+                  "ts/call",
+                  "and",
+                  [".", "a", "formula"],
+                  [".", "b", "formula"]
+                ],
+                [
+                  "ts/call",
+                  "and",
+                  ["ts/call", "not", [".", "a", "formula"]],
+                  ["ts/call", "not", [".", "b", "formula"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "ind", ["equalInductive", "a", "b"]],
+        [
+          "if",
+          ["not", ["=", "ind", ["undefined"]]],
+          ["begin", ["return", "ind"]]
+        ],
+        [
+          "if",
+          ["=", [".", "a", "kind"], ["quote", "opaque"]],
+          ["begin", ["return", ["equalOpaque", "a", "b", "atoms"]]]
+        ],
+        [
+          "if",
+          ["=", [".", "b", "kind"], ["quote", "opaque"]],
+          ["begin", ["return", ["equalOpaque", "b", "a", "atoms"]]]
+        ],
+        ["return", ["tryEqualCompound", "a", "b", "atoms", "sorts", "subs"]]
+      ]
+    },
+    {
+      "name": "solverRefusedMessage",
+      "doc": "The formula that two symbolic values are the same value (for linear values).",
+      "runtimeOnly": true,
+      "params": [["what", "string"]],
+      "returns": "",
+      "body": [
+        "template",
+        ["quote", "The solver cannot reason about "],
+        "what",
+        [
+          "quote",
+          ": it decides sums of numbers times known numbers, comparisons of them, and equality of values."
+        ]
+      ]
+    },
+    {
+      "name": "refusedError",
+      "runtimeOnly": true,
+      "params": [["what", "string"]],
+      "returns": "",
+      "body": [
+        "new",
+        "LogicError",
+        ["object/spread", ["kv", "message", ["solverRefusedMessage", "what"]]]
+      ]
+    },
+    {
+      "name": "equal",
+      "runtimeOnly": true,
+      "params": [
+        ["a", "Sym"],
+        ["b", "Sym"],
+        ["atoms?", "Map<unknown, number>"],
+        ["sorts?", "ReadonlyMap<string, Sort>"]
+      ],
+      "returns": "Formula",
+      "body": [
+        "begin",
+        ["define", "result", ["tryEqual", "a", "b", "atoms", "sorts"]],
+        [
+          "if",
+          ["=", "result", ["undefined"]],
+          [
+            "begin",
+            ["define", "op", "number/multiply"],
+            [
+              "throw",
+              [
+                "refusedError",
+                ["template", "op", ["quote", " of two unknowns"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "result"]
+      ]
+    },
+    {
+      "name": "fieldsWithRest",
+      "doc": "Record fields of a symbolic value (preserving open `rest` when present).",
+      "runtimeOnly": true,
+      "params": [["sym", "Sym"]],
+      "returns": "| { readonly fields: ReadonlyMap<string, Sym>; readonly rest?: unknown }\n  | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", "sym", "kind"], ["quote", "record"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [
+                  ["=", [".", "sym", "rest"], ["undefined"]],
+                  ["object/spread", ["kv", "fields", [".", "sym", "fields"]]]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    ["kv", "fields", [".", "sym", "fields"]],
+                    ["kv", "rest", [".", "sym", "rest"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", [".", "sym", "kind"], ["quote", "value"]],
+            ["isPlainObject", [".", "sym", "value"]]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "fields",
+                  [
+                    "new",
+                    "Map",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        ["global", "Object"],
+                        "entries",
+                        [".", "sym", "value"]
+                      ],
+                      "map",
+                      [
+                        "lambda",
+                        ["[key, value]"],
+                        ["array/make", "key", ["fromValue", "value"]],
+                        "",
+                        ["key", "value"]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "fieldsOf",
+      "runtimeOnly": true,
+      "params": [["sym", "Sym"]],
+      "returns": "ReadonlyMap<string, Sym> | undefined",
+      "body": [
+        "begin",
+        ["define", "rec", ["fieldsWithRest", "sym"]],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "or",
+                ["=", "rec", ["undefined"]],
+                ["not", ["=", [".", "rec", "rest"], ["undefined"]]]
+              ],
+              ["undefined"]
+            ],
+            ["else", [".", "rec", "fields"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "optionalInner",
+      "doc": "The inner schema of a `schema/optional`, or undefined for any other schema.",
+      "runtimeOnly": true,
+      "params": [["schema", "unknown"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        ["define", "built", ["buildOf", ["throughNames", "schema"]]],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["not", ["=", "built", ["undefined"]]],
+                ["=", ["nameOf", [".", "built", "by"]], "schema/optional"]
+              ],
+              ["index", [".", "built", "args"], 0]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "itemsWithRest",
+      "doc": "List items of a symbolic value (preserving open `rest` when present).",
+      "runtimeOnly": true,
+      "params": [["sym", "Sym"]],
+      "returns": "{ readonly items: readonly Sym[]; readonly rest?: unknown } | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", "sym", "kind"], ["quote", "list"]],
+          [
+            "begin",
+            [
+              "if",
+              ["not", ["=", [".", "sym", "tail"], ["undefined"]]],
+              ["begin", ["return", ["undefined"]]]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  ["=", [".", "sym", "rest"], ["undefined"]],
+                  ["object/spread", ["kv", "items", [".", "sym", "items"]]]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    ["kv", "items", [".", "sym", "items"]],
+                    ["kv", "rest", [".", "sym", "rest"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", [".", "sym", "kind"], ["quote", "value"]],
+            [".call", ["global", "Array"], "isArray", [".", "sym", "value"]]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "items",
+                  [".call", [".", "sym", "value"], "map", "fromValue"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "itemsOf",
+      "runtimeOnly": true,
+      "params": [["sym", "Sym"]],
+      "returns": "readonly Sym[] | undefined",
+      "body": [
+        "begin",
+        ["define", "list", ["itemsWithRest", "sym"]],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "or",
+                ["=", "list", ["undefined"]],
+                ["not", ["=", [".", "list", "rest"], ["undefined"]]]
+              ],
+              ["undefined"]
+            ],
+            ["else", [".", "list", "items"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "product",
+      "doc": "Every way of choosing one case of each, with when all of them hold.",
+      "runtimeOnly": true,
+      "params": [["all", "readonly Cases[]"]],
+      "returns": "readonly { when: Formula; syms: Sym[] }[]",
+      "body": [
+        "begin",
+        [
+          "let",
+          "out",
+          [
+            "array/make",
+            [
+              "object/spread",
+              ["kv", "syms", ["array/make"]],
+              ["kv", "when", "TRUE"]
+            ]
+          ],
+          "{ when: Formula; syms: Sym[] }[]"
+        ],
+        [
+          "for-of",
+          "cases",
+          "all",
+          [
+            "define",
+            "next",
+            ["array/make"],
+            "{ when: Formula; syms: Sym[] }[]"
+          ],
+          [
+            "for-of",
+            "sofar",
+            "out",
+            [
+              "for-of",
+              ["destr", "{ sym, when }", ["sym", "when"]],
+              "cases",
+              [
+                "define",
+                "both",
+                ["ts/call", "and", [".", "sofar", "when"], "when"]
+              ],
+              [
+                "if",
+                ["number/greaterThan", [".", "both", "length"], 0],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "next",
+                    "push",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "syms",
+                        [
+                          "array/make",
+                          ["spread", [".", "sofar", "syms"]],
+                          "sym"
+                        ]
+                      ],
+                      ["kv", "when", "both"]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                ["number/greaterThan", [".", "next", "length"], "MOST_WAYS"],
+                ["begin", ["throw", ["tooManyWays"]]]
+              ]
+            ]
+          ],
+          ["set!", "out", "next"]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "isAbstract",
+      "doc": "Whether a symbolic value holds a closure, opaque kind, inductive value, or open rest.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["sym", "Sym"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "switch",
+          [".", "sym", "kind"],
+          [
+            "case",
+            ["closure", "inductive", ["quote", "opaque"]],
+            ["return", true]
+          ],
+          [
+            "case",
+            [["quote", "record"]],
+            [
+              "return",
+              [
+                "or",
+                ["not", ["=", [".", "sym", "rest"], ["undefined"]]],
+                [
+                  ".call",
+                  [
+                    "array/make",
+                    ["spread", [".call", [".", "sym", "fields"], "values"]]
+                  ],
+                  "some",
+                  "isAbstract"
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            [["quote", "list"]],
+            [
+              "return",
+              [
+                "or",
+                [
+                  "or",
+                  ["not", ["=", [".", "sym", "rest"], ["undefined"]]],
+                  ["not", ["=", [".", "sym", "tail"], ["undefined"]]]
+                ],
+                [".call", [".", "sym", "items"], "some", "isAbstract"]
+              ]
+            ]
+          ],
+          ["default", ["return", false]]
+        ]
+      ]
+    },
+    {
+      "name": "isConcrete",
+      "runtimeOnly": true,
+      "params": [["sym", "Sym"]],
+      "returns": "",
+      "body": [
+        "and",
+        ["=", [".", ["leavesOf", "sym"], "length"], 0],
+        ["not", ["isAbstract", "sym"]]
+      ]
+    },
+    {
+      "name": "plainOf",
+      "doc": "A value that has no unknown in it, as a plain value.",
+      "runtimeOnly": true,
+      "params": [["sym", "Sym"]],
+      "returns": "unknown",
+      "body": ["concrete", "sym", ["new", "Map"]]
+    },
+    {
+      "name": "throughNames",
+      "doc": "What a schema is through its names.",
+      "runtimeOnly": true,
+      "params": [["schema", "unknown"], ["seen", "", ["new", "Set<unknown>"]]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        ["define", "named", ["schemaOf", "schema"]],
+        [
+          "if",
+          [
+            "or",
+            ["=", ["?.", "named", "shape"], ["undefined"]],
+            [".call", "seen", "has", "schema"]
+          ],
+          ["begin", ["return", "schema"]]
+        ],
+        [".call", "seen", "add", "schema"],
+        ["return", ["throughNames", [".", "named", "shape"], "seen"]]
+      ]
+    },
+    {
+      "name": "opaqueShape",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["of", "OpaqueKind"],
+        ["path", "string"],
+        ["sorts", "Map<string, Sort>"]
+      ],
+      "returns": "Shaped",
+      "body": [
+        "begin",
+        [".call", "sorts", "set", "path", "integer"],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "cases",
+              [
+                "array/make",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "sym",
+                    [
+                      "object/spread",
+                      ["kv", "id", ["variable", "path"]],
+                      ["kv", "kind", ["quote", "opaque"]],
+                      ["kv", "of", "of"]
+                    ]
+                  ],
+                  ["kv", "when", "TRUE"]
+                ]
+              ]
+            ],
+            ["kv", "unknown", true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "anyShape",
+      "doc": "Every disjoint kind a Lion value can have, for `value/any?` in broad mode.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["path", "string"], ["sorts", "Map<string, Sort>"]],
+      "returns": "Shaped",
+      "body": [
+        "begin",
+        [
+          ".call",
+          "sorts",
+          "set",
+          ["template", "path", ["quote", "#num"]],
+          "real"
+        ],
+        [
+          "define",
+          "opaques",
+          [
+            ".call",
+            [
+              "as",
+              [
+                "array/make",
+                "string",
+                "function",
+                "symbol",
+                "promise",
+                ["quote", "unknown"]
+              ],
+              "const"
+            ],
+            "map",
+            [
+              "lambda",
+              ["of"],
+              [
+                "begin",
+                ["define", "id", ["template", "path", ["quote", "#"], "of"]],
+                [".call", "sorts", "set", "id", "integer"],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "sym",
+                      [
+                        "object/spread",
+                        ["kv", "id", ["variable", "id"]],
+                        ["kv", "kind", ["as", ["quote", "opaque"], "const"]],
+                        ["kv", "of", "of"]
+                      ]
+                    ],
+                    ["kv", "when", "TRUE"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "cases",
+              [
+                "array/make",
+                [
+                  "object/spread",
+                  ["kv", "sym", ["fromValue", ["null"]]],
+                  ["kv", "when", "TRUE"]
+                ],
+                [
+                  "object/spread",
+                  ["kv", "sym", ["fromValue", false]],
+                  ["kv", "when", "TRUE"]
+                ],
+                [
+                  "object/spread",
+                  ["kv", "sym", ["fromValue", true]],
+                  ["kv", "when", "TRUE"]
+                ],
+                [
+                  "object/spread",
+                  ["kv", "sym", ["fromValue", ["undefined"]]],
+                  ["kv", "when", "TRUE"]
+                ],
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "sym",
+                    [
+                      "numberSym",
+                      ["variable", ["template", "path", ["quote", "#num"]]]
+                    ]
+                  ],
+                  ["kv", "when", "TRUE"]
+                ],
+                ["spread", "opaques"],
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "sym",
+                    [
+                      "object/spread",
+                      ["kv", "items", ["array/make"]],
+                      ["kv", "kind", ["quote", "list"]],
+                      ["kv", "rest", "ANY_REST_SCHEMA"]
+                    ]
+                  ],
+                  ["kv", "when", "TRUE"]
+                ],
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "sym",
+                    [
+                      "object/spread",
+                      ["kv", "fields", ["new", "Map"]],
+                      ["kv", "kind", ["quote", "record"]],
+                      ["kv", "rest", "ANY_REST_SCHEMA"]
+                    ]
+                  ],
+                  ["kv", "when", "TRUE"]
+                ]
+              ]
+            ],
+            ["kv", "unknown", true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "broadPredicateShape",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["path", "string"],
+        ["sorts", "Map<string, Sort>"]
+      ],
+      "returns": "Shaped | undefined",
+      "body": [
+        "begin",
+        ["define", "opaque", ["index", "OPAQUE_PREDICATES", "name"]],
+        [
+          "if",
+          ["not", ["=", "opaque", ["undefined"]]],
+          ["begin", ["return", ["opaqueShape", "opaque", "path", "sorts"]]]
+        ],
+        [
+          "return",
+          [
+            "??",
+            ["index", "BROAD_SHAPES", "name"],
+            [
+              "cond",
+              [["=", "name", "value/any?"], ["anyShape", "path", "sorts"]],
+              ["else", ["undefined"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "schemaChildren",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["schema", "unknown"]],
+      "returns": "readonly unknown[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", ["typeof", "schema"], "function"],
+          [
+            "begin",
+            [
+              "return",
+              ["??", ["?.", ["buildOf", "schema"], "args"], ["array/make"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "schema"],
+          ["begin", ["return", "schema"]]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["isPlainObject", "schema"],
+              [".call", ["global", "Object"], "values", "schema"]
+            ],
+            ["else", ["array/make"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectNamed",
+      "doc": "Collects all named schemas structurally reachable from `schema`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["schema", "unknown"],
+        ["found", "Set<SchemaInfo>"],
+        ["visited", "", ["new", "Set<unknown>"]]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "or",
+              ["or", ["=", "schema", ["null"]], ["=", "schema", ["undefined"]]],
+              [
+                "and",
+                ["not", ["=", ["typeof", "schema"], "object"]],
+                ["not", ["=", ["typeof", "schema"], "function"]]
+              ]
+            ],
+            [".call", "visited", "has", "schema"]
+          ],
+          ["begin", ["return"]]
+        ],
+        [".call", "visited", "add", "schema"],
+        ["define", "named", ["schemaOf", "schema"]],
+        [
+          "if",
+          ["not", ["=", "named", ["undefined"]]],
+          [
+            "begin",
+            [
+              "if",
+              ["not", [".call", "found", "has", "named"]],
+              [
+                "begin",
+                [".call", "found", "add", "named"],
+                [
+                  "if",
+                  ["not", ["=", [".", "named", "definition"], ["undefined"]]],
+                  [
+                    "begin",
+                    [
+                      "collectNamed",
+                      [".", "named", "shape"],
+                      "found",
+                      "visited"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "for-of",
+          "child",
+          ["schemaChildren", "schema"],
+          ["collectNamed", "child", "found", "visited"]
+        ]
+      ]
+    },
+    {
+      "name": "fnSchemaInhabited",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["schema", "(...args: never[]) => unknown"],
+        ["alive", "ReadonlySet<SchemaInfo>"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "allowed", ["allowedBy", "schema"]],
+        [
+          "if",
+          ["not", ["=", "allowed", ["undefined"]]],
+          [
+            "begin",
+            ["return", ["number/greaterThan", [".", "allowed", "length"], 0]]
+          ]
+        ],
+        ["define", "built", ["buildOf", "schema"]],
+        ["if", ["=", "built", ["undefined"]], ["begin", ["return", true]]],
+        [
+          "switch",
+          ["nameOf", [".", "built", "by"]],
+          [
+            "case",
+            ["schema/anyOf"],
+            [
+              "return",
+              [
+                ".call",
+                [".", "built", "args"],
+                "some",
+                ["lambda", ["arg"], ["shapeInhabited", "arg", "alive"]]
+              ]
+            ]
+          ],
+          [
+            "case",
+            ["schema/allOf"],
+            [
+              "return",
+              [
+                ".call",
+                [".", "built", "args"],
+                "every",
+                ["lambda", ["arg"], ["shapeInhabited", "arg", "alive"]]
+              ]
+            ]
+          ],
+          [
+            "case",
+            ["schema/optional", "schema/arrayOf", "schema/recordOf"],
+            ["return", true]
+          ],
+          [
+            "case",
+            ["schema/open"],
+            [
+              "return",
+              [
+                "and",
+                [
+                  "shapeInhabited",
+                  ["index", [".", "built", "args"], 0],
+                  "alive"
+                ],
+                [
+                  "or",
+                  [
+                    "number/lessThan",
+                    [".", [".", "built", "args"], "length"],
+                    2
+                  ],
+                  [
+                    "shapeInhabited",
+                    ["index", [".", "built", "args"], 1],
+                    "alive"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          ["default", ["return", true]]
+        ]
+      ]
+    },
+    {
+      "name": "shapeInhabited",
+      "doc": "Whether a schema shape is inhabited assuming only named schemas in `alive` are inhabited.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["schema", "unknown"], ["alive", "ReadonlySet<SchemaInfo>"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["if", ["=", "schema", "ANY_REST_SCHEMA"], ["begin", ["return", true]]],
+        ["define", "named", ["schemaOf", "schema"]],
+        [
+          "if",
+          ["not", ["=", "named", ["undefined"]]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [["=", [".", "named", "definition"], ["undefined"]], true],
+                ["else", [".call", "alive", "has", "named"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "schema"], "function"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "fnSchemaInhabited",
+                ["as", "schema", "(...args: never[]) => unknown"],
+                "alive"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "schema"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "schema",
+                "every",
+                ["lambda", ["item"], ["shapeInhabited", "item", "alive"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["isPlainObject", "schema"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [".call", ["global", "Object"], "values", "schema"],
+                "every",
+                [
+                  "lambda",
+                  ["value"],
+                  [
+                    "or",
+                    ["not", ["=", ["optionalInner", "value"], ["undefined"]]],
+                    ["shapeInhabited", "value", "alive"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "isStructurallyUninhabited",
+      "doc": "True when a positive schema structurally allows no finite values (least fixed point is empty), such as `[\"schema\", \"Void\", {\"next\": \"Void\"}]`.",
+      "runtimeOnly": true,
+      "params": [["schema", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "named", ["new", "Set<SchemaInfo>"]],
+        ["collectNamed", "schema", "named"],
+        [
+          "if",
+          ["=", [".", "named", "size"], 0],
+          ["begin", ["return", ["not", ["shapeInhabited", "schema", "named"]]]]
+        ],
+        ["define", "alive", ["new", "Set<SchemaInfo>"]],
+        [
+          "for",
+          ["let", "grew", true],
+          "grew",
+          null,
+          ["set!", "grew", false],
+          [
+            "for-of",
+            "info",
+            "named",
+            [
+              "if",
+              [
+                "and",
+                ["not", [".call", "alive", "has", "info"]],
+                [
+                  "or",
+                  ["=", [".", "info", "definition"], ["undefined"]],
+                  ["shapeInhabited", [".", "info", "shape"], "alive"]
+                ]
+              ],
+              [
+                "begin",
+                [".call", "alive", "add", "info"],
+                ["set!", "grew", true]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["not", ["shapeInhabited", "schema", "alive"]]]
+      ]
+    },
+    {
+      "name": "isRecursiveNamedSchema",
+      "doc": "True when `schema` (a named schema) refers to itself structurally.",
+      "runtimeOnly": true,
+      "params": [
+        ["schema", "unknown"],
+        ["seen", "", ["new", "Set<SchemaInfo>"]],
+        ["visited", "", ["new", "Set<unknown>"]]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["or", ["=", "schema", ["null"]], ["=", "schema", ["undefined"]]],
+            [
+              "and",
+              ["not", ["=", ["typeof", "schema"], "object"]],
+              ["not", ["=", ["typeof", "schema"], "function"]]
+            ]
+          ],
+          ["begin", ["return", false]]
+        ],
+        ["define", "named", ["schemaOf", "schema"]],
+        [
+          "if",
+          ["not", ["=", "named", ["undefined"]]],
+          [
+            "begin",
+            [
+              "if",
+              [".call", "seen", "has", "named"],
+              ["begin", ["return", true]]
+            ],
+            [
+              "if",
+              ["=", [".", "named", "definition"], ["undefined"]],
+              ["begin", ["return", false]]
+            ],
+            ["define", "next", ["new", "Set", "seen"]],
+            [".call", "next", "add", "named"],
+            [
+              "return",
+              [
+                "isRecursiveNamedSchema",
+                [".", "named", "shape"],
+                "next",
+                "visited"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", "visited", "has", "schema"],
+          ["begin", ["return", false]]
+        ],
+        [".call", "visited", "add", "schema"],
+        [
+          "return",
+          [
+            ".call",
+            ["schemaChildren", "schema"],
+            "some",
+            [
+              "lambda",
+              ["child"],
+              ["isRecursiveNamedSchema", "child", "seen", "visited"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "unknownShape",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["sym", "Sym"]],
+      "returns": "Shaped",
+      "body": [
+        "object/spread",
+        [
+          "kv",
+          "cases",
+          [
+            "array/make",
+            ["object/spread", ["kv", "sym", "sym"], ["kv", "when", "TRUE"]]
+          ]
+        ],
+        ["kv", "unknown", true]
+      ]
+    },
+    {
+      "name": "shapeFunction",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["schema", "(...args: never[]) => unknown"],
+        ["path", "string"],
+        ["ctx", "ShapeCtx"]
+      ],
+      "returns": "Shaped | Shapeless",
+      "body": [
+        "begin",
+        ["define", "allowed", ["allowedBy", "schema"]],
+        [
+          "if",
+          ["not", ["=", "allowed", ["undefined"]]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "cases",
+                  [
+                    ".call",
+                    "allowed",
+                    "map",
+                    [
+                      "lambda",
+                      ["v"],
+                      [
+                        "object/spread",
+                        ["kv", "sym", ["fromValue", "v"]],
+                        ["kv", "when", "TRUE"]
+                      ]
+                    ]
+                  ]
+                ],
+                ["kv", "unknown", false]
+              ]
+            ]
+          ]
+        ],
+        ["define", "name", ["nameOf", "schema"]],
+        [
+          "if",
+          [
+            "or",
+            ["=", "name", "value/integer?"],
+            ["=", "name", "value/number?"]
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              [".", "ctx", "sorts"],
+              "set",
+              "path",
+              [
+                "cond",
+                [["=", "name", "value/integer?"], "integer"],
+                ["else", "real"]
+              ]
+            ],
+            ["return", ["unknownShape", ["numberSym", ["variable", "path"]]]]
+          ]
+        ],
+        [
+          "if",
+          ["and", [".", "ctx", "broad"], ["not", ["=", "name", ["undefined"]]]],
+          [
+            "begin",
+            [
+              "define",
+              "broadShape",
+              ["broadPredicateShape", "name", "path", [".", "ctx", "sorts"]]
+            ],
+            [
+              "if",
+              ["not", ["=", "broadShape", ["undefined"]]],
+              ["begin", ["return", "broadShape"]]
+            ]
+          ]
+        ],
+        ["define", "built", ["buildOf", "schema"]],
+        [
+          "if",
+          ["=", "built", ["undefined"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [
+                  ["=", [".", "ctx", "unfold"], ["undefined"]],
+                  ["new", "Shapeless", ["isPredicate", "schema"]]
+                ],
+                ["else", "EMPTY_SHAPED"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "shapeBuilt",
+            ["nameOf", [".", "built", "by"]],
+            "schema",
+            [".", "built", "args"],
+            "path",
+            "ctx"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "toSeenMap",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["seen", "ReadonlySet<SchemaInfo> | ReadonlyMap<SchemaInfo, number>"]
+      ],
+      "returns": "ReadonlyMap<SchemaInfo, number>",
+      "body": [
+        "cond",
+        [
+          ["instanceof", "seen", "Map"],
+          ["as", "seen", "ReadonlyMap<SchemaInfo, number>"]
+        ],
+        [
+          "else",
+          [
+            "new",
+            "Map",
+            [
+              ".call",
+              [
+                "array/make",
+                ["spread", ["as", "seen", "ReadonlySet<SchemaInfo>"]]
+              ],
+              "map",
+              ["lambda", ["info"], ["as", ["array/make", "info", 0], "const"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shapeNamed",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["named", "SchemaInfo"],
+        ["schema", "unknown"],
+        ["path", "string"],
+        ["ctx", "ShapeCtx"]
+      ],
+      "returns": "Shaped | Shapeless",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["=", [".", "ctx", "unfold"], ["undefined"]]],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "or",
+                ["=", [".", "named", "shape"], ["undefined"]],
+                [
+                  "number/lessThanOrEqualTo",
+                  [".", [".", "ctx", "unfold"], "depthLeft"],
+                  0
+                ]
+              ],
+              ["begin", ["return", "EMPTY_SHAPED"]]
+            ],
+            [
+              "return",
+              [
+                "shapeInner",
+                [".", "named", "shape"],
+                "path",
+                [
+                  "object/spread",
+                  ["...", "ctx"],
+                  [
+                    "kv",
+                    "unfold",
+                    [
+                      "object/spread",
+                      ["...", [".", "ctx", "unfold"]],
+                      [
+                        "kv",
+                        "depthLeft",
+                        [
+                          "number/subtract",
+                          [".", [".", "ctx", "unfold"], "depthLeft"],
+                          1
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "named", "definition"], ["undefined"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "new",
+                "Shapeless",
+                [
+                  "template",
+                  ["quote", "\""],
+                  [".", "named", "name"],
+                  ["quote", "\" is still being declared"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [".", "ctx", "broad"],
+            ["isStructurallyUninhabited", "schema"]
+          ],
+          ["begin", ["return", "EMPTY_SHAPED"]]
+        ],
+        ["define", "openedAt", [".call", [".", "ctx", "seen"], "get", "named"]],
+        [
+          "if",
+          ["not", ["=", "openedAt", ["undefined"]]],
+          [
+            "begin",
+            [
+              "if",
+              ["not", [".", "ctx", "broad"]],
+              [
+                "begin",
+                [
+                  "return",
+                  ["new", "Shapeless", ["namesItself", [".", "named", "name"]]]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["number/lessThanOrEqualTo", [".", "ctx", "depth"], "openedAt"],
+              ["begin", ["return", "EMPTY_SHAPED"]]
+            ],
+            [
+              "return",
+              [
+                "unknownShape",
+                [
+                  "object/spread",
+                  ["kv", "depth", [".", "ctx", "depth"]],
+                  ["kv", "kind", "inductive"],
+                  ["kv", "name", "path"],
+                  ["kv", "schema", "schema"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "next", ["new", "Map", [".", "ctx", "seen"]]],
+        [".call", "next", "set", "named", [".", "ctx", "depth"]],
+        [
+          "return",
+          [
+            "shapeInner",
+            [".", "named", "shape"],
+            "path",
+            ["object/spread", ["...", "ctx"], ["kv", "seen", "next"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shapeInner",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["schema", "unknown"],
+        ["path", "string"],
+        ["ctx", "ShapeCtx"]
+      ],
+      "returns": "Shaped | Shapeless",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "schema", "ANY_REST_SCHEMA"],
+          ["begin", ["return", ["anyShape", "path", [".", "ctx", "sorts"]]]]
+        ],
+        ["define", "named", ["schemaOf", "schema"]],
+        [
+          "if",
+          ["not", ["=", "named", ["undefined"]]],
+          [
+            "begin",
+            ["return", ["shapeNamed", "named", "schema", "path", "ctx"]]
+          ]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "schema"], "function"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "shapeFunction",
+                ["as", "schema", "(...args: never[]) => unknown"],
+                "path",
+                "ctx"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["isPlainObject", "schema"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "shapeRecord",
+                [".call", ["global", "Object"], "entries", "schema"],
+                ["undefined"],
+                "path",
+                "ctx"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "schema"],
+          ["begin", ["return", ["shapeListInner", "schema", "path", "ctx"]]]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "cases",
+              [
+                "array/make",
+                [
+                  "object/spread",
+                  ["kv", "sym", ["fromValue", "schema"]],
+                  ["kv", "when", "TRUE"]
+                ]
+              ]
+            ],
+            ["kv", "unknown", false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shapeOf",
+      "runtimeOnly": true,
+      "params": [
+        ["schema", "unknown"],
+        ["path", "string"],
+        ["sorts", "Map<string, Sort>"],
+        ["seen", "ReadonlySet<SchemaInfo> | ReadonlyMap<SchemaInfo, number>"],
+        ["broad", "", false],
+        ["depth", "", 0]
+      ],
+      "returns": "Shaped | Shapeless",
+      "body": [
+        "shapeInner",
+        "schema",
+        "path",
+        [
+          "object/spread",
+          ["kv", "broad", "broad"],
+          ["kv", "depth", "depth"],
+          ["kv", "seen", ["toSeenMap", "seen"]],
+          ["kv", "sorts", "sorts"]
+        ]
+      ]
+    },
+    {
+      "name": "boundedShapeOf",
+      "doc": "Bounded unfolding of a recursive or list schema for fast counterexample search.",
+      "runtimeOnly": true,
+      "params": [
+        ["schema", "unknown"],
+        ["path", "string"],
+        ["sorts", "Map<string, Sort>"],
+        ["depthLeft", "number"],
+        ["maxList", "", ["global", "depthLeft"]]
+      ],
+      "returns": "Cases",
+      "body": [
+        "begin",
+        [
+          "define",
+          "res",
+          [
+            "shapeInner",
+            "schema",
+            "path",
+            [
+              "object/spread",
+              ["kv", "broad", false],
+              ["kv", "depth", 0],
+              ["kv", "seen", ["new", "Map"]],
+              ["kv", "sorts", "sorts"],
+              [
+                "kv",
+                "unfold",
+                [
+                  "object/spread",
+                  ["kv", "depthLeft", "depthLeft"],
+                  ["kv", "maxList", "maxList"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["instanceof", "res", "Shapeless"], ["array/make"]],
+            ["else", [".", "res", "cases"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "combine",
+      "runtimeOnly": true,
+      "params": [
+        ["parts", "readonly Shaped[]"],
+        ["build", "(syms: Sym[]) => Sym"]
+      ],
+      "returns": "Shaped",
+      "body": [
+        "object/spread",
+        [
+          "kv",
+          "cases",
+          [
+            ".call",
+            [
+              "product",
+              [
+                ".call",
+                "parts",
+                "map",
+                ["lambda", ["part"], [".", "part", "cases"]]
+              ]
+            ],
+            "map",
+            [
+              "lambda",
+              ["{ syms, when }"],
+              [
+                "object/spread",
+                ["kv", "sym", ["build", "syms"]],
+                ["kv", "when", "when"]
+              ],
+              "",
+              ["syms", "when"]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "unknown",
+          [
+            ".call",
+            "parts",
+            "some",
+            ["lambda", ["part"], [".", "part", "unknown"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shapeRecord",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["fields", "readonly (readonly [string, unknown])[]"],
+        ["rest", "Shaped | undefined"],
+        ["path", "string"],
+        ["ctx", "ShapeCtx"]
+      ],
+      "returns": "Shaped | Shapeless",
+      "body": [
+        "begin",
+        ["define", "parts", ["array/make"], "Shaped[]"],
+        [
+          "define",
+          "childCtx",
+          [
+            "object/spread",
+            ["...", "ctx"],
+            ["kv", "depth", ["number/add", [".", "ctx", "depth"], 1]]
+          ]
+        ],
+        [
+          "for-of",
+          ["key", "part"],
+          "fields",
+          ["define", "inner", ["optionalInner", "part"]],
+          [
+            "define",
+            "shaped",
+            [
+              "shapeInner",
+              ["??", "inner", "part"],
+              ["template", "path", ["quote", "."], "key"],
+              "childCtx"
+            ]
+          ],
+          [
+            "if",
+            ["instanceof", "shaped", "Shapeless"],
+            ["begin", ["return", "shaped"]]
+          ],
+          [
+            ".call",
+            "parts",
+            "push",
+            [
+              "cond",
+              [["=", "inner", ["undefined"]], "shaped"],
+              [
+                "else",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "cases",
+                    [
+                      "array/make",
+                      ["spread", [".", "shaped", "cases"]],
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "sym",
+                          [
+                            "object/spread",
+                            ["kv", "kind", ["quote", "value"]],
+                            ["kv", "value", "MISSING"]
+                          ]
+                        ],
+                        ["kv", "when", "TRUE"]
+                      ]
+                    ]
+                  ],
+                  ["kv", "unknown", [".", "shaped", "unknown"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "keys",
+          [".call", "fields", "map", ["lambda", ["[key]"], "key", "", ["key"]]]
+        ],
+        [
+          "define",
+          "record",
+          [
+            "combine",
+            "parts",
+            [
+              "lambda",
+              ["syms"],
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "fields",
+                  [
+                    "new",
+                    "Map",
+                    [
+                      ".call",
+                      "keys",
+                      "flatMap",
+                      [
+                        "lambda",
+                        ["key", "at"],
+                        [
+                          "begin",
+                          [
+                            "define",
+                            "sym",
+                            ["as", ["index", "syms", "at"], "Sym"]
+                          ],
+                          [
+                            "return",
+                            [
+                              "cond",
+                              [
+                                [
+                                  "and",
+                                  [
+                                    "=",
+                                    [".", "sym", "kind"],
+                                    ["quote", "value"]
+                                  ],
+                                  ["=", [".", "sym", "value"], "MISSING"]
+                                ],
+                                ["array/make"]
+                              ],
+                              [
+                                "else",
+                                ["array/make", ["array/make", "key", "sym"]]
+                              ]
+                            ]
+                          ]
+                        ],
+                        "[string, Sym][]"
+                      ]
+                    ]
+                  ]
+                ],
+                ["kv", "kind", ["quote", "record"]]
+              ]
+            ]
+          ]
+        ],
+        ["if", ["=", "rest", ["undefined"]], ["begin", ["return", "record"]]],
+        [
+          "return",
+          [
+            "combine",
+            ["array/make", "record", "rest"],
+            [
+              "lambda",
+              ["[named, other]"],
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "fields",
+                  [
+                    "new",
+                    "Map",
+                    [
+                      "array/make",
+                      [
+                        "spread",
+                        [
+                          "cond",
+                          [
+                            ["=", ["?.", "other", "kind"], ["quote", "record"]],
+                            [".", "other", "fields"]
+                          ],
+                          ["else", ["array/make"]]
+                        ]
+                      ],
+                      [
+                        "spread",
+                        [
+                          "cond",
+                          [
+                            ["=", ["?.", "named", "kind"], ["quote", "record"]],
+                            [".", "named", "fields"]
+                          ],
+                          ["else", ["array/make"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                ["kv", "kind", ["quote", "record"]],
+                [
+                  "...",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        ["=", ["?.", "other", "kind"], ["quote", "record"]],
+                        ["not", ["=", [".", "other", "rest"], ["undefined"]]]
+                      ],
+                      ["object/spread", ["kv", "rest", [".", "other", "rest"]]]
+                    ],
+                    ["else", ["object/spread"]]
+                  ]
+                ]
+              ],
+              "",
+              ["named", "other"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shapeListInner",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["items", "readonly unknown[]"],
+        ["path", "string"],
+        ["ctx", "ShapeCtx"]
+      ],
+      "returns": "Shaped | Shapeless",
+      "body": [
+        "begin",
+        ["define", "parts", ["array/make"], "Shaped[]"],
+        [
+          "define",
+          "childCtx",
+          [
+            "object/spread",
+            ["...", "ctx"],
+            ["kv", "depth", ["number/add", [".", "ctx", "depth"], 1]]
+          ]
+        ],
+        [
+          "for-of",
+          ["at", "item"],
+          [".call", "items", "entries"],
+          [
+            "define",
+            "shaped",
+            [
+              "shapeInner",
+              "item",
+              ["template", "path", ["quote", "."], "at"],
+              "childCtx"
+            ]
+          ],
+          [
+            "if",
+            ["instanceof", "shaped", "Shapeless"],
+            ["begin", ["return", "shaped"]]
+          ],
+          [".call", "parts", "push", "shaped"]
+        ],
+        [
+          "return",
+          [
+            "combine",
+            "parts",
+            [
+              "lambda",
+              ["syms"],
+              [
+                "object/spread",
+                ["kv", "items", "syms"],
+                ["kv", "kind", ["quote", "list"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shapeList",
+      "runtimeOnly": true,
+      "params": [
+        ["items", "readonly unknown[]"],
+        ["path", "string"],
+        ["sorts", "Map<string, Sort>"],
+        ["seen", "ReadonlySet<SchemaInfo> | ReadonlyMap<SchemaInfo, number>"],
+        ["broad", "", false],
+        ["depth", "", 0]
+      ],
+      "returns": "Shaped | Shapeless",
+      "body": [
+        "shapeListInner",
+        "items",
+        "path",
+        [
+          "object/spread",
+          ["kv", "broad", "broad"],
+          ["kv", "depth", "depth"],
+          ["kv", "seen", ["toSeenMap", "seen"]],
+          ["kv", "sorts", "sorts"]
+        ]
+      ]
+    },
+    {
+      "name": "union",
+      "doc": "The cases of every shape, as one shape; the first that cannot stand, when one cannot. The shapes are made one at a time, so none after it is.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["shapes", "Iterable<Shaped | Shapeless>"]],
+      "returns": "Shaped | Shapeless",
+      "body": [
+        "begin",
+        ["define", "cases", ["array/make"], "{ when: Formula; sym: Sym }[]"],
+        ["let", "unknown", false],
+        [
+          "for-of",
+          "shaped",
+          "shapes",
+          [
+            "if",
+            ["instanceof", "shaped", "Shapeless"],
+            ["begin", ["return", "shaped"]]
+          ],
+          [".call", "cases", "push", ["spread", [".", "shaped", "cases"]]],
+          ["assign", "unknown", "||=", [".", "shaped", "unknown"]],
+          [
+            "if",
+            ["number/greaterThan", [".", "cases", "length"], "MOST_SHAPES"],
+            ["begin", ["throw", ["tooManyWays"]]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "cases", "cases"],
+            ["kv", "unknown", "unknown"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shapesOf",
+      "export": false,
+      "generator": true,
+      "runtimeOnly": true,
+      "params": [
+        ["parts", "readonly unknown[]"],
+        ["path", "string"],
+        ["ctx", "ShapeCtx"]
+      ],
+      "returns": "Generator<Shaped | Shapeless>",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          ["at", "part"],
+          [".call", "parts", "entries"],
+          [
+            "yield",
+            [
+              "shapeInner",
+              "part",
+              ["template", "path", ["quote", "/"], "at"],
+              "ctx"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "listsUpTo",
+      "export": false,
+      "generator": true,
+      "runtimeOnly": true,
+      "params": [
+        ["item", "unknown"],
+        ["most", "number"],
+        ["path", "string"],
+        ["ctx", "ShapeCtx"]
+      ],
+      "returns": "Generator<Shaped | Shapeless>",
+      "body": [
+        "begin",
+        [
+          "for",
+          ["let", "length", 0],
+          ["number/lessThanOrEqualTo", "length", "most"],
+          ["assign", "length", "+=", 1],
+          [
+            "yield",
+            [
+              "shapeListInner",
+              [
+                ".call",
+                ["global", "Array"],
+                "from",
+                ["object/spread", ["kv", "length", "length"]],
+                ["lambda", [], "item"]
+              ],
+              ["template", "path", ["quote", "#"], "length"],
+              "ctx"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shapeAll",
+      "doc": "The first part of a schema/allOf that gives a shape gives it; the others are checked. In broad mode, prefers an exact/narrow shape before a broad one so `allOf(value/any?, value/integer?)` shapes directly as an integer.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["parts", "readonly unknown[]"],
+        ["path", "string"],
+        ["ctx", "ShapeCtx"]
+      ],
+      "returns": "Shaped | Shapeless",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "broad",
+          [
+            "cond",
+            [[".", "ctx", "broad"], ["array/make", false, true]],
+            ["else", ["array/make", false]]
+          ],
+          [
+            "for-of",
+            "part",
+            "parts",
+            [
+              "define",
+              "shaped",
+              [
+                "shapeInner",
+                "part",
+                "path",
+                ["object/spread", ["...", "ctx"], ["kv", "broad", "broad"]]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["not", ["instanceof", "shaped", "Shapeless"]],
+                [
+                  "or",
+                  ["=", [".", "ctx", "unfold"], ["undefined"]],
+                  [
+                    "number/greaterThan",
+                    [".", [".", "shaped", "cases"], "length"],
+                    0
+                  ]
+                ]
+              ],
+              ["begin", ["return", "shaped"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["=", [".", "ctx", "unfold"], ["undefined"]],
+              [
+                "new",
+                "Shapeless",
+                "no part of schema/allOf says what kind its values are"
+              ]
+            ],
+            ["else", "EMPTY_SHAPED"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shapeOpen",
+      "export": false,
+      "localNames": ["schema", "shape", "rest", "path", "ctx"],
+      "runtimeOnly": true,
+      "params": [
+        ["schema", "unknown"],
+        ["[shape, ...rest]", "readonly unknown[]"],
+        ["path", "string"],
+        ["ctx", "ShapeCtx"]
+      ],
+      "returns": "Shaped | Shapeless",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["=", [".", "rest", "length"], 0],
+            ["not", [".", "ctx", "broad"]]
+          ],
+          [
+            "begin",
+            ["return", ["new", "Shapeless", ["openWithoutRest", "schema"]]]
+          ]
+        ],
+        ["define", "items", ["throughNames", "shape"]],
+        [
+          "if",
+          ["isPlainObject", "items"],
+          [
+            "begin",
+            [
+              "define",
+              "entries",
+              [".call", ["global", "Object"], "entries", "items"]
+            ],
+            [
+              "define",
+              "hasRequired",
+              [
+                ".call",
+                "entries",
+                "some",
+                [
+                  "lambda",
+                  ["[, part]"],
+                  ["=", ["optionalInner", "part"], ["undefined"]],
+                  "",
+                  ["part"]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "restShape",
+              [
+                "cond",
+                [
+                  ["=", [".", "rest", "length"], 0],
+                  [
+                    "unknownShape",
+                    [
+                      "object/spread",
+                      ["kv", "fields", ["new", "Map"]],
+                      ["kv", "kind", ["quote", "record"]],
+                      ["kv", "rest", "ANY_REST_SCHEMA"]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "shapeInner",
+                    ["index", "rest", 0],
+                    ["template", "path", ["quote", ".~"]],
+                    [
+                      "object/spread",
+                      ["...", "ctx"],
+                      [
+                        "kv",
+                        "depth",
+                        [
+                          "number/add",
+                          [".", "ctx", "depth"],
+                          ["cond", ["hasRequired", 1], ["else", 0]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [["instanceof", "restShape", "Shapeless"], "restShape"],
+                ["else", ["shapeRecord", "entries", "restShape", "path", "ctx"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", [".call", ["global", "Array"], "isArray", "items"]],
+          ["begin", ["return", ["new", "Shapeless", ["notAShape", "shape"]]]]
+        ],
+        [
+          "define",
+          "restShape",
+          [
+            "cond",
+            [
+              ["=", [".", "rest", "length"], 0],
+              [
+                "unknownShape",
+                [
+                  "object/spread",
+                  ["kv", "items", ["array/make"]],
+                  ["kv", "kind", ["quote", "list"]],
+                  ["kv", "rest", "ANY_REST_SCHEMA"]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "shapeInner",
+                ["index", "rest", 0],
+                ["template", "path", ["quote", ".~"]],
+                [
+                  "object/spread",
+                  ["...", "ctx"],
+                  [
+                    "kv",
+                    "depth",
+                    [
+                      "number/add",
+                      [".", "ctx", "depth"],
+                      [
+                        "cond",
+                        [
+                          ["number/greaterThan", [".", "items", "length"], 0],
+                          1
+                        ],
+                        ["else", 0]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["instanceof", "restShape", "Shapeless"],
+          ["begin", ["return", "restShape"]]
+        ],
+        ["define", "named", ["shapeListInner", "items", "path", "ctx"]],
+        [
+          "if",
+          ["instanceof", "named", "Shapeless"],
+          ["begin", ["return", "named"]]
+        ],
+        [
+          "return",
+          [
+            "combine",
+            ["array/make", "named", "restShape"],
+            [
+              "lambda",
+              ["[a, b]"],
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "items",
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      [
+                        "cond",
+                        [
+                          ["=", ["?.", "a", "kind"], ["quote", "list"]],
+                          [".", "a", "items"]
+                        ],
+                        ["else", ["array/make"]]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "cond",
+                        [
+                          ["=", ["?.", "b", "kind"], ["quote", "list"]],
+                          [".", "b", "items"]
+                        ],
+                        ["else", ["array/make"]]
+                      ]
+                    ]
+                  ]
+                ],
+                ["kv", "kind", ["quote", "list"]],
+                [
+                  "...",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        ["=", ["?.", "b", "kind"], ["quote", "list"]],
+                        ["not", ["=", [".", "b", "rest"], ["undefined"]]]
+                      ],
+                      ["object/spread", ["kv", "rest", [".", "b", "rest"]]]
+                    ],
+                    ["else", ["object/spread"]]
+                  ]
+                ]
+              ],
+              "",
+              ["a", "b"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "boundedArrayOf",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["item", "unknown"],
+        ["path", "string"],
+        ["ctx", "ShapeCtx"],
+        ["unfold", "NonNullable<ShapeCtx[\"unfold\"]>"]
+      ],
+      "returns": "Shaped",
+      "body": [
+        "begin",
+        [
+          "define",
+          "out",
+          ["array/make"],
+          "{ readonly sym: Sym; readonly when: Formula }[]"
+        ],
+        [
+          "define",
+          "elemCtx",
+          [
+            "object/spread",
+            ["...", "ctx"],
+            [
+              "kv",
+              "unfold",
+              [
+                "object/spread",
+                ["...", "unfold"],
+                [
+                  "kv",
+                  "depthLeft",
+                  [
+                    ".call",
+                    ["global", "Math"],
+                    "max",
+                    1,
+                    ["number/subtract", [".", "unfold", "depthLeft"], 1]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "ShapeCtx"
+        ],
+        [
+          "for",
+          ["let", "len", 0],
+          ["number/lessThanOrEqualTo", "len", [".", "unfold", "maxList"]],
+          ["assign", "len", "+=", 1],
+          ["define", "itemCases", ["array/make"], "Cases[]"],
+          ["let", "ways", 1],
+          [
+            "for",
+            ["let", "i", 0],
+            ["number/lessThan", "i", "len"],
+            ["assign", "i", "+=", 1],
+            [
+              "define",
+              "each",
+              [
+                "shapeInner",
+                "item",
+                [
+                  "template",
+                  "path",
+                  ["quote", "#"],
+                  "len",
+                  ["quote", "."],
+                  "i"
+                ],
+                "elemCtx"
+              ]
+            ],
+            [
+              "define",
+              "cases",
+              [
+                "cond",
+                [["instanceof", "each", "Shapeless"], ["array/make"]],
+                ["else", [".", "each", "cases"]]
+              ]
+            ],
+            ["assign", "ways", "*=", [".", "cases", "length"]],
+            [
+              "if",
+              ["number/greaterThan", "ways", 32],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    ["kv", "cases", "out"],
+                    ["kv", "unknown", true]
+                  ]
+                ]
+              ]
+            ],
+            [".call", "itemCases", "push", "cases"]
+          ],
+          [
+            "for-of",
+            ["destr", "{ syms, when }", ["syms", "when"]],
+            ["product", "itemCases"],
+            [
+              ".call",
+              "out",
+              "push",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "sym",
+                  [
+                    "object/spread",
+                    ["kv", "items", "syms"],
+                    ["kv", "kind", ["quote", "list"]]
+                  ]
+                ],
+                ["kv", "when", "when"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          ["object/spread", ["kv", "cases", "out"], ["kv", "unknown", true]]
+        ]
+      ]
+    },
+    {
+      "name": "shapeArrayOf",
+      "export": false,
+      "localNames": ["schema", "item", "most", "path", "ctx"],
+      "runtimeOnly": true,
+      "params": [
+        ["schema", "unknown"],
+        ["[item, most]", "readonly unknown[]"],
+        ["path", "string"],
+        ["ctx", "ShapeCtx"]
+      ],
+      "returns": "Shaped | Shapeless",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["=", "most", ["undefined"]]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "union",
+                ["listsUpTo", "item", ["as", "most", "number"], "path", "ctx"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", [".", "ctx", "unfold"], ["undefined"]]],
+          [
+            "begin",
+            [
+              "return",
+              ["boundedArrayOf", "item", "path", "ctx", [".", "ctx", "unfold"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [".", "ctx", "broad"],
+              [
+                "unknownShape",
+                [
+                  "object/spread",
+                  ["kv", "items", ["array/make"]],
+                  ["kv", "kind", ["quote", "list"]],
+                  ["kv", "rest", "item"]
+                ]
+              ]
+            ],
+            [
+              "else",
+              ["new", "Shapeless", ["listWithoutMost", "schema", "item"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shapeBuilt",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string | undefined"],
+        ["schema", "unknown"],
+        ["args", "readonly unknown[]"],
+        ["path", "string"],
+        ["ctx", "ShapeCtx"]
+      ],
+      "returns": "Shaped | Shapeless",
+      "body": [
+        "begin",
+        [
+          "switch",
+          "name",
+          [
+            "case",
+            ["schema/anyOf"],
+            ["return", ["union", ["shapesOf", "args", "path", "ctx"]]]
+          ],
+          [
+            "case",
+            ["schema/allOf"],
+            ["return", ["shapeAll", "args", "path", "ctx"]]
+          ],
+          [
+            "case",
+            ["schema/optional"],
+            ["return", ["shapeInner", ["index", "args", 0], "path", "ctx"]]
+          ],
+          [
+            "case",
+            ["schema/arrayOf"],
+            ["return", ["shapeArrayOf", "schema", "args", "path", "ctx"]]
+          ],
+          [
+            "case",
+            ["schema/recordOf"],
+            [
+              "if",
+              ["not", ["=", [".", "ctx", "unfold"], ["undefined"]]],
+              ["begin", ["return", "EMPTY_SHAPED"]]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  [".", "ctx", "broad"],
+                  [
+                    "unknownShape",
+                    [
+                      "object/spread",
+                      ["kv", "fields", ["new", "Map"]],
+                      ["kv", "kind", ["quote", "record"]],
+                      ["kv", "rest", ["index", "args", 0]]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "new",
+                    "Shapeless",
+                    [
+                      "template",
+                      "name",
+                      ["quote", " does not say what kind its values are"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            ["schema/open"],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  ["=", [".", "ctx", "unfold"], ["undefined"]],
+                  ["shapeOpen", "schema", "args", "path", "ctx"]
+                ],
+                ["else", "EMPTY_SHAPED"]
+              ]
+            ]
+          ],
+          [
+            "default",
+            [
+              "return",
+              [
+                "cond",
+                [
+                  ["=", [".", "ctx", "unfold"], ["undefined"]],
+                  [
+                    "new",
+                    "Shapeless",
+                    [
+                      "template",
+                      ["??", "name", "this schema"],
+                      ["quote", " does not say what kind its values are"]
+                    ]
+                  ]
+                ],
+                ["else", "EMPTY_SHAPED"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isInductiveSchema",
+      "doc": "True when `schema` is an inductive schema that cannot be given a fixed finite shape without unfolding: a recursive named schema or an unbounded `schema/arrayOf`.",
+      "runtimeOnly": true,
+      "params": [["schema", "unknown"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["isRecursiveNamedSchema", "schema"],
+          ["begin", ["return", true]]
+        ],
+        ["define", "built", ["buildOf", ["throughNames", "schema"]]],
+        [
+          "return",
+          [
+            "and",
+            [
+              "and",
+              ["not", ["=", "built", ["undefined"]]],
+              ["=", ["nameOf", [".", "built", "by"]], "schema/arrayOf"]
+            ],
+            ["=", ["index", [".", "built", "args"], 1], ["undefined"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "symbolic",
+      "doc": "Why a schema cannot stand for symbolic values, or undefined when it can and leaves some number open, so a variable it types is solved for.",
+      "runtimeOnly": true,
+      "params": [["schema", "unknown"]],
+      "returns": "string | undefined",
+      "body": [
+        "begin",
+        [
+          "try",
+          [
+            "begin",
+            [
+              "define",
+              "shaped",
+              [
+                "shapeOf",
+                "schema",
+                ["quote", "v"],
+                ["new", "Map"],
+                ["new", "Set"]
+              ]
+            ],
+            [
+              "if",
+              ["instanceof", "shaped", "Shapeless"],
+              ["begin", ["return", [".", "shaped", "why"]]]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [[".", "shaped", "unknown"], ["undefined"]],
+                ["else", "it leaves no number open"]
+              ]
+            ]
+          ],
+          "error",
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [
+                  ["instanceof", "error", "LogicError"],
+                  [".", "error", "message"]
+                ],
+                ["else", ["ts/call", ["global", "String"], "error"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "symbolic polynomial integer addition is commutative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "not",
+              ["=", ["number/add", "?a", "?b"], ["number/add", "?b", "?a"]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

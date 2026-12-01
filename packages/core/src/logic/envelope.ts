@@ -1,14 +1,11 @@
+// Generated from specs/envelope.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Portable, cryptographically signed Proof & Audit Envelopes for Lion.
+ * Signed and hash-chained proof envelopes: canonical JSON hashing, HMAC/Ed25519 signing, and independent verification.
  *
- * Uses Web Crypto (`crypto.subtle` SHA-256 + Ed25519 — zero external
- * dependencies, runs in Node, Bun, Cloudflare Workers, and browsers) combined
- * with Lion's small trusted proof kernel (`verifyProof`) so auditors,
- * regulators, or downstream agents can independently verify both:
- * 1. Cryptographic authenticity & tamper-evidence of `{ modelHash, query, result, proof, claim }`, and
- * 2. Mathematical soundness of any attached proof certificate or `why` derivation
- *    without re-running the solver.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] envelopeIsValid holds iff hash, signature, and proof are all valid and fails closed on any false flag (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { errorMessage, LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
@@ -22,83 +19,11 @@ import { verifyProof } from "@/logic/proof";
 import { saveDatabase } from "@/logic/snapshot";
 import { base64ToBytes, bytesToBase64 } from "@/modules/lib/encoding";
 
-/** Canonical JSON serialization with recursively sorted object keys. */
-export const canonicalJson = (value: unknown): string =>
-  JSON.stringify(
-    sortCanonicalValue(encodeWire(value === undefined ? null : value))
-  );
-
-const bytesToHex = (bytes: Uint8Array): string =>
-  Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-
-const TRAILING_EQUALS = /=+$/;
-
-const bytesToBase64Url = (bytes: Uint8Array): string =>
-  bytesToBase64(bytes)
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replace(TRAILING_EQUALS, "");
-
-const base64UrlToBytes = (text: string): Uint8Array =>
-  base64ToBytes(
-    text
-      .replaceAll("-", "+")
-      .replaceAll("_", "/")
-      .padEnd(Math.ceil(text.length / 4) * 4, "=")
-  );
-
-/** Computes the lowercase hex SHA-256 digest of a UTF-8 string via Web Crypto. */
-export const sha256Hex = (text: string): Effect.Effect<string, LogicError> =>
-  Effect.tryPromise({
-    catch: (error) =>
-      new LogicError({
-        message: `SHA-256 hashing failed: ${errorMessage(error)}`,
-      }),
-    try: async () => {
-      const digest = await globalThis.crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(text)
-      );
-      return bytesToHex(new Uint8Array(digest));
-    },
-  });
-
-/** Portable JSON Web Key representation for an Ed25519 public key. */
-export type PublicKeyJwk = Readonly<Record<string, unknown>>;
-
 export interface SigningKeyPair {
   readonly privateKey: CryptoKey;
   readonly publicKey: CryptoKey;
   readonly publicKeyJwk: PublicKeyJwk;
 }
-
-/** Generates an Ed25519 key pair for signing Lion proof envelopes. */
-export const generateSigningKeyPair = (): Effect.Effect<
-  SigningKeyPair,
-  LogicError
-> =>
-  Effect.tryPromise({
-    catch: (error) =>
-      new LogicError({
-        message: `Ed25519 key generation failed: ${errorMessage(error)}`,
-      }),
-    try: async () => {
-      const pair = (await globalThis.crypto.subtle.generateKey(
-        { name: "Ed25519" },
-        true,
-        ["sign", "verify"]
-      )) as unknown as CryptoKeyPair;
-      const publicKeyJwk = (await globalThis.crypto.subtle.exportKey(
-        "jwk",
-        pair.publicKey
-      )) as unknown as PublicKeyJwk;
-      return {
-        privateKey: pair.privateKey,
-        publicKey: pair.publicKey,
-        publicKeyJwk,
-      };
-    },
-  });
 
 export interface EnvelopePayload {
   readonly claim?: unknown;
@@ -136,10 +61,85 @@ export interface CreateEnvelopeOptions {
   readonly timestampMs?: number;
 }
 
-/**
- * Builds (and optionally Ed25519-signs) a tamper-evident `ProofEnvelope`
- * binding the database model hash, query, verdict/result, and proof certificate.
- */
+export interface EnvelopeVerification {
+  readonly hashValid: boolean;
+  readonly payloadHash: string;
+  readonly proofValid: boolean | null;
+  readonly reason?: string;
+  readonly signatureValid: boolean | null;
+  readonly valid: boolean;
+}
+
+export type PublicKeyJwk = Readonly<Record<string, unknown>>;
+
+/** Canonical JSON serialization with recursively sorted object keys. */
+export const canonicalJson = (value: unknown): string =>
+  JSON.stringify(
+    sortCanonicalValue(encodeWire(value === undefined ? null : value))
+  );
+
+const bytesToHex = (bytes: Uint8Array): string =>
+  Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+
+const bytesToBase64Url = (bytes: Uint8Array): string =>
+  bytesToBase64(bytes)
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(TRAILING_EQUALS, "");
+
+const base64UrlToBytes = (text: string): Uint8Array =>
+  base64ToBytes(
+    text
+      .replaceAll("-", "+")
+      .replaceAll("_", "/")
+      .padEnd(Math.ceil(text.length / 4) * 4, "=")
+  );
+
+/** Computes the lowercase hex SHA-256 digest of a UTF-8 string via Web Crypto. */
+export const sha256Hex = (text: string): Effect.Effect<string, LogicError> =>
+  Effect.tryPromise({
+    catch: (error) =>
+      new LogicError({
+        message: `SHA-256 hashing failed: ${errorMessage(error)}`,
+      }),
+    try: async () => {
+      const digest = await globalThis.crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(text)
+      );
+      return bytesToHex(new Uint8Array(digest));
+    },
+  });
+
+/** Generates an Ed25519 key pair for signing Lion proof envelopes. */
+export const generateSigningKeyPair = (): Effect.Effect<
+  SigningKeyPair,
+  LogicError
+> =>
+  Effect.tryPromise({
+    catch: (error) =>
+      new LogicError({
+        message: `Ed25519 key generation failed: ${errorMessage(error)}`,
+      }),
+    try: async () => {
+      const pair = (await globalThis.crypto.subtle.generateKey(
+        { name: "Ed25519" },
+        true,
+        ["sign", "verify"]
+      )) as unknown as CryptoKeyPair;
+      const publicKeyJwk = (await globalThis.crypto.subtle.exportKey(
+        "jwk",
+        pair.publicKey
+      )) as unknown as PublicKeyJwk;
+      return {
+        privateKey: pair.privateKey,
+        publicKey: pair.publicKey,
+        publicKeyJwk,
+      };
+    },
+  });
+
+/** Builds (and optionally Ed25519-signs) a tamper-evident `ProofEnvelope` binding the database model hash, query, verdict/result, and proof certificate. */
 export const createProofEnvelope = (
   options: CreateEnvelopeOptions
 ): Effect.Effect<ProofEnvelope, LogicError> =>
@@ -164,12 +164,7 @@ export const createProofEnvelope = (
     const payloadHash = yield* sha256Hex(canonicalJson(payload));
     const { keyPair } = options;
     if (keyPair === undefined) {
-      return {
-        algorithm: "unsigned",
-        payload,
-        payloadHash,
-        version: 1,
-      };
+      return { algorithm: "unsigned", payload, payloadHash, version: 1 };
     }
     const signature = yield* Effect.tryPromise({
       catch: (error) =>
@@ -194,15 +189,6 @@ export const createProofEnvelope = (
       version: 1,
     };
   });
-
-export interface EnvelopeVerification {
-  readonly hashValid: boolean;
-  readonly payloadHash: string;
-  readonly proofValid: boolean | null;
-  readonly reason?: string;
-  readonly signatureValid: boolean | null;
-  readonly valid: boolean;
-}
 
 const verifyEd25519Signature = (
   jwk: PublicKeyJwk | undefined,
@@ -240,13 +226,7 @@ const verifyEd25519Signature = (
   });
 };
 
-/**
- * Independently verifies a `ProofEnvelope` offline:
- * 1. Recomputes and checks `payloadHash` against canonicalized payload.
- * 2. Verifies the Ed25519 signature against `trustedPublicKeyJwk` (or the
- *    embedded key if no pinned key is given).
- * 3. Runs Lion's trusted proof kernel (`verifyProof`) on any attached proof.
- */
+/** Independently verifies a `ProofEnvelope` offline: 1. Recomputes and checks `payloadHash` against canonicalized payload. 2. Verifies the Ed25519 signature against `trustedPublicKeyJwk` (or the embedded key if no pinned key is given). 3. Runs Lion's trusted proof kernel (`verifyProof`) on any attached proof. */
 export const verifyProofEnvelope = (
   envelope: ProofEnvelope,
   trustedPublicKeyJwk?: PublicKeyJwk
@@ -254,7 +234,6 @@ export const verifyProofEnvelope = (
   Effect.gen(function* () {
     const recomputedHash = yield* sha256Hex(canonicalJson(envelope.payload));
     const hashValid = recomputedHash === envelope.payloadHash;
-
     let signatureValid: boolean | null = null;
     if (envelope.algorithm === "Ed25519") {
       signatureValid = yield* verifyEd25519Signature(
@@ -265,7 +244,6 @@ export const verifyProofEnvelope = (
     } else if (trustedPublicKeyJwk !== undefined) {
       signatureValid = false;
     }
-
     let proofValid: boolean | null = null;
     if (envelope.payload.proof !== undefined) {
       const decodedProof = yield* decodeWire(envelope.payload.proof);
@@ -275,10 +253,8 @@ export const verifyProofEnvelope = (
           : yield* decodeWire(envelope.payload.claim);
       proofValid = verifyProof(decodedProof, decodedClaim);
     }
-
     const valid = envelopeIsValid(hashValid, signatureValid, proofValid);
     const reason = envelopeFailureReason(hashValid, signatureValid, proofValid);
-
     return {
       hashValid,
       payloadHash: recomputedHash,
@@ -288,3 +264,5 @@ export const verifyProofEnvelope = (
       valid,
     };
   });
+
+const TRAILING_EQUALS = /=+$/;

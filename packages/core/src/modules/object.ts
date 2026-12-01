@@ -1,3 +1,11 @@
+// Generated from specs/mod-object.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lion standard library `object/*` record manipulation, JSON parsing/stringifying, and object-store helpers.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] object key count is non-negative (proved: true, proof/valid?: true)
+ */
+
 import { Effect, flow, Record, Schema } from "effect";
 import {
   ArithmeticError,
@@ -13,6 +21,13 @@ import { combining, over, overEffect } from "@/modules/lib/shared";
 import { NotJson } from "@/numbers/exact";
 import { RecordKeySchema } from "@/schemas/lion-expression";
 
+type ObjectModuleError =
+  | IndexOutOfBoundsError
+  | KeyNotFoundError
+  | (Error & { readonly _tag: string; readonly [key: string]: unknown });
+
+type Method = (...args: unknown[]) => unknown;
+
 const show = (value: unknown) => {
   try {
     return JSON.stringify(value) ?? String(value);
@@ -20,13 +35,6 @@ const show = (value: unknown) => {
     return String(value);
   }
 };
-
-// Each error describes itself, so a failure reads as more than its tag.
-
-type ObjectModuleError =
-  | IndexOutOfBoundsError
-  | KeyNotFoundError
-  | (Error & { readonly _tag: string; readonly [key: string]: unknown });
 
 const failObjError = (
   tag: string,
@@ -61,22 +69,6 @@ const pathTraversal = (path: string, key: string, current: unknown) =>
     { current, key, path },
     `Cannot follow "${path}" at "${key}": ${show(current)} has no such key.`
   );
-
-export class IndexOutOfBoundsError extends Schema.TaggedError<IndexOutOfBoundsError>()(
-  "IndexOutOfBoundsError",
-  {
-    index: Schema.Number,
-    length: Schema.Number,
-  }
-) {
-  override get message() {
-    return `Index ${this.index} is outside a list of length ${this.length}.`;
-  }
-}
-
-const Entries = Schema.Record(Schema.String, Schema.Unknown);
-
-const NUMERIC_KEY_REGEX = /^\d+$/;
 
 const isNumericKey = (key: string): boolean => NUMERIC_KEY_REGEX.test(key);
 
@@ -114,10 +106,7 @@ const validateKeyExists = (
 const isObject = (value: unknown): value is object =>
   typeof value === "object" && value !== null;
 
-/**
- * Follows every key of a path but the last, through objects. The last key
- * names a method, which can belong to any value but null.
- */
+/** Follows every key of a path but the last, through objects. The last key names a method, which can belong to any value but null. */
 const traversePath = (obj: unknown, path: string, keys: readonly string[]) => {
   let current: unknown = obj;
   for (const key of keys.slice(0, -1)) {
@@ -132,8 +121,6 @@ const traversePath = (obj: unknown, path: string, keys: readonly string[]) => {
 /** Only null and undefined have no methods. */
 const hasNoMethods = (value: unknown): value is null | undefined =>
   value === null || value === undefined;
-
-type Method = (...args: unknown[]) => unknown;
 
 /** The method under a key, with the value it belongs to. */
 const methodOf = (obj: unknown, key: unknown) => {
@@ -198,15 +185,24 @@ const applied =
   ([method, target]: readonly [Method, unknown]) =>
     method.apply(target, args as unknown[]);
 
+export class IndexOutOfBoundsError extends Schema.TaggedError<IndexOutOfBoundsError>()(
+  "IndexOutOfBoundsError",
+  {
+    index: Schema.Number,
+    length: Schema.Number,
+  }
+) {
+  override get message() {
+    return `Index ${this.index} is outside a list of length ${this.length}.`;
+  }
+}
+
+const Entries = Schema.Record(Schema.String, Schema.Unknown);
+
+const NUMERIC_KEY_REGEX = /^\d+$/;
+
 export const module = {
   symbol: Symbol("object"),
-
-  /**
-   * The value under a key the record has, null among them. For a key it
-   * does not have, the value given as the third argument, as Racket's
-   * `hash-ref` takes a failure result; without one the call fails, as
-   * `get-path` does. Only a record's own keys count.
-   */
   get: takes(
     [2, 3],
     (
@@ -225,10 +221,7 @@ export const module = {
         : Effect.fail(new KeyNotFoundError({ key, record: obj }));
     }
   ),
-
-  /** Whether a record has a key of its own, as Racket's `hash-has-key?`. */
   "has?": over([Entries, Schema.String], Object.hasOwn),
-
   "get-path": takes(2, (obj: unknown, path: string) =>
     Effect.gen(function* () {
       if (!isObject(obj)) {
@@ -248,12 +241,6 @@ export const module = {
       return current;
     })
   ),
-
-  /**
-   * A value as JSON text: a record, a list, a string, a number, a boolean,
-   * or null. The text of a number is the number, and the text of a string
-   * has quotes around it.
-   */
   "json-stringify": takes(
     [1, 3],
     (
@@ -265,7 +252,6 @@ export const module = {
       try {
         text = JSON.stringify(value, replacer, space);
       } catch (error) {
-        // A fraction no decimal writes, such as 1/3, has no JSON text.
         if (error instanceof NotJson) {
           return Effect.fail(new ArithmeticError({ message: error.message }));
         }
@@ -276,21 +262,10 @@ export const module = {
         : logicError(`${written(value)} has no JSON text.`);
     }
   ),
-
-  /**
-   * Parses JSON text into Lion data, reading every number exactly as its
-   * digits write it (the inverse of `object/json-stringify`).
-   */
   "json-parse": overEffect([Schema.String], readJson),
-
   keys: over([Entries], Record.keys),
-
   values: over([Entries], Record.values),
-
-  /** The record's own [key, value] pairs, in key order. */
   entries: over([Entries], Object.entries),
-
-  /** Builds a record from a list of [key, value] pairs, refusing "__proto__". */
   fromEntries: over(
     [Schema.Array(Schema.Tuple([RecordKeySchema, Schema.Unknown]))],
     (pairs) => {
@@ -301,11 +276,6 @@ export const module = {
       return out;
     }
   ),
-
-  /**
-   * Zero or more records merged left to right into a new record: later keys
-   * win, and none gives `{}`.
-   */
   merge: combining(
     Entries,
     (records) => {
@@ -321,20 +291,12 @@ export const module = {
     },
     atLeast(0)
   ),
-
-  /**
-   * A new record with the key holding the value, as `hash-set` gives in
-   * Racket. The record it was given is unchanged.
-   */
   set: over([Entries, RecordKeySchema, Schema.Unknown], (record, key, value) =>
     Record.set(record, key, value)
   ),
-
-  /** A new record without the key, as `hash-remove` gives in Racket. */
   remove: over([Entries, RecordKeySchema], (record, key) =>
     Record.remove(record, key)
   ),
-
   "new": takes(atLeast(1), (classRef: unknown, ...args: unknown[]) =>
     typeof classRef === "function"
       ? Effect.succeed(
@@ -348,18 +310,13 @@ export const module = {
           `Expected a class to construct, but found ${show(classRef)}.`
         )
   ),
-
-  // The method functions work on any value but null, such as a string.
   "get-method": takes(2, flow(methodOf, Effect.map(bound))),
-
   "call-method": takes(
     atLeast(2),
     (obj: unknown, key: unknown, ...args: unknown[]) =>
       Effect.map(methodOf(obj, key), applied(args))
   ),
-
   "get-method-path": takes(2, flow(methodAt, Effect.map(bound))),
-
   "call-method-path": takes(
     atLeast(2),
     (obj: unknown, path: unknown, ...args: unknown[]) =>

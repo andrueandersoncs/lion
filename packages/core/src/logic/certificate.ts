@@ -1,21 +1,10 @@
+// Generated from specs/certificate.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Certificates for the solver's proofs that no values meet some
- * constraints. A certificate is a list of lines, each a constraint with
- * whole-number coefficients: first the constraints themselves, then lines
- * made from earlier ones. A made line adds earlier lines, each multiplied
- * by a whole number, which is not negative unless the line is an equation;
- * where every variable is a whole number it may also be tightened: divided
- * by the greatest common divisor of its coefficients, with its constant
- * rounded down. The last line has no variables and is false. So whoever
- * holds a certificate can check the proof with plain arithmetic, without
- * trusting the solver: Farkas' lemma for numbers that may be any number,
- * and the rounding of Chvátal and Gomory for whole numbers.
+ * Linear arithmetic Farkas and cutting-plane proof certificate construction and independent verification.
  *
- * The certificate comes from eliminating the variables one at a time, as
- * Fourier and Motzkin do, keeping how each line was made. That always
- * refutes constraints over numbers that may be any number. Over whole
- * numbers, a few problems have no solution only because of the Omega test's
- * dark and grey shadows, and get no certificate here.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] combineRelation is commutative and strict inequality dominates non-strict inequality (proved: true, proof/valid?: true)
+ * - [prove] splitLowBound and splitHighBound satisfy integer dichotomy sum -1 for all integers (proved: true, proof/valid?: true)
  */
 
 import {
@@ -49,31 +38,23 @@ import {
   toRational,
 } from "@/numbers/exact";
 
-/** A line of a certificate: whole-number coefficients by variable, a constant, and a relation to 0. */
 export interface Line {
   readonly constant: LionNumber;
   readonly relation: ">=" | ">" | "=";
   readonly sum: Readonly<Record<string, LionNumber>>;
 }
 
-/** How a line is made: earlier lines, each with its multiplier, added, and maybe tightened. */
 export interface Step {
   readonly from: readonly (readonly [number, LionNumber])[];
   readonly tightened: boolean;
 }
 
-/** A proof that some constraints have no solution, line by line. */
 export interface Certificate {
   readonly constraints: readonly Line[];
   readonly sorts?: Readonly<Record<string, Sort>>;
   readonly steps: readonly Step[];
 }
 
-/**
- * An integer dichotomy proof: splits an integer linear expression `expr` at
- * `bound` into `expr <= bound` (`low`) and `expr >= bound + 1` (`high`),
- * certifying Omega dark/grey shadow integer refutations.
- */
 export interface SplitCertificate {
   readonly bound: LionNumber;
   readonly constraints: readonly Line[];
@@ -84,16 +65,20 @@ export interface SplitCertificate {
   readonly sorts?: Readonly<Record<string, Sort>>;
 }
 
-export type ProofCertificate = Certificate | SplitCertificate;
-
-/** The most lines a certificate may make, so that looking for one ends soon. */
-const MOST_LINES = 20_000;
-
 interface Whole {
   readonly coefficients: ReadonlyMap<string, bigint>;
   readonly constant: bigint;
   readonly relation: ">=" | ">" | "=";
 }
+
+interface Made extends Whole {
+  readonly at: number;
+}
+
+export type ProofCertificate = Certificate | SplitCertificate;
+
+/** The most lines a certificate may make, so that looking for one ends soon. */
+const MOST_LINES = 20_000;
 
 /** A constraint as whole numbers: multiplied by a positive whole number. */
 const wholeOf = (c: Constraint): Whole => ({
@@ -128,12 +113,7 @@ export const combine = <W extends Whole>(
   return { coefficients, constant, relation };
 };
 
-/**
- * A line over whole numbers tightened: a strict one made at least one, then
- * divided by the greatest common divisor of its coefficients, its constant
- * rounded down; an equation whose constant the divisor does not divide is
- * false. Undefined for that false equation.
- */
+/** A line over whole numbers tightened: a strict one made at least one, then divided by the greatest common divisor of its coefficients, its constant rounded down; an equation whose constant the divisor does not divide is false. Undefined for that false equation. */
 export const tighten = (line: Whole): Whole | undefined => {
   const relation: CertRelation = line.relation === ">" ? ">=" : line.relation;
   const g = coefficientGcd(line.coefficients);
@@ -170,10 +150,6 @@ export const isFalse = (line: Whole | undefined) => {
   return isFalseConstant(line.relation, line.constant);
 };
 
-interface Made extends Whole {
-  readonly at: number;
-}
-
 const seedInitialLines = (
   lines: readonly Whole[],
   given: number,
@@ -203,10 +179,7 @@ const seedInitialLines = (
   return { current };
 };
 
-/**
- * A certificate that the constraints, none of them "not equal", have no
- * solution; undefined when elimination does not refute them.
- */
+/** A certificate that the constraints, none of them "not equal", have no solution; undefined when elimination does not refute them. */
 export const refute = (
   constraints: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>
@@ -264,8 +237,6 @@ const eliminate = (
   const about = current.filter((l) => l.coefficients.has(name));
   const equation = about.find((l) => l.relation === "=");
   if (equation !== undefined) {
-    // e·x + E = 0 removes x from k·x + L by e·(k·x + L) - k·(e·x + E),
-    // with e made positive so that an inequality keeps its direction.
     const e = equation.coefficients.get(name) as bigint;
     const sign = e < 0n ? -1n : 1n;
     for (const line of about) {
@@ -306,10 +277,7 @@ const eliminate = (
 /** A whole number as the Lion number it is, written exactly however large. */
 const whole = (n: bigint) => fromRational(ratio(n));
 
-/**
- * The certificate up to the false line, with only the steps that line
- * needs; undefined when a number in it is too large to write exactly.
- */
+/** The certificate up to the false line, with only the steps that line needs; undefined when a number in it is too large to write exactly. */
 const finish = (
   given: number,
   lines: readonly Whole[],
@@ -321,14 +289,12 @@ const finish = (
   sorts: ReadonlyMap<string, Sort>
 ): Certificate | undefined => {
   if (last < given) {
-    // A constraint that is false by itself: one step that takes it.
     return written(
       lines.slice(0, given),
       [{ from: [[last, 1n]], tightened: false }],
       sorts
     );
   }
-  // Keep the steps the last line rests on, numbered anew.
   const needed = new Set<number>();
   const visit = (at: number) => {
     if (at < given || needed.has(at)) {
@@ -392,13 +358,7 @@ const written = (
   };
 };
 
-const MAX_SPLIT_DEPTH = 6;
-
-/**
- * Refutes constraints using Farkas/Chvátal-Gomory elimination first, and falls
- * back to bounded integer branch-and-bound dichotomy splits (`expr <= b` vs
- * `expr >= b + 1`) to certify Omega dark/grey shadow integer refutations.
- */
+/** Refutes constraints using Farkas/Chvátal-Gomory elimination first, and falls back to bounded integer branch-and-bound dichotomy splits (`expr <= b` vs `expr >= b + 1`) to certify Omega dark/grey shadow integer refutations. */
 export const refuteWithSplits = (
   constraints: readonly Constraint[],
   sorts: ReadonlyMap<string, Sort>,
@@ -728,3 +688,5 @@ export const checksProof = (cert: unknown): boolean => {
     ? checkSplitCertificate(cert)
     : checks(cert as unknown as Certificate);
 };
+
+const MAX_SPLIT_DEPTH = 6;

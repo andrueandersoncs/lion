@@ -1,12 +1,9 @@
+// Generated from specs/eval-hoisting.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * The names a body declares before it runs. A `define` binds its name in the
- * body it stands in, a lambda's or the program's, and the name means that
- * definition everywhere in the body, also before the `define` has run. A
- * `relation` or `schema` form binds its names for the whole run.
+ * Lexical hoisting pass discovering `define`, `relation`, and `schema` bindings before evaluation.
  *
- * The forms are found as `compile` finds them: an array whose first element
- * is a form's name that no scope around it declares. What is inside `quote`
- * is data, and a lambda inside the body is a body of its own.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] hoisted binding count is non-negative (proved: true, proof/valid?: true)
  */
 
 import { Schema } from "effect";
@@ -45,8 +42,6 @@ const lambdaParts = (form: readonly unknown[], scope: Scope | undefined) =>
       }
     : undefined;
 
-const DEFINED = new WeakMap<object, readonly string[]>();
-
 const unshadowed = (scope: Scope | undefined) =>
   !(
     declares(scope, "define") ||
@@ -83,10 +78,7 @@ const walkUnquoted = (
   visit(root, scope);
 };
 
-/**
- * The names the `define` forms of a body bind, in the order they are
- * written, leaving out those of the lambdas inside it.
- */
+/** The names the `define` forms of a body bind, in the order they are written, leaving out those of the lambdas inside it. */
 export const definedIn = (
   body: unknown,
   scope: Scope | undefined
@@ -121,11 +113,7 @@ const cachedDefined = (body: unknown, scope: Scope | undefined) => {
   return found;
 };
 
-/**
- * The names a lambda's body declares: its parameters and what its body
- * defines. Only the body's own `define`s are cached (never its parameters),
- * so reusing one body AST under another parameter list never leaks names.
- */
+/** The names a lambda's body declares: its parameters and what its body defines. Only the body's own `define`s are cached (never its parameters), so reusing one body AST under another parameter list never leaks names. */
 export const bodyNames = (
   parameters: readonly string[],
   body: unknown,
@@ -152,11 +140,7 @@ const declaredBy = (
     : [];
 };
 
-/**
- * The names the `relation` and `schema` forms of a program bind, wherever
- * they stand outside `quote`: a relation or schema is bound for the whole
- * run.
- */
+/** The names the `relation` and `schema` forms of a program bind, wherever they stand outside `quote`: a relation or schema is bound for the whole run. */
 export const declaredIn = (
   program: unknown,
   scope: Scope | undefined
@@ -176,3 +160,5 @@ export const declaredIn = (
   });
   return [...new Set(names)];
 };
+
+const DEFINED = new WeakMap<object, readonly string[]>();

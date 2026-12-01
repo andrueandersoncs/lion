@@ -1,0 +1,1802 @@
+{
+  "module": "json-schema",
+  "target": "packages/core/src/logic/json-schema.ts",
+  "description": "JSON Schema Draft 2020-12 compiler for Lion schemas, databases, and constrained Lion program grammars.",
+  "imports": [
+    {
+      "from": "@/logic/database",
+      "typeNames": ["LogicDatabase"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": ["buildOf", "isPlainObject", "nameOf", "schemaOf"]
+    },
+    {
+      "from": "@/numbers/exact",
+      "names": ["decimalDigits", "Exact"]
+    },
+    {
+      "from": "@/schemas/evaluation",
+      "names": ["SPECIAL_FORM_NAMES"]
+    }
+  ],
+  "interfaces": {
+    "ToJsonSchemaOptions": "{\n  /** Include `\"$schema\": \"https://json-schema.org/draft/2020-12/schema\"`. */\n  readonly includeDraftHeader?: boolean;\n}",
+    "private:Context": "{\n  readonly defs: Record<string, JsonSchema>;\n  readonly visiting: Set<string>;\n}",
+    "DatabaseJsonSchemas": "{\n  readonly $defs: Readonly<Record<string, JsonSchema>>;\n  readonly $schema: string;\n  /** JSON Schema for asserting a fact tuple of each declared relation. */\n  readonly relations: Readonly<Record<string, JsonSchema>>;\n}",
+    "LionProgramJsonSchemaOptions": "{\n  /**\n   * When true (with `strictCalls: false`), allows calls whose head is a\n   * shadowed special-form name (e.g. a lambda parameter named `\"rule\"`).\n   * Defaults to `false` so constrained LLM decoding rejects malformed special forms.\n   */\n  readonly allowShadowing?: boolean;\n  /** Optional database whose declared relations and schemas get exact-arity call branches. */\n  readonly database?: LogicDatabase;\n  /** Allowed namespaced library function names (e.g. `Object.keys(safeStdlib)`). */\n  readonly functions?: readonly string[];\n  /** Include `\"$schema\": \"https://json-schema.org/draft/2020-12/schema\"` (default: true). */\n  readonly includeDraftHeader?: boolean;\n  /**\n   * Program mode:\n   * - `\"full\"` (default): any valid Lion program (all 28 special forms, library calls, local calls).\n   * - `\"query\"`: read-only expressions, queries, `find`, `why`, `proof/*`, and `assuming`.\n   * - `\"mutation\"`: database mutations (`begin`, `fact`, `retract`, `relation`, `schema`, `rule`, `invariant`, `define`).\n   */\n  readonly mode?: ProgramSchemaMode;\n  /**\n   * When true, array call heads must be a known special form, library function,\n   * declared relation, or declared schema. Defaults to `false` in `\"full\"` mode\n   * and `true` in `\"query\"` / `\"mutation\"` modes.\n   */\n  readonly strictCalls?: boolean;\n}"
+  },
+  "types": {
+    "JsonSchema": "Readonly<Record<string, unknown>>",
+    "ProgramSchemaMode": "\"full\" | \"mutation\" | \"query\""
+  },
+  "constants": [
+    {
+      "name": "DRAFT_2020_12",
+      "export": false,
+      "runtimeOnly": true,
+      "value": "https://json-schema.org/draft/2020-12/schema"
+    },
+    {
+      "name": "VALUE_PREDICATE_MAP",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Readonly<Record<string, JsonSchema>>",
+      "value": [
+        "object/spread",
+        ["kv", "value/any?", ["object/spread"]],
+        ["kv", "value/array?", ["object/spread", ["kv", "type", "array"]]],
+        ["kv", "value/boolean?", ["object/spread", ["kv", "type", "boolean"]]],
+        ["kv", "value/integer?", ["object/spread", ["kv", "type", "integer"]]],
+        ["kv", "value/null?", ["object/spread", ["kv", "type", "null"]]],
+        ["kv", "value/number?", ["object/spread", ["kv", "type", "number"]]],
+        ["kv", "value/object?", ["object/spread", ["kv", "type", "object"]]],
+        ["kv", "value/string?", ["object/spread", ["kv", "type", "string"]]]
+      ]
+    },
+    {
+      "name": "EXPR_REF",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "JsonSchema",
+      "value": ["object/spread", ["kv", "$ref", "#/$defs/Expression"]]
+    },
+    {
+      "name": "IDENT_REF",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "JsonSchema",
+      "value": ["object/spread", ["kv", "$ref", "#/$defs/Identifier"]]
+    },
+    {
+      "name": "LOGIC_VAR_REF",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "JsonSchema",
+      "value": ["object/spread", ["kv", "$ref", "#/$defs/LogicVariable"]]
+    },
+    {
+      "name": "STRING_OR_ARRAY",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "JsonSchema",
+      "value": [
+        "object/spread",
+        [
+          "kv",
+          "anyOf",
+          [
+            "array/make",
+            ["object/spread", ["kv", "type", "string"]],
+            [
+              "object/spread",
+              ["kv", "items", ["object/spread", ["kv", "type", "string"]]],
+              ["kv", "type", "array"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "SPECIAL_FORM_DEF_NAMES",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Readonly<Record<string, string>>",
+      "value": [
+        "object/spread",
+        ["kv", "=", "FormUnify"],
+        ["kv", "set!", ["quote", "FormSet"]]
+      ]
+    },
+    {
+      "name": "COMMON_FORMS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        "begin,define,quote,lambda,cond,match,exists,some,was,not,and,or,=,in",
+        "split",
+        ","
+      ]
+    },
+    {
+      "name": "READ_ONLY_FORMS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["spread", "COMMON_FORMS"],
+        "eval",
+        ["quote", "query"],
+        "find",
+        "assuming",
+        "why",
+        "snapshot",
+        "set!",
+        "delay"
+      ]
+    },
+    {
+      "name": "MUTATION_FORMS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["spread", "COMMON_FORMS"],
+        "relation",
+        ["quote", "schema"],
+        "rule",
+        "fact",
+        "retract",
+        "invariant"
+      ]
+    },
+    {
+      "name": "SPECIAL_FORM_DEFS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Readonly<Record<string, JsonSchema>>",
+      "value": [
+        "object/spread",
+        [
+          "...",
+          [
+            "formsWith",
+            ["array/make", "and", "begin", "or"],
+            ["array/make"],
+            "EXPR_REF"
+          ]
+        ],
+        [
+          "...",
+          [
+            "formsWith",
+            ["array/make", "delay", "eval", ["quote", "not"], "was", "why"],
+            ["array/make", "EXPR_REF"]
+          ]
+        ],
+        [
+          "...",
+          [
+            "formsWith",
+            ["array/make", "find", "in", "="],
+            ["array/make", "EXPR_REF", "EXPR_REF"]
+          ]
+        ],
+        [
+          "...",
+          [
+            "formsWith",
+            ["array/make", "fact", "retract"],
+            ["array/make", "EXPR_REF"],
+            "EXPR_REF"
+          ]
+        ],
+        [
+          "...",
+          [
+            "formsWith",
+            ["array/make", "assuming", "rule"],
+            ["array/make", "EXPR_REF", "EXPR_REF"],
+            "EXPR_REF"
+          ]
+        ],
+        [
+          "kv",
+          "FormCond",
+          [
+            "tupleForm",
+            "cond",
+            ["array/make", ["object/spread", ["kv", "$ref", "#/$defs/Pair"]]],
+            ["object/spread", ["kv", "$ref", "#/$defs/Pair"]]
+          ]
+        ],
+        [
+          "kv",
+          "FormDefine",
+          [
+            "tupleFormOptional",
+            "define",
+            ["array/make", "IDENT_REF", "EXPR_REF"],
+            [
+              "strictObject",
+              [
+                "object/spread",
+                ["kv", "persist", ["object/spread", ["kv", "type", "boolean"]]]
+              ],
+              ["array/make", ["quote", "persist"]]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "FormExists",
+          [
+            "tupleForm",
+            "exists",
+            [
+              "array/make",
+              [
+                "object/spread",
+                ["kv", "items", "LOGIC_VAR_REF"],
+                ["kv", "minItems", 1],
+                ["kv", "type", "array"]
+              ],
+              "EXPR_REF"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "FormInvariant",
+          [
+            "tupleForm",
+            "invariant",
+            [
+              "array/make",
+              "EXPR_REF",
+              [
+                "strictObject",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "assert",
+                    [
+                      "object/spread",
+                      ["kv", "enum", ["array/make", "none", "some"]]
+                    ]
+                  ]
+                ],
+                ["array/make", ["quote", "assert"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "FormLambda",
+          [
+            "tupleFormOptional",
+            "lambda",
+            [
+              "array/make",
+              ["object/spread", ["kv", "$ref", "#/$defs/LambdaParams"]],
+              "EXPR_REF"
+            ],
+            "EXPR_REF"
+          ]
+        ],
+        [
+          "kv",
+          "FormMatch",
+          [
+            "tupleForm",
+            "match",
+            [
+              "array/make",
+              "EXPR_REF",
+              ["object/spread", ["kv", "$ref", "#/$defs/Pair"]]
+            ],
+            "EXPR_REF"
+          ]
+        ],
+        [
+          "kv",
+          "FormQuery",
+          [
+            "tupleFormOptional",
+            ["quote", "query"],
+            ["array/make", "EXPR_REF"],
+            ["object/spread", ["kv", "$ref", "#/$defs/QueryOptions"]]
+          ]
+        ],
+        [
+          "kv",
+          "FormQuote",
+          ["tupleForm", "quote", ["array/make", ["object/spread"]]]
+        ],
+        [
+          "kv",
+          "FormRelation",
+          [
+            "tupleFormOptional",
+            "relation",
+            [
+              "array/make",
+              "IDENT_REF",
+              [
+                "object/spread",
+                ["kv", "items", ["object/spread", ["kv", "type", "string"]]],
+                ["kv", "type", "array"]
+              ]
+            ],
+            ["object/spread", ["kv", "$ref", "#/$defs/RelationOptions"]]
+          ]
+        ],
+        [
+          "kv",
+          "FormSchema",
+          [
+            "tupleForm",
+            ["quote", "schema"],
+            ["array/make", "IDENT_REF", "EXPR_REF"],
+            "EXPR_REF"
+          ]
+        ],
+        [
+          "kv",
+          "FormSet",
+          ["tupleForm", "set!", ["array/make", "IDENT_REF", "EXPR_REF"]]
+        ],
+        ["kv", "FormSnapshot", ["tupleForm", "snapshot", ["array/make"]]],
+        [
+          "kv",
+          "FormSome",
+          ["tupleForm", "some", ["array/make", "LOGIC_VAR_REF", "EXPR_REF"]]
+        ]
+      ]
+    },
+    {
+      "name": "FORMS_BY_MODE",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Readonly<Record<ProgramSchemaMode, readonly string[]>>",
+      "value": [
+        "object/spread",
+        ["kv", "full", "SPECIAL_FORM_NAMES"],
+        ["kv", "mutation", "MUTATION_FORMS"],
+        ["kv", "query", "READ_ONLY_FORMS"]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "toJsonLiteral",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["instanceof", "value", "Exact"],
+          [
+            "begin",
+            ["define", "digits", ["decimalDigits", "value"]],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  ["=", "digits", ["undefined"]],
+                  [
+                    "number/divide",
+                    ["ts/call", ["global", "Number"], [".", "value", "n"]],
+                    ["ts/call", ["global", "Number"], [".", "value", "d"]]
+                  ]
+                ],
+                ["else", ["ts/call", ["global", "Number"], "digits"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "value"],
+          ["begin", ["return", [".call", "value", "map", "toJsonLiteral"]]]
+        ],
+        [
+          "if",
+          ["isPlainObject", "value"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                ["global", "Object"],
+                "fromEntries",
+                [
+                  ".call",
+                  [".call", ["global", "Object"], "entries", "value"],
+                  "map",
+                  [
+                    "lambda",
+                    ["[k, v]"],
+                    ["array/make", "k", ["toJsonLiteral", "v"]],
+                    "",
+                    ["k", "v"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "value"]
+      ]
+    },
+    {
+      "name": "isLiteralConstant",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["schema", "JsonSchema"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "=",
+          [".", [".call", ["global", "Object"], "keys", "schema"], "length"],
+          1
+        ],
+        ["in-op", ["quote", "const"], "schema"]
+      ]
+    },
+    {
+      "name": "compileRecordSchema",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["record", "Record<string, unknown>"],
+        ["ctx", "Context"],
+        ["additionalProperties", "boolean | JsonSchema"]
+      ],
+      "returns": "JsonSchema",
+      "body": [
+        "begin",
+        [
+          "define",
+          "properties",
+          ["object/spread"],
+          "Record<string, JsonSchema>"
+        ],
+        ["define", "required", ["array/make"], "string[]"],
+        [
+          "for-of",
+          ["key", "fieldSchema"],
+          [".call", ["global", "Object"], "entries", "record"],
+          ["define", "built", ["buildOf", "fieldSchema"]],
+          [
+            "define",
+            "isOpt",
+            [
+              "and",
+              ["not", ["=", "built", ["undefined"]]],
+              ["=", ["nameOf", [".", "built", "by"]], "schema/optional"]
+            ]
+          ],
+          [
+            "set-index!",
+            "properties",
+            "key",
+            [
+              "compileSchema",
+              [
+                "cond",
+                ["isOpt", ["index", [".", "built", "args"], 0]],
+                ["else", "fieldSchema"]
+              ],
+              "ctx"
+            ]
+          ],
+          [
+            "if",
+            ["not", "isOpt"],
+            ["begin", [".call", "required", "push", "key"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "additionalProperties", "additionalProperties"],
+            ["kv", "properties", "properties"],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  ["number/greaterThan", [".", "required", "length"], 0],
+                  ["object/spread", ["kv", "required", "required"]]
+                ],
+                ["else", ["object/spread"]]
+              ]
+            ],
+            ["kv", "type", "object"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compileTupleSchema",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["items", "readonly unknown[]"],
+        ["ctx", "Context"],
+        ["rest", "boolean | JsonSchema"]
+      ],
+      "returns": "JsonSchema",
+      "body": [
+        "begin",
+        [
+          "define",
+          "prefixItems",
+          [
+            ".call",
+            "items",
+            "map",
+            ["lambda", ["item"], ["compileSchema", "item", "ctx"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "items", "rest"],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  ["=", "rest", false],
+                  [
+                    "object/spread",
+                    ["kv", "maxItems", [".", "items", "length"]]
+                  ]
+                ],
+                ["else", ["object/spread"]]
+              ]
+            ],
+            ["kv", "minItems", [".", "items", "length"]],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  ["number/greaterThan", [".", "prefixItems", "length"], 0],
+                  ["object/spread", ["kv", "prefixItems", "prefixItems"]]
+                ],
+                ["else", ["object/spread"]]
+              ]
+            ],
+            ["kv", "type", "array"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compileOpen",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["args", "readonly unknown[]"], ["ctx", "Context"]],
+      "returns": "JsonSchema",
+      "body": [
+        "begin",
+        ["define-destr", "[head, rest]", ["head", "rest"], "args"],
+        [
+          "define",
+          "resolvedHead",
+          ["??", ["?.", ["schemaOf", "head"], "shape"], "head"]
+        ],
+        [
+          "define",
+          "restSchema",
+          [
+            "cond",
+            [["=", "rest", ["undefined"]], true],
+            ["else", ["compileSchema", "rest", "ctx"]]
+          ],
+          "boolean | JsonSchema"
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "resolvedHead"],
+          [
+            "begin",
+            [
+              "return",
+              ["compileTupleSchema", "resolvedHead", "ctx", "restSchema"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["isPlainObject", "resolvedHead"],
+          [
+            "begin",
+            [
+              "define",
+              "resolvedRest",
+              ["??", ["?.", ["schemaOf", "rest"], "shape"], "rest"]
+            ],
+            [
+              "if",
+              ["isPlainObject", "resolvedRest"],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "compileRecordSchema",
+                    [
+                      "object/spread",
+                      ["...", "resolvedRest"],
+                      ["...", "resolvedHead"]
+                    ],
+                    "ctx",
+                    false
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              ["compileRecordSchema", "resolvedHead", "ctx", "restSchema"]
+            ]
+          ]
+        ],
+        ["return", ["object/spread"]]
+      ]
+    },
+    {
+      "name": "compileBuiltSchema",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["fnName", "string"],
+        ["args", "readonly unknown[]"],
+        ["ctx", "Context"]
+      ],
+      "returns": "JsonSchema",
+      "body": [
+        "begin",
+        [
+          "switch",
+          "fnName",
+          [
+            "case",
+            ["schema/anyOf"],
+            [
+              "block",
+              [
+                "define",
+                "variants",
+                [
+                  ".call",
+                  "args",
+                  "map",
+                  ["lambda", ["part"], ["compileSchema", "part", "ctx"]]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  ["number/greaterThan", [".", "variants", "length"], 0],
+                  [".call", "variants", "every", "isLiteralConstant"]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "enum",
+                        [
+                          ".call",
+                          "variants",
+                          "map",
+                          ["lambda", ["v"], [".", "v", "const"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              ["return", ["object/spread", ["kv", "anyOf", "variants"]]]
+            ]
+          ],
+          [
+            "case",
+            ["schema/allOf"],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "allOf",
+                  [
+                    ".call",
+                    "args",
+                    "map",
+                    ["lambda", ["part"], ["compileSchema", "part", "ctx"]]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            ["schema/arrayOf"],
+            [
+              "block",
+              [
+                "define-destr",
+                "[item, maxItems]",
+                ["item", "maxItems"],
+                "args"
+              ],
+              [
+                "return",
+                [
+                  "object/spread",
+                  ["kv", "items", ["compileSchema", "item", "ctx"]],
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        ["=", ["typeof", "maxItems"], "number"],
+                        ["object/spread", ["kv", "maxItems", "maxItems"]]
+                      ],
+                      ["else", ["object/spread"]]
+                    ]
+                  ],
+                  ["kv", "type", "array"]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            ["schema/recordOf"],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "additionalProperties",
+                  ["compileSchema", ["index", "args", 0], "ctx"]
+                ],
+                ["kv", "type", "object"]
+              ]
+            ]
+          ],
+          [
+            "case",
+            ["schema/optional"],
+            ["return", ["compileSchema", ["index", "args", 0], "ctx"]]
+          ],
+          ["case", ["schema/open"], ["return", ["compileOpen", "args", "ctx"]]],
+          ["default", ["return", ["object/spread"]]]
+        ]
+      ]
+    },
+    {
+      "name": "compileSchema",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["schema", "unknown"], ["ctx", "Context"]],
+      "returns": "JsonSchema",
+      "body": [
+        "begin",
+        ["define", "named", ["schemaOf", "schema"]],
+        [
+          "if",
+          ["not", ["=", "named", ["undefined"]]],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "not",
+                [
+                  "or",
+                  [
+                    ".call",
+                    [".", "ctx", "visiting"],
+                    "has",
+                    [".", "named", "name"]
+                  ],
+                  ["in-op", [".", "named", "name"], [".", "ctx", "defs"]]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  [".", "ctx", "visiting"],
+                  "add",
+                  [".", "named", "name"]
+                ],
+                [
+                  "set-index!",
+                  [".", "ctx", "defs"],
+                  [".", "named", "name"],
+                  ["compileSchema", [".", "named", "shape"], "ctx"]
+                ],
+                [
+                  ".call",
+                  [".", "ctx", "visiting"],
+                  "delete",
+                  [".", "named", "name"]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "$ref",
+                  ["template", ["quote", "#/$defs/"], [".", "named", "name"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "built", ["buildOf", "schema"]],
+        [
+          "if",
+          ["not", ["=", "built", ["undefined"]]],
+          [
+            "begin",
+            ["define", "fnName", ["nameOf", [".", "built", "by"]]],
+            [
+              "if",
+              ["not", ["=", "fnName", ["undefined"]]],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "compileBuiltSchema",
+                    "fnName",
+                    [".", "built", "args"],
+                    "ctx"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "schema"], "function"],
+          [
+            "begin",
+            ["define", "fnName", ["nameOf", "schema"]],
+            [
+              "if",
+              [
+                "and",
+                ["not", ["=", "fnName", ["undefined"]]],
+                ["in-op", "fnName", "VALUE_PREDICATE_MAP"]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "as",
+                    ["index", "VALUE_PREDICATE_MAP", "fnName"],
+                    "JsonSchema"
+                  ]
+                ]
+              ]
+            ],
+            ["return", ["object/spread"]]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "schema"],
+          ["begin", ["return", ["compileTupleSchema", "schema", "ctx", false]]]
+        ],
+        [
+          "if",
+          ["isPlainObject", "schema"],
+          ["begin", ["return", ["compileRecordSchema", "schema", "ctx", false]]]
+        ],
+        [
+          "return",
+          ["object/spread", ["kv", "const", ["toJsonLiteral", "schema"]]]
+        ]
+      ]
+    },
+    {
+      "name": "toJsonSchema",
+      "doc": "Compiles any Lion schema value (predicate, record/list shape, `schema/*` combinator, or named schema) to a standard JSON Schema object.",
+      "runtimeOnly": true,
+      "params": [
+        ["schema", "unknown"],
+        ["options", "ToJsonSchemaOptions", ["object/spread"]]
+      ],
+      "returns": "JsonSchema",
+      "body": [
+        "begin",
+        [
+          "define",
+          "ctx",
+          [
+            "object/spread",
+            ["kv", "defs", ["object/spread"]],
+            ["kv", "visiting", ["new", "Set"]]
+          ],
+          "Context"
+        ],
+        ["define", "root", ["compileSchema", "schema", "ctx"]],
+        [
+          "define",
+          "hasDefs",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              [".call", ["global", "Object"], "keys", [".", "ctx", "defs"]],
+              "length"
+            ],
+            0
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "...",
+              [
+                "cond",
+                [
+                  [".", "options", "includeDraftHeader"],
+                  ["object/spread", ["kv", "$schema", "DRAFT_2020_12"]]
+                ],
+                ["else", ["object/spread"]]
+              ]
+            ],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  "hasDefs",
+                  ["object/spread", ["kv", "$defs", [".", "ctx", "defs"]]]
+                ],
+                ["else", ["object/spread"]]
+              ]
+            ],
+            ["...", "root"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "databaseToJsonSchema",
+      "doc": "Exports all named schemas and relation fact-tuple schemas from `database` as JSON Schema Draft 2020-12 definitions for LLM structured outputs.",
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"]],
+      "returns": "DatabaseJsonSchemas",
+      "body": [
+        "begin",
+        [
+          "define",
+          "ctx",
+          [
+            "object/spread",
+            ["kv", "defs", ["object/spread"]],
+            ["kv", "visiting", ["new", "Set"]]
+          ],
+          "Context"
+        ],
+        [
+          "for-of",
+          "schema",
+          [".call", [".", "database", "schemas"], "values"],
+          ["compileSchema", "schema", "ctx"]
+        ],
+        [
+          "define",
+          "relations",
+          ["object/spread"],
+          "Record<string, JsonSchema>"
+        ],
+        [
+          "for-of",
+          ["name", "info"],
+          [".", "database", "relations"],
+          [
+            "set-index!",
+            "relations",
+            "name",
+            [
+              "object/spread",
+              [
+                "...",
+                [
+                  "fixedTuple",
+                  [
+                    "array/make",
+                    ["object/spread", ["kv", "const", "name"]],
+                    [
+                      "spread",
+                      [
+                        ".call",
+                        [".", "info", "columns"],
+                        "map",
+                        [
+                          "lambda",
+                          ["column"],
+                          ["object/spread", ["kv", "description", "column"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "kv",
+                "description",
+                [
+                  "template",
+                  ["quote", "Fact tuple for relation \""],
+                  "name",
+                  ["quote", "\" ("],
+                  [".call", [".", "info", "columns"], "join", ", "],
+                  ["quote", ")"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "$defs", [".", "ctx", "defs"]],
+            ["kv", "$schema", "DRAFT_2020_12"],
+            ["kv", "relations", "relations"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "fixedTuple",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["prefixItems", "readonly JsonSchema[]"]],
+      "returns": "JsonSchema",
+      "body": [
+        "object/spread",
+        ["kv", "items", false],
+        ["kv", "maxItems", [".", "prefixItems", "length"]],
+        ["kv", "minItems", [".", "prefixItems", "length"]],
+        ["kv", "prefixItems", "prefixItems"],
+        ["kv", "type", "array"]
+      ]
+    },
+    {
+      "name": "variadicTuple",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["prefixItems", "readonly JsonSchema[]"],
+        ["items", "JsonSchema"]
+      ],
+      "returns": "JsonSchema",
+      "body": [
+        "object/spread",
+        ["kv", "items", "items"],
+        ["kv", "minItems", [".", "prefixItems", "length"]],
+        ["kv", "prefixItems", "prefixItems"],
+        ["kv", "type", "array"]
+      ]
+    },
+    {
+      "name": "strictObject",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["properties", "Readonly<Record<string, JsonSchema>>"],
+        ["required?", "readonly string[]"]
+      ],
+      "returns": "JsonSchema",
+      "body": [
+        "object/spread",
+        ["kv", "additionalProperties", false],
+        ["kv", "properties", "properties"],
+        [
+          "...",
+          [
+            "cond",
+            [["=", "required", ["undefined"]], ["object/spread"]],
+            ["else", ["object/spread", ["kv", "required", "required"]]]
+          ]
+        ],
+        ["kv", "type", "object"]
+      ]
+    },
+    {
+      "name": "tupleForm",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["head", "string"],
+        ["rest", "readonly JsonSchema[]"],
+        ["variadic?", "JsonSchema"]
+      ],
+      "returns": "JsonSchema",
+      "body": [
+        "begin",
+        [
+          "define",
+          "prefixItems",
+          [
+            "array/make",
+            ["object/spread", ["kv", "const", "head"]],
+            ["spread", "rest"]
+          ],
+          "JsonSchema[]"
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "variadic", ["undefined"]], ["fixedTuple", "prefixItems"]],
+            ["else", ["variadicTuple", "prefixItems", "variadic"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "tupleFormOptional",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["head", "string"],
+        ["required", "readonly JsonSchema[]"],
+        ["optional", "JsonSchema"]
+      ],
+      "returns": "JsonSchema",
+      "body": [
+        "object/spread",
+        [
+          "kv",
+          "anyOf",
+          [
+            "array/make",
+            ["tupleForm", "head", "required"],
+            [
+              "tupleForm",
+              "head",
+              ["array/make", ["spread", "required"], "optional"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formDefName",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["name", "string"]],
+      "returns": "string",
+      "body": [
+        "??",
+        ["index", "SPECIAL_FORM_DEF_NAMES", "name"],
+        [
+          "template",
+          ["quote", "Form"],
+          [".call", [".call", "name", "slice", 0, 1], "toUpperCase"],
+          [".call", "name", "slice", 1]
+        ]
+      ]
+    },
+    {
+      "name": "formsWith",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["names", "readonly string[]"],
+        ["rest", "readonly JsonSchema[]"],
+        ["variadic?", "JsonSchema"]
+      ],
+      "returns": "Record<string, JsonSchema>",
+      "body": [
+        ".call",
+        ["global", "Object"],
+        "fromEntries",
+        [
+          ".call",
+          "names",
+          "map",
+          [
+            "lambda",
+            ["n"],
+            [
+              "array/make",
+              ["formDefName", "n"],
+              ["tupleForm", "n", "rest", "variadic"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildDynamicCallDef",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["reservedNames", "readonly string[]"],
+        ["constrainNamespaces", "boolean"]
+      ],
+      "returns": "JsonSchema",
+      "body": [
+        "begin",
+        [
+          "define",
+          "stringHead",
+          [
+            "object/spread",
+            [
+              "kv",
+              "allOf",
+              [
+                "array/make",
+                ["object/spread", ["kv", "type", "string"]],
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "not",
+                    ["object/spread", ["kv", "enum", "reservedNames"]]
+                  ]
+                ],
+                [
+                  "spread",
+                  [
+                    "cond",
+                    [
+                      "constrainNamespaces",
+                      [
+                        "array/make",
+                        [
+                          "object/spread",
+                          [
+                            "kv",
+                            "not",
+                            ["object/spread", ["kv", "pattern", "/"]]
+                          ]
+                        ]
+                      ]
+                    ],
+                    ["else", ["array/make"]]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "JsonSchema"
+        ],
+        [
+          "return",
+          [
+            "variadicTuple",
+            [
+              "array/make",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "anyOf",
+                  [
+                    "array/make",
+                    "stringHead",
+                    ["object/spread", ["kv", "$ref", "#/$defs/FormLambda"]],
+                    ["object/spread", ["kv", "$ref", "#/$defs/CallExpression"]]
+                  ]
+                ]
+              ]
+            ],
+            "EXPR_REF"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "appendDatabaseDefs",
+      "doc": "Generates a Draft 2020-12 JSON Schema for valid Lion programs suitable for LLM grammar-constrained decoding (OpenAI/Anthropic/Gemini structured outputs, vLLM, SGLang, llguidance). Enforces exact special-form arities, enumerates valid library function names (preventing hallucinated `module/fn` names), and—when `database` is given— emits exact-arity tuple schemas for every declared relation and schema.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase | undefined"],
+        ["defs", "Record<string, JsonSchema>"],
+        ["callBranches", "JsonSchema[]"],
+        ["reservedNames", "string[]"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["if", ["=", "database", ["undefined"]], ["begin", ["return"]]],
+        [
+          "for-of",
+          ["name", "info"],
+          [".", "database", "relations"],
+          ["define", "defName", ["template", ["quote", "Rel_"], "name"]],
+          [".call", "reservedNames", "push", "name"],
+          [
+            "set-index!",
+            "defs",
+            "defName",
+            [
+              "tupleForm",
+              "name",
+              [
+                ".call",
+                [".", "info", "columns"],
+                "map",
+                [
+                  "lambda",
+                  ["column"],
+                  [
+                    "object/spread",
+                    ["...", "EXPR_REF"],
+                    ["kv", "description", "column"]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "callBranches",
+            "push",
+            [
+              "object/spread",
+              ["kv", "$ref", ["template", ["quote", "#/$defs/"], "defName"]]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "name",
+          [".call", [".", "database", "schemas"], "keys"],
+          ["define", "defName", ["template", ["quote", "Schema_"], "name"]],
+          [".call", "reservedNames", "push", "name"],
+          [
+            "set-index!",
+            "defs",
+            "defName",
+            ["tupleForm", "name", ["array/make", "EXPR_REF"]]
+          ],
+          [
+            ".call",
+            "callBranches",
+            "push",
+            [
+              "object/spread",
+              ["kv", "$ref", ["template", ["quote", "#/$defs/"], "defName"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "lionProgramJsonSchema",
+      "runtimeOnly": true,
+      "params": [
+        ["options", "LionProgramJsonSchemaOptions", ["object/spread"]]
+      ],
+      "returns": "JsonSchema",
+      "body": [
+        "begin",
+        ["define", "mode", ["??", [".", "options", "mode"], ["quote", "full"]]],
+        [
+          "define",
+          "includeDraftHeader",
+          ["??", [".", "options", "includeDraftHeader"], true]
+        ],
+        [
+          "define",
+          "strictCalls",
+          [
+            "??",
+            [".", "options", "strictCalls"],
+            ["not", ["=", "mode", ["quote", "full"]]]
+          ]
+        ],
+        [
+          "define",
+          "defs",
+          [
+            "object/spread",
+            [
+              "kv",
+              "Identifier",
+              [
+                "object/spread",
+                ["kv", "minLength", 1],
+                ["kv", "not", ["object/spread", ["kv", "const", "__proto__"]]],
+                ["kv", "type", "string"]
+              ]
+            ],
+            [
+              "kv",
+              "LambdaParam",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "anyOf",
+                  [
+                    "array/make",
+                    "IDENT_REF",
+                    ["fixedTuple", ["array/make", "IDENT_REF", "EXPR_REF"]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "LambdaParams",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "anyOf",
+                  [
+                    "array/make",
+                    "IDENT_REF",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "items",
+                        ["object/spread", ["kv", "$ref", "#/$defs/LambdaParam"]]
+                      ],
+                      ["kv", "type", "array"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "LogicVariable",
+              [
+                "object/spread",
+                ["kv", "pattern", "^\\?[A-Za-z_][A-Za-z0-9_-]*$"],
+                ["kv", "type", "string"]
+              ]
+            ],
+            [
+              "kv",
+              "Pair",
+              ["fixedTuple", ["array/make", "EXPR_REF", "EXPR_REF"]]
+            ],
+            [
+              "kv",
+              "QueryOptions",
+              [
+                "strictObject",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "assert",
+                    [
+                      "object/spread",
+                      ["kv", "enum", ["array/make", "none", "some"]]
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "limit",
+                    [
+                      "object/spread",
+                      ["kv", "minimum", 0],
+                      ["kv", "type", "integer"]
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "offset",
+                    [
+                      "object/spread",
+                      ["kv", "minimum", 0],
+                      ["kv", "type", "integer"]
+                    ]
+                  ],
+                  ["kv", "order", "STRING_OR_ARRAY"]
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "RelationOptions",
+              [
+                "strictObject",
+                [
+                  "object/spread",
+                  ["kv", "key", "STRING_OR_ARRAY"],
+                  [
+                    "kv",
+                    "merge",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "additionalProperties",
+                        [
+                          "object/spread",
+                          [
+                            "kv",
+                            "anyOf",
+                            [
+                              "array/make",
+                              [
+                                "object/spread",
+                                ["kv", "pattern", "^aggregate/"],
+                                ["kv", "type", "string"]
+                              ],
+                              [
+                                "object/spread",
+                                ["kv", "$ref", "#/$defs/FormLambda"]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      ["kv", "type", "object"]
+                    ]
+                  ],
+                  ["kv", "schema", ["object/spread", ["kv", "type", "string"]]]
+                ]
+              ]
+            ],
+            ["...", "SPECIAL_FORM_DEFS"]
+          ],
+          "Record<string, JsonSchema>"
+        ],
+        ["define", "allowedFormNames", ["index", "FORMS_BY_MODE", "mode"]],
+        [
+          "define",
+          "callBranches",
+          [
+            ".call",
+            "allowedFormNames",
+            "map",
+            [
+              "lambda",
+              ["name"],
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "$ref",
+                  ["template", ["quote", "#/$defs/"], ["formDefName", "name"]]
+                ]
+              ]
+            ]
+          ],
+          "JsonSchema[]"
+        ],
+        [
+          "define",
+          "reservedNames",
+          [
+            "cond",
+            [[".", "options", "allowShadowing"], ["array/make"]],
+            ["else", ["array/make", ["spread", "SPECIAL_FORM_NAMES"]]]
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "fnNames",
+          [
+            "cond",
+            [
+              [".", "options", "functions"],
+              [
+                ".call",
+                [
+                  "array/make",
+                  ["spread", ["new", "Set", [".", "options", "functions"]]]
+                ],
+                "sort"
+              ]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "fnNames", ["undefined"]]],
+            ["number/greaterThan", [".", "fnNames", "length"], 0]
+          ],
+          [
+            "begin",
+            [
+              "set-prop!",
+              "defs",
+              "LibraryCall",
+              [
+                "variadicTuple",
+                ["array/make", ["object/spread", ["kv", "enum", "fnNames"]]],
+                "EXPR_REF"
+              ]
+            ],
+            [
+              ".call",
+              "callBranches",
+              "push",
+              ["object/spread", ["kv", "$ref", "#/$defs/LibraryCall"]]
+            ]
+          ]
+        ],
+        [
+          "appendDatabaseDefs",
+          [".", "options", "database"],
+          "defs",
+          "callBranches",
+          "reservedNames"
+        ],
+        [
+          "if",
+          ["not", "strictCalls"],
+          [
+            "begin",
+            [
+              "set-prop!",
+              "defs",
+              "DynamicCall",
+              [
+                "buildDynamicCallDef",
+                "reservedNames",
+                [
+                  "and",
+                  ["not", ["=", "fnNames", ["undefined"]]],
+                  ["number/greaterThan", [".", "fnNames", "length"], 0]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "callBranches",
+              "push",
+              ["object/spread", ["kv", "$ref", "#/$defs/DynamicCall"]]
+            ]
+          ]
+        ],
+        [
+          "set-prop!",
+          "defs",
+          "CallExpression",
+          ["object/spread", ["kv", "anyOf", "callBranches"]]
+        ],
+        [
+          "set-prop!",
+          "defs",
+          "Expression",
+          [
+            "object/spread",
+            [
+              "kv",
+              "anyOf",
+              [
+                "array/make",
+                ["object/spread", ["kv", "type", "string"]],
+                ["object/spread", ["kv", "type", "number"]],
+                ["object/spread", ["kv", "type", "boolean"]],
+                ["object/spread", ["kv", "type", "null"]],
+                [
+                  "object/spread",
+                  ["kv", "items", false],
+                  ["kv", "maxItems", 0],
+                  ["kv", "type", "array"]
+                ],
+                [
+                  "object/spread",
+                  ["kv", "additionalProperties", "EXPR_REF"],
+                  ["kv", "type", "object"]
+                ],
+                ["object/spread", ["kv", "$ref", "#/$defs/CallExpression"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "...",
+              [
+                "cond",
+                [
+                  "includeDraftHeader",
+                  ["object/spread", ["kv", "$schema", "DRAFT_2020_12"]]
+                ],
+                ["else", ["object/spread"]]
+              ]
+            ],
+            ["kv", "$defs", "defs"],
+            ["kv", "$ref", "#/$defs/Expression"],
+            [
+              "kv",
+              "description",
+              [
+                "template",
+                [
+                  "quote",
+                  "Draft 2020-12 JSON Schema for Lion programs (mode: "
+                ],
+                "mode",
+                ["quote", ")"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "JSON Schema fixed tuple item bounds are non-negative and exact (minItems = maxItems = n)",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            ["or", ["number/lessThan", "?n", 0], ["not", ["=", "?n", "?n"]]]
+          ]
+        ]
+      ]
+    }
+  ]
+}

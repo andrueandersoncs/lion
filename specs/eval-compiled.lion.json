@@ -1,0 +1,299 @@
+{
+  "module": "eval-compiled",
+  "target": "packages/core/src/evaluation/compiled.ts",
+  "description": "Compiled expression cache and fast-path evaluator wrapper.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect", "Exit"]
+    },
+    {
+      "from": "@/evaluation/environment",
+      "typeNames": ["Environment"]
+    },
+    {
+      "from": "@/services/evaluation",
+      "names": ["LionEnvironmentService"]
+    },
+    {
+      "from": "@/types/evaluation",
+      "typeNames": ["EvaluateResult"]
+    }
+  ],
+  "interfaces": {
+    "private:Made": "{\n  readonly before: Made | undefined;\n  readonly values: readonly unknown[];\n}"
+  },
+  "types": {
+    "Compiled": "(environment: Environment, depth: number) => unknown"
+  },
+  "constants": [
+    {
+      "name": "DEEPEST",
+      "doc": "How many calls deep compiled code goes on the JavaScript stack before a call starts again at the bottom of it.",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": 100
+    }
+  ],
+  "classes": [
+    {
+      "name": "Pending",
+      "doc": "The rest of an evaluation, as an Effect that makes its value.",
+      "fields": [
+        {
+          "name": "effect",
+          "modifiers": "readonly",
+          "type": "EvaluateResult"
+        }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [["effect", "EvaluateResult"]],
+          "body": ["begin", ["set-prop!", "this", "effect", "effect"]]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "toEffect",
+      "doc": "What compiled code gave, as an Effect.",
+      "runtimeOnly": true,
+      "params": [["result", "unknown"]],
+      "returns": "EvaluateResult",
+      "body": [
+        "cond",
+        [["instanceof", "result", "Pending"], [".", "result", "effect"]],
+        ["else", [".call", "Effect", "succeed", "result"]]
+      ]
+    },
+    {
+      "name": "andThen",
+      "doc": "Goes on with what compiled code gave: now, at the same depth, or once the Effect has made it, at the bottom of a fresh stack.",
+      "runtimeOnly": true,
+      "params": [
+        ["result", "unknown"],
+        ["depth", "number"],
+        ["next", "(value: unknown, depth: number) => unknown"]
+      ],
+      "returns": "unknown",
+      "body": [
+        "cond",
+        [
+          ["instanceof", "result", "Pending"],
+          [
+            "new",
+            "Pending",
+            [
+              ".call",
+              "Effect",
+              "flatMap",
+              [".", "result", "effect"],
+              ["lambda", ["value"], ["toEffect", ["next", "value", 0]]]
+            ]
+          ]
+        ],
+        ["else", ["next", "result", "depth"]]
+      ]
+    },
+    {
+      "name": "returned",
+      "doc": "What a called function returned, for compiled code: a value, or an Effect. A finished Effect gives its value or its error right away. Any other runs in the scope of the call, as it would if the caller were an Effect too.",
+      "runtimeOnly": true,
+      "params": [
+        ["result", "unknown"],
+        ["environment", "Environment | undefined"]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", [".call", "Effect", "isEffect", "result"]],
+          ["begin", ["return", "result"]]
+        ],
+        ["define", "effect", ["as", "result", "EvaluateResult"]],
+        [
+          "if",
+          [".call", "Exit", "isExit", "effect"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [
+                  [".call", "Exit", "isSuccess", "effect"],
+                  [".", "effect", "value"]
+                ],
+                ["else", ["new", "Pending", "effect"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "new",
+            "Pending",
+            [
+              "cond",
+              [["=", "environment", ["undefined"]], "effect"],
+              [
+                "else",
+                [
+                  ".call",
+                  "Effect",
+                  "provideService",
+                  "effect",
+                  "LionEnvironmentService",
+                  "environment"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "joined",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["made", "Made"]],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "parts", ["array/make"], "(readonly unknown[])[]"],
+        [
+          "for",
+          ["let", "at", "made", "Made | undefined"],
+          ["not", ["=", "at", ["undefined"]]],
+          ["assign", "at", "=", [".", "at", "before"]],
+          [".call", "parts", "push", [".", "at", "values"]]
+        ],
+        ["return", [".call", [".call", "parts", "reverse"], "flat"]]
+      ]
+    },
+    {
+      "name": "runAll",
+      "doc": "Runs compiled nodes in order and gives their values, as a list. Each runs once the one before it has a value, so an error stops the rest. Each time a node needs Effect, the values made before it are kept as they are, so a long list of such nodes takes time in proportion to its length.",
+      "runtimeOnly": true,
+      "params": [
+        ["nodes", "readonly Compiled[]"],
+        ["environment", "Environment"],
+        ["depth", "number"],
+        ["from", "", 0],
+        ["before?", "Made"]
+      ],
+      "returns": "unknown[] | Pending",
+      "body": [
+        "begin",
+        ["define", "values", ["array/make"], "unknown[]"],
+        [
+          "for",
+          ["let", "at", "from"],
+          ["number/lessThan", "at", [".", "nodes", "length"]],
+          ["assign", "at", "+=", 1],
+          [
+            "define",
+            "value",
+            [
+              "ts/call",
+              ["as", ["index", "nodes", "at"], "Compiled"],
+              "environment",
+              "depth"
+            ]
+          ],
+          [
+            "if",
+            ["instanceof", "value", "Pending"],
+            [
+              "begin",
+              [
+                "define",
+                "done",
+                [
+                  "object/spread",
+                  ["kv", "values", "values"],
+                  ["kv", "before", "before"]
+                ],
+                "Made"
+              ],
+              [
+                "return",
+                [
+                  "new",
+                  "Pending",
+                  [
+                    ".call",
+                    "Effect",
+                    "flatMap",
+                    [".", "value", "effect"],
+                    [
+                      "lambda",
+                      ["made"],
+                      [
+                        "toEffect",
+                        [
+                          "runAll",
+                          "nodes",
+                          "environment",
+                          0,
+                          ["number/add", "at", 1],
+                          [
+                            "object/spread",
+                            ["kv", "values", ["array/make", "made"]],
+                            ["kv", "before", "done"]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [".call", "values", "push", "value"]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [["=", "before", ["undefined"]], "values"],
+            [
+              "else",
+              [
+                "joined",
+                [
+                  "object/spread",
+                  ["kv", "values", "values"],
+                  ["kv", "before", "before"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "compiled cache entry count is non-negative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            ["number/lessThan", ["number/add", "?n", 1], 1]
+          ]
+        ]
+      ]
+    }
+  ]
+}

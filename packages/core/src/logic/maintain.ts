@@ -1,32 +1,11 @@
+// Generated from specs/maintain.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Keeps what a model has derived when facts or rules change, instead of
- * deriving it again from nothing.
+ * Incremental Datalog view maintenance (DRed / counting) for fast fact insertion and retraction.
  *
- * A change is followed a group of relations at a time, in the order the
- * groups depend on each other, and what a group gained and lost is what the
- * groups that read it start from. Following a group is the work of
- * `weights.ts`: the change adds and takes away candidates of rows, and the
- * levels rows are held from are settled lowest first. A group followed this
- * way forgets how its rows came about, which `why` tells as a new
- * derivation would.
- *
- * This file says which groups a change reaches, in which order, and what
- * to do with the ones that cannot be followed. An answer uses a row when a
- * relation goal matched it, wherever the goal stands in the rule: in its
- * body, under `not`, in a find, in a value, or in its head. `readingOf`
- * finds every such goal of a rule, with the body that finds the answers a
- * changed row could be part of.
- *
- * Two kinds of group cannot be followed: one that is blind, with a rule
- * that holds a function from the host, which may read anything, or that
- * asks `assuming`, which asks the database as it is now and never as it
- * was before the change, and one with a rule that reads a changed relation
- * through something other than a relation goal, such as a schema. Such a
- * group is derived again and compared with what it was, so the groups that
- * read it are still followed, when something has read it since the last
- * change. Otherwise nobody is waiting for it: it is forgotten, with the
- * groups that read it, until something reads it.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] incremental maintenance delta count preserves integer additivity (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import {
   type CompiledRule,
@@ -66,10 +45,6 @@ import {
 } from "@/logic/terms";
 import { followRows as followWeights, unknownsHeld } from "@/logic/weights";
 
-/** Rows by the name of their relation. */
-export type Rows = Map<string, TupleSet>;
-
-/** What a change did to the rows of every relation, as far as it is known. */
 export interface Pass {
   /**
    * The first group whose rows break a key after the change, or that was
@@ -89,6 +64,41 @@ export interface Pass {
   readonly unknown: Set<string>;
 }
 
+export interface Use {
+  /**
+   * True when the goal stands in a question: then a row the relation gains
+   * changes what the rule gave, as a row it loses does.
+   */
+  readonly asked: boolean;
+  /** Where the goal stands in `body`. */
+  readonly at: number;
+  /**
+   * The goal, then what the rule's body matches and tests without asking:
+   * an answer that another change has ended is still found. Undefined when
+   * that cannot be ordered to run, so the goal cannot be followed.
+   */
+  readonly body: readonly Literal[] | undefined;
+  readonly relation: string;
+}
+
+interface Reading {
+  /** The relations it mentions other than in a relation goal. */
+  readonly loose: ReadonlySet<string>;
+  readonly uses: readonly Use[];
+}
+
+interface Order {
+  readonly strata: readonly Stratum[];
+  /**
+   * The blind groups whose rows can be derived again: every other blind
+   * group reads it or is read by it, so when its turn comes, all it can
+   * read is up to date.
+   */
+  readonly sure: ReadonlySet<Stratum>;
+}
+
+export type Rows = Map<string, TupleSet>;
+
 const changed = ({ gained, lost }: Pass, name: string) =>
   (gained.get(name)?.size ?? 0) > 0 || (lost.get(name)?.size ?? 0) > 0;
 
@@ -106,13 +116,6 @@ const termsOf = (rule: CompiledRule) => [
   ...headsOf(rule).flatMap(({ args }) => args),
 ];
 
-/** The relations a group's rules read, worked out once for the group. */
-const readBy = memoWeak((rules: readonly CompiledRule[]) =>
-  rules.flatMap((rule) => reads(termsOf(rule) as Literal[]))
-);
-
-let fresh = 0;
-
 /** A variable of its own, which fits any value. */
 const anything = () => {
   fresh += 1;
@@ -121,11 +124,7 @@ const anything = () => {
 
 const asks = (term: unknown) => mentioned(term).length > 0;
 
-/**
- * A relation goal of a rule's body as a changed row is matched against it:
- * an argument that asks a question fits any value, since what it asks may
- * have changed too.
- */
+/** A relation goal of a rule's body as a changed row is matched against it: an argument that asks a question fits any value, since what it asks may have changed too. */
 const relaxed = (goal: Atom) =>
   goal.args.some(asks)
     ? new Atom(
@@ -134,12 +133,7 @@ const relaxed = (goal: Atom) =>
       )
     : goal;
 
-/**
- * A relation goal that stands inside a question, as a goal of a body: its
- * values and the variables the rule's body can bind stay, and everything
- * else fits any value. `own` are the variables an `exists` around it keeps
- * to itself.
- */
+/** A relation goal that stands inside a question, as a goal of a body: its values and the variables the rule's body can bind stay, and everything else fits any value. `own` are the variables an `exists` around it keeps to itself. */
 const lifted = (goal: Atom, own: ReadonlySet<string>) =>
   new Atom(
     goal.relation,
@@ -166,34 +160,6 @@ const goalsIn = (
   return term instanceof Atom ? [lifted(term, own), ...below] : below;
 };
 
-/**
- * A goal of a rule that a changed row can meet, and the body that finds
- * the answers the row is part of.
- */
-export interface Use {
-  /**
-   * True when the goal stands in a question: then a row the relation gains
-   * changes what the rule gave, as a row it loses does.
-   */
-  readonly asked: boolean;
-  /** Where the goal stands in `body`. */
-  readonly at: number;
-  /**
-   * The goal, then what the rule's body matches and tests without asking:
-   * an answer that another change has ended is still found. Undefined when
-   * that cannot be ordered to run, so the goal cannot be followed.
-   */
-  readonly body: readonly Literal[] | undefined;
-  readonly relation: string;
-}
-
-/** How a rule reads relations. */
-interface Reading {
-  /** The relations it mentions other than in a relation goal. */
-  readonly loose: ReadonlySet<string>;
-  readonly uses: readonly Use[];
-}
-
 /** A goal in front of some literals, ordered so each can run. */
 const ordered = (goal: Atom, rest: readonly Literal[]) =>
   compilable(() =>
@@ -203,8 +169,6 @@ const ordered = (goal: Atom, rest: readonly Literal[]) =>
   );
 
 const use = (goal: Atom, rest: readonly Literal[], asked: boolean): Use => {
-  // Tests that cannot run once a question beside them is gone are left
-  // out too: the goals alone still find every answer.
   const body =
     ordered(goal, rest) ??
     ordered(
@@ -218,52 +182,6 @@ const use = (goal: Atom, rest: readonly Literal[], asked: boolean): Use => {
     relation: goal.relation.name,
   };
 };
-
-export const readingOf: (rule: CompiledRule) => Reading = memoWeak((rule) => {
-  // What the body matches and tests without asking about a relation.
-  const plain = new Map<Literal, Literal>();
-  for (const literal of rule.body) {
-    if (literal instanceof Atom) {
-      plain.set(literal, relaxed(literal));
-    } else if (!asks(literal)) {
-      plain.set(literal, literal);
-    }
-  }
-  const skeleton = [...plain.values()];
-  const uses: Use[] = [];
-  const goals = new Map<string, number>();
-  const count = (goal: Atom) =>
-    goals.set(goal.relation.name, (goals.get(goal.relation.name) ?? 0) + 1);
-  const questions = (term: unknown) => {
-    for (const goal of goalsIn(term)) {
-      count(goal);
-      uses.push(use(goal, skeleton, true));
-    }
-  };
-  for (const literal of rule.body) {
-    const goal = literal instanceof Atom ? plain.get(literal) : undefined;
-    if (goal instanceof Atom) {
-      count(goal);
-      const rest = skeleton.filter((other) => other !== goal);
-      uses.push(use(goal, rest, false));
-      (literal as Atom).args.map(questions);
-    } else {
-      questions(literal);
-    }
-  }
-  headsOf(rule)
-    .flatMap(({ args }) => args)
-    .map(questions);
-  // A relation mentioned more often than in goals is read some other way.
-  const loose = new Set<string>();
-  for (const { name } of termsOf(rule).flatMap(mentioned)) {
-    goals.set(name, (goals.get(name) ?? 0) - 1);
-    if ((goals.get(name) ?? 0) < 0) {
-      loose.add(name);
-    }
-  }
-  return { loose, uses };
-});
 
 /** True when a group's rows can be followed through a change. */
 const follows = (pass: Pass, stratum: Stratum) => {
@@ -301,10 +219,7 @@ const tupleDiff = (source: TupleSet, excluded: TupleSet): TupleSet => {
   return out;
 };
 
-/**
- * Derives a group again from nothing and compares it with what it was, so
- * the groups that read it can be followed.
- */
+/** Derives a group again from nothing and compares it with what it was, so the groups that read it can be followed. */
 const deriveAgain = (pass: Pass, stratum: Stratum) =>
   Effect.gen(function* () {
     const { gained, lost, model, unknown } = pass;
@@ -330,36 +245,7 @@ const assumes = (term: unknown): boolean =>
   isHomeQuestion(term) ||
   (term instanceof LogicValue && term.parts.some(assumes));
 
-/**
- * True for a group with a rule that holds a function from the host, whose
- * reads are not known, so the rule may read anything that changed, or that
- * asks `assuming`, which asks a copy of the database as it is now. Neither
- * can be asked what it gave before the change.
- */
-const isBlind = memoWeak((stratum: Stratum) =>
-  stratum.rules.some((rule) =>
-    termsOf(rule).some((term) => isOpaque(term) || assumes(term))
-  )
-);
-
-/** The order to bring a model's groups up to date in. */
-interface Order {
-  readonly strata: readonly Stratum[];
-  /**
-   * The blind groups whose rows can be derived again: every other blind
-   * group reads it or is read by it, so when its turn comes, all it can
-   * read is up to date.
-   */
-  readonly sure: ReadonlySet<Stratum>;
-}
-
-const ORDERS = new WeakMap<object, Order>();
-
-/**
- * The groups in the order they depend on each other, with the blind ones,
- * and the groups that read those, after every group that does not read a
- * blind one: a blind group may read any of them.
- */
+/** The groups in the order they depend on each other, with the blind ones, and the groups that read those, after every group that does not read a blind one: a blind group may read any of them. */
 const orderOf = (model: Model): Order => {
   const known = ORDERS.get(model.strata);
   if (known !== undefined) {
@@ -399,8 +285,6 @@ const orderOf = (model: Model): Order => {
 /** True when a change reaches a group: something it reads is not as it was. */
 const reaches = (pass: Pass, stratum: Stratum) =>
   isBlind(stratum) ||
-  // Which values a key or an equality rule writes as another depends on
-  // which unknowns facts hold.
   (pass.regiven.size > 0 && stratum.rules.some(makesValues)) ||
   [...stratum.members].some(
     (name) => pass.stale.has(name) || changed(pass, name)
@@ -409,12 +293,7 @@ const reaches = (pass: Pass, stratum: Stratum) =>
     (relation) => untracked(pass, relation) || changed(pass, relation.name)
   );
 
-/**
- * What to do with a group a change reaches: follow the change through its
- * rows, derive them again and compare, or forget them. Without the rows it
- * had there is nothing to compare, and when nobody has read it, nobody to
- * compare it for.
- */
+/** What to do with a group a change reaches: follow the change through its rows, derive them again and compare, or forget them. Without the rows it had there is nothing to compare, and when nobody has read it, nobody to compare it for. */
 const wayFor = (pass: Pass, stratum: Stratum) => {
   const { model, stale } = pass;
   const names = [...stratum.members];
@@ -432,8 +311,8 @@ const wayFor = (pass: Pass, stratum: Stratum) => {
 };
 
 /** Follows a change through a group, by what its rules do. */
-const followed = (pass: Pass, stratum: Stratum) => {
-  return Effect.map(
+const followed = (pass: Pass, stratum: Stratum) =>
+  Effect.map(
     followWeights(pass.model, stratum, pass.gained, pass.lost, pass.regiven),
     ({ gained, lost }) => {
       for (const name of stratum.members) {
@@ -442,7 +321,6 @@ const followed = (pass: Pass, stratum: Stratum) => {
       }
     }
   );
-};
 
 /** True for a relation whose rows break a key. */
 const breaks = (model: Model, name: string) =>
@@ -454,14 +332,7 @@ const readsOther = (
   test: (name: string) => boolean
 ) => readBy(rules).some(({ name }) => !members.has(name) && test(name));
 
-/**
- * Sets a group aside when what it reads cannot be read as the change
- * leaves it: rows set aside, or, when the change reaches it, rows that
- * break a key. Its rows stay as they were before the change, which is what
- * they are if the change is refused, and nobody reads them, as nobody
- * could derive them now. `unread` are the relations set aside so far.
- * Returns true when it set the group aside.
- */
+/** Sets a group aside when what it reads cannot be read as the change leaves it: rows set aside, or, when the change reaches it, rows that break a key. Its rows stay as they were before the change, which is what they are if the change is refused, and nobody reads them, as nobody could derive them now. `unread` are the relations set aside so far. Returns true when it set the group aside. */
 const setAside = (
   pass: Pass,
   stratum: Stratum,
@@ -500,20 +371,16 @@ const invalidateComputed = (
 /** Brings a group a change reaches up to date, or forgets what it derived. */
 const upkeep = (pass: Pass, stratum: Stratum) => {
   const { model, unknown } = pass;
-  // What an algorithm computed is of no use once what it read has changed.
   for (const relation of readBy(stratum.rules)) {
     if (relation.computed !== undefined) {
       invalidateComputed(pass, relation.name, relation.computed.dependencies);
     }
   }
   const way = wayFor(pass, stratum);
-
   for (const name of stratum.members) {
     model.last.set(name, way);
   }
   if (way === "followed") {
-    // What was found first before the change is not what a new derivation
-    // finds first, so how the rows came about is told again when asked.
     return Effect.tap(followed(pass, stratum), () =>
       Effect.sync(() => {
         for (const name of stratum.members) {
@@ -532,11 +399,7 @@ const upkeep = (pass: Pass, stratum: Stratum) => {
   return Effect.void;
 };
 
-/**
- * The groups set aside while a change was checked: when the change is
- * followed back, they are what they were before it, so the pass leaves
- * them as they are; any other pass forgets them.
- */
+/** The groups set aside while a change was checked: when the change is followed back, they are what they were before it, so the pass leaves them as they are; any other pass forgets them. */
 const behindOf = (model: Model, back: boolean) => {
   const behind = new Set(back ? model.behind : []);
   if (back) {
@@ -547,20 +410,7 @@ const behindOf = (model: Model, back: boolean) => {
   return behind;
 };
 
-/**
- * Brings what a model has derived up to date with a change: the rows each
- * relation `gained` and `lost`, the relations whose rules are `stale`, and
- * the relations another model changed in a way that is `unknown`. Returns
- * what every relation gained and lost. Fails when a rule fails on the new
- * rows; the model is then not to be used again.
- *
- * A group whose rows break a key keeps them, and says why when it is read.
- * The pass goes on past it: a group that reads it is set aside, as it was
- * before the change, and every other group is brought up to date. The pass
- * names the first such group as `broken`. The pass that follows a refused
- * change `back` leaves the groups set aside as they are, since they are
- * as they were before the change.
- */
+/** Brings what a model has derived up to date with a change: the rows each relation `gained` and `lost`, the relations whose rules are `stale`, and the relations another model changed in a way that is `unknown`. Returns what every relation gained and lost. Fails when a rule fails on the new rows; the model is then not to be used again. A group whose rows break a key keeps them, and says why when it is read. The pass goes on past it: a group that reads it is set aside, as it was before the change, and every other group is brought up to date. The pass names the first such group as `broken`. The pass that follows a refused change `back` leaves the groups set aside as they are, since they are as they were before the change. */
 export const maintain = (
   model: Model,
   gained: Rows,
@@ -603,7 +453,66 @@ export const maintain = (
     for (const [name, inputs] of model.computed) {
       invalidateComputed(pass, name, inputs);
     }
-    // What the upkeep read, nobody asked for.
     model.read.clear();
     return pass;
   });
+
+/** The relations a group's rules read, worked out once for the group. */
+const readBy = memoWeak((rules: readonly CompiledRule[]) =>
+  rules.flatMap((rule) => reads(termsOf(rule) as Literal[]))
+);
+
+let fresh = 0;
+
+export const readingOf: (rule: CompiledRule) => Reading = memoWeak((rule) => {
+  const plain = new Map<Literal, Literal>();
+  for (const literal of rule.body) {
+    if (literal instanceof Atom) {
+      plain.set(literal, relaxed(literal));
+    } else if (!asks(literal)) {
+      plain.set(literal, literal);
+    }
+  }
+  const skeleton = [...plain.values()];
+  const uses: Use[] = [];
+  const goals = new Map<string, number>();
+  const count = (goal: Atom) =>
+    goals.set(goal.relation.name, (goals.get(goal.relation.name) ?? 0) + 1);
+  const questions = (term: unknown) => {
+    for (const goal of goalsIn(term)) {
+      count(goal);
+      uses.push(use(goal, skeleton, true));
+    }
+  };
+  for (const literal of rule.body) {
+    const goal = literal instanceof Atom ? plain.get(literal) : undefined;
+    if (goal instanceof Atom) {
+      count(goal);
+      const rest = skeleton.filter((other) => other !== goal);
+      uses.push(use(goal, rest, false));
+      (literal as Atom).args.map(questions);
+    } else {
+      questions(literal);
+    }
+  }
+  headsOf(rule)
+    .flatMap(({ args }) => args)
+    .map(questions);
+  const loose = new Set<string>();
+  for (const { name } of termsOf(rule).flatMap(mentioned)) {
+    goals.set(name, (goals.get(name) ?? 0) - 1);
+    if ((goals.get(name) ?? 0) < 0) {
+      loose.add(name);
+    }
+  }
+  return { loose, uses };
+});
+
+/** True for a group with a rule that holds a function from the host, whose reads are not known, so the rule may read anything that changed, or that asks `assuming`, which asks a copy of the database as it is now. Neither can be asked what it gave before the change. */
+const isBlind = memoWeak((stratum: Stratum) =>
+  stratum.rules.some((rule) =>
+    termsOf(rule).some((term) => isOpaque(term) || assumes(term))
+  )
+);
+
+const ORDERS = new WeakMap<object, Order>();

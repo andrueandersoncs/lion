@@ -1,14 +1,11 @@
+// Generated from specs/smt.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Native DPLL(T) SMT solver (`proof/smt`) combining:
- * - 1-UIP CDCL SAT (`sat.ts`) with Tseitin boolean abstraction and RUP proofs
- * - Exact linear integer/rational arithmetic (`solver.ts` + `certificate.ts`)
- * - Multivariate polynomial cancellation & sum-of-squares non-negativity (`polynomial.ts`)
- * - Proof-producing EUF congruence closure (`euf.ts`) with Nelson-Oppen equality sharing
+ * DPLL(T) SMT solver combining CDCL SAT with LIA/LRA, EUF, ADTs, arrays, and E-matching theories.
  *
- * Every UNSAT answer returns a self-contained `DpllTCertificate` (`kind: "dpll-t"`)
- * whose learned theory lemmas and final RUP refutation are independently checked by
- * `checkDpllTCertificate` inside `proof/valid?` without invoking any solver.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isFalseConstantConstraint accepts all non-positive strict inequalities and rejects positive constants (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { checksProof, refuteCases } from "@/logic/certificate";
 import {
@@ -150,8 +147,6 @@ export interface SmtResult {
   readonly unknown?: boolean;
 }
 
-type CmpOp = "=" | "!=" | "<" | "<=" | ">" | ">=";
-
 interface TheoryAtom {
   readonly id: number;
   readonly lhs: unknown;
@@ -166,8 +161,55 @@ interface SmtEncodeContext extends BoolEncodeContext {
   readonly bv: BvContext;
 }
 
+interface ArrayWriteTerm {
+  readonly array: unknown;
+  readonly index: unknown;
+  readonly readOp: "object/get" | "select";
+  readonly term: readonly unknown[];
+  readonly value: unknown;
+  readonly writeOp: "object/set" | "store";
+}
+
+interface ArrayReadSite {
+  readonly readIndex: unknown;
+  readonly readOp: "object/get" | "select";
+}
+
+interface AssertedLiteral {
+  readonly atom: TheoryAtom;
+  readonly effOp: CmpOp;
+  readonly satLit: number;
+}
+
+interface LinearEntry {
+  readonly constraint: Constraint;
+  readonly satLit: number;
+}
+
+interface DpllTState {
+  readonly arrayTerms: Map<string, "object/get" | "select">;
+  readonly axioms: readonly ForallAxiom[];
+  readonly constructors: ReadonlySet<string>;
+  readonly ctx: SmtEncodeContext;
+  readonly extUsed: Set<string>;
+  readonly lemmas: DpllTLemma[];
+  readonly rawFormula: unknown;
+  readonly seenInstances: Set<string>;
+  readonly varSorts: ReadonlyMap<string, Sort>;
+}
+
+interface ForallAxiom {
+  readonly body: unknown;
+  readonly triggers?: readonly unknown[];
+  readonly vars: readonly string[];
+}
+
+type CmpOp = "=" | "!=" | "<" | "<=" | ">" | ">=";
+
 const MAX_DPLLT_ROUNDS = 128;
+
 const MAX_ARRAY_AXIOMS = 64;
+
 const MAX_FORALL_INSTANCES = 32;
 
 const isQuotedLiteral = (expr: unknown): boolean =>
@@ -178,52 +220,8 @@ const isScalarLiteral = (expr: unknown): boolean =>
   typeof expr === "boolean" ||
   isQuotedLiteral(expr);
 
-const CMP_OP_MAP: Readonly<Record<string, CmpOp>> = {
-  "!=": "!=",
-  "<": "<",
-  "<=": "<=",
-  "=": "=",
-  ">": ">",
-  ">=": ">=",
-  "number/equals?": "=",
-  "number/greaterThan": ">",
-  "number/greaterThanOrEqualTo": ">=",
-  "number/lessThan": "<",
-  "number/lessThanOrEqualTo": "<=",
-};
-
-const NEGATE_CMP: Readonly<Record<CmpOp, CmpOp>> = {
-  "!=": "=",
-  "<": ">=",
-  "<=": ">",
-  "=": "!=",
-  ">": "<=",
-  ">=": "<",
-};
-
-const BOOL_OPS = new Set([
-  "and",
-  "boolean/and",
-  "boolean/not",
-  "boolean/or",
-  "iff",
-  "implies",
-  "not",
-  "or",
-  "xor",
-]);
-
-const ARITH_OPS = new Set([
-  "+",
-  "-",
-  "*",
-  "number/add",
-  "number/multiply",
-  "number/subtract",
-]);
-
 const pairKey = (a: string, b: string): string =>
-  a < b ? `${a}\0${b}` : `${b}\0${a}`;
+  a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`;
 
 const isFormulaHead = (head: string): boolean =>
   BOOL_OPS.has(head) || head in CMP_OP_MAP;
@@ -242,31 +240,6 @@ const internAtom = (
 
 const usesBvOperand = (expr: unknown, ctx: SmtEncodeContext): boolean =>
   isBvExpr(expr) || (typeof expr === "string" && ctx.bv.widths.has(expr));
-
-const SMT_ENCODE_HOOKS: BoolEncodeHooks<SmtEncodeContext> = {
-  allowBooleanPrefix: true,
-  onCompound: (head, node, ctx) => {
-    if (isBvPredicate(node) && node.length === 3) {
-      return blastBvPredicate(
-        head as "bv/eq" | "bv/ule" | "bv/ult",
-        node[1],
-        node[2],
-        ctx.bv
-      );
-    }
-    const cmp = CMP_OP_MAP[head];
-    if (cmp !== undefined && node.length === 3) {
-      if (
-        (cmp === "=" || cmp === "!=") &&
-        (usesBvOperand(node[1], ctx) || usesBvOperand(node[2], ctx))
-      ) {
-        return blastBvPredicate(cmp, node[1], node[2], ctx.bv);
-      }
-      return Effect.succeed(internAtom(ctx, cmp, node[1], node[2]));
-    }
-    return undefined;
-  },
-};
 
 const encodeSmtNode = (
   node: unknown,
@@ -416,16 +389,8 @@ const checkSosContradiction = (
   if (monomials === undefined) {
     return undefined;
   }
-  return {
-    constant: ratTuple(constVal),
-    kind: "sos",
-    monomials,
-    op: normOp,
-  };
+  return { constant: ratTuple(constVal), kind: "sos", monomials, op: normOp };
 };
-
-/** Trusted kernel checker for `SosCertificate` (even-power positive sum of squares). */
-export const checkSosCertificate = checkSosKernel;
 
 const polyToConstraint = (
   diff: NumberSym,
@@ -487,20 +452,6 @@ const registerEufTerm = (
   }
   return id;
 };
-
-interface ArrayWriteTerm {
-  readonly array: unknown;
-  readonly index: unknown;
-  readonly readOp: "object/get" | "select";
-  readonly term: readonly unknown[];
-  readonly value: unknown;
-  readonly writeOp: "object/set" | "store";
-}
-
-interface ArrayReadSite {
-  readonly readIndex: unknown;
-  readonly readOp: "object/get" | "select";
-}
 
 const walkSmtExpr = (
   node: unknown,
@@ -572,7 +523,6 @@ const registerArrayTerms = (formula: unknown, state: DpllTState): void => {
       const eqIdx = internAtom(state.ctx, "=", w.index, r.readIndex);
       const eqSame = internAtom(state.ctx, "=", readTerm, w.value);
       const eqOther = internAtom(state.ctx, "=", readTerm, readBase);
-
       const baseCert = {
         array: w.array,
         index: w.index,
@@ -600,29 +550,6 @@ const registerArrayTerms = (formula: unknown, state: DpllTState): void => {
     }
   }
 };
-
-interface AssertedLiteral {
-  readonly atom: TheoryAtom;
-  readonly effOp: CmpOp;
-  readonly satLit: number;
-}
-
-interface LinearEntry {
-  readonly constraint: Constraint;
-  readonly satLit: number;
-}
-
-interface DpllTState {
-  readonly arrayTerms: Map<string, "object/get" | "select">;
-  readonly axioms: readonly ForallAxiom[];
-  readonly constructors: ReadonlySet<string>;
-  readonly ctx: SmtEncodeContext;
-  readonly extUsed: Set<string>;
-  readonly lemmas: DpllTLemma[];
-  readonly rawFormula: unknown;
-  readonly seenInstances: Set<string>;
-  readonly varSorts: ReadonlyMap<string, Sort>;
-}
 
 const shrinkLinearCore = (
   entries: readonly LinearEntry[],
@@ -724,7 +651,6 @@ const checkEufAndNelsonOppen = (
     readonly satLit: number;
   }[] = [];
   const eqLits: number[] = [];
-
   for (const expr of arithExprs.values()) {
     registerEufTerm(graph, expr, seenTerms, literalIds);
   }
@@ -739,12 +665,9 @@ const checkEufAndNelsonOppen = (
       disequalities.push({ a, b, satLit: item.satLit });
     }
   }
-
-  // Forward Nelson-Oppen (LIA -> EUF): share arithmetic-implied equalities into EUF.
   const sharedVars = [...arithVars].filter((v) => seenTerms.has(v));
   const shared = shareArithEqualitiesToEuf(linearEntries, sorts, sharedVars);
   const allEqualities = [...eufEqualities, ...shared.equalities];
-
   for (const d of disequalities) {
     const cert = graph.refute(allEqualities, [[d.a, d.b]]);
     if (cert !== undefined) {
@@ -766,7 +689,6 @@ const checkEufAndNelsonOppen = (
   if (literalHit !== undefined) {
     return literalHit;
   }
-  // Reverse Nelson-Oppen (EUF -> LIA): propagate EUF congruence equalities back to LIA.
   return findPairwiseEufRefutation(
     graph,
     eufEqualities,
@@ -797,7 +719,6 @@ const collectArithAndEuf = (
   const arithExprs = new Map<string, unknown>();
   const linearEntries: LinearEntry[] = [];
   const eufLits: AssertedLiteral[] = [];
-
   for (const item of asserted) {
     const { lhs, rhs } = item.atom;
     if (item.effOp === "=" || item.effOp === "!=") {
@@ -826,16 +747,6 @@ const collectArithAndEuf = (
   }
   return { arithExprs, arithVars, eufLits, linearEntries, ok: true };
 };
-
-const DEFAULT_ADT_CONSTRUCTORS = [
-  "cons",
-  "left",
-  "nil",
-  "none",
-  "pair",
-  "right",
-  "some",
-] as const;
 
 const checkAdtTheory = (
   eufLits: readonly AssertedLiteral[],
@@ -930,7 +841,6 @@ const checkTheoryConjunction = (
   for (const name of arithVars) {
     sorts.set(name, state.varSorts.get(name) ?? "integer");
   }
-
   const linearConstraints = linearEntries.map((e) => e.constraint);
   const arithSolution =
     linearConstraints.length > 0 ? solve(linearConstraints, sorts) : new Map();
@@ -941,14 +851,10 @@ const checkTheoryConjunction = (
       sorts
     );
     return {
-      conflict: {
-        certificate: cert,
-        clause: core.map((e) => -e.satLit),
-      },
+      conflict: { certificate: cert, clause: core.map((e) => -e.satLit) },
       ok: false,
     };
   }
-
   const conflict =
     checkEufAndNelsonOppen(
       eufLits,
@@ -961,15 +867,12 @@ const checkTheoryConjunction = (
   if (conflict !== undefined) {
     return { conflict, ok: false };
   }
-
   const model: Record<string, unknown> = {};
   for (const [name, rat] of arithSolution) {
     model[name] = toNumber(rat);
   }
   return { eufLits, model, ok: true };
 };
-
-const BV_WIDTH_RE = /^bv(\d+)$/i;
 
 const parseBvWidthSpec = (spec: string): number | undefined => {
   const m = BV_WIDTH_RE.exec(spec);
@@ -1024,12 +927,6 @@ export const logicFormToSmtExpr = (value: unknown): unknown => {
   }
   return value;
 };
-
-interface ForallAxiom {
-  readonly body: unknown;
-  readonly triggers?: readonly unknown[];
-  readonly vars: readonly string[];
-}
 
 const isForallForm = (
   node: unknown
@@ -1104,7 +1001,7 @@ const hasBoundVar = (expr: unknown, bound: ReadonlySet<string>): boolean => {
       found = true;
       return false;
     }
-    return found ? false : undefined;
+    return !found && undefined;
   });
   return found;
 };
@@ -1340,12 +1237,7 @@ const parseSmtInput = (
 
 const unknownSmtResult = (
   reason: "decision-limit" | "round-limit" | "uncertified"
-): SmtResult => ({
-  proved: false,
-  reason,
-  satisfiable: false,
-  unknown: true,
-});
+): SmtResult => ({ proved: false, reason, satisfiable: false, unknown: true });
 
 const buildUnsatSmtResult = (
   state: DpllTState,
@@ -1434,12 +1326,7 @@ const runDpllTLoop = (
     return unknownSmtResult("round-limit");
   });
 
-/**
- * Solves an SMT formula via lazy DPLL(T) over SAT + LIA/LRA + polynomial SOS +
- * EUF congruence closure + Theory of Arrays with Extensionality + Bit-Vectors +
- * Algebraic Datatypes + iterative E-graph `forall` E-matching + Skolemization,
- * returning a model, a kernel-verifiable `DpllTCertificate`, or `unknown`.
- */
+/** Solves an SMT formula via lazy DPLL(T) over SAT + LIA/LRA + polynomial SOS + EUF congruence closure + Theory of Arrays with Extensionality + Bit-Vectors + Algebraic Datatypes + iterative E-graph `forall` E-matching + Skolemization, returning a model, a kernel-verifiable `DpllTCertificate`, or `unknown`. */
 export const solveSmt = (
   input: unknown
 ): Effect.Effect<SmtResult, EvaluationError> =>
@@ -1482,26 +1369,6 @@ export const solveSmt = (
     registerArrayTerms(combinedFormula, state);
     return yield* runDpllTLoop(state);
   });
-
-/** Independent kernel checker for McCarthy `array-axiom` (Read-over-Write) certificates. */
-export const checkArrayAxiomCertificate = checkArrayAxiomKernel;
-
-/** Independent kernel checker for `array-ext` (extensionality witness) certificates. */
-export const checkArrayExtCertificate = checkArrayExtKernel;
-
-/** Independent kernel checker for bounded `forall-inst` E-matching certificates. */
-export const checkForallInstCertificate = checkForallInstKernel;
-
-const THEORY_CERT_CHECKERS: Readonly<
-  Record<string, (cert: unknown) => boolean>
-> = {
-  "adt-axiom": checkAdtAxiomCertificate,
-  "array-axiom": checkArrayAxiomCertificate,
-  "array-ext": checkArrayExtCertificate,
-  congruence: checkCongruenceCertificate,
-  "forall-inst": checkForallInstCertificate,
-  sos: checkSosCertificate,
-};
 
 const checkTheoryLemmaCertificate = (cert: unknown): boolean => {
   if (!isPlainObject(cert)) {
@@ -1630,13 +1497,7 @@ const checkSingleDpllTLemma = (
   );
 };
 
-/**
- * Independent kernel checker for `DpllTCertificate`: verifies every learned
- * theory lemma certificate (EUF congruence, polynomial SOS, linear/split
- * Farkas proof, array RoW/extensionality, ADT axiom, or `forall-inst`),
- * checks axiom/atom bindings when present, verifies every lemma clause is in
- * the RUP clause base, and verifies the final RUP/LRAT UNSAT derivation.
- */
+/** Independent kernel checker for `DpllTCertificate`: verifies every learned theory lemma certificate (EUF congruence, polynomial SOS, linear/split Farkas proof, array RoW/extensionality, ADT axiom, or `forall-inst`), checks axiom/atom bindings when present, verifies every lemma clause is in the RUP clause base, and verifies the final RUP/LRAT UNSAT derivation. */
 export const checkDpllTCertificate = (proof: unknown): boolean => {
   if (
     !isPlainObject(proof) ||
@@ -1653,6 +1514,110 @@ export const checkDpllTCertificate = (proof: unknown): boolean => {
   return proof.lemmas.every((lemma) =>
     checkSingleDpllTLemma(lemma, rupClauses, atoms, axioms)
   );
+};
+
+const CMP_OP_MAP: Readonly<Record<string, CmpOp>> = {
+  "!=": "!=",
+  "<": "<",
+  "<=": "<=",
+  "=": "=",
+  ">": ">",
+  ">=": ">=",
+  "number/equals?": "=",
+  "number/greaterThan": ">",
+  "number/greaterThanOrEqualTo": ">=",
+  "number/lessThan": "<",
+  "number/lessThanOrEqualTo": "<=",
+};
+
+const NEGATE_CMP: Readonly<Record<CmpOp, CmpOp>> = {
+  "!=": "=",
+  "<": ">=",
+  "<=": ">",
+  "=": "!=",
+  ">": "<=",
+  ">=": "<",
+};
+
+const BOOL_OPS = new Set([
+  "and",
+  "boolean/and",
+  "boolean/not",
+  "boolean/or",
+  "iff",
+  "implies",
+  "not",
+  "or",
+  "xor",
+]);
+
+const ARITH_OPS = new Set([
+  "+",
+  "-",
+  "*",
+  "number/add",
+  "number/multiply",
+  "number/subtract",
+]);
+
+const SMT_ENCODE_HOOKS: BoolEncodeHooks<SmtEncodeContext> = {
+  allowBooleanPrefix: true,
+  onCompound: (head, node, ctx) => {
+    if (isBvPredicate(node) && node.length === 3) {
+      return blastBvPredicate(
+        head as "bv/eq" | "bv/ule" | "bv/ult",
+        node[1],
+        node[2],
+        ctx.bv
+      );
+    }
+    const cmp = CMP_OP_MAP[head];
+    if (cmp !== undefined && node.length === 3) {
+      if (
+        (cmp === "=" || cmp === "!=") &&
+        (usesBvOperand(node[1], ctx) || usesBvOperand(node[2], ctx))
+      ) {
+        return blastBvPredicate(cmp, node[1], node[2], ctx.bv);
+      }
+      return Effect.succeed(internAtom(ctx, cmp, node[1], node[2]));
+    }
+    return undefined;
+  },
+};
+
+/** Trusted kernel checker for `SosCertificate` (even-power positive sum of squares). */
+export const checkSosCertificate = checkSosKernel;
+
+const DEFAULT_ADT_CONSTRUCTORS = [
+  "cons",
+  "left",
+  "nil",
+  "none",
+  "pair",
+  "right",
+  "some",
+] as const;
+
+const BV_WIDTH_RE = /^bv(\d+)$/i;
+
+/** Independent kernel checker for McCarthy `array-axiom` (Read-over-Write) certificates. */
+export const checkArrayAxiomCertificate = checkArrayAxiomKernel;
+
+/** Independent kernel checker for `array-ext` (extensionality witness) certificates. */
+export const checkArrayExtCertificate = checkArrayExtKernel;
+
+/** Independent kernel checker for bounded `forall-inst` E-matching certificates. */
+export const checkForallInstCertificate = checkForallInstKernel;
+
+const THEORY_CERT_CHECKERS: Readonly<
+  Record<string, (cert: unknown) => boolean>
+> = {
+  "adt-axiom": checkAdtAxiomCertificate,
+  "array-axiom": checkArrayAxiomCertificate,
+  "array-ext": checkArrayExtCertificate,
+  congruence: checkCongruenceCertificate,
+  "forall-inst": checkForallInstCertificate,
+  sos: checkSosCertificate,
 };
 
 export { BOOL_OPS };

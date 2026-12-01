@@ -1,16 +1,11 @@
+// Generated from specs/symbols.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Symbolic values, and the shapes schemas give them.
+ * Symbolic constraint AST, value shapes, polynomial arithmetic, and logical formula combinators.
  *
- * A symbolic value is what a variable that a schema types, and that no
- * goal binds, stands for: a number as a sum of the solver's variables, a
- * truth as the constraints under which it holds, a value as it is, or a
- * record or list of these. A schema that cannot list the values it allows
- * can still give them a shape: `value/integer?` stands for a whole number,
- * `value/number?` for any number, a record or list of schemas for a record
- * or list of what its parts stand for, `schema/anyOf` for any of its
- * schemas' shapes, and a list of at most so many items for a list of each
- * length up to that. `logic/symbolic.ts` works goals out on these values.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] symbolic polynomial integer addition is commutative (proved: true, proof/valid?: true)
  */
+
 import { LogicError } from "@/errors/evaluation";
 import { Delayed } from "@/evaluation/special-forms/delay";
 import {
@@ -73,10 +68,82 @@ import {
   ZERO,
 } from "@/numbers/exact";
 
-/** Constraints that hold in any one of several ways: an `or` of `and`s. */
+interface Shaped {
+  readonly cases: readonly { readonly when: Formula; readonly sym: Sym }[];
+  /** True when some number in it is unknown, so it cannot simply be listed. */
+  readonly unknown: boolean;
+}
+
+interface ShapeCtx {
+  readonly broad: boolean;
+  readonly depth: number;
+  readonly seen: ReadonlyMap<SchemaInfo, number>;
+  readonly sorts: Map<string, Sort>;
+  readonly unfold?: { readonly depthLeft: number; readonly maxList: number };
+}
+
 export type Formula = readonly (readonly Constraint[])[];
 
+export type OpaqueKind =
+  | "string"
+  | "function"
+  | "symbol"
+  | "promise"
+  | "unknown";
+
+export type Sym =
+  | NumberSym
+  | { readonly kind: "truth"; readonly formula: Formula }
+  | { readonly kind: "value"; readonly value: unknown }
+  | {
+      readonly kind: "opaque";
+      readonly of: OpaqueKind;
+      readonly id: Linear;
+    }
+  | {
+      readonly kind: "record";
+      readonly fields: ReadonlyMap<string, Sym>;
+      /** Schema for any extra keys not in `fields`; undefined for an exact record. */
+      readonly rest?: unknown;
+    }
+  | {
+      readonly kind: "list";
+      readonly items: readonly Sym[];
+      /** Schema for zero or more trailing items; undefined for a fixed-length list. */
+      readonly rest?: unknown;
+      /** Strictly smaller inductive tail list (from structural list induction). */
+      readonly tail?: Extract<Sym, { readonly kind: "inductive" }>;
+    }
+  /**
+   * A strictly smaller sub-value fitting a recursive schema (or unbounded list)
+   * encountered during inductive inclusion or structural induction.
+   */
+  | {
+      readonly kind: "inductive";
+      readonly schema: unknown;
+      readonly depth: number;
+      readonly name: string;
+      readonly length?: Linear;
+    }
+  /**
+   * A lambda written where the solver runs, over values it works out: its
+   * body runs on the arguments it is given, in the scope it was written in.
+   */
+  | {
+      readonly kind: "closure";
+      readonly apply: (
+        args: readonly Sym[],
+        depth: number,
+        guard?: Formula
+      ) => unknown;
+      readonly info?: LambdaInfo;
+      readonly scope?: ReadonlyMap<string, Cases>;
+    };
+
+export type Cases = readonly { readonly when: Formula; readonly sym: Sym }[];
+
 export const TRUE: Formula = [[]];
+
 export const FALSE: Formula = [];
 
 /** The most ways a formula may hold, so that working it out ends soon. */
@@ -84,7 +151,7 @@ export const MOST_WAYS = 4096;
 
 export const tooManyWays = () =>
   new LogicError({
-    message: `The goals about values no goal binds split into more than ${MOST_WAYS.toLocaleString("en")} cases. Narrow the question.`,
+    message: `The goals about values no goal binds split into more than ${(MOST_WAYS).toLocaleString("en")} cases. Narrow the question.`,
   });
 
 const positive = (r: Rational): Rational => (r.n < 0n ? negate(r) : r);
@@ -104,10 +171,9 @@ const canonical = (c: Constraint): Constraint => {
   };
 };
 
-const VAR_SUFFIX_RE = /#\d+$/;
-
 /** Formats an internal solver/variable name for user-facing display (`?x`). */
-export const cleanVar = (name: string) => `?${name.replace(VAR_SUFFIX_RE, "")}`;
+export const cleanVar = (name: string) =>
+  `?${(name).replace(VAR_SUFFIX_RE, "")}`;
 
 /** Applies polynomial variable substitutions (`var -> poly`) to a `NumberSym`. */
 export const applyPolySubs = (
@@ -126,10 +192,7 @@ export const applyPolySubs = (
 
 /** Canonical text for a linear expression, used for memoization and deduplication keys. */
 export const linearText = (linear: Linear) =>
-  `${linear.constant.n}/${linear.constant.d}|${[...linear.coefficients]
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([name, k]) => `${name}:${k.n}/${k.d}`)
-    .join(",")}`;
+  `${linear.constant.n}/${linear.constant.d}|${([...linear.coefficients].sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, k]) => `${name}:${k.n}/${k.d}`)).join(",")}`;
 
 const constraintKey = (c: Constraint) =>
   `${c.relation}|${linearText(c.linear)}`;
@@ -313,7 +376,6 @@ const negateNormalized = (a: readonly (readonly Constraint[])[]): Formula => {
   if (a.length === 1) {
     return (a[0] as readonly Constraint[]).map((c) => [opposite(c)]);
   }
-  // Factor out constraints common to every conjunction: !(c & R) = !c | !R.
   const maps = a.map(
     (conj) => new Map(conj.map((c) => [constraintKey(c), c] as const))
   );
@@ -335,8 +397,6 @@ const negateNormalized = (a: readonly (readonly Constraint[])[]): Formula => {
       negateNormalized(stripped)
     );
   }
-  // Shannon decomposition on any constraint appearing in both polarities:
-  // !((c & P) | (!c & Q)) = (c & !P) | (!c & !Q).
   const pivot = shannonPivot(maps);
   if (pivot !== undefined) {
     const { c, key, oppKey } = pivot;
@@ -363,17 +423,6 @@ const negateNormalized = (a: readonly (readonly Constraint[])[]): Formula => {
 
 export const not = (a: Formula): Formula => negateNormalized(normalized(a));
 
-/** Infinite atomic value kinds represented by an integer identity variable. */
-export type OpaqueKind =
-  | "string"
-  | "function"
-  | "symbol"
-  | "promise"
-  | "unknown";
-
-/** Sentinel schema meaning any value, used as the rest of open records/lists. */
-export const ANY_REST_SCHEMA = Symbol("any rest schema");
-
 /** The opaque kind of a concrete value, or undefined if it is another kind. */
 export const opaqueKindOf = (value: unknown): OpaqueKind | undefined => {
   if (typeof value === "string") {
@@ -393,59 +442,6 @@ export const opaqueKindOf = (value: unknown): OpaqueKind | undefined => {
   }
   return undefined;
 };
-
-/** What a symbolic value is: a number, a truth, a value, an opaque kind, or a record or list of these. */
-export type Sym =
-  | NumberSym
-  | { readonly kind: "truth"; readonly formula: Formula }
-  | { readonly kind: "value"; readonly value: unknown }
-  | {
-      readonly kind: "opaque";
-      readonly of: OpaqueKind;
-      readonly id: Linear;
-    }
-  | {
-      readonly kind: "record";
-      readonly fields: ReadonlyMap<string, Sym>;
-      /** Schema for any extra keys not in `fields`; undefined for an exact record. */
-      readonly rest?: unknown;
-    }
-  | {
-      readonly kind: "list";
-      readonly items: readonly Sym[];
-      /** Schema for zero or more trailing items; undefined for a fixed-length list. */
-      readonly rest?: unknown;
-      /** Strictly smaller inductive tail list (from structural list induction). */
-      readonly tail?: Extract<Sym, { readonly kind: "inductive" }>;
-    }
-  /**
-   * A strictly smaller sub-value fitting a recursive schema (or unbounded list)
-   * encountered during inductive inclusion or structural induction.
-   */
-  | {
-      readonly kind: "inductive";
-      readonly schema: unknown;
-      readonly depth: number;
-      readonly name: string;
-      readonly length?: Linear;
-    }
-  /**
-   * A lambda written where the solver runs, over values it works out: its
-   * body runs on the arguments it is given, in the scope it was written in.
-   */
-  | {
-      readonly kind: "closure";
-      readonly apply: (
-        args: readonly Sym[],
-        depth: number,
-        guard?: Formula
-      ) => unknown;
-      readonly info?: LambdaInfo;
-      readonly scope?: ReadonlyMap<string, Cases>;
-    };
-
-/** A value in each of several cases, each with when it holds. */
-export type Cases = readonly { readonly when: Formula; readonly sym: Sym }[];
 
 export const one = (sym: Sym): Cases => [{ sym, when: TRUE }];
 
@@ -634,12 +630,9 @@ export const symKey = (sym: Sym): string => {
     case "value":
       return `v:${valueKey(sym.value)}`;
     case "list":
-      return `l:[${sym.items.map(symKey).join(",")}${sym.tail === undefined ? "" : `|${sym.tail.name}`}]`;
+      return `l:[${(sym.items.map(symKey)).join(",")}${sym.tail === undefined ? "" : `|${sym.tail.name}`}]`;
     case "record":
-      return `r:{${[...sym.fields]
-        .sort(([a], [b]) => (a < b ? -1 : 1))
-        .map(([k, v]) => `${k}:${symKey(v)}`)
-        .join(",")}}`;
+      return `r:{${([...sym.fields].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}:${symKey(v)}`)).join(",")}}`;
     default:
       return `o:${show(sym)}`;
   }
@@ -799,10 +792,7 @@ const equalNumber = (
     : compareNumbers(pa, pb, "=", sorts);
 };
 
-/**
- * The formula that two symbolic values are the same value, or undefined when
- * equality involves a nonlinear polynomial that cannot be decided.
- */
+/** The formula that two symbolic values are the same value, or undefined when equality involves a nonlinear polynomial that cannot be decided. */
 const tryEqualCompound = (
   a: Sym,
   b: Sym,
@@ -938,7 +928,6 @@ export const product = (
         if (both.length > 0) {
           next.push({ syms: [...sofar.syms, sym], when: both });
         }
-        // Stops at the first way past the most, before making the rest.
         if (next.length > MOST_WAYS) {
           throw tooManyWays();
         }
@@ -990,33 +979,6 @@ export const throughNames = (
   return throughNames(named.shape, seen);
 };
 
-// Shapes: what a schema stands for when it cannot list its values.
-
-/** A schema that cannot give its values a shape, and why. */
-export class Shapeless {
-  readonly why: string;
-  constructor(why: string) {
-    this.why = why;
-  }
-}
-
-/** A shape in each of several cases, with the sorts of its numbers. */
-interface Shaped {
-  readonly cases: readonly { readonly when: Formula; readonly sym: Sym }[];
-  /** True when some number in it is unknown, so it cannot simply be listed. */
-  readonly unknown: boolean;
-}
-
-const MOST_SHAPES = 4096;
-
-export const OPAQUE_PREDICATES: Readonly<Record<string, OpaqueKind>> = {
-  "value/function?": "function",
-  "value/promise?": "promise",
-  "value/string?": "string",
-  "value/symbol?": "symbol",
-  "value/unknown?": "unknown",
-};
-
 const opaqueShape = (
   of: OpaqueKind,
   path: string,
@@ -1050,10 +1012,7 @@ const anyShape = (path: string, sorts: Map<string, Sort>): Shaped => {
       { sym: fromValue(undefined), when: TRUE },
       { sym: numberSym(variable(`${path}#num`)), when: TRUE },
       ...opaques,
-      {
-        sym: { items: [], kind: "list", rest: ANY_REST_SCHEMA },
-        when: TRUE,
-      },
+      { sym: { items: [], kind: "list", rest: ANY_REST_SCHEMA }, when: TRUE },
       {
         sym: { fields: new Map(), kind: "record", rest: ANY_REST_SCHEMA },
         when: TRUE,
@@ -1061,35 +1020,6 @@ const anyShape = (path: string, sorts: Map<string, Sort>): Shaped => {
     ],
     unknown: true,
   };
-};
-
-/**
- * What a schema stands for as symbolic values, with a fresh variable of
- * the solver for each number it leaves open, named by where it stands under
- * `path`. With `broad`, also represents opaque kinds, `value/any?`, open
- * schemas without a rest, and unbounded lists/records for `schema/includes?`.
- * Fails, saying why, when the schema cannot give its values a shape.
- */
-const BROAD_SHAPES: Readonly<Record<string, Shaped>> = {
-  "value/array?": {
-    cases: [
-      { sym: { items: [], kind: "list", rest: ANY_REST_SCHEMA }, when: TRUE },
-    ],
-    unknown: true,
-  },
-  "value/object?": {
-    cases: [
-      {
-        sym: { fields: new Map(), kind: "record", rest: ANY_REST_SCHEMA },
-        when: TRUE,
-      },
-    ],
-    unknown: true,
-  },
-  "value/undefined?": {
-    cases: [{ sym: fromValue(undefined), when: TRUE }],
-    unknown: false,
-  },
 };
 
 const broadPredicateShape = (
@@ -1188,7 +1118,7 @@ const shapeInhabited = (
   }
   const named = schemaOf(schema);
   if (named !== undefined) {
-    return named.definition === undefined ? true : alive.has(named);
+    return named.definition === undefined || alive.has(named);
   }
   if (typeof schema === "function") {
     return fnSchemaInhabited(schema as (...args: never[]) => unknown, alive);
@@ -1205,10 +1135,7 @@ const shapeInhabited = (
   return true;
 };
 
-/**
- * True when a positive schema structurally allows no finite values (least
- * fixed point is empty), such as `["schema", "Void", {"next": "Void"}]`.
- */
+/** True when a positive schema structurally allows no finite values (least fixed point is empty), such as `["schema", "Void", {"next": "Void"}]`. */
 export const isStructurallyUninhabited = (schema: unknown): boolean => {
   const named = new Set<SchemaInfo>();
   collectNamed(schema, named);
@@ -1264,16 +1191,6 @@ export const isRecursiveNamedSchema = (
     isRecursiveNamedSchema(child, seen, visited)
   );
 };
-
-interface ShapeCtx {
-  readonly broad: boolean;
-  readonly depth: number;
-  readonly seen: ReadonlyMap<SchemaInfo, number>;
-  readonly sorts: Map<string, Sort>;
-  readonly unfold?: { readonly depthLeft: number; readonly maxList: number };
-}
-
-const EMPTY_SHAPED: Shaped = { cases: [], unknown: false };
 
 const unknownShape = (sym: Sym): Shaped => ({
   cases: [{ sym, when: TRUE }],
@@ -1348,7 +1265,6 @@ const shapeNamed = (
       return new Shapeless(namesItself(named.name));
     }
     if (ctx.depth <= openedAt) {
-      // Unguarded self-cycle has no finite derivation under least fixed point.
       return EMPTY_SHAPED;
     }
     return unknownShape({
@@ -1440,7 +1356,6 @@ const shapeRecord = (
     if (shaped instanceof Shapeless) {
       return shaped;
     }
-    // An optional key is there or not: a missing one is a case of its own.
     parts.push(
       inner === undefined
         ? shaped
@@ -1480,8 +1395,6 @@ const shapeRecord = (
   }));
 };
 
-const MISSING = Symbol("missing");
-
 const shapeListInner = (
   items: readonly unknown[],
   path: string,
@@ -1509,10 +1422,7 @@ export const shapeList = (
 ): Shaped | Shapeless =>
   shapeListInner(items, path, { broad, depth, seen: toSeenMap(seen), sorts });
 
-/**
- * The cases of every shape, as one shape; the first that cannot stand, when
- * one cannot. The shapes are made one at a time, so none after it is.
- */
+/** The cases of every shape, as one shape; the first that cannot stand, when one cannot. The shapes are made one at a time, so none after it is. */
 const union = (shapes: Iterable<Shaped | Shapeless>): Shaped | Shapeless => {
   const cases: { when: Formula; sym: Sym }[] = [];
   let unknown = false;
@@ -1554,11 +1464,7 @@ function* listsUpTo(
   }
 }
 
-/**
- * The first part of a schema/allOf that gives a shape gives it; the others are
- * checked. In broad mode, prefers an exact/narrow shape before a broad one so
- * `allOf(value/any?, value/integer?)` shapes directly as an integer.
- */
+/** The first part of a schema/allOf that gives a shape gives it; the others are checked. In broad mode, prefers an exact/narrow shape before a broad one so `allOf(value/any?, value/integer?)` shapes directly as an integer. */
 const shapeAll = (
   parts: readonly unknown[],
   path: string,
@@ -1646,10 +1552,7 @@ const boundedArrayOf = (
   const out: { readonly sym: Sym; readonly when: Formula }[] = [];
   const elemCtx: ShapeCtx = {
     ...ctx,
-    unfold: {
-      ...unfold,
-      depthLeft: Math.max(1, unfold.depthLeft - 1),
-    },
+    unfold: { ...unfold, depthLeft: Math.max(1, unfold.depthLeft - 1) },
   };
   for (let len = 0; len <= unfold.maxList; len += 1) {
     const itemCases: Cases[] = [];
@@ -1723,10 +1626,7 @@ const shapeBuilt = (
   }
 };
 
-/**
- * True when `schema` is an inductive schema that cannot be given a fixed finite
- * shape without unfolding: a recursive named schema or an unbounded `schema/arrayOf`.
- */
+/** True when `schema` is an inductive schema that cannot be given a fixed finite shape without unfolding: a recursive named schema or an unbounded `schema/arrayOf`. */
 export const isInductiveSchema = (schema: unknown): boolean => {
   if (isRecursiveNamedSchema(schema)) {
     return true;
@@ -1739,10 +1639,7 @@ export const isInductiveSchema = (schema: unknown): boolean => {
   );
 };
 
-/**
- * Why a schema cannot stand for symbolic values, or undefined when it can
- * and leaves some number open, so a variable it types is solved for.
- */
+/** Why a schema cannot stand for symbolic values, or undefined when it can and leaves some number open, so a variable it types is solved for. */
 export const symbolic = (schema: unknown): string | undefined => {
   try {
     const shaped = shapeOf(schema, "v", new Map(), new Set());
@@ -1754,3 +1651,54 @@ export const symbolic = (schema: unknown): string | undefined => {
     return error instanceof LogicError ? error.message : String(error);
   }
 };
+
+/** A schema that cannot give its values a shape, and why. */
+export class Shapeless {
+  readonly why: string;
+
+  constructor(why: string) {
+    this.why = why;
+  }
+}
+
+const VAR_SUFFIX_RE = /#\d+$/;
+
+/** Sentinel schema meaning any value, used as the rest of open records/lists. */
+export const ANY_REST_SCHEMA = Symbol("any rest schema");
+
+const MOST_SHAPES = 4096;
+
+export const OPAQUE_PREDICATES: Readonly<Record<string, OpaqueKind>> = {
+  "value/function?": "function",
+  "value/promise?": "promise",
+  "value/string?": "string",
+  "value/symbol?": "symbol",
+  "value/unknown?": "unknown",
+};
+
+/** What a schema stands for as symbolic values, with a fresh variable of the solver for each number it leaves open, named by where it stands under `path`. With `broad`, also represents opaque kinds, `value/any?`, open schemas without a rest, and unbounded lists/records for `schema/includes?`. Fails, saying why, when the schema cannot give its values a shape. */
+const BROAD_SHAPES: Readonly<Record<string, Shaped>> = {
+  "value/array?": {
+    cases: [
+      { sym: { items: [], kind: "list", rest: ANY_REST_SCHEMA }, when: TRUE },
+    ],
+    unknown: true,
+  },
+  "value/object?": {
+    cases: [
+      {
+        sym: { fields: new Map(), kind: "record", rest: ANY_REST_SCHEMA },
+        when: TRUE,
+      },
+    ],
+    unknown: true,
+  },
+  "value/undefined?": {
+    cases: [{ sym: fromValue(undefined), when: TRUE }],
+    unknown: false,
+  },
+};
+
+const EMPTY_SHAPED: Shaped = { cases: [], unknown: false };
+
+const MISSING = Symbol("missing");

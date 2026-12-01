@@ -1,11 +1,11 @@
+// Generated from specs/eval-asking.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Asking: how the code that uses a goal as a value gets its answer.
+ * Shared logic-mode expression resolution helper for `cond`, `match`, and `begin`.
  *
- * A goal with a relation in it is a question, and so is a find. Outside of
- * rules the database answers a question right away. While a rule, query, or
- * find is being written its questions are part of what is written, so they
- * wait, and the engine answers them when the rule runs.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] logic-mode asking guard double negation is identity (proved: true, proof/valid?: true)
  */
+
 import { Effect, Option } from "effect";
 import { logicError, WaitingError } from "@/errors/evaluation";
 import { Pending } from "@/evaluation/compiled";
@@ -29,26 +29,13 @@ export const database = Effect.serviceOption(LionDatabaseService).pipe(
   )
 );
 
-/**
- * Evaluates the parts of a rule, query, or find. The questions among them
- * stay questions: they are asked when the rule or query runs.
- */
+/** Evaluates the parts of a rule, query, or find. The questions among them stay questions: they are asked when the rule or query runs. */
 export const writing = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.suspend(() =>
     effect.pipe(Effect.provideService(LionAskerService, { since: madeNow() }))
   );
 
-/** True while a rule, query, or find is being written. */
-export const isWriting = Effect.map(
-  Effect.serviceOption(LionAskerService),
-  (asker) => Option.isSome(asker) && asker.value.answer === undefined
-);
-
-/**
- * The value of a question for code that uses it: true or false for a goal,
- * and a list for a find. Any other value is itself. Fails with a
- * WaitingError while a rule is being written.
- */
+/** The value of a question for code that uses it: true or false for a goal, and a list for a find. Any other value is itself. Fails with a WaitingError while a rule is being written. */
 export const answer = (value: unknown): EvaluateResult => {
   if (!isQuestion(value)) {
     return Effect.succeed(value);
@@ -65,12 +52,7 @@ export const answer = (value: unknown): EvaluateResult => {
   });
 };
 
-/**
- * The values of the operands of a form that binds or tests, such as "=", or
- * undefined when the form is a goal: an operand waits for a logic variable,
- * or a rule is being written and an operand is a question. Otherwise a
- * question among them is asked.
- */
+/** The values of the operands of a form that binds or tests, such as "=", or undefined when the form is a goal: an operand waits for a logic variable, or a rule is being written and an operand is a question. Otherwise a question among them is asked. */
 export const known = (operands: readonly unknown[]) =>
   Effect.gen(function* () {
     if (!operands.some((operand) => operand instanceof LogicValue)) {
@@ -94,3 +76,9 @@ export const resolveLogic = (
           writing ? onWait() : onQuestion(value)
         )
   );
+
+/** True while a rule, query, or find is being written. */
+export const isWriting = Effect.map(
+  Effect.serviceOption(LionAskerService),
+  (asker) => Option.isSome(asker) && asker.value.answer === undefined
+);

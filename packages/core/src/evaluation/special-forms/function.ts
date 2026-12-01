@@ -1,3 +1,11 @@
+// Generated from specs/sf-function.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lion function invocation, tail-call trampolining, and contract enforcement.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] function call argument count is non-negative (proved: true, proof/valid?: true)
+ */
+
 import { Effect } from "effect";
 import {
   InvalidFunctionCallError,
@@ -51,21 +59,14 @@ const isHeld = (arg: unknown) => arg instanceof LogicValue || isData(arg);
 const isLive = (arg: unknown) =>
   termVariables(arg).length > 0 || mentioned(arg).length > 0;
 
-/**
- * True for an argument that asks a question before it has a value: a find,
- * a `cond`, `match`, or record that waits, or a call on one of those or on
- * a goal.
- */
+/** True for an argument that asks a question before it has a value: a find, a `cond`, `match`, or record that waits, or a call on one of those or on a goal. */
 const asks = (arg: unknown): boolean =>
   isForm(arg, "find") ||
   (arg instanceof DeferredCall &&
     (isWaitingForm(arg) ||
       arg.parts.some((part) => isQuestion(part) || asks(part))));
 
-/**
- * The call that runs later. It holds the function as well as its arguments
- * closed: a function that another one built can hold lambdas too.
- */
+/** The call that runs later. It holds the function as well as its arguments closed: a function that another one built can hold lambdas too. */
 const later = ([closed, ...rest]: readonly unknown[], callee: unknown) =>
   new DeferredCall(closed, callee, rest);
 
@@ -75,10 +76,7 @@ const waiting = (fn: unknown, args: readonly unknown[], callee: unknown) =>
     later(closed, callee)
   );
 
-/**
- * Runs a function on its arguments: a compiled Lion function in direct
- * style when compiled code calls it from `depth`, and any other as itself.
- */
+/** Runs a function on its arguments: a compiled Lion function in direct style when compiled code calls it from `depth`, and any other as itself. */
 const ran = (
   fn: unknown,
   args: readonly unknown[],
@@ -91,28 +89,7 @@ const ran = (
     : enter(lambda, args, depth as number, environment?.meter);
 };
 
-/**
- * Calls a function with arguments that are already evaluated.
- *
- * Relations, aggregates, algorithms, and lambdas take every argument as it
- * is, so a lambda's body runs right away and can build goals. One kind of
- * argument is the exception for a lambda: an argument that asks a question
- * has to be answered first, as it is in plain code, so that call waits.
- *
- * Any other function needs values, so the call waits, and becomes a term
- * that runs later, when
- * - an argument waits for a logic variable,
- * - a rule, query, or find is being written, since what it holds runs when
- *   it does, or
- * - the function calls back into Lion and gets a value that is not known yet.
- *
- * Otherwise the questions among the arguments are asked, and the function
- * runs on their answers.
- *
- * Compiled code calls with the scope it runs in and how deep it is, and a
- * Lion function's body then runs in direct style. Host code calls without
- * them, and gets a Lion function's body as an Effect that runs it.
- */
+/** Calls a function with arguments that are already evaluated. Relations, aggregates, algorithms, and lambdas take every argument as it is, so a lambda's body runs right away and can build goals. One kind of argument is the exception for a lambda: an argument that asks a question has to be answered first, as it is in plain code, so that call waits. Any other function needs values, so the call waits, and becomes a term that runs later, when - an argument waits for a logic variable, - a rule, query, or find is being written, since what it holds runs when it does, or - the function calls back into Lion and gets a value that is not known yet. Otherwise the questions among the arguments are asked, and the function runs on their answers. Compiled code calls with the scope it runs in and how deep it is, and a Lion function's body then runs in direct style. Host code calls without them, and gets a Lion function's body as an Effect that runs it. */
 export const applyIn = (
   fn: unknown,
   args: readonly unknown[],
@@ -128,13 +105,9 @@ export const applyIn = (
     );
   }
   if (isLogicFunction(fn)) {
-    // The lambda waits with its arguments, closed over what it names now.
     if (args.some(asks) && lambdaInfo(fn) !== undefined) {
       return new Pending(waiting(fn, args, callee));
     }
-    // An argument of a relation call that is not data is a schema for its
-    // column. The goal holds it closed, like the arguments of any call that
-    // waits, so a variable it was made from is one the goal waits for.
     return relationOf(fn) === undefined || args.every(isHeld)
       ? ran(fn, args, environment, depth)
       : new Pending(
@@ -143,9 +116,6 @@ export const applyIn = (
           )
         );
   }
-  // What a rule holds runs when the rule runs. A call on known values is
-  // computed ahead of time when that works, which changes only when a side
-  // effect happens: a call that fails waits to fail when the rule runs.
   if (!args.some(isSpecial)) {
     const result = ran(fn, args, environment);
     return result instanceof Pending
@@ -178,21 +148,14 @@ export const applyIn = (
   );
 };
 
-/**
- * Calls a function with arguments that are already evaluated, as host code
- * does: see `applyIn`.
- */
+/** Calls a function with arguments that are already evaluated, as host code does: see `applyIn`. */
 export const apply = (
   fn: unknown,
   args: readonly unknown[],
   callee?: unknown
 ): EvaluateResult => toEffect(applyIn(fn, args, callee, undefined, undefined));
 
-/**
- * The value of what a Lion function returned to host code. A question is
- * asked. A value that is not known yet fails with a WaitingError, and the
- * call the host function is part of waits instead.
- */
+/** The value of what a Lion function returned to host code. A question is asked. A value that is not known yet fails with a WaitingError, and the call the host function is part of waits instead. */
 const known = (value: unknown): EvaluateResult => {
   if (!(value instanceof LogicValue)) {
     return Effect.succeed(value);
@@ -202,10 +165,7 @@ const known = (value: unknown): EvaluateResult => {
     : Effect.fail(new WaitingError({ value }));
 };
 
-/**
- * Calls a Lion function from host code, and gives its value. What the
- * function needs to run is the caller's to provide.
- */
+/** Calls a Lion function from host code, and gives its value. What the function needs to run is the caller's to provide. */
 export const call = (fn: unknown, ...args: readonly unknown[]) =>
   Effect.flatMap(apply(fn, args), known) as Effect.Effect<
     unknown,

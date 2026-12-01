@@ -1,15 +1,11 @@
+// Generated from specs/spine.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Out-of-core paged LSM relation spine (`LsmSpine`) for Lion.
+ * LSM-tree / Z-set storage spine with memtable flushing, sorted runs, block cache, and pushdown probes.
  *
- * Inspired by Feldera's DBSP `Spine` and SlateDB's object-store LSM:
- * - Bounded in-memory Z-set memtable (`weight > 0` insertions, `weight < 0`
- *   retractions/tombstones) that automatically flushes into immutable,
- *   content-addressed Prolly SST runs in any `BlockStore`.
- * - Bounded LRU block cache (`CachedBlockStore`) keeping resident heap
- *   strictly capped regardless of total dataset size.
- * - Lazy paged secondary column indexes using O(log N + K) Prolly prefix scans.
- * - Tiered compaction summing Z-set weights and dropping cancelled tombstones.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] zsetWeightStep addition and retraction cancel to the original weight for all integers (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { errorMessage, LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
@@ -70,7 +66,6 @@ export interface SpineStats {
   readonly totalRunEntries: number;
 }
 
-/** Serializable pointer to a persisted `LsmSpine`'s immutable Prolly SST runs. */
 export interface SpineManifest {
   readonly kind: "lion-spine-manifest";
   readonly runs: readonly ProllyRoot[];
@@ -89,7 +84,9 @@ interface MemRow {
 }
 
 const DEFAULT_MEMTABLE_LIMIT = 256;
+
 const DEFAULT_COMPACTION_THRESHOLD = 4;
+
 const DEFAULT_MAX_CACHED_BLOCKS = 256;
 
 const encodeRow = (key: string, tuple: Tuple, weight: number): string =>
@@ -112,11 +109,7 @@ const decodeRow = (
     const decoded = yield* decodeWire(parsed.t).pipe(
       Effect.mapError((err) => corruptSpineRow(err.message))
     );
-    return {
-      key: parsed.k,
-      tuple: decoded as Tuple,
-      weight: parsed.w,
-    };
+    return { key: parsed.k, tuple: decoded as Tuple, weight: parsed.w };
   });
 
 const projectKey = (positions: readonly number[], tuple: Tuple): string =>
@@ -182,17 +175,133 @@ const entriesToLive = (
   return out;
 };
 
-/**
- * Paged LSM Z-set spine storing tuples across a bounded memtable and
- * immutable Prolly SST runs in any `BlockStore`.
- */
+/** Spills all base facts of `relationName` in `database` out of heap into a flushed `LsmSpine` backed by `backing`. */
+export const spillDatabaseRelation = (
+  database: LogicDatabase,
+  relationName: string,
+  backing: BlockStore = new MemoryBlockStore(),
+  options: SpineOptions = {}
+): Effect.Effect<LsmSpine, LogicError> =>
+  Effect.flatMap(requireRelationRows(database, relationName), (rows) =>
+    LsmSpine.fromTupleSet(rows, backing, options)
+  );
+
+/** Spills `relationName` into an attached `LsmSpine` and clears its in-memory `TupleSet` so Datalog queries can run transparently over out-of-core paged storage with O(log N + K) direct indexed lookups and demand hydration. */
+export const spillRelation = (
+  database: LogicDatabase,
+  relationName: string,
+  backing: BlockStore = new MemoryBlockStore(),
+  options: SpineOptions = {}
+): Effect.Effect<LsmSpine, LogicError> =>
+  Effect.gen(function* () {
+    const spine = yield* spillDatabaseRelation(
+      database,
+      relationName,
+      backing,
+      options
+    );
+    database.spines.set(relationName, spine);
+    database.hydratedSpines.delete(relationName);
+    database.facts.set(relationName, new TupleSet());
+    invalidateDatabaseModel(database);
+    return spine;
+  });
+
+/** Evicts hydrated tuples of spilled relations back out of `database.facts` (and clears derived models) so resident heap returns to bounded LRU cache. */
+export const evictSpilledRelations = (
+  database: LogicDatabase,
+  relationNames?: readonly string[]
+): number => {
+  const targets = relationNames ?? [...database.hydratedSpines];
+  let evicted = 0;
+  for (const name of targets) {
+    if (database.spines.has(name) && database.hydratedSpines.has(name)) {
+      database.facts.set(name, new TupleSet());
+      database.hydratedSpines.delete(name);
+      evicted += 1;
+    }
+  }
+  if (evicted > 0) {
+    invalidateDatabaseModel(database);
+  }
+  return evicted;
+};
+
+/** Hydrates a paged slice (matching `positions = values`, or all rows when omitted) from `spine` into `database`'s base facts for `relationName`. */
+export const hydrateRelationSlice = (
+  spine: LsmSpine,
+  database: LogicDatabase,
+  relationName: string,
+  filter?: {
+    readonly positions: readonly number[];
+    readonly values: readonly unknown[];
+  },
+  replace = false
+): Effect.Effect<number, LogicError> =>
+  Effect.gen(function* () {
+    const rows = yield* requireRelationRows(database, relationName);
+    const tuples =
+      filter === undefined
+        ? (yield* spine.scan()).map((e) => e.tuple)
+        : yield* spine.lookup(filter.positions, filter.values);
+    const target = replace ? new TupleSet() : rows;
+    let added = 0;
+    for (const tuple of tuples) {
+      if (target.add(tuple)) {
+        added += 1;
+      }
+    }
+    if (replace) {
+      database.facts.set(relationName, target);
+    }
+    if (added > 0 || replace) {
+      invalidateDatabaseModel(database);
+      database.revision += 1;
+    }
+    return added;
+  });
+
+export const saveSpineToObjectStore = (
+  spine: LsmSpine,
+  objectStore: ObjectStore,
+  path: string
+): Effect.Effect<SpineManifest, LogicError> =>
+  Effect.flatMap(spine.saveManifest(), (manifest) =>
+    Effect.as(writeJsonObject(objectStore, path, manifest), manifest)
+  );
+
+/** Loads an `LsmSpine` manifest from `objectStore` in O(1) backed by shared `blocks/` storage, or returns `undefined` if `path` does not exist. */
+export const loadSpineFromObjectStore = (
+  objectStore: ObjectStore,
+  path: string,
+  options: SpineOptions = {}
+): Effect.Effect<LsmSpine | undefined, LogicError> =>
+  Effect.map(
+    readJsonObject<SpineManifest>(objectStore, path, path, corruptSpineRow),
+    (manifest) =>
+      manifest === undefined
+        ? undefined
+        : LsmSpine.loadManifest(
+            manifest,
+            new ObjectStoreBlockStore(objectStore, "blocks/"),
+            options
+          )
+  );
+
+/** Paged LSM Z-set spine storing tuples across a bounded memtable and immutable Prolly SST runs in any `BlockStore`. */
 export class LsmSpine {
   readonly cache: CachedBlockStore;
+
   private readonly memtable = new Map<string, MemRow>();
+
   private runs: ProllyRoot[] = [];
+
   private readonly indexRuns = new Map<string, Map<string, ProllyRoot>>();
+
   private readonly memtableLimit: number;
+
   private readonly compactionThreshold: number;
+
   private readonly prollyOptions: ProllyOptions;
 
   constructor(
@@ -318,10 +427,7 @@ export class LsmSpine {
     });
   }
 
-  /**
-   * Merges all flushed SST runs into a single sorted Prolly run, summing
-   * Z-set weights and discarding cancelled (`weight <= 0`) tombstones.
-   */
+  /** Merges all flushed SST runs into a single sorted Prolly run, summing Z-set weights and discarding cancelled (`weight <= 0`) tombstones. */
   compact(): Effect.Effect<ProllyRoot | undefined, LogicError> {
     return Effect.gen({ self: this }, function* () {
       if (this.runs.length <= 1) {
@@ -392,7 +498,7 @@ export class LsmSpine {
         const decoded = yield* decodeRow(entry.value);
         const idxPrefix = projectKey(positions, decoded.tuple);
         indexed.push({
-          key: `${idxPrefix}\0${decoded.key}`,
+          key: `${idxPrefix}\u0000${decoded.key}`,
           value: entry.value,
         });
       }
@@ -406,10 +512,7 @@ export class LsmSpine {
     });
   }
 
-  /**
-   * Paged index lookup matching tuples whose columns at `positions` equal
-   * `values`, reading only O(log N + K) Prolly blocks per run via prefix scan.
-   */
+  /** Paged index lookup matching tuples whose columns at `positions` equal `values`, reading only O(log N + K) Prolly blocks per run via prefix scan. */
   lookup(
     positions: readonly number[],
     values: readonly unknown[]
@@ -421,7 +524,7 @@ export class LsmSpine {
     }
     const indexKey = positions.join(",");
     const targetPrefix = valueKey(values);
-    const scanPrefix = `${targetPrefix}\0`;
+    const scanPrefix = `${targetPrefix}\u0000`;
     return Effect.gen({ self: this }, function* () {
       const acc = new Map<string, MemRow>();
       for (const [key, row] of this.memtable) {
@@ -471,132 +574,3 @@ export class LsmSpine {
     });
   }
 }
-
-/**
- * Spills all base facts of `relationName` in `database` out of heap into a
- * flushed `LsmSpine` backed by `backing`.
- */
-export const spillDatabaseRelation = (
-  database: LogicDatabase,
-  relationName: string,
-  backing: BlockStore = new MemoryBlockStore(),
-  options: SpineOptions = {}
-): Effect.Effect<LsmSpine, LogicError> =>
-  Effect.flatMap(requireRelationRows(database, relationName), (rows) =>
-    LsmSpine.fromTupleSet(rows, backing, options)
-  );
-
-/**
- * Spills `relationName` into an attached `LsmSpine` and clears its in-memory
- * `TupleSet` so Datalog queries can run transparently over out-of-core paged
- * storage with O(log N + K) direct indexed lookups and demand hydration.
- */
-export const spillRelation = (
-  database: LogicDatabase,
-  relationName: string,
-  backing: BlockStore = new MemoryBlockStore(),
-  options: SpineOptions = {}
-): Effect.Effect<LsmSpine, LogicError> =>
-  Effect.gen(function* () {
-    const spine = yield* spillDatabaseRelation(
-      database,
-      relationName,
-      backing,
-      options
-    );
-    database.spines.set(relationName, spine);
-    database.hydratedSpines.delete(relationName);
-    database.facts.set(relationName, new TupleSet());
-    invalidateDatabaseModel(database);
-    return spine;
-  });
-
-/**
- * Evicts hydrated tuples of spilled relations back out of `database.facts`
- * (and clears derived models) so resident heap returns to bounded LRU cache.
- */
-export const evictSpilledRelations = (
-  database: LogicDatabase,
-  relationNames?: readonly string[]
-): number => {
-  const targets = relationNames ?? [...database.hydratedSpines];
-  let evicted = 0;
-  for (const name of targets) {
-    if (database.spines.has(name) && database.hydratedSpines.has(name)) {
-      database.facts.set(name, new TupleSet());
-      database.hydratedSpines.delete(name);
-      evicted += 1;
-    }
-  }
-  if (evicted > 0) {
-    invalidateDatabaseModel(database);
-  }
-  return evicted;
-};
-
-/**
- * Hydrates a paged slice (matching `positions = values`, or all rows when
- * omitted) from `spine` into `database`'s base facts for `relationName`.
- */
-export const hydrateRelationSlice = (
-  spine: LsmSpine,
-  database: LogicDatabase,
-  relationName: string,
-  filter?: {
-    readonly positions: readonly number[];
-    readonly values: readonly unknown[];
-  },
-  replace = false
-): Effect.Effect<number, LogicError> =>
-  Effect.gen(function* () {
-    const rows = yield* requireRelationRows(database, relationName);
-    const tuples =
-      filter === undefined
-        ? (yield* spine.scan()).map((e) => e.tuple)
-        : yield* spine.lookup(filter.positions, filter.values);
-    const target = replace ? new TupleSet() : rows;
-    let added = 0;
-    for (const tuple of tuples) {
-      if (target.add(tuple)) {
-        added += 1;
-      }
-    }
-    if (replace) {
-      database.facts.set(relationName, target);
-    }
-    if (added > 0 || replace) {
-      invalidateDatabaseModel(database);
-      database.revision += 1;
-    }
-    return added;
-  });
-
-export const saveSpineToObjectStore = (
-  spine: LsmSpine,
-  objectStore: ObjectStore,
-  path: string
-): Effect.Effect<SpineManifest, LogicError> =>
-  Effect.flatMap(spine.saveManifest(), (manifest) =>
-    Effect.as(writeJsonObject(objectStore, path, manifest), manifest)
-  );
-
-/**
- * Loads an `LsmSpine` manifest from `objectStore` in O(1) backed by shared
- * `blocks/` storage, or returns `undefined` if `path` does not exist.
- */
-export const loadSpineFromObjectStore = (
-  objectStore: ObjectStore,
-  path: string,
-  options: SpineOptions = {}
-): Effect.Effect<LsmSpine | undefined, LogicError> =>
-  Effect.map(
-    readJsonObject<SpineManifest>(objectStore, path, path, corruptSpineRow),
-    (manifest) =>
-      manifest === undefined
-        ? undefined
-        : LsmSpine.loadManifest(
-            manifest,
-            new ObjectStoreBlockStore(objectStore, "blocks/"),
-            options
-          )
-  );

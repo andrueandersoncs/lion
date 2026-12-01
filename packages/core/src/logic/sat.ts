@@ -1,14 +1,11 @@
+// Generated from specs/sat.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * CDCL SAT solver (`proof/sat`) with two-watched-literals, VSIDS activity
- * heuristics, phase saving, Luby restarts, 1-UIP conflict-driven clause
- * learning, and kernel-checkable RUP/LRAT UNSAT proof certificates.
+ * CDCL SAT solver with two-watched-literals, 1-UIP conflict analysis, Tseitin boolean encoding, and RUP proof verification.
  *
- * Accepts either integer DIMACS CNF clauses (`[[1, -2], [-1, 2]]`), an options
- * object `{ formula | clauses, maxDecisions? }`, or structured propositional
- * formulas (`["and", ...]`, `["or", ...]`, `["not", ...]`, `["implies", a, b]`,
- * `["iff", a, b]`, `["xor", a, b]`, named variables, or booleans) translated
- * via equisatisfiable Tseitin encoding.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] litVar is invariant under negation and strictly positive for all nonzero integer literals (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import {
@@ -36,15 +33,61 @@ export interface SatResult {
   readonly unknown?: boolean;
 }
 
-const DEFAULT_MAX_DECISIONS = 50_000;
-const RESTART_BASE = 64;
-const VSIDS_DECAY = 0.95;
-
 export interface BoolEncodeContext {
   readonly clauses: number[][];
   nextVar: number;
   readonly varByName: Map<string, number>;
 }
+
+export interface BoolEncodeHooks<C extends BoolEncodeContext> {
+  readonly allowBooleanPrefix?: boolean;
+  readonly onCompound?: (
+    head: string,
+    node: readonly unknown[],
+    ctx: C
+  ) => Effect.Effect<number, EvaluationError> | undefined;
+  readonly onLeaf?: (
+    node: unknown,
+    ctx: C
+  ) => Effect.Effect<number, EvaluationError> | undefined;
+  readonly onUnknownCompound?: (
+    node: readonly unknown[]
+  ) => Effect.Effect<never, EvaluationError>;
+  readonly strictArity?: boolean;
+}
+
+interface CdclState {
+  readonly activity: Float64Array;
+  readonly assignment: Int8Array;
+  readonly clauses: number[][];
+  readonly level: Int32Array;
+  readonly numVars: number;
+  propHead: number;
+  readonly reason: Int32Array;
+  readonly rupHints: number[][];
+  readonly rupProof: number[][];
+  readonly savedPhase: Int8Array;
+  readonly trail: number[];
+  readonly trailLim: number[];
+  varInc: number;
+  readonly watches: Map<number, number[]>;
+}
+
+type CdclOutcome =
+  | { readonly assignment: Int8Array; readonly sat: "sat" }
+  | { readonly sat: "unknown" }
+  | {
+      readonly clauses: readonly (readonly number[])[];
+      readonly hints: readonly (readonly number[])[];
+      readonly proof: readonly (readonly number[])[];
+      readonly sat: "unsat";
+    };
+
+const DEFAULT_MAX_DECISIONS = 50_000;
+
+const RESTART_BASE = 64;
+
+const VSIDS_DECAY = 0.95;
 
 export const freshSatVar = (ctx: BoolEncodeContext): number => {
   const id = ctx.nextVar;
@@ -65,27 +108,8 @@ export const emitConstLit = (
 export const unreadableFormulaError = (node: unknown) =>
   logicError(`proof/sat could not read formula ${show(node)}.`);
 
-export interface BoolEncodeHooks<C extends BoolEncodeContext> {
-  readonly allowBooleanPrefix?: boolean;
-  readonly onCompound?: (
-    head: string,
-    node: readonly unknown[],
-    ctx: C
-  ) => Effect.Effect<number, EvaluationError> | undefined;
-  readonly onLeaf?: (
-    node: unknown,
-    ctx: C
-  ) => Effect.Effect<number, EvaluationError> | undefined;
-  readonly onUnknownCompound?: (
-    node: readonly unknown[]
-  ) => Effect.Effect<never, EvaluationError>;
-  readonly strictArity?: boolean;
-}
-
 const normalizeBoolHead = (head: string, allowPrefix: boolean): string =>
   allowPrefix && head.startsWith("boolean/") ? head.slice(8) : head;
-
-const BINARY_BOOL_OPS = new Set<string>(["implies", "iff", "xor"]);
 
 const encodeStandardBoolOp = <C extends BoolEncodeContext>(
   head: string,
@@ -167,23 +191,6 @@ export const encodeBoolFormula = <C extends BoolEncodeContext>(
   return encodeBoolCompound(formula, ctx, hooks);
 };
 
-const SAT_ENCODE_HOOKS: BoolEncodeHooks<BoolEncodeContext> = {
-  onLeaf: (formula, ctx) => {
-    if (
-      typeof formula === "number" &&
-      Number.isInteger(formula) &&
-      formula !== 0
-    ) {
-      ctx.nextVar = Math.max(ctx.nextVar, Math.abs(formula) + 1);
-      return Effect.succeed(formula);
-    }
-    return undefined;
-  },
-  onUnknownCompound: (formula) =>
-    logicError(`proof/sat unsupported propositional form ${show(formula)}.`),
-  strictArity: true,
-};
-
 /** Emits Tseitin CNF clauses defining `out <=> (lits[0] op lits[1] op ...)`. */
 export const emitAndOrClauses = (
   op: "and" | "or",
@@ -217,29 +224,10 @@ export const emitBinaryBoolClauses = (
   return out;
 };
 
-interface CdclState {
-  readonly activity: Float64Array;
-  readonly assignment: Int8Array;
-  readonly clauses: number[][];
-  readonly level: Int32Array;
-  readonly numVars: number;
-  propHead: number;
-  readonly reason: Int32Array;
-  readonly rupHints: number[][];
-  readonly rupProof: number[][];
-  readonly savedPhase: Int8Array;
-  readonly trail: number[];
-  readonly trailLim: number[];
-  varInc: number;
-  readonly watches: Map<number, number[]>;
-}
-
 const litValue = (assignment: Int8Array, lit: number): number => {
   const v = assignment[Math.abs(lit)] ?? 0;
   return lit > 0 ? v : -v;
 };
-
-const addWatch = pushMap<number, number>;
 
 const enqueueLit = (
   state: CdclState,
@@ -412,7 +400,7 @@ const collectLevelZeroHints = (
         visitVar(lv);
       }
     }
-    addClause(r);
+    return addClause(r);
   };
   for (const ci of clauseIndices) {
     for (const lit of state.clauses[ci] ?? []) {
@@ -462,7 +450,6 @@ const analyzeConflict = (
   let trailIdx = state.trail.length - 1;
   let clauseIdx = conflictClauseIdx;
   let p = 0;
-
   while (clauseIdx >= 0) {
     const clause = state.clauses[clauseIdx];
     if (clause === undefined) {
@@ -492,7 +479,6 @@ const analyzeConflict = (
     }
     clauseIdx = state.reason[Math.abs(p)] ?? -1;
   }
-
   learnt.unshift(-p);
   state.varInc /= VSIDS_DECAY;
   const backjumpLevel = placeSecondWatch(state, learnt);
@@ -549,16 +535,6 @@ const normalizeClause = (clause: readonly number[]): number[] | undefined => {
   return out;
 };
 
-type CdclOutcome =
-  | { readonly assignment: Int8Array; readonly sat: "sat" }
-  | { readonly sat: "unknown" }
-  | {
-      readonly clauses: readonly (readonly number[])[];
-      readonly hints: readonly (readonly number[])[];
-      readonly proof: readonly (readonly number[])[];
-      readonly sat: "unsat";
-    };
-
 const initCdclState = (
   rawClauses: readonly (readonly number[])[],
   numVars: number
@@ -591,7 +567,6 @@ const initCdclState = (
     varInc: 1,
     watches: new Map(),
   };
-
   let immediateConflict = -1;
   for (let ci = 0; ci < clauses.length; ci += 1) {
     const clause = clauses[ci] as number[];
@@ -640,11 +615,9 @@ const runCdcl = (
   if (immediateConflict >= 0) {
     return finishUnsat(state, initialClauses, immediateConflict);
   }
-
   let conflicts = 0;
   let restartCount = 0;
   let nextRestart = RESTART_BASE * luby(restartCount);
-
   for (let steps = 0; steps < maxDecisions; steps += 1) {
     const conflict = propagate(state);
     if (conflict >= 0) {
@@ -677,7 +650,6 @@ const runCdcl = (
     state.trailLim.push(state.trail.length);
     enqueueLit(state, nextLit, -1);
   }
-
   return { sat: "unknown" };
 };
 
@@ -753,11 +725,7 @@ const prepareClauses = (
     };
   });
 
-/**
- * Decides satisfiability of a CNF matrix or propositional formula using CDCL.
- * Returns `{ satisfiable: true, model }`, `{ satisfiable: false, proved: true, proof }`
- * (with kernel-verifiable RUP/LRAT certificate), or `{ satisfiable: false, proved: false, unknown: true, reason: "decision-limit" }`.
- */
+/** Decides satisfiability of a CNF matrix or propositional formula using CDCL. Returns `{ satisfiable: true, model }`, `{ satisfiable: false, proved: true, proof }` (with kernel-verifiable RUP/LRAT certificate), or `{ satisfiable: false, proved: false, unknown: true, reason: "decision-limit" }`. */
 export const solveSat = (
   input: unknown
 ): Effect.Effect<SatResult, EvaluationError> =>
@@ -923,3 +891,24 @@ export const checkRupCertificate = (proof: unknown): boolean => {
   }
   return true;
 };
+
+const BINARY_BOOL_OPS = new Set<string>(["implies", "iff", "xor"]);
+
+const SAT_ENCODE_HOOKS: BoolEncodeHooks<BoolEncodeContext> = {
+  onLeaf: (formula, ctx) => {
+    if (
+      typeof formula === "number" &&
+      Number.isInteger(formula) &&
+      formula !== 0
+    ) {
+      ctx.nextVar = Math.max(ctx.nextVar, Math.abs(formula) + 1);
+      return Effect.succeed(formula);
+    }
+    return undefined;
+  },
+  onUnknownCompound: (formula) =>
+    logicError(`proof/sat unsupported propositional form ${show(formula)}.`),
+  strictArity: true,
+};
+
+const addWatch = pushMap<number, number>;

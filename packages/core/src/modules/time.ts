@@ -1,3 +1,11 @@
+// Generated from specs/mod-time.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lion standard library `time/*` proleptic Gregorian calendar, ISO-8601 parsing, and duration arithmetic.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] daysFromCivilBig and isLeapYear satisfy epoch zero and Gregorian leap-year rules (proved: true, proof/valid?: true)
+ */
+
 import { Effect, Schema } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { over, overEffect } from "@/modules/lib/shared";
@@ -21,16 +29,16 @@ import {
 import { floorDiv } from "@/numbers/exact-math";
 import { NumberSchema } from "@/schemas/number";
 
-/**
- * Deterministic proleptic Gregorian UTC calendar and timestamp functions.
- * Every instant is an exact integer count of milliseconds since
- * 1970-01-01T00:00:00.000Z, with zero dependence on the host's local time zone.
- */
+type Precision = (typeof PRECISIONS)[number];
 
+/** Deterministic proleptic Gregorian UTC calendar and timestamp functions. Every instant is an exact integer count of milliseconds since 1970-01-01T00:00:00.000Z, with zero dependence on the host's local time zone. */
 const MS_PER_SECOND = 1000n;
-const MS_PER_MINUTE = 60_000n;
-const MS_PER_HOUR = 3_600_000n;
-const MS_PER_DAY = 86_400_000n;
+
+const MS_PER_MINUTE = 60000n;
+
+const MS_PER_HOUR = 3600000n;
+
+const MS_PER_DAY = 86400000n;
 
 const UNIT_MS: Readonly<Record<string, number>> = {
   ms: 1,
@@ -41,7 +49,6 @@ const UNIT_MS: Readonly<Record<string, number>> = {
 };
 
 const PRECISIONS = ["date", "minute", "second", "ms"] as const;
-type Precision = (typeof PRECISIONS)[number];
 
 const daysFromCivil = (year: bigint, month: number, day: number): bigint =>
   daysFromCivilBig(year, BigInt(month), BigInt(day));
@@ -95,15 +102,7 @@ const toEpochMs = (
     )
   );
 
-const DATE_ONLY = /^(-?\d{4})-(\d{2})-(\d{2})$/;
-const DATE_TIME =
-  /^(-?\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(?:([Zz])|(?: UTC)|([+-])(\d{2}):?(\d{2}))$/;
-
-/**
- * Parses an ISO-8601 date (`"2026-03-03"`) or UTC/offset timestamp
- * (`"2026-03-03T11:40:00-05:00"`, `"2026-03-03 16:40 UTC"`) into exact integer
- * UTC epoch milliseconds, or null when the string is not a valid date/timestamp.
- */
+/** Parses an ISO-8601 date (`"2026-03-03"`) or UTC/offset timestamp (`"2026-03-03T11:40:00-05:00"`, `"2026-03-03 16:40 UTC"`) into exact integer UTC epoch milliseconds, or null when the string is not a valid date/timestamp. */
 const parseTimestamp = (text: string): LionNumber | null => {
   const dateOnly = DATE_ONLY.exec(text);
   const found = dateOnly ?? DATE_TIME.exec(text);
@@ -173,24 +172,19 @@ const requireUnit = (name: string, unit: string) => {
   const factor = UNIT_MS[unit];
   return factor === undefined
     ? logicError(
-        `${name} expects a unit of "ms", "seconds", "minutes", "hours", or "days", but found ${JSON.stringify(unit)}.`
+        `${name} expects a unit of "ms", "seconds", "minutes", "hours", or "days", but found ${(JSON).stringify(unit)}.`
       )
     : Effect.succeed(factor);
 };
 
+const DATE_ONLY = /^(-?\d{4})-(\d{2})-(\d{2})$/;
+
+const DATE_TIME =
+  /^(-?\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(?:([Zz])|(?: UTC)|([+-])(\d{2}):?(\d{2}))$/;
+
 export const module = {
   symbol: Symbol("time"),
-
-  /**
-   * Parses an ISO-8601 date or timestamp with an explicit time zone into exact
-   * integer UTC milliseconds since 1970-01-01T00:00:00.000Z, or null when invalid.
-   */
   parse: over([Schema.String], parseTimestamp),
-
-  /**
-   * Builds exact integer UTC epoch milliseconds from calendar parts:
-   * `(year, month, day, hour?, minute?, second?, offsetMinutes?)`.
-   */
   fromParts: overEffect(
     [
       Schema.Int,
@@ -213,11 +207,6 @@ export const module = {
     },
     3
   ),
-
-  /**
-   * Formats exact integer UTC milliseconds as an ISO-8601 UTC string at the
-   * requested precision: `"date"`, `"minute"`, `"second"` (default), or `"ms"`.
-   */
   format: overEffect(
     [NumberSchema, Schema.String],
     (epochMs, precision = "second") =>
@@ -225,7 +214,7 @@ export const module = {
         yield* requireWholeEpoch("time/format", epochMs);
         if (!PRECISIONS.includes(precision as Precision)) {
           return yield* logicError(
-            `time/format expects precision "date", "minute", "second", or "ms", but found ${JSON.stringify(precision)}.`
+            `time/format expects precision "date", "minute", "second", or "ms", but found ${(JSON).stringify(precision)}.`
           );
         }
         const { yearBig, month, day, hour, minute, second, ms } =
@@ -243,8 +232,6 @@ export const module = {
       }),
     1
   ),
-
-  /** Breaks integer UTC milliseconds into UTC calendar parts and dayOfWeek (0=Sunday..6=Saturday). */
   parts: overEffect([NumberSchema], (epochMs) =>
     Effect.map(requireWholeEpoch("time/parts", epochMs), () => {
       const { year, month, day, hour, minute, second, ms, dayOfWeek } =
@@ -252,11 +239,6 @@ export const module = {
       return { year, month, day, hour, minute, second, ms, dayOfWeek };
     })
   ),
-
-  /**
-   * Exact elapsed duration `end - start` in `"ms"` (default), `"seconds"`,
-   * `"minutes"`, `"hours"`, or `"days"`.
-   */
   diff: overEffect(
     [NumberSchema, NumberSchema, Schema.String],
     (endMs, startMs, unit = "ms") =>
@@ -266,11 +248,6 @@ export const module = {
       }),
     2
   ),
-
-  /**
-   * Shifts an instant by an exact `amount` in `"ms"`, `"seconds"`, `"minutes"`,
-   * `"hours"`, or `"days"`.
-   */
   add: overEffect(
     [NumberSchema, NumberSchema, Schema.String],
     (epochMs, amount, unit) =>

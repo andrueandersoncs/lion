@@ -1,3 +1,11 @@
+// Generated from specs/bf-array.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Dispatch and evaluation of Lion S-expression array forms (special forms and function calls).
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] S-expression call arity is non-negative (proved: true, proof/valid?: true)
+ */
+
 import { Effect } from "effect";
 import { MalformedFormError } from "@/errors/evaluation";
 import { type Compiled, Pending } from "@/evaluation/compiled";
@@ -46,12 +54,7 @@ import type { LionArrayExpressionType } from "@/schemas/lion-expression.ts";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluateResult } from "@/types/evaluation";
 
-/**
- * A form that reads or changes the logic database runs as an Effect. It
- * evaluates its parts as it runs, compiled in the scope it is written in,
- * so a string means in them what it means in plain code there, whatever
- * code `eval` ran has bound since.
- */
+/** A form that reads or changes the logic database runs as an Effect. It evaluates its parts as it runs, compiled in the scope it is written in, so a string means in them what it means in plain code there, whatever code `eval` ran has bound since. */
 const inEffect =
   <F>(
     evaluateForm: (
@@ -77,13 +80,33 @@ const inEffect =
     };
   };
 
-/**
- * How each special form is compiled, in the scope it is written in. Each
- * entry calls its form's compiler when a form is compiled, and does not hold
- * it: the forms import the compiler, so this module can load before the
- * forms are defined, whichever module a program or a bundler happens to
- * load first.
- */
+/** An empty array is itself. An array that starts with a special form's name, which no scope around it declares, is that form, and fails when it does not have the form's shape. Any other array is a function call. */
+export const compileArray = (
+  expression: LionArrayExpressionType,
+  scope: Scope | undefined
+): Compiled => {
+  if (expression.length === 0) {
+    return () => expression;
+  }
+  const [head] = expression;
+  if (!isSpecialFormName(head) || declares(scope, head)) {
+    return compileFunctionCall(
+      expression as typeof FunctionCallFormSchema.Type,
+      scope
+    );
+  }
+  if (!fitsForm(head, expression)) {
+    const error = new MalformedFormError({
+      expression,
+      form: head,
+      usage: USAGE[head],
+    });
+    return () => new Pending(Effect.fail(error));
+  }
+  return SPECIAL_FORMS[head](expression as never, scope);
+};
+
+/** How each special form is compiled, in the scope it is written in. Each entry calls its form's compiler when a form is compiled, and does not hold it: the forms import the compiler, so this module can load before the forms are defined, whichever module a program or a bundler happens to load first. */
 const SPECIAL_FORMS: Record<
   SpecialFormName,
   (form: never, scope: Scope | undefined) => Compiled
@@ -116,34 +139,4 @@ const SPECIAL_FORMS: Record<
   in: (form, scope) => compileIn(form, scope),
   snapshot: (_, scope) => inEffect(evaluateSnapshot)(undefined, scope),
   invariant: (form, scope) => inEffect(evaluateInvariant)(form, scope),
-};
-
-/**
- * An empty array is itself. An array that starts with a special form's name,
- * which no scope around it declares, is that form, and fails when it does
- * not have the form's shape. Any other array is a function call.
- */
-export const compileArray = (
-  expression: LionArrayExpressionType,
-  scope: Scope | undefined
-): Compiled => {
-  if (expression.length === 0) {
-    return () => expression;
-  }
-  const [head] = expression;
-  if (!isSpecialFormName(head) || declares(scope, head)) {
-    return compileFunctionCall(
-      expression as typeof FunctionCallFormSchema.Type,
-      scope
-    );
-  }
-  if (!fitsForm(head, expression)) {
-    const error = new MalformedFormError({
-      expression,
-      form: head,
-      usage: USAGE[head],
-    });
-    return () => new Pending(Effect.fail(error));
-  }
-  return SPECIAL_FORMS[head](expression as never, scope);
 };

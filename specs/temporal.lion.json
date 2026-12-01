@@ -1,0 +1,3552 @@
+{
+  "module": "temporal",
+  "target": "packages/core/src/logic/temporal.ts",
+  "description": "Temporal model checker for safety, liveness, fairness, symmetry/CEGAR refinement, and CTL/LTL state-space exploration.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["logicError"]
+    },
+    {
+      "from": "@/evaluation/special-forms/function",
+      "names": ["call"]
+    },
+    {
+      "from": "@/logic/bmc",
+      "names": ["optionsObjectError"]
+    },
+    {
+      "from": "@/logic/compile",
+      "names": ["compileQuery"]
+    },
+    {
+      "from": "@/logic/database",
+      "names": ["queryDatabase"],
+      "typeNames": ["LogicDatabase"]
+    },
+    {
+      "from": "@/logic/ltl",
+      "names": [
+        "bfsParents",
+        "buildTransitionAdj",
+        "checkGeneralLtl",
+        "computeEnabledSets",
+        "findFairAcceptingScc",
+        "isIndexList",
+        "isLtlSpec",
+        "isNonNegInt",
+        "isStringList",
+        "parseCertEdge",
+        "parseNegatedLtl",
+        "reconstructPath",
+        "shortestPath"
+      ],
+      "typeNames": ["BfsNode", "LtlCheckResult", "LtlEdge"]
+    },
+    {
+      "from": "@/logic/symbolic-temporal",
+      "names": ["proveSymbolicLiveness", "proveSymbolicRefinement"],
+      "typeNames": ["SymbolicLivenessResult", "SymbolicRefinementResult"]
+    },
+    {
+      "from": "@/logic/temporal-kernel",
+      "fromSpec": "specs/temporal-kernel.lion.json",
+      "names": ["refinementCountsValid"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "Atom",
+        "isPlainObject",
+        "LogicVariable",
+        "pushMap",
+        "relationOf",
+        "sameValue",
+        "show",
+        "valueKey"
+      ],
+      "typeNames": ["RelationInfo"]
+    },
+    {
+      "from": "@/services/evaluation",
+      "typeNames": ["LionEnvironmentService"]
+    },
+    {
+      "from": "@/types/evaluation",
+      "typeNames": ["EvaluationError"]
+    }
+  ],
+  "interfaces": {
+    "FairElimination": "{\n  readonly action: string;\n  readonly rule: \"sf\" | \"wf\";\n  readonly size: number;\n}",
+    "LivenessCertificate": "{\n  readonly actions: readonly string[];\n  readonly checkedStates: number;\n  readonly checkedTransitions: number;\n  readonly edges: readonly (readonly [number, number, number])[];\n  readonly initial: readonly number[];\n  readonly kind: \"liveness\";\n  readonly pIndices: readonly number[];\n  readonly proved: true;\n  readonly qIndices: readonly number[];\n  readonly sccsEliminated: readonly FairElimination[];\n  readonly sf: readonly string[];\n  readonly stuttering: boolean;\n  readonly wf: readonly string[];\n}",
+    "LivenessCounterexample": "{\n  readonly cycle: readonly unknown[];\n  readonly cycleActions: readonly string[];\n  readonly kind: \"deadlock\" | \"invariant\" | \"lasso\";\n  readonly prefix: readonly unknown[];\n  readonly prefixActions: readonly string[];\n}",
+    "RefinementCertificate": "{\n  readonly abstractEdgeKeys?: readonly string[];\n  readonly abstractInitKeys?: readonly string[];\n  readonly abstractSteps: number;\n  readonly checkedStates: number;\n  readonly checkedTransitions: number;\n  readonly edges?: readonly (readonly [number, number])[];\n  readonly initialChecked: number;\n  readonly initialIndices?: readonly number[];\n  readonly kind: \"refinement\";\n  readonly mappedKeys?: readonly string[];\n  readonly proved: true;\n  readonly refines: true;\n  readonly stutteringSteps: number;\n}",
+    "RefinementCounterexample": "{\n  readonly abstractFrom: unknown;\n  readonly abstractTo?: unknown;\n  readonly action?: string;\n  readonly from: unknown;\n  readonly kind: \"init\" | \"step\";\n  readonly to?: unknown;\n  readonly trace: readonly unknown[];\n}",
+    "IndexedTransitionSystem": "{\n  readonly edges: readonly IndexedEdge[];\n  readonly initial: readonly number[];\n  readonly pIndices: readonly number[];\n  readonly qIndices: readonly number[];\n  readonly states: readonly unknown[];\n}",
+    "IndexedLivenessOptions": "{\n  readonly sf?: readonly string[];\n  readonly stuttering?: boolean;\n  readonly wf?: readonly string[];\n}",
+    "private:FairGraphEnv": "{\n  readonly adj: ReadonlyMap<number, readonly IndexedEdge[]>;\n  readonly enabled: ReadonlyMap<string, ReadonlySet<number>>;\n  readonly sf: readonly string[];\n  readonly wf: readonly string[];\n}",
+    "private:TransitionStep": "{\n  readonly action: string;\n  readonly to: unknown;\n}",
+    "private:ExploredGraph": "{\n  readonly edges: readonly IndexedEdge[];\n  readonly initial: readonly number[];\n  readonly parents: ReadonlyMap<number, BfsNode>;\n  readonly states: readonly unknown[];\n}",
+    "private:StateInterner<Extra = undefined>": "{\n  readonly extra: Extra[];\n  readonly intern: (\n    rawState: unknown,\n    parent?: number,\n    action?: string\n  ) => Effect.Effect<number, EvaluationError>;\n  readonly parents: Map<number, BfsNode>;\n  readonly queue: number[];\n  readonly states: unknown[];\n}",
+    "private:FiniteLivenessCtx": "{\n  readonly database: LogicDatabase;\n  readonly explored: ExploredGraph;\n  readonly sf: readonly string[];\n  readonly spec: Record<string, unknown>;\n  readonly stuttering: boolean;\n  readonly symmetryReduced: boolean;\n  readonly wf: readonly string[];\n}",
+    "private:RefinementContext": "{\n  readonly checkAbstractInit: (\n    aState: unknown\n  ) => Effect.Effect<boolean, EvaluationError>;\n  readonly checkAbstractStep: (\n    aFrom: unknown,\n    aTo: unknown\n  ) => Effect.Effect<boolean, EvaluationError>;\n  readonly concreteSucc: (\n    state: unknown\n  ) => Effect.Effect<readonly TransitionStep[], EvaluationError>;\n  readonly mapFn: unknown;\n  readonly maxStates: number;\n  readonly symmetry: unknown;\n}"
+  },
+  "types": {
+    "IndexedEdge": "LtlEdge",
+    "LivenessResult": "| (LivenessCertificate & {\n      readonly holds: true;\n      readonly symmetryReduced?: boolean;\n    })\n  | {\n      readonly checkedStates: number;\n      readonly checkedTransitions: number;\n      readonly counterexample: LivenessCounterexample;\n      readonly holds: false;\n      readonly kind: \"liveness\";\n      readonly proved: false;\n      readonly symmetryReduced?: boolean;\n    }",
+    "RefinementResult": "| RefinementCertificate\n  | {\n      readonly checkedStates: number;\n      readonly checkedTransitions: number;\n      readonly counterexample: RefinementCounterexample;\n      readonly kind: \"refinement\";\n      readonly proved: false;\n      readonly refines: false;\n    }"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_MAX_STATES",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 10000
+    },
+    {
+      "name": "STUTTER_ACTION",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["quote", "stutter"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "findSccWitnessEdge",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["action", "string"],
+        ["members", "ReadonlySet<number>"],
+        ["adj", "ReadonlyMap<number, readonly IndexedEdge[]>"]
+      ],
+      "returns": "IndexedEdge | undefined",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "u",
+          "members",
+          [
+            "define",
+            "edge",
+            [
+              ".call",
+              ["??", [".call", "adj", "get", "u"], ["array/make"]],
+              "find",
+              [
+                "lambda",
+                ["e"],
+                [
+                  "and",
+                  [
+                    "and",
+                    ["=", [".", "e", "action"], "action"],
+                    ["not", ["=", [".", "e", "from"], [".", "e", "to"]]]
+                  ],
+                  [".call", "members", "has", [".", "e", "to"]]
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            ["not", ["=", "edge", ["undefined"]]],
+            ["begin", ["return", "edge"]]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "buildFairCycleWalk",
+      "doc": "Constructs a concrete fair closed walk inside a fair SCC starting at `entry`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["entry", "number"],
+        ["members", "ReadonlySet<number>"],
+        ["env", "FairGraphEnv"]
+      ],
+      "returns": "{\n  readonly actions: readonly string[];\n  readonly nodes: readonly number[];\n}",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", "members", "size"], 1],
+          [
+            "begin",
+            [
+              "define",
+              "selfEdge",
+              [
+                ".call",
+                [
+                  "??",
+                  [".call", [".", "env", "adj"], "get", "entry"],
+                  ["array/make"]
+                ],
+                "find",
+                ["lambda", ["e"], ["=", [".", "e", "to"], "entry"]]
+              ]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "actions",
+                  [
+                    "array/make",
+                    ["??", ["?.", "selfEdge", "action"], "STUTTER_ACTION"]
+                  ]
+                ],
+                ["kv", "nodes", ["array/make", "entry"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "walkNodes", ["array/make", "entry"], "number[]"],
+        ["define", "walkActions", ["array/make"], "string[]"],
+        ["let", "cursor", "entry"],
+        [
+          "define",
+          "moveTo",
+          [
+            "lambda",
+            [["target", "number"]],
+            [
+              "begin",
+              ["if", ["=", "cursor", "target"], ["begin", ["return"]]],
+              [
+                "define",
+                "seg",
+                [
+                  "shortestPath",
+                  "cursor",
+                  "target",
+                  [".", "env", "adj"],
+                  "members"
+                ]
+              ],
+              [
+                ".call",
+                "walkNodes",
+                "push",
+                ["spread", [".call", [".", "seg", "nodes"], "slice", 1]]
+              ],
+              [
+                ".call",
+                "walkActions",
+                "push",
+                ["spread", [".", "seg", "actions"]]
+              ],
+              ["set!", "cursor", "target"]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "action",
+          [
+            "new",
+            "Set",
+            [
+              "array/make",
+              ["spread", [".", "env", "wf"]],
+              ["spread", [".", "env", "sf"]]
+            ]
+          ],
+          [
+            "define",
+            "witnessEdge",
+            ["findSccWitnessEdge", "action", "members", [".", "env", "adj"]]
+          ],
+          [
+            "if",
+            ["not", ["=", "witnessEdge", ["undefined"]]],
+            [
+              "begin",
+              ["moveTo", [".", "witnessEdge", "from"]],
+              [".call", "walkNodes", "push", [".", "witnessEdge", "to"]],
+              [".call", "walkActions", "push", [".", "witnessEdge", "action"]],
+              ["set!", "cursor", [".", "witnessEdge", "to"]],
+              ["continue"]
+            ]
+          ],
+          ["define", "en", [".call", [".", "env", "enabled"], "get", "action"]],
+          [
+            "define",
+            "disabled",
+            [
+              ".call",
+              ["array/make", ["spread", "members"]],
+              "find",
+              ["lambda", ["u"], ["not", ["ts/opt-mcall", "en", "has", "u"]]]
+            ]
+          ],
+          [
+            "if",
+            ["not", ["=", "disabled", ["undefined"]]],
+            ["begin", ["moveTo", "disabled"]]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "walkActions", "length"], 0],
+          [
+            "begin",
+            [
+              "define",
+              "first",
+              [
+                ".call",
+                [
+                  "??",
+                  [".call", [".", "env", "adj"], "get", "cursor"],
+                  ["array/make"]
+                ],
+                "find",
+                ["lambda", ["e"], [".call", "members", "has", [".", "e", "to"]]]
+              ]
+            ],
+            [
+              "if",
+              ["not", ["=", "first", ["undefined"]]],
+              [
+                "begin",
+                [".call", "walkNodes", "push", [".", "first", "to"]],
+                [".call", "walkActions", "push", [".", "first", "action"]],
+                ["set!", "cursor", [".", "first", "to"]]
+              ]
+            ]
+          ]
+        ],
+        ["moveTo", "entry"],
+        [
+          "if",
+          [
+            "and",
+            ["number/greaterThan", [".", "walkNodes", "length"], 1],
+            ["=", [".call", "walkNodes", "at", -1], "entry"]
+          ],
+          ["begin", [".call", "walkNodes", "pop"]]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "actions", "walkActions"],
+            ["kv", "nodes", "walkNodes"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkIndexedLeadsTo",
+      "doc": "Core indexed Emerson-Lei liveness checker for `P ~> Q` under `WF`/`SF`. Pure, deterministic, zero-I/O, used by both `proof/liveness` and the trusted `checkLivenessCertificate` proof kernel.",
+      "runtimeOnly": true,
+      "params": [
+        ["system", "IndexedTransitionSystem"],
+        ["options", "IndexedLivenessOptions", ["object/spread"]]
+      ],
+      "returns": "LivenessResult",
+      "body": [
+        "begin",
+        [
+          "define",
+          "wf",
+          [
+            "array/make",
+            [
+              "spread",
+              ["new", "Set", ["??", [".", "options", "wf"], ["array/make"]]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sf",
+          [
+            "array/make",
+            [
+              "spread",
+              ["new", "Set", ["??", [".", "options", "sf"], ["array/make"]]]
+            ]
+          ]
+        ],
+        ["define", "stuttering", ["??", [".", "options", "stuttering"], true]],
+        ["define", "fullAdj", ["buildTransitionAdj", [".", "system", "edges"]]],
+        [
+          "define",
+          "initParents",
+          ["bfsParents", [".", "system", "initial"], "fullAdj"]
+        ],
+        [
+          "define",
+          "reachable",
+          ["new", "Set", [".call", "initParents", "keys"]]
+        ],
+        [
+          "define",
+          "qSet",
+          [
+            "new",
+            "Set",
+            [
+              ".call",
+              [".", "system", "qIndices"],
+              "filter",
+              ["lambda", ["i"], [".call", "reachable", "has", "i"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "pNotQ",
+          [
+            ".call",
+            [".", "system", "pIndices"],
+            "filter",
+            [
+              "lambda",
+              ["i"],
+              [
+                "and",
+                [".call", "reachable", "has", "i"],
+                ["not", [".call", "qSet", "has", "i"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "notQ",
+          [
+            "new",
+            "Set",
+            [
+              ".call",
+              ["array/make", ["spread", "reachable"]],
+              "filter",
+              ["lambda", ["i"], ["not", [".call", "qSet", "has", "i"]]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "pToNotQParents",
+          ["bfsParents", "pNotQ", "fullAdj", "notQ"]
+        ],
+        ["define", "uSet", ["new", "Set", [".call", "pToNotQParents", "keys"]]],
+        ["define", "subAdj", ["new", "Map<number, IndexedEdge[]>"]],
+        [
+          "for-of",
+          "u",
+          "uSet",
+          [
+            "define",
+            "out",
+            [
+              ".call",
+              ["??", [".call", "fullAdj", "get", "u"], ["array/make"]],
+              "filter",
+              ["lambda", ["e"], [".call", "uSet", "has", [".", "e", "to"]]]
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              "stuttering",
+              [
+                "not",
+                [
+                  ".call",
+                  "out",
+                  "some",
+                  ["lambda", ["e"], ["=", [".", "e", "to"], "u"]]
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "out",
+                "push",
+                [
+                  "object/spread",
+                  ["kv", "action", "STUTTER_ACTION"],
+                  ["kv", "from", "u"],
+                  ["kv", "to", "u"]
+                ]
+              ]
+            ]
+          ],
+          [".call", "subAdj", "set", "u", "out"]
+        ],
+        ["define", "enabled", ["computeEnabledSets", [".", "system", "edges"]]],
+        ["define", "eliminated", ["array/make"], "FairElimination[]"],
+        [
+          "define",
+          "members",
+          [
+            "findFairAcceptingScc",
+            "uSet",
+            [
+              "object/spread",
+              ["kv", "adj", "subAdj"],
+              ["kv", "eliminated", "eliminated"],
+              ["kv", "enabledByAction", "enabled"],
+              ["kv", "sf", "sf"],
+              ["kv", "wf", "wf"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "members", ["undefined"]]],
+          [
+            "begin",
+            [
+              "define",
+              "entry",
+              [
+                "as",
+                [
+                  ".",
+                  [".call", [".call", "members", "values"], "next"],
+                  "value"
+                ],
+                "number"
+              ]
+            ],
+            [
+              "define",
+              "pToEntry",
+              ["reconstructPath", "pToNotQParents", "entry"]
+            ],
+            [
+              "define",
+              "pRoot",
+              ["??", ["index", [".", "pToEntry", "nodes"], 0], "entry"]
+            ],
+            ["define", "initToP", ["reconstructPath", "initParents", "pRoot"]],
+            [
+              "define",
+              "prefixIndices",
+              [
+                "array/make",
+                ["spread", [".", "initToP", "nodes"]],
+                ["spread", [".call", [".", "pToEntry", "nodes"], "slice", 1]]
+              ]
+            ],
+            [
+              "define",
+              "prefixActions",
+              [
+                "array/make",
+                ["spread", [".", "initToP", "actions"]],
+                ["spread", [".", "pToEntry", "actions"]]
+              ]
+            ],
+            [
+              "define",
+              "walk",
+              [
+                "buildFairCycleWalk",
+                "entry",
+                "members",
+                [
+                  "object/spread",
+                  ["kv", "adj", "subAdj"],
+                  ["kv", "enabled", "enabled"],
+                  ["kv", "sf", "sf"],
+                  ["kv", "wf", "wf"]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                ["kv", "checkedStates", [".", "reachable", "size"]],
+                [
+                  "kv",
+                  "checkedTransitions",
+                  [".", [".", "system", "edges"], "length"]
+                ],
+                [
+                  "kv",
+                  "counterexample",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "cycle",
+                      [
+                        ".call",
+                        [".", "walk", "nodes"],
+                        "map",
+                        [
+                          "lambda",
+                          ["idx"],
+                          ["index", [".", "system", "states"], "idx"]
+                        ]
+                      ]
+                    ],
+                    ["kv", "cycleActions", [".", "walk", "actions"]],
+                    ["kv", "kind", "lasso"],
+                    [
+                      "kv",
+                      "prefix",
+                      [
+                        ".call",
+                        "prefixIndices",
+                        "map",
+                        [
+                          "lambda",
+                          ["idx"],
+                          ["index", [".", "system", "states"], "idx"]
+                        ]
+                      ]
+                    ],
+                    ["kv", "prefixActions", "prefixActions"]
+                  ]
+                ],
+                ["kv", "holds", false],
+                ["kv", "kind", "liveness"],
+                ["kv", "proved", false]
+              ]
+            ]
+          ]
+        ],
+        ["define", "actionList", ["array/make"], "string[]"],
+        ["define", "actionIndex", ["new", "Map<string, number>"]],
+        [
+          "define",
+          "internAction",
+          [
+            "lambda",
+            [["name", "string"]],
+            [
+              "begin",
+              ["define", "existing", [".call", "actionIndex", "get", "name"]],
+              [
+                "if",
+                ["not", ["=", "existing", ["undefined"]]],
+                ["begin", ["return", "existing"]]
+              ],
+              ["define", "idx", [".", "actionList", "length"]],
+              [".call", "actionList", "push", "name"],
+              [".call", "actionIndex", "set", "name", "idx"],
+              ["return", "idx"]
+            ],
+            "number"
+          ]
+        ],
+        [
+          "define",
+          "compactEdges",
+          ["array/make"],
+          "[number, number, number][]"
+        ],
+        [
+          "for-of",
+          "edge",
+          [".", "system", "edges"],
+          [
+            "if",
+            [
+              "and",
+              [".call", "reachable", "has", [".", "edge", "from"]],
+              [".call", "reachable", "has", [".", "edge", "to"]]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "compactEdges",
+                "push",
+                [
+                  "array/make",
+                  [".", "edge", "from"],
+                  [".", "edge", "to"],
+                  ["internAction", [".", "edge", "action"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "actions", "actionList"],
+            ["kv", "checkedStates", [".", [".", "system", "states"], "length"]],
+            ["kv", "checkedTransitions", [".", "compactEdges", "length"]],
+            ["kv", "edges", "compactEdges"],
+            ["kv", "holds", true],
+            ["kv", "initial", [".", "system", "initial"]],
+            ["kv", "kind", "liveness"],
+            ["kv", "pIndices", [".", "system", "pIndices"]],
+            ["kv", "proved", true],
+            ["kv", "qIndices", [".", "system", "qIndices"]],
+            ["kv", "sccsEliminated", "eliminated"],
+            ["kv", "sf", "sf"],
+            ["kv", "stuttering", "stuttering"],
+            ["kv", "wf", "wf"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isLivenessCertShape",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["cert", "Record<string, unknown>"]],
+      "returns": "cert is Record<string, unknown> & {\n  readonly actions: readonly string[];\n  readonly checkedStates: number;\n  readonly checkedTransitions: number;\n  readonly edges: readonly unknown[];\n  readonly initial: readonly number[];\n  readonly pIndices: readonly number[];\n  readonly qIndices: readonly number[];\n  readonly sf: readonly string[];\n  readonly stuttering: boolean;\n  readonly wf: readonly string[];\n}",
+      "body": [
+        "begin",
+        ["define", "states", [".", "cert", "checkedStates"]],
+        [
+          "return",
+          [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    [
+                      "and",
+                      [
+                        "and",
+                        [
+                          "and",
+                          [
+                            "and",
+                            [
+                              "and",
+                              [
+                                "and",
+                                [
+                                  "and",
+                                  ["=", [".", "cert", "kind"], "liveness"],
+                                  ["=", [".", "cert", "proved"], true]
+                                ],
+                                ["isNonNegInt", "states"]
+                              ],
+                              [
+                                "isNonNegInt",
+                                [".", "cert", "checkedTransitions"]
+                              ]
+                            ],
+                            [
+                              "=",
+                              ["typeof", [".", "cert", "stuttering"]],
+                              "boolean"
+                            ]
+                          ],
+                          ["isStringList", [".", "cert", "actions"]]
+                        ],
+                        ["isStringList", [".", "cert", "wf"]]
+                      ],
+                      ["isStringList", [".", "cert", "sf"]]
+                    ],
+                    [
+                      ".call",
+                      ["global", "Array"],
+                      "isArray",
+                      [".", "cert", "edges"]
+                    ]
+                  ],
+                  [
+                    "=",
+                    [".", [".", "cert", "edges"], "length"],
+                    [".", "cert", "checkedTransitions"]
+                  ]
+                ],
+                ["isIndexList", [".", "cert", "initial"], "states"]
+              ],
+              ["isIndexList", [".", "cert", "pIndices"], "states"]
+            ],
+            ["isIndexList", [".", "cert", "qIndices"], "states"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkLivenessCertificate",
+      "doc": "Trusted proof-kernel verifier for `kind: \"liveness\"` certificates. Independently replays the Tarjan/Emerson-Lei fair-cycle check on the embedded indexed transition graph without invoking the Lion evaluator.",
+      "runtimeOnly": true,
+      "params": [["cert", "Record<string, unknown>"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["isLivenessCertShape", "cert"]],
+          ["begin", ["return", false]]
+        ],
+        ["define", "edges", ["array/make"], "IndexedEdge[]"],
+        [
+          "for-of",
+          "raw",
+          [".", "cert", "edges"],
+          [
+            "define",
+            "parsed",
+            [
+              "parseCertEdge",
+              "raw",
+              [".", "cert", "checkedStates"],
+              [".", "cert", "actions"],
+              false
+            ]
+          ],
+          ["if", ["=", "parsed", ["undefined"]], ["begin", ["return", false]]],
+          [".call", "edges", "push", "parsed"]
+        ],
+        [
+          "define",
+          "states",
+          [
+            ".call",
+            ["global", "Array"],
+            "from",
+            ["object/spread", ["kv", "length", [".", "cert", "checkedStates"]]],
+            ["lambda", ["_", "i"], "i"]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".",
+            [
+              "checkIndexedLeadsTo",
+              [
+                "object/spread",
+                ["kv", "edges", "edges"],
+                ["kv", "initial", [".", "cert", "initial"]],
+                ["kv", "pIndices", [".", "cert", "pIndices"]],
+                ["kv", "qIndices", [".", "cert", "qIndices"]],
+                ["kv", "states", "states"]
+              ],
+              [
+                "object/spread",
+                ["kv", "sf", [".", "cert", "sf"]],
+                ["kv", "stuttering", [".", "cert", "stuttering"]],
+                ["kv", "wf", [".", "cert", "wf"]]
+              ]
+            ],
+            "proved"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidIndex",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["idx", "unknown"], ["limit", "number"]],
+      "returns": "idx is number",
+      "body": [
+        "and",
+        [
+          "and",
+          ["=", ["typeof", "idx"], "number"],
+          ["number/greaterThanOrEqualTo", "idx", 0]
+        ],
+        ["number/lessThan", "idx", "limit"]
+      ]
+    },
+    {
+      "name": "checkRefinementInitials",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["indices", "readonly unknown[]"],
+        ["mapped", "readonly string[]"],
+        ["absInit", "ReadonlySet<string>"]
+      ],
+      "returns": "boolean",
+      "body": [
+        ".call",
+        "indices",
+        "every",
+        [
+          "lambda",
+          ["idx"],
+          [
+            "and",
+            ["isValidIndex", "idx", [".", "mapped", "length"]],
+            [
+              ".call",
+              "absInit",
+              "has",
+              ["as", ["index", "mapped", "idx"], "string"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "countRefinementEdges",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["edges", "readonly unknown[]"],
+        ["mapped", "readonly string[]"],
+        ["absEdges", "ReadonlySet<string>"]
+      ],
+      "returns": "{ readonly abs: number; readonly stutter: number } | undefined",
+      "body": [
+        "begin",
+        ["let", "stutter", 0],
+        ["let", "abs", 0],
+        [
+          "for-of",
+          "pair",
+          "edges",
+          [
+            "if",
+            [
+              "or",
+              ["not", [".call", ["global", "Array"], "isArray", "pair"]],
+              ["not", ["=", [".", "pair", "length"], 2]]
+            ],
+            ["begin", ["return", ["undefined"]]]
+          ],
+          ["define-destr", "[fromIdx, toIdx]", ["fromIdx", "toIdx"], "pair"],
+          [
+            "if",
+            [
+              "not",
+              [
+                "and",
+                ["isValidIndex", "fromIdx", [".", "mapped", "length"]],
+                ["isValidIndex", "toIdx", [".", "mapped", "length"]]
+              ]
+            ],
+            ["begin", ["return", ["undefined"]]]
+          ],
+          [
+            "define",
+            "fromKey",
+            ["as", ["index", "mapped", "fromIdx"], "string"]
+          ],
+          ["define", "toKey", ["as", ["index", "mapped", "toIdx"], "string"]],
+          [
+            "if",
+            ["=", "fromKey", "toKey"],
+            ["begin", ["assign", "stutter", "+=", 1]],
+            [
+              "if",
+              [
+                ".call",
+                "absEdges",
+                "has",
+                ["template", "fromKey", ["quote", "=>"], "toKey"]
+              ],
+              ["begin", ["assign", "abs", "+=", 1]],
+              ["begin", ["return", ["undefined"]]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          ["object/spread", ["kv", "abs", "abs"], ["kv", "stutter", "stutter"]]
+        ]
+      ]
+    },
+    {
+      "name": "replayFiniteRefinement",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["cert", "Record<string, unknown>"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    [
+                      ".call",
+                      ["global", "Array"],
+                      "isArray",
+                      [".", "cert", "mappedKeys"]
+                    ],
+                    [
+                      ".call",
+                      ["global", "Array"],
+                      "isArray",
+                      [".", "cert", "initialIndices"]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    ["global", "Array"],
+                    "isArray",
+                    [".", "cert", "edges"]
+                  ]
+                ],
+                [
+                  ".call",
+                  ["global", "Array"],
+                  "isArray",
+                  [".", "cert", "abstractInitKeys"]
+                ]
+              ],
+              [
+                ".call",
+                ["global", "Array"],
+                "isArray",
+                [".", "cert", "abstractEdgeKeys"]
+              ]
+            ]
+          ],
+          ["begin", ["return", true]]
+        ],
+        [
+          "define",
+          "mapped",
+          [
+            ".call",
+            [".", "cert", "mappedKeys"],
+            "filter",
+            ["lambda", ["k"], ["=", ["typeof", "k"], "string"], "k is string"]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            ["=", [".", "mapped", "length"], [".", "cert", "checkedStates"]]
+          ],
+          ["begin", ["return", false]]
+        ],
+        [
+          "define",
+          "absInit",
+          [
+            "new",
+            "Set",
+            [
+              ".call",
+              [".", "cert", "abstractInitKeys"],
+              "filter",
+              ["lambda", ["k"], ["=", ["typeof", "k"], "string"], "k is string"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "checkRefinementInitials",
+              [".", "cert", "initialIndices"],
+              "mapped",
+              "absInit"
+            ]
+          ],
+          ["begin", ["return", false]]
+        ],
+        [
+          "define",
+          "absEdges",
+          [
+            "new",
+            "Set",
+            [
+              ".call",
+              [".", "cert", "abstractEdgeKeys"],
+              "filter",
+              ["lambda", ["k"], ["=", ["typeof", "k"], "string"], "k is string"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "counts",
+          ["countRefinementEdges", [".", "cert", "edges"], "mapped", "absEdges"]
+        ],
+        [
+          "return",
+          [
+            "and",
+            [
+              "and",
+              ["not", ["=", "counts", ["undefined"]]],
+              [
+                "=",
+                [".", "counts", "stutter"],
+                [".", "cert", "stutteringSteps"]
+              ]
+            ],
+            ["=", [".", "counts", "abs"], [".", "cert", "abstractSteps"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkRefinementCertificate",
+      "doc": "Trusted proof-kernel verifier for `kind: \"refinement\"` certificates (both finite replayable simulation graphs and symbolic SMT certificates).",
+      "runtimeOnly": true,
+      "params": [
+        ["cert", "Record<string, unknown>"],
+        ["verifySub?", "(sub: unknown) => boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "or",
+              ["not", ["=", [".", "cert", "kind"], "refinement"]],
+              ["not", ["=", [".", "cert", "proved"], true]]
+            ],
+            ["not", ["=", [".", "cert", "refines"], true]]
+          ],
+          ["begin", ["return", false]]
+        ],
+        [
+          "if",
+          ["=", [".", "cert", "mode"], "symbolic"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "ts/call",
+                ["global", "Boolean"],
+                [
+                  "and",
+                  ["ts/opt-call", "verifySub", [".", "cert", "initiation"]],
+                  ["ts/opt-call", "verifySub", [".", "cert", "consecution"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    [
+                      "and",
+                      ["isNonNegInt", [".", "cert", "checkedStates"]],
+                      ["isNonNegInt", [".", "cert", "checkedTransitions"]]
+                    ],
+                    ["isNonNegInt", [".", "cert", "initialChecked"]]
+                  ],
+                  ["isNonNegInt", [".", "cert", "stutteringSteps"]]
+                ],
+                ["isNonNegInt", [".", "cert", "abstractSteps"]]
+              ],
+              [
+                "refinementCountsValid",
+                [".", "cert", "checkedStates"],
+                [".", "cert", "initialChecked"],
+                [".", "cert", "checkedTransitions"],
+                [".", "cert", "abstractSteps"],
+                [".", "cert", "stutteringSteps"]
+              ]
+            ],
+            ["replayFiniteRefinement", "cert"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveRelation",
+      "doc": "Resolves a relation argument (either a `RelationInfo` function or relation name string).",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"], ["value", "unknown"]],
+      "returns": "RelationInfo | undefined",
+      "body": [
+        "begin",
+        ["define", "direct", ["relationOf", "value"]],
+        [
+          "if",
+          ["not", ["=", "direct", ["undefined"]]],
+          ["begin", ["return", "direct"]]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["=", ["typeof", "value"], "string"],
+              [".call", [".", "database", "relations"], "get", "value"]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readRelationRows",
+      "doc": "Queries all ground tuples of `relation` from `database`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"], ["relation", "RelationInfo"]],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "vars",
+          [
+            ".call",
+            [".", "relation", "columns"],
+            "map",
+            [
+              "lambda",
+              ["_", "i"],
+              ["new", "LogicVariable", ["template", ["quote", "c"], "i"]]
+            ]
+          ]
+        ],
+        ["define", "atom", ["new", "Atom", "relation", "vars"]],
+        ["define", "compiled", ["yield*", ["compileQuery", "atom"]]],
+        [
+          "define",
+          "records",
+          ["yield*", ["queryDatabase", "database", "compiled"]]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "records",
+            "map",
+            [
+              "lambda",
+              ["rec"],
+              [
+                ".call",
+                "vars",
+                "map",
+                ["lambda", ["v"], ["index", "rec", [".", "v", "name"]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "maxStatesError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["caller", "string"], ["maxStates", "number"]],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          "caller",
+          ["quote", " exceeded maxStates ("],
+          "maxStates",
+          ["quote", ") during state-space exploration."]
+        ]
+      ]
+    },
+    {
+      "name": "stepColumnsError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["caller", "string"], ["name", "string"]],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          "caller",
+          ["quote", " step relation \""],
+          "name",
+          [
+            "quote",
+            "\" must have 2 (from, to) or 3 (from, action, to) columns."
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "boolPredicateError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["label", "string"], ["value", "unknown"]],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          "label",
+          ["quote", " predicate must return true or false, but returned "],
+          ["show", "value"],
+          ["quote", "."]
+        ]
+      ]
+    },
+    {
+      "name": "unaryRelationError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["label", "string"], ["rel", "RelationInfo"]],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          "label",
+          ["quote", " relation \""],
+          [".", "rel", "name"],
+          ["quote", "\" must have 1 column, but has "],
+          [".", [".", "rel", "columns"], "length"],
+          ["quote", "."]
+        ]
+      ]
+    },
+    {
+      "name": "callBoolPredicate",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["fn", "unknown"],
+        ["label", "string"],
+        ["...args", "unknown[]"]
+      ],
+      "returns": "Effect.Effect<boolean, EvaluationError>",
+      "body": [
+        ".call",
+        "Effect",
+        "flatMap",
+        ["call", "fn", ["spread", "args"]],
+        [
+          "lambda",
+          ["out"],
+          [
+            "cond",
+            [
+              ["=", ["typeof", "out"], "boolean"],
+              [".call", "Effect", "succeed", "out"]
+            ],
+            ["else", ["boolPredicateError", "label", "out"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readUnaryValues",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["rel", "RelationInfo"],
+        ["label", "string"]
+      ],
+      "returns": "",
+      "body": [
+        "cond",
+        [
+          ["=", [".", [".", "rel", "columns"], "length"], 1],
+          [
+            ".call",
+            "Effect",
+            "map",
+            ["readRelationRows", "database", "rel"],
+            [
+              "lambda",
+              ["rows"],
+              [".call", "rows", "map", ["lambda", ["r"], ["index", "r", 0]]]
+            ]
+          ]
+        ],
+        ["else", ["unaryRelationError", "label", "rel"]]
+      ]
+    },
+    {
+      "name": "makeStateMatcher",
+      "doc": "Evaluates a state predicate (`(state) -> boolean`, 1-col relation, or constant value).",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["spec", "unknown"],
+        ["label", "string"]
+      ],
+      "returns": "Effect.Effect<\n  (state: unknown) => Effect.Effect<boolean, EvaluationError>,\n  EvaluationError,\n  LionEnvironmentService\n>",
+      "body": [
+        "begin",
+        ["define", "rel", ["resolveRelation", "database", "spec"]],
+        [
+          "if",
+          ["not", ["=", "rel", ["undefined"]]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "map",
+                ["readUnaryValues", "database", "rel", "label"],
+                [
+                  "lambda",
+                  ["values"],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "keys",
+                      [
+                        "new",
+                        "Set",
+                        [
+                          ".call",
+                          "values",
+                          "map",
+                          ["lambda", ["v"], ["valueKey", "v"]]
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "lambda",
+                        [["state", "unknown"]],
+                        [
+                          ".call",
+                          "Effect",
+                          "succeed",
+                          [".call", "keys", "has", ["valueKey", "state"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "spec"], "function"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                [
+                  "lambda",
+                  [["state", "unknown"]],
+                  ["callBoolPredicate", "spec", "label", "state"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            [
+              "lambda",
+              [["state", "unknown"]],
+              [".call", "Effect", "succeed", ["sameValue", "state", "spec"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readInitialStates",
+      "doc": "Resolves initial states from an array or 1-column relation.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["init", "unknown"],
+        ["caller", "string"]
+      ],
+      "returns": "Effect.Effect<\n  readonly unknown[],\n  EvaluationError,\n  LionEnvironmentService\n>",
+      "body": [
+        "begin",
+        ["define", "rel", ["resolveRelation", "database", "init"]],
+        [
+          "if",
+          ["not", ["=", "rel", ["undefined"]]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "readUnaryValues",
+                "database",
+                "rel",
+                ["template", "caller", ["quote", " initial"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "init"],
+          ["begin", ["return", [".call", "Effect", "succeed", "init"]]]
+        ],
+        [
+          "return",
+          [
+            "logicError",
+            [
+              "template",
+              "caller",
+              [
+                "quote",
+                " expects \"init\" to be an array of initial states or a 1-column relation, but found "
+              ],
+              ["show", "init"],
+              ["quote", "."]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readStepRelationRows",
+      "doc": "Reads `(from, action, to)` triples from a 2- or 3-column step relation.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["rel", "RelationInfo"],
+        ["caller", "string"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", [".", [".", "rel", "columns"], "length"], 2]],
+            ["not", ["=", [".", [".", "rel", "columns"], "length"], 3]]
+          ],
+          [
+            "begin",
+            ["return", ["stepColumnsError", "caller", [".", "rel", "name"]]]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "map",
+            ["readRelationRows", "database", "rel"],
+            [
+              "lambda",
+              ["rows"],
+              [
+                ".call",
+                "rows",
+                "map",
+                [
+                  "lambda",
+                  ["row"],
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "action",
+                      [
+                        "cond",
+                        [
+                          ["=", [".", [".", "rel", "columns"], "length"], 3],
+                          ["ts/call", ["global", "String"], ["index", "row", 1]]
+                        ],
+                        ["else", ["quote", "step"]]
+                      ]
+                    ],
+                    ["kv", "from", ["index", "row", 0]],
+                    [
+                      "kv",
+                      "to",
+                      [
+                        "cond",
+                        [
+                          ["=", [".", [".", "rel", "columns"], "length"], 3],
+                          ["index", "row", 2]
+                        ],
+                        ["else", ["index", "row", 1]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "makeRelationSuccessorFn",
+      "doc": "Builds a successor lookup from a 2- or 3-column database relation.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["rel", "RelationInfo"],
+        ["caller", "string"]
+      ],
+      "returns": "",
+      "body": [
+        ".call",
+        "Effect",
+        "map",
+        ["readStepRelationRows", "database", "rel", "caller"],
+        [
+          "lambda",
+          ["triples"],
+          [
+            "begin",
+            ["define", "byFrom", ["new", "Map<string, TransitionStep[]>"]],
+            [
+              "for-of",
+              ["destr", "{ action, from, to }", ["action", "from", "to"]],
+              "triples",
+              [
+                "pushMap",
+                "byFrom",
+                ["valueKey", "from"],
+                [
+                  "object/spread",
+                  ["kv", "action", "action"],
+                  ["kv", "to", "to"]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "lambda",
+                [["state", "unknown"]],
+                [
+                  ".call",
+                  "Effect",
+                  "succeed",
+                  [
+                    "??",
+                    [".call", "byFrom", "get", ["valueKey", "state"]],
+                    ["array/make"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "normalizeTransitionItem",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["item", "unknown"]],
+      "returns": "TransitionStep",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            ["isPlainObject", "item"],
+            ["in-op", ["quote", "to"], "item"]
+          ],
+          [
+            "object/spread",
+            [
+              "kv",
+              "action",
+              [
+                "cond",
+                [
+                  ["=", ["typeof", [".", "item", "action"]], "string"],
+                  [".", "item", "action"]
+                ],
+                ["else", ["quote", "step"]]
+              ]
+            ],
+            ["kv", "to", [".", "item", "to"]]
+          ]
+        ],
+        [
+          "else",
+          [
+            "object/spread",
+            ["kv", "action", ["quote", "step"]],
+            ["kv", "to", "item"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "makeSuccessorFn",
+      "doc": "Builds a successor generator `(state) -> { action, to }[]` from a relation or Lion lambda.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["step", "unknown"],
+        ["actions", "readonly string[] | undefined"],
+        ["caller", "string"]
+      ],
+      "returns": "Effect.Effect<\n  (state: unknown) => Effect.Effect<readonly TransitionStep[], EvaluationError>,\n  EvaluationError,\n  LionEnvironmentService\n>",
+      "body": [
+        "begin",
+        ["define", "rel", ["resolveRelation", "database", "step"]],
+        [
+          "if",
+          ["not", ["=", "rel", ["undefined"]]],
+          [
+            "begin",
+            ["return", ["makeRelationSuccessorFn", "database", "rel", "caller"]]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", ["typeof", "step"], "function"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "logicError",
+                [
+                  "template",
+                  "caller",
+                  [
+                    "quote",
+                    " expects \"step\" to be a function or a 2/3-column relation, but found "
+                  ],
+                  ["show", "step"],
+                  ["quote", "."]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "actions", ["undefined"]]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                [
+                  "lambda",
+                  [["state", "unknown"]],
+                  [
+                    "effect/gen",
+                    ["define", "out", ["array/make"], "TransitionStep[]"],
+                    [
+                      "for-of",
+                      "action",
+                      "actions",
+                      [
+                        "define",
+                        "next",
+                        ["yield*", ["call", "step", "state", "action"]]
+                      ],
+                      [
+                        "if",
+                        [
+                          "and",
+                          ["not", ["=", "next", ["null"]]],
+                          ["not", ["=", "next", ["undefined"]]]
+                        ],
+                        [
+                          "begin",
+                          [
+                            ".call",
+                            "out",
+                            "push",
+                            [
+                              "object/spread",
+                              ["kv", "action", "action"],
+                              ["kv", "to", "next"]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    ["return", "out"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            [
+              "lambda",
+              [["state", "unknown"]],
+              [
+                ".call",
+                "Effect",
+                "flatMap",
+                ["call", "step", "state"],
+                [
+                  "lambda",
+                  ["raw"],
+                  [
+                    "cond",
+                    [
+                      [".call", ["global", "Array"], "isArray", "raw"],
+                      [
+                        ".call",
+                        "Effect",
+                        "succeed",
+                        [".call", "raw", "map", "normalizeTransitionItem"]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "logicError",
+                        [
+                          "template",
+                          "caller",
+                          [
+                            "quote",
+                            " step function without \"actions\" must return an array of transitions, but returned "
+                          ],
+                          ["show", "raw"],
+                          ["quote", "."]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readStringArrayOption",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["obj", "Record<string, unknown>"],
+        ["key", "string"],
+        ["caller", "string"]
+      ],
+      "returns": "Effect.Effect<readonly string[] | undefined, EvaluationError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["in-op", "key", "obj"]],
+            ["=", ["index", "obj", "key"], ["undefined"]]
+          ],
+          ["begin", ["return", [".call", "Effect", "succeed", ["undefined"]]]]
+        ],
+        ["define", "value", ["index", "obj", "key"]],
+        [
+          "if",
+          [
+            "not",
+            [
+              "and",
+              [".call", ["global", "Array"], "isArray", "value"],
+              [
+                ".call",
+                "value",
+                "every",
+                ["lambda", ["v"], ["=", ["typeof", "v"], "string"]]
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "logicError",
+                [
+                  "template",
+                  "caller",
+                  ["quote", " expects \""],
+                  "key",
+                  ["quote", "\" to be an array of strings, but found "],
+                  ["show", "value"],
+                  ["quote", "."]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", [".call", "Effect", "succeed", "value"]]
+      ]
+    },
+    {
+      "name": "createStateInterner",
+      "export": false,
+      "typeParams": "Extra = undefined",
+      "runtimeOnly": true,
+      "params": [
+        ["symmetry", "unknown"],
+        ["maxStates", "number"],
+        ["caller", "string"],
+        [
+          "computeExtra?",
+          "(canonical: unknown) => Effect.Effect<Extra, EvaluationError>"
+        ]
+      ],
+      "returns": "StateInterner<Extra>",
+      "body": [
+        "begin",
+        ["define", "states", ["array/make"], "unknown[]"],
+        ["define", "extra", ["array/make"], "Extra[]"],
+        ["define", "indexByKey", ["new", "Map<string, number>"]],
+        ["define", "parents", ["new", "Map<number, BfsNode>"]],
+        ["define", "queue", ["array/make"], "number[]"],
+        [
+          "define",
+          "intern",
+          [
+            "lambda",
+            [
+              ["rawState", "unknown"],
+              ["parent?", "number"],
+              ["action?", "string"]
+            ],
+            [
+              "effect/gen",
+              [
+                "define",
+                "canonical",
+                [
+                  "cond",
+                  [
+                    ["=", ["typeof", "symmetry"], "function"],
+                    ["yield*", ["call", "symmetry", "rawState"]]
+                  ],
+                  ["else", "rawState"]
+                ]
+              ],
+              ["define", "key", ["valueKey", "canonical"]],
+              ["define", "existing", [".call", "indexByKey", "get", "key"]],
+              [
+                "if",
+                ["not", ["=", "existing", ["undefined"]]],
+                ["begin", ["return", "existing"]]
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThanOrEqualTo",
+                  [".", "states", "length"],
+                  "maxStates"
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    ["yield*", ["maxStatesError", "caller", "maxStates"]]
+                  ]
+                ]
+              ],
+              ["define", "idx", [".", "states", "length"]],
+              [".call", "states", "push", "canonical"],
+              [
+                "if",
+                ["not", ["=", "computeExtra", ["undefined"]]],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "extra",
+                    "push",
+                    ["yield*", ["computeExtra", "canonical"]]
+                  ]
+                ]
+              ],
+              [".call", "indexByKey", "set", "key", "idx"],
+              [
+                ".call",
+                "parents",
+                "set",
+                "idx",
+                [
+                  "cond",
+                  [["=", "parent", ["undefined"]], ["object/spread"]],
+                  [
+                    "else",
+                    [
+                      "object/spread",
+                      [
+                        "...",
+                        [
+                          "cond",
+                          [["=", "action", ["undefined"]], ["object/spread"]],
+                          [
+                            "else",
+                            ["object/spread", ["kv", "action", "action"]]
+                          ]
+                        ]
+                      ],
+                      ["kv", "parent", "parent"]
+                    ]
+                  ]
+                ]
+              ],
+              [".call", "queue", "push", "idx"],
+              ["return", "idx"]
+            ],
+            "Effect.Effect<number, EvaluationError>"
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "extra", "extra"],
+            ["kv", "intern", "intern"],
+            ["kv", "parents", "parents"],
+            ["kv", "queue", "queue"],
+            ["kv", "states", "states"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "exploreReachable",
+      "doc": "Explores all reachable states via BFS, optionally quotienting by `symmetry`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["initialStates", "readonly unknown[]"],
+        [
+          "successors",
+          "(\n    state: unknown\n  ) => Effect.Effect<readonly TransitionStep[], EvaluationError>"
+        ],
+        ["symmetry", "unknown"],
+        ["maxStates", "number"],
+        ["caller", "string"]
+      ],
+      "returns": "Effect.Effect<ExploredGraph, EvaluationError>",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "bfs",
+          ["createStateInterner", "symmetry", "maxStates", "caller"]
+        ],
+        ["define", "initial", ["array/make"], "number[]"],
+        ["define", "edges", ["array/make"], "IndexedEdge[]"],
+        ["define", "edgeDedup", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "rawInit",
+          "initialStates",
+          ["define", "idx", ["yield*", [".call", "bfs", "intern", "rawInit"]]],
+          [
+            "if",
+            ["not", [".call", "initial", "includes", "idx"]],
+            ["begin", [".call", "initial", "push", "idx"]]
+          ]
+        ],
+        [
+          "for-of",
+          "fromIdx",
+          [".", "bfs", "queue"],
+          [
+            "define",
+            "nextSteps",
+            [
+              "yield*",
+              ["successors", ["index", [".", "bfs", "states"], "fromIdx"]]
+            ]
+          ],
+          [
+            "for-of",
+            "step",
+            "nextSteps",
+            [
+              "define",
+              "toIdx",
+              [
+                "yield*",
+                [
+                  ".call",
+                  "bfs",
+                  "intern",
+                  [".", "step", "to"],
+                  "fromIdx",
+                  [".", "step", "action"]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "edgeKey",
+              [
+                "template",
+                "fromIdx",
+                ["quote", "|"],
+                [".", "step", "action"],
+                ["quote", "|"],
+                "toIdx"
+              ]
+            ],
+            [
+              "if",
+              ["not", [".call", "edgeDedup", "has", "edgeKey"]],
+              [
+                "begin",
+                [".call", "edgeDedup", "add", "edgeKey"],
+                [
+                  ".call",
+                  "edges",
+                  "push",
+                  [
+                    "object/spread",
+                    ["kv", "action", [".", "step", "action"]],
+                    ["kv", "from", "fromIdx"],
+                    ["kv", "to", "toIdx"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "edges", "edges"],
+            ["kv", "initial", "initial"],
+            ["kv", "parents", [".", "bfs", "parents"]],
+            ["kv", "states", [".", "bfs", "states"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseMaxStates",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["spec", "Record<string, unknown>"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["typeof", [".", "spec", "maxStates"]], "number"],
+            ["number/greaterThan", [".", "spec", "maxStates"], 0]
+          ],
+          [".call", ["global", "Math"], "floor", [".", "spec", "maxStates"]]
+        ],
+        ["else", "DEFAULT_MAX_STATES"]
+      ]
+    },
+    {
+      "name": "prefixFailure",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["explored", "ExploredGraph"],
+        ["index", "number"],
+        ["kind", "\"deadlock\" | \"invariant\""],
+        ["symmetryReduced", "boolean"]
+      ],
+      "returns": "LivenessResult",
+      "body": [
+        "begin",
+        [
+          "define",
+          "path",
+          ["reconstructPath", [".", "explored", "parents"], "index"]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "checkedStates",
+              [".", [".", "explored", "states"], "length"]
+            ],
+            [
+              "kv",
+              "checkedTransitions",
+              [".", [".", "explored", "edges"], "length"]
+            ],
+            [
+              "kv",
+              "counterexample",
+              [
+                "object/spread",
+                ["kv", "cycle", ["array/make"]],
+                ["kv", "cycleActions", ["array/make"]],
+                ["kv", "kind", "kind"],
+                [
+                  "kv",
+                  "prefix",
+                  [
+                    ".call",
+                    [".", "path", "nodes"],
+                    "map",
+                    [
+                      "lambda",
+                      ["idx"],
+                      ["index", [".", "explored", "states"], "idx"]
+                    ]
+                  ]
+                ],
+                ["kv", "prefixActions", [".", "path", "actions"]]
+              ]
+            ],
+            ["kv", "holds", false],
+            ["kv", "kind", "liveness"],
+            ["kv", "proved", false],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  "symmetryReduced",
+                  ["object/spread", ["kv", "symmetryReduced", true]]
+                ],
+                ["else", ["object/spread"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkSafetyInvariant",
+      "doc": "Checks an optional safety invariant over all explored states, returning a failure result if violated.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["invariant", "unknown"],
+        ["explored", "ExploredGraph"],
+        ["symmetryReduced", "boolean"]
+      ],
+      "returns": "Effect.Effect<\n  LivenessResult | undefined,\n  EvaluationError,\n  LionEnvironmentService\n>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["=", "invariant", ["undefined"]],
+          ["begin", ["return", ["undefined"]]]
+        ],
+        [
+          "define",
+          "checkInv",
+          [
+            "yield*",
+            [
+              "makeStateMatcher",
+              "database",
+              "invariant",
+              "proof/liveness invariant"
+            ]
+          ]
+        ],
+        [
+          "for",
+          ["let", "i", 0],
+          [
+            "number/lessThan",
+            "i",
+            [".", [".", "explored", "states"], "length"]
+          ],
+          ["assign", "i", "+=", 1],
+          [
+            "if",
+            [
+              "not",
+              [
+                "yield*",
+                ["checkInv", ["index", [".", "explored", "states"], "i"]]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "prefixFailure",
+                  "explored",
+                  "i",
+                  ["quote", "invariant"],
+                  "symmetryReduced"
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "collectMatchingIndices",
+      "doc": "Collects state indices matching an optional state predicate (`fallback` when omitted).",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["states", "readonly unknown[]"],
+        ["matcherSpec", "unknown"],
+        ["label", "string"],
+        ["fallback", "boolean"]
+      ],
+      "returns": "Effect.Effect<readonly number[], EvaluationError, LionEnvironmentService>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["=", "matcherSpec", ["undefined"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [
+                  "fallback",
+                  [".call", "states", "map", ["lambda", ["_", "i"], "i"]]
+                ],
+                ["else", ["array/make"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "matcher",
+          ["yield*", ["makeStateMatcher", "database", "matcherSpec", "label"]]
+        ],
+        ["define", "out", ["array/make"], "number[]"],
+        [
+          "for",
+          ["let", "i", 0],
+          ["number/lessThan", "i", [".", "states", "length"]],
+          ["assign", "i", "+=", 1],
+          [
+            "if",
+            ["yield*", ["matcher", ["index", "states", "i"]]],
+            ["begin", [".call", "out", "push", "i"]]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "checkDeadlockFree",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["explored", "ExploredGraph"], ["symmetryReduced", "boolean"]],
+      "returns": "LivenessResult | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "hasOut",
+          [
+            "new",
+            "Set",
+            [
+              ".call",
+              [
+                ".call",
+                [".", "explored", "edges"],
+                "filter",
+                [
+                  "lambda",
+                  ["e"],
+                  ["not", ["=", [".", "e", "from"], [".", "e", "to"]]]
+                ]
+              ],
+              "map",
+              ["lambda", ["e"], [".", "e", "from"]]
+            ]
+          ]
+        ],
+        [
+          "for",
+          ["let", "i", 0],
+          [
+            "number/lessThan",
+            "i",
+            [".", [".", "explored", "states"], "length"]
+          ],
+          ["assign", "i", "+=", 1],
+          [
+            "if",
+            ["not", [".call", "hasOut", "has", "i"]],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "prefixFailure",
+                  "explored",
+                  "i",
+                  "deadlock",
+                  "symmetryReduced"
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "runFiniteLivenessCheck",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["ctx", "FiniteLivenessCtx"]],
+      "returns": "Effect.Effect<\n  LivenessResult | LtlCheckResult,\n  EvaluationError,\n  LionEnvironmentService\n>",
+      "body": [
+        "effect/gen",
+        [
+          "define-destr",
+          "{ database, explored, sf, spec, stuttering, symmetryReduced, wf }",
+          [
+            "database",
+            "explored",
+            "sf",
+            "spec",
+            "stuttering",
+            "symmetryReduced",
+            "wf"
+          ],
+          "ctx"
+        ],
+        [
+          "define",
+          "invFailure",
+          [
+            "yield*",
+            [
+              "checkSafetyInvariant",
+              "database",
+              [".", "spec", "invariant"],
+              "explored",
+              "symmetryReduced"
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "invFailure", ["undefined"]]],
+          ["begin", ["return", "invFailure"]]
+        ],
+        [
+          "if",
+          ["=", [".", "spec", "deadlockFree"], true],
+          [
+            "begin",
+            [
+              "define",
+              "dlFailure",
+              ["checkDeadlockFree", "explored", "symmetryReduced"]
+            ],
+            [
+              "if",
+              ["not", ["=", "dlFailure", ["undefined"]]],
+              ["begin", ["return", "dlFailure"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["isLtlSpec", "spec"],
+          [
+            "begin",
+            [
+              "define",
+              "parsed",
+              ["yield*", ["parseNegatedLtl", [".", "spec", "formula"]]]
+            ],
+            ["define", "atomMatches", ["array/make"], "ReadonlySet<number>[]"],
+            [
+              "for-of",
+              "atom",
+              [".", "parsed", "atoms"],
+              [
+                ".call",
+                "atomMatches",
+                "push",
+                [
+                  "new",
+                  "Set",
+                  [
+                    "yield*",
+                    [
+                      "collectMatchingIndices",
+                      "database",
+                      [".", "explored", "states"],
+                      "atom",
+                      "proof/liveness formula",
+                      false
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "checkGeneralLtl",
+                [
+                  "object/spread",
+                  ["kv", "atomMatches", "atomMatches"],
+                  ["kv", "edges", [".", "explored", "edges"]],
+                  ["kv", "initial", [".", "explored", "initial"]],
+                  ["kv", "nnfNegated", [".", "parsed", "nnfNegated"]],
+                  ["kv", "sf", "sf"],
+                  ["kv", "states", [".", "explored", "states"]],
+                  ["kv", "stuttering", "stuttering"],
+                  ["kv", "wf", "wf"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "pIndices",
+          [
+            "yield*",
+            [
+              "collectMatchingIndices",
+              "database",
+              [".", "explored", "states"],
+              [".", "spec", "p"],
+              "proof/liveness p",
+              false
+            ]
+          ]
+        ],
+        [
+          "define",
+          "qIndices",
+          [
+            "yield*",
+            [
+              "collectMatchingIndices",
+              "database",
+              [".", "explored", "states"],
+              [".", "spec", "q"],
+              "proof/liveness q",
+              true
+            ]
+          ]
+        ],
+        [
+          "define",
+          "result",
+          [
+            "checkIndexedLeadsTo",
+            [
+              "object/spread",
+              ["kv", "edges", [".", "explored", "edges"]],
+              ["kv", "initial", [".", "explored", "initial"]],
+              ["kv", "pIndices", "pIndices"],
+              ["kv", "qIndices", "qIndices"],
+              ["kv", "states", [".", "explored", "states"]]
+            ],
+            [
+              "object/spread",
+              ["kv", "sf", "sf"],
+              ["kv", "stuttering", "stuttering"],
+              ["kv", "wf", "wf"]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              "symmetryReduced",
+              [
+                "object/spread",
+                ["...", "result"],
+                ["kv", "symmetryReduced", true]
+              ]
+            ],
+            ["else", "result"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "loadTransitionSystem",
+      "doc": "Evaluates `proof/liveness` in Lion: - Symbolic mode (`vars` + `variant`): unbounded `P ~> Q` via well-founded ranking functions. - General LTL mode (`formula`): arbitrary LTL (`always`, `eventually`, `until`, `weak-until`, `leads-to`, `next`). - Leads-to mode (`p`, `q`, `wf`, `sf`): Tarjan/Emerson-Lei fair-SCC checking. - Safety-only mode (`invariant`, optional `symmetry`, optional `deadlockFree`). Enforces TLC's soundness rule: rejects combining `symmetry` with liveness checking.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["spec", "Record<string, unknown>"],
+        ["caller", "string"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "actions",
+          [
+            "yield*",
+            ["readStringArrayOption", "spec", ["quote", "actions"], "caller"]
+          ]
+        ],
+        [
+          "define",
+          "initialStates",
+          [
+            "yield*",
+            ["readInitialStates", "database", [".", "spec", "init"], "caller"]
+          ]
+        ],
+        [
+          "define",
+          "successors",
+          [
+            "yield*",
+            [
+              "makeSuccessorFn",
+              "database",
+              [".", "spec", "step"],
+              "actions",
+              "caller"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "initialStates", "initialStates"],
+            ["kv", "successors", "successors"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "proveLiveness",
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"], ["spec", "unknown"]],
+      "returns": "Effect.Effect<\n  LivenessResult | LtlCheckResult | SymbolicLivenessResult,\n  EvaluationError,\n  LionEnvironmentService\n>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["not", ["isPlainObject", "spec"]],
+          [
+            "begin",
+            [
+              "return",
+              ["yield*", ["optionsObjectError", "proof/liveness", "spec"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", [".", "spec", "vars"], ["undefined"]]],
+            ["not", ["=", [".", "spec", "variant"], ["undefined"]]]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              ["yield*", ["proveSymbolicLiveness", "database", "spec"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "symmetryReduced",
+          ["=", ["typeof", [".", "spec", "symmetry"]], "function"]
+        ],
+        [
+          "define",
+          "checksLiveness",
+          [
+            "or",
+            [
+              "or",
+              ["not", ["=", [".", "spec", "p"], ["undefined"]]],
+              ["not", ["=", [".", "spec", "q"], ["undefined"]]]
+            ],
+            ["isLtlSpec", "spec"]
+          ]
+        ],
+        [
+          "if",
+          ["and", "symmetryReduced", "checksLiveness"],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "logicError",
+                  "proof/liveness cannot combine symmetry reduction with temporal liveness checking (symmetry is sound for safety invariants only)."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "wf",
+          [
+            "??",
+            [
+              "yield*",
+              [
+                "readStringArrayOption",
+                "spec",
+                ["quote", "wf"],
+                "proof/liveness"
+              ]
+            ],
+            ["array/make"]
+          ]
+        ],
+        [
+          "define",
+          "sf",
+          [
+            "??",
+            [
+              "yield*",
+              [
+                "readStringArrayOption",
+                "spec",
+                ["quote", "sf"],
+                "proof/liveness"
+              ]
+            ],
+            ["array/make"]
+          ]
+        ],
+        [
+          "define",
+          "stuttering",
+          [
+            "cond",
+            [
+              ["=", ["typeof", [".", "spec", "stuttering"]], "boolean"],
+              [".", "spec", "stuttering"]
+            ],
+            ["else", true]
+          ]
+        ],
+        [
+          "define-destr",
+          "{ initialStates, successors }",
+          ["initialStates", "successors"],
+          [
+            "yield*",
+            ["loadTransitionSystem", "database", "spec", "proof/liveness"]
+          ]
+        ],
+        [
+          "define",
+          "explored",
+          [
+            "yield*",
+            [
+              "exploreReachable",
+              "initialStates",
+              "successors",
+              [".", "spec", "symmetry"],
+              ["parseMaxStates", "spec"],
+              "proof/liveness"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "yield*",
+            [
+              "runFiniteLivenessCheck",
+              [
+                "object/spread",
+                ["kv", "database", "database"],
+                ["kv", "explored", "explored"],
+                ["kv", "sf", "sf"],
+                ["kv", "spec", "spec"],
+                ["kv", "stuttering", "stuttering"],
+                ["kv", "symmetryReduced", "symmetryReduced"],
+                ["kv", "wf", "wf"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "makeAbstractStepChecker",
+      "doc": "Builds an abstract transition validator `(aFrom, aTo) -> boolean`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["abstractSpec", "Record<string, unknown>"]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        ["define", "step", [".", "abstractSpec", "step"]],
+        [
+          "define",
+          "actions",
+          [
+            "yield*",
+            [
+              "readStringArrayOption",
+              "abstractSpec",
+              ["quote", "actions"],
+              "proof/refines abstract"
+            ]
+          ]
+        ],
+        ["define", "rel", ["resolveRelation", "database", "step"]],
+        [
+          "if",
+          ["not", ["=", "rel", ["undefined"]]],
+          [
+            "begin",
+            [
+              "define",
+              "triples",
+              [
+                "yield*",
+                [
+                  "readStepRelationRows",
+                  "database",
+                  "rel",
+                  "proof/refines abstract"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "allowed",
+              [
+                "new",
+                "Set",
+                [
+                  ".call",
+                  "triples",
+                  "map",
+                  [
+                    "lambda",
+                    ["{ from, to }"],
+                    [
+                      "template",
+                      ["valueKey", "from"],
+                      ["quote", "=>"],
+                      ["valueKey", "to"]
+                    ],
+                    "",
+                    ["from", "to"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "lambda",
+                [["aFrom", "unknown"], ["aTo", "unknown"]],
+                [
+                  ".call",
+                  "Effect",
+                  "succeed",
+                  [
+                    ".call",
+                    "allowed",
+                    "has",
+                    [
+                      "template",
+                      ["valueKey", "aFrom"],
+                      ["quote", "=>"],
+                      ["valueKey", "aTo"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", ["typeof", "step"], "function"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "logicError",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "proof/refines expects abstract.step to be a predicate/step function or relation, but found "
+                    ],
+                    ["show", "step"],
+                    ["quote", "."]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "actions", ["undefined"]]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "lambda",
+                [["aFrom", "unknown"], ["aTo", "unknown"]],
+                [
+                  "effect/gen",
+                  [
+                    "for-of",
+                    "action",
+                    "actions",
+                    [
+                      "define",
+                      "next",
+                      ["yield*", ["call", "step", "aFrom", "action"]]
+                    ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          "and",
+                          ["not", ["=", "next", ["null"]]],
+                          ["not", ["=", "next", ["undefined"]]]
+                        ],
+                        ["sameValue", "next", "aTo"]
+                      ],
+                      ["begin", ["return", true]]
+                    ]
+                  ],
+                  ["return", false]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "lambda",
+            [["aFrom", "unknown"], ["aTo", "unknown"]],
+            [
+              "callBoolPredicate",
+              "step",
+              "proof/refines abstract.step",
+              "aFrom",
+              "aTo"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "makeAbstractInitChecker",
+      "doc": "Builds an abstract initial-state validator `(aState) -> boolean`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"], ["init", "unknown"]],
+      "returns": "Effect.Effect<\n  (aState: unknown) => Effect.Effect<boolean, EvaluationError>,\n  EvaluationError,\n  LionEnvironmentService\n>",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["=", ["resolveRelation", "database", "init"], ["undefined"]],
+            [".call", ["global", "Array"], "isArray", "init"]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "keys",
+              [
+                "new",
+                "Set",
+                [".call", "init", "map", ["lambda", ["s"], ["valueKey", "s"]]]
+              ]
+            ],
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                [
+                  "lambda",
+                  [["aState", "unknown"]],
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    [".call", "keys", "has", ["valueKey", "aState"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "makeStateMatcher",
+            "database",
+            "init",
+            "proof/refines abstract.init"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "refinementFailure",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["checkedStates", "number"],
+        ["checkedTransitions", "number"],
+        ["counterexample", "RefinementCounterexample"]
+      ],
+      "returns": "RefinementResult",
+      "body": [
+        "object/spread",
+        ["kv", "checkedStates", "checkedStates"],
+        ["kv", "checkedTransitions", "checkedTransitions"],
+        ["kv", "counterexample", "counterexample"],
+        ["kv", "kind", "refinement"],
+        ["kv", "proved", false],
+        ["kv", "refines", false]
+      ]
+    },
+    {
+      "name": "verifyConcreteTransitions",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["bfs", "StateInterner<unknown>"],
+        ["ctx", "RefinementContext"],
+        ["initialIndices", "readonly number[]"],
+        ["abstractInitKeys", "readonly string[]"]
+      ],
+      "returns": "Effect.Effect<RefinementResult, EvaluationError>",
+      "body": [
+        "effect/gen",
+        ["define", "seenEdges", ["new", "Set<string>"]],
+        ["define", "edges", ["array/make"], "(readonly [number, number])[]"],
+        ["define", "abstractEdgeKeys", ["new", "Set<string>"]],
+        ["let", "stutteringSteps", 0],
+        ["let", "abstractSteps", 0],
+        [
+          "for-of",
+          "fromIdx",
+          [".", "bfs", "queue"],
+          ["define", "fromState", ["index", [".", "bfs", "states"], "fromIdx"]],
+          ["define", "aFrom", ["index", [".", "bfs", "extra"], "fromIdx"]],
+          [
+            "define",
+            "nextSteps",
+            ["yield*", [".call", "ctx", "concreteSucc", "fromState"]]
+          ],
+          [
+            "for-of",
+            "step",
+            "nextSteps",
+            [
+              "define",
+              "toIdx",
+              [
+                "yield*",
+                [
+                  ".call",
+                  "bfs",
+                  "intern",
+                  [".", "step", "to"],
+                  "fromIdx",
+                  [".", "step", "action"]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "edgeKey",
+              [
+                "template",
+                "fromIdx",
+                ["quote", "|"],
+                [".", "step", "action"],
+                ["quote", "|"],
+                "toIdx"
+              ]
+            ],
+            [
+              "if",
+              [".call", "seenEdges", "has", "edgeKey"],
+              ["begin", ["continue"]]
+            ],
+            [".call", "seenEdges", "add", "edgeKey"],
+            ["define", "aTo", ["index", [".", "bfs", "extra"], "toIdx"]],
+            [
+              "if",
+              ["sameValue", "aFrom", "aTo"],
+              [
+                "begin",
+                ["assign", "stutteringSteps", "+=", 1],
+                [".call", "edges", "push", ["array/make", "fromIdx", "toIdx"]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["yield*", [".call", "ctx", "checkAbstractStep", "aFrom", "aTo"]],
+              [
+                "begin",
+                ["assign", "abstractSteps", "+=", 1],
+                [".call", "edges", "push", ["array/make", "fromIdx", "toIdx"]],
+                [
+                  ".call",
+                  "abstractEdgeKeys",
+                  "add",
+                  [
+                    "template",
+                    ["valueKey", "aFrom"],
+                    ["quote", "=>"],
+                    ["valueKey", "aTo"]
+                  ]
+                ],
+                ["continue"]
+              ]
+            ],
+            [
+              "define",
+              "path",
+              ["reconstructPath", [".", "bfs", "parents"], "fromIdx"]
+            ],
+            [
+              "return",
+              [
+                "refinementFailure",
+                [".", [".", "bfs", "states"], "length"],
+                [
+                  "number/add",
+                  ["number/add", "stutteringSteps", "abstractSteps"],
+                  1
+                ],
+                [
+                  "object/spread",
+                  ["kv", "abstractFrom", "aFrom"],
+                  ["kv", "abstractTo", "aTo"],
+                  ["kv", "action", [".", "step", "action"]],
+                  ["kv", "from", "fromState"],
+                  ["kv", "kind", ["quote", "step"]],
+                  ["kv", "to", ["index", [".", "bfs", "states"], "toIdx"]],
+                  [
+                    "kv",
+                    "trace",
+                    [
+                      "array/make",
+                      [
+                        "spread",
+                        [
+                          ".call",
+                          [".", "path", "nodes"],
+                          "map",
+                          [
+                            "lambda",
+                            ["idx"],
+                            ["index", [".", "bfs", "states"], "idx"]
+                          ]
+                        ]
+                      ],
+                      ["index", [".", "bfs", "states"], "toIdx"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "abstractEdgeKeys",
+              ["array/make", ["spread", "abstractEdgeKeys"]]
+            ],
+            ["kv", "abstractInitKeys", "abstractInitKeys"],
+            ["kv", "abstractSteps", "abstractSteps"],
+            ["kv", "checkedStates", [".", [".", "bfs", "states"], "length"]],
+            [
+              "kv",
+              "checkedTransitions",
+              ["number/add", "stutteringSteps", "abstractSteps"]
+            ],
+            ["kv", "edges", "edges"],
+            ["kv", "initialChecked", [".", "initialIndices", "length"]],
+            ["kv", "initialIndices", "initialIndices"],
+            ["kv", "kind", "refinement"],
+            [
+              "kv",
+              "mappedKeys",
+              [
+                ".call",
+                [".", "bfs", "extra"],
+                "map",
+                ["lambda", ["m"], ["valueKey", "m"]]
+              ]
+            ],
+            ["kv", "proved", true],
+            ["kv", "refines", true],
+            ["kv", "stutteringSteps", "stutteringSteps"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "runRefinementBfs",
+      "doc": "Runs on-the-fly BFS refinement verification over concrete initial states and transitions.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["concreteInit", "readonly unknown[]"],
+        ["ctx", "RefinementContext"]
+      ],
+      "returns": "Effect.Effect<RefinementResult, EvaluationError>",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "bfs",
+          [
+            "createStateInterner",
+            [".", "ctx", "symmetry"],
+            [".", "ctx", "maxStates"],
+            "proof/refines",
+            [
+              "lambda",
+              ["canonical"],
+              ["call", [".", "ctx", "mapFn"], "canonical"]
+            ]
+          ]
+        ],
+        ["define", "initialIndices", ["array/make"], "number[]"],
+        ["define", "abstractInitKeys", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "rawInit",
+          "concreteInit",
+          ["define", "idx", ["yield*", [".call", "bfs", "intern", "rawInit"]]],
+          [".call", "initialIndices", "push", "idx"],
+          ["define", "aInit", ["index", [".", "bfs", "extra"], "idx"]],
+          [
+            "if",
+            ["not", ["yield*", [".call", "ctx", "checkAbstractInit", "aInit"]]],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "refinementFailure",
+                  [".", [".", "bfs", "states"], "length"],
+                  0,
+                  [
+                    "object/spread",
+                    ["kv", "abstractFrom", "aInit"],
+                    ["kv", "from", ["index", [".", "bfs", "states"], "idx"]],
+                    ["kv", "kind", ["quote", "init"]],
+                    [
+                      "kv",
+                      "trace",
+                      ["array/make", ["index", [".", "bfs", "states"], "idx"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [".call", "abstractInitKeys", "add", ["valueKey", "aInit"]]
+        ],
+        [
+          "return",
+          [
+            "yield*",
+            [
+              "verifyConcreteTransitions",
+              "bfs",
+              "ctx",
+              "initialIndices",
+              ["array/make", ["spread", "abstractInitKeys"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "proveRefinement",
+      "doc": "Evaluates `proof/refines` in Lion: verifies TLA+ stuttering-invariant refinement `concrete => abstract` under refinement mapping `map(c) -> a`, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT mode (`concrete.vars`).",
+      "runtimeOnly": true,
+      "params": [["database", "LogicDatabase"], ["spec", "unknown"]],
+      "returns": "Effect.Effect<\n  RefinementResult | SymbolicRefinementResult,\n  EvaluationError,\n  LionEnvironmentService\n>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["not", ["isPlainObject", "spec"]],
+          [
+            "begin",
+            [
+              "return",
+              ["yield*", ["optionsObjectError", "proof/refines", "spec"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "and",
+              ["isPlainObject", [".", "spec", "concrete"]],
+              ["isPlainObject", [".", "spec", "abstract"]]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "logicError",
+                  "proof/refines expects \"concrete\" and \"abstract\" spec objects."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", ["typeof", [".", "spec", "map"]], "function"]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "logicError",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "proof/refines expects \"map\" to be a refinement mapping function, but found "
+                    ],
+                    ["show", [".", "spec", "map"]],
+                    ["quote", "."]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["in-op", ["quote", "vars"], [".", "spec", "concrete"]],
+            [
+              "not",
+              ["=", [".", [".", "spec", "concrete"], "vars"], ["undefined"]]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "proveSymbolicRefinement",
+                  "database",
+                  [".", "spec", "concrete"],
+                  [".", "spec", "abstract"],
+                  [".", "spec", "map"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define-destr",
+          "{ initialStates: concreteInit, successors: concreteSucc }",
+          ["concreteInit", "concreteSucc"],
+          [
+            "yield*",
+            [
+              "loadTransitionSystem",
+              "database",
+              [".", "spec", "concrete"],
+              "proof/refines concrete"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "checkAbstractInit",
+          [
+            "yield*",
+            [
+              "makeAbstractInitChecker",
+              "database",
+              [".", [".", "spec", "abstract"], "init"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "checkAbstractStep",
+          [
+            "yield*",
+            ["makeAbstractStepChecker", "database", [".", "spec", "abstract"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "yield*",
+            [
+              "runRefinementBfs",
+              "concreteInit",
+              [
+                "object/spread",
+                ["kv", "checkAbstractInit", "checkAbstractInit"],
+                ["kv", "checkAbstractStep", "checkAbstractStep"],
+                ["kv", "concreteSucc", "concreteSucc"],
+                ["kv", "mapFn", [".", "spec", "map"]],
+                ["kv", "maxStates", ["parseMaxStates", "spec"]],
+                ["kv", "symmetry", [".", "spec", "symmetry"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "hasValidRankArity accepts positive integer arities and rejects non-positive integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?k"],
+          [
+            "and",
+            ["schema/fits?", "?k", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?k", 1],
+                ["not", ["=", ["hasValidRankArity", "?k"], true]]
+              ],
+              [
+                "and",
+                ["number/lessThan", "?k", 1],
+                ["=", ["hasValidRankArity", "?k"], true]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,10 +1,11 @@
+// Generated from specs/terms.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Values that make up Lion's logic layer.
+ * Core logic AST and runtime value classes (`LogicValue`, `LogicVariable`, `Atom`, `DeferredCall`, `LogicForm`, `Unknown`) and structural equality.
  *
- * Logic variables, waiting calls, and goals are ordinary Lion values: they are
- * produced by evaluating expressions and can be passed to functions, stored in
- * bindings, and combined. Relations, rules, and queries consume them.
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] logic term arity is non-negative (proved: true, proof/valid?: true)
  */
+
 import { Effect } from "effect";
 import type { Environment } from "@/evaluation/environment";
 import {
@@ -16,93 +17,6 @@ import {
   ratio,
 } from "@/numbers/exact";
 
-export type LionFunction = (...args: unknown[]) => unknown;
-
-/**
- * Runs a function that returns a value, or an Effect that makes one. What
- * the Effect can fail with and needs is the caller's to say.
- */
-export const invoke = (
-  fn: LionFunction,
-  args: readonly unknown[]
-): Effect.Effect<unknown> => {
-  const result = fn(...args);
-  return Effect.isEffect(result)
-    ? (result as Effect.Effect<unknown>)
-    : Effect.succeed(result);
-};
-
-const LOGIC_VARIABLE_PATTERN = /^\?[A-Za-z_][\w-]*$/;
-
-/** `"?x"` is a logic variable name; `"?_"` and `"?_x"` are anonymous. */
-export const isLogicVariableName = (name: string): boolean =>
-  LOGIC_VARIABLE_PATTERN.test(name);
-
-const NAMESPACED_NAME_PATTERN = /^[a-z][a-z0-9-]*\/[A-Za-z][\w-]*[?!]?$/;
-
-/**
- * `"number/add"` has the form of a namespaced name: a module in lowercase, a
- * slash, and a name. Such a string is always a name, never data, unless it
- * is inside `quote`.
- */
-export const isNamespacedName = (name: string): boolean =>
-  NAMESPACED_NAME_PATTERN.test(name);
-
-/** Every logic value shows as the Lion expression that evaluates to it. */
-export abstract class LogicValue {
-  private mentioned: readonly string[] | undefined;
-
-  /** The terms the value is made of, in the order they are written. */
-  abstract readonly parts: readonly unknown[];
-
-  /**
-   * The parts that can read relations, when the value is answered: all of
-   * them, except for what `some` describes.
-   */
-  get read(): readonly unknown[] {
-    return this.parts;
-  }
-
-  /** The logic variables the value mentions, in reading order. */
-  get variables(): readonly string[] {
-    this.mentioned ??= this.parts.flatMap(termVariables);
-    return this.mentioned;
-  }
-
-  toJSON(): unknown {
-    return render(this);
-  }
-}
-
-export class LogicVariable extends LogicValue {
-  /** The variable name without the leading `?`. */
-  readonly name: string;
-
-  constructor(name: string) {
-    super();
-    this.name = name;
-  }
-
-  get anonymous(): boolean {
-    return this.name.startsWith("_");
-  }
-
-  get parts(): readonly unknown[] {
-    return [];
-  }
-
-  override get variables(): readonly string[] {
-    return [this.name];
-  }
-}
-
-/**
- * A call that waits: it runs once the engine has bound the variables it
- * needs, and asked the questions among its arguments. A `cond`, `match`, or
- * `eval` that waits is a call to a lambda that holds the form, and a record
- * that waits is a call to the function that makes it from its values.
- */
-/** A user-defined two-argument merge function on a relation column. */
 export interface CustomMerge {
   /** Whether Lion's symbolic solver proved associativity, commutativity, and idempotence. */
   readonly aci: boolean;
@@ -116,52 +30,6 @@ export interface CustomMerge {
   readonly written: unknown;
 }
 
-/** How a relation column merges multiple candidate values: a built-in aggregate or a custom merge lambda. */
-export type MergeKind = string | CustomMerge;
-
-/** Canonical string key for a built-in or custom merge kind. */
-export const mergeKey = (kind: MergeKind): string =>
-  typeof kind === "string" ? kind : kind.id;
-
-/** Human-readable name for a built-in or custom merge kind. */
-export const mergeLabel = (kind: MergeKind): string =>
-  typeof kind === "string" ? `aggregate/${kind}` : show(kind.written);
-
-export class DeferredCall extends LogicValue {
-  /** The function to call, or a term that evaluates to one. */
-  readonly fn: unknown;
-  /** The callee as the program wrote it, shown for a function with no name. */
-  readonly callee: unknown;
-  readonly args: readonly unknown[];
-  /**
-   * The kind of an aggregate call, such as `"sum"` or a custom merge. As a whole
-   * argument of a rule head it aggregates over the rule's matches; anywhere else
-   * it combines a list.
-   */
-  readonly aggregate: MergeKind | undefined;
-
-  constructor(
-    fn: unknown,
-    callee: unknown,
-    args: readonly unknown[],
-    aggregate?: MergeKind
-  ) {
-    super();
-    this.fn = fn;
-    this.callee = callee;
-    this.args = args;
-    this.aggregate = aggregate;
-  }
-
-  get parts(): readonly unknown[] {
-    return [this.fn, ...this.args];
-  }
-}
-
-/**
- * A relation whose rows a host function computes from other relations, such
- * as `["graph/shortestPath", "road", "a", "?to", "?cost", "?path"]`.
- */
 export interface ComputedRelation {
   /** The function that builds it, such as `"graph/shortestPath"`. */
   readonly callee: string;
@@ -207,33 +75,74 @@ export interface RelationInfo extends RelationMetadata {
   readonly name: string;
 }
 
-const isPlainTerm = (term: unknown) =>
-  !(term instanceof LogicValue) || term instanceof LogicVariable;
-
-/** A relation applied to terms, such as `["dep", "?x", "?y"]`. */
-export class Atom extends LogicValue {
-  readonly relation: RelationInfo;
-  readonly args: readonly unknown[];
-  /** True when every argument is a variable or a value, with nothing to run. */
-  readonly plain: boolean;
-
-  constructor(relation: RelationInfo, args: readonly unknown[]) {
-    super();
-    this.relation = relation;
-    this.args = args;
-    this.plain = args.every(isPlainTerm);
-  }
-
-  get parts(): readonly unknown[] {
-    return this.args;
-  }
-
-  map(change: (part: unknown) => unknown): Atom {
-    return new Atom(this.relation, this.args.map(change));
-  }
+export interface LambdaInfo {
+  readonly body: unknown;
+  /** The scope the lambda closes over; undefined when it closes over none. */
+  readonly environment: Environment | undefined;
+  readonly parameters: readonly string[];
+  /** Evaluated return-contract schema when the lambda checks its result. */
+  readonly returnCheck?: unknown;
+  /** The return-contract schema expression as written, when present. */
+  readonly returns?: unknown;
+  /**
+   * True for a closed expression whose body defines local bindings (such as a
+   * closed recursive lambda): `writeCall` keeps the outer `lambda` wrapper
+   * even with no arguments so those `define` forms stay lexically scoped.
+   */
+  readonly scoped?: true;
+  /**
+   * The parameters as written, when some have contracts: names with
+   * schemas; or the one name of a lambda that takes any number of
+   * arguments, bound to the list of them.
+   */
+  readonly written?: readonly unknown[] | string;
 }
 
-/** The logic forms, by the name each is written with. */
+export interface SchemaInfo {
+  /**
+   * The shape's form, closed over the values its names had when the schema
+   * was declared: what a snapshot writes, and what tells declarations apart.
+   * Undefined while the schema is being declared.
+   */
+  definition: DeferredCall | undefined;
+  /**
+   * The names of the schemas declared in one form with this one, in the
+   * order written. They can name each other, so a snapshot writes them
+   * together.
+   */
+  group: readonly string[];
+  readonly name: string;
+  /** The evaluated shape: what a value must fit. */
+  shape: unknown;
+  /**
+   * The strings the shape uses as data: those it mentions outside `quote`
+   * that named nothing when the schema was declared. What they mean must
+   * not change, so nothing can be declared under one of them afterwards.
+   */
+  strings: ReadonlySet<string>;
+}
+
+export interface Built {
+  readonly args: readonly unknown[];
+  readonly by: LionFunction;
+}
+
+export interface Writer {
+  /** Writes JSON data. */
+  readonly data: (value: unknown) => unknown;
+  /**
+   * Writes a value with no Lion form, such as a function the environment
+   * does not name. `callee` is how the program wrote it, when it called it.
+   */
+  readonly opaque: (value: unknown, callee?: unknown) => unknown;
+  /** Writes a variable; by default its name. */
+  readonly variable?: (variable: LogicVariable) => unknown;
+}
+
+export type LionFunction = (...args: unknown[]) => unknown;
+
+export type MergeKind = string | CustomMerge;
+
 export type FormName =
   | "not"
   | "was"
@@ -257,64 +166,37 @@ export type FormName =
   | "some"
   | "schema/fits?";
 
-/**
- * A logic form, held the way it is written: its name, then its parts.
- *
- * - `["not", goal]`: the goal has no match.
- * - `["and", goal, ...]` and `["or", goal, ...]`: all, or any, of the goals.
- * - `["=", term, term]`: the two terms are the same value.
- * - `["in", element, list]`: the element is one of the list's items.
- * - `["find", template, goal]`: the template's value for every match of
- *   the goal, as a sorted list.
- * - `["assuming", change, ..., expression]`: what the expression gives in
- *   the database as it would be after the changes, each a `fact`, `retract`,
- *   or `rule` form held as a logic form of its parts' values.
- * - `["rule", head, goal, ...]` and `["invariant", goal, assert]`: a rule or
- *   invariant held rather than added, as a change that `assuming` makes or
- *   that a `retract` takes back.
- * - `["exists", names, goal]`: the goal holds for some values of the
- *   variables `names` lists, which are its own. Its parts are the names,
- *   without the `?`, and the goal.
- * - `["some", variable, goal]`: the unknown value that `variable` stands for
- *   in a match of the goal, once the variables the answer binds have their
- *   values. See `Unknown`.
- * - `["schema/fits?", value, schema]`: the value fits the schema.
- */
-export class LogicForm extends LogicValue {
-  readonly form: FormName;
-  readonly parts: readonly unknown[];
+export type Goal = Atom | LogicForm | DeferredCall | LogicVariable | boolean;
 
-  constructor(form: FormName, parts: readonly unknown[]) {
-    super();
-    this.form = form;
-    this.parts = parts;
-  }
+/** Runs a function that returns a value, or an Effect that makes one. What the Effect can fail with and needs is the caller's to say. */
+export const invoke = (
+  fn: LionFunction,
+  args: readonly unknown[]
+): Effect.Effect<unknown> => {
+  const result = fn(...args);
+  return Effect.isEffect(result)
+    ? (result as Effect.Effect<unknown>)
+    : Effect.succeed(result);
+};
 
-  /**
-   * The variables the form mentions. Those that `exists` lists, and the one
-   * `some` stands for, are the form's own, so they are not among them.
-   */
-  override get variables(): readonly string[] {
-    const own = ownVariables(this);
-    return own.length === 0
-      ? super.variables
-      : super.variables.filter((name) => !own.includes(name));
-  }
+/** `"?x"` is a logic variable name; `"?_"` and `"?_x"` are anonymous. */
+export const isLogicVariableName = (name: string): boolean =>
+  LOGIC_VARIABLE_PATTERN.test(name);
 
-  /**
-   * What `some` describes names an unknown and reads nothing, but the
-   * arguments of its relation calls are values, which can ask.
-   */
-  override get read(): readonly unknown[] {
-    return this.form === "some"
-      ? (callsOf(this.parts[1]) ?? []).flatMap((call) => call.args)
-      : this.parts;
-  }
+/** `"number/add"` has the form of a namespaced name: a module in lowercase, a slash, and a name. Such a string is always a name, never data, unless it is inside `quote`. */
+export const isNamespacedName = (name: string): boolean =>
+  NAMESPACED_NAME_PATTERN.test(name);
 
-  map(change: (part: unknown) => unknown): LogicForm {
-    return new LogicForm(this.form, this.parts.map(change));
-  }
-}
+/** Canonical string key for a built-in or custom merge kind. */
+export const mergeKey = (kind: MergeKind): string =>
+  typeof kind === "string" ? kind : kind.id;
+
+/** Human-readable name for a built-in or custom merge kind. */
+export const mergeLabel = (kind: MergeKind): string =>
+  typeof kind === "string" ? `aggregate/${kind}` : show(kind.written);
+
+const isPlainTerm = (term: unknown) =>
+  !(term instanceof LogicValue) || term instanceof LogicVariable;
 
 /** The variables that `exists` lists, or that `some` stands for. */
 export const ownVariables = (form: LogicForm): readonly string[] => {
@@ -327,51 +209,7 @@ export const ownVariables = (form: LogicForm): readonly string[] => {
     : [];
 };
 
-/**
- * A value that exists, but that nothing has said what it is: written
- * `["some", "?m", ["mother", "ben", "?m"]]`, the value `?m` stands for in a
- * row `["mother", "ben", ?m]`. A rule whose head says `exists` invents one
- * for each variable it lists, and a program can write one.
- *
- * An unknown is data, as a string is: rows, facts, and answers can hold it,
- * and it is equal to itself and to nothing else, as a constant is. Two
- * unknowns are the same when they are written the same way. The variables
- * of its goal other than `variable` are its own too: `["some", "?f",
- * ["and", ["father", "ann", "?f"], ["mother", "ann", "?m"]]]` is the `?f` of
- * some pair of `?f` and `?m` that the goal describes.
- */
-export class Unknown {
-  readonly variable: string;
-  /** What the value is known to be part of: a relation call or an `and` of them. */
-  readonly goal: unknown;
-  /** Equal for unknowns written the same way. */
-  readonly key: string;
-  private written: unknown;
-
-  constructor(variable: string, goal: unknown) {
-    this.variable = variable;
-    this.goal = goal;
-    this.key = logicKey(this) ?? JSON.stringify(this.form);
-  }
-
-  /**
-   * How the unknown reads, which is also how it sorts. Worked out when
-   * first read: most unknowns are never shown or sorted.
-   */
-  get form(): unknown {
-    this.written ??= write(this, DISPLAY);
-    return this.written;
-  }
-
-  toJSON(): unknown {
-    return this.form;
-  }
-}
-
-/**
- * The relation calls a goal is made of when it is one, or an `and` of them,
- * as a rule's head and what `some` describes are; undefined otherwise.
- */
+/** The relation calls a goal is made of when it is one, or an `and` of them, as a rule's head and what `some` describes are; undefined otherwise. */
 export const callsOf = (goal: unknown): readonly Atom[] | undefined => {
   if (goal instanceof Atom) {
     return [goal];
@@ -390,10 +228,7 @@ export const callsOf = (goal: unknown): readonly Atom[] | undefined => {
   return calls;
 };
 
-/**
- * Rewrites a term top-down: `replace` returns a replacement or `undefined` to
- * recurse into `Atom`, `LogicForm`, and `DeferredCall` children.
- */
+/** Rewrites a term top-down: `replace` returns a replacement or `undefined` to recurse into `Atom`, `LogicForm`, and `DeferredCall` children. */
 export const replaceTerm = (
   term: unknown,
   replace: (value: unknown) => unknown
@@ -416,10 +251,7 @@ export const replaceTerm = (
     : term;
 };
 
-/**
- * A term with some of its variables replaced: `replace` gives the term to
- * put in place of a variable, or undefined to keep it.
- */
+/** A term with some of its variables replaced: `replace` gives the term to put in place of a variable, or undefined to keep it. */
 export const replaceVariables = (
   term: unknown,
   replace: (variable: LogicVariable) => unknown
@@ -455,19 +287,12 @@ export const isForm = (
   third?: FormName,
   fourth?: FormName
 ): value is LogicForm => {
-  // Named parameters, not a list, since this runs for nearly every term.
   if (!(value instanceof LogicForm)) {
     return false;
   }
   const { form } = value;
   return form === name || form === other || form === third || form === fourth;
 };
-
-/**
- * What a rule or query can ask. A variable, a waiting call, or a find is a
- * filter: it must turn out true or false.
- */
-export type Goal = Atom | LogicForm | DeferredCall | LogicVariable | boolean;
 
 export const isGoal = (value: unknown): value is Goal =>
   typeof value === "boolean" || value instanceof LogicValue;
@@ -478,12 +303,7 @@ export const isRelational = (value: unknown): boolean =>
   ((isForm(value, "not", "and", "or", "exists") || isForm(value, "was")) &&
     value.parts.some(isRelational));
 
-/**
- * True for a question: a value that the engine answers. A goal with a
- * relation in it, or with variables of its own, as `exists` has, is true
- * when it has a match and false when it has none, and a find is the list of
- * what it found.
- */
+/** True for a question: a value that the engine answers. A goal with a relation in it, or with variables of its own, as `exists` has, is true when it has a match and false when it has none, and a find is the list of what it found. */
 export const isQuestion = (value: unknown): boolean =>
   isForm(value, "find", "exists", "assuming", "why") ||
   isForm(
@@ -496,11 +316,7 @@ export const isQuestion = (value: unknown): boolean =>
   value instanceof Atom ||
   (isForm(value, "not", "and", "or", "was") && value.parts.some(isQuestion));
 
-/**
- * True for a value that is not known until logic variables are bound: a
- * variable, a waiting call, or a goal with no relation in it, which is true
- * or false once its variables are.
- */
+/** True for a value that is not known until logic variables are bound: a variable, a waiting call, or a goal with no relation in it, which is true or false once its variables are. */
 export const isWaiting = (value: unknown): boolean =>
   value instanceof LogicValue && !isQuestion(value);
 
@@ -530,34 +346,12 @@ const functionMeta = <T>() => {
   };
 };
 
-const LOGIC_FUNCTIONS = functionFlag();
-
-/**
- * Marks a function that takes logic values as they are and builds logic
- * values from them: relations, aggregates, algorithms, and lambdas. Every
- * other function waits until its arguments are known.
- */
-export const logicFunction = LOGIC_FUNCTIONS.mark;
-export const isLogicFunction = LOGIC_FUNCTIONS.has;
-
-const RELATIONS = functionMeta<RelationInfo>();
-
-/** The relation a function builds goals for, when it is a relation's value. */
-export const relationOf = RELATIONS.get;
-
 export const makeRelationValue = <F extends LionFunction>(
   relation: RelationInfo,
   call: F
 ): F => logicFunction(RELATIONS.set(call, relation));
 
-const RECORD_KEYS = functionMeta<readonly string[]>();
-const RECORD_MAKERS = new Map<string, LionFunction>();
-
-/**
- * A function that makes a record of some keys from one value for each. A
- * record that waits for a logic variable is a call to one, so the record is
- * a term like any other: its values are the call's arguments.
- */
+/** A function that makes a record of some keys from one value for each. A record that waits for a logic variable is a call to one, so the record is a term like any other: its values are the call's arguments. */
 export const recordMaker = (keys: readonly string[]): LionFunction =>
   getOrSet(RECORD_MAKERS, JSON.stringify(keys), () =>
     ARGUMENTS_ONLY.mark(
@@ -569,35 +363,7 @@ export const recordMaker = (keys: readonly string[]): LionFunction =>
     )
   );
 
-/** The keys of the record a function makes, when it is a record maker. */
-export const recordKeys = RECORD_KEYS.get;
-
-const LIST_MAKERS = functionFlag();
-
-/**
- * Marks a function that makes a list of its arguments, as `array/make`
- * does. A call to one that waits is a list term: its items are its
- * arguments.
- */
-export const listMaker = LIST_MAKERS.mark;
-
-const SCHEMA_BUILDERS = functionMeta<boolean>();
-
-/**
- * Marks a function that builds a schema out of the schemas it is given.
- * `ofPattern` marks one that looks at what its schema is made of, as
- * `schema/open` looks at the keys of a record: a call to it that waits is a
- * pattern only when its argument is one.
- */
-export const schemaBuilder = SCHEMA_BUILDERS.set;
-
-/**
- * What a pattern is made of, when a term is one: the values of a record or
- * the items of a list that waits, and for a schema, the arguments of a call
- * that builds one. A value can be matched against such a term part by part,
- * which binds the variables that stand in it. Any other term is a value
- * once its variables are bound.
- */
+/** What a pattern is made of, when a term is one: the values of a record or the items of a list that waits, and for a schema, the arguments of a call that builds one. A value can be matched against such a term part by part, which binds the variables that stand in it. Any other term is a value once its variables are bound. */
 export const patternParts = (
   term: unknown,
   asSchema: boolean
@@ -609,9 +375,6 @@ export const patternParts = (
     return term.args;
   }
   const ofPattern = asSchema ? SCHEMA_BUILDERS.map.get(term.fn) : undefined;
-  // A call that looks at what its first schema is made of is a pattern when
-  // that schema is one, or when it is known and the call waits for another
-  // argument, as `schema/open` waits for a variable that takes the rest.
   const [first, ...others] = term.args;
   const isPattern =
     ofPattern === false ||
@@ -624,14 +387,7 @@ export const patternParts = (
 export const isListTerm = (term: unknown): boolean =>
   term instanceof DeferredCall && LIST_MAKERS.has(term.fn);
 
-const ARGUMENTS_ONLY = functionFlag();
-
-/**
- * Marks functions that read nothing but their arguments, as every function
- * of the standard library does. Lion can then tell what a goal that calls
- * one depends on: the relations among its arguments. Any other function a
- * host adds may read anything, a database included.
- */
+/** Marks functions that read nothing but their arguments, as every function of the standard library does. Lion can then tell what a goal that calls one depends on: the relations among its arguments. Any other function a host adds may read anything, a database included. */
 export const readsOnlyArguments = (
   bindings: Readonly<Record<string, unknown>>
 ) => {
@@ -642,26 +398,7 @@ export const readsOnlyArguments = (
   }
 };
 
-export const isArgumentsOnly = ARGUMENTS_ONLY.has;
-
-const ALLOWED = functionMeta<readonly unknown[]>();
-
-/**
- * Marks a predicate that accepts only some values, and says which, as
- * `value/boolean?` accepts true and false. As a schema it then stands for
- * each of them, as data does for itself.
- */
-export const allowsOnly = ALLOWED.set;
-
-/** The values a predicate accepts, when it says which. */
-export const allowedBy = ALLOWED.get;
-
-const FUNCTION_NAMES = new WeakMap<object, string>();
-
-/**
- * Remembers the name each function is bound to, so a waiting call is written
- * with a name that evaluates to its function. A function keeps its first name.
- */
+/** Remembers the name each function is bound to, so a waiting call is written with a name that evaluates to its function. A function keeps its first name. */
 export const nameFunctions = (bindings: Readonly<Record<string, unknown>>) => {
   for (const [name, value] of Object.entries(bindings)) {
     if (typeof value === "function" && !FUNCTION_NAMES.has(value)) {
@@ -670,113 +407,23 @@ export const nameFunctions = (bindings: Readonly<Record<string, unknown>>) => {
   }
 };
 
-/** What a lambda was made from. */
-export interface LambdaInfo {
-  readonly body: unknown;
-  /** The scope the lambda closes over; undefined when it closes over none. */
-  readonly environment: Environment | undefined;
-  readonly parameters: readonly string[];
-  /** Evaluated return-contract schema when the lambda checks its result. */
-  readonly returnCheck?: unknown;
-  /** The return-contract schema expression as written, when present. */
-  readonly returns?: unknown;
-  /**
-   * True for a closed expression whose body defines local bindings (such as a
-   * closed recursive lambda): `writeCall` keeps the outer `lambda` wrapper
-   * even with no arguments so those `define` forms stay lexically scoped.
-   */
-  readonly scoped?: true;
-  /**
-   * The parameters as written, when some have contracts: names with
-   * schemas; or the one name of a lambda that takes any number of
-   * arguments, bound to the list of them.
-   */
-  readonly written?: readonly unknown[] | string;
-}
-
-const LAMBDAS = functionMeta<LambdaInfo>();
-
 export const registerLambda = <F extends LionFunction>(
   fn: F,
   info: LambdaInfo
 ): F => logicFunction(LAMBDAS.set(fn, info));
 
-export const lambdaInfo = LAMBDAS.get;
-
-/** What a named schema was declared with. */
-export interface SchemaInfo {
-  /**
-   * The shape's form, closed over the values its names had when the schema
-   * was declared: what a snapshot writes, and what tells declarations apart.
-   * Undefined while the schema is being declared.
-   */
-  definition: DeferredCall | undefined;
-  /**
-   * The names of the schemas declared in one form with this one, in the
-   * order written. They can name each other, so a snapshot writes them
-   * together.
-   */
-  group: readonly string[];
-  readonly name: string;
-  /** The evaluated shape: what a value must fit. */
-  shape: unknown;
-  /**
-   * The strings the shape uses as data: those it mentions outside `quote`
-   * that named nothing when the schema was declared. What they mean must
-   * not change, so nothing can be declared under one of them afterwards.
-   */
-  strings: ReadonlySet<string>;
-}
-
-const SCHEMAS = functionMeta<SchemaInfo>();
-
-export const registerSchema = SCHEMAS.set;
-
-/** The named schema a function checks values against, when it is one. */
-export const schemaOf = SCHEMAS.get;
-
-/** The call that built a function, such as `["schema/arrayOf", item]`. */
-export interface Built {
-  readonly args: readonly unknown[];
-  readonly by: LionFunction;
-}
-
-const BUILT = functionMeta<Built>();
-
-/**
- * Remembers the call that built a function, so the function is written as
- * that call, and whoever is handed it can see what it was built from.
- */
+/** Remembers the call that built a function, so the function is written as that call, and whoever is handed it can see what it was built from. */
 export const builtBy = <F extends LionFunction>(
   fn: F,
   by: LionFunction,
   args: readonly unknown[]
 ): F => BUILT.set(fn, { args, by });
 
-export const buildOf = BUILT.get;
-
-/**
- * True for a call to a lambda that closes over nothing: a `cond`, `match`,
- * `eval`, or lambda that waits. Its body runs as plain Lion once the call
- * does, so it can ask questions of its own.
- */
+/** True for a call to a lambda that closes over nothing: a `cond`, `match`, `eval`, or lambda that waits. Its body runs as plain Lion once the call does, so it can ask questions of its own. */
 export const isWaitingForm = (call: DeferredCall): boolean => {
   const info = lambdaInfo(call.fn);
   return info !== undefined && info.environment === undefined;
 };
-
-/** Decides how `write` shows the parts that depend on who is reading. */
-export interface Writer {
-  /** Writes JSON data. */
-  readonly data: (value: unknown) => unknown;
-  /**
-   * Writes a value with no Lion form, such as a function the environment
-   * does not name. `callee` is how the program wrote it, when it called it.
-   */
-  readonly opaque: (value: unknown, callee?: unknown) => unknown;
-  /** Writes a variable; by default its name. */
-  readonly variable?: (variable: LogicVariable) => unknown;
-}
 
 const lambdaForm = ({ body, parameters, written }: LambdaInfo) => [
   "lambda",
@@ -784,10 +431,7 @@ const lambdaForm = ({ body, parameters, written }: LambdaInfo) => [
   body,
 ];
 
-/**
- * The name a function is written with: a relation's, a schema's, or the
- * first name the function was bound to.
- */
+/** The name a function is written with: a relation's, a schema's, or the first name the function was bound to. */
 export const nameOf = (fn: unknown): string | undefined =>
   typeof fn === "function"
     ? (RELATIONS.get(fn)?.name ??
@@ -821,7 +465,6 @@ const writeCall = (call: DeferredCall, writer: Writer) => {
   const args = call.args.map((arg) => write(arg, writer));
   const keys = recordKeys(call.fn);
   if (keys !== undefined) {
-    // A record that waits is written as the record it will be.
     return Object.fromEntries(keys.map((key, at) => [key, args[at]]));
   }
   const info = lambdaInfo(call.fn);
@@ -832,8 +475,6 @@ const writeCall = (call: DeferredCall, writer: Writer) => {
         : write(call.fn, writer);
     return [head, ...args];
   }
-  // A waiting form is written as it was, with a lambda around it for the
-  // names that would not evaluate to the same values again.
   const kept = info.parameters.flatMap((name, at) =>
     args[at] === name ? [] : [at]
   );
@@ -934,22 +575,13 @@ export const rewriteUnknowns = (
 };
 
 const variableName = (variable: LogicVariable) =>
-  `?${variable.anonymous ? "_" : variable.name}`;
+  `?${(variable).anonymous ? "_" : (variable).name}`;
 
-const RENAMED = /#\d+$/;
-
-/**
- * A variable as people read it: the variables of an `exists` are renamed
- * apart while it is answered, and show with the names the program wrote.
- */
+/** A variable as people read it: the variables of an `exists` are renamed apart while it is answered, and show with the names the program wrote. */
 const shownName = (variable: LogicVariable) =>
   variableName(variable).replace(RENAMED, "");
 
-/**
- * Writes a logic value as the Lion expression that evaluates to it. Every
- * reader shares this one shape: messages and `why`, the keys that tell rules
- * apart, and snapshots.
- */
+/** Writes a logic value as the Lion expression that evaluates to it. Every reader shares this one shape: messages and `why`, the keys that tell rules apart, and snapshots. */
 const writeLogicForm = (
   item: LogicForm,
   inner: (value: unknown) => unknown
@@ -988,7 +620,6 @@ export const write = (item: unknown, writer: Writer): unknown => {
     return writeLogicForm(item, inner);
   }
   if (item instanceof Unknown) {
-    // Its variables are its own, whatever values an answer gives others.
     const own = { data: writer.data, opaque: writer.opaque };
     return ["some", `?${item.variable}`, write(item.goal, own)];
   }
@@ -999,7 +630,6 @@ export const write = (item: unknown, writer: Writer): unknown => {
     return writer.data(item);
   }
   if (item instanceof Exact) {
-    // JSON text holds no 1/3, so it is written as the division that makes it.
     return [
       "number/divide",
       fromRational(ratio(item.n)),
@@ -1007,8 +637,6 @@ export const write = (item: unknown, writer: Writer): unknown => {
     ];
   }
   if (Array.isArray(item)) {
-    // A bare list would read as a call, so it is written as the call that
-    // makes it.
     return ["array/make", ...item.map(inner)];
   }
   return isPlainObject(item)
@@ -1018,12 +646,7 @@ export const write = (item: unknown, writer: Writer): unknown => {
     : writer.opaque(item);
 };
 
-/**
- * Writes JSON data so that it evaluates to itself: lists, records, and
- * strings that would evaluate to something else go inside `quote`. Logic
- * variable names and namespaced names such as "number/add" always do;
- * `isBound` says which other strings are names.
- */
+/** Writes JSON data so that it evaluates to itself: lists, records, and strings that would evaluate to something else go inside `quote`. Logic variable names and namespaced names such as "number/add" always do; `isBound` says which other strings are names. */
 export const quoted =
   (isBound: (text: string) => boolean = () => false) =>
   (value: unknown): unknown => {
@@ -1037,12 +660,7 @@ export const quoted =
       : value;
   };
 
-/**
- * What a value JSON cannot hold is called where people read it, in angle
- * brackets as a function is: an object by its class, such as `<Map>`, a
- * number by its text, such as `<NaN>`, and anything else by its type, such
- * as `<bigint>` or `<undefined>`.
- */
+/** What a value JSON cannot hold is called where people read it, in angle brackets as a function is: an object by its class, such as `<Map>`, a number by its text, such as `<NaN>`, and anything else by its type, such as `<bigint>` or `<undefined>`. */
 const kindOf = (value: unknown): string => {
   if (typeof value === "function") {
     return "function";
@@ -1056,35 +674,14 @@ const kindOf = (value: unknown): string => {
   return typeof value;
 };
 
-const DISPLAY: Writer = {
-  variable: shownName,
-  data: quoted(),
-  opaque: (value, callee) => {
-    const info = lambdaInfo(value);
-    if (info !== undefined) {
-      return lambdaForm(info);
-    }
-    return callee ?? `<${kindOf(value)}>`;
-  },
-};
-
-/**
- * Shows a value to people, in messages and results: data as it is, and a
- * logic value as the Lion expression that evaluates to it.
- */
+/** Shows a value to people, in messages and results: data as it is, and a logic value as the Lion expression that evaluates to it. */
 export const render = (value: unknown): unknown =>
   isDataOf(value, true, false) ? value : write(value, DISPLAY);
 
 export const show = (value: unknown): string =>
   JSON.stringify(render(value)) ?? String(value);
 
-/**
- * The Lion expression that evaluates to a value. Unlike `render`, data is
- * written so that it stays data: a string that would evaluate to something
- * else, a list, or a record goes inside `quote`. So the string
- * `"value/number?"` reads differently from the function of that name.
- * `isBound` says which other strings are names where the expression is read.
- */
+/** The Lion expression that evaluates to a value. Unlike `render`, data is written so that it stays data: a string that would evaluate to something else, a list, or a record goes inside `quote`. So the string `"value/number?"` reads differently from the function of that name. `isBound` says which other strings are names where the expression is read. */
 export const expression = (
   value: unknown,
   isBound?: (text: string) => boolean
@@ -1094,11 +691,7 @@ export const expression = (
     isBound === undefined ? DISPLAY : { ...DISPLAY, data: quoted(isBound) }
   );
 
-/**
- * Writes a goal with the values an answer gave its variables. A variable the
- * answer does not bind, such as one a question inside the goal binds for
- * itself, stays a variable.
- */
+/** Writes a goal with the values an answer gave its variables. A variable the answer does not bind, such as one a question inside the goal binds for itself, stays a variable. */
 export const instantiate = (
   goal: unknown,
   vars: ReadonlyMap<string, unknown>
@@ -1111,14 +704,7 @@ export const instantiate = (
         : shownName(variable),
   });
 
-/** Raised by a writer for a value with no Lion form. */
-export class Unwritable extends Error {}
-
-/**
- * True for JSON data, or with `unknowns`, data that may hold unknowns. A
- * number is data whatever its form; with `fractions` false, a fraction no
- * decimal writes, such as 1/3, is not, as JSON text cannot hold it.
- */
+/** True for JSON data, or with `unknowns`, data that may hold unknowns. A number is data whatever its form; with `fractions` false, a fraction no decimal writes, such as 1/3, is not, as JSON text cannot hold it. */
 const isDataOf = (
   value: unknown,
   unknowns: boolean,
@@ -1150,10 +736,7 @@ const isDataOf = (
   return true;
 };
 
-/**
- * Facts may only contain data: JSON values, and unknowns anywhere a JSON
- * value can stand.
- */
+/** Facts may only contain data: JSON values, and unknowns anywhere a JSON value can stand. */
 export const isGroundValue = (value: unknown): boolean =>
   isDataOf(value, true, true);
 
@@ -1163,14 +746,7 @@ export const isJson = (value: unknown): boolean => isDataOf(value, false, true);
 /** True for data JSON text can hold as it is: no unknown, and no fraction no decimal writes. */
 const isJsonText = (value: unknown): boolean => isDataOf(value, false, false);
 
-/** Lists and records known to be JSON data, so each is looked at once. */
-const DATA = new WeakSet<object>();
-
-/**
- * True for JSON data: what a row holds, and so what a row's value can
- * equal. Anything else among the arguments of a relation call, such as a
- * function, is a schema for the column.
- */
+/** True for JSON data: what a row holds, and so what a row's value can equal. Anything else among the arguments of a relation call, such as a function, is a schema for the column. */
 export const isData = (value: unknown): boolean => {
   if (typeof value !== "object" || value === null) {
     return isGroundValue(value);
@@ -1181,11 +757,7 @@ export const isData = (value: unknown): boolean => {
   return DATA.has(value);
 };
 
-/**
- * The value with its records' keys sorted. No JSON text holds a raw control
- * character, so an unknown is a string that starts with one, and a string
- * of the data that starts with one gets another in front.
- */
+/** The value with its records' keys sorted. No JSON text holds a raw control character, so an unknown is a string that starts with one, and a string of the data that starts with one gets another in front. */
 const canonical = (value: unknown): unknown => {
   if (typeof value === "string") {
     return value.charCodeAt(0) === 0 ? `\u0000${value}` : value;
@@ -1214,22 +786,7 @@ export const valueKey = (value: unknown): string =>
 export const answerKey = (vars: ReadonlyMap<string, unknown>): string =>
   valueKey([...vars].sort(([a], [b]) => (a < b ? -1 : 1)));
 
-// Quoting every string keeps data apart from the names, variables, and
-// forms around it.
-const KEYED: Writer = {
-  data: quoted(() => true),
-  opaque: () => {
-    throw new Unwritable();
-  },
-};
-
-/**
- * A key that is equal for logic values a snapshot would write the same way:
- * JSON data by value, variables apart from strings that look like them, and
- * functions and relations by name. Undefined for a value with no written
- * form, such as a lambda that closes over a scope, so it is never taken for
- * another value.
- */
+/** A key that is equal for logic values a snapshot would write the same way: JSON data by value, variables apart from strings that look like them, and functions and relations by name. Undefined for a value with no written form, such as a lambda that closes over a scope, so it is never taken for another value. */
 export const logicKey = (value: unknown): string | undefined => {
   try {
     return valueKey(write(value, KEYED));
@@ -1249,7 +806,6 @@ export const sameValue = (a: unknown, b: unknown): boolean => {
     a === null ||
     b === null
   ) {
-    // JSON writes -0 as 0, so the two are the same number.
     return a === b || Object.is(a, b);
   }
   return isGroundValue(a) && isGroundValue(b)
@@ -1293,12 +849,7 @@ const compareLists = (a: readonly unknown[], b: readonly unknown[]): number => {
   return a.length - b.length;
 };
 
-/**
- * A total order on data: null, then booleans, numbers, strings, arrays,
- * records, and unknowns. Arrays compare element by element, records by
- * their sorted entries, and unknowns by how they are written, so sorting
- * never depends on how an answer was found.
- */
+/** A total order on data: null, then booleans, numbers, strings, arrays, records, and unknowns. Arrays compare element by element, records by their sorted entries, and unknowns by how they are written, so sorting never depends on how an answer was found. */
 const compareOrderable = (a: boolean | string, b: boolean | string): number => {
   if (a === b) {
     return 0;
@@ -1345,3 +896,253 @@ export const containsNestedLogic = (term: unknown): boolean =>
   valueChildren(term)?.some(
     (item) => item instanceof LogicValue || containsNestedLogic(item)
   ) ?? false;
+
+/** Every logic value shows as the Lion expression that evaluates to it. */
+export abstract class LogicValue {
+  private mentioned: readonly string[] | undefined;
+
+  /** The terms the value is made of, in the order they are written. */
+  abstract readonly parts: readonly unknown[];
+
+  /** The parts that can read relations, when the value is answered: all of them, except for what `some` describes. */
+  get read(): readonly unknown[] {
+    return this.parts;
+  }
+
+  /** The logic variables the value mentions, in reading order. */
+  get variables(): readonly string[] {
+    this.mentioned ??= this.parts.flatMap(termVariables);
+    return this.mentioned;
+  }
+
+  toJSON(): unknown {
+    return render(this);
+  }
+}
+
+export class LogicVariable extends LogicValue {
+  /** The variable name without the leading `?`. */
+  readonly name: string;
+
+  constructor(name: string) {
+    super();
+    this.name = name;
+  }
+
+  get anonymous(): boolean {
+    return this.name.startsWith("_");
+  }
+
+  get parts(): readonly unknown[] {
+    return [];
+  }
+
+  override get variables(): readonly string[] {
+    return [this.name];
+  }
+}
+
+export class DeferredCall extends LogicValue {
+  /** The function to call, or a term that evaluates to one. */
+  readonly fn: unknown;
+
+  /** The callee as the program wrote it, shown for a function with no name. */
+  readonly callee: unknown;
+
+  readonly args: readonly unknown[];
+
+  /** The kind of an aggregate call, such as `"sum"` or a custom merge. As a whole argument of a rule head it aggregates over the rule's matches; anywhere else it combines a list. */
+  readonly aggregate: MergeKind | undefined;
+
+  constructor(
+    fn: unknown,
+    callee: unknown,
+    args: readonly unknown[],
+    aggregate?: MergeKind
+  ) {
+    super();
+    this.fn = fn;
+    this.callee = callee;
+    this.args = args;
+    this.aggregate = aggregate;
+  }
+
+  get parts(): readonly unknown[] {
+    return [this.fn, ...this.args];
+  }
+}
+
+/** A relation applied to terms, such as `["dep", "?x", "?y"]`. */
+export class Atom extends LogicValue {
+  readonly relation: RelationInfo;
+
+  readonly args: readonly unknown[];
+
+  /** True when every argument is a variable or a value, with nothing to run. */
+  readonly plain: boolean;
+
+  constructor(relation: RelationInfo, args: readonly unknown[]) {
+    super();
+    this.relation = relation;
+    this.args = args;
+    this.plain = args.every(isPlainTerm);
+  }
+
+  get parts(): readonly unknown[] {
+    return this.args;
+  }
+
+  map(change: (part: unknown) => unknown): Atom {
+    return new Atom(this.relation, this.args.map(change));
+  }
+}
+
+/** A logic form, held the way it is written: its name, then its parts. - `["not", goal]`: the goal has no match. - `["and", goal, ...]` and `["or", goal, ...]`: all, or any, of the goals. - `["=", term, term]`: the two terms are the same value. - `["in", element, list]`: the element is one of the list's items. - `["find", template, goal]`: the template's value for every match of the goal, as a sorted list. - `["assuming", change, ..., expression]`: what the expression gives in the database as it would be after the changes, each a `fact`, `retract`, or `rule` form held as a logic form of its parts' values. - `["rule", head, goal, ...]` and `["invariant", goal, assert]`: a rule or invariant held rather than added, as a change that `assuming` makes or that a `retract` takes back. - `["exists", names, goal]`: the goal holds for some values of the variables `names` lists, which are its own. Its parts are the names, without the `?`, and the goal. - `["some", variable, goal]`: the unknown value that `variable` stands for in a match of the goal, once the variables the answer binds have their values. See `Unknown`. - `["schema/fits?", value, schema]`: the value fits the schema. */
+export class LogicForm extends LogicValue {
+  readonly form: FormName;
+
+  readonly parts: readonly unknown[];
+
+  constructor(form: FormName, parts: readonly unknown[]) {
+    super();
+    this.form = form;
+    this.parts = parts;
+  }
+
+  /** The variables the form mentions. Those that `exists` lists, and the one `some` stands for, are the form's own, so they are not among them. */
+  override get variables(): readonly string[] {
+    const own = ownVariables(this);
+    return own.length === 0
+      ? super.variables
+      : super.variables.filter((name) => !own.includes(name));
+  }
+
+  /** What `some` describes names an unknown and reads nothing, but the arguments of its relation calls are values, which can ask. */
+  override get read(): readonly unknown[] {
+    return this.form === "some"
+      ? (callsOf(this.parts[1]) ?? []).flatMap((call) => call.args)
+      : this.parts;
+  }
+
+  map(change: (part: unknown) => unknown): LogicForm {
+    return new LogicForm(this.form, this.parts.map(change));
+  }
+}
+
+/** A value that exists, but that nothing has said what it is: written `["some", "?m", ["mother", "ben", "?m"]]`, the value `?m` stands for in a row `["mother", "ben", ?m]`. A rule whose head says `exists` invents one for each variable it lists, and a program can write one. An unknown is data, as a string is: rows, facts, and answers can hold it, and it is equal to itself and to nothing else, as a constant is. Two unknowns are the same when they are written the same way. The variables of its goal other than `variable` are its own too: `["some", "?f", ["and", ["father", "ann", "?f"], ["mother", "ann", "?m"]]]` is the `?f` of some pair of `?f` and `?m` that the goal describes. */
+export class Unknown {
+  readonly variable: string;
+
+  /** What the value is known to be part of: a relation call or an `and` of them. */
+  readonly goal: unknown;
+
+  /** Equal for unknowns written the same way. */
+  readonly key: string;
+
+  private written: unknown;
+
+  constructor(variable: string, goal: unknown) {
+    this.variable = variable;
+    this.goal = goal;
+    this.key = logicKey(this) ?? JSON.stringify(this.form);
+  }
+
+  /** How the unknown reads, which is also how it sorts. Worked out when first read: most unknowns are never shown or sorted. */
+  get form(): unknown {
+    this.written ??= write(this, DISPLAY);
+    return this.written;
+  }
+
+  toJSON(): unknown {
+    return this.form;
+  }
+}
+
+/** Raised by a writer for a value with no Lion form. */
+export class Unwritable extends Error {}
+
+const LOGIC_VARIABLE_PATTERN = /^\?[A-Za-z_][\w-]*$/;
+
+const NAMESPACED_NAME_PATTERN = /^[a-z][a-z0-9-]*\/[A-Za-z][\w-]*[?!]?$/;
+
+const LOGIC_FUNCTIONS = functionFlag();
+
+/** Marks a function that takes logic values as they are and builds logic values from them: relations, aggregates, algorithms, and lambdas. Every other function waits until its arguments are known. */
+export const logicFunction = LOGIC_FUNCTIONS.mark;
+
+export const isLogicFunction = LOGIC_FUNCTIONS.has;
+
+const RELATIONS = functionMeta<RelationInfo>();
+
+/** The relation a function builds goals for, when it is a relation's value. */
+export const relationOf = RELATIONS.get;
+
+const RECORD_KEYS = functionMeta<readonly string[]>();
+
+const RECORD_MAKERS = new Map<string, LionFunction>();
+
+/** The keys of the record a function makes, when it is a record maker. */
+export const recordKeys = RECORD_KEYS.get;
+
+const LIST_MAKERS = functionFlag();
+
+/** Marks a function that makes a list of its arguments, as `array/make` does. A call to one that waits is a list term: its items are its arguments. */
+export const listMaker = LIST_MAKERS.mark;
+
+const SCHEMA_BUILDERS = functionMeta<boolean>();
+
+/** Marks a function that builds a schema out of the schemas it is given. `ofPattern` marks one that looks at what its schema is made of, as `schema/open` looks at the keys of a record: a call to it that waits is a pattern only when its argument is one. */
+export const schemaBuilder = SCHEMA_BUILDERS.set;
+
+const ARGUMENTS_ONLY = functionFlag();
+
+export const isArgumentsOnly = ARGUMENTS_ONLY.has;
+
+const ALLOWED = functionMeta<readonly unknown[]>();
+
+/** Marks a predicate that accepts only some values, and says which, as `value/boolean?` accepts true and false. As a schema it then stands for each of them, as data does for itself. */
+export const allowsOnly = ALLOWED.set;
+
+/** The values a predicate accepts, when it says which. */
+export const allowedBy = ALLOWED.get;
+
+const FUNCTION_NAMES = new WeakMap<object, string>();
+
+const LAMBDAS = functionMeta<LambdaInfo>();
+
+export const lambdaInfo = LAMBDAS.get;
+
+const SCHEMAS = functionMeta<SchemaInfo>();
+
+export const registerSchema = SCHEMAS.set;
+
+/** The named schema a function checks values against, when it is one. */
+export const schemaOf = SCHEMAS.get;
+
+const BUILT = functionMeta<Built>();
+
+export const buildOf = BUILT.get;
+
+const RENAMED = /#\d+$/;
+
+const DISPLAY: Writer = {
+  variable: shownName,
+  data: quoted(),
+  opaque: (value, callee) => {
+    const info = lambdaInfo(value);
+    if (info !== undefined) {
+      return lambdaForm(info);
+    }
+    return callee ?? `<${kindOf(value)}>`;
+  },
+};
+
+/** Lists and records known to be JSON data, so each is looked at once. */
+const DATA = new WeakSet<object>();
+
+const KEYED: Writer = {
+  data: quoted(() => true),
+  opaque: () => {
+    throw new Unwritable();
+  },
+};

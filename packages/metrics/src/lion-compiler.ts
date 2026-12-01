@@ -8,6 +8,7 @@
  * - [prove] tableConstName converts camelCase function names to UPPER_SNAKE_TABLE (proved: true, proof/valid?: true)
  * - [prove] compileExpr emits exact bigint literals, nullAsUndefined, not-equality folding, and binary arithmetic soundly (proved: true, proof/valid?: true)
  * - [prove] compileExpr lowers v3 containers, Effect combinators, interop, templates, and statements soundly (proved: true, proof/valid?: true)
+ * - [prove] compileExpr and emitClass lower v4 bitwise ops, bigint literals, satisfies, optional calls, and classes soundly (proved: true, proof/valid?: true)
  */
 
 const IDENT_START: string =
@@ -141,6 +142,12 @@ export const stripOuterParens = (text: unknown): string => {
 
 const BINARY_OP_OF_TABLE: Readonly<Record<string, string | undefined>> = {
   "=": "===",
+  "bit/and": "&",
+  "bit/or": "|",
+  "bit/shl": "<<",
+  "bit/shr": ">>",
+  "bit/ushr": ">>>",
+  "bit/xor": "^",
   "boolean/equals?": "===",
   "number/add": "+",
   "number/divide": "/",
@@ -332,7 +339,8 @@ const compileNumLit = (val: unknown, env: unknown): string => {
   }
   if (
     Number.isInteger(val) &&
-    Math.abs(val as unknown as number) >= (10_000 as unknown as number)
+    Math.abs(val as unknown as number) >= (10_000 as unknown as number) &&
+    Math.abs(val as unknown as number) < 1_000_000_000_000_000
   ) {
     return `${(val as unknown as number) < 0 ? "-" : ""}${groupThousands(String(Math.abs(val as unknown as number)))}`;
   }
@@ -379,6 +387,9 @@ const compileUnaryCall = (
   }
   if (head === "array/tail") {
     return `${"("}${asDyn(a, "readonly unknown[]", env)}${").slice(1)"}`;
+  }
+  if (head === "bit/not") {
+    return `${"(~("}${a}${"))"}`;
   }
   if (head === "number/absolute") {
     if (__get(env, "numericMode", "number") === "bigint") {
@@ -556,7 +567,7 @@ const compileCondExpr = (clauses: unknown, env: unknown): string => {
     }
     return `${"("}${negTest}${" && "}${elseTs}${")"}`;
   }
-  return `${"("}${stripOuterParens(rawTest)}${" ? "}${compileExpr(thenExpr, env)}${" : "}${elseTs}${")"}`;
+  return `${"("}${rawTest.startsWith("(yield") ? rawTest : stripOuterParens(rawTest)}${" ? "}${compileExpr(thenExpr, env)}${" : "}${elseTs}${")"}`;
 };
 
 /** Returns the TypeScript numeric type name for the active numericMode. */
@@ -648,9 +659,39 @@ const hasNestedControl = (clauses: unknown): boolean =>
         ).at(0) === "cond")
   );
 
-/** Compiles a Pure Lion Core `lambda` into a TS arrow function. */
-const compileLambda = (args: unknown, env: unknown): string => {
-  const params = (args as unknown as readonly unknown[]).at(0) ?? [];
+/** Formats a single lambda/function-expression parameter. */
+const compileLambdaParam = (p: unknown, env: unknown): string => {
+  if (Array.isArray(p)) {
+    return emitParam(p, env);
+  }
+  if (__get(env, "dynamicTypes", false) === true) {
+    return `${p}${": unknown"}`;
+  }
+  return p as unknown as string;
+};
+
+/** Extends compile env with lambda/function-expression params, optional extra locals, and optional `this`. */
+const buildFnEnv = (
+  params: unknown,
+  env: unknown,
+  extraLocals: unknown,
+  includeThis: boolean
+): Record<string, unknown> => {
+  const baseLocals = includeThis
+    ? {
+        ...(__get(env, "locals", {}) as unknown as Record<string, unknown>),
+        this: true,
+      }
+    : __get(env, "locals", {});
+  const withExtra = (
+    extraLocals as unknown as readonly unknown[]
+  ).reduce<unknown>(
+    (acc: unknown, n: unknown) => ({
+      ...(acc as unknown as Record<string, unknown>),
+      [n as unknown as string]: true,
+    }),
+    baseLocals
+  );
   const nextLocals = (params as unknown as readonly unknown[]).reduce<unknown>(
     (acc: unknown, p: unknown) => ({
       ...(acc as unknown as Record<string, unknown>),
@@ -660,7 +701,7 @@ const compileLambda = (args: unknown, env: unknown): string => {
           : p
       ) as unknown as string]: true,
     }),
-    __get(env, "locals", {})
+    withExtra
   );
   const nextParamTypes = (
     params as unknown as readonly unknown[]
@@ -680,32 +721,46 @@ const compileLambda = (args: unknown, env: unknown): string => {
           },
     __get(env, "paramTypes", {})
   );
-  const nextEnv = {
+  return {
     ...({
       ...(env as unknown as Record<string, unknown>),
       locals: nextLocals,
     } as unknown as Record<string, unknown>),
     paramTypes: nextParamTypes,
   };
-  const body = (args as unknown as readonly unknown[]).at(1);
-  const isDyn = __get(env, "dynamicTypes", false) === true;
-  const paramList = (
-    (params as unknown as readonly unknown[]).map((p: unknown) => {
-      if (Array.isArray(p)) {
-        return `${(p as unknown as readonly unknown[]).at(0) ?? ""}${": "}${(p as unknown as readonly unknown[]).at(1) ?? "unknown"}`;
-      }
-      if (isDyn) {
-        return `${p}${": unknown"}`;
-      }
-      return p as unknown as string;
-    }) as unknown as readonly unknown[]
-  ).join(", ");
+};
+
+/** Emits the body of a lambda, async-lambda, fn-expr, or gen-expr. */
+const emitFnLikeBody = (
+  kind: unknown,
+  tpStr: unknown,
+  paramList: unknown,
+  retAnn: unknown,
+  body: unknown,
+  bodyEnv: unknown
+): string => {
+  if (kind === "fn-expr" || kind === "gen-expr") {
+    const kw = kind === "gen-expr" ? "function*" : "function";
+    const blockTs =
+      Array.isArray(body) &&
+      (body as unknown as readonly unknown[]).at(0) === "begin" &&
+      (body as unknown as readonly unknown[]).length >= 2
+        ? emitBlockBody(
+            (body as unknown as readonly unknown[]).slice(1),
+            bodyEnv,
+            "  ",
+            null
+          )
+        : emitStatementReturn(body, bodyEnv, "  ", null);
+    return `${"("}${kw}${" "}${tpStr}${"("}${paramList}${")"}${retAnn}${" {\n"}${blockTs}${"\n})"}`;
+  }
+  const asyncPre = kind === "async-lambda" ? "async " : "";
   if (
     Array.isArray(body) &&
     (body as unknown as readonly unknown[]).at(0) === "begin" &&
     (body as unknown as readonly unknown[]).length >= 2
   ) {
-    return `${"(("}${paramList}${") => {\n"}${emitBlockBody((body as unknown as readonly unknown[]).slice(1), nextEnv, "  ", null)}${"\n})"}`;
+    return `${"("}${asyncPre}${tpStr}${"("}${paramList}${")"}${retAnn}${" => {\n"}${emitBlockBody((body as unknown as readonly unknown[]).slice(1), bodyEnv, "  ", null)}${"\n})"}`;
   }
   if (
     Array.isArray(body) &&
@@ -713,12 +768,57 @@ const compileLambda = (args: unknown, env: unknown): string => {
     ((body as unknown as readonly unknown[]).length >= 4 ||
       hasNestedControl((body as unknown as readonly unknown[]).slice(1)))
   ) {
-    return `${"(("}${paramList}${") => {\n"}${emitCondStatements((body as unknown as readonly unknown[]).slice(1), nextEnv, "  ", null)}${"\n})"}`;
+    return `${"("}${asyncPre}${tpStr}${"("}${paramList}${")"}${retAnn}${" => {\n"}${emitCondStatements((body as unknown as readonly unknown[]).slice(1), bodyEnv, "  ", null)}${"\n})"}`;
   }
-  const bodyTs = stripOuterParens(compileExpr(body, nextEnv));
+  const bodyTs = stripOuterParens(compileExpr(body, bodyEnv));
   const safeBody = bodyTs.startsWith("{") ? `${"("}${bodyTs}${")"}` : bodyTs;
-  return `${"(("}${paramList}${") => "}${safeBody}${")"}`;
+  return `${"("}${asyncPre}${tpStr}${"("}${paramList}${")"}${retAnn}${" => "}${safeBody}${")"}`;
 };
+
+/** Compiles lambda, async-lambda, fn-expr, and gen-expr forms into TypeScript. */
+const compileFnLike = (kind: unknown, args: unknown, env: unknown): string => {
+  const params = (args as unknown as readonly unknown[]).at(0) ?? [];
+  const paramList = (
+    (params as unknown as readonly unknown[]).map((p: unknown) =>
+      compileLambdaParam(p, env)
+    ) as unknown as readonly unknown[]
+  ).join(", ");
+  const rawRet =
+    (args as unknown as readonly unknown[]).length >= 3
+      ? ((args as unknown as readonly unknown[]).at(2) ?? "")
+      : "";
+  const hasRet =
+    typeof rawRet === "string" && (rawRet as unknown as string).length > 0;
+  const extraLocals =
+    (args as unknown as readonly unknown[]).length >= 4 &&
+    Array.isArray((args as unknown as readonly unknown[]).at(3))
+      ? ((args as unknown as readonly unknown[]).at(3) ?? [])
+      : [];
+  const rawTp =
+    (args as unknown as readonly unknown[]).length >= 5
+      ? ((args as unknown as readonly unknown[]).at(4) ?? "")
+      : "";
+  const tpStr =
+    typeof rawTp === "string" && (rawTp as unknown as string).length > 0
+      ? `${"<"}${rawTp}${">"}`
+      : "";
+  const isFunc = kind === "fn-expr" || kind === "gen-expr";
+  const nextEnv = buildFnEnv(params, env, extraLocals, isFunc);
+  const bodyEnv = hasRet ? { ...nextEnv, returnType: rawRet } : nextEnv;
+  const retAnn = hasRet ? `${": "}${rawRet}` : "";
+  return emitFnLikeBody(
+    kind,
+    tpStr,
+    paramList,
+    retAnn,
+    (args as unknown as readonly unknown[]).at(1),
+    bodyEnv
+  );
+};
+
+/** Compiles a Pure Lion Core `lambda` into a TS arrow function. */
+const compileLambda = (args: unknown, env: unknown): string =>
+  compileFnLike("lambda", args, env);
 
 /** Compiles multi-argument `array/*` stdlib calls. */
 const compileArraySpecial = (
@@ -1119,8 +1219,17 @@ const compileEffectCall = (
   if (head === "effect/gen") {
     return `${"Effect.gen(function* () {\n"}${emitBlockBody(args, Object.fromEntries(Object.entries(env as unknown as Record<string, unknown>).filter(([__k]) => __k !== "returnType")), "  ", undefined)}${"\n})"}`;
   }
+  if (head === "effect/gen-self") {
+    return `${"Effect.gen({ self: "}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${" }, function* () {\n"}${emitBlockBody((args as unknown as readonly unknown[]).slice(1), Object.fromEntries(Object.entries(env as unknown as Record<string, unknown>).filter(([__k]) => __k !== "returnType")), "  ", undefined)}${"\n})"}`;
+  }
   if (head === "yield*") {
     return `${"(yield* "}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${")"}`;
+  }
+  if (head === "yield") {
+    if ((args as unknown as readonly unknown[]).length === 0) {
+      return "(yield)";
+    }
+    return `${"(yield "}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${")"}`;
   }
   if (head === "effect/succeed") {
     return `${"Effect.succeed("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${")"}`;
@@ -1152,13 +1261,22 @@ const compileEffectCall = (
   return undefined;
 };
 
-/** Escapes backslashes, backticks, and template interpolations in a template literal chunk. */
+/** Escapes backslashes, backticks, template interpolations, NUL, CR, and LF in a template literal chunk. */
 const escapeTemplateChunk = (text: unknown): string =>
   (
     (
-      (text as unknown as string).replaceAll("\\", "\\\\") as unknown as string
-    ).replaceAll("`", "\\`") as unknown as string
-  ).replaceAll("${", "\\${");
+      (
+        (
+          (
+            (text as unknown as string).replaceAll(
+              "\\",
+              "\\\\"
+            ) as unknown as string
+          ).replaceAll("`", "\\`") as unknown as string
+        ).replaceAll("${", "\\${") as unknown as string
+      ).replaceAll("\u0000", "\\u0000") as unknown as string
+    ).replaceAll("\r", "\\r") as unknown as string
+  ).replaceAll("\n", "\\n");
 
 /** Compiles a template literal form into a TypeScript backtick string. */
 const compileTemplate = (args: unknown, env: unknown): string =>
@@ -1194,6 +1312,12 @@ const compileObjectSpread = (entries: unknown, env: unknown): string =>
         return `${"...("}${compileExpr((entry as unknown as readonly unknown[]).at(1), env)}${")"}`;
       }
       if (
+        (entry as unknown as readonly unknown[]).at(0) === "computed" &&
+        (entry as unknown as readonly unknown[]).length === 3
+      ) {
+        return `${"["}${stripOuterParens(compileExpr((entry as unknown as readonly unknown[]).at(1), env))}${"]: "}${stripOuterParens(compileExpr((entry as unknown as readonly unknown[]).at(2), env))}`;
+      }
+      if (
         ((entry as unknown as readonly unknown[]).at(0) === "when" ||
           (entry as unknown as readonly unknown[]).at(0) === "unless") &&
         (entry as unknown as readonly unknown[]).length === 4
@@ -1220,6 +1344,10 @@ const compileObjectSpread = (entries: unknown, env: unknown): string =>
       );
     }) as unknown as readonly unknown[]
   ).join(", ")}${" }"}`;
+
+/** Formats `obj.prop` without wrapping `super` in parentheses. */
+const formatMemberRecv = (objTs: unknown, prop: unknown): string =>
+  objTs === "super" ? `${"super."}${prop}` : `${"("}${objTs}${")."}${prop}`;
 
 /** Compiles TypeScript/JS host interop expressions (as, ??, member access, new, regex, template). */
 const compileInteropCall = (
@@ -1249,13 +1377,16 @@ const compileInteropCall = (
     return `${"/"}${(args as unknown as readonly unknown[]).at(0) ?? ""}${"/"}${(args as unknown as readonly unknown[]).length >= 2 ? ((args as unknown as readonly unknown[]).at(1) ?? "") : ""}`;
   }
   if (head === ".") {
-    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${")."}${(args as unknown as readonly unknown[]).at(1) ?? ""}`;
+    return formatMemberRecv(
+      compileExpr((args as unknown as readonly unknown[]).at(0), env),
+      (args as unknown as readonly unknown[]).at(1) ?? ""
+    );
   }
   if (head === "?.") {
     return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${")?."}${(args as unknown as readonly unknown[]).at(1) ?? ""}`;
   }
   if (head === ".call") {
-    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${")."}${(args as unknown as readonly unknown[]).at(1) ?? ""}${"("}${(((args as unknown as readonly unknown[]).slice(2) as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${")"}`;
+    return `${formatMemberRecv(compileExpr((args as unknown as readonly unknown[]).at(0), env), (args as unknown as readonly unknown[]).at(1) ?? "")}${"("}${(((args as unknown as readonly unknown[]).slice(2) as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${")"}`;
   }
   return compileExtraInteropCall(head, args, env);
 };
@@ -1300,6 +1431,51 @@ const compileExtraInteropCall = (
   }
   if (head === "number/isSafeInteger") {
     return `${"Number.isSafeInteger("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${")"}`;
+  }
+  return compileV4InteropCall(head, args, env);
+};
+
+/** Compiles v4 interop forms (bigint, satisfies, call, call-t, optional calls/index, fn/gen/async-lambda, await). */
+const compileV4InteropCall = (
+  head: unknown,
+  args: unknown,
+  env: unknown
+): string | undefined => {
+  if (head === "ts/bigint") {
+    return `${(args as unknown as readonly unknown[]).at(0) ?? ""}${"n"}`;
+  }
+  if (head === "ts/satisfies") {
+    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${" satisfies "}${(args as unknown as readonly unknown[]).at(1) ?? ""}${")"}`;
+  }
+  if (head === "ts/call") {
+    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${")("}${(((args as unknown as readonly unknown[]).slice(1) as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${")"}`;
+  }
+  if (head === "ts/call-t") {
+    return `${stripOuterParens(compileExpr((args as unknown as readonly unknown[]).at(0), env))}${"<"}${(args as unknown as readonly unknown[]).at(1) ?? ""}${">("}${(((args as unknown as readonly unknown[]).slice(2) as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${")"}`;
+  }
+  if (head === "ts/inst") {
+    return `${stripOuterParens(compileExpr((args as unknown as readonly unknown[]).at(0), env))}${"<"}${(args as unknown as readonly unknown[]).at(1) ?? ""}${">"}`;
+  }
+  if (head === "ts/opt-call") {
+    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${")?.("}${(((args as unknown as readonly unknown[]).slice(1) as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${")"}`;
+  }
+  if (head === "ts/opt-mcall") {
+    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${")?."}${(args as unknown as readonly unknown[]).at(1) ?? ""}${"("}${(((args as unknown as readonly unknown[]).slice(2) as unknown as readonly unknown[]).map((a: unknown) => compileExpr(a, env)) as unknown as readonly unknown[]).join(", ")}${")"}`;
+  }
+  if (head === "ts/opt-index") {
+    return `${"("}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${")?.["}${compileExpr((args as unknown as readonly unknown[]).at(1), env)}${"]"}`;
+  }
+  if (head === "ts/async-lambda") {
+    return compileFnLike("async-lambda", args, env);
+  }
+  if (head === "ts/fn") {
+    return compileFnLike("fn-expr", args, env);
+  }
+  if (head === "ts/gen") {
+    return compileFnLike("gen-expr", args, env);
+  }
+  if (head === "ts/await") {
+    return `${"(await "}${compileExpr((args as unknown as readonly unknown[]).at(0), env)}${")"}`;
   }
   return undefined;
 };
@@ -1802,6 +1978,9 @@ const emitSingleAssign = (pName: unknown, eText: unknown): string => {
   const addPre = `${pName}${" + "}`;
   const subPre = `${pName}${" - "}`;
   const mulPre = `${pName}${" * "}`;
+  const divPre = `${pName}${" / "}`;
+  const modPre = `${pName}${" % "}`;
+  const ncPre = `${pName}${" ?? "}`;
   const orPre = `${pName}${" || "}`;
   const andPre = `${pName}${" && "}`;
   if ((eText as unknown as string).startsWith(addPre)) {
@@ -1812,6 +1991,15 @@ const emitSingleAssign = (pName: unknown, eText: unknown): string => {
   }
   if ((eText as unknown as string).startsWith(mulPre)) {
     return `${pName}${" *= "}${(eText as unknown as string).slice(mulPre.length)}${";"}`;
+  }
+  if ((eText as unknown as string).startsWith(divPre)) {
+    return `${pName}${" /= "}${(eText as unknown as string).slice(divPre.length)}${";"}`;
+  }
+  if ((eText as unknown as string).startsWith(modPre)) {
+    return `${pName}${" %= "}${(eText as unknown as string).slice(modPre.length)}${";"}`;
+  }
+  if ((eText as unknown as string).startsWith(ncPre)) {
+    return `${pName}${" ??= "}${(eText as unknown as string).slice(ncPre.length)}${";"}`;
   }
   if ((eText as unknown as string).startsWith(orPre)) {
     return `${pName}${" ||= "}${(eText as unknown as string).slice(orPre.length)}${";"}`;
@@ -2069,8 +2257,10 @@ const isExplicitStmtForm = (form: unknown): boolean =>
     [
       "if",
       "while",
+      "for",
       "for-of",
       "for-range",
+      "switch",
       "try",
       "return",
       "throw",
@@ -2079,19 +2269,72 @@ const isExplicitStmtForm = (form: unknown): boolean =>
       "set!",
       "set-prop!",
       "set-index!",
+      "assign",
+      "block",
+      "stmt",
+      "let-decl",
+      "define-destr",
+      "let-destr",
     ] as unknown as readonly unknown[]
   ).includes((form as unknown as readonly unknown[]).at(0) ?? "");
 
-/** Whether a Lion AST form is a local `define` or `let` binding. */
+/** Whether a Lion AST form is a local `define`, `let`, `let-decl`, `define-destr`, or `let-destr` binding. */
 const isBindingForm = (form: unknown): boolean =>
   Array.isArray(form) &&
-  ((form as unknown as readonly unknown[]).at(0) === "define" ||
+  ((((form as unknown as readonly unknown[]).at(0) === "define" ||
     (form as unknown as readonly unknown[]).at(0) === "let") &&
-  typeof (form as unknown as readonly unknown[]).at(1) === "string" &&
-  ((form as unknown as readonly unknown[]).length === 3 ||
-    (form as unknown as readonly unknown[]).length === 4);
+    typeof (form as unknown as readonly unknown[]).at(1) === "string" &&
+    ((form as unknown as readonly unknown[]).length === 3 ||
+      (form as unknown as readonly unknown[]).length === 4)) ||
+    ((form as unknown as readonly unknown[]).at(0) === "let-decl" &&
+      typeof (form as unknown as readonly unknown[]).at(1) === "string" &&
+      (form as unknown as readonly unknown[]).length === 3) ||
+    (((form as unknown as readonly unknown[]).at(0) === "define-destr" ||
+      (form as unknown as readonly unknown[]).at(0) === "let-destr") &&
+      typeof (form as unknown as readonly unknown[]).at(1) === "string" &&
+      Array.isArray((form as unknown as readonly unknown[]).at(2)) &&
+      ((form as unknown as readonly unknown[]).length === 4 ||
+        (form as unknown as readonly unknown[]).length === 5)));
 
-/** Emits one `const`/`let` binding line and updates the block environment. */
+/** Emits a destructuring `const`/`let` binding line and updates block locals. */
+const emitDestrBindingStep = (
+  st: unknown,
+  form: unknown,
+  cEnv: unknown,
+  indent: unknown
+): Record<string, unknown> => {
+  const kw =
+    (form as unknown as readonly unknown[]).at(0) === "let-destr"
+      ? "let"
+      : "const";
+  const tyAnn =
+    (form as unknown as readonly unknown[]).length === 5
+      ? `${": "}${(form as unknown as readonly unknown[]).at(4) ?? ""}`
+      : "";
+  const line = `${indent}${kw}${" "}${(form as unknown as readonly unknown[]).at(1) ?? ""}${tyAnn}${" = "}${stripOuterParens(compileExpr((form as unknown as readonly unknown[]).at(3), cEnv))}${";"}`;
+  const nextLocals = (
+    ((form as unknown as readonly unknown[]).at(2) ??
+      []) as unknown as readonly unknown[]
+  ).reduce<unknown>(
+    (acc: unknown, loc: unknown) =>
+      typeof loc === "string"
+        ? {
+            ...(acc as unknown as Record<string, unknown>),
+            [loc as unknown as string]: true,
+          }
+        : acc,
+    __get(cEnv, "locals", {})
+  );
+  return {
+    curEnv: {
+      ...(cEnv as unknown as Record<string, unknown>),
+      locals: nextLocals,
+    },
+    lines: [...(__get(st, "lines", []) as unknown as readonly unknown[]), line],
+  } as unknown as Record<string, unknown>;
+};
+
+/** Emits one `const`/`let`/`let-decl`/destructuring binding line and updates the block environment. */
 const emitBindingStep = (
   st: unknown,
   form: unknown,
@@ -2099,9 +2342,41 @@ const emitBindingStep = (
   indent: unknown
 ): Record<string, unknown> => {
   const cEnv = __get(st, "curEnv", initEnv);
+  const head = (form as unknown as readonly unknown[]).at(0);
+  if (head === "let-decl") {
+    const dName = (form as unknown as readonly unknown[]).at(1) ?? "";
+    const dTy = (form as unknown as readonly unknown[]).at(2) ?? "unknown";
+    return {
+      curEnv: {
+        ...({
+          ...(cEnv as unknown as Record<string, unknown>),
+          locals: {
+            ...(__get(cEnv, "locals", {}) as unknown as Record<
+              string,
+              unknown
+            >),
+            [dName as unknown as string]: true,
+          },
+        } as unknown as Record<string, unknown>),
+        paramTypes: {
+          ...(__get(cEnv, "paramTypes", {}) as unknown as Record<
+            string,
+            unknown
+          >),
+          [dName as unknown as string]: dTy,
+        },
+      },
+      lines: [
+        ...(__get(st, "lines", []) as unknown as readonly unknown[]),
+        `${indent}${"let "}${dName}${": "}${dTy}${";"}`,
+      ],
+    } as unknown as Record<string, unknown>;
+  }
+  if (head === "define-destr" || head === "let-destr") {
+    return emitDestrBindingStep(st, form, cEnv, indent);
+  }
   const varName = (form as unknown as readonly unknown[]).at(1) ?? "";
-  const kw =
-    (form as unknown as readonly unknown[]).at(0) === "let" ? "let" : "const";
+  const kw = head === "let" ? "let" : "const";
   const hasTy = (form as unknown as readonly unknown[]).length === 4;
   const tyAnn = hasTy
     ? `${": "}${(form as unknown as readonly unknown[]).at(3) ?? ""}`
@@ -2238,6 +2513,64 @@ const emitIfStmt = (
   return `${indent}${"if ("}${condTs}${") {\n"}${thenTs}${"\n"}${indent}${"}"}`;
 };
 
+/** Extends loop locals for a `for-of` binding (destr, array, or plain ident). */
+const forOfLocals = (
+  binding: unknown,
+  env: unknown
+): Record<string, unknown> => {
+  if (
+    Array.isArray(binding) &&
+    (binding as unknown as readonly unknown[]).at(0) === "destr" &&
+    (binding as unknown as readonly unknown[]).length >= 3
+  ) {
+    return (
+      ((binding as unknown as readonly unknown[]).at(2) ??
+        []) as unknown as readonly unknown[]
+    ).reduce<unknown>(
+      (acc: unknown, n: unknown) =>
+        typeof n === "string"
+          ? {
+              ...(acc as unknown as Record<string, unknown>),
+              [n as unknown as string]: true,
+            }
+          : acc,
+      __get(env, "locals", {})
+    ) as unknown as Record<string, unknown>;
+  }
+  if (Array.isArray(binding)) {
+    return (binding as unknown as readonly unknown[]).reduce<unknown>(
+      (acc: unknown, n: unknown) =>
+        typeof n === "string"
+          ? {
+              ...(acc as unknown as Record<string, unknown>),
+              [n as unknown as string]: true,
+            }
+          : acc,
+      __get(env, "locals", {})
+    ) as unknown as Record<string, unknown>;
+  }
+  return {
+    ...(__get(env, "locals", {}) as unknown as Record<string, unknown>),
+    [binding as unknown as string]: true,
+  };
+};
+
+/** Formats the binding pattern of a `for-of` loop. */
+const forOfBindTs = (binding: unknown): string => {
+  if (
+    Array.isArray(binding) &&
+    (binding as unknown as readonly unknown[]).at(0) === "destr" &&
+    (binding as unknown as readonly unknown[]).length >= 3
+  ) {
+    return ((binding as unknown as readonly unknown[]).at(1) ??
+      "") as unknown as string;
+  }
+  if (Array.isArray(binding)) {
+    return `${"["}${(binding as unknown as readonly unknown[]).join(", ")}${"]"}`;
+  }
+  return binding as unknown as string;
+};
+
 /** Emits a TypeScript `for (const ... of ...)` loop statement. */
 const emitForOfStmt = (
   form: unknown,
@@ -2246,25 +2579,8 @@ const emitForOfStmt = (
   tailTarget: unknown
 ): string => {
   const binding = (form as unknown as readonly unknown[]).at(1);
-  const isArr = Array.isArray(binding);
-  const loopLocals = isArr
-    ? (binding as unknown as readonly unknown[]).reduce<unknown>(
-        (acc: unknown, n: unknown) =>
-          typeof n === "string"
-            ? {
-                ...(acc as unknown as Record<string, unknown>),
-                [n as unknown as string]: true,
-              }
-            : acc,
-        __get(env, "locals", {})
-      )
-    : {
-        ...(__get(env, "locals", {}) as unknown as Record<string, unknown>),
-        [binding as unknown as string]: true,
-      };
-  const bindTs = isArr
-    ? `${"["}${(binding as unknown as readonly unknown[]).join(", ")}${"]"}`
-    : binding;
+  const loopLocals = forOfLocals(binding, env);
+  const bindTs = forOfBindTs(binding);
   const iterTs = stripOuterParens(
     compileExpr((form as unknown as readonly unknown[]).at(2), env)
   );
@@ -2333,7 +2649,193 @@ const emitTryStmt = (
   return `${indent}${"try {\n"}${tryTs}${"\n"}${indent}${"} "}${catchHead}${" {\n"}${catchTs}${"\n"}${indent}${"}"}`;
 };
 
-/** Emits structured control-flow statements (`if`, `while`, `for-of`, `for-range`, `try`). */
+/** Emits the update clause of a general C-style `for` loop. */
+const emitForUpdate = (upd: unknown, env: unknown): string => {
+  if (upd === null || upd === undefined) {
+    return "";
+  }
+  if (
+    Array.isArray(upd) &&
+    (upd as unknown as readonly unknown[]).at(0) === "set!" &&
+    (upd as unknown as readonly unknown[]).length === 3
+  ) {
+    const s = emitSingleAssign(
+      (upd as unknown as readonly unknown[]).at(1) ?? "",
+      stripOuterParens(
+        compileExpr((upd as unknown as readonly unknown[]).at(2), env)
+      )
+    );
+    return s.slice(0, (s.length - 1) as unknown as number);
+  }
+  if (
+    Array.isArray(upd) &&
+    (upd as unknown as readonly unknown[]).at(0) === "assign" &&
+    (upd as unknown as readonly unknown[]).length === 4
+  ) {
+    return `${stripOuterParens(compileExpr((upd as unknown as readonly unknown[]).at(1), env))}${" "}${(upd as unknown as readonly unknown[]).at(2) ?? "="}${" "}${stripOuterParens(compileExpr((upd as unknown as readonly unknown[]).at(3), env))}`;
+  }
+  return stripOuterParens(compileExpr(upd, env));
+};
+
+/** Emits the init clause of a general C-style `for` loop. */
+const emitForInit = (
+  initForm: unknown,
+  isLetInit: boolean,
+  isLetDestr: boolean,
+  env: unknown
+): string => {
+  if (isLetInit) {
+    return `${"let "}${(initForm as unknown as readonly unknown[]).at(1) ?? ""}${(initForm as unknown as readonly unknown[]).length === 4 ? `${": "}${(initForm as unknown as readonly unknown[]).at(3) ?? ""}` : ""}${" = "}${stripOuterParens(compileExpr((initForm as unknown as readonly unknown[]).at(2), env))}`;
+  }
+  if (isLetDestr) {
+    return `${"let "}${(initForm as unknown as readonly unknown[]).at(1) ?? ""}${(initForm as unknown as readonly unknown[]).length === 5 ? `${": "}${(initForm as unknown as readonly unknown[]).at(4) ?? ""}` : ""}${" = "}${stripOuterParens(compileExpr((initForm as unknown as readonly unknown[]).at(3), env))}`;
+  }
+  if (initForm === null || initForm === undefined) {
+    return "";
+  }
+  return stripOuterParens(compileExpr(initForm, env));
+};
+
+/** Extends loop locals from a `for` loop initializer. */
+const emitForLoopEnv = (
+  initForm: unknown,
+  isLetInit: boolean,
+  isLetDestr: boolean,
+  env: unknown
+): Record<string, unknown> => {
+  if (isLetInit) {
+    return {
+      ...(env as unknown as Record<string, unknown>),
+      locals: {
+        ...(__get(env, "locals", {}) as unknown as Record<string, unknown>),
+        [((initForm as unknown as readonly unknown[]).at(1) ??
+          "") as unknown as string]: true,
+      },
+    };
+  }
+  if (isLetDestr) {
+    return {
+      ...(env as unknown as Record<string, unknown>),
+      locals: (
+        ((initForm as unknown as readonly unknown[]).at(2) ??
+          []) as unknown as readonly unknown[]
+      ).reduce<unknown>(
+        (acc: unknown, n: unknown) =>
+          typeof n === "string"
+            ? {
+                ...(acc as unknown as Record<string, unknown>),
+                [n as unknown as string]: true,
+              }
+            : acc,
+        __get(env, "locals", {})
+      ),
+    };
+  }
+  return env as unknown as Record<string, unknown>;
+};
+
+/** Emits a general C-style `for (init; cond; update) { ... }` loop statement. */
+const emitForStmt = (
+  form: unknown,
+  env: unknown,
+  indent: unknown,
+  tailTarget: unknown
+): string => {
+  const initForm = (form as unknown as readonly unknown[]).at(1);
+  const isLetInit =
+    Array.isArray(initForm) &&
+    (initForm as unknown as readonly unknown[]).at(0) === "let" &&
+    (initForm as unknown as readonly unknown[]).length >= 3;
+  const isLetDestr =
+    Array.isArray(initForm) &&
+    (initForm as unknown as readonly unknown[]).at(0) === "let-destr" &&
+    (initForm as unknown as readonly unknown[]).length >= 4 &&
+    Array.isArray((initForm as unknown as readonly unknown[]).at(2));
+  const initTs = emitForInit(initForm, isLetInit, isLetDestr, env);
+  const loopEnv = emitForLoopEnv(initForm, isLetInit, isLetDestr, env);
+  const condForm = (form as unknown as readonly unknown[]).at(2);
+  const condTs =
+    condForm === null || condForm === undefined
+      ? ""
+      : stripOuterParens(compileExpr(condForm, loopEnv));
+  const updTs = emitForUpdate(
+    (form as unknown as readonly unknown[]).at(3),
+    loopEnv
+  );
+  return `${indent}${"for ("}${initTs}${"; "}${condTs}${"; "}${updTs}${") {\n"}${emitStmtSequence((form as unknown as readonly unknown[]).slice(4), loopEnv, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
+};
+
+/** Emits lines for a single `case` or `default` clause of a `switch` statement. */
+const emitSwitchClause = (
+  clause: unknown,
+  env: unknown,
+  innerIndent: unknown,
+  bodyIndent: unknown,
+  tailTarget: unknown
+): readonly unknown[] => {
+  if (
+    !Array.isArray(clause) ||
+    (clause as unknown as readonly unknown[]).length < 2
+  ) {
+    return [];
+  }
+  if ((clause as unknown as readonly unknown[]).at(0) === "default") {
+    return [
+      `${innerIndent}${"default:"}`,
+      emitStmtSequence(
+        (clause as unknown as readonly unknown[]).slice(1),
+        env,
+        bodyIndent,
+        tailTarget
+      ),
+    ];
+  }
+  if (
+    (clause as unknown as readonly unknown[]).at(0) === "case" &&
+    Array.isArray((clause as unknown as readonly unknown[]).at(1))
+  ) {
+    return [
+      ...((
+        ((clause as unknown as readonly unknown[]).at(1) ??
+          []) as unknown as readonly unknown[]
+      ).map(
+        (v: unknown) =>
+          `${innerIndent}${"case "}${stripOuterParens(compileExpr(v, env))}${":"}`
+      ) as unknown as readonly unknown[]),
+      emitStmtSequence(
+        (clause as unknown as readonly unknown[]).slice(2),
+        env,
+        bodyIndent,
+        tailTarget
+      ),
+    ];
+  }
+  return [];
+};
+
+/** Emits a TypeScript `switch` statement. */
+const emitSwitchStmt = (
+  form: unknown,
+  env: unknown,
+  indent: unknown,
+  tailTarget: unknown
+): string => {
+  const discTs = stripOuterParens(
+    compileExpr((form as unknown as readonly unknown[]).at(1), env)
+  );
+  const innerIndent = `${indent}${"  "}`;
+  const bodyIndent = `${indent}${"    "}`;
+  const clauseLines = (
+    (form as unknown as readonly unknown[]).slice(
+      2
+    ) as unknown as readonly unknown[]
+  ).flatMap((cl: unknown) =>
+    emitSwitchClause(cl, env, innerIndent, bodyIndent, tailTarget)
+  );
+  return `${indent}${"switch ("}${discTs}${") {\n"}${(clauseLines).join("\n")}${"\n"}${indent}${"}"}`;
+};
+
+/** Emits structured control-flow statements (`if`, `while`, `for`, `for-of`, `for-range`, `switch`, `try`). */
 const emitControlStmt = (
   head: unknown,
   form: unknown,
@@ -2351,6 +2853,9 @@ const emitControlStmt = (
   if (head === "while" && (form as unknown as readonly unknown[]).length >= 3) {
     return `${indent}${"while ("}${stripOuterParens(compileExpr((form as unknown as readonly unknown[]).at(1), env))}${") {\n"}${emitStmtSequence((form as unknown as readonly unknown[]).slice(2), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
   }
+  if (head === "for" && (form as unknown as readonly unknown[]).length >= 5) {
+    return emitForStmt(form, env, indent, tailTarget);
+  }
   if (
     head === "for-of" &&
     (form as unknown as readonly unknown[]).length >= 4
@@ -2363,28 +2868,25 @@ const emitControlStmt = (
   ) {
     return emitForRangeStmt(form, env, indent, tailTarget);
   }
+  if (
+    head === "switch" &&
+    (form as unknown as readonly unknown[]).length >= 3
+  ) {
+    return emitSwitchStmt(form, env, indent, tailTarget);
+  }
   if (head === "try" && (form as unknown as readonly unknown[]).length === 4) {
     return emitTryStmt(form, env, indent, tailTarget);
   }
   return `${indent}${stripOuterParens(compileExpr(form, env))}${";"}`;
 };
 
-/** Emits a single TypeScript statement from a Lion AST form. */
-const emitStmt = (
+/** Emits assignment statements (`set!`, `set-prop!`, `set-index!`, `assign`) or returns undefined. */
+const emitAssignStmt = (
+  head: unknown,
   form: unknown,
   env: unknown,
-  indent: unknown,
-  tailTarget: unknown
-): string => {
-  if (
-    !(
-      Array.isArray(form) &&
-      typeof (form as unknown as readonly unknown[]).at(0) === "string"
-    )
-  ) {
-    return `${indent}${stripOuterParens(compileExpr(form, env))}${";"}`;
-  }
-  const head = (form as unknown as readonly unknown[]).at(0) ?? "";
+  indent: unknown
+): string | undefined => {
   if (
     head === "set!" &&
     typeof (form as unknown as readonly unknown[]).at(1) === "string" &&
@@ -2404,6 +2906,41 @@ const emitStmt = (
   ) {
     return `${indent}${"("}${compileExpr((form as unknown as readonly unknown[]).at(1), env)}${")["}${compileExpr((form as unknown as readonly unknown[]).at(2), env)}${"] = "}${stripOuterParens(compileExpr((form as unknown as readonly unknown[]).at(3), env))}${";"}`;
   }
+  if (
+    head === "assign" &&
+    (form as unknown as readonly unknown[]).length === 4
+  ) {
+    return `${indent}${stripOuterParens(compileExpr((form as unknown as readonly unknown[]).at(1), env))}${" "}${(form as unknown as readonly unknown[]).at(2) ?? "="}${" "}${stripOuterParens(compileExpr((form as unknown as readonly unknown[]).at(3), env))}${";"}`;
+  }
+  return undefined;
+};
+
+/** Emits a single TypeScript statement from a Lion AST form. */
+const emitStmt = (
+  form: unknown,
+  env: unknown,
+  indent: unknown,
+  tailTarget: unknown
+): string => {
+  if (
+    !(
+      Array.isArray(form) &&
+      typeof (form as unknown as readonly unknown[]).at(0) === "string"
+    )
+  ) {
+    return `${indent}${stripOuterParens(compileExpr(form, env))}${";"}`;
+  }
+  const head = (form as unknown as readonly unknown[]).at(0) ?? "";
+  const assigned = emitAssignStmt(head, form, env, indent);
+  if (assigned !== undefined) {
+    return assigned as unknown as string;
+  }
+  if (head === "block") {
+    return `${indent}${"{\n"}${emitStmtSequence((form as unknown as readonly unknown[]).slice(1), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
+  }
+  if (head === "stmt" && (form as unknown as readonly unknown[]).length === 2) {
+    return `${indent}${stripOuterParens(compileExpr((form as unknown as readonly unknown[]).at(1), env))}${";"}`;
+  }
   if (head === "return") {
     return emitReturnStmt(form, env, indent);
   }
@@ -2417,6 +2954,36 @@ const emitStmt = (
     return `${indent}${head}${";"}`;
   }
   return emitControlStmt(head, form, env, indent, tailTarget);
+};
+
+/** Emits the final binding, statement, or return of a block body. */
+const emitLastBlockLine = (
+  lastForm: unknown,
+  endEnv: unknown,
+  indent: unknown,
+  tailTarget: unknown
+): string => {
+  if (isBindingForm(lastForm)) {
+    return ((
+      __get(
+        emitBindingStep(
+          { curEnv: endEnv, lines: [] },
+          lastForm,
+          endEnv,
+          indent
+        ),
+        "lines",
+        []
+      ) as unknown as readonly unknown[]
+    ).at(0) ?? "") as unknown as string;
+  }
+  if (
+    isExplicitStmtForm(lastForm) ||
+    __get(endEnv, "returnType", "") === "void"
+  ) {
+    return emitStmt(lastForm, endEnv, indent, tailTarget);
+  }
+  return emitStatementReturn(lastForm, endEnv, indent, tailTarget);
 };
 
 /** Emits a `begin` sequence of local bindings and statements followed by a return or final statement. */
@@ -2433,10 +3000,7 @@ const emitBlockBody = (
   const lastForm = (forms as unknown as readonly unknown[]).at(-1);
   const folded = foldStmtForms(initForms, initEnv, indent, tailTarget);
   const endEnv = __get(folded, "curEnv", initEnv);
-  const lastLine =
-    isExplicitStmtForm(lastForm) || __get(endEnv, "returnType", "") === "void"
-      ? emitStmt(lastForm, endEnv, indent, tailTarget)
-      : emitStatementReturn(lastForm, endEnv, indent, tailTarget);
+  const lastLine = emitLastBlockLine(lastForm, endEnv, indent, tailTarget);
   return (
     [
       ...(__get(folded, "lines", []) as unknown as readonly unknown[]),
@@ -2824,10 +3388,13 @@ const emitParam = (p: unknown, env: unknown): string => {
     const defTs = stripOuterParens(
       compileExpr((p as unknown as readonly unknown[]).at(2), env)
     );
-    if (isAtomicReturnOfType(defTs, pType)) {
+    if (pType === "" || isAtomicReturnOfType(defTs, pType)) {
       return `${pName}${" = "}${defTs}`;
     }
     return `${pName}${": "}${pType}${" = "}${defTs}`;
+  }
+  if (pType === "") {
+    return pName as unknown as string;
   }
   return `${pName}${": "}${pType}`;
 };
@@ -2853,7 +3420,10 @@ const emitFunctionHeader = (
   )
     ? `${"<"}${__get(fn, "typeParams", "")}${">"}`
     : "";
-  return `${docStr}${exp}${"const "}${__get(fn, "name", "")}${" = "}${tpStr}${"("}${paramsTs}${"): "}${__get(fn, "returns", "unknown")}${" =>"}`;
+  const asyncPre = __get(fn, "async", false) === true ? "async " : "";
+  const fnRet = __get(fn, "returns", "unknown");
+  const retAnn = fnRet === "" ? "" : `${": "}${fnRet}`;
+  return `${docStr}${exp}${"const "}${__get(fn, "name", "")}${" = "}${asyncPre}${tpStr}${"("}${paramsTs}${")"}${retAnn}${" =>"}`;
 };
 
 /** Checks whether remaining cond clauses form a flat boolean expression. */
@@ -2927,6 +3497,46 @@ const emitCondFunction = (
   return `${header}${"\n  "}${exprTs}${";"}`;
 };
 
+/** Emits a `function` or `function*` declaration. */
+const emitFuncDecl = (
+  fn: unknown,
+  fnParams: unknown,
+  fnBody: unknown,
+  env: unknown
+): string => {
+  const paramsTs = (
+    (fnParams as unknown as readonly unknown[]).map((p: unknown) =>
+      emitParam(p, env)
+    ) as unknown as readonly unknown[]
+  ).join(", ");
+  const exp = __get(fn, "export", true) === false ? "" : "export ";
+  const docStr = Object.hasOwn(fn as unknown as Record<string, unknown>, "doc")
+    ? `${"/** "}${__get(fn, "doc", "")}${" */\n"}`
+    : "";
+  const tpStr = Object.hasOwn(
+    fn as unknown as Record<string, unknown>,
+    "typeParams"
+  )
+    ? `${"<"}${__get(fn, "typeParams", "")}${">"}`
+    : "";
+  const asyncKw = __get(fn, "async", false) === true ? "async " : "";
+  const star = __get(fn, "generator", false) === true ? "*" : "";
+  const bodyTs =
+    Array.isArray(fnBody) &&
+    (fnBody as unknown as readonly unknown[]).at(0) === "begin" &&
+    (fnBody as unknown as readonly unknown[]).length >= 2
+      ? emitBlockBody(
+          (fnBody as unknown as readonly unknown[]).slice(1),
+          env,
+          "  ",
+          undefined
+        )
+      : emitStatementReturn(fnBody, env, "  ", undefined);
+  const fnRet = __get(fn, "returns", "unknown");
+  const retAnn = fnRet === "" ? "" : `${": "}${fnRet}`;
+  return `${docStr}${exp}${asyncKw}${"function"}${star}${" "}${__get(fn, "name", "")}${tpStr}${"("}${paramsTs}${")"}${retAnn}${" {\n"}${bodyTs}${"\n}"}`;
+};
+
 /** Compiles a single `LionFunctionSpec` into a TypeScript declaration. */
 const emitFunction = (
   fn: unknown,
@@ -2939,7 +3549,9 @@ const emitFunction = (
 ): string => {
   const numMode = __get(fn, "numericMode", modNumMode);
   const fnParams = __get(fn, "params", []);
-  const locals = (fnParams as unknown as readonly unknown[]).reduce<unknown>(
+  const paramLocals = (
+    fnParams as unknown as readonly unknown[]
+  ).reduce<unknown>(
     (acc: unknown, p: unknown) => ({
       ...(acc as unknown as Record<string, unknown>),
       [paramLocalName(
@@ -2947,6 +3559,15 @@ const emitFunction = (
       ) as unknown as string]: true,
     }),
     {}
+  );
+  const locals = (
+    __get(fn, "localNames", []) as unknown as readonly unknown[]
+  ).reduce<unknown>(
+    (acc: unknown, n: unknown) => ({
+      ...(acc as unknown as Record<string, unknown>),
+      [n as unknown as string]: true,
+    }),
+    paramLocals
   );
   const paramTypes = (
     fnParams as unknown as readonly unknown[]
@@ -2975,6 +3596,12 @@ const emitFunction = (
     siblings,
   };
   const fnBody = __get(fn, "body", undefined);
+  if (
+    __get(fn, "generator", false) === true ||
+    __get(fn, "functionDecl", false) === true
+  ) {
+    return emitFuncDecl(fn, fnParams, fnBody, env);
+  }
   const fnName = __get(fn, "name", "");
   const calls = countSelfCalls(fnBody, fnName, true);
   if (
@@ -3097,10 +3724,242 @@ const emitConstant = (
   const docStr = Object.hasOwn(c as unknown as Record<string, unknown>, "doc")
     ? `${"/** "}${__get(c, "doc", "")}${" */\n"}`
     : "";
+  const kw = __get(c, "mutable", false) === true ? "let" : "const";
   const typeAnn = Object.hasOwn(c as unknown as Record<string, unknown>, "type")
     ? `${": "}${__get(c, "type", "")}`
     : "";
-  return `${docStr}${exp}${"const "}${__get(c, "name", "")}${typeAnn}${" = "}${stripOuterParens(compileExpr(__get(c, "value", null), env))}${";"}`;
+  if (!Object.hasOwn(c as unknown as Record<string, unknown>, "value")) {
+    return `${docStr}${exp}${kw}${" "}${__get(c, "name", "")}${typeAnn}${";"}`;
+  }
+  return `${docStr}${exp}${kw}${" "}${__get(c, "name", "")}${typeAnn}${" = "}${stripOuterParens(compileExpr(__get(c, "value", null), env))}${";"}`;
+};
+
+/** Emits a single field declaration inside a TypeScript class. */
+const emitClassField = (f: unknown, env: unknown): string => {
+  const docStr = Object.hasOwn(f as unknown as Record<string, unknown>, "doc")
+    ? `${"  /** "}${__get(f, "doc", "")}${" */\n"}`
+    : "";
+  const mods = Object.hasOwn(
+    f as unknown as Record<string, unknown>,
+    "modifiers"
+  )
+    ? `${__get(f, "modifiers", "")}${" "}`
+    : "";
+  const opt = __get(f, "optional", false) === true ? "?" : "";
+  const typeAnn = Object.hasOwn(f as unknown as Record<string, unknown>, "type")
+    ? `${": "}${__get(f, "type", "")}`
+    : "";
+  const initPart = Object.hasOwn(
+    f as unknown as Record<string, unknown>,
+    "init"
+  )
+    ? `${" = "}${stripOuterParens(compileExpr(__get(f, "init", null), env))}`
+    : "";
+  return `${docStr}${"  "}${mods}${__get(f, "name", "")}${opt}${typeAnn}${initPart}${";"}`;
+};
+
+/** Formats a class constructor, getter, setter, or method signature. */
+const emitMethodSig = (m: unknown, paramsTs: unknown): string => {
+  const mods = Object.hasOwn(
+    m as unknown as Record<string, unknown>,
+    "modifiers"
+  )
+    ? `${__get(m, "modifiers", "")}${" "}`
+    : "";
+  const retAnn = Object.hasOwn(
+    m as unknown as Record<string, unknown>,
+    "returns"
+  )
+    ? `${": "}${__get(m, "returns", "")}`
+    : "";
+  const mKind = __get(m, "kind", "method");
+  if (mKind === "constructor") {
+    return `${mods}${"constructor("}${paramsTs}${")"}`;
+  }
+  if (mKind === "get") {
+    return `${mods}${"get "}${__get(m, "name", "")}${"()"}${retAnn}`;
+  }
+  if (mKind === "set") {
+    return `${mods}${"set "}${__get(m, "name", "")}${"("}${paramsTs}${")"}`;
+  }
+  const tpStr = Object.hasOwn(
+    m as unknown as Record<string, unknown>,
+    "typeParams"
+  )
+    ? `${"<"}${__get(m, "typeParams", "")}${">"}`
+    : "";
+  const asyncKw = __get(m, "async", false) === true ? "async " : "";
+  const star = __get(m, "generator", false) === true ? "*" : "";
+  return `${mods}${asyncKw}${star}${__get(m, "name", "")}${tpStr}${"("}${paramsTs}${")"}${retAnn}`;
+};
+
+/** Attaches returnType to a class method compile environment. */
+const attachMethodReturn = (
+  envBase: unknown,
+  m: unknown,
+  isVoid: boolean
+): Record<string, unknown> => {
+  if (isVoid) {
+    return {
+      ...(envBase as unknown as Record<string, unknown>),
+      returnType: "void",
+    };
+  }
+  if (Object.hasOwn(m as unknown as Record<string, unknown>, "returns")) {
+    return {
+      ...(envBase as unknown as Record<string, unknown>),
+      returnType: __get(m, "returns", "unknown"),
+    };
+  }
+  return envBase as unknown as Record<string, unknown>;
+};
+
+/** Emits the indented body of a class constructor, getter, setter, or method. */
+const emitMethodBody = (
+  mBody: unknown,
+  env: unknown,
+  isVoid: boolean
+): string => {
+  if (
+    Array.isArray(mBody) &&
+    (mBody as unknown as readonly unknown[]).at(0) === "begin" &&
+    (mBody as unknown as readonly unknown[]).length >= 2
+  ) {
+    return emitBlockBody(
+      (mBody as unknown as readonly unknown[]).slice(1),
+      env,
+      "    ",
+      undefined
+    );
+  }
+  if (isVoid) {
+    return emitStmt(mBody, env, "    ", undefined);
+  }
+  return emitStatementReturn(mBody, env, "    ", undefined);
+};
+
+/** Emits a single constructor, getter, setter, or method inside a TypeScript class. */
+const emitClassMethod = (m: unknown, baseEnv: unknown): string => {
+  const mParams = __get(m, "params", []);
+  const baseLocs = {
+    ...({
+      ...(__get(baseEnv, "locals", {}) as unknown as Record<string, unknown>),
+      this: true,
+    } as unknown as Record<string, unknown>),
+    super: true,
+  };
+  const pLocs = (mParams as unknown as readonly unknown[]).reduce<unknown>(
+    (acc: unknown, p: unknown) => ({
+      ...(acc as unknown as Record<string, unknown>),
+      [paramLocalName(
+        (p as unknown as readonly unknown[]).at(0) ?? ""
+      ) as unknown as string]: true,
+    }),
+    baseLocs
+  );
+  const mLocals = (
+    __get(m, "localNames", []) as unknown as readonly unknown[]
+  ).reduce<unknown>(
+    (acc: unknown, n: unknown) => ({
+      ...(acc as unknown as Record<string, unknown>),
+      [n as unknown as string]: true,
+    }),
+    pLocs
+  );
+  const mParamTypes = (
+    mParams as unknown as readonly unknown[]
+  ).reduce<unknown>(
+    (acc: unknown, p: unknown) => ({
+      ...(acc as unknown as Record<string, unknown>),
+      [paramLocalName(
+        (p as unknown as readonly unknown[]).at(0) ?? ""
+      ) as unknown as string]:
+        (p as unknown as readonly unknown[]).at(1) ?? "unknown",
+    }),
+    {}
+  );
+  const mKind = __get(m, "kind", "method");
+  const isVoid =
+    mKind === "constructor" ||
+    mKind === "set" ||
+    __get(m, "returns", "") === "void";
+  const envBase = {
+    ...({
+      ...(baseEnv as unknown as Record<string, unknown>),
+      locals: mLocals,
+    } as unknown as Record<string, unknown>),
+    paramTypes: mParamTypes,
+  };
+  const env = attachMethodReturn(envBase, m, isVoid);
+  const docStr = Object.hasOwn(m as unknown as Record<string, unknown>, "doc")
+    ? `${"  /** "}${__get(m, "doc", "")}${" */\n"}`
+    : "";
+  const paramsTs = (
+    (mParams as unknown as readonly unknown[]).map((p: unknown) =>
+      emitParam(p, env)
+    ) as unknown as readonly unknown[]
+  ).join(", ");
+  const sig = emitMethodSig(m, paramsTs);
+  const mBody = __get(m, "body", undefined);
+  const bodyTs = emitMethodBody(mBody, env, isVoid);
+  return `${docStr}${"  "}${sig}${" {\n"}${bodyTs}${"\n  }"}`;
+};
+
+/** Compiles a `LionClassSpec` into a TypeScript class declaration. */
+const emitClass = (
+  cls: unknown,
+  siblings: unknown,
+  imported: unknown,
+  modNumMode: unknown,
+  dynTypes: unknown,
+  fnReturns: unknown,
+  fnParamTypes: unknown
+): string => {
+  const baseEnv = {
+    dynamicTypes: dynTypes,
+    fnParamTypes,
+    fnReturns,
+    imported,
+    locals: { super: true, this: true },
+    nullAsUndefined: false,
+    numericMode: modNumMode,
+    siblings,
+  };
+  const docStr = Object.hasOwn(cls as unknown as Record<string, unknown>, "doc")
+    ? `${"/** "}${__get(cls, "doc", "")}${" */\n"}`
+    : "";
+  const exp = __get(cls, "export", true) === false ? "" : "export ";
+  const absKw = __get(cls, "abstract", false) === true ? "abstract " : "";
+  const tpStr = Object.hasOwn(
+    cls as unknown as Record<string, unknown>,
+    "typeParams"
+  )
+    ? `${"<"}${__get(cls, "typeParams", "")}${">"}`
+    : "";
+  const extStr = Object.hasOwn(
+    cls as unknown as Record<string, unknown>,
+    "extends"
+  )
+    ? `${" extends "}${__get(cls, "extends", "")}`
+    : "";
+  const implStr = Object.hasOwn(
+    cls as unknown as Record<string, unknown>,
+    "implements"
+  )
+    ? `${" implements "}${__get(cls, "implements", "")}`
+    : "";
+  const fieldLines = (
+    __get(cls, "fields", []) as unknown as readonly unknown[]
+  ).map((f: unknown) => emitClassField(f, baseEnv));
+  const methodLines = (
+    __get(cls, "methods", []) as unknown as readonly unknown[]
+  ).map((m: unknown) => emitClassMethod(m, baseEnv));
+  const members = [...fieldLines, ...methodLines];
+  const headStr = `${docStr}${exp}${absKw}${"class "}${__get(cls, "name", "")}${tpStr}${extStr}${implStr}`;
+  if (members.length === 0) {
+    return `${headStr}${" {}"}`;
+  }
+  return `${headStr}${" {\n"}${(members).join("\n\n")}${"\n}"}`;
 };
 
 /** Self-hosted compiler entrypoint: compiles a verified LionModuleSpec into TypeScript source. */
@@ -3113,12 +3972,14 @@ export const emitModuleRaw = (
   const dynTypes = __get(spec, "dynamicTypes", false) === true;
   const fns = __get(spec, "functions", []);
   const consts = __get(spec, "constants", []);
+  const clsList = __get(spec, "classes", []);
   const imps = __get(spec, "imports", []);
   const reExps = __get(spec, "reExports", []);
   const siblings = (
     [
       ...(fns as unknown as readonly unknown[]),
       ...(consts as unknown as readonly unknown[]),
+      ...(clsList as unknown as readonly unknown[]),
     ] as unknown as readonly unknown[]
   ).reduce<unknown>(
     (acc: unknown, item: unknown) => ({
@@ -3147,6 +4008,7 @@ export const emitModuleRaw = (
   const header = (
     [
       `${"// Generated from "}${specRelPath}${" by `bun run extract`. Do not edit by hand."}`,
+      ...(__get(spec, "fileDirectives", []) as unknown as readonly unknown[]),
       "/**",
       `${" * "}${__get(spec, "description", "")}`,
       " *",
@@ -3230,6 +4092,36 @@ export const emitModuleRaw = (
     }),
     {}
   );
+  const classBlocks = (
+    (clsList as unknown as readonly unknown[]).filter(
+      (c: unknown) => __get(c, "afterFunctions", false) !== true
+    ) as unknown as readonly unknown[]
+  ).map((c: unknown) =>
+    emitClass(
+      c,
+      siblings,
+      imported,
+      modNumMode,
+      dynTypes,
+      fnReturns,
+      fnParamTypes
+    )
+  );
+  const lateClassBlocks = (
+    (clsList as unknown as readonly unknown[]).filter(
+      (c: unknown) => __get(c, "afterFunctions", false) === true
+    ) as unknown as readonly unknown[]
+  ).map((c: unknown) =>
+    emitClass(
+      c,
+      siblings,
+      imported,
+      modNumMode,
+      dynTypes,
+      fnReturns,
+      fnParamTypes
+    )
+  );
   const fnBlocks = (fns as unknown as readonly unknown[]).map((f: unknown) =>
     emitFunction(
       f,
@@ -3248,5 +4140,25 @@ export const emitModuleRaw = (
           "const __get = (o: unknown, k: string, fb: unknown): unknown =>\n  Object.hasOwn(o as Record<string, unknown>, k)\n    ? (o as Record<string, unknown>)[k]\n    : fb;",
         ]
       : [];
-  return `${([header, ...impBlocks, ...reExpBlocks, ...ifaceBlocks, ...typeBlocks, ...constBlocks, ...helperBlocks, ...fnBlocks, ...lateConstBlocks] as unknown as readonly unknown[]).join("\n\n")}${"\n"}`;
+  const topEnv = {
+    dynamicTypes: dynTypes,
+    fnParamTypes,
+    fnReturns,
+    imported,
+    locals: {},
+    nullAsUndefined: false,
+    numericMode: modNumMode,
+    siblings,
+  };
+  const stmtBlocks = (
+    __get(spec, "statements", []) as unknown as readonly unknown[]
+  ).map((s: unknown) => emitStmt(s, topEnv, "", null));
+  const expNames = __get(spec, "exportNames", []);
+  const expNamesBlock =
+    (expNames as unknown as readonly unknown[]).length > 0
+      ? [
+          `${"export { "}${(expNames as unknown as readonly unknown[]).join(", ")}${" };"}`,
+        ]
+      : [];
+  return `${([header, ...impBlocks, ...reExpBlocks, ...ifaceBlocks, ...typeBlocks, ...constBlocks, ...classBlocks, ...helperBlocks, ...fnBlocks, ...lateClassBlocks, ...lateConstBlocks, ...stmtBlocks, ...expNamesBlock] as unknown as readonly unknown[]).join("\n\n")}${"\n"}`;
 };

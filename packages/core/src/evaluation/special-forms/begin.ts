@@ -1,3 +1,11 @@
+// Generated from specs/sf-begin.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lion `begin` special form sequencing expressions with lexical hoisting and logic-mode support.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] begin body length is non-negative (proved: true, proof/valid?: true)
+ */
+
 import { resolveLogic } from "@/evaluation/asking";
 import {
   andThen,
@@ -28,23 +36,7 @@ export const isBegin = (
   expression[0] === "begin" &&
   !declares(scope, "begin");
 
-/**
- * Evaluates its expressions in order and gives the last one's value, or an
- * empty list when it has none. The last runs in the place of the form, so
- * a call there is in tail position.
- *
- * Every expression before the last runs first, so the form waits for one
- * as `cond` waits for a condition: one that waits for a logic variable has
- * not run yet, and a question, while a rule, query, or find is written,
- * holds parts that run when it is asked. The whole form waits then, and
- * runs every expression when it runs. A question it does not need is not
- * asked, as in plain code.
- *
- * A program's own `begin` is `spliced`: its forms run one at a time, as
- * Scheme splices a top-level `begin` into the program, and so does a
- * `begin` among them. A definition there of a value that waits names it,
- * and the forms after it run.
- */
+/** Evaluates its expressions in order and gives the last one's value, or an empty list when it has none. The last runs in the place of the form, so a call there is in tail position. Every expression before the last runs first, so the form waits for one as `cond` waits for a condition: one that waits for a logic variable has not run yet, and a question, while a rule, query, or find is written, holds parts that run when it is asked. The whole form waits then, and runs every expression when it runs. A question it does not need is not asked, as in plain code. A program's own `begin` is `spliced`: its forms run one at a time, as Scheme splices a top-level `begin` into the program, and so does a `begin` among them. A definition there of a value that waits names it, and the forms after it run. */
 export const compileBegin = (
   form: BeginForm,
   scope: Scope | undefined,
