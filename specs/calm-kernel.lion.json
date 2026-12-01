@@ -1,41 +1,127 @@
 {
   "module": "calm-kernel",
   "target": "packages/core/src/logic/calm-kernel.ts",
+  "tier": "verified-kernel",
   "description": "Verified CALM (Consistency As Logical Monotonicity) join-semilattice and coordination-point classification kernel.",
   "functions": [
     {
       "name": "isBuiltinLatticeAggregate",
       "doc": "Whether a built-in aggregate forms an associative, commutative, idempotent join-semilattice.",
-      "params": [["kind", "string"]],
+      "params": [
+        [
+          "kind",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["value/equals?", "kind", "min"], true],
-        [["value/equals?", "kind", "max"], true],
-        [["value/equals?", "kind", "shortest"], true],
-        [["value/equals?", "kind", "union"], true],
-        ["else", false]
+        [
+          [
+            "value/equals?",
+            "kind",
+            "min"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "max"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "shortest"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "union"
+          ],
+          true
+        ],
+        [
+          "else",
+          false
+        ]
       ]
     },
     {
       "name": "classifyNonMonotonicForm",
       "doc": "Classifies a logic form head as a CALM coordination point (`negation` or `assuming`) or undefined if monotone.",
       "nullAsUndefined": true,
-      "params": [["head", "string"]],
+      "params": [
+        [
+          "head",
+          "string"
+        ]
+      ],
       "returns": "\"assuming\" | \"negation\" | undefined",
       "body": [
         "cond",
-        [["value/equals?", "head", ["quote", "not"]], "negation"],
-        [["value/equals?", "head", ["quote", "assuming"]], "assuming"],
-        ["else", null]
+        [
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
+              "not"
+            ]
+          ],
+          "negation"
+        ],
+        [
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
+              "assuming"
+            ]
+          ],
+          "assuming"
+        ],
+        [
+          "else",
+          null
+        ]
       ]
     },
     {
       "name": "isDatabaseCoordinationFree",
       "doc": "By the CALM theorem, a database converges without coordination iff it has zero coordinated relations and zero global invariants.",
-      "params": [["coordinatedCount", "number"], ["invariantCount", "number"]],
+      "params": [
+        [
+          "coordinatedCount",
+          "number"
+        ],
+        [
+          "invariantCount",
+          "number"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["and", ["=", "coordinatedCount", 0], ["=", "invariantCount", 0]]
+      "body": [
+        "and",
+        [
+          "=",
+          "coordinatedCount",
+          0
+        ],
+        [
+          "=",
+          "invariantCount",
+          0
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -47,11 +133,35 @@
           "not",
           [
             "exists",
-            ["?lat"],
+            [
+              "?lat"
+            ],
             [
               "and",
-              ["in", "?lat", ["quote", ["min", "max", "shortest", "union"]]],
-              ["not", ["=", ["isBuiltinLatticeAggregate", "?lat"], true]]
+              [
+                "in",
+                "?lat",
+                [
+                  "quote",
+                  [
+                    "min",
+                    "max",
+                    "shortest",
+                    "union"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "isBuiltinLatticeAggregate",
+                    "?lat"
+                  ],
+                  true
+                ]
+              ]
             ]
           ]
         ],
@@ -59,15 +169,33 @@
           "not",
           [
             "exists",
-            ["?non"],
+            [
+              "?non"
+            ],
             [
               "and",
               [
                 "in",
                 "?non",
-                ["quote", ["count", "sum", "average", "median", "collect"]]
+                [
+                  "quote",
+                  [
+                    "count",
+                    "sum",
+                    "average",
+                    "median",
+                    "collect"
+                  ]
+                ]
               ],
-              ["=", ["isBuiltinLatticeAggregate", "?non"], true]
+              [
+                "=",
+                [
+                  "isBuiltinLatticeAggregate",
+                  "?non"
+                ],
+                true
+              ]
             ]
           ]
         ]
@@ -77,11 +205,61 @@
       "name": "not and assuming are flagged as coordination points while positive forms (and, or, exists) are monotone",
       "goal": [
         "and",
-        ["=", ["classifyNonMonotonicForm", ["quote", "not"]], "negation"],
-        ["=", ["classifyNonMonotonicForm", ["quote", "assuming"]], "assuming"],
-        ["=", ["classifyNonMonotonicForm", ["quote", "and"]], null],
-        ["=", ["classifyNonMonotonicForm", ["quote", "or"]], null],
-        ["=", ["classifyNonMonotonicForm", ["quote", "exists"]], null]
+        [
+          "=",
+          [
+            "classifyNonMonotonicForm",
+            [
+              "quote",
+              "not"
+            ]
+          ],
+          "negation"
+        ],
+        [
+          "=",
+          [
+            "classifyNonMonotonicForm",
+            [
+              "quote",
+              "assuming"
+            ]
+          ],
+          "assuming"
+        ],
+        [
+          "=",
+          [
+            "classifyNonMonotonicForm",
+            [
+              "quote",
+              "and"
+            ]
+          ],
+          null
+        ],
+        [
+          "=",
+          [
+            "classifyNonMonotonicForm",
+            [
+              "quote",
+              "or"
+            ]
+          ],
+          null
+        ],
+        [
+          "=",
+          [
+            "classifyNonMonotonicForm",
+            [
+              "quote",
+              "exists"
+            ]
+          ],
+          null
+        ]
       ]
     },
     {
@@ -90,29 +268,80 @@
         "not",
         [
           "exists",
-          ["?c", "?inv"],
+          [
+            "?c",
+            "?inv"
+          ],
           [
             "and",
-            ["schema/fits?", "?c", "value/integer?"],
-            ["schema/fits?", "?inv", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?c", 0],
-            ["number/greaterThanOrEqualTo", "?inv", 0],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?inv",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?c",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?inv",
+              0
+            ],
             [
               "or",
               [
                 "and",
-                ["=", ["isDatabaseCoordinationFree", "?c", "?inv"], true],
+                [
+                  "=",
+                  [
+                    "isDatabaseCoordinationFree",
+                    "?c",
+                    "?inv"
+                  ],
+                  true
+                ],
                 [
                   "or",
-                  ["number/greaterThan", "?c", 0],
-                  ["number/greaterThan", "?inv", 0]
+                  [
+                    "number/greaterThan",
+                    "?c",
+                    0
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?inv",
+                    0
+                  ]
                 ]
               ],
               [
                 "and",
-                ["=", "?c", 0],
-                ["=", "?inv", 0],
-                ["=", ["isDatabaseCoordinationFree", "?c", "?inv"], false]
+                [
+                  "=",
+                  "?c",
+                  0
+                ],
+                [
+                  "=",
+                  "?inv",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "isDatabaseCoordinationFree",
+                    "?c",
+                    "?inv"
+                  ],
+                  false
+                ]
               ]
             ]
           ]

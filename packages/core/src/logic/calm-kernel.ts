@@ -9,31 +9,25 @@
  */
 
 const IS_BUILTIN_LATTICE_AGGREGATE_TABLE: Readonly<Record<string, boolean>> = {
-  max: true,
-  min: true,
-  shortest: true,
-  union: true,
+  "max": true,
+  "min": true,
+  "shortest": true,
+  "union": true,
 };
 
 /** Whether a built-in aggregate forms an associative, commutative, idempotent join-semilattice. */
 export const isBuiltinLatticeAggregate = (kind: string): boolean =>
   IS_BUILTIN_LATTICE_AGGREGATE_TABLE[kind] ?? false;
 
-const CLASSIFY_NON_MONOTONIC_FORM_TABLE: Readonly<
-  Record<string, "assuming" | "negation" | undefined>
-> = {
-  assuming: "assuming",
-  not: "negation",
+const CLASSIFY_NON_MONOTONIC_FORM_TABLE: Readonly<Record<string, "assuming" | "negation" | undefined>> = {
+  "assuming": "assuming",
+  "not": "negation",
 };
 
 /** Classifies a logic form head as a CALM coordination point (`negation` or `assuming`) or undefined if monotone. */
-export const classifyNonMonotonicForm = (
-  head: string
-): "assuming" | "negation" | undefined =>
+export const classifyNonMonotonicForm = (head: string): "assuming" | "negation" | undefined =>
   CLASSIFY_NON_MONOTONIC_FORM_TABLE[head];
 
 /** By the CALM theorem, a database converges without coordination iff it has zero coordinated relations and zero global invariants. */
-export const isDatabaseCoordinationFree = (
-  coordinatedCount: number,
-  invariantCount: number
-): boolean => coordinatedCount === 0 && invariantCount === 0;
+export const isDatabaseCoordinationFree = (coordinatedCount: number, invariantCount: number): boolean =>
+  (coordinatedCount === 0) && (invariantCount === 0);

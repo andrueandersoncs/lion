@@ -1,5 +1,6 @@
 {
   "target": "packages/core/src/logic/magic-kernel.ts",
+  "tier": "verified-kernel",
   "description": "Verified magic-sets adornment encoding and mangled-relation name bijection kernel.",
   "constants": [
     {
@@ -25,14 +26,35 @@
     {
       "name": "adornmentKey",
       "doc": "Encodes a boolean bound/free adornment vector into a compact `b`/`f` key string.",
-      "params": [["adornment", "readonly boolean[]"]],
+      "params": [
+        [
+          "adornment",
+          "readonly boolean[]"
+        ]
+      ],
       "returns": "string",
       "body": [
         "string/join",
         [
           "array/map",
           "adornment",
-          ["lambda", ["bound"], ["cond", ["bound", "b"], ["else", "f"]]]
+          [
+            "lambda",
+            [
+              "bound"
+            ],
+            [
+              "cond",
+              [
+                "bound",
+                "b"
+              ],
+              [
+                "else",
+                "f"
+              ]
+            ]
+          ]
         ],
         ""
       ]
@@ -40,20 +62,41 @@
     {
       "name": "adornedName",
       "doc": "Builds the mangled relation name for an adorned copy of `relation`.",
-      "params": [["relation", "string"], ["adornment", "readonly boolean[]"]],
+      "params": [
+        [
+          "relation",
+          "string"
+        ],
+        [
+          "adornment",
+          "readonly boolean[]"
+        ]
+      ],
       "returns": "string",
       "body": [
         "string/concat",
         "REWRITTEN_PREFIX",
         "relation",
         "^",
-        ["adornmentKey", "adornment"]
+        [
+          "adornmentKey",
+          "adornment"
+        ]
       ]
     },
     {
       "name": "magicName",
       "doc": "Builds the mangled relation name for the magic guard relation of `relation`.",
-      "params": [["relation", "string"], ["adornment", "readonly boolean[]"]],
+      "params": [
+        [
+          "relation",
+          "string"
+        ],
+        [
+          "adornment",
+          "readonly boolean[]"
+        ]
+      ],
       "returns": "string",
       "body": [
         "string/concat",
@@ -61,41 +104,87 @@
         "MAGIC_TAG",
         "relation",
         "^",
-        ["adornmentKey", "adornment"]
+        [
+          "adornmentKey",
+          "adornment"
+        ]
       ]
     },
     {
       "name": "factsName",
       "doc": "The name a rewritten rule reads a relation's base facts under.",
-      "params": [["relation", "string"]],
+      "params": [
+        [
+          "relation",
+          "string"
+        ]
+      ],
       "returns": "string",
-      "body": ["string/concat", "FACTS_PREFIX", "relation"]
+      "body": [
+        "string/concat",
+        "FACTS_PREFIX",
+        "relation"
+      ]
     },
     {
       "name": "factsOf",
       "doc": "The relation whose facts a name from `factsName` reads, or undefined.",
       "nullAsUndefined": true,
-      "params": [["name", "string"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
       "returns": "string | undefined",
       "body": [
         "cond",
         [
-          ["string/startsWith", "name", "FACTS_PREFIX"],
-          ["string/slice", "name", ["string/length", "FACTS_PREFIX"]]
+          [
+            "string/startsWith",
+            "name",
+            "FACTS_PREFIX"
+          ],
+          [
+            "string/slice",
+            "name",
+            [
+              "string/length",
+              "FACTS_PREFIX"
+            ]
+          ]
         ],
-        ["else", null]
+        [
+          "else",
+          null
+        ]
       ]
     },
     {
       "name": "originalName",
       "doc": "Recovers the original user relation name from a plain, adorned, or magic relation name.",
-      "params": [["name", "string"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
       "returns": "string",
       "body": [
         "begin",
         [
           "cond",
-          [["not", ["string/startsWith", "name", "REWRITTEN_PREFIX"]], "name"],
+          [
+            [
+              "not",
+              [
+                "string/startsWith",
+                "name",
+                "REWRITTEN_PREFIX"
+              ]
+            ],
+            "name"
+          ],
           [
             "else",
             [
@@ -103,7 +192,14 @@
               [
                 "define",
                 "inner",
-                ["string/slice", "name", ["string/length", "REWRITTEN_PREFIX"]]
+                [
+                  "string/slice",
+                  "name",
+                  [
+                    "string/length",
+                    "REWRITTEN_PREFIX"
+                  ]
+                ]
               ],
               [
                 "define",
@@ -111,24 +207,60 @@
                 [
                   "cond",
                   [
-                    ["string/startsWith", "inner", "MAGIC_TAG"],
-                    ["string/slice", "inner", ["string/length", "MAGIC_TAG"]]
+                    [
+                      "string/startsWith",
+                      "inner",
+                      "MAGIC_TAG"
+                    ],
+                    [
+                      "string/slice",
+                      "inner",
+                      [
+                        "string/length",
+                        "MAGIC_TAG"
+                      ]
+                    ]
                   ],
-                  ["else", "inner"]
+                  [
+                    "else",
+                    "inner"
+                  ]
                 ]
               ],
-              ["define", "parts", ["string/split", "relation", "^"]],
+              [
+                "define",
+                "parts",
+                [
+                  "string/split",
+                  "relation",
+                  "^"
+                ]
+              ],
               [
                 "cond",
                 [
-                  ["number/greaterThan", ["array/length", "parts"], 1],
+                  [
+                    "number/greaterThan",
+                    [
+                      "array/length",
+                      "parts"
+                    ],
+                    1
+                  ],
                   [
                     "string/join",
                     [
                       "array/slice",
                       "parts",
                       0,
-                      ["number/subtract", ["array/length", "parts"], 1]
+                      [
+                        "number/subtract",
+                        [
+                          "array/length",
+                          "parts"
+                        ],
+                        1
+                      ]
                     ],
                     "^"
                   ]
@@ -139,7 +271,14 @@
                     "string/slice",
                     "relation",
                     0,
-                    ["number/subtract", ["string/length", "relation"], 1]
+                    [
+                      "number/subtract",
+                      [
+                        "string/length",
+                        "relation"
+                      ],
+                      1
+                    ]
                   ]
                 ]
               ]
@@ -159,29 +298,73 @@
           "=",
           [
             "originalName",
-            ["adornedName", "path", ["array/make", true, false]]
+            [
+              "adornedName",
+              "path",
+              [
+                "array/make",
+                true,
+                false
+              ]
+            ]
           ],
-          "path"
-        ],
-        [
-          "=",
-          ["originalName", ["magicName", "path", ["array/make", true, false]]],
           "path"
         ],
         [
           "=",
           [
             "originalName",
-            ["adornedName", "ns/a^b", ["array/make", false, true]]
+            [
+              "magicName",
+              "path",
+              [
+                "array/make",
+                true,
+                false
+              ]
+            ]
+          ],
+          "path"
+        ],
+        [
+          "=",
+          [
+            "originalName",
+            [
+              "adornedName",
+              "ns/a^b",
+              [
+                "array/make",
+                false,
+                true
+              ]
+            ]
           ],
           "ns/a^b"
         ],
         [
           "=",
-          ["originalName", ["magicName", "ns/a^b", ["array/make", true]]],
+          [
+            "originalName",
+            [
+              "magicName",
+              "ns/a^b",
+              [
+                "array/make",
+                true
+              ]
+            ]
+          ],
           "ns/a^b"
         ],
-        ["=", ["originalName", "edge"], "edge"]
+        [
+          "=",
+          [
+            "originalName",
+            "edge"
+          ],
+          "edge"
+        ]
       ]
     },
     {
@@ -189,10 +372,51 @@
       "kind": "prove",
       "goal": [
         "and",
-        ["=", ["factsOf", ["factsName", "edge"]], "edge"],
-        ["=", ["factsOf", ["factsName", "a/b^c"]], "a/b^c"],
-        ["=", ["factsOf", "edge"], null],
-        ["=", ["factsOf", ["adornedName", "edge", ["array/make", true]]], null]
+        [
+          "=",
+          [
+            "factsOf",
+            [
+              "factsName",
+              "edge"
+            ]
+          ],
+          "edge"
+        ],
+        [
+          "=",
+          [
+            "factsOf",
+            [
+              "factsName",
+              "a/b^c"
+            ]
+          ],
+          "a/b^c"
+        ],
+        [
+          "=",
+          [
+            "factsOf",
+            "edge"
+          ],
+          null
+        ],
+        [
+          "=",
+          [
+            "factsOf",
+            [
+              "adornedName",
+              "edge",
+              [
+                "array/make",
+                true
+              ]
+            ]
+          ],
+          null
+        ]
       ]
     },
     {
@@ -200,9 +424,40 @@
       "kind": "prove",
       "goal": [
         "and",
-        ["=", ["adornmentKey", ["array/make"]], ""],
-        ["=", ["adornmentKey", ["array/make", true]], "b"],
-        ["=", ["adornmentKey", ["array/make", false, true, true]], "fbb"]
+        [
+          "=",
+          [
+            "adornmentKey",
+            [
+              "array/make"
+            ]
+          ],
+          ""
+        ],
+        [
+          "=",
+          [
+            "adornmentKey",
+            [
+              "array/make",
+              true
+            ]
+          ],
+          "b"
+        ],
+        [
+          "=",
+          [
+            "adornmentKey",
+            [
+              "array/make",
+              false,
+              true,
+              true
+            ]
+          ],
+          "fbb"
+        ]
       ]
     }
   ]

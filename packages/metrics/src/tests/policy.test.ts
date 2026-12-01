@@ -285,4 +285,66 @@ describe("declarative Lion repo policy gate", () => {
       }),
     { arbitrary: { runs: 10 } }
   );
+
+  it.effect.prop(
+    "catches vacuous spec theorems, invalid tiers, runtimeOnly in verified-kernel, and coverage ratchet drops",
+    {
+      dropBy: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 }))
+      ),
+      slug: identArb,
+    },
+    ({ dropBy, slug }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          specModules: [
+            {
+              fnCount: 2,
+              path: `specs/${slug}-bad-tier.lion.json`,
+              runtimeOnlyCount: 0,
+              theoremCount: 1,
+              tier: "unknown-tier",
+              universalTheoremCount: 1,
+              verifiableCount: 2,
+            },
+            {
+              fnCount: 2,
+              path: `specs/${slug}-ro-kernel.lion.json`,
+              runtimeOnlyCount: 1,
+              theoremCount: 0,
+              tier: "verified-kernel",
+              universalTheoremCount: 0,
+              verifiableCount: 1,
+            },
+          ],
+          specTheorems: [
+            {
+              grounded: false,
+              name: `placeholder_${slug}`,
+              path: `specs/${slug}-vacuous.lion.json`,
+              universal: true,
+            },
+          ],
+          specTotals: {
+            groundedTheorems: 100,
+            universalTheorems: 110 - dropBy,
+            verifiableFns: 379 - dropBy,
+            verifiedKernels: 37 - dropBy,
+          },
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        expect(report.ok).toBe(false);
+        const kinds = new Set(report.violations.map((v) => v.kind));
+        expect(kinds.has("invalid-spec-tier")).toBe(true);
+        expect(kinds.has("verified-kernel-runtime-only")).toBe(true);
+        expect(kinds.has("vacuous-spec-theorem")).toBe(true);
+        expect(kinds.has("spec-coverage-ratchet")).toBe(true);
+        for (const v of report.violations) {
+          expect(v.proofValid).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 10 } }
+  );
 });

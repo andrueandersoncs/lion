@@ -1,12 +1,15 @@
 {
   "module": "sandbox-kernel",
   "target": "packages/core/src/evaluation/sandbox-kernel.ts",
+  "tier": "verified-kernel",
   "dynamicTypes": true,
   "description": "Verified execution-sandbox permission and resource-limit decision kernel.",
   "imports": [
     {
       "from": "@/logic/terms",
-      "names": ["ownGet"]
+      "names": [
+        "ownGet"
+      ]
     }
   ],
   "functions": [
@@ -15,16 +18,59 @@
       "doc": "Maps a database permission action name to its explicit boolean override field on DatabasePermissions.",
       "export": false,
       "nullAsUndefined": true,
-      "params": [["action", "string"]],
+      "params": [
+        [
+          "action",
+          "string"
+        ]
+      ],
       "returns": "string | undefined",
       "body": [
         "cond",
-        [["value/equals?", "action", "declare-relation"], "declareRelations"],
-        [["value/equals?", "action", "declare-schema"], "declareSchemas"],
-        [["value/equals?", "action", "persist-define"], "persistDefinitions"],
-        [["value/equals?", "action", "mutate-rule"], "mutateRules"],
-        [["value/equals?", "action", "mutate-invariant"], "mutateInvariants"],
-        ["else", null]
+        [
+          [
+            "value/equals?",
+            "action",
+            "declare-relation"
+          ],
+          "declareRelations"
+        ],
+        [
+          [
+            "value/equals?",
+            "action",
+            "declare-schema"
+          ],
+          "declareSchemas"
+        ],
+        [
+          [
+            "value/equals?",
+            "action",
+            "persist-define"
+          ],
+          "persistDefinitions"
+        ],
+        [
+          [
+            "value/equals?",
+            "action",
+            "mutate-rule"
+          ],
+          "mutateRules"
+        ],
+        [
+          [
+            "value/equals?",
+            "action",
+            "mutate-invariant"
+          ],
+          "mutateInvariants"
+        ],
+        [
+          "else",
+          null
+        ]
       ]
     },
     {
@@ -32,10 +78,22 @@
       "doc": "Fail-closed sandbox permission evaluator for database mutations and relation allowlists.",
       "nullAsUndefined": true,
       "params": [
-        ["action", "string"],
-        ["permissions", "Record<string, unknown>"],
-        ["hasWritableFilter", "boolean"],
-        ["targetInWritable", "boolean"]
+        [
+          "action",
+          "string"
+        ],
+        [
+          "permissions",
+          "Record<string, unknown>"
+        ],
+        [
+          "hasWritableFilter",
+          "boolean"
+        ],
+        [
+          "targetInWritable",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
@@ -47,7 +105,12 @@
             "not",
             [
               "value/equals?",
-              ["object/get", "permissions", "readOnly", false],
+              [
+                "object/get",
+                "permissions",
+                "readOnly",
+                false
+              ],
               true
             ]
           ]
@@ -55,21 +118,45 @@
         [
           "cond",
           [
-            ["value/equals?", "action", "write-fact"],
+            [
+              "value/equals?",
+              "action",
+              "write-fact"
+            ],
             [
               "cond",
-              ["hasWritableFilter", "targetInWritable"],
-              ["else", "defaultAllowed"]
+              [
+                "hasWritableFilter",
+                "targetInWritable"
+              ],
+              [
+                "else",
+                "defaultAllowed"
+              ]
             ]
           ],
           [
             "else",
             [
               "begin",
-              ["define", "field", ["actionOverrideField", "action"]],
+              [
+                "define",
+                "field",
+                [
+                  "actionOverrideField",
+                  "action"
+                ]
+              ],
               [
                 "cond",
-                [["value/equals?", "field", null], false],
+                [
+                  [
+                    "value/equals?",
+                    "field",
+                    null
+                  ],
+                  false
+                ],
                 [
                   "else",
                   [
@@ -77,15 +164,31 @@
                     [
                       "define",
                       "overrideVal",
-                      ["object/get", "permissions", "field", null]
+                      [
+                        "object/get",
+                        "permissions",
+                        "field",
+                        null
+                      ]
                     ],
                     [
                       "cond",
                       [
-                        ["value/equals?", "overrideVal", null],
+                        [
+                          "value/equals?",
+                          "overrideVal",
+                          null
+                        ],
                         "defaultAllowed"
                       ],
-                      ["else", ["value/equals?", "overrideVal", true]]
+                      [
+                        "else",
+                        [
+                          "value/equals?",
+                          "overrideVal",
+                          true
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -98,9 +201,22 @@
     {
       "name": "isLimitExceeded",
       "doc": "Whether a measured resource count strictly exceeds a configured non-negative limit.",
-      "params": [["actual", "number"], ["limit", "number"]],
+      "params": [
+        [
+          "actual",
+          "number"
+        ],
+        [
+          "limit",
+          "number"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["number/greaterThan", "actual", "limit"]
+      "body": [
+        "number/greaterThan",
+        "actual",
+        "limit"
+      ]
     }
   ],
   "theorems": [
@@ -113,7 +229,9 @@
           [
             "isPermissionAllowed",
             "declare-relation",
-            { "readOnly": true },
+            {
+              "readOnly": true
+            },
             false,
             false
           ],
@@ -124,7 +242,9 @@
           [
             "isPermissionAllowed",
             "declare-schema",
-            { "readOnly": true },
+            {
+              "readOnly": true
+            },
             false,
             false
           ],
@@ -135,7 +255,9 @@
           [
             "isPermissionAllowed",
             "persist-define",
-            { "readOnly": true },
+            {
+              "readOnly": true
+            },
             false,
             false
           ],
@@ -146,7 +268,9 @@
           [
             "isPermissionAllowed",
             "mutate-rule",
-            { "readOnly": true },
+            {
+              "readOnly": true
+            },
             false,
             false
           ],
@@ -157,7 +281,9 @@
           [
             "isPermissionAllowed",
             "mutate-invariant",
-            { "readOnly": true },
+            {
+              "readOnly": true
+            },
             false,
             false
           ],
@@ -168,7 +294,9 @@
           [
             "isPermissionAllowed",
             "write-fact",
-            { "readOnly": true },
+            {
+              "readOnly": true
+            },
             false,
             false
           ],
@@ -179,7 +307,10 @@
           [
             "isPermissionAllowed",
             "declare-relation",
-            { "declareRelations": true, "readOnly": true },
+            {
+              "declareRelations": true,
+              "readOnly": true
+            },
             false,
             false
           ],
@@ -190,7 +321,10 @@
           [
             "isPermissionAllowed",
             "mutate-rule",
-            { "mutateRules": false, "readOnly": false },
+            {
+              "mutateRules": false,
+              "readOnly": false
+            },
             false,
             false
           ],
@@ -201,7 +335,9 @@
           [
             "isPermissionAllowed",
             "write-fact",
-            { "readOnly": false },
+            {
+              "readOnly": false
+            },
             true,
             true
           ],
@@ -212,7 +348,9 @@
           [
             "isPermissionAllowed",
             "write-fact",
-            { "readOnly": false },
+            {
+              "readOnly": false
+            },
             true,
             false
           ],
@@ -223,7 +361,9 @@
           [
             "isPermissionAllowed",
             "unknown-action",
-            { "readOnly": false },
+            {
+              "readOnly": false
+            },
             false,
             false
           ],
@@ -237,22 +377,63 @@
         "not",
         [
           "exists",
-          ["?a", "?l"],
+          [
+            "?a",
+            "?l"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?l", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?l",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "and",
-                ["number/greaterThan", "?a", "?l"],
-                ["not", ["=", ["isLimitExceeded", "?a", "?l"], true]]
+                [
+                  "number/greaterThan",
+                  "?a",
+                  "?l"
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "isLimitExceeded",
+                      "?a",
+                      "?l"
+                    ],
+                    true
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/lessThanOrEqualTo", "?a", "?l"],
-                ["not", ["=", ["isLimitExceeded", "?a", "?l"], false]]
+                [
+                  "number/lessThanOrEqualTo",
+                  "?a",
+                  "?l"
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "isLimitExceeded",
+                      "?a",
+                      "?l"
+                    ],
+                    false
+                  ]
+                ]
               ]
             ]
           ]

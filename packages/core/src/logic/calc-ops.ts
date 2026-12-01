@@ -15,7 +15,7 @@ export type CalcOp = "<" | "<=" | "=" | ">" | ">=";
 
 /** Whether a value is one of the 5 supported transitive proof/calc operators. */
 export const isValidCalcOp = (op: unknown): op is CalcOp =>
-  op === "=" || op === "<=" || op === "<" || op === ">=" || op === ">";
+  (op === "=") || (op === "<=") || (op === "<") || (op === ">=") || (op === ">");
 
 const NEGATE_CALC_OP_TABLE: Readonly<Record<string, string>> = {
   "<": ">=",
@@ -28,17 +28,16 @@ const NEGATE_CALC_OP_TABLE: Readonly<Record<string, string>> = {
 export const negateCalcOp = (op: CalcOp): string =>
   NEGATE_CALC_OP_TABLE[op] ?? "<=";
 
-const COMPOSE_NON_EQ_PAIR_TABLE: Readonly<Record<string, CalcOp | undefined>> =
-  {
-    "<:<": "<",
-    "<:<=": "<",
-    "<=:<": "<",
-    "<=:<=": "<=",
-    ">:>": ">",
-    ">:>=": ">",
-    ">=:>": ">",
-    ">=:>=": ">=",
-  };
+const COMPOSE_NON_EQ_PAIR_TABLE: Readonly<Record<string, CalcOp | undefined>> = {
+  "<:<": "<",
+  "<:<=": "<",
+  "<=:<": "<",
+  "<=:<=": "<=",
+  ">:>": ">",
+  ">:>=": ">",
+  ">=:>": ">",
+  ">=:>=": ">=",
+};
 
 /** Lookup table for composing two non-equality transitive operators. */
 const composeNonEqPair = (pair: string): CalcOp | undefined =>

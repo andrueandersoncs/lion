@@ -8,30 +8,12 @@
 
 import { Effect, Exit } from "effect";
 import { ConflictError, LogicError } from "@/errors/evaluation";
-import { type RunOptions, run, runWithMetrics } from "@/evaluation/evaluate";
-import type {
-  DatabasePermissions,
-  ExecutionLimits,
-  ExecutionMetrics,
-} from "@/evaluation/sandbox";
+import { run, type RunOptions, runWithMetrics } from "@/evaluation/evaluate";
+import type { DatabasePermissions, ExecutionLimits, ExecutionMetrics } from "@/evaluation/sandbox";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import { copyOf, LogicDatabase } from "@/logic/database";
-import {
-  entryInRange,
-  forkedCheckpointCap,
-  forkedOverlayAfter,
-  forkedParentReadCap,
-  hasRevisionConflict,
-  shouldReadOverlay,
-} from "@/logic/journal-kernel";
-import {
-  type BlockStore,
-  loadDatabaseFromProlly,
-  MemoryBlockStore,
-  type ProllyNode,
-  type ProllyRoot,
-  snapshotDatabaseToProlly,
-} from "@/logic/prolly";
+import { entryInRange, forkedCheckpointCap, forkedOverlayAfter, forkedParentReadCap, hasRevisionConflict, shouldReadOverlay } from "@/logic/journal-kernel";
+import { type BlockStore, loadDatabaseFromProlly, MemoryBlockStore, type ProllyNode, type ProllyRoot, snapshotDatabaseToProlly } from "@/logic/prolly";
 import { loadDatabase, saveDatabase } from "@/logic/snapshot";
 import type { EvaluationError } from "@/types/evaluation";
 
@@ -101,16 +83,10 @@ export interface ReplicaSyncResult {
   readonly toRevision: number;
 }
 
-export const selectLatestCheckpoint = <T extends { readonly revision: number }>(
-  checkpoints: readonly T[],
-  atOrBeforeRevision?: number
-): T | undefined => {
+export const selectLatestCheckpoint = <T extends { readonly revision: number }>(checkpoints: readonly T[], atOrBeforeRevision?: number): T | undefined => {
   let best: T | undefined;
   for (const cp of checkpoints) {
-    if (
-      (atOrBeforeRevision === undefined || cp.revision <= atOrBeforeRevision) &&
-      (best === undefined || cp.revision > best.revision)
-    ) {
+    if (((atOrBeforeRevision === undefined) || (cp.revision <= atOrBeforeRevision)) && ((best === undefined) || (cp.revision > best.revision))) {
       best = cp;
     }
   }
@@ -121,77 +97,47 @@ export const selectLatestCheckpoint = <T extends { readonly revision: number }>(
 const cloneDatabase = (source: LogicDatabase): LogicDatabase =>
   copyOf(source, [], true);
 
-const applyJournalEntries = (
-  entries: readonly JournalEntry[],
-  environment: Record<string, unknown>,
-  database: LogicDatabase
-): Effect.Effect<number | undefined, EvaluationError> =>
+const applyJournalEntries = (entries: readonly JournalEntry[], environment: Record<string, unknown>, database: LogicDatabase): Effect.Effect<number | undefined, EvaluationError> =>
   Effect.gen(function* () {
-    let lastRevision: number | undefined;
-    for (const entry of entries) {
-      const program = yield* decodeWire(entry.program);
-      yield* run(program, environment, { database });
-      lastRevision = entry.revision;
-    }
-    return lastRevision;
-  });
+  let lastRevision: number | undefined;
+  for (const entry of entries) {
+    const program = yield* decodeWire(entry.program);
+    yield* run(program, environment, { database });
+    lastRevision = entry.revision;
+  }
+  return lastRevision;
+});
 
 /** Rebuilds a `LogicDatabase` from a checkpoint and subsequent journal entries. */
-const replayIntoDatabase = (
-  store: JournalStore,
-  environment: Record<string, unknown>,
-  upToRevision?: number
-): Effect.Effect<
+const replayIntoDatabase = (store: JournalStore, environment: Record<string, unknown>, upToRevision?: number): Effect.Effect<
   { readonly database: LogicDatabase; readonly revision: number },
   EvaluationError
 > =>
   Effect.gen(function* () {
-    const checkpoint = yield* store.latestCheckpoint(upToRevision);
-    let database = new LogicDatabase();
-    let revision = 0;
-    if (checkpoint !== undefined) {
-      if (
-        checkpoint.prollyRoot !== undefined &&
-        store.blockStore !== undefined
-      ) {
-        database = yield* loadDatabaseFromProlly(
-          checkpoint.prollyRoot,
-          store.blockStore,
-          environment
-        );
-      } else {
-        const snapshot = yield* decodeWire(checkpoint.snapshot);
-        database = yield* loadDatabase(snapshot, environment);
-      }
-      revision = checkpoint.revision;
+  const checkpoint = yield* store.latestCheckpoint(upToRevision);
+  let database = new LogicDatabase();
+  let revision = 0;
+  if (checkpoint !== undefined) {
+    if ((checkpoint.prollyRoot !== undefined) && (store.blockStore !== undefined)) {
+      database = yield* loadDatabaseFromProlly(checkpoint.prollyRoot, store.blockStore, environment);
+    } else {
+      const snapshot = yield* decodeWire(checkpoint.snapshot);
+      database = yield* loadDatabase(snapshot, environment);
     }
-    const entries = yield* store.readRange(revision, upToRevision);
-    const replayed = yield* applyJournalEntries(entries, environment, database);
-    return { database, revision: replayed ?? revision };
-  });
+    revision = checkpoint.revision;
+  }
+  const entries = yield* store.readRange(revision, upToRevision);
+  const replayed = yield* applyJournalEntries(entries, environment, database);
+  return { database, "revision": replayed ?? revision };
+});
 
 /** Opens a `JournaledDatabase` by loading the latest checkpoint in `store` and replaying any subsequent journal entries. */
-export const openJournal = (
-  store: JournalStore,
-  environment: Record<string, unknown>
-): Effect.Effect<JournaledDatabase, EvaluationError> =>
-  Effect.map(
-    replayIntoDatabase(store, environment),
-    ({ database, revision }) =>
-      new JournaledDatabase(store, environment, database, revision)
-  );
+export const openJournal = (store: JournalStore, environment: Record<string, unknown>): Effect.Effect<JournaledDatabase, EvaluationError> =>
+  Effect.map(replayIntoDatabase(store, environment), (({ database, revision }) => new JournaledDatabase(store, environment, database, revision)));
 
 /** Opens a read-only SWMR `ReadReplica` hydrated from `store`. */
-export const openReadReplica = (
-  store: JournalStore,
-  environment: Record<string, unknown>,
-  upToRevision?: number
-): Effect.Effect<ReadReplica, EvaluationError> =>
-  Effect.map(
-    replayIntoDatabase(store, environment, upToRevision),
-    ({ database, revision }) =>
-      new ReadReplica(store, environment, database, revision)
-  );
+export const openReadReplica = (store: JournalStore, environment: Record<string, unknown>, upToRevision?: number): Effect.Effect<ReadReplica, EvaluationError> =>
+  Effect.map(replayIntoDatabase(store, environment, upToRevision), (({ database, revision }) => new ReadReplica(store, environment, database, revision)));
 
 /** Default in-memory `JournalStore` for tests, workers, and embedded hosts. */
 export class MemoryJournalStore implements JournalStore {
@@ -200,36 +146,23 @@ export class MemoryJournalStore implements JournalStore {
   private readonly checkpoints: JournalCheckpoint[] = [];
 
   append(entry: JournalEntry): Effect.Effect<void, LogicError> {
-    return Effect.sync(() => {
-      this.entries.push(entry);
-    });
+    return Effect.sync((() => {
+  this.entries.push(entry);
+}));
   }
 
-  latestCheckpoint(
-    atOrBeforeRevision?: number
-  ): Effect.Effect<JournalCheckpoint | undefined, LogicError> {
-    return Effect.sync(() =>
-      selectLatestCheckpoint(this.checkpoints, atOrBeforeRevision)
-    );
+  latestCheckpoint(atOrBeforeRevision?: number): Effect.Effect<JournalCheckpoint | undefined, LogicError> {
+    return Effect.sync((() => selectLatestCheckpoint(this.checkpoints, atOrBeforeRevision)));
   }
 
-  readRange(
-    afterRevision: number,
-    upToRevision?: number
-  ): Effect.Effect<readonly JournalEntry[], LogicError> {
-    return Effect.sync(() =>
-      this.entries.filter((entry) =>
-        entryInRange(entry.revision, afterRevision, upToRevision)
-      )
-    );
+  readRange(afterRevision: number, upToRevision?: number): Effect.Effect<readonly JournalEntry[], LogicError> {
+    return Effect.sync((() => this.entries.filter(((entry) => entryInRange(entry.revision, afterRevision, upToRevision)))));
   }
 
-  saveCheckpoint(
-    checkpoint: JournalCheckpoint
-  ): Effect.Effect<void, LogicError> {
-    return Effect.sync(() => {
-      this.checkpoints.push(checkpoint);
-    });
+  saveCheckpoint(checkpoint: JournalCheckpoint): Effect.Effect<void, LogicError> {
+    return Effect.sync((() => {
+  this.checkpoints.push(checkpoint);
+}));
   }
 }
 
@@ -241,11 +174,7 @@ class ForkedJournalStore implements JournalStore {
 
   private readonly overlay: JournalStore;
 
-  constructor(
-    parent: JournalStore,
-    baseRevision: number,
-    overlay: JournalStore
-  ) {
+  constructor(parent: JournalStore, baseRevision: number, overlay: JournalStore) {
     this.parent = parent;
     this.baseRevision = baseRevision;
     this.overlay = overlay;
@@ -259,56 +188,33 @@ class ForkedJournalStore implements JournalStore {
     return this.overlay.append(entry);
   }
 
-  latestCheckpoint(
-    atOrBeforeRevision?: number
-  ): Effect.Effect<JournalCheckpoint | undefined, LogicError> {
+  latestCheckpoint(atOrBeforeRevision?: number): Effect.Effect<JournalCheckpoint | undefined, LogicError> {
     return Effect.gen({ self: this }, function* () {
-      const overlayCp =
-        yield* this.overlay.latestCheckpoint(atOrBeforeRevision);
-      if (overlayCp !== undefined) {
-        return overlayCp;
-      }
-      return yield* this.parent.latestCheckpoint(
-        forkedCheckpointCap(this.baseRevision, atOrBeforeRevision)
-      );
-    });
+  const overlayCp = yield* this.overlay.latestCheckpoint(atOrBeforeRevision);
+  if (overlayCp !== undefined) {
+    return overlayCp;
+  }
+  return yield* this.parent.latestCheckpoint(forkedCheckpointCap(this.baseRevision, atOrBeforeRevision));
+});
   }
 
-  readRange(
-    afterRevision: number,
-    upToRevision?: number
-  ): Effect.Effect<readonly JournalEntry[], LogicError> {
+  readRange(afterRevision: number, upToRevision?: number): Effect.Effect<readonly JournalEntry[], LogicError> {
     return Effect.gen({ self: this }, function* () {
-      const parentCap = forkedParentReadCap(
-        afterRevision,
-        this.baseRevision,
-        upToRevision
-      );
-      const parentEntries =
-        parentCap >= 0
-          ? yield* this.parent.readRange(afterRevision, parentCap)
-          : [];
-      const overlayEntries = shouldReadOverlay(this.baseRevision, upToRevision)
-        ? yield* this.overlay.readRange(
-            forkedOverlayAfter(afterRevision, this.baseRevision),
-            upToRevision
-          )
-        : [];
-      return [...parentEntries, ...overlayEntries];
-    });
+  const parentCap = forkedParentReadCap(afterRevision, this.baseRevision, upToRevision);
+  const parentEntries = parentCap >= 0 ? (yield* this.parent.readRange(afterRevision, parentCap)) : [];
+  const overlayEntries = shouldReadOverlay(this.baseRevision, upToRevision) ? (yield* this.overlay.readRange(forkedOverlayAfter(afterRevision, this.baseRevision), upToRevision)) : [];
+  return [...(parentEntries), ...(overlayEntries)];
+});
   }
 
-  saveCheckpoint(
-    checkpoint: JournalCheckpoint
-  ): Effect.Effect<void, LogicError> {
+  saveCheckpoint(checkpoint: JournalCheckpoint): Effect.Effect<void, LogicError> {
     return this.overlay.saveCheckpoint(checkpoint);
   }
 }
 
 /** Shared revision-keyed Prolly Merkle root & block-fetch helper. */
 class MerkleTracker {
-  private cached:
-    | { readonly dbRevision: number; readonly root: ProllyRoot }
+  private cached: | { readonly dbRevision: number; readonly root: ProllyRoot }
     | undefined;
 
   readonly blockStore: BlockStore = new MemoryBlockStore();
@@ -319,31 +225,28 @@ class MerkleTracker {
 
   rootOf(database: LogicDatabase): Effect.Effect<ProllyRoot, LogicError> {
     return Effect.gen({ self: this }, function* () {
-      const dbRev = database.revision;
-      if (this.cached !== undefined && this.cached.dbRevision === dbRev) {
-        return this.cached.root;
-      }
-      const root = yield* snapshotDatabaseToProlly(database, this.blockStore);
-      this.cached = { dbRevision: dbRev, root };
-      return root;
-    });
+  const dbRev = database.revision;
+  if ((this.cached !== undefined) && (this.cached.dbRevision === dbRev)) {
+    return this.cached.root;
+  }
+  const root = yield* snapshotDatabaseToProlly(database, this.blockStore);
+  this.cached = { "dbRevision": dbRev, root };
+  return root;
+});
   }
 
-  getBlocks(
-    database: LogicDatabase,
-    hashes: readonly string[]
-  ): Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError> {
+  getBlocks(database: LogicDatabase, hashes: readonly string[]): Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError> {
     return Effect.gen({ self: this }, function* () {
-      yield* this.rootOf(database);
-      const out: Record<string, ProllyNode> = {};
-      for (const hash of hashes) {
-        const node = yield* this.blockStore.get(hash);
-        if (node !== undefined) {
-          out[hash] = node;
-        }
-      }
-      return out;
-    });
+  yield* this.rootOf(database);
+  const out: Record<string, ProllyNode> = {  };
+  for (const hash of hashes) {
+    const node = yield* this.blockStore.get(hash);
+    if (node !== undefined) {
+      out[hash] = node;
+    }
+  }
+  return out;
+});
   }
 }
 
@@ -359,12 +262,7 @@ class JournalView {
 
   protected readonly environment: Record<string, unknown>;
 
-  constructor(
-    store: JournalStore,
-    environment: Record<string, unknown>,
-    database: LogicDatabase,
-    revision: number
-  ) {
+  constructor(store: JournalStore, environment: Record<string, unknown>, database: LogicDatabase, revision: number) {
     this.store = store;
     this.environment = environment;
     this._database = database;
@@ -389,99 +287,59 @@ class JournalView {
   }
 
   /** Fetches content-addressed Prolly nodes by hash for Merkle range sync. */
-  getProllyBlocks(
-    hashes: readonly string[]
-  ): Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError> {
+  getProllyBlocks(hashes: readonly string[]): Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError> {
     return this._merkle.getBlocks(this._database, hashes);
   }
 
   /** Evaluates a read-only expression against the current database state (queries, `find`, `why`, `proof/*`, `assuming`). Persistent mutations are blocked automatically. */
-  read(
-    expression: unknown,
-    options: Pick<RunOptions, "limits" | "onMetrics"> = {}
-  ): Effect.Effect<unknown, EvaluationError> {
-    return run(expression, this.environment, {
-      ...options,
-      database: this._database,
-      permissions: { readOnly: true },
-    });
+  read(expression: unknown, options: Pick<RunOptions, "limits" | "onMetrics"> = {  }): Effect.Effect<unknown, EvaluationError> {
+    return run(expression, this.environment, { ...(options), "database": this._database, "permissions": { "readOnly": true } });
   }
 }
 
 /** A `LogicDatabase` backed by an append-only `JournalStore` with: - whole-transaction atomicity (multi-form `begin` rolls back on failure), - optimistic concurrency (`expectedRevision`), - checkpoint compaction (`compact()`), - time-travel reads (`checkout(revision)`), - persistent copy-on-write branching (`fork()`) and merging (`merge()`). */
 export class JournaledDatabase extends JournalView {
   /** Replaces the live database state from a verified Prolly Merkle snapshot (used by Raft `InstallSnapshot` catch-up and crash recovery), persisting a compacted checkpoint into `this.store` so subsequent reopens start from the installed snapshot. */
-  installProllySnapshot(
-    root: ProllyRoot,
-    blocks: Readonly<Record<string, ProllyNode>>,
-    revision: number
-  ): Effect.Effect<void, EvaluationError> {
+  installProllySnapshot(root: ProllyRoot, blocks: Readonly<Record<string, ProllyNode>>, revision: number): Effect.Effect<void, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
-      for (const [hash, node] of Object.entries(blocks)) {
-        yield* this._merkle.blockStore.put(hash, node);
-        if (this.store.blockStore !== undefined) {
-          yield* this.store.blockStore.put(hash, node);
-        }
-      }
-      const restored = yield* loadDatabaseFromProlly(
-        root,
-        this._merkle.blockStore,
-        this.environment
-      );
-      this._database = restored;
-      this._revision = Math.max(this._revision, revision);
-      this._merkle.invalidate();
-      return yield* this.compact();
-    });
+  for (const [hash, node] of Object.entries(blocks)) {
+    yield* this._merkle.blockStore.put(hash, node);
+    if (this.store.blockStore !== undefined) {
+      yield* this.store.blockStore.put(hash, node);
+    }
+  }
+  const restored = yield* loadDatabaseFromProlly(root, this._merkle.blockStore, this.environment);
+  this._database = restored;
+  this._revision = Math.max(this._revision, revision);
+  this._merkle.invalidate();
+  return yield* this.compact();
+});
   }
 
   /** Evaluates `program` as an atomic transaction. - Checks `expectedRevision` before mutating. - If `program` fails mid-way (even in a multi-form `begin`), rolls back to the pre-commit state and appends nothing to the journal. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`. */
-  commit(
-    program: unknown,
-    options: CommitOptions = {}
-  ): Effect.Effect<CommitResult, EvaluationError> {
+  commit(program: unknown, options: CommitOptions = {  }): Effect.Effect<CommitResult, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
-      const { entry, exit } = yield* this.executeTx(
-        program,
-        options,
-        this._revision,
-        []
-      );
-      if (Exit.isFailure(exit)) {
-        return yield* Effect.failCause(exit.cause);
-      }
-      if (entry !== undefined) {
-        yield* this.store.append(entry);
-        this._revision = entry.revision;
-      }
-      return exit.value;
-    });
+  const { entry, exit } = yield* this.executeTx(program, options, this._revision, []);
+  if (Exit.isFailure(exit)) {
+    return yield* Effect.failCause(exit.cause);
+  }
+  if (entry !== undefined) {
+    yield* this.store.append(entry);
+    this._revision = entry.revision;
+  }
+  return exit.value;
+});
   }
 
-  private replayWithPending(
-    pendingEntries: readonly JournalEntry[]
-  ): Effect.Effect<void, EvaluationError> {
+  private replayWithPending(pendingEntries: readonly JournalEntry[]): Effect.Effect<void, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
-      const restored = yield* replayIntoDatabase(
-        this.store,
-        this.environment,
-        this._revision
-      );
-      this._database = restored.database;
-      return yield* applyJournalEntries(
-        pendingEntries,
-        this.environment,
-        this._database
-      );
-    });
+  const restored = yield* replayIntoDatabase(this.store, this.environment, this._revision);
+  this._database = restored.database;
+  return yield* applyJournalEntries(pendingEntries, this.environment, this._database);
+});
   }
 
-  private executeTx(
-    program: unknown,
-    opts: CommitOptions,
-    baseRev: number,
-    pendingEntries: readonly JournalEntry[]
-  ): Effect.Effect<
+  private executeTx(program: unknown, opts: CommitOptions, baseRev: number, pendingEntries: readonly JournalEntry[]): Effect.Effect<
     {
       readonly entry?: JournalEntry;
       readonly exit: Exit.Exit<CommitResult, EvaluationError>;
@@ -489,237 +347,128 @@ export class JournaledDatabase extends JournalView {
     EvaluationError
   > {
     return Effect.gen({ self: this }, function* () {
-      if (hasRevisionConflict(opts.expectedRevision, baseRev)) {
-        return {
-          exit: Exit.fail(
-            new ConflictError({
-              actual: baseRev,
-              expected: opts.expectedRevision as number,
-              message: `Expected revision ${opts.expectedRevision}, but database is at revision ${baseRev}.`,
-            })
-          ),
-        };
-      }
-      const dbRevBefore = this._database.revision;
-      const runOptions: Omit<RunOptions, "onMetrics"> = {
-        database: this._database,
-        ...(opts.limits === undefined ? {} : { limits: opts.limits }),
-        ...(opts.permissions === undefined
-          ? {}
-          : { permissions: opts.permissions }),
-      };
-      const outcome = yield* Effect.exit(
-        runWithMetrics(program, this.environment, runOptions)
-      );
-      if (Exit.isFailure(outcome)) {
-        if (this._database.revision !== dbRevBefore) {
-          yield* this.replayWithPending(pendingEntries);
-        }
-        return { exit: Exit.failCause(outcome.cause) };
-      }
-      const { metrics, value } = outcome.value;
-      if (this._database.revision === dbRevBefore) {
-        return {
-          exit: Exit.succeed({
-            changed: false,
-            entry: undefined,
-            metrics,
-            revision: baseRev,
-            value,
-          }),
-        };
-      }
-      const entry: JournalEntry = {
-        baseRevision: baseRev,
-        ...(opts.meta === undefined ? {} : { meta: opts.meta }),
-        program: encodeWire(program),
-        revision: baseRev + 1,
-        timestampMs: Date.now(),
-      };
-      return {
-        entry,
-        exit: Exit.succeed({
-          changed: true,
-          entry,
-          metrics,
-          revision: entry.revision,
-          value,
-        }),
-      };
-    });
+  if (hasRevisionConflict(opts.expectedRevision, baseRev)) {
+    return { "exit": Exit.fail(new ConflictError({ "actual": baseRev, "expected": opts.expectedRevision as number, "message": `Expected revision ${opts.expectedRevision}, but database is at revision ${baseRev}.` })) };
+  }
+  const dbRevBefore = this._database.revision;
+  const runOptions: Omit<RunOptions, "onMetrics"> = { "database": this._database, ...((opts.limits === undefined ? {  } : { "limits": opts.limits })), ...((opts.permissions === undefined ? {  } : { "permissions": opts.permissions })) };
+  const outcome = yield* Effect.exit(runWithMetrics(program, this.environment, runOptions));
+  if (Exit.isFailure(outcome)) {
+    if (this._database.revision !== dbRevBefore) {
+      yield* this.replayWithPending(pendingEntries);
+    }
+    return { "exit": Exit.failCause(outcome.cause) };
+  }
+  const { metrics, value } = outcome.value;
+  if (this._database.revision === dbRevBefore) {
+    return { "exit": Exit.succeed({ "changed": false, "entry": undefined, metrics, "revision": baseRev, value }) };
+  }
+  const entry: JournalEntry = { "baseRevision": baseRev, ...((opts.meta === undefined ? {  } : { "meta": opts.meta })), "program": encodeWire(program), "revision": baseRev + 1, "timestampMs": Date.now() };
+  return { entry, "exit": Exit.succeed({ "changed": true, entry, metrics, "revision": entry.revision, value }) };
+});
   }
 
   /** Executes a group of transactions sequentially in memory (preserving per-item `expectedRevision` OCC and atomic rollback on individual failure) and flushes all committed entries in one batched WAL write (`appendBatch`). */
-  commitBatch(
-    items: readonly {
+  commitBatch(items: readonly {
       readonly options?: CommitOptions;
       readonly program: unknown;
-    }[]
-  ): Effect.Effect<
+    }[]): Effect.Effect<
     readonly Exit.Exit<CommitResult, EvaluationError>[],
     EvaluationError
   > {
     return Effect.gen({ self: this }, function* () {
-      const outcomes: Exit.Exit<CommitResult, EvaluationError>[] = [];
-      const pendingEntries: JournalEntry[] = [];
-      let nextRev = this._revision;
-      for (const item of items) {
-        const res = yield* this.executeTx(
-          item.program,
-          item.options ?? {},
-          nextRev,
-          pendingEntries
-        );
-        outcomes.push(res.exit);
-        if (res.entry !== undefined) {
-          pendingEntries.push(res.entry);
-          nextRev = res.entry.revision;
-        }
+  const outcomes: Exit.Exit<CommitResult, EvaluationError>[] = [];
+  const pendingEntries: JournalEntry[] = [];
+  let nextRev = this._revision;
+  for (const item of items) {
+    const res = yield* this.executeTx(item.program, (item.options ?? {  }), nextRev, pendingEntries);
+    outcomes.push(res.exit);
+    if (res.entry !== undefined) {
+      pendingEntries.push(res.entry);
+      nextRev = res.entry.revision;
+    }
+  }
+  if (pendingEntries.length > 0) {
+    if (this.store.appendBatch === undefined) {
+      for (const entry of pendingEntries) {
+        yield* this.store.append(entry);
       }
-      if (pendingEntries.length > 0) {
-        if (this.store.appendBatch === undefined) {
-          for (const entry of pendingEntries) {
-            yield* this.store.append(entry);
-          }
-        } else {
-          yield* this.store.appendBatch(pendingEntries);
-        }
-        this._revision = nextRev;
-      }
-      return outcomes;
-    });
+    } else {
+      yield* this.store.appendBatch(pendingEntries);
+    }
+    this._revision = nextRev;
+  }
+  return outcomes;
+});
   }
 
   /** Saves a compacted checkpoint at the current revision. When `store` exposes a content-addressed `blockStore`, writes an incremental structurally shared Prolly checkpoint instead of a monolithic JSON blob. */
   compact(): Effect.Effect<JournalCheckpoint, LogicError> {
     return Effect.gen({ self: this }, function* () {
-      const isBound = (name: string) => Object.hasOwn(this.environment, name);
-      let checkpoint: JournalCheckpoint;
-      if (this.store.blockStore === undefined) {
-        const snapshot = yield* saveDatabase(this._database, { isBound });
-        checkpoint = {
-          revision: this._revision,
-          snapshot: encodeWire(snapshot),
-          timestampMs: Date.now(),
-        };
-      } else {
-        const prollyRoot = yield* snapshotDatabaseToProlly(
-          this._database,
-          this.store.blockStore,
-          { isBound }
-        );
-        checkpoint = {
-          prollyRoot,
-          revision: this._revision,
-          timestampMs: Date.now(),
-        };
-      }
-      yield* this.store.saveCheckpoint(checkpoint);
-      return checkpoint;
-    });
+  const isBound = (name: string) => Object.hasOwn(this.environment, name);
+  let checkpoint: JournalCheckpoint;
+  if (this.store.blockStore === undefined) {
+    const snapshot = yield* saveDatabase(this._database, { isBound });
+    checkpoint = { "revision": this._revision, "snapshot": encodeWire(snapshot), "timestampMs": Date.now() };
+  } else {
+    const prollyRoot = yield* snapshotDatabaseToProlly(this._database, this.store.blockStore, { isBound });
+    checkpoint = { prollyRoot, "revision": this._revision, "timestampMs": Date.now() };
+  }
+  yield* this.store.saveCheckpoint(checkpoint);
+  return checkpoint;
+});
   }
 
   /** Reconstructs an isolated `LogicDatabase` at any historical revision. */
-  checkout(
-    targetRevision: number
-  ): Effect.Effect<LogicDatabase, EvaluationError> {
+  checkout(targetRevision: number): Effect.Effect<LogicDatabase, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
-      if (targetRevision < 0 || targetRevision > this._revision) {
-        return yield* Effect.fail(
-          new LogicError({
-            message: `Revision ${targetRevision} is out of range (current revision is ${this._revision}).`,
-          })
-        );
-      }
-      const { database } = yield* replayIntoDatabase(
-        this.store,
-        this.environment,
-        targetRevision
-      );
-      return database;
-    });
+  if ((targetRevision < 0) || (targetRevision > this._revision)) {
+    return yield* Effect.fail(new LogicError({ "message": `Revision ${targetRevision} is out of range (current revision is ${this._revision}).` }));
+  }
+  const { database } = yield* replayIntoDatabase(this.store, this.environment, targetRevision);
+  return database;
+});
   }
 
   /** Creates an independent copy-on-write branch rooted at the current revision. Shares parent journal history up to `baseRevision` without serializing or reloading a snapshot, and writes new branch commits into `branchStore`. */
-  fork(
-    name = "branch",
-    branchStore: JournalStore = new MemoryJournalStore()
-  ): Effect.Effect<Branch, EvaluationError> {
-    return Effect.sync(() => {
-      const baseRevision = this._revision;
-      const forkedDb = cloneDatabase(this._database);
-      const cowStore = new ForkedJournalStore(
-        this.store,
-        baseRevision,
-        branchStore
-      );
-      return {
-        baseRevision,
-        journal: new JournaledDatabase(
-          cowStore,
-          this.environment,
-          forkedDb,
-          baseRevision
-        ),
-        name,
-      };
-    });
+  fork(name = "branch", branchStore: JournalStore = new MemoryJournalStore()): Effect.Effect<Branch, EvaluationError> {
+    return Effect.sync((() => {
+  const baseRevision = this._revision;
+  const forkedDb = cloneDatabase(this._database);
+  const cowStore = new ForkedJournalStore(this.store, baseRevision, branchStore);
+  return { baseRevision, "journal": new JournaledDatabase(cowStore, this.environment, forkedDb, baseRevision), name };
+}));
   }
 
   /** Merges all commits made on `branch` since its `baseRevision` into this database as a single atomic transaction, checking optimistic concurrency unless `allowFastForwardOnly` is false. */
-  merge(
-    branch: Branch,
-    options: Pick<CommitOptions, "limits" | "meta" | "permissions"> & {
+  merge(branch: Branch, options: Pick<CommitOptions, "limits" | "meta" | "permissions"> & {
       readonly requireBaseRevision?: boolean;
-    } = {}
-  ): Effect.Effect<CommitResult, EvaluationError> {
+    } = {  }): Effect.Effect<CommitResult, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
-      const entries = yield* branch.journal.store.readRange(
-        branch.baseRevision
-      );
-      const programs = yield* Effect.forEach(entries, (entry) =>
-        decodeWire(entry.program)
-      );
-      let combined: unknown = null;
-      if (programs.length === 1) {
-        combined = programs[0];
-      } else if (programs.length > 1) {
-        combined = ["begin", ...programs];
-      }
-      const expectedRevision =
-        options.requireBaseRevision === false ? undefined : branch.baseRevision;
-      return yield* this.commit(combined, {
-        ...(expectedRevision === undefined ? {} : { expectedRevision }),
-        ...(options.limits === undefined ? {} : { limits: options.limits }),
-        ...(options.meta === undefined ? {} : { meta: options.meta }),
-        ...(options.permissions === undefined
-          ? {}
-          : { permissions: options.permissions }),
-      });
-    });
+  const entries = yield* branch.journal.store.readRange(branch.baseRevision);
+  const programs = yield* Effect.forEach(entries, ((entry) => decodeWire(entry.program)));
+  let combined: unknown = null;
+  if (programs.length === 1) {
+    combined = programs[0];
+  } else if (programs.length > 1) {
+    combined = ["begin", ...(programs)];
+  }
+  const expectedRevision = options.requireBaseRevision === false ? undefined : branch.baseRevision;
+  return yield* this.commit(combined, { ...((expectedRevision === undefined ? {  } : { expectedRevision })), ...((options.limits === undefined ? {  } : { "limits": options.limits })), ...((options.meta === undefined ? {  } : { "meta": options.meta })), ...((options.permissions === undefined ? {  } : { "permissions": options.permissions })) });
+});
   }
 }
 
 /** Single-writer, multi-reader (SWMR) read-only replica backed by any shared `JournalStore` (Datomic / SlateDB pattern). Serves Datalog queries, `find`, `why`, `proof/*`, and `assuming` locally in memory with zero writer contention, and tails only new WAL entries via `sync()` into the incremental `weights.ts` engine. */
 export class ReadReplica extends JournalView {
   /** Incrementally pulls newly committed WAL entries past `revision` and applies them to the local `LogicDatabase`. */
-  sync(
-    upToRevision?: number
-  ): Effect.Effect<ReplicaSyncResult, EvaluationError> {
+  sync(upToRevision?: number): Effect.Effect<ReplicaSyncResult, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
-      const fromRevision = this._revision;
-      const entries = yield* this.store.readRange(fromRevision, upToRevision);
-      const replayed = yield* applyJournalEntries(
-        entries,
-        this.environment,
-        this._database
-      );
-      this._revision = replayed ?? fromRevision;
-      return {
-        appliedEntries: entries.length,
-        fromRevision,
-        toRevision: this._revision,
-      };
-    });
+  const fromRevision = this._revision;
+  const entries = yield* this.store.readRange(fromRevision, upToRevision);
+  const replayed = yield* applyJournalEntries(entries, this.environment, this._database);
+  this._revision = replayed ?? fromRevision;
+  return { "appliedEntries": entries.length, fromRevision, "toRevision": this._revision };
+});
   }
 }

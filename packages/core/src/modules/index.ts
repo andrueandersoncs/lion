@@ -3,7 +3,6 @@
  * Lion standard library root registry aggregating all stdlib modules.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] stdlib module count is non-negative (proved: true, proof/valid?: true)
  */
 
 import { nameFunctions, readsOnlyArguments } from "@/logic/terms";
@@ -22,11 +21,8 @@ import { module as string } from "./string.ts";
 import { module as time } from "./time.ts";
 import { module as value } from "./value.ts";
 
-export const namespaceEntries = (
-  namespace: string,
-  record: Record<string, unknown>
-) => {
-  const result: Record<string, unknown> = {};
+export const namespaceEntries = (namespace: string, record: Record<string, unknown>) => {
+  const result: Record<string, unknown> = {  };
   for (const entry of Object.entries(record)) {
     const [key, value] = entry;
     result[`${namespace}/${key}`] = value;
@@ -34,42 +30,13 @@ export const namespaceEntries = (
   return result;
 };
 
-export const stdlib = {
-  ...namespaceEntries("aggregate", aggregate),
-  ...namespaceEntries("array", array),
-  ...namespaceEntries("boolean", boolean),
-  ...namespaceEntries("console", console),
-  ...namespaceEntries("func", func),
-  ...namespaceEntries("graph", graph),
-  ...namespaceEntries("number", number),
-  ...namespaceEntries("object", object),
-  ...namespaceEntries("proof", proof),
-  ...namespaceEntries("quantity", quantity),
-  ...namespaceEntries("schema", schema),
-  ...namespaceEntries("string", string),
-  ...namespaceEntries("time", time),
-  ...namespaceEntries("value", value),
-};
+export const stdlib = { ...(namespaceEntries("aggregate", aggregate)), ...(namespaceEntries("array", array)), ...(namespaceEntries("boolean", boolean)), ...(namespaceEntries("console", console)), ...(namespaceEntries("func", func)), ...(namespaceEntries("graph", graph)), ...(namespaceEntries("number", number)), ...(namespaceEntries("object", object)), ...(namespaceEntries("proof", proof)), ...(namespaceEntries("quantity", quantity)), ...(namespaceEntries("schema", schema)), ...(namespaceEntries("string", string)), ...(namespaceEntries("time", time)), ...(namespaceEntries("value", value)) };
 
 /** Standard library names excluded from `safeStdlib` because they perform host I/O or arbitrary JavaScript object/method reflection. */
-export const UNSAFE_STDLIB_NAMES: ReadonlySet<string> = new Set([
-  "console/log",
-  "console/log-json",
-  "func/bind",
-  "func/callback",
-  "object/call-method",
-  "object/call-method-path",
-  "object/get-method",
-  "object/get-method-path",
-  "object/new",
-]);
+export const UNSAFE_STDLIB_NAMES: ReadonlySet<string> = new Set(["console/log", "console/log-json", "func/bind", "func/callback", "object/call-method", "object/call-method-path", "object/get-method", "object/get-method-path", "object/new"]);
 
 /** Capability-safe standard library for untrusted and multi-tenant evaluation: pure JSON, logic, schema, graph, quantity, time, and proof operations only. */
-export const safeStdlib: Readonly<Record<string, unknown>> = Object.freeze(
-  Object.fromEntries(
-    Object.entries(stdlib).filter(([name]) => !UNSAFE_STDLIB_NAMES.has(name))
-  )
-);
+export const safeStdlib: Readonly<Record<string, unknown>> = Object.freeze(Object.fromEntries((Object.entries(stdlib)).filter((([name]) => !(UNSAFE_STDLIB_NAMES.has(name))))));
 
 nameFunctions(stdlib);
 

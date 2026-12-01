@@ -1,67 +1,99 @@
 {
   "module": "mod-index",
   "target": "packages/core/src/modules/index.ts",
+  "tier": "compiled-module",
   "description": "Lion standard library root registry aggregating all stdlib modules.",
   "imports": [
     {
       "from": "@/logic/terms",
-      "names": ["nameFunctions", "readsOnlyArguments"]
+      "names": [
+        "nameFunctions",
+        "readsOnlyArguments"
+      ]
     },
     {
       "from": "./aggregate.ts",
-      "names": ["module as aggregate"]
+      "names": [
+        "module as aggregate"
+      ]
     },
     {
       "from": "./array.ts",
-      "names": ["module as array"]
+      "names": [
+        "module as array"
+      ]
     },
     {
       "from": "./boolean.ts",
-      "names": ["module as boolean"]
+      "names": [
+        "module as boolean"
+      ]
     },
     {
       "from": "./console.ts",
-      "names": ["module as console"]
+      "names": [
+        "module as console"
+      ]
     },
     {
       "from": "./func.ts",
-      "names": ["module as func"]
+      "names": [
+        "module as func"
+      ]
     },
     {
       "from": "./graph.ts",
-      "names": ["module as graph"]
+      "names": [
+        "module as graph"
+      ]
     },
     {
       "from": "./number.ts",
-      "names": ["module as number"]
+      "names": [
+        "module as number"
+      ]
     },
     {
       "from": "./object.ts",
-      "names": ["module as object"]
+      "names": [
+        "module as object"
+      ]
     },
     {
       "from": "./proof.ts",
-      "names": ["module as proof"]
+      "names": [
+        "module as proof"
+      ]
     },
     {
       "from": "./quantity.ts",
-      "names": ["module as quantity"]
+      "names": [
+        "module as quantity"
+      ]
     },
     {
       "from": "./schema.ts",
-      "names": ["module as schema"]
+      "names": [
+        "module as schema"
+      ]
     },
     {
       "from": "./string.ts",
-      "names": ["module as string"]
+      "names": [
+        "module as string"
+      ]
     },
     {
       "from": "./time.ts",
-      "names": ["module as time"]
+      "names": [
+        "module as time"
+      ]
     },
     {
       "from": "./value.ts",
-      "names": ["module as value"]
+      "names": [
+        "module as value"
+      ]
     }
   ],
   "constants": [
@@ -71,20 +103,160 @@
       "runtimeOnly": true,
       "value": [
         "object/spread",
-        ["...", ["namespaceEntries", ["quote", "aggregate"], "aggregate"]],
-        ["...", ["namespaceEntries", ["quote", "array"], "array"]],
-        ["...", ["namespaceEntries", ["quote", "boolean"], "boolean"]],
-        ["...", ["namespaceEntries", ["quote", "console"], "console"]],
-        ["...", ["namespaceEntries", ["quote", "func"], "func"]],
-        ["...", ["namespaceEntries", ["quote", "graph"], "graph"]],
-        ["...", ["namespaceEntries", ["quote", "number"], "number"]],
-        ["...", ["namespaceEntries", ["quote", "object"], "object"]],
-        ["...", ["namespaceEntries", ["quote", "proof"], "proof"]],
-        ["...", ["namespaceEntries", ["quote", "quantity"], "quantity"]],
-        ["...", ["namespaceEntries", ["quote", "schema"], "schema"]],
-        ["...", ["namespaceEntries", ["quote", "string"], "string"]],
-        ["...", ["namespaceEntries", ["quote", "time"], "time"]],
-        ["...", ["namespaceEntries", ["quote", "value"], "value"]]
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "aggregate"
+            ],
+            "aggregate"
+          ]
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "array"
+            ],
+            "array"
+          ]
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "boolean"
+            ],
+            "boolean"
+          ]
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "console"
+            ],
+            "console"
+          ]
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "func"
+            ],
+            "func"
+          ]
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "graph"
+            ],
+            "graph"
+          ]
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "number"
+            ],
+            "number"
+          ]
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "object"
+            ],
+            "object"
+          ]
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "proof"
+            ],
+            "proof"
+          ]
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "quantity"
+            ],
+            "quantity"
+          ]
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "schema"
+            ],
+            "schema"
+          ]
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "string"
+            ],
+            "string"
+          ]
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "time"
+            ],
+            "time"
+          ]
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "value"
+            ],
+            "value"
+          ]
+        ]
       ]
     },
     {
@@ -118,22 +290,48 @@
       "type": "Readonly<Record<string, unknown>>",
       "value": [
         ".call",
-        ["global", "Object"],
+        [
+          "global",
+          "Object"
+        ],
         "freeze",
         [
           ".call",
-          ["global", "Object"],
+          [
+            "global",
+            "Object"
+          ],
           "fromEntries",
           [
             ".call",
-            [".call", ["global", "Object"], "entries", "stdlib"],
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "entries",
+              "stdlib"
+            ],
             "filter",
             [
               "lambda",
-              ["[name]"],
-              ["not", [".call", "UNSAFE_STDLIB_NAMES", "has", "name"]],
+              [
+                "[name]"
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "UNSAFE_STDLIB_NAMES",
+                  "has",
+                  "name"
+                ]
+              ],
               "",
-              ["name"]
+              [
+                "name"
+              ]
             ]
           ]
         ]
@@ -145,46 +343,78 @@
       "name": "namespaceEntries",
       "runtimeOnly": true,
       "params": [
-        ["namespace", "string"],
-        ["record", "Record<string, unknown>"]
+        [
+          "namespace",
+          "string"
+        ],
+        [
+          "record",
+          "Record<string, unknown>"
+        ]
       ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "result", ["object/spread"], "Record<string, unknown>"],
+        [
+          "define",
+          "result",
+          [
+            "object/spread"
+          ],
+          "Record<string, unknown>"
+        ],
         [
           "for-of",
           "entry",
-          [".call", ["global", "Object"], "entries", "record"],
-          ["define-destr", "[key, value]", ["key", "value"], "entry"],
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "entries",
+            "record"
+          ],
+          [
+            "define-destr",
+            "[key, value]",
+            [
+              "key",
+              "value"
+            ],
+            "entry"
+          ],
           [
             "set-index!",
             "result",
-            ["template", "namespace", ["quote", "/"], "key"],
+            [
+              "template",
+              "namespace",
+              [
+                "quote",
+                "/"
+              ],
+              "key"
+            ],
             "value"
           ]
         ],
-        ["return", "result"]
-      ]
-    }
-  ],
-  "statements": [["nameFunctions", "stdlib"], ["readsOnlyArguments", "stdlib"]],
-  "theorems": [
-    {
-      "name": "stdlib module count is non-negative",
-      "goal": [
-        "not",
         [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
+          "return",
+          "result"
         ]
       ]
     }
-  ]
+  ],
+  "statements": [
+    [
+      "nameFunctions",
+      "stdlib"
+    ],
+    [
+      "readsOnlyArguments",
+      "stdlib"
+    ]
+  ],
+  "theorems": []
 }

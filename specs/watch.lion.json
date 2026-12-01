@@ -1,12 +1,34 @@
 {
   "module": "watch",
   "target": "packages/core/src/logic/watch.ts",
+  "tier": "compiled-module",
   "description": "Watching a query: host code told when its answers change after committed database updates.",
   "imports": [
-    { "from": "effect", "names": ["Effect"] },
-    { "from": "@/logic/database", "typeNames": ["LogicDatabase"] },
-    { "from": "@/logic/terms", "names": ["addMapSet", "valueKey"] },
-    { "from": "@/types/evaluation", "typeNames": ["EvaluationError"] }
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "@/logic/database",
+      "typeNames": [
+        "LogicDatabase"
+      ]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "addMapSet",
+        "valueKey"
+      ]
+    },
+    {
+      "from": "@/types/evaluation",
+      "typeNames": [
+        "EvaluationError"
+      ]
+    }
   ],
   "interfaces": {
     "Watched": "{\n  readonly added: readonly unknown[];\n  readonly answers: readonly unknown[];\n  readonly removed: readonly unknown[];\n}",
@@ -17,7 +39,10 @@
       "name": "WATCHERS",
       "export": false,
       "runtimeOnly": true,
-      "value": ["weakmap/new", "LogicDatabase, Set<Watcher>"]
+      "value": [
+        "weakmap/new",
+        "LogicDatabase, Set<Watcher>"
+      ]
     }
   ],
   "functions": [
@@ -25,12 +50,29 @@
       "name": "normalizeAnswerList",
       "doc": "Normalizes a single answer or array of answers into an array.",
       "export": false,
-      "params": [["answers", "unknown"]],
+      "params": [
+        [
+          "answers",
+          "unknown"
+        ]
+      ],
       "returns": "readonly unknown[]",
       "body": [
         "cond",
-        [["value/array?", "answers"], "answers"],
-        ["else", ["array/make", "answers"]]
+        [
+          [
+            "value/array?",
+            "answers"
+          ],
+          "answers"
+        ],
+        [
+          "else",
+          [
+            "array/make",
+            "answers"
+          ]
+        ]
       ]
     },
     {
@@ -38,17 +80,34 @@
       "doc": "The answers of a query, by their value, in the order given.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["answers", "unknown"]],
+      "params": [
+        [
+          "answers",
+          "unknown"
+        ]
+      ],
       "returns": "ReadonlyMap<string, unknown>",
       "body": [
         "map/from",
         [
           "array/map",
-          ["normalizeAnswerList", "answers"],
+          [
+            "normalizeAnswerList",
+            "answers"
+          ],
           [
             "lambda",
-            ["answer"],
-            ["array/make", ["valueKey", "answer"], "answer"]
+            [
+              "answer"
+            ],
+            [
+              "array/make",
+              [
+                "valueKey",
+                "answer"
+              ],
+              "answer"
+            ]
           ]
         ]
       ]
@@ -59,22 +118,57 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["a", "ReadonlyMap<string, unknown>"],
-        ["b", "ReadonlyMap<string, unknown>"]
+        [
+          "a",
+          "ReadonlyMap<string, unknown>"
+        ],
+        [
+          "b",
+          "ReadonlyMap<string, unknown>"
+        ]
       ],
       "returns": "readonly unknown[]",
       "body": [
         "array/map",
         [
           "array/filter",
-          ["array/make", ["spread", "a"]],
+          [
+            "array/make",
+            [
+              "spread",
+              "a"
+            ]
+          ],
           [
             "lambda",
-            ["entry"],
-            ["not", ["map/has?", "b", ["index", "entry", 0]]]
+            [
+              "entry"
+            ],
+            [
+              "not",
+              [
+                "map/has?",
+                "b",
+                [
+                  "index",
+                  "entry",
+                  0
+                ]
+              ]
+            ]
           ]
         ],
-        ["lambda", ["entry"], ["index", "entry", 1]]
+        [
+          "lambda",
+          [
+            "entry"
+          ],
+          [
+            "index",
+            "entry",
+            1
+          ]
+        ]
       ]
     },
     {
@@ -82,17 +176,30 @@
       "doc": "Watches a query of a database and notifies `onChange` whenever committed changes alter its answers.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["ask", "() => Effect.Effect<unknown, EvaluationError>"],
-        ["onChange", "(watched: Watched) => void"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "ask",
+          "() => Effect.Effect<unknown, EvaluationError>"
+        ],
+        [
+          "onChange",
+          "(watched: Watched) => void"
+        ]
       ],
       "returns": "Effect.Effect<{ readonly answers: unknown; readonly stop: () => void }, EvaluationError>",
       "body": [
         "effect/map",
-        ["ask"],
+        [
+          "ask"
+        ],
         [
           "lambda",
-          ["answers"],
+          [
+            "answers"
+          ],
           [
             "begin",
             [
@@ -100,12 +207,20 @@
               "watcher",
               {
                 "ask": "ask",
-                "last": ["keyed", "answers"],
+                "last": [
+                  "keyed",
+                  "answers"
+                ],
                 "onChange": "onChange"
               },
               "Watcher"
             ],
-            ["addMapSet", "WATCHERS", "database", "watcher"],
+            [
+              "addMapSet",
+              "WATCHERS",
+              "database",
+              "watcher"
+            ],
             [
               "return",
               {
@@ -115,11 +230,32 @@
                   [],
                   [
                     "begin",
-                    ["define", "set", ["map/get", "WATCHERS", "database"]],
+                    [
+                      "define",
+                      "set",
+                      [
+                        "map/get",
+                        "WATCHERS",
+                        "database"
+                      ]
+                    ],
                     [
                       "if",
-                      ["not", ["=", "set", ["undefined"]]],
-                      ["set/delete!", "set", "watcher"]
+                      [
+                        "not",
+                        [
+                          "=",
+                          "set",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "set/delete!",
+                        "set",
+                        "watcher"
+                      ]
                     ]
                   ]
                 ]
@@ -133,7 +269,12 @@
       "name": "tellWatchers",
       "doc": "Tells each watcher of a database what its query gives now, when its answers changed.",
       "runtimeOnly": true,
-      "params": [["database", "LogicDatabase"]],
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ]
+      ],
       "returns": "Effect.Effect<void, EvaluationError>",
       "body": [
         "effect/suspend",
@@ -142,56 +283,130 @@
           [],
           [
             "begin",
-            ["define", "watchers", ["map/get", "WATCHERS", "database"]],
+            [
+              "define",
+              "watchers",
+              [
+                "map/get",
+                "WATCHERS",
+                "database"
+              ]
+            ],
             [
               "if",
               [
                 "or",
-                ["=", "watchers", ["undefined"]],
-                ["=", ["set/size", "watchers"], 0]
+                [
+                  "=",
+                  "watchers",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "set/size",
+                    "watchers"
+                  ],
+                  0
+                ]
               ],
-              ["return", ["effect/void"]]
+              [
+                "return",
+                [
+                  "effect/void"
+                ]
+              ]
             ],
             [
               "return",
               [
                 "effect/forEach",
-                ["array/make", ["spread", "watchers"]],
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    "watchers"
+                  ]
+                ],
                 [
                   "lambda",
-                  ["watcher"],
+                  [
+                    "watcher"
+                  ],
                   [
                     "effect/map",
-                    [".call", "watcher", "ask"],
+                    [
+                      ".call",
+                      "watcher",
+                      "ask"
+                    ],
                     [
                       "lambda",
-                      ["answers"],
+                      [
+                        "answers"
+                      ],
                       [
                         "begin",
-                        ["define", "now", ["keyed", "answers"]],
+                        [
+                          "define",
+                          "now",
+                          [
+                            "keyed",
+                            "answers"
+                          ]
+                        ],
                         [
                           "define",
                           "added",
-                          ["without", "now", [".", "watcher", "last"]]
+                          [
+                            "without",
+                            "now",
+                            [
+                              ".",
+                              "watcher",
+                              "last"
+                            ]
+                          ]
                         ],
                         [
                           "define",
                           "removed",
-                          ["without", [".", "watcher", "last"], "now"]
+                          [
+                            "without",
+                            [
+                              ".",
+                              "watcher",
+                              "last"
+                            ],
+                            "now"
+                          ]
                         ],
-                        ["set-prop!", "watcher", "last", "now"],
+                        [
+                          "set-prop!",
+                          "watcher",
+                          "last",
+                          "now"
+                        ],
                         [
                           "if",
                           [
                             "or",
                             [
                               "number/greaterThan",
-                              ["array/length", "added"],
+                              [
+                                "array/length",
+                                "added"
+                              ],
                               0
                             ],
                             [
                               "number/greaterThan",
-                              ["array/length", "removed"],
+                              [
+                                "array/length",
+                                "removed"
+                              ],
                               0
                             ]
                           ],
@@ -201,7 +416,10 @@
                             "onChange",
                             {
                               "added": "added",
-                              "answers": ["normalizeAnswerList", "answers"],
+                              "answers": [
+                                "normalizeAnswerList",
+                                "answers"
+                              ],
                               "removed": "removed"
                             }
                           ]
@@ -210,7 +428,9 @@
                     ]
                   ]
                 ],
-                { "discard": true }
+                {
+                  "discard": true
+                }
               ]
             ]
           ]
@@ -225,11 +445,43 @@
         "and",
         [
           "=",
-          ["normalizeAnswerList", ["array/make", 1, 2]],
-          ["array/make", 1, 2]
+          [
+            "normalizeAnswerList",
+            [
+              "array/make",
+              1,
+              2
+            ]
+          ],
+          [
+            "array/make",
+            1,
+            2
+          ]
         ],
-        ["=", ["normalizeAnswerList", 42], ["array/make", 42]],
-        ["=", ["normalizeAnswerList", ["array/make"]], ["array/make"]]
+        [
+          "=",
+          [
+            "normalizeAnswerList",
+            42
+          ],
+          [
+            "array/make",
+            42
+          ]
+        ],
+        [
+          "=",
+          [
+            "normalizeAnswerList",
+            [
+              "array/make"
+            ]
+          ],
+          [
+            "array/make"
+          ]
+        ]
       ]
     }
   ]

@@ -66,13 +66,39 @@ const git = (...words: string[]) =>
     .stdout.split("\n")
     .filter((line) => line !== "");
 
+/** Maps any changed `specs/*.lion.json` file to its declared generated target `.ts` path. */
+const expandSpecTargets = (files: readonly string[]): string[] => {
+  const expanded = new Set(files);
+  for (const file of files) {
+    if (!(file.startsWith("specs/") && file.endsWith(".lion.json"))) {
+      continue;
+    }
+    const full = join(REPOSITORY, file);
+    if (!existsSync(full)) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(readFileSync(full, "utf8")) as {
+        readonly target?: unknown;
+      };
+      if (typeof parsed.target === "string" && parsed.target.length > 0) {
+        expanded.add(parsed.target);
+      }
+    } catch {
+      // Ignore malformed JSON while editing; tests/extract will report it.
+    }
+  }
+  return [...expanded];
+};
+
 /** The files changed since a commit, in the working tree, new files included. */
-const changedSince = (ref: string) => [
-  ...new Set([
-    ...git("diff", "--name-only", ref),
-    ...git("ls-files", "--others", "--exclude-standard"),
-  ]),
-];
+const changedSince = (ref: string) =>
+  expandSpecTargets([
+    ...new Set([
+      ...git("diff", "--name-only", ref),
+      ...git("ls-files", "--others", "--exclude-standard"),
+    ]),
+  ]);
 
 /** A file's text at a commit, or none where it is not there. */
 const shown = (ref: string, path: string): string | undefined => {

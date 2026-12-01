@@ -143,18 +143,23 @@ describe("verified Lion -> TypeScript extractor", () => {
     { arbitrary: { runs: 10 } }
   );
 
-  it.effect.prop(
-    "all live specs/*.lion.json pass formal proof/valid? verification with zero drift and match extracted core runtime",
-    { a: calcOpArb, b: calcOpArb, n: smallPos },
-    ({ a, b, n }) =>
+  it.effect(
+    "all live specs/*.lion.json pass formal proof/valid? verification with zero drift",
+    () =>
       Effect.gen(function* () {
         const lion = yield* load(join(REPOSITORY, CORE));
         const check = yield* runAllExtractions(lion, REPOSITORY, true);
         expect(check.ok).toBe(true);
         expect(check.drift).toEqual([]);
         expect(check.results.length).toBeGreaterThanOrEqual(3);
+      })
+  );
 
-        // Cross-check extracted runtime functions directly against Lion spec evaluation.
+  it.effect.prop(
+    "extracted quorum and calc-ops kernels obey their algebraic laws across inputs",
+    { a: calcOpArb, b: calcOpArb, n: smallPos },
+    ({ a, b, n }) =>
+      Effect.gen(function* () {
         const { composeCalcOp } = yield* Effect.promise(
           () => import("@lionlang/core/logic/calc-ops")
         );
@@ -169,7 +174,7 @@ describe("verified Lion -> TypeScript extractor", () => {
             ["<", "<=", "=", ">", ">="].includes(composed)
         ).toBe(true);
       }),
-    { arbitrary: { runs: 3 } }
+    { arbitrary: { runs: 25 } }
   );
 
   it.effect.prop(
@@ -258,10 +263,9 @@ describe("verified Lion -> TypeScript extractor", () => {
     { arbitrary: { runs: 15 } }
   );
 
-  it.effect.prop(
-    "self-hosted lion-compiler reaches exact Stage-1 === Stage-2 bootstrap fixed point and metaEval matches Lion run",
-    { a: smallInt, b: smallInt, k: smallPos },
-    ({ a, b, k }) =>
+  it.effect(
+    "self-hosted lion-compiler reaches exact Stage-1 === Stage-2 bootstrap fixed point",
+    () =>
       Effect.gen(function* () {
         const lion = yield* load(join(REPOSITORY, CORE));
         const report = yield* verifyBootstrapFixedPoint(lion, REPOSITORY);
@@ -270,8 +274,15 @@ describe("verified Lion -> TypeScript extractor", () => {
         expect(report.allSpecsMatchStage0).toBe(true);
         expect(report.stage1Bytes).toBe(report.stage2Bytes);
         expect(report.specCount).toBeGreaterThanOrEqual(37);
+      })
+  );
 
-        // Differential check: Lion-generated metaEval vs @lionlang/core evaluator on closures + cond + begin
+  it.effect.prop(
+    "Lion-generated metaEval matches @lionlang/core evaluator on closures, cond, and begin",
+    { a: smallInt, b: smallInt, k: smallPos },
+    ({ a, b, k }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
         const { metaEval } = yield* Effect.promise(
           () => import("@lionlang/core/evaluation/meta-eval")
         );
@@ -298,7 +309,7 @@ describe("verified Lion -> TypeScript extractor", () => {
           lionOutcome.ok ? lionOutcome.value : undefined
         );
       }),
-    { arbitrary: { runs: 3 } }
+    { arbitrary: { runs: 25 } }
   );
 
   it.prop(

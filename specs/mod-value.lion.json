@@ -1,27 +1,43 @@
 {
   "module": "mod-value",
   "target": "packages/core/src/modules/value.ts",
+  "tier": "compiled-module",
   "description": "Lion standard library `value/*` runtime type predicates and structural equality.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["takes"]
+      "names": [
+        "takes"
+      ]
     },
     {
       "from": "@/evaluation/special-forms/delay",
-      "names": ["Delayed"]
+      "names": [
+        "Delayed"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["allowsOnly", "compareValues", "sameValue", "Unknown"]
+      "names": [
+        "allowsOnly",
+        "compareValues",
+        "sameValue",
+        "Unknown"
+      ]
     },
     {
       "from": "@/numbers/exact",
-      "names": ["Exact", "isInteger", "isNumber"]
+      "names": [
+        "Exact",
+        "isInteger",
+        "isNumber"
+      ]
     }
   ],
   "constants": [
@@ -31,26 +47,103 @@
       "runtimeOnly": true,
       "value": [
         "object/spread",
-        ["kv", "symbol", ["ts/call", ["global", "Symbol"], "value"]],
+        [
+          "kv",
+          "symbol",
+          [
+            "ts/call",
+            [
+              "global",
+              "Symbol"
+            ],
+            "value"
+          ]
+        ],
         [
           "kv",
           "function?",
-          ["is", ["lambda", ["a"], ["=", ["typeof", "a"], "function"]]]
+          [
+            "is",
+            [
+              "lambda",
+              [
+                "a"
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "a"
+                ],
+                "function"
+              ]
+            ]
+          ]
         ],
-        ["kv", "number?", ["is", "isNumber"]],
-        ["kv", "integer?", ["is", "isInteger"]],
+        [
+          "kv",
+          "number?",
+          [
+            "is",
+            "isNumber"
+          ]
+        ],
+        [
+          "kv",
+          "integer?",
+          [
+            "is",
+            "isInteger"
+          ]
+        ],
         [
           "kv",
           "string?",
-          ["is", ["lambda", ["a"], ["=", ["typeof", "a"], "string"]]]
+          [
+            "is",
+            [
+              "lambda",
+              [
+                "a"
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "a"
+                ],
+                "string"
+              ]
+            ]
+          ]
         ],
         [
           "kv",
           "boolean?",
           [
             "allowsOnly",
-            ["is", ["lambda", ["a"], ["=", ["typeof", "a"], "boolean"]]],
-            ["array/make", false, true]
+            [
+              "is",
+              [
+                "lambda",
+                [
+                  "a"
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "a"
+                  ],
+                  "boolean"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              false,
+              true
+            ]
           ]
         ],
         [
@@ -60,7 +153,9 @@
             "is",
             [
               "lambda",
-              ["a"],
+              [
+                "a"
+              ],
               [
                 "and",
                 [
@@ -71,16 +166,64 @@
                       "and",
                       [
                         "and",
-                        ["=", ["typeof", "a"], "object"],
-                        ["not", ["=", "a", ["null"]]]
+                        [
+                          "=",
+                          [
+                            "typeof",
+                            "a"
+                          ],
+                          "object"
+                        ],
+                        [
+                          "not",
+                          [
+                            "=",
+                            "a",
+                            [
+                              "null"
+                            ]
+                          ]
+                        ]
                       ],
-                      ["not", [".call", ["global", "Array"], "isArray", "a"]]
+                      [
+                        "not",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Array"
+                          ],
+                          "isArray",
+                          "a"
+                        ]
+                      ]
                     ],
-                    ["not", ["instanceof", "a", "Unknown"]]
+                    [
+                      "not",
+                      [
+                        "instanceof",
+                        "a",
+                        "Unknown"
+                      ]
+                    ]
                   ],
-                  ["not", ["instanceof", "a", "Delayed"]]
+                  [
+                    "not",
+                    [
+                      "instanceof",
+                      "a",
+                      "Delayed"
+                    ]
+                  ]
                 ],
-                ["not", ["instanceof", "a", "Exact"]]
+                [
+                  "not",
+                  [
+                    "instanceof",
+                    "a",
+                    "Exact"
+                  ]
+                ]
               ]
             ]
           ]
@@ -88,13 +231,53 @@
         [
           "kv",
           "unknown?",
-          ["is", ["lambda", ["a"], ["instanceof", "a", "Unknown"]]]
+          [
+            "is",
+            [
+              "lambda",
+              [
+                "a"
+              ],
+              [
+                "instanceof",
+                "a",
+                "Unknown"
+              ]
+            ]
+          ]
         ],
-        ["kv", "array?", ["is", [".", ["global", "Array"], "isArray"]]],
+        [
+          "kv",
+          "array?",
+          [
+            "is",
+            [
+              ".",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray"
+            ]
+          ]
+        ],
         [
           "kv",
           "promise?",
-          ["is", ["lambda", ["a"], ["instanceof", "a", "Delayed"]]]
+          [
+            "is",
+            [
+              "lambda",
+              [
+                "a"
+              ],
+              [
+                "instanceof",
+                "a",
+                "Delayed"
+              ]
+            ]
+          ]
         ],
         [
           "kv",
@@ -104,11 +287,35 @@
             1,
             [
               "lambda",
-              [["a", "unknown"]],
+              [
+                [
+                  "a",
+                  "unknown"
+                ]
+              ],
               [
                 "cond",
-                [["instanceof", "a", "Delayed"], [".call", "a", "force"]],
-                ["else", [".call", "Effect", "succeed", "a"]]
+                [
+                  [
+                    "instanceof",
+                    "a",
+                    "Delayed"
+                  ],
+                  [
+                    ".call",
+                    "a",
+                    "force"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    "a"
+                  ]
+                ]
               ]
             ]
           ]
@@ -118,21 +325,86 @@
           "null?",
           [
             "allowsOnly",
-            ["is", ["lambda", ["a"], ["=", "a", ["null"]]]],
-            ["array/make", ["null"]]
+            [
+              "is",
+              [
+                "lambda",
+                [
+                  "a"
+                ],
+                [
+                  "=",
+                  "a",
+                  [
+                    "null"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "null"
+              ]
+            ]
           ]
         ],
         [
           "kv",
           "undefined?",
-          ["is", ["lambda", ["a"], ["=", "a", ["undefined"]]]]
+          [
+            "is",
+            [
+              "lambda",
+              [
+                "a"
+              ],
+              [
+                "=",
+                "a",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "kv",
           "symbol?",
-          ["is", ["lambda", ["a"], ["=", ["typeof", "a"], ["quote", "symbol"]]]]
+          [
+            "is",
+            [
+              "lambda",
+              [
+                "a"
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "a"
+                ],
+                [
+                  "quote",
+                  "symbol"
+                ]
+              ]
+            ]
+          ]
         ],
-        ["kv", "any?", ["is", ["lambda", [], true]]],
+        [
+          "kv",
+          "any?",
+          [
+            "is",
+            [
+              "lambda",
+              [],
+              true
+            ]
+          ]
+        ],
         [
           "kv",
           "equals?",
@@ -141,8 +413,26 @@
             2,
             [
               "lambda",
-              [["a", "unknown"], ["b", "unknown"]],
-              [".call", "Effect", "succeed", ["sameValue", "a", "b"]]
+              [
+                [
+                  "a",
+                  "unknown"
+                ],
+                [
+                  "b",
+                  "unknown"
+                ]
+              ],
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                [
+                  "sameValue",
+                  "a",
+                  "b"
+                ]
+              ]
             ]
           ]
         ],
@@ -154,16 +444,32 @@
             2,
             [
               "lambda",
-              [["a", "unknown"], ["b", "unknown"]],
+              [
+                [
+                  "a",
+                  "unknown"
+                ],
+                [
+                  "b",
+                  "unknown"
+                ]
+              ],
               [
                 ".call",
                 "Effect",
                 "succeed",
                 [
                   ".call",
-                  ["global", "Math"],
+                  [
+                    "global",
+                    "Math"
+                  ],
                   "sign",
-                  ["compareValues", "a", "b"]
+                  [
+                    "compareValues",
+                    "a",
+                    "b"
+                  ]
                 ]
               ]
             ]
@@ -175,7 +481,21 @@
           [
             "takes",
             1,
-            ["lambda", [["x", "unknown"]], [".call", "Effect", "succeed", "x"]]
+            [
+              "lambda",
+              [
+                [
+                  "x",
+                  "unknown"
+                ]
+              ],
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                "x"
+              ]
+            ]
           ]
         ]
       ]
@@ -187,34 +507,36 @@
       "doc": "A predicate on one value.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["test", "(a: unknown) => boolean"]],
+      "params": [
+        [
+          "test",
+          "(a: unknown) => boolean"
+        ]
+      ],
       "returns": "",
       "body": [
         "takes",
         1,
         [
           "lambda",
-          [["a", "unknown"]],
-          [".call", "Effect", "succeed", ["test", "a"]]
-        ]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "value equality negation is an involution",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?b"],
           [
-            "and",
-            ["schema/fits?", "?b", "value/boolean?"],
-            ["not", ["=", ["boolean/not", ["boolean/not", "?b"]], "?b"]]
+            [
+              "a",
+              "unknown"
+            ]
+          ],
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            [
+              "test",
+              "a"
+            ]
           ]
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

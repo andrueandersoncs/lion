@@ -15,28 +15,22 @@ export interface KeyValidationResult {
 
 /** Whether a value is a whole number of at least 0. */
 export const isNonNegativeInt = (value: unknown): value is number =>
-  typeof value === "number" &&
-  Number.isFinite(value) &&
-  Number.isInteger(value) &&
-  (value as unknown as number) >= 0;
+  (typeof (value) === "number" && Number.isFinite(value)) && Number.isInteger(value) && ((value as unknown as number) >= 0);
 
 /** Whether a form `assert` option is absent, `"some"`, or `"none"`. */
 export const isValidAssert = (value: unknown): boolean =>
-  value === undefined || value === "some" || value === "none";
+  (value === undefined) || (value === "some") || (value === "none");
 
 /** Tail-recursively finds the first repeated name in `names`. */
-const repeatedInLoop = (
-  names: readonly string[],
-  __init_idx: number
-): string | undefined => {
+const repeatedInLoop = (names: readonly string[], __init_idx: number): string | undefined => {
   let idx = __init_idx;
   while (true) {
-    if (idx >= names.length) {
+    if (idx >= (names).length) {
       return undefined;
     }
-    const name = names.at(idx) ?? "";
-    if ((names as unknown as readonly unknown[]).indexOf(name) !== idx) {
-      return name as unknown as string | undefined;
+    const name = (names).at(idx) ?? "";
+    if (((names as unknown as readonly unknown[])).indexOf(name) !== idx) {
+      return ((name) as unknown as string | undefined);
     }
     idx += 1;
   }
@@ -47,27 +41,17 @@ export const repeatedIn = (names: readonly string[]): string | undefined =>
   repeatedInLoop(names, 0);
 
 /** Validates that a relation key is non-empty, references declared columns, and repeats none. */
-export const validateKeyColumns = (
-  columns: readonly string[],
-  key: readonly string[]
-): KeyValidationResult => {
-  if (key.length === 0) {
-    return { kind: "empty" } as unknown as KeyValidationResult;
+export const validateKeyColumns = (columns: readonly string[], key: readonly string[]): KeyValidationResult => {
+  if ((key).length === 0) {
+    return (({ "kind": "empty" }) as unknown as KeyValidationResult);
   }
-  const unknownCol =
-    key.find(
-      (col: unknown) =>
-        !(columns as unknown as readonly unknown[]).includes(col)
-    ) ?? undefined;
+  const unknownCol = (key).find(((col: unknown) => !(((columns as unknown as readonly unknown[])).includes(col)))) ?? undefined;
   if (unknownCol !== undefined) {
-    return {
-      column: unknownCol,
-      kind: "unknown",
-    } as unknown as KeyValidationResult;
+    return (({ "column": unknownCol, "kind": "unknown" }) as unknown as KeyValidationResult);
   }
   const dup = repeatedIn(key);
   if (dup !== undefined) {
-    return { column: dup, kind: "repeated" } as unknown as KeyValidationResult;
+    return (({ "column": dup, "kind": "repeated" }) as unknown as KeyValidationResult);
   }
-  return { kind: "ok" } as unknown as KeyValidationResult;
+  return (({ "kind": "ok" }) as unknown as KeyValidationResult);
 };

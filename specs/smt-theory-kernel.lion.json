@@ -1,6 +1,7 @@
 {
   "module": "smt-theory-kernel",
   "target": "packages/core/src/logic/smt-theory-kernel.ts",
+  "tier": "verified-kernel",
   "dynamicTypes": true,
   "description": "Verified SMT theory axiom proof-kernel checkers: ADT (disjointness/injectivity/acyclicity), McCarthy Array Read-over-Write, Array Extensionality, and bounded Forall Instantiation.",
   "imports": [
@@ -10,22 +11,48 @@
         "isPlainObject": "value/object?",
         "sameValue": "value/equals?"
       },
-      "names": ["isPlainObject", "ownGet", "sameValue"]
+      "names": [
+        "isPlainObject",
+        "ownGet",
+        "sameValue"
+      ]
     }
   ],
   "functions": [
     {
       "name": "occursStrictlyInside",
       "doc": "Checks whether variable `needle` occurs strictly inside an ADT constructor term `haystack` (occurs-check).",
-      "params": [["needle", "string"], ["haystack", "unknown"]],
+      "params": [
+        [
+          "needle",
+          "string"
+        ],
+        [
+          "haystack",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
         [
           [
             "or",
-            ["not", ["value/array?", "haystack"]],
-            ["number/lessThan", ["array/length", "haystack"], 2]
+            [
+              "not",
+              [
+                "value/array?",
+                "haystack"
+              ]
+            ],
+            [
+              "number/lessThan",
+              [
+                "array/length",
+                "haystack"
+              ],
+              2
+            ]
           ],
           false
         ],
@@ -33,14 +60,28 @@
           "else",
           [
             "array/some?",
-            ["array/slice", "haystack", 1],
+            [
+              "array/slice",
+              "haystack",
+              1
+            ],
             [
               "lambda",
-              ["arg"],
+              [
+                "arg"
+              ],
               [
                 "or",
-                ["value/equals?", "arg", "needle"],
-                ["occursStrictlyInside", "needle", "arg"]
+                [
+                  "value/equals?",
+                  "arg",
+                  "needle"
+                ],
+                [
+                  "occursStrictlyInside",
+                  "needle",
+                  "arg"
+                ]
               ]
             ]
           ]
@@ -51,37 +92,88 @@
       "name": "isCtorArray",
       "doc": "Whether a value is a constructor application array `[ctorName, ...args]`.",
       "export": false,
-      "params": [["v", "unknown"]],
+      "params": [
+        [
+          "v",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["value/array?", "v"],
-        ["value/string?", ["array/at", "v", 0, null]]
+        [
+          "value/array?",
+          "v"
+        ],
+        [
+          "value/string?",
+          [
+            "array/at",
+            "v",
+            0,
+            null
+          ]
+        ]
       ]
     },
     {
       "name": "checkAdtDisjoint",
       "doc": "Checks ADT constructor disjointness (different head tag or arity).",
       "export": false,
-      "params": [["lhsTerm", "unknown"], ["rhsTerm", "unknown"]],
+      "params": [
+        [
+          "lhsTerm",
+          "unknown"
+        ],
+        [
+          "rhsTerm",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["isCtorArray", "lhsTerm"],
-        ["isCtorArray", "rhsTerm"],
+        [
+          "isCtorArray",
+          "lhsTerm"
+        ],
+        [
+          "isCtorArray",
+          "rhsTerm"
+        ],
         [
           "or",
           [
             "not",
             [
               "value/equals?",
-              ["array/at", "lhsTerm", 0, null],
-              ["array/at", "rhsTerm", 0, null]
+              [
+                "array/at",
+                "lhsTerm",
+                0,
+                null
+              ],
+              [
+                "array/at",
+                "rhsTerm",
+                0,
+                null
+              ]
             ]
           ],
           [
             "not",
-            ["=", ["array/length", "lhsTerm"], ["array/length", "rhsTerm"]]
+            [
+              "=",
+              [
+                "array/length",
+                "lhsTerm"
+              ],
+              [
+                "array/length",
+                "rhsTerm"
+              ]
+            ]
           ]
         ]
       ]
@@ -90,53 +182,141 @@
       "name": "checkAdtInjective",
       "doc": "Checks ADT constructor injectivity (matching head tag and arity >= 2).",
       "export": false,
-      "params": [["lhsTerm", "unknown"], ["rhsTerm", "unknown"]],
+      "params": [
+        [
+          "lhsTerm",
+          "unknown"
+        ],
+        [
+          "rhsTerm",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["isCtorArray", "lhsTerm"],
-        ["isCtorArray", "rhsTerm"],
+        [
+          "isCtorArray",
+          "lhsTerm"
+        ],
+        [
+          "isCtorArray",
+          "rhsTerm"
+        ],
         [
           "value/equals?",
-          ["array/at", "lhsTerm", 0, null],
-          ["array/at", "rhsTerm", 0, null]
+          [
+            "array/at",
+            "lhsTerm",
+            0,
+            null
+          ],
+          [
+            "array/at",
+            "rhsTerm",
+            0,
+            null
+          ]
         ],
-        ["=", ["array/length", "lhsTerm"], ["array/length", "rhsTerm"]],
-        ["number/greaterThanOrEqualTo", ["array/length", "lhsTerm"], 2]
+        [
+          "=",
+          [
+            "array/length",
+            "lhsTerm"
+          ],
+          [
+            "array/length",
+            "rhsTerm"
+          ]
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          [
+            "array/length",
+            "lhsTerm"
+          ],
+          2
+        ]
       ]
     },
     {
       "name": "checkAdtAcyclic",
       "doc": "Checks ADT acyclicity (strict occurs-check in either direction).",
       "export": false,
-      "params": [["lhsTerm", "unknown"], ["rhsTerm", "unknown"]],
+      "params": [
+        [
+          "lhsTerm",
+          "unknown"
+        ],
+        [
+          "rhsTerm",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
         [
           "and",
-          ["value/string?", "lhsTerm"],
-          ["occursStrictlyInside", "lhsTerm", "rhsTerm"]
+          [
+            "value/string?",
+            "lhsTerm"
+          ],
+          [
+            "occursStrictlyInside",
+            "lhsTerm",
+            "rhsTerm"
+          ]
         ],
         [
           "and",
-          ["value/string?", "rhsTerm"],
-          ["occursStrictlyInside", "rhsTerm", "lhsTerm"]
+          [
+            "value/string?",
+            "rhsTerm"
+          ],
+          [
+            "occursStrictlyInside",
+            "rhsTerm",
+            "lhsTerm"
+          ]
         ]
       ]
     },
     {
       "name": "checkAdtAxiomCertificate",
       "doc": "Trusted kernel checker for `adt-axiom` (disjointness, injectivity, acyclicity) certificates.",
-      "params": [["cert", "unknown"]],
+      "params": [
+        [
+          "cert",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["not", ["isPlainObject", "cert"]], false],
         [
           [
             "not",
-            ["value/equals?", ["object/get", "cert", "kind", null], "adt-axiom"]
+            [
+              "isPlainObject",
+              "cert"
+            ]
+          ],
+          false
+        ],
+        [
+          [
+            "not",
+            [
+              "value/equals?",
+              [
+                "object/get",
+                "cert",
+                "kind",
+                null
+              ],
+              "adt-axiom"
+            ]
           ],
           false
         ],
@@ -144,24 +324,78 @@
           "else",
           [
             "begin",
-            ["define", "r", ["object/get", "cert", "rule", null]],
-            ["define", "lhsTerm", ["object/get", "cert", "lhs", null]],
-            ["define", "rhsTerm", ["object/get", "cert", "rhs", null]],
+            [
+              "define",
+              "r",
+              [
+                "object/get",
+                "cert",
+                "rule",
+                null
+              ]
+            ],
+            [
+              "define",
+              "lhsTerm",
+              [
+                "object/get",
+                "cert",
+                "lhs",
+                null
+              ]
+            ],
+            [
+              "define",
+              "rhsTerm",
+              [
+                "object/get",
+                "cert",
+                "rhs",
+                null
+              ]
+            ],
             [
               "cond",
               [
-                ["value/equals?", "r", "disjointness"],
-                ["checkAdtDisjoint", "lhsTerm", "rhsTerm"]
+                [
+                  "value/equals?",
+                  "r",
+                  "disjointness"
+                ],
+                [
+                  "checkAdtDisjoint",
+                  "lhsTerm",
+                  "rhsTerm"
+                ]
               ],
               [
-                ["value/equals?", "r", "injectivity"],
-                ["checkAdtInjective", "lhsTerm", "rhsTerm"]
+                [
+                  "value/equals?",
+                  "r",
+                  "injectivity"
+                ],
+                [
+                  "checkAdtInjective",
+                  "lhsTerm",
+                  "rhsTerm"
+                ]
               ],
               [
-                ["value/equals?", "r", "acyclicity"],
-                ["checkAdtAcyclic", "lhsTerm", "rhsTerm"]
+                [
+                  "value/equals?",
+                  "r",
+                  "acyclicity"
+                ],
+                [
+                  "checkAdtAcyclic",
+                  "lhsTerm",
+                  "rhsTerm"
+                ]
               ],
-              ["else", false]
+              [
+                "else",
+                false
+              ]
             ]
           ]
         ]
@@ -171,19 +405,50 @@
       "name": "hasValidArrayOps",
       "doc": "Checks that a read/write operator pair is either (select, store) or (object/get, object/set).",
       "export": false,
-      "params": [["readOp", "unknown"], ["writeOp", "unknown"]],
+      "params": [
+        [
+          "readOp",
+          "unknown"
+        ],
+        [
+          "writeOp",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
         [
           "and",
-          ["value/equals?", "readOp", "select"],
-          ["value/equals?", "writeOp", "store"]
+          [
+            "value/equals?",
+            "readOp",
+            "select"
+          ],
+          [
+            "value/equals?",
+            "writeOp",
+            "store"
+          ]
         ],
         [
           "and",
-          ["value/equals?", "readOp", ["quote", "object/get"]],
-          ["value/equals?", "writeOp", ["quote", "object/set"]]
+          [
+            "value/equals?",
+            "readOp",
+            [
+              "quote",
+              "object/get"
+            ]
+          ],
+          [
+            "value/equals?",
+            "writeOp",
+            [
+              "quote",
+              "object/set"
+            ]
+          ]
         ]
       ]
     },
@@ -191,16 +456,45 @@
       "name": "hasArrayAxiomFields",
       "doc": "Checks that all 6 McCarthy array-axiom payload fields exist on the certificate.",
       "export": false,
-      "params": [["cert", "unknown"]],
+      "params": [
+        [
+          "cert",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["object/has?", "cert", "array"],
-        ["object/has?", "cert", "expected"],
-        ["object/has?", "cert", "index"],
-        ["object/has?", "cert", "readIndex"],
-        ["object/has?", "cert", "readTerm"],
-        ["object/has?", "cert", "value"]
+        [
+          "object/has?",
+          "cert",
+          "array"
+        ],
+        [
+          "object/has?",
+          "cert",
+          "expected"
+        ],
+        [
+          "object/has?",
+          "cert",
+          "index"
+        ],
+        [
+          "object/has?",
+          "cert",
+          "readIndex"
+        ],
+        [
+          "object/has?",
+          "cert",
+          "readTerm"
+        ],
+        [
+          "object/has?",
+          "cert",
+          "value"
+        ]
       ]
     },
     {
@@ -208,25 +502,79 @@
       "doc": "Checks that the McCarthy readTerm and expected value match the rule and array fields.",
       "export": false,
       "params": [
-        ["cert", "unknown"],
-        ["r", "unknown"],
-        ["rOp", "unknown"],
-        ["wOp", "unknown"]
+        [
+          "cert",
+          "unknown"
+        ],
+        [
+          "r",
+          "unknown"
+        ],
+        [
+          "rOp",
+          "unknown"
+        ],
+        [
+          "wOp",
+          "unknown"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "arr", ["object/get", "cert", "array", null]],
-        ["define", "idx", ["object/get", "cert", "index", null]],
-        ["define", "val", ["object/get", "cert", "value", null]],
-        ["define", "rIdx", ["object/get", "cert", "readIndex", null]],
+        [
+          "define",
+          "arr",
+          [
+            "object/get",
+            "cert",
+            "array",
+            null
+          ]
+        ],
+        [
+          "define",
+          "idx",
+          [
+            "object/get",
+            "cert",
+            "index",
+            null
+          ]
+        ],
+        [
+          "define",
+          "val",
+          [
+            "object/get",
+            "cert",
+            "value",
+            null
+          ]
+        ],
+        [
+          "define",
+          "rIdx",
+          [
+            "object/get",
+            "cert",
+            "readIndex",
+            null
+          ]
+        ],
         [
           "define",
           "expectedRead",
           [
             "array/make",
             "rOp",
-            ["array/make", "wOp", "arr", "idx", "val"],
+            [
+              "array/make",
+              "wOp",
+              "arr",
+              "idx",
+              "val"
+            ],
             "rIdx"
           ]
         ],
@@ -235,35 +583,83 @@
           "expectedVal",
           [
             "cond",
-            [["value/equals?", "r", "row-same"], "val"],
-            ["else", ["array/make", "rOp", "arr", "rIdx"]]
+            [
+              [
+                "value/equals?",
+                "r",
+                "row-same"
+              ],
+              "val"
+            ],
+            [
+              "else",
+              [
+                "array/make",
+                "rOp",
+                "arr",
+                "rIdx"
+              ]
+            ]
           ]
         ],
         [
           "and",
           [
             "sameValue",
-            ["object/get", "cert", "readTerm", null],
+            [
+              "object/get",
+              "cert",
+              "readTerm",
+              null
+            ],
             "expectedRead"
           ],
-          ["sameValue", ["object/get", "cert", "expected", null], "expectedVal"]
+          [
+            "sameValue",
+            [
+              "object/get",
+              "cert",
+              "expected",
+              null
+            ],
+            "expectedVal"
+          ]
         ]
       ]
     },
     {
       "name": "checkArrayAxiomCertificate",
       "doc": "Independent kernel checker for McCarthy `array-axiom` (Read-over-Write) certificates.",
-      "params": [["cert", "unknown"]],
+      "params": [
+        [
+          "cert",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["not", ["isPlainObject", "cert"]], false],
+        [
+          [
+            "not",
+            [
+              "isPlainObject",
+              "cert"
+            ]
+          ],
+          false
+        ],
         [
           [
             "not",
             [
               "value/equals?",
-              ["object/get", "cert", "kind", null],
+              [
+                "object/get",
+                "cert",
+                "kind",
+                null
+              ],
               "array-axiom"
             ]
           ],
@@ -273,9 +669,36 @@
           "else",
           [
             "begin",
-            ["define", "r", ["object/get", "cert", "rule", null]],
-            ["define", "rOp", ["object/get", "cert", "readOp", null]],
-            ["define", "wOp", ["object/get", "cert", "writeOp", null]],
+            [
+              "define",
+              "r",
+              [
+                "object/get",
+                "cert",
+                "rule",
+                null
+              ]
+            ],
+            [
+              "define",
+              "rOp",
+              [
+                "object/get",
+                "cert",
+                "readOp",
+                null
+              ]
+            ],
+            [
+              "define",
+              "wOp",
+              [
+                "object/get",
+                "cert",
+                "writeOp",
+                null
+              ]
+            ],
             [
               "cond",
               [
@@ -283,22 +706,66 @@
                   "not",
                   [
                     "or",
-                    ["value/equals?", "r", "row-same"],
-                    ["value/equals?", "r", "row-other"]
+                    [
+                      "value/equals?",
+                      "r",
+                      "row-same"
+                    ],
+                    [
+                      "value/equals?",
+                      "r",
+                      "row-other"
+                    ]
                   ]
                 ],
                 false
               ],
-              [["not", ["hasValidArrayOps", "rOp", "wOp"]], false],
-              [["not", ["hasArrayAxiomFields", "cert"]], false],
               [
                 [
                   "not",
-                  ["value/array?", ["object/get", "cert", "readTerm", null]]
+                  [
+                    "hasValidArrayOps",
+                    "rOp",
+                    "wOp"
+                  ]
                 ],
                 false
               ],
-              ["else", ["checkArrayAxiomPayload", "cert", "r", "rOp", "wOp"]]
+              [
+                [
+                  "not",
+                  [
+                    "hasArrayAxiomFields",
+                    "cert"
+                  ]
+                ],
+                false
+              ],
+              [
+                [
+                  "not",
+                  [
+                    "value/array?",
+                    [
+                      "object/get",
+                      "cert",
+                      "readTerm",
+                      null
+                    ]
+                  ]
+                ],
+                false
+              ],
+              [
+                "else",
+                [
+                  "checkArrayAxiomPayload",
+                  "cert",
+                  "r",
+                  "rOp",
+                  "wOp"
+                ]
+              ]
             ]
           ]
         ]
@@ -307,15 +774,38 @@
     {
       "name": "checkArrayExtCertificate",
       "doc": "Independent kernel checker for `array-ext` (extensionality witness) certificates.",
-      "params": [["cert", "unknown"]],
+      "params": [
+        [
+          "cert",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["not", ["isPlainObject", "cert"]], false],
         [
           [
             "not",
-            ["value/equals?", ["object/get", "cert", "kind", null], "array-ext"]
+            [
+              "isPlainObject",
+              "cert"
+            ]
+          ],
+          false
+        ],
+        [
+          [
+            "not",
+            [
+              "value/equals?",
+              [
+                "object/get",
+                "cert",
+                "kind",
+                null
+              ],
+              "array-ext"
+            ]
           ],
           false
         ],
@@ -323,19 +813,66 @@
           "else",
           [
             "begin",
-            ["define", "rOp", ["object/get", "cert", "readOp", null]],
-            ["define", "wit", ["object/get", "cert", "witness", null]],
+            [
+              "define",
+              "rOp",
+              [
+                "object/get",
+                "cert",
+                "readOp",
+                null
+              ]
+            ],
+            [
+              "define",
+              "wit",
+              [
+                "object/get",
+                "cert",
+                "witness",
+                null
+              ]
+            ],
             [
               "and",
               [
                 "or",
-                ["value/equals?", "rOp", "select"],
-                ["value/equals?", "rOp", ["quote", "object/get"]]
+                [
+                  "value/equals?",
+                  "rOp",
+                  "select"
+                ],
+                [
+                  "value/equals?",
+                  "rOp",
+                  [
+                    "quote",
+                    "object/get"
+                  ]
+                ]
               ],
-              ["object/has?", "cert", "lhs"],
-              ["object/has?", "cert", "rhs"],
-              ["value/string?", "wit"],
-              ["number/greaterThan", ["string/length", "wit"], 0]
+              [
+                "object/has?",
+                "cert",
+                "lhs"
+              ],
+              [
+                "object/has?",
+                "cert",
+                "rhs"
+              ],
+              [
+                "value/string?",
+                "wit"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "wit"
+                ],
+                0
+              ]
             ]
           ]
         ]
@@ -346,9 +883,18 @@
       "doc": "Dynamic-typed helper substituting bound quantifier variables while skipping `quote` literals.",
       "export": false,
       "params": [
-        ["expr", "unknown"],
-        ["bound", "unknown"],
-        ["subst", "unknown"]
+        [
+          "expr",
+          "unknown"
+        ],
+        [
+          "bound",
+          "unknown"
+        ],
+        [
+          "subst",
+          "unknown"
+        ]
       ],
       "returns": "unknown",
       "body": [
@@ -356,23 +902,60 @@
         [
           [
             "and",
-            ["value/string?", "expr"],
-            ["array/includes?", "bound", "expr"],
-            ["object/has?", "subst", "expr"]
+            [
+              "value/string?",
+              "expr"
+            ],
+            [
+              "array/includes?",
+              "bound",
+              "expr"
+            ],
+            [
+              "object/has?",
+              "subst",
+              "expr"
+            ]
           ],
-          ["object/get", "subst", "expr", null]
+          [
+            "object/get",
+            "subst",
+            "expr",
+            null
+          ]
         ],
         [
           [
             "or",
-            ["not", ["value/array?", "expr"]],
+            [
+              "not",
+              [
+                "value/array?",
+                "expr"
+              ]
+            ],
             [
               "and",
-              ["=", ["array/length", "expr"], 2],
+              [
+                "=",
+                [
+                  "array/length",
+                  "expr"
+                ],
+                2
+              ],
               [
                 "value/equals?",
-                ["array/at", "expr", 0, null],
-                ["quote", "quote"]
+                [
+                  "array/at",
+                  "expr",
+                  0,
+                  null
+                ],
+                [
+                  "quote",
+                  "quote"
+                ]
               ]
             ]
           ],
@@ -385,8 +968,15 @@
             "expr",
             [
               "lambda",
-              ["item"],
-              ["substituteBoundVarsDyn", "item", "bound", "subst"]
+              [
+                "item"
+              ],
+              [
+                "substituteBoundVarsDyn",
+                "item",
+                "bound",
+                "subst"
+              ]
             ]
           ]
         ]
@@ -396,34 +986,79 @@
       "name": "substituteBoundVars",
       "doc": "Substitutes bound quantifier variables in an AST expression while skipping `quote` literals.",
       "params": [
-        ["expr", "unknown"],
-        ["bound", "readonly string[]"],
-        ["subst", "Readonly<Record<string, unknown>>"]
+        [
+          "expr",
+          "unknown"
+        ],
+        [
+          "bound",
+          "readonly string[]"
+        ],
+        [
+          "subst",
+          "Readonly<Record<string, unknown>>"
+        ]
       ],
       "returns": "unknown",
-      "body": ["substituteBoundVarsDyn", "expr", "bound", "subst"]
+      "body": [
+        "substituteBoundVarsDyn",
+        "expr",
+        "bound",
+        "subst"
+      ]
     },
     {
       "name": "isValidForallSubst",
       "doc": "Checks that varList is an array of non-empty variable names all covered by substMap.",
       "export": false,
-      "params": [["varList", "unknown"], ["substMap", "unknown"]],
+      "params": [
+        [
+          "varList",
+          "unknown"
+        ],
+        [
+          "substMap",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["value/array?", "varList"],
-        ["isPlainObject", "substMap"],
+        [
+          "value/array?",
+          "varList"
+        ],
+        [
+          "isPlainObject",
+          "substMap"
+        ],
         [
           "array/every?",
           "varList",
           [
             "lambda",
-            ["v"],
+            [
+              "v"
+            ],
             [
               "and",
-              ["value/string?", "v"],
-              ["number/greaterThan", ["string/length", "v"], 0],
-              ["object/has?", "substMap", "v"]
+              [
+                "value/string?",
+                "v"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "v"
+                ],
+                0
+              ],
+              [
+                "object/has?",
+                "substMap",
+                "v"
+              ]
             ]
           ]
         ]
@@ -432,17 +1067,36 @@
     {
       "name": "checkForallInstCertificate",
       "doc": "Independent kernel checker for bounded `forall-inst` E-matching certificates.",
-      "params": [["cert", "unknown"]],
+      "params": [
+        [
+          "cert",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["not", ["isPlainObject", "cert"]], false],
+        [
+          [
+            "not",
+            [
+              "isPlainObject",
+              "cert"
+            ]
+          ],
+          false
+        ],
         [
           [
             "not",
             [
               "value/equals?",
-              ["object/get", "cert", "kind", null],
+              [
+                "object/get",
+                "cert",
+                "kind",
+                null
+              ],
               "forall-inst"
             ]
           ],
@@ -452,18 +1106,54 @@
           "else",
           [
             "begin",
-            ["define", "varList", ["object/get", "cert", "vars", null]],
-            ["define", "substMap", ["object/get", "cert", "subst", null]],
+            [
+              "define",
+              "varList",
+              [
+                "object/get",
+                "cert",
+                "vars",
+                null
+              ]
+            ],
+            [
+              "define",
+              "substMap",
+              [
+                "object/get",
+                "cert",
+                "subst",
+                null
+              ]
+            ],
             [
               "cond",
-              [["not", ["isValidForallSubst", "varList", "substMap"]], false],
+              [
+                [
+                  "not",
+                  [
+                    "isValidForallSubst",
+                    "varList",
+                    "substMap"
+                  ]
+                ],
+                false
+              ],
               [
                 [
                   "not",
                   [
                     "and",
-                    ["object/has?", "cert", "body"],
-                    ["object/has?", "cert", "instance"]
+                    [
+                      "object/has?",
+                      "cert",
+                      "body"
+                    ],
+                    [
+                      "object/has?",
+                      "cert",
+                      "instance"
+                    ]
                   ]
                 ],
                 false
@@ -472,10 +1162,20 @@
                 "else",
                 [
                   "sameValue",
-                  ["object/get", "cert", "instance", null],
+                  [
+                    "object/get",
+                    "cert",
+                    "instance",
+                    null
+                  ],
                   [
                     "substituteBoundVarsDyn",
-                    ["object/get", "cert", "body", null],
+                    [
+                      "object/get",
+                      "cert",
+                      "body",
+                      null
+                    ],
                     "varList",
                     "substMap"
                   ]
@@ -506,7 +1206,13 @@
               "readTerm": [
                 "array/make",
                 "select",
-                ["array/make", "store", "a", "i", 99],
+                [
+                  "array/make",
+                  "store",
+                  "a",
+                  "i",
+                  99
+                ],
                 "i"
               ],
               "rule": "row-same",
@@ -522,7 +1228,12 @@
             "checkArrayAxiomCertificate",
             {
               "array": "a",
-              "expected": ["array/make", "select", "a", "j"],
+              "expected": [
+                "array/make",
+                "select",
+                "a",
+                "j"
+              ],
               "index": "i",
               "kind": "array-axiom",
               "readIndex": "j",
@@ -530,7 +1241,13 @@
               "readTerm": [
                 "array/make",
                 "select",
-                ["array/make", "store", "a", "i", 99],
+                [
+                  "array/make",
+                  "store",
+                  "a",
+                  "i",
+                  99
+                ],
                 "j"
               ],
               "rule": "row-other",
@@ -554,7 +1271,13 @@
               "readTerm": [
                 "array/make",
                 "select",
-                ["array/make", "store", "a", "i", 99],
+                [
+                  "array/make",
+                  "store",
+                  "a",
+                  "i",
+                  99
+                ],
                 "i"
               ],
               "rule": "row-same",
@@ -576,8 +1299,16 @@
             "checkAdtAxiomCertificate",
             {
               "kind": "adt-axiom",
-              "lhs": ["array/make", "cons", 1, "xs"],
-              "rhs": ["array/make", "nil"],
+              "lhs": [
+                "array/make",
+                "cons",
+                1,
+                "xs"
+              ],
+              "rhs": [
+                "array/make",
+                "nil"
+              ],
               "rule": "disjointness"
             }
           ],
@@ -589,8 +1320,14 @@
             "checkAdtAxiomCertificate",
             {
               "kind": "adt-axiom",
-              "lhs": ["array/make", "nil"],
-              "rhs": ["array/make", "nil"],
+              "lhs": [
+                "array/make",
+                "nil"
+              ],
+              "rhs": [
+                "array/make",
+                "nil"
+              ],
               "rule": "disjointness"
             }
           ],
@@ -602,8 +1339,18 @@
             "checkAdtAxiomCertificate",
             {
               "kind": "adt-axiom",
-              "lhs": ["array/make", "pair", 1, 2],
-              "rhs": ["array/make", "pair", 3, 4],
+              "lhs": [
+                "array/make",
+                "pair",
+                1,
+                2
+              ],
+              "rhs": [
+                "array/make",
+                "pair",
+                3,
+                4
+              ],
               "rule": "injectivity"
             }
           ],
@@ -616,7 +1363,12 @@
             {
               "kind": "adt-axiom",
               "lhs": "x",
-              "rhs": ["array/make", "cons", 1, "x"],
+              "rhs": [
+                "array/make",
+                "cons",
+                1,
+                "x"
+              ],
               "rule": "acyclicity"
             }
           ],
@@ -629,7 +1381,12 @@
             {
               "kind": "adt-axiom",
               "lhs": "x",
-              "rhs": ["array/make", "cons", 1, "y"],
+              "rhs": [
+                "array/make",
+                "cons",
+                1,
+                "y"
+              ],
               "rule": "acyclicity"
             }
           ],
@@ -691,10 +1448,16 @@
         "not",
         [
           "exists",
-          ["?v"],
+          [
+            "?v"
+          ],
           [
             "and",
-            ["schema/fits?", "?v", "value/integer?"],
+            [
+              "schema/fits?",
+              "?v",
+              "value/integer?"
+            ],
             [
               "or",
               [
@@ -704,16 +1467,32 @@
                   [
                     "checkForallInstCertificate",
                     {
-                      "body": ["array/make", ["quote", "number/add"], "x", 1],
+                      "body": [
+                        "array/make",
+                        [
+                          "quote",
+                          "number/add"
+                        ],
+                        "x",
+                        1
+                      ],
                       "instance": [
                         "array/make",
-                        ["quote", "number/add"],
+                        [
+                          "quote",
+                          "number/add"
+                        ],
                         "?v",
                         1
                       ],
                       "kind": "forall-inst",
-                      "subst": { "x": "?v" },
-                      "vars": ["array/make", "x"]
+                      "subst": {
+                        "x": "?v"
+                      },
+                      "vars": [
+                        "array/make",
+                        "x"
+                      ]
                     }
                   ],
                   true
@@ -724,16 +1503,36 @@
                 [
                   "checkForallInstCertificate",
                   {
-                    "body": ["array/make", ["quote", "number/add"], "x", 1],
+                    "body": [
+                      "array/make",
+                      [
+                        "quote",
+                        "number/add"
+                      ],
+                      "x",
+                      1
+                    ],
                     "instance": [
                       "array/make",
-                      ["quote", "number/add"],
-                      ["number/add", "?v", 1],
+                      [
+                        "quote",
+                        "number/add"
+                      ],
+                      [
+                        "number/add",
+                        "?v",
+                        1
+                      ],
                       1
                     ],
                     "kind": "forall-inst",
-                    "subst": { "x": "?v" },
-                    "vars": ["array/make", "x"]
+                    "subst": {
+                      "x": "?v"
+                    },
+                    "vars": [
+                      "array/make",
+                      "x"
+                    ]
                   }
                 ],
                 true

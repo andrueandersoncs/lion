@@ -1,6 +1,7 @@
 {
   "module": "trace-kernel",
   "target": "packages/core/src/logic/trace-kernel.ts",
+  "tier": "verified-kernel",
   "description": "Verified trusted proof-kernel checker for proof/trace runtime conformance certificates.",
   "imports": [
     {
@@ -8,82 +9,252 @@
       "lionAliases": {
         "isPlainObject": "value/object?"
       },
-      "names": ["isPlainObject"]
+      "names": [
+        "isPlainObject"
+      ]
     }
   ],
   "functions": [
     {
       "name": "isNonNegInt",
       "doc": "Whether a value is a non-negative integer.",
-      "params": [["v", "unknown"]],
+      "params": [
+        [
+          "v",
+          "unknown"
+        ]
+      ],
       "returns": "v is number",
       "body": [
         "and",
-        ["value/number?", "v"],
-        ["value/integer?", "v"],
-        ["number/greaterThanOrEqualTo", "v", 0]
+        [
+          "value/number?",
+          "v"
+        ],
+        [
+          "value/integer?",
+          "v"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "v",
+          0
+        ]
       ]
     },
     {
       "name": "traceStepBalanceValid",
       "doc": "Arithmetic invariant: abstractSteps + stutteringSteps === length - 1 === actionCount with length >= 1.",
       "params": [
-        ["length", "number"],
-        ["abstractSteps", "number"],
-        ["stutteringSteps", "number"],
-        ["actionCount", "number"]
+        [
+          "length",
+          "number"
+        ],
+        [
+          "abstractSteps",
+          "number"
+        ],
+        [
+          "stutteringSteps",
+          "number"
+        ],
+        [
+          "actionCount",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThanOrEqualTo", "length", 1],
-        ["number/greaterThanOrEqualTo", "abstractSteps", 0],
-        ["number/greaterThanOrEqualTo", "stutteringSteps", 0],
-        ["=", "actionCount", ["number/subtract", "length", 1]],
+        [
+          "number/greaterThanOrEqualTo",
+          "length",
+          1
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "abstractSteps",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "stutteringSteps",
+          0
+        ],
         [
           "=",
-          ["number/add", "abstractSteps", "stutteringSteps"],
-          ["number/subtract", "length", 1]
+          "actionCount",
+          [
+            "number/subtract",
+            "length",
+            1
+          ]
+        ],
+        [
+          "=",
+          [
+            "number/add",
+            "abstractSteps",
+            "stutteringSteps"
+          ],
+          [
+            "number/subtract",
+            "length",
+            1
+          ]
         ]
       ]
     },
     {
       "name": "checkTraceCertificate",
       "doc": "Trusted kernel verifier for `kind: \"trace\"` certificates.",
-      "params": [["cert", "unknown"]],
+      "params": [
+        [
+          "cert",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["not", ["isPlainObject", "cert"]], false],
         [
-          ["not", ["value/equals?", ["object/get", "cert", "kind"], "trace"]],
+          [
+            "not",
+            [
+              "isPlainObject",
+              "cert"
+            ]
+          ],
           false
         ],
         [
-          ["not", ["value/equals?", ["object/get", "cert", "proved"], true]],
+          [
+            "not",
+            [
+              "value/equals?",
+              [
+                "object/get",
+                "cert",
+                "kind"
+              ],
+              "trace"
+            ]
+          ],
+          false
+        ],
+        [
+          [
+            "not",
+            [
+              "value/equals?",
+              [
+                "object/get",
+                "cert",
+                "proved"
+              ],
+              true
+            ]
+          ],
           false
         ],
         [
           "else",
           [
             "begin",
-            ["define", "len", ["object/get", "cert", "length"]],
-            ["define", "absSteps", ["object/get", "cert", "abstractSteps"]],
-            ["define", "stutSteps", ["object/get", "cert", "stutteringSteps"]],
-            ["define", "actions", ["object/get", "cert", "matchedActions"]],
+            [
+              "define",
+              "len",
+              [
+                "object/get",
+                "cert",
+                "length"
+              ]
+            ],
+            [
+              "define",
+              "absSteps",
+              [
+                "object/get",
+                "cert",
+                "abstractSteps"
+              ]
+            ],
+            [
+              "define",
+              "stutSteps",
+              [
+                "object/get",
+                "cert",
+                "stutteringSteps"
+              ]
+            ],
+            [
+              "define",
+              "actions",
+              [
+                "object/get",
+                "cert",
+                "matchedActions"
+              ]
+            ],
             [
               "cond",
-              [["not", ["isNonNegInt", "len"]], false],
-              [["not", ["isNonNegInt", "absSteps"]], false],
-              [["not", ["isNonNegInt", "stutSteps"]], false],
-              [["not", ["value/array?", "actions"]], false],
+              [
+                [
+                  "not",
+                  [
+                    "isNonNegInt",
+                    "len"
+                  ]
+                ],
+                false
+              ],
+              [
+                [
+                  "not",
+                  [
+                    "isNonNegInt",
+                    "absSteps"
+                  ]
+                ],
+                false
+              ],
+              [
+                [
+                  "not",
+                  [
+                    "isNonNegInt",
+                    "stutSteps"
+                  ]
+                ],
+                false
+              ],
+              [
+                [
+                  "not",
+                  [
+                    "value/array?",
+                    "actions"
+                  ]
+                ],
+                false
+              ],
               [
                 [
                   "not",
                   [
                     "array/every?",
                     "actions",
-                    ["lambda", ["a"], ["value/string?", "a"]]
+                    [
+                      "lambda",
+                      [
+                        "a"
+                      ],
+                      [
+                        "value/string?",
+                        "a"
+                      ]
+                    ]
                   ]
                 ],
                 false
@@ -95,7 +266,10 @@
                   "len",
                   "absSteps",
                   "stutSteps",
-                  ["array/length", "actions"]
+                  [
+                    "array/length",
+                    "actions"
+                  ]
                 ]
               ]
             ]
@@ -111,23 +285,51 @@
         "not",
         [
           "exists",
-          ["?a", "?s"],
+          [
+            "?a",
+            "?s"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?s", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?a", 0],
-            ["number/greaterThanOrEqualTo", "?s", 0],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?s",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?a",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?s",
+              0
+            ],
             [
               "not",
               [
                 "=",
                 [
                   "traceStepBalanceValid",
-                  ["number/add", "?a", "?s", 1],
+                  [
+                    "number/add",
+                    "?a",
+                    "?s",
+                    1
+                  ],
                   "?a",
                   "?s",
-                  ["number/add", "?a", "?s"]
+                  [
+                    "number/add",
+                    "?a",
+                    "?s"
+                  ]
                 ],
                 true
               ]
@@ -142,28 +344,90 @@
         "not",
         [
           "exists",
-          ["?len", "?a", "?s", "?k"],
+          [
+            "?len",
+            "?a",
+            "?s",
+            "?k"
+          ],
           [
             "and",
-            ["schema/fits?", "?len", "value/integer?"],
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?s", "value/integer?"],
-            ["schema/fits?", "?k", "value/integer?"],
-            ["=", ["traceStepBalanceValid", "?len", "?a", "?s", "?k"], true],
+            [
+              "schema/fits?",
+              "?len",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?s",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?k",
+              "value/integer?"
+            ],
+            [
+              "=",
+              [
+                "traceStepBalanceValid",
+                "?len",
+                "?a",
+                "?s",
+                "?k"
+              ],
+              true
+            ],
             [
               "or",
-              ["number/lessThan", "?len", 1],
-              ["number/lessThan", "?a", 0],
-              ["number/lessThan", "?s", 0],
+              [
+                "number/lessThan",
+                "?len",
+                1
+              ],
+              [
+                "number/lessThan",
+                "?a",
+                0
+              ],
+              [
+                "number/lessThan",
+                "?s",
+                0
+              ],
               [
                 "not",
                 [
                   "=",
-                  ["number/add", "?a", "?s"],
-                  ["number/subtract", "?len", 1]
+                  [
+                    "number/add",
+                    "?a",
+                    "?s"
+                  ],
+                  [
+                    "number/subtract",
+                    "?len",
+                    1
+                  ]
                 ]
               ],
-              ["not", ["=", "?k", ["number/subtract", "?len", 1]]]
+              [
+                "not",
+                [
+                  "=",
+                  "?k",
+                  [
+                    "number/subtract",
+                    "?len",
+                    1
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -181,7 +445,11 @@
               "abstractSteps": 1,
               "kind": "trace",
               "length": 3,
-              "matchedActions": ["array/make", "step", "stutter"],
+              "matchedActions": [
+                "array/make",
+                "step",
+                "stutter"
+              ],
               "proved": true,
               "stutteringSteps": 1
             }
@@ -196,7 +464,11 @@
               "abstractSteps": 1,
               "kind": "trace",
               "length": 3,
-              "matchedActions": ["array/make", "step", "stutter"],
+              "matchedActions": [
+                "array/make",
+                "step",
+                "stutter"
+              ],
               "proved": false,
               "stutteringSteps": 1
             }
@@ -211,7 +483,9 @@
               "abstractSteps": 0,
               "kind": "trace",
               "length": 0,
-              "matchedActions": ["array/make"],
+              "matchedActions": [
+                "array/make"
+              ],
               "proved": true,
               "stutteringSteps": 0
             }
@@ -226,7 +500,11 @@
               "abstractSteps": 2,
               "kind": "trace",
               "length": 3,
-              "matchedActions": ["array/make", "step", "stutter"],
+              "matchedActions": [
+                "array/make",
+                "step",
+                "stutter"
+              ],
               "proved": true,
               "stutteringSteps": 1
             }

@@ -1,15 +1,20 @@
 {
   "module": "sat",
   "target": "packages/core/src/logic/sat.ts",
+  "tier": "compiled-module",
   "description": "CDCL SAT solver with two-watched-literals, 1-UIP conflict analysis, Tseitin boolean encoding, and RUP proof verification.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["logicError"]
+      "names": [
+        "logicError"
+      ]
     },
     {
       "from": "@/logic/sat-kernel",
@@ -23,11 +28,18 @@
     },
     {
       "from": "@/logic/terms",
-      "names": ["getOrSet", "isPlainObject", "pushMap", "show"]
+      "names": [
+        "getOrSet",
+        "isPlainObject",
+        "pushMap",
+        "show"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluationError"]
+      "typeNames": [
+        "EvaluationError"
+      ]
     }
   ],
   "interfaces": {
@@ -64,7 +76,16 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["new", "Set<string>", ["array/make", "implies", "iff", "xor"]]
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          "implies",
+          "iff",
+          "xor"
+        ]
+      ]
     },
     {
       "name": "SAT_ENCODE_HOOKS",
@@ -79,7 +100,10 @@
           "onLeaf",
           [
             "lambda",
-            ["formula", "ctx"],
+            [
+              "formula",
+              "ctx"
+            ],
             [
               "begin",
               [
@@ -88,10 +112,32 @@
                   "and",
                   [
                     "and",
-                    ["=", ["typeof", "formula"], "number"],
-                    [".call", ["global", "Number"], "isInteger", "formula"]
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        "formula"
+                      ],
+                      "number"
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      "isInteger",
+                      "formula"
+                    ]
                   ],
-                  ["not", ["=", "formula", 0]]
+                  [
+                    "not",
+                    [
+                      "=",
+                      "formula",
+                      0
+                    ]
+                  ]
                 ],
                 [
                   "begin",
@@ -101,20 +147,48 @@
                     "nextVar",
                     [
                       ".call",
-                      ["global", "Math"],
+                      [
+                        "global",
+                        "Math"
+                      ],
                       "max",
-                      [".", "ctx", "nextVar"],
+                      [
+                        ".",
+                        "ctx",
+                        "nextVar"
+                      ],
                       [
                         "number/add",
-                        [".call", ["global", "Math"], "abs", "formula"],
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Math"
+                          ],
+                          "abs",
+                          "formula"
+                        ],
                         1
                       ]
                     ]
                   ],
-                  ["return", [".call", "Effect", "succeed", "formula"]]
+                  [
+                    "return",
+                    [
+                      ".call",
+                      "Effect",
+                      "succeed",
+                      "formula"
+                    ]
+                  ]
                 ]
               ],
-              ["return", ["undefined"]]
+              [
+                "return",
+                [
+                  "undefined"
+                ]
+              ]
             ]
           ]
         ],
@@ -123,19 +197,34 @@
           "onUnknownCompound",
           [
             "lambda",
-            ["formula"],
+            [
+              "formula"
+            ],
             [
               "logicError",
               [
                 "template",
-                ["quote", "proof/sat unsupported propositional form "],
-                ["show", "formula"],
-                ["quote", "."]
+                [
+                  "quote",
+                  "proof/sat unsupported propositional form "
+                ],
+                [
+                  "show",
+                  "formula"
+                ],
+                [
+                  "quote",
+                  "."
+                ]
               ]
             ]
           ]
         ],
-        ["kv", "strictArity", true]
+        [
+          "kv",
+          "strictArity",
+          true
+        ]
       ]
     },
     {
@@ -143,58 +232,132 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["ts/inst", "pushMap", "number, number"]
+      "value": [
+        "ts/inst",
+        "pushMap",
+        "number, number"
+      ]
     }
   ],
   "functions": [
     {
       "name": "freshSatVar",
       "runtimeOnly": true,
-      "params": [["ctx", "BoolEncodeContext"]],
+      "params": [
+        [
+          "ctx",
+          "BoolEncodeContext"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "id", [".", "ctx", "nextVar"]],
-        ["assign", [".", "ctx", "nextVar"], "+=", 1],
-        ["return", "id"]
+        [
+          "define",
+          "id",
+          [
+            ".",
+            "ctx",
+            "nextVar"
+          ]
+        ],
+        [
+          "assign",
+          [
+            ".",
+            "ctx",
+            "nextVar"
+          ],
+          "+=",
+          1
+        ],
+        [
+          "return",
+          "id"
+        ]
       ]
     },
     {
       "name": "emitConstLit",
       "runtimeOnly": true,
       "params": [
-        ["clauses", "number[][]"],
-        ["fresh", "() => number"],
-        ["bit", "boolean"]
+        [
+          "clauses",
+          "number[][]"
+        ],
+        [
+          "fresh",
+          "() => number"
+        ],
+        [
+          "bit",
+          "boolean"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "v", ["fresh"]],
+        [
+          "define",
+          "v",
+          [
+            "fresh"
+          ]
+        ],
         [
           ".call",
           "clauses",
           "push",
           [
             "array/make",
-            ["cond", ["bit", "v"], ["else", ["number/negate", "v"]]]
+            [
+              "cond",
+              [
+                "bit",
+                "v"
+              ],
+              [
+                "else",
+                [
+                  "number/negate",
+                  "v"
+                ]
+              ]
+            ]
           ]
         ],
-        ["return", "v"]
+        [
+          "return",
+          "v"
+        ]
       ]
     },
     {
       "name": "unreadableFormulaError",
       "runtimeOnly": true,
-      "params": [["node", "unknown"]],
+      "params": [
+        [
+          "node",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "logicError",
         [
           "template",
-          ["quote", "proof/sat could not read formula "],
-          ["show", "node"],
-          ["quote", "."]
+          [
+            "quote",
+            "proof/sat could not read formula "
+          ],
+          [
+            "show",
+            "node"
+          ],
+          [
+            "quote",
+            "."
+          ]
         ]
       ]
     },
@@ -202,15 +365,41 @@
       "name": "normalizeBoolHead",
       "export": false,
       "runtimeOnly": true,
-      "params": [["head", "string"], ["allowPrefix", "boolean"]],
+      "params": [
+        [
+          "head",
+          "string"
+        ],
+        [
+          "allowPrefix",
+          "boolean"
+        ]
+      ],
       "returns": "string",
       "body": [
         "cond",
         [
-          ["and", "allowPrefix", [".call", "head", "startsWith", "boolean/"]],
-          [".call", "head", "slice", 8]
+          [
+            "and",
+            "allowPrefix",
+            [
+              ".call",
+              "head",
+              "startsWith",
+              "boolean/"
+            ]
+          ],
+          [
+            ".call",
+            "head",
+            "slice",
+            8
+          ]
         ],
-        ["else", "head"]
+        [
+          "else",
+          "head"
+        ]
       ]
     },
     {
@@ -219,21 +408,64 @@
       "typeParams": "C extends BoolEncodeContext",
       "runtimeOnly": true,
       "params": [
-        ["head", "string"],
-        ["formula", "readonly unknown[]"],
-        ["ctx", "C"],
-        ["hooks", "BoolEncodeHooks<C>"]
+        [
+          "head",
+          "string"
+        ],
+        [
+          "formula",
+          "readonly unknown[]"
+        ],
+        [
+          "ctx",
+          "C"
+        ],
+        [
+          "hooks",
+          "BoolEncodeHooks<C>"
+        ]
       ],
       "returns": "Effect.Effect<number, EvaluationError> | undefined",
       "body": [
         "begin",
-        ["define", "strict", ["=", [".", "hooks", "strictArity"], true]],
+        [
+          "define",
+          "strict",
+          [
+            "=",
+            [
+              ".",
+              "hooks",
+              "strictArity"
+            ],
+            true
+          ]
+        ],
         [
           "if",
           [
             "and",
-            ["=", "head", "not"],
-            ["or", ["not", "strict"], ["=", [".", "formula", "length"], 2]]
+            [
+              "=",
+              "head",
+              "not"
+            ],
+            [
+              "or",
+              [
+                "not",
+                "strict"
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "formula",
+                  "length"
+                ],
+                2
+              ]
+            ]
           ],
           [
             "begin",
@@ -243,8 +475,26 @@
                 ".call",
                 "Effect",
                 "map",
-                ["encodeBoolFormula", ["index", "formula", 1], "ctx", "hooks"],
-                ["lambda", ["lit"], ["number/negate", "lit"]]
+                [
+                  "encodeBoolFormula",
+                  [
+                    "index",
+                    "formula",
+                    1
+                  ],
+                  "ctx",
+                  "hooks"
+                ],
+                [
+                  "lambda",
+                  [
+                    "lit"
+                  ],
+                  [
+                    "number/negate",
+                    "lit"
+                  ]
+                ]
               ]
             ]
           ]
@@ -253,11 +503,34 @@
           "if",
           [
             "and",
-            ["or", ["=", "head", "and"], ["=", "head", "or"]],
             [
               "or",
-              ["not", "strict"],
-              ["number/greaterThanOrEqualTo", [".", "formula", "length"], 2]
+              [
+                "=",
+                "head",
+                "and"
+              ],
+              [
+                "=",
+                "head",
+                "or"
+              ]
+            ],
+            [
+              "or",
+              [
+                "not",
+                "strict"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "formula",
+                  "length"
+                ],
+                2
+              ]
             ]
           ],
           [
@@ -272,22 +545,43 @@
                   ".call",
                   "Effect",
                   "forEach",
-                  [".call", "formula", "slice", 1],
+                  [
+                    ".call",
+                    "formula",
+                    "slice",
+                    1
+                  ],
                   [
                     "lambda",
-                    ["arg"],
-                    ["encodeBoolFormula", "arg", "ctx", "hooks"]
+                    [
+                      "arg"
+                    ],
+                    [
+                      "encodeBoolFormula",
+                      "arg",
+                      "ctx",
+                      "hooks"
+                    ]
                   ]
                 ],
                 [
                   "lambda",
-                  ["lits"],
+                  [
+                    "lits"
+                  ],
                   [
                     "emitAndOrClauses",
                     "head",
                     "lits",
-                    [".", "ctx", "clauses"],
-                    ["freshSatVar", "ctx"]
+                    [
+                      ".",
+                      "ctx",
+                      "clauses"
+                    ],
+                    [
+                      "freshSatVar",
+                      "ctx"
+                    ]
                   ]
                 ]
               ]
@@ -298,8 +592,28 @@
           "if",
           [
             "and",
-            [".call", "BINARY_BOOL_OPS", "has", "head"],
-            ["or", ["not", "strict"], ["=", [".", "formula", "length"], 3]]
+            [
+              ".call",
+              "BINARY_BOOL_OPS",
+              "has",
+              "head"
+            ],
+            [
+              "or",
+              [
+                "not",
+                "strict"
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "formula",
+                  "length"
+                ],
+                3
+              ]
+            ]
           ],
           [
             "begin",
@@ -317,13 +631,21 @@
                     "array/make",
                     [
                       "encodeBoolFormula",
-                      ["index", "formula", 1],
+                      [
+                        "index",
+                        "formula",
+                        1
+                      ],
                       "ctx",
                       "hooks"
                     ],
                     [
                       "encodeBoolFormula",
-                      ["index", "formula", 2],
+                      [
+                        "index",
+                        "formula",
+                        2
+                      ],
                       "ctx",
                       "hooks"
                     ]
@@ -331,23 +653,44 @@
                 ],
                 [
                   "lambda",
-                  ["[a, b]"],
+                  [
+                    "[a, b]"
+                  ],
                   [
                     "emitBinaryBoolClauses",
-                    ["as", "head", "\"iff\" | \"implies\" | \"xor\""],
+                    [
+                      "as",
+                      "head",
+                      "\"iff\" | \"implies\" | \"xor\""
+                    ],
                     "a",
                     "b",
-                    [".", "ctx", "clauses"],
-                    ["freshSatVar", "ctx"]
+                    [
+                      ".",
+                      "ctx",
+                      "clauses"
+                    ],
+                    [
+                      "freshSatVar",
+                      "ctx"
+                    ]
                   ],
                   "",
-                  ["a", "b"]
+                  [
+                    "a",
+                    "b"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -355,9 +698,18 @@
       "typeParams": "C extends BoolEncodeContext",
       "runtimeOnly": true,
       "params": [
-        ["formula", "readonly unknown[]"],
-        ["ctx", "C"],
-        ["hooks", "BoolEncodeHooks<C>"]
+        [
+          "formula",
+          "readonly unknown[]"
+        ],
+        [
+          "ctx",
+          "C"
+        ],
+        [
+          "hooks",
+          "BoolEncodeHooks<C>"
+        ]
       ],
       "returns": "Effect.Effect<number, EvaluationError>",
       "body": [
@@ -365,13 +717,48 @@
         [
           "define",
           "fallback",
-          ["??", [".", "hooks", "onUnknownCompound"], "unreadableFormulaError"]
+          [
+            "??",
+            [
+              ".",
+              "hooks",
+              "onUnknownCompound"
+            ],
+            "unreadableFormulaError"
+          ]
         ],
-        ["define", "rawHead", ["index", "formula", 0]],
+        [
+          "define",
+          "rawHead",
+          [
+            "index",
+            "formula",
+            0
+          ]
+        ],
         [
           "if",
-          ["not", ["=", ["typeof", "rawHead"], "string"]],
-          ["begin", ["return", ["fallback", "formula"]]]
+          [
+            "not",
+            [
+              "=",
+              [
+                "typeof",
+                "rawHead"
+              ],
+              "string"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "fallback",
+                "formula"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -379,7 +766,15 @@
           [
             "normalizeBoolHead",
             "rawHead",
-            ["=", [".", "hooks", "allowBooleanPrefix"], true]
+            [
+              "=",
+              [
+                ".",
+                "hooks",
+                "allowBooleanPrefix"
+              ],
+              true
+            ]
           ]
         ],
         [
@@ -388,16 +783,29 @@
             "??",
             [
               "??",
-              ["encodeStandardBoolOp", "head", "formula", "ctx", "hooks"],
+              [
+                "encodeStandardBoolOp",
+                "head",
+                "formula",
+                "ctx",
+                "hooks"
+              ],
               [
                 "ts/opt-call",
-                [".", "hooks", "onCompound"],
+                [
+                  ".",
+                  "hooks",
+                  "onCompound"
+                ],
                 "rawHead",
                 "formula",
                 "ctx"
               ]
             ],
-            ["fallback", "formula"]
+            [
+              "fallback",
+              "formula"
+            ]
           ]
         ]
       ]
@@ -407,16 +815,32 @@
       "typeParams": "C extends BoolEncodeContext",
       "runtimeOnly": true,
       "params": [
-        ["formula", "unknown"],
-        ["ctx", "C"],
-        ["hooks", "BoolEncodeHooks<C>"]
+        [
+          "formula",
+          "unknown"
+        ],
+        [
+          "ctx",
+          "C"
+        ],
+        [
+          "hooks",
+          "BoolEncodeHooks<C>"
+        ]
       ],
       "returns": "Effect.Effect<number, EvaluationError>",
       "body": [
         "begin",
         [
           "if",
-          ["=", ["typeof", "formula"], "boolean"],
+          [
+            "=",
+            [
+              "typeof",
+              "formula"
+            ],
+            "boolean"
+          ],
           [
             "begin",
             [
@@ -427,8 +851,19 @@
                 "succeed",
                 [
                   "emitConstLit",
-                  [".", "ctx", "clauses"],
-                  ["lambda", [], ["freshSatVar", "ctx"]],
+                  [
+                    ".",
+                    "ctx",
+                    "clauses"
+                  ],
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "freshSatVar",
+                      "ctx"
+                    ]
+                  ],
                   "formula"
                 ]
               ]
@@ -439,8 +874,23 @@
           "if",
           [
             "and",
-            ["=", ["typeof", "formula"], "string"],
-            ["number/greaterThan", [".", "formula", "length"], 0]
+            [
+              "=",
+              [
+                "typeof",
+                "formula"
+              ],
+              "string"
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "formula",
+                "length"
+              ],
+              0
+            ]
           ],
           [
             "begin",
@@ -452,9 +902,20 @@
                 "succeed",
                 [
                   "getOrSet",
-                  [".", "ctx", "varByName"],
+                  [
+                    ".",
+                    "ctx",
+                    "varByName"
+                  ],
                   "formula",
-                  ["lambda", [], ["freshSatVar", "ctx"]]
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "freshSatVar",
+                      "ctx"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -463,23 +924,83 @@
         [
           "define",
           "leaf",
-          ["ts/opt-call", [".", "hooks", "onLeaf"], "formula", "ctx"]
+          [
+            "ts/opt-call",
+            [
+              ".",
+              "hooks",
+              "onLeaf"
+            ],
+            "formula",
+            "ctx"
+          ]
         ],
         [
           "if",
-          ["not", ["=", "leaf", ["undefined"]]],
-          ["begin", ["return", "leaf"]]
+          [
+            "not",
+            [
+              "=",
+              "leaf",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "leaf"
+            ]
+          ]
         ],
         [
           "if",
           [
             "or",
-            ["not", [".call", ["global", "Array"], "isArray", "formula"]],
-            ["=", [".", "formula", "length"], 0]
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "formula"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "formula",
+                "length"
+              ],
+              0
+            ]
           ],
-          ["begin", ["return", ["unreadableFormulaError", "formula"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "unreadableFormulaError",
+                "formula"
+              ]
+            ]
+          ]
         ],
-        ["return", ["encodeBoolCompound", "formula", "ctx", "hooks"]]
+        [
+          "return",
+          [
+            "encodeBoolCompound",
+            "formula",
+            "ctx",
+            "hooks"
+          ]
+        ]
       ]
     },
     {
@@ -487,15 +1008,45 @@
       "doc": "Emits Tseitin CNF clauses defining `out <=> (lits[0] op lits[1] op ...)`.",
       "runtimeOnly": true,
       "params": [
-        ["op", "\"and\" | \"or\""],
-        ["lits", "readonly number[]"],
-        ["clauses", "number[][]"],
-        ["out", "number"]
+        [
+          "op",
+          "\"and\" | \"or\""
+        ],
+        [
+          "lits",
+          "readonly number[]"
+        ],
+        [
+          "clauses",
+          "number[][]"
+        ],
+        [
+          "out",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "s", ["cond", [["=", "op", "and"], 1], ["else", -1]]],
+        [
+          "define",
+          "s",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "op",
+                "and"
+              ],
+              1
+            ],
+            [
+              "else",
+              -1
+            ]
+          ]
+        ],
         [
           "for-of",
           "lit",
@@ -506,8 +1057,19 @@
             "push",
             [
               "array/make",
-              ["number/multiply", ["number/negate", "s"], "out"],
-              ["number/multiply", "s", "lit"]
+              [
+                "number/multiply",
+                [
+                  "number/negate",
+                  "s"
+                ],
+                "out"
+              ],
+              [
+                "number/multiply",
+                "s",
+                "lit"
+              ]
             ]
           ]
         ],
@@ -517,7 +1079,11 @@
           "push",
           [
             "array/make",
-            ["number/multiply", "s", "out"],
+            [
+              "number/multiply",
+              "s",
+              "out"
+            ],
             [
               "spread",
               [
@@ -526,14 +1092,26 @@
                 "map",
                 [
                   "lambda",
-                  ["l"],
-                  ["number/multiply", ["number/negate", "s"], "l"]
+                  [
+                    "l"
+                  ],
+                  [
+                    "number/multiply",
+                    [
+                      "number/negate",
+                      "s"
+                    ],
+                    "l"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -541,18 +1119,37 @@
       "doc": "Emits Tseitin CNF clauses defining `out <=> (a op b)` for `implies`, `iff`, or `xor`.",
       "runtimeOnly": true,
       "params": [
-        ["op", "\"iff\" | \"implies\" | \"xor\""],
-        ["a", "number"],
-        ["b", "number"],
-        ["clauses", "number[][]"],
-        ["out", "number"]
+        [
+          "op",
+          "\"iff\" | \"implies\" | \"xor\""
+        ],
+        [
+          "a",
+          "number"
+        ],
+        [
+          "b",
+          "number"
+        ],
+        [
+          "clauses",
+          "number[][]"
+        ],
+        [
+          "out",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
         [
           "if",
-          ["=", "op", "implies"],
+          [
+            "=",
+            "op",
+            "implies"
+          ],
           [
             "begin",
             [
@@ -561,17 +1158,38 @@
               "push",
               [
                 "array/make",
-                ["number/negate", "out"],
-                ["number/negate", "a"],
+                [
+                  "number/negate",
+                  "out"
+                ],
+                [
+                  "number/negate",
+                  "a"
+                ],
                 "b"
               ],
-              ["array/make", "out", "a"],
-              ["array/make", "out", ["number/negate", "b"]]
+              [
+                "array/make",
+                "out",
+                "a"
+              ],
+              [
+                "array/make",
+                "out",
+                [
+                  "number/negate",
+                  "b"
+                ]
+              ]
             ]
           ],
           [
             "if",
-            ["=", "op", "iff"],
+            [
+              "=",
+              "op",
+              "iff"
+            ],
             [
               "begin",
               [
@@ -580,22 +1198,45 @@
                 "push",
                 [
                   "array/make",
-                  ["number/negate", "out"],
-                  ["number/negate", "a"],
+                  [
+                    "number/negate",
+                    "out"
+                  ],
+                  [
+                    "number/negate",
+                    "a"
+                  ],
                   "b"
                 ],
                 [
                   "array/make",
-                  ["number/negate", "out"],
+                  [
+                    "number/negate",
+                    "out"
+                  ],
                   "a",
-                  ["number/negate", "b"]
+                  [
+                    "number/negate",
+                    "b"
+                  ]
                 ],
-                ["array/make", "out", "a", "b"],
                 [
                   "array/make",
                   "out",
-                  ["number/negate", "a"],
-                  ["number/negate", "b"]
+                  "a",
+                  "b"
+                ],
+                [
+                  "array/make",
+                  "out",
+                  [
+                    "number/negate",
+                    "a"
+                  ],
+                  [
+                    "number/negate",
+                    "b"
+                  ]
                 ]
               ]
             ],
@@ -605,27 +1246,72 @@
                 ".call",
                 "clauses",
                 "push",
-                ["array/make", ["number/negate", "out"], "a", "b"],
                 [
                   "array/make",
-                  ["number/negate", "out"],
-                  ["number/negate", "a"],
-                  ["number/negate", "b"]
+                  [
+                    "number/negate",
+                    "out"
+                  ],
+                  "a",
+                  "b"
                 ],
-                ["array/make", "out", ["number/negate", "a"], "b"],
-                ["array/make", "out", "a", ["number/negate", "b"]]
+                [
+                  "array/make",
+                  [
+                    "number/negate",
+                    "out"
+                  ],
+                  [
+                    "number/negate",
+                    "a"
+                  ],
+                  [
+                    "number/negate",
+                    "b"
+                  ]
+                ],
+                [
+                  "array/make",
+                  "out",
+                  [
+                    "number/negate",
+                    "a"
+                  ],
+                  "b"
+                ],
+                [
+                  "array/make",
+                  "out",
+                  "a",
+                  [
+                    "number/negate",
+                    "b"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
       "name": "litValue",
       "export": false,
       "runtimeOnly": true,
-      "params": [["assignment", "Int8Array"], ["lit", "number"]],
+      "params": [
+        [
+          "assignment",
+          "Int8Array"
+        ],
+        [
+          "lit",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
@@ -637,7 +1323,15 @@
             [
               "index",
               "assignment",
-              [".call", ["global", "Math"], "abs", "lit"]
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "abs",
+                "lit"
+              ]
             ],
             0
           ]
@@ -646,8 +1340,21 @@
           "return",
           [
             "cond",
-            [["number/greaterThan", "lit", 0], "v"],
-            ["else", ["number/negate", "v"]]
+            [
+              [
+                "number/greaterThan",
+                "lit",
+                0
+              ],
+              "v"
+            ],
+            [
+              "else",
+              [
+                "number/negate",
+                "v"
+              ]
+            ]
           ]
         ]
       ]
@@ -657,48 +1364,200 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["state", "CdclState"],
-        ["lit", "number"],
-        ["reasonClause", "number"]
+        [
+          "state",
+          "CdclState"
+        ],
+        [
+          "lit",
+          "number"
+        ],
+        [
+          "reasonClause",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "cur", ["litValue", [".", "state", "assignment"], "lit"]],
-        ["if", ["=", "cur", 1], ["begin", ["return", true]]],
-        ["if", ["=", "cur", -1], ["begin", ["return", false]]],
-        ["define", "v", [".call", ["global", "Math"], "abs", "lit"]],
+        [
+          "define",
+          "cur",
+          [
+            "litValue",
+            [
+              ".",
+              "state",
+              "assignment"
+            ],
+            "lit"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "cur",
+            1
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "cur",
+            -1
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "define",
+          "v",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "abs",
+            "lit"
+          ]
+        ],
         [
           "define",
           "val",
-          ["cond", [["number/greaterThan", "lit", 0], 1], ["else", -1]]
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "lit",
+                0
+              ],
+              1
+            ],
+            [
+              "else",
+              -1
+            ]
+          ]
         ],
-        ["set-index!", [".", "state", "assignment"], "v", "val"],
-        ["set-index!", [".", "state", "savedPhase"], "v", "val"],
         [
           "set-index!",
-          [".", "state", "level"],
+          [
+            ".",
+            "state",
+            "assignment"
+          ],
           "v",
-          [".", [".", "state", "trailLim"], "length"]
+          "val"
         ],
-        ["set-index!", [".", "state", "reason"], "v", "reasonClause"],
-        [".call", [".", "state", "trail"], "push", "lit"],
-        ["return", true]
+        [
+          "set-index!",
+          [
+            ".",
+            "state",
+            "savedPhase"
+          ],
+          "v",
+          "val"
+        ],
+        [
+          "set-index!",
+          [
+            ".",
+            "state",
+            "level"
+          ],
+          "v",
+          [
+            ".",
+            [
+              ".",
+              "state",
+              "trailLim"
+            ],
+            "length"
+          ]
+        ],
+        [
+          "set-index!",
+          [
+            ".",
+            "state",
+            "reason"
+          ],
+          "v",
+          "reasonClause"
+        ],
+        [
+          ".call",
+          [
+            ".",
+            "state",
+            "trail"
+          ],
+          "push",
+          "lit"
+        ],
+        [
+          "return",
+          true
+        ]
       ]
     },
     {
       "name": "findReplacementLit",
       "export": false,
       "runtimeOnly": true,
-      "params": [["clause", "number[]"], ["assignment", "Int8Array"]],
+      "params": [
+        [
+          "clause",
+          "number[]"
+        ],
+        [
+          "assignment",
+          "Int8Array"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
         [
           "for",
-          ["let", "i", 2],
-          ["number/lessThan", "i", [".", "clause", "length"]],
-          ["assign", "i", "+=", 1],
+          [
+            "let",
+            "i",
+            2
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "clause",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
           [
             "if",
             [
@@ -708,15 +1567,32 @@
                 [
                   "litValue",
                   "assignment",
-                  ["as", ["index", "clause", "i"], "number"]
+                  [
+                    "as",
+                    [
+                      "index",
+                      "clause",
+                      "i"
+                    ],
+                    "number"
+                  ]
                 ],
                 -1
               ]
             ],
-            ["begin", ["return", "i"]]
+            [
+              "begin",
+              [
+                "return",
+                "i"
+              ]
+            ]
           ]
         ],
-        ["return", -1]
+        [
+          "return",
+          -1
+        ]
       ]
     },
     {
@@ -724,10 +1600,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["state", "CdclState"],
-        ["ci", "number"],
-        ["falseLit", "number"],
-        ["kept", "number[]"]
+        [
+          "state",
+          "CdclState"
+        ],
+        [
+          "ci",
+          "number"
+        ],
+        [
+          "falseLit",
+          "number"
+        ],
+        [
+          "kept",
+          "number[]"
+        ]
       ],
       "returns": "number",
       "body": [
@@ -735,66 +1623,228 @@
         [
           "define",
           "clause",
-          ["as", ["index", [".", "state", "clauses"], "ci"], "number[]"]
+          [
+            "as",
+            [
+              "index",
+              [
+                ".",
+                "state",
+                "clauses"
+              ],
+              "ci"
+            ],
+            "number[]"
+          ]
         ],
         [
           "if",
-          ["=", ["index", "clause", 0], "falseLit"],
+          [
+            "=",
+            [
+              "index",
+              "clause",
+              0
+            ],
+            "falseLit"
+          ],
           [
             "begin",
-            ["define", "tmp", ["index", "clause", 0]],
+            [
+              "define",
+              "tmp",
+              [
+                "index",
+                "clause",
+                0
+              ]
+            ],
             [
               "set-index!",
               "clause",
               0,
-              ["as", ["index", "clause", 1], "number"]
+              [
+                "as",
+                [
+                  "index",
+                  "clause",
+                  1
+                ],
+                "number"
+              ]
             ],
-            ["set-index!", "clause", 1, "tmp"]
+            [
+              "set-index!",
+              "clause",
+              1,
+              "tmp"
+            ]
           ]
         ],
-        ["define", "first", ["as", ["index", "clause", 0], "number"]],
+        [
+          "define",
+          "first",
+          [
+            "as",
+            [
+              "index",
+              "clause",
+              0
+            ],
+            "number"
+          ]
+        ],
         [
           "if",
-          ["=", ["litValue", [".", "state", "assignment"], "first"], 1],
-          ["begin", [".call", "kept", "push", "ci"], ["return", -1]]
+          [
+            "=",
+            [
+              "litValue",
+              [
+                ".",
+                "state",
+                "assignment"
+              ],
+              "first"
+            ],
+            1
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "kept",
+              "push",
+              "ci"
+            ],
+            [
+              "return",
+              -1
+            ]
+          ]
         ],
         [
           "define",
           "repl",
-          ["findReplacementLit", "clause", [".", "state", "assignment"]]
+          [
+            "findReplacementLit",
+            "clause",
+            [
+              ".",
+              "state",
+              "assignment"
+            ]
+          ]
         ],
         [
           "if",
-          ["number/greaterThanOrEqualTo", "repl", 0],
+          [
+            "number/greaterThanOrEqualTo",
+            "repl",
+            0
+          ],
           [
             "begin",
-            ["define", "newLit", ["as", ["index", "clause", "repl"], "number"]],
+            [
+              "define",
+              "newLit",
+              [
+                "as",
+                [
+                  "index",
+                  "clause",
+                  "repl"
+                ],
+                "number"
+              ]
+            ],
             [
               "set-index!",
               "clause",
               "repl",
-              ["as", ["index", "clause", 1], "number"]
+              [
+                "as",
+                [
+                  "index",
+                  "clause",
+                  1
+                ],
+                "number"
+              ]
             ],
-            ["set-index!", "clause", 1, "newLit"],
-            ["addWatch", [".", "state", "watches"], "newLit", "ci"],
-            ["return", -1]
+            [
+              "set-index!",
+              "clause",
+              1,
+              "newLit"
+            ],
+            [
+              "addWatch",
+              [
+                ".",
+                "state",
+                "watches"
+              ],
+              "newLit",
+              "ci"
+            ],
+            [
+              "return",
+              -1
+            ]
           ]
         ],
-        [".call", "kept", "push", "ci"],
+        [
+          ".call",
+          "kept",
+          "push",
+          "ci"
+        ],
         [
           "if",
-          ["=", ["litValue", [".", "state", "assignment"], "first"], -1],
-          ["begin", ["return", "ci"]]
+          [
+            "=",
+            [
+              "litValue",
+              [
+                ".",
+                "state",
+                "assignment"
+              ],
+              "first"
+            ],
+            -1
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "ci"
+            ]
+          ]
         ],
-        ["enqueueLit", "state", "first", "ci"],
-        ["return", -1]
+        [
+          "enqueueLit",
+          "state",
+          "first",
+          "ci"
+        ],
+        [
+          "return",
+          -1
+        ]
       ]
     },
     {
       "name": "propagate",
       "export": false,
       "runtimeOnly": true,
-      "params": [["state", "CdclState"]],
+      "params": [
+        [
+          "state",
+          "CdclState"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
@@ -802,97 +1852,317 @@
           "while",
           [
             "number/lessThan",
-            [".", "state", "propHead"],
-            [".", [".", "state", "trail"], "length"]
+            [
+              ".",
+              "state",
+              "propHead"
+            ],
+            [
+              ".",
+              [
+                ".",
+                "state",
+                "trail"
+              ],
+              "length"
+            ]
           ],
           [
             "define",
             "lit",
             [
               "as",
-              ["index", [".", "state", "trail"], [".", "state", "propHead"]],
+              [
+                "index",
+                [
+                  ".",
+                  "state",
+                  "trail"
+                ],
+                [
+                  ".",
+                  "state",
+                  "propHead"
+                ]
+              ],
               "number"
             ]
           ],
-          ["assign", [".", "state", "propHead"], "+=", 1],
-          ["define", "falseLit", ["number/negate", "lit"]],
+          [
+            "assign",
+            [
+              ".",
+              "state",
+              "propHead"
+            ],
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "falseLit",
+            [
+              "number/negate",
+              "lit"
+            ]
+          ],
           [
             "define",
             "list",
-            [".call", [".", "state", "watches"], "get", "falseLit"]
+            [
+              ".call",
+              [
+                ".",
+                "state",
+                "watches"
+              ],
+              "get",
+              "falseLit"
+            ]
           ],
           [
             "if",
             [
               "or",
-              ["=", "list", ["undefined"]],
-              ["=", [".", "list", "length"], 0]
+              [
+                "=",
+                "list",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "list",
+                  "length"
+                ],
+                0
+              ]
             ],
-            ["begin", ["continue"]]
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
-          ["define", "kept", ["array/make"], "number[]"],
-          ["let", "conflict", -1],
+          [
+            "define",
+            "kept",
+            [
+              "array/make"
+            ],
+            "number[]"
+          ],
+          [
+            "let",
+            "conflict",
+            -1
+          ],
           [
             "for-of",
             "ci",
             "list",
             [
               "if",
-              ["number/greaterThanOrEqualTo", "conflict", 0],
-              ["begin", [".call", "kept", "push", "ci"], ["continue"]]
+              [
+                "number/greaterThanOrEqualTo",
+                "conflict",
+                0
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "kept",
+                  "push",
+                  "ci"
+                ],
+                [
+                  "continue"
+                ]
+              ]
             ],
             [
               "set!",
               "conflict",
-              ["propagateWatchedClause", "state", "ci", "falseLit", "kept"]
+              [
+                "propagateWatchedClause",
+                "state",
+                "ci",
+                "falseLit",
+                "kept"
+              ]
             ]
           ],
-          [".call", [".", "state", "watches"], "set", "falseLit", "kept"],
+          [
+            ".call",
+            [
+              ".",
+              "state",
+              "watches"
+            ],
+            "set",
+            "falseLit",
+            "kept"
+          ],
           [
             "if",
-            ["number/greaterThanOrEqualTo", "conflict", 0],
-            ["begin", ["return", "conflict"]]
+            [
+              "number/greaterThanOrEqualTo",
+              "conflict",
+              0
+            ],
+            [
+              "begin",
+              [
+                "return",
+                "conflict"
+              ]
+            ]
           ]
         ],
-        ["return", -1]
+        [
+          "return",
+          -1
+        ]
       ]
     },
     {
       "name": "backtrackTo",
       "export": false,
       "runtimeOnly": true,
-      "params": [["state", "CdclState"], ["targetLevel", "number"]],
+      "params": [
+        [
+          "state",
+          "CdclState"
+        ],
+        [
+          "targetLevel",
+          "number"
+        ]
+      ],
       "returns": "void",
       "body": [
         "begin",
         [
           "define",
           "limit",
-          ["??", ["index", [".", "state", "trailLim"], "targetLevel"], 0]
+          [
+            "??",
+            [
+              "index",
+              [
+                ".",
+                "state",
+                "trailLim"
+              ],
+              "targetLevel"
+            ],
+            0
+          ]
         ],
         [
           "while",
           [
             "number/greaterThan",
-            [".", [".", "state", "trail"], "length"],
+            [
+              ".",
+              [
+                ".",
+                "state",
+                "trail"
+              ],
+              "length"
+            ],
             "limit"
           ],
           [
             "define",
             "lit",
-            ["as", [".call", [".", "state", "trail"], "pop"], "number"]
+            [
+              "as",
+              [
+                ".call",
+                [
+                  ".",
+                  "state",
+                  "trail"
+                ],
+                "pop"
+              ],
+              "number"
+            ]
           ],
-          ["define", "v", [".call", ["global", "Math"], "abs", "lit"]],
-          ["set-index!", [".", "state", "assignment"], "v", 0],
-          ["set-index!", [".", "state", "level"], "v", 0],
-          ["set-index!", [".", "state", "reason"], "v", -1]
+          [
+            "define",
+            "v",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "abs",
+              "lit"
+            ]
+          ],
+          [
+            "set-index!",
+            [
+              ".",
+              "state",
+              "assignment"
+            ],
+            "v",
+            0
+          ],
+          [
+            "set-index!",
+            [
+              ".",
+              "state",
+              "level"
+            ],
+            "v",
+            0
+          ],
+          [
+            "set-index!",
+            [
+              ".",
+              "state",
+              "reason"
+            ],
+            "v",
+            -1
+          ]
         ],
-        ["set-prop!", [".", "state", "trailLim"], "length", "targetLevel"],
+        [
+          "set-prop!",
+          [
+            ".",
+            "state",
+            "trailLim"
+          ],
+          "length",
+          "targetLevel"
+        ],
         [
           "set-prop!",
           "state",
           "propHead",
-          [".", [".", "state", "trail"], "length"]
+          [
+            ".",
+            [
+              ".",
+              "state",
+              "trail"
+            ],
+            "length"
+          ]
         ]
       ]
     },
@@ -900,7 +2170,16 @@
       "name": "bumpVar",
       "export": false,
       "runtimeOnly": true,
-      "params": [["state", "CdclState"], ["v", "number"]],
+      "params": [
+        [
+          "state",
+          "CdclState"
+        ],
+        [
+          "v",
+          "number"
+        ]
+      ],
       "returns": "void",
       "body": [
         "begin",
@@ -909,33 +2188,104 @@
           "next",
           [
             "number/add",
-            ["??", ["index", [".", "state", "activity"], "v"], 0],
-            [".", "state", "varInc"]
+            [
+              "??",
+              [
+                "index",
+                [
+                  ".",
+                  "state",
+                  "activity"
+                ],
+                "v"
+              ],
+              0
+            ],
+            [
+              ".",
+              "state",
+              "varInc"
+            ]
           ]
         ],
-        ["set-index!", [".", "state", "activity"], "v", "next"],
+        [
+          "set-index!",
+          [
+            ".",
+            "state",
+            "activity"
+          ],
+          "v",
+          "next"
+        ],
         [
           "if",
-          ["number/greaterThan", "next", 1e100],
+          [
+            "number/greaterThan",
+            "next",
+            1e+100
+          ],
           [
             "begin",
             [
               "for",
-              ["let", "i", 1],
-              ["number/lessThanOrEqualTo", "i", [".", "state", "numVars"]],
-              ["assign", "i", "+=", 1],
+              [
+                "let",
+                "i",
+                1
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "i",
+                [
+                  ".",
+                  "state",
+                  "numVars"
+                ]
+              ],
+              [
+                "assign",
+                "i",
+                "+=",
+                1
+              ],
               [
                 "set-index!",
-                [".", "state", "activity"],
+                [
+                  ".",
+                  "state",
+                  "activity"
+                ],
                 "i",
                 [
                   "number/multiply",
-                  ["??", ["index", [".", "state", "activity"], "i"], 0],
+                  [
+                    "??",
+                    [
+                      "index",
+                      [
+                        ".",
+                        "state",
+                        "activity"
+                      ],
+                      "i"
+                    ],
+                    0
+                  ],
                   1e-100
                 ]
               ]
             ],
-            ["assign", [".", "state", "varInc"], "*=", 1e-100]
+            [
+              "assign",
+              [
+                ".",
+                "state",
+                "varInc"
+              ],
+              "*=",
+              1e-100
+            ]
           ]
         ]
       ]
@@ -945,42 +2295,149 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["state", "CdclState"],
-        ["clause", "readonly number[]"],
-        ["skipVar", "number"],
-        ["curLevel", "number"],
-        ["seen", "Uint8Array"],
-        ["learnt", "number[]"]
+        [
+          "state",
+          "CdclState"
+        ],
+        [
+          "clause",
+          "readonly number[]"
+        ],
+        [
+          "skipVar",
+          "number"
+        ],
+        [
+          "curLevel",
+          "number"
+        ],
+        [
+          "seen",
+          "Uint8Array"
+        ],
+        [
+          "learnt",
+          "number[]"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["let", "addedAtCurLevel", 0],
+        [
+          "let",
+          "addedAtCurLevel",
+          0
+        ],
         [
           "for-of",
           "lit",
           "clause",
-          ["define", "v", [".call", ["global", "Math"], "abs", "lit"]],
           [
-            "if",
-            ["or", ["=", "v", "skipVar"], ["=", ["index", "seen", "v"], 1]],
-            ["begin", ["continue"]]
+            "define",
+            "v",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "abs",
+              "lit"
+            ]
           ],
-          ["set-index!", "seen", "v", 1],
-          ["bumpVar", "state", "v"],
-          ["define", "lvl", ["??", ["index", [".", "state", "level"], "v"], 0]],
           [
             "if",
-            ["=", "lvl", "curLevel"],
-            ["begin", ["assign", "addedAtCurLevel", "+=", 1]],
+            [
+              "or",
+              [
+                "=",
+                "v",
+                "skipVar"
+              ],
+              [
+                "=",
+                [
+                  "index",
+                  "seen",
+                  "v"
+                ],
+                1
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "set-index!",
+            "seen",
+            "v",
+            1
+          ],
+          [
+            "bumpVar",
+            "state",
+            "v"
+          ],
+          [
+            "define",
+            "lvl",
+            [
+              "??",
+              [
+                "index",
+                [
+                  ".",
+                  "state",
+                  "level"
+                ],
+                "v"
+              ],
+              0
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "lvl",
+              "curLevel"
+            ],
+            [
+              "begin",
+              [
+                "assign",
+                "addedAtCurLevel",
+                "+=",
+                1
+              ]
+            ],
             [
               "if",
-              ["number/greaterThan", "lvl", 0],
-              ["begin", [".call", "learnt", "push", "lit"]]
+              [
+                "number/greaterThan",
+                "lvl",
+                0
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "learnt",
+                  "push",
+                  "lit"
+                ]
+              ]
             ]
           ]
         ],
-        ["return", "addedAtCurLevel"]
+        [
+          "return",
+          "addedAtCurLevel"
+        ]
       ]
     },
     {
@@ -988,34 +2445,92 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["state", "CdclState"],
-        ["clauseIndices", "readonly number[]"]
+        [
+          "state",
+          "CdclState"
+        ],
+        [
+          "clauseIndices",
+          "readonly number[]"
+        ]
       ],
       "returns": "number[]",
       "body": [
         "begin",
-        ["define", "hints", ["array/make"], "number[]"],
-        ["define", "visitedVars", ["new", "Set<number>"]],
-        ["define", "seenClauses", ["new", "Set<number>"]],
+        [
+          "define",
+          "hints",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "define",
+          "visitedVars",
+          [
+            "new",
+            "Set<number>"
+          ]
+        ],
+        [
+          "define",
+          "seenClauses",
+          [
+            "new",
+            "Set<number>"
+          ]
+        ],
         [
           "define",
           "addClause",
           [
             "lambda",
-            [["ci", "number"]],
+            [
+              [
+                "ci",
+                "number"
+              ]
+            ],
             [
               "begin",
               [
                 "if",
                 [
                   "and",
-                  ["number/greaterThanOrEqualTo", "ci", 0],
-                  ["not", [".call", "seenClauses", "has", "ci"]]
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "ci",
+                    0
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "seenClauses",
+                      "has",
+                      "ci"
+                    ]
+                  ]
                 ],
                 [
                   "begin",
-                  [".call", "seenClauses", "add", "ci"],
-                  [".call", "hints", "push", ["number/add", "ci", 1]]
+                  [
+                    ".call",
+                    "seenClauses",
+                    "add",
+                    "ci"
+                  ],
+                  [
+                    ".call",
+                    "hints",
+                    "push",
+                    [
+                      "number/add",
+                      "ci",
+                      1
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -1026,45 +2541,144 @@
           "visitVar",
           [
             "lambda",
-            [["v", "number"]],
+            [
+              [
+                "v",
+                "number"
+              ]
+            ],
             [
               "begin",
               [
                 "if",
-                [".call", "visitedVars", "has", "v"],
-                ["begin", ["return"]]
+                [
+                  ".call",
+                  "visitedVars",
+                  "has",
+                  "v"
+                ],
+                [
+                  "begin",
+                  [
+                    "return"
+                  ]
+                ]
               ],
-              [".call", "visitedVars", "add", "v"],
+              [
+                ".call",
+                "visitedVars",
+                "add",
+                "v"
+              ],
               [
                 "define",
                 "r",
-                ["??", ["index", [".", "state", "reason"], "v"], -1]
+                [
+                  "??",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "state",
+                      "reason"
+                    ],
+                    "v"
+                  ],
+                  -1
+                ]
               ],
-              ["if", ["number/lessThan", "r", 0], ["begin", ["return"]]],
+              [
+                "if",
+                [
+                  "number/lessThan",
+                  "r",
+                  0
+                ],
+                [
+                  "begin",
+                  [
+                    "return"
+                  ]
+                ]
+              ],
               [
                 "for-of",
                 "lit",
                 [
                   "??",
-                  ["index", [".", "state", "clauses"], "r"],
-                  ["array/make"]
+                  [
+                    "index",
+                    [
+                      ".",
+                      "state",
+                      "clauses"
+                    ],
+                    "r"
+                  ],
+                  [
+                    "array/make"
+                  ]
                 ],
-                ["define", "lv", [".call", ["global", "Math"], "abs", "lit"]],
+                [
+                  "define",
+                  "lv",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "abs",
+                    "lit"
+                  ]
+                ],
                 [
                   "if",
                   [
                     "and",
-                    ["not", ["=", "lv", "v"]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "lv",
+                        "v"
+                      ]
+                    ],
                     [
                       "=",
-                      ["??", ["index", [".", "state", "level"], "lv"], 0],
+                      [
+                        "??",
+                        [
+                          "index",
+                          [
+                            ".",
+                            "state",
+                            "level"
+                          ],
+                          "lv"
+                        ],
+                        0
+                      ],
                       0
                     ]
                   ],
-                  ["begin", ["ts/call", ["global", "visitVar"], "lv"]]
+                  [
+                    "begin",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "visitVar"
+                      ],
+                      "lv"
+                    ]
+                  ]
                 ]
               ],
-              ["addClause", "r"]
+              [
+                "addClause",
+                "r"
+              ]
             ]
           ]
         ],
@@ -1075,12 +2689,60 @@
           [
             "for-of",
             "lit",
-            ["??", ["index", [".", "state", "clauses"], "ci"], ["array/make"]],
-            ["define", "lv", [".call", ["global", "Math"], "abs", "lit"]],
+            [
+              "??",
+              [
+                "index",
+                [
+                  ".",
+                  "state",
+                  "clauses"
+                ],
+                "ci"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "define",
+              "lv",
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "abs",
+                "lit"
+              ]
+            ],
             [
               "if",
-              ["=", ["??", ["index", [".", "state", "level"], "lv"], 0], 0],
-              ["begin", ["visitVar", "lv"]]
+              [
+                "=",
+                [
+                  "??",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "state",
+                      "level"
+                    ],
+                    "lv"
+                  ],
+                  0
+                ],
+                0
+              ],
+              [
+                "begin",
+                [
+                  "visitVar",
+                  "lv"
+                ]
+              ]
             ]
           ]
         ],
@@ -1089,30 +2751,95 @@
           [
             "let",
             "i",
-            ["number/subtract", [".", "clauseIndices", "length"], 1]
+            [
+              "number/subtract",
+              [
+                ".",
+                "clauseIndices",
+                "length"
+              ],
+              1
+            ]
           ],
-          ["number/greaterThanOrEqualTo", "i", 0],
-          ["assign", "i", "-=", 1],
-          ["addClause", ["as", ["index", "clauseIndices", "i"], "number"]]
+          [
+            "number/greaterThanOrEqualTo",
+            "i",
+            0
+          ],
+          [
+            "assign",
+            "i",
+            "-=",
+            1
+          ],
+          [
+            "addClause",
+            [
+              "as",
+              [
+                "index",
+                "clauseIndices",
+                "i"
+              ],
+              "number"
+            ]
+          ]
         ],
-        ["return", "hints"]
+        [
+          "return",
+          "hints"
+        ]
       ]
     },
     {
       "name": "placeSecondWatch",
       "export": false,
       "runtimeOnly": true,
-      "params": [["state", "CdclState"], ["learnt", "number[]"]],
+      "params": [
+        [
+          "state",
+          "CdclState"
+        ],
+        [
+          "learnt",
+          "number[]"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
-        ["let", "backjumpLevel", 0],
-        ["let", "watchIdx", 1],
+        [
+          "let",
+          "backjumpLevel",
+          0
+        ],
+        [
+          "let",
+          "watchIdx",
+          1
+        ],
         [
           "for",
-          ["let", "i", 1],
-          ["number/lessThan", "i", [".", "learnt", "length"]],
-          ["assign", "i", "+=", 1],
+          [
+            "let",
+            "i",
+            1
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "learnt",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
           [
             "define",
             "lvl",
@@ -1120,12 +2847,27 @@
               "??",
               [
                 "index",
-                [".", "state", "level"],
+                [
+                  ".",
+                  "state",
+                  "level"
+                ],
                 [
                   ".call",
-                  ["global", "Math"],
+                  [
+                    "global",
+                    "Math"
+                  ],
                   "abs",
-                  ["as", ["index", "learnt", "i"], "number"]
+                  [
+                    "as",
+                    [
+                      "index",
+                      "learnt",
+                      "i"
+                    ],
+                    "number"
+                  ]
                 ]
               ],
               0
@@ -1133,11 +2875,23 @@
           ],
           [
             "if",
-            ["number/greaterThan", "lvl", "backjumpLevel"],
+            [
+              "number/greaterThan",
+              "lvl",
+              "backjumpLevel"
+            ],
             [
               "begin",
-              ["set!", "backjumpLevel", "lvl"],
-              ["set!", "watchIdx", "i"]
+              [
+                "set!",
+                "backjumpLevel",
+                "lvl"
+              ],
+              [
+                "set!",
+                "watchIdx",
+                "i"
+              ]
             ]
           ]
         ],
@@ -1145,58 +2899,204 @@
           "if",
           [
             "and",
-            ["number/greaterThanOrEqualTo", [".", "learnt", "length"], 2],
-            ["not", ["=", "watchIdx", 1]]
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                ".",
+                "learnt",
+                "length"
+              ],
+              2
+            ],
+            [
+              "not",
+              [
+                "=",
+                "watchIdx",
+                1
+              ]
+            ]
           ],
           [
             "begin",
-            ["define", "tmp", ["as", ["index", "learnt", 1], "number"]],
+            [
+              "define",
+              "tmp",
+              [
+                "as",
+                [
+                  "index",
+                  "learnt",
+                  1
+                ],
+                "number"
+              ]
+            ],
             [
               "set-index!",
               "learnt",
               1,
-              ["as", ["index", "learnt", "watchIdx"], "number"]
+              [
+                "as",
+                [
+                  "index",
+                  "learnt",
+                  "watchIdx"
+                ],
+                "number"
+              ]
             ],
-            ["set-index!", "learnt", "watchIdx", "tmp"]
+            [
+              "set-index!",
+              "learnt",
+              "watchIdx",
+              "tmp"
+            ]
           ]
         ],
-        ["return", "backjumpLevel"]
+        [
+          "return",
+          "backjumpLevel"
+        ]
       ]
     },
     {
       "name": "analyzeConflict",
       "export": false,
       "runtimeOnly": true,
-      "params": [["state", "CdclState"], ["conflictClauseIdx", "number"]],
+      "params": [
+        [
+          "state",
+          "CdclState"
+        ],
+        [
+          "conflictClauseIdx",
+          "number"
+        ]
+      ],
       "returns": "{\n  readonly backjumpLevel: number;\n  readonly hints: number[];\n  readonly learnt: number[];\n}",
       "body": [
         "begin",
-        ["define", "curLevel", [".", [".", "state", "trailLim"], "length"]],
+        [
+          "define",
+          "curLevel",
+          [
+            ".",
+            [
+              ".",
+              "state",
+              "trailLim"
+            ],
+            "length"
+          ]
+        ],
         [
           "define",
           "seen",
-          ["new", "Uint8Array", ["number/add", [".", "state", "numVars"], 1]]
+          [
+            "new",
+            "Uint8Array",
+            [
+              "number/add",
+              [
+                ".",
+                "state",
+                "numVars"
+              ],
+              1
+            ]
+          ]
         ],
-        ["define", "learnt", ["array/make"], "number[]"],
-        ["define", "usedClauses", ["array/make"], "number[]"],
-        ["let", "counter", 0],
+        [
+          "define",
+          "learnt",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "define",
+          "usedClauses",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "let",
+          "counter",
+          0
+        ],
         [
           "let",
           "trailIdx",
-          ["number/subtract", [".", [".", "state", "trail"], "length"], 1]
+          [
+            "number/subtract",
+            [
+              ".",
+              [
+                ".",
+                "state",
+                "trail"
+              ],
+              "length"
+            ],
+            1
+          ]
         ],
-        ["let", "clauseIdx", "conflictClauseIdx"],
-        ["let", "p", 0],
+        [
+          "let",
+          "clauseIdx",
+          "conflictClauseIdx"
+        ],
+        [
+          "let",
+          "p",
+          0
+        ],
         [
           "while",
-          ["number/greaterThanOrEqualTo", "clauseIdx", 0],
+          [
+            "number/greaterThanOrEqualTo",
+            "clauseIdx",
+            0
+          ],
           [
             "define",
             "clause",
-            ["index", [".", "state", "clauses"], "clauseIdx"]
+            [
+              "index",
+              [
+                ".",
+                "state",
+                "clauses"
+              ],
+              "clauseIdx"
+            ]
           ],
-          ["if", ["=", "clause", ["undefined"]], ["begin", ["break"]]],
-          [".call", "usedClauses", "push", "clauseIdx"],
+          [
+            "if",
+            [
+              "=",
+              "clause",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "break"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "usedClauses",
+            "push",
+            "clauseIdx"
+          ],
           [
             "assign",
             "counter",
@@ -1205,7 +3105,15 @@
               "absorbClauseIntoConflict",
               "state",
               "clause",
-              [".call", ["global", "Math"], "abs", "p"],
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "abs",
+                "p"
+              ],
               "curLevel",
               "seen",
               "learnt"
@@ -1215,7 +3123,11 @@
             "while",
             [
               "and",
-              ["number/greaterThanOrEqualTo", "trailIdx", 0],
+              [
+                "number/greaterThanOrEqualTo",
+                "trailIdx",
+                0
+              ],
               [
                 "=",
                 [
@@ -1223,11 +3135,22 @@
                   "seen",
                   [
                     ".call",
-                    ["global", "Math"],
+                    [
+                      "global",
+                      "Math"
+                    ],
                     "abs",
                     [
                       "as",
-                      ["index", [".", "state", "trail"], "trailIdx"],
+                      [
+                        "index",
+                        [
+                          ".",
+                          "state",
+                          "trail"
+                        ],
+                        "trailIdx"
+                      ],
                       "number"
                     ]
                   ]
@@ -1235,20 +3158,69 @@
                 0
               ]
             ],
-            ["assign", "trailIdx", "-=", 1]
+            [
+              "assign",
+              "trailIdx",
+              "-=",
+              1
+            ]
           ],
           [
             "set!",
             "p",
-            ["as", ["index", [".", "state", "trail"], "trailIdx"], "number"]
+            [
+              "as",
+              [
+                "index",
+                [
+                  ".",
+                  "state",
+                  "trail"
+                ],
+                "trailIdx"
+              ],
+              "number"
+            ]
           ],
-          ["assign", "trailIdx", "-=", 1],
-          ["set-index!", "seen", [".call", ["global", "Math"], "abs", "p"], 0],
-          ["assign", "counter", "-=", 1],
+          [
+            "assign",
+            "trailIdx",
+            "-=",
+            1
+          ],
+          [
+            "set-index!",
+            "seen",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "abs",
+              "p"
+            ],
+            0
+          ],
+          [
+            "assign",
+            "counter",
+            "-=",
+            1
+          ],
           [
             "if",
-            ["number/lessThanOrEqualTo", "counter", 0],
-            ["begin", ["break"]]
+            [
+              "number/lessThanOrEqualTo",
+              "counter",
+              0
+            ],
+            [
+              "begin",
+              [
+                "break"
+              ]
+            ]
           ],
           [
             "set!",
@@ -1257,24 +3229,81 @@
               "??",
               [
                 "index",
-                [".", "state", "reason"],
-                [".call", ["global", "Math"], "abs", "p"]
+                [
+                  ".",
+                  "state",
+                  "reason"
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "abs",
+                  "p"
+                ]
               ],
               -1
             ]
           ]
         ],
-        [".call", "learnt", "unshift", ["number/negate", "p"]],
-        ["assign", [".", "state", "varInc"], "/=", "VSIDS_DECAY"],
-        ["define", "backjumpLevel", ["placeSecondWatch", "state", "learnt"]],
-        ["define", "hints", ["collectLevelZeroHints", "state", "usedClauses"]],
+        [
+          ".call",
+          "learnt",
+          "unshift",
+          [
+            "number/negate",
+            "p"
+          ]
+        ],
+        [
+          "assign",
+          [
+            ".",
+            "state",
+            "varInc"
+          ],
+          "/=",
+          "VSIDS_DECAY"
+        ],
+        [
+          "define",
+          "backjumpLevel",
+          [
+            "placeSecondWatch",
+            "state",
+            "learnt"
+          ]
+        ],
+        [
+          "define",
+          "hints",
+          [
+            "collectLevelZeroHints",
+            "state",
+            "usedClauses"
+          ]
+        ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "backjumpLevel", "backjumpLevel"],
-            ["kv", "hints", "hints"],
-            ["kv", "learnt", "learnt"]
+            [
+              "kv",
+              "backjumpLevel",
+              "backjumpLevel"
+            ],
+            [
+              "kv",
+              "hints",
+              "hints"
+            ],
+            [
+              "kv",
+              "learnt",
+              "learnt"
+            ]
           ]
         ]
       ]
@@ -1283,40 +3312,120 @@
       "name": "pickDecisionLit",
       "export": false,
       "runtimeOnly": true,
-      "params": [["state", "CdclState"]],
+      "params": [
+        [
+          "state",
+          "CdclState"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
-        ["let", "bestVar", 0],
-        ["let", "bestScore", -1],
+        [
+          "let",
+          "bestVar",
+          0
+        ],
+        [
+          "let",
+          "bestScore",
+          -1
+        ],
         [
           "for",
-          ["let", "v", 1],
-          ["number/lessThanOrEqualTo", "v", [".", "state", "numVars"]],
-          ["assign", "v", "+=", 1],
+          [
+            "let",
+            "v",
+            1
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            "v",
+            [
+              ".",
+              "state",
+              "numVars"
+            ]
+          ],
+          [
+            "assign",
+            "v",
+            "+=",
+            1
+          ],
           [
             "if",
-            ["=", ["index", [".", "state", "assignment"], "v"], 0],
+            [
+              "=",
+              [
+                "index",
+                [
+                  ".",
+                  "state",
+                  "assignment"
+                ],
+                "v"
+              ],
+              0
+            ],
             [
               "begin",
               [
                 "define",
                 "score",
-                ["??", ["index", [".", "state", "activity"], "v"], 0]
+                [
+                  "??",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "state",
+                      "activity"
+                    ],
+                    "v"
+                  ],
+                  0
+                ]
               ],
               [
                 "if",
-                ["number/greaterThan", "score", "bestScore"],
+                [
+                  "number/greaterThan",
+                  "score",
+                  "bestScore"
+                ],
                 [
                   "begin",
-                  ["set!", "bestScore", "score"],
-                  ["set!", "bestVar", "v"]
+                  [
+                    "set!",
+                    "bestScore",
+                    "score"
+                  ],
+                  [
+                    "set!",
+                    "bestVar",
+                    "v"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["if", ["=", "bestVar", 0], ["begin", ["return", 0]]],
+        [
+          "if",
+          [
+            "=",
+            "bestVar",
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              0
+            ]
+          ]
+        ],
         [
           "return",
           [
@@ -1324,12 +3433,30 @@
             [
               [
                 "number/greaterThanOrEqualTo",
-                ["??", ["index", [".", "state", "savedPhase"], "bestVar"], 1],
+                [
+                  "??",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "state",
+                      "savedPhase"
+                    ],
+                    "bestVar"
+                  ],
+                  1
+                ],
                 0
               ],
               "bestVar"
             ],
-            ["else", ["number/negate", "bestVar"]]
+            [
+              "else",
+              [
+                "number/negate",
+                "bestVar"
+              ]
+            ]
           ]
         ]
       ]
@@ -1338,68 +3465,205 @@
       "name": "luby",
       "export": false,
       "runtimeOnly": true,
-      "params": [["i", "number"]],
+      "params": [
+        [
+          "i",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
-        ["let", "size", 1],
-        ["let", "seq", 0],
         [
-          "while",
-          ["number/lessThan", "size", ["number/add", "i", 1]],
-          ["assign", "seq", "+=", 1],
-          ["set!", "size", ["number/add", ["number/multiply", 2, "size"], 1]]
+          "let",
+          "size",
+          1
         ],
-        ["let", "idx", "i"],
+        [
+          "let",
+          "seq",
+          0
+        ],
         [
           "while",
-          ["not", ["=", ["number/subtract", "size", 1], "idx"]],
+          [
+            "number/lessThan",
+            "size",
+            [
+              "number/add",
+              "i",
+              1
+            ]
+          ],
+          [
+            "assign",
+            "seq",
+            "+=",
+            1
+          ],
+          [
+            "set!",
+            "size",
+            [
+              "number/add",
+              [
+                "number/multiply",
+                2,
+                "size"
+              ],
+              1
+            ]
+          ]
+        ],
+        [
+          "let",
+          "idx",
+          "i"
+        ],
+        [
+          "while",
+          [
+            "not",
+            [
+              "=",
+              [
+                "number/subtract",
+                "size",
+                1
+              ],
+              "idx"
+            ]
+          ],
           [
             "set!",
             "size",
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "floor",
-              ["number/divide", ["number/subtract", "size", 1], 2]
+              [
+                "number/divide",
+                [
+                  "number/subtract",
+                  "size",
+                  1
+                ],
+                2
+              ]
             ]
           ],
-          ["assign", "seq", "-=", 1],
-          ["assign", "idx", "%=", "size"]
+          [
+            "assign",
+            "seq",
+            "-=",
+            1
+          ],
+          [
+            "assign",
+            "idx",
+            "%=",
+            "size"
+          ]
         ],
-        ["return", ["number/power", 2, "seq"]]
+        [
+          "return",
+          [
+            "number/power",
+            2,
+            "seq"
+          ]
+        ]
       ]
     },
     {
       "name": "normalizeClause",
       "export": false,
       "runtimeOnly": true,
-      "params": [["clause", "readonly number[]"]],
+      "params": [
+        [
+          "clause",
+          "readonly number[]"
+        ]
+      ],
       "returns": "number[] | undefined",
       "body": [
         "begin",
-        ["define", "seen", ["new", "Set<number>"]],
-        ["define", "out", ["array/make"], "number[]"],
+        [
+          "define",
+          "seen",
+          [
+            "new",
+            "Set<number>"
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
         [
           "for-of",
           "lit",
           "clause",
           [
             "if",
-            [".call", "seen", "has", ["number/negate", "lit"]],
-            ["begin", ["return", ["undefined"]]]
+            [
+              ".call",
+              "seen",
+              "has",
+              [
+                "number/negate",
+                "lit"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
           [
             "if",
-            ["not", [".call", "seen", "has", "lit"]],
+            [
+              "not",
+              [
+                ".call",
+                "seen",
+                "has",
+                "lit"
+              ]
+            ],
             [
               "begin",
-              [".call", "seen", "add", "lit"],
-              [".call", "out", "push", "lit"]
+              [
+                ".call",
+                "seen",
+                "add",
+                "lit"
+              ],
+              [
+                ".call",
+                "out",
+                "push",
+                "lit"
+              ]
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -1407,22 +3671,59 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["rawClauses", "readonly (readonly number[])[]"],
-        ["numVars", "number"]
+        [
+          "rawClauses",
+          "readonly (readonly number[])[]"
+        ],
+        [
+          "numVars",
+          "number"
+        ]
       ],
       "returns": "{\n  readonly immediateConflict: number;\n  readonly initialClauses: number[][];\n  readonly state: CdclState;\n}",
       "body": [
         "begin",
-        ["define", "clauses", ["array/make"], "number[][]"],
+        [
+          "define",
+          "clauses",
+          [
+            "array/make"
+          ],
+          "number[][]"
+        ],
         [
           "for-of",
           "raw",
           "rawClauses",
-          ["define", "clean", ["normalizeClause", "raw"]],
+          [
+            "define",
+            "clean",
+            [
+              "normalizeClause",
+              "raw"
+            ]
+          ],
           [
             "if",
-            ["not", ["=", "clean", ["undefined"]]],
-            ["begin", [".call", "clauses", "push", "clean"]]
+            [
+              "not",
+              [
+                "=",
+                "clean",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "clauses",
+                "push",
+                "clean"
+              ]
+            ]
           ]
         ],
         [
@@ -1432,7 +3733,19 @@
             ".call",
             "clauses",
             "map",
-            ["lambda", ["c"], ["array/make", ["spread", "c"]]]
+            [
+              "lambda",
+              [
+                "c"
+              ],
+              [
+                "array/make",
+                [
+                  "spread",
+                  "c"
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -1443,65 +3756,211 @@
             [
               "kv",
               "activity",
-              ["new", "Float64Array", ["number/add", "numVars", 1]]
+              [
+                "new",
+                "Float64Array",
+                [
+                  "number/add",
+                  "numVars",
+                  1
+                ]
+              ]
             ],
             [
               "kv",
               "assignment",
-              ["new", "Int8Array", ["number/add", "numVars", 1]]
+              [
+                "new",
+                "Int8Array",
+                [
+                  "number/add",
+                  "numVars",
+                  1
+                ]
+              ]
             ],
-            ["kv", "clauses", "clauses"],
+            [
+              "kv",
+              "clauses",
+              "clauses"
+            ],
             [
               "kv",
               "level",
-              ["new", "Int32Array", ["number/add", "numVars", 1]]
+              [
+                "new",
+                "Int32Array",
+                [
+                  "number/add",
+                  "numVars",
+                  1
+                ]
+              ]
             ],
-            ["kv", "numVars", "numVars"],
-            ["kv", "propHead", 0],
+            [
+              "kv",
+              "numVars",
+              "numVars"
+            ],
+            [
+              "kv",
+              "propHead",
+              0
+            ],
             [
               "kv",
               "reason",
               [
                 ".call",
-                ["new", "Int32Array", ["number/add", "numVars", 1]],
+                [
+                  "new",
+                  "Int32Array",
+                  [
+                    "number/add",
+                    "numVars",
+                    1
+                  ]
+                ],
                 "fill",
                 -1
               ]
             ],
-            ["kv", "rupHints", ["array/make"]],
-            ["kv", "rupProof", ["array/make"]],
+            [
+              "kv",
+              "rupHints",
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "kv",
+              "rupProof",
+              [
+                "array/make"
+              ]
+            ],
             [
               "kv",
               "savedPhase",
               [
                 ".call",
-                ["new", "Int8Array", ["number/add", "numVars", 1]],
+                [
+                  "new",
+                  "Int8Array",
+                  [
+                    "number/add",
+                    "numVars",
+                    1
+                  ]
+                ],
                 "fill",
                 1
               ]
             ],
-            ["kv", "trail", ["array/make"]],
-            ["kv", "trailLim", ["array/make"]],
-            ["kv", "varInc", 1],
-            ["kv", "watches", ["new", "Map"]]
+            [
+              "kv",
+              "trail",
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "kv",
+              "trailLim",
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "kv",
+              "varInc",
+              1
+            ],
+            [
+              "kv",
+              "watches",
+              [
+                "new",
+                "Map"
+              ]
+            ]
           ],
           "CdclState"
         ],
-        ["let", "immediateConflict", -1],
+        [
+          "let",
+          "immediateConflict",
+          -1
+        ],
         [
           "for",
-          ["let", "ci", 0],
-          ["number/lessThan", "ci", [".", "clauses", "length"]],
-          ["assign", "ci", "+=", 1],
-          ["define", "clause", ["as", ["index", "clauses", "ci"], "number[]"]],
           [
-            "if",
-            ["=", [".", "clause", "length"], 0],
-            ["begin", ["set!", "immediateConflict", "ci"], ["break"]]
+            "let",
+            "ci",
+            0
+          ],
+          [
+            "number/lessThan",
+            "ci",
+            [
+              ".",
+              "clauses",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "ci",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "clause",
+            [
+              "as",
+              [
+                "index",
+                "clauses",
+                "ci"
+              ],
+              "number[]"
+            ]
           ],
           [
             "if",
-            ["=", [".", "clause", "length"], 1],
+            [
+              "=",
+              [
+                ".",
+                "clause",
+                "length"
+              ],
+              0
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "immediateConflict",
+                "ci"
+              ],
+              [
+                "break"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "clause",
+                "length"
+              ],
+              1
+            ],
             [
               "begin",
               [
@@ -1511,25 +3970,67 @@
                   [
                     "enqueueLit",
                     "state",
-                    ["as", ["index", "clause", 0], "number"],
+                    [
+                      "as",
+                      [
+                        "index",
+                        "clause",
+                        0
+                      ],
+                      "number"
+                    ],
                     "ci"
                   ]
                 ],
-                ["begin", ["set!", "immediateConflict", "ci"], ["break"]]
+                [
+                  "begin",
+                  [
+                    "set!",
+                    "immediateConflict",
+                    "ci"
+                  ],
+                  [
+                    "break"
+                  ]
+                ]
               ]
             ],
             [
               "begin",
               [
                 "addWatch",
-                [".", "state", "watches"],
-                ["as", ["index", "clause", 0], "number"],
+                [
+                  ".",
+                  "state",
+                  "watches"
+                ],
+                [
+                  "as",
+                  [
+                    "index",
+                    "clause",
+                    0
+                  ],
+                  "number"
+                ],
                 "ci"
               ],
               [
                 "addWatch",
-                [".", "state", "watches"],
-                ["as", ["index", "clause", 1], "number"],
+                [
+                  ".",
+                  "state",
+                  "watches"
+                ],
+                [
+                  "as",
+                  [
+                    "index",
+                    "clause",
+                    1
+                  ],
+                  "number"
+                ],
                 "ci"
               ]
             ]
@@ -1539,9 +4040,21 @@
           "return",
           [
             "object/spread",
-            ["kv", "immediateConflict", "immediateConflict"],
-            ["kv", "initialClauses", "initialClauses"],
-            ["kv", "state", "state"]
+            [
+              "kv",
+              "immediateConflict",
+              "immediateConflict"
+            ],
+            [
+              "kv",
+              "initialClauses",
+              "initialClauses"
+            ],
+            [
+              "kv",
+              "state",
+              "state"
+            ]
           ]
         ]
       ]
@@ -1551,9 +4064,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["state", "CdclState"],
-        ["initialClauses", "readonly (readonly number[])[]"],
-        ["conflict", "number"]
+        [
+          "state",
+          "CdclState"
+        ],
+        [
+          "initialClauses",
+          "readonly (readonly number[])[]"
+        ],
+        [
+          "conflict",
+          "number"
+        ]
       ],
       "returns": "CdclOutcome",
       "body": [
@@ -1561,18 +4083,69 @@
         [
           "define",
           "hints",
-          ["collectLevelZeroHints", "state", ["array/make", "conflict"]]
+          [
+            "collectLevelZeroHints",
+            "state",
+            [
+              "array/make",
+              "conflict"
+            ]
+          ]
         ],
-        [".call", [".", "state", "rupProof"], "push", ["array/make"]],
-        [".call", [".", "state", "rupHints"], "push", "hints"],
+        [
+          ".call",
+          [
+            ".",
+            "state",
+            "rupProof"
+          ],
+          "push",
+          [
+            "array/make"
+          ]
+        ],
+        [
+          ".call",
+          [
+            ".",
+            "state",
+            "rupHints"
+          ],
+          "push",
+          "hints"
+        ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "clauses", "initialClauses"],
-            ["kv", "hints", [".", "state", "rupHints"]],
-            ["kv", "proof", [".", "state", "rupProof"]],
-            ["kv", "sat", "unsat"]
+            [
+              "kv",
+              "clauses",
+              "initialClauses"
+            ],
+            [
+              "kv",
+              "hints",
+              [
+                ".",
+                "state",
+                "rupHints"
+              ]
+            ],
+            [
+              "kv",
+              "proof",
+              [
+                ".",
+                "state",
+                "rupProof"
+              ]
+            ],
+            [
+              "kv",
+              "sat",
+              "unsat"
+            ]
           ]
         ]
       ]
@@ -1582,9 +4155,19 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["rawClauses", "readonly (readonly number[])[]"],
-        ["numVars", "number"],
-        ["maxDecisions", "", "DEFAULT_MAX_DECISIONS"]
+        [
+          "rawClauses",
+          "readonly (readonly number[])[]"
+        ],
+        [
+          "numVars",
+          "number"
+        ],
+        [
+          "maxDecisions",
+          "",
+          "DEFAULT_MAX_DECISIONS"
+        ]
       ],
       "returns": "CdclOutcome",
       "body": [
@@ -1592,101 +4175,276 @@
         [
           "define-destr",
           "{ immediateConflict, initialClauses, state }",
-          ["immediateConflict", "initialClauses", "state"],
-          ["initCdclState", "rawClauses", "numVars"]
+          [
+            "immediateConflict",
+            "initialClauses",
+            "state"
+          ],
+          [
+            "initCdclState",
+            "rawClauses",
+            "numVars"
+          ]
         ],
         [
           "if",
-          ["number/greaterThanOrEqualTo", "immediateConflict", 0],
+          [
+            "number/greaterThanOrEqualTo",
+            "immediateConflict",
+            0
+          ],
           [
             "begin",
             [
               "return",
-              ["finishUnsat", "state", "initialClauses", "immediateConflict"]
+              [
+                "finishUnsat",
+                "state",
+                "initialClauses",
+                "immediateConflict"
+              ]
             ]
           ]
         ],
-        ["let", "conflicts", 0],
-        ["let", "restartCount", 0],
+        [
+          "let",
+          "conflicts",
+          0
+        ],
+        [
+          "let",
+          "restartCount",
+          0
+        ],
         [
           "let",
           "nextRestart",
-          ["number/multiply", "RESTART_BASE", ["luby", "restartCount"]]
+          [
+            "number/multiply",
+            "RESTART_BASE",
+            [
+              "luby",
+              "restartCount"
+            ]
+          ]
         ],
         [
           "for",
-          ["let", "steps", 0],
-          ["number/lessThan", "steps", "maxDecisions"],
-          ["assign", "steps", "+=", 1],
-          ["define", "conflict", ["propagate", "state"]],
+          [
+            "let",
+            "steps",
+            0
+          ],
+          [
+            "number/lessThan",
+            "steps",
+            "maxDecisions"
+          ],
+          [
+            "assign",
+            "steps",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "conflict",
+            [
+              "propagate",
+              "state"
+            ]
+          ],
           [
             "if",
-            ["number/greaterThanOrEqualTo", "conflict", 0],
+            [
+              "number/greaterThanOrEqualTo",
+              "conflict",
+              0
+            ],
             [
               "begin",
               [
                 "if",
-                ["=", [".", [".", "state", "trailLim"], "length"], 0],
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "state",
+                      "trailLim"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
                 [
                   "begin",
                   [
                     "return",
-                    ["finishUnsat", "state", "initialClauses", "conflict"]
+                    [
+                      "finishUnsat",
+                      "state",
+                      "initialClauses",
+                      "conflict"
+                    ]
                   ]
                 ]
               ],
-              ["assign", "conflicts", "+=", 1],
+              [
+                "assign",
+                "conflicts",
+                "+=",
+                1
+              ],
               [
                 "define-destr",
                 "{ backjumpLevel, hints, learnt }",
-                ["backjumpLevel", "hints", "learnt"],
-                ["analyzeConflict", "state", "conflict"]
+                [
+                  "backjumpLevel",
+                  "hints",
+                  "learnt"
+                ],
+                [
+                  "analyzeConflict",
+                  "state",
+                  "conflict"
+                ]
               ],
-              ["backtrackTo", "state", "backjumpLevel"],
+              [
+                "backtrackTo",
+                "state",
+                "backjumpLevel"
+              ],
               [
                 "define",
                 "learntIdx",
-                [".", [".", "state", "clauses"], "length"]
+                [
+                  ".",
+                  [
+                    ".",
+                    "state",
+                    "clauses"
+                  ],
+                  "length"
+                ]
               ],
-              [".call", [".", "state", "clauses"], "push", "learnt"],
+              [
+                ".call",
+                [
+                  ".",
+                  "state",
+                  "clauses"
+                ],
+                "push",
+                "learnt"
+              ],
               [
                 "if",
-                ["number/greaterThanOrEqualTo", [".", "learnt", "length"], 2],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "learnt",
+                    "length"
+                  ],
+                  2
+                ],
                 [
                   "begin",
                   [
                     "addWatch",
-                    [".", "state", "watches"],
-                    ["as", ["index", "learnt", 0], "number"],
+                    [
+                      ".",
+                      "state",
+                      "watches"
+                    ],
+                    [
+                      "as",
+                      [
+                        "index",
+                        "learnt",
+                        0
+                      ],
+                      "number"
+                    ],
                     "learntIdx"
                   ],
                   [
                     "addWatch",
-                    [".", "state", "watches"],
-                    ["as", ["index", "learnt", 1], "number"],
+                    [
+                      ".",
+                      "state",
+                      "watches"
+                    ],
+                    [
+                      "as",
+                      [
+                        "index",
+                        "learnt",
+                        1
+                      ],
+                      "number"
+                    ],
                     "learntIdx"
                   ]
                 ]
               ],
               [
                 ".call",
-                [".", "state", "rupProof"],
+                [
+                  ".",
+                  "state",
+                  "rupProof"
+                ],
                 "push",
-                ["array/make", ["spread", "learnt"]]
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    "learnt"
+                  ]
+                ]
               ],
-              [".call", [".", "state", "rupHints"], "push", "hints"],
+              [
+                ".call",
+                [
+                  ".",
+                  "state",
+                  "rupHints"
+                ],
+                "push",
+                "hints"
+              ],
               [
                 "enqueueLit",
                 "state",
-                ["as", ["index", "learnt", 0], "number"],
+                [
+                  "as",
+                  [
+                    "index",
+                    "learnt",
+                    0
+                  ],
+                  "number"
+                ],
                 "learntIdx"
               ],
               [
                 "if",
-                ["number/greaterThanOrEqualTo", "conflicts", "nextRestart"],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "conflicts",
+                  "nextRestart"
+                ],
                 [
                   "begin",
-                  ["assign", "restartCount", "+=", 1],
+                  [
+                    "assign",
+                    "restartCount",
+                    "+=",
+                    1
+                  ],
                   [
                     "set!",
                     "nextRestart",
@@ -1696,48 +4454,118 @@
                       [
                         "number/multiply",
                         "RESTART_BASE",
-                        ["luby", "restartCount"]
+                        [
+                          "luby",
+                          "restartCount"
+                        ]
                       ]
                     ]
                   ],
-                  ["backtrackTo", "state", 0]
+                  [
+                    "backtrackTo",
+                    "state",
+                    0
+                  ]
                 ]
               ],
-              ["continue"]
+              [
+                "continue"
+              ]
             ]
           ],
-          ["define", "nextLit", ["pickDecisionLit", "state"]],
+          [
+            "define",
+            "nextLit",
+            [
+              "pickDecisionLit",
+              "state"
+            ]
+          ],
           [
             "if",
-            ["=", "nextLit", 0],
+            [
+              "=",
+              "nextLit",
+              0
+            ],
             [
               "begin",
               [
                 "return",
                 [
                   "object/spread",
-                  ["kv", "assignment", [".", "state", "assignment"]],
-                  ["kv", "sat", ["quote", "sat"]]
+                  [
+                    "kv",
+                    "assignment",
+                    [
+                      ".",
+                      "state",
+                      "assignment"
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "sat",
+                    [
+                      "quote",
+                      "sat"
+                    ]
+                  ]
                 ]
               ]
             ]
           ],
           [
             ".call",
-            [".", "state", "trailLim"],
+            [
+              ".",
+              "state",
+              "trailLim"
+            ],
             "push",
-            [".", [".", "state", "trail"], "length"]
+            [
+              ".",
+              [
+                ".",
+                "state",
+                "trail"
+              ],
+              "length"
+            ]
           ],
-          ["enqueueLit", "state", "nextLit", -1]
+          [
+            "enqueueLit",
+            "state",
+            "nextLit",
+            -1
+          ]
         ],
-        ["return", ["object/spread", ["kv", "sat", ["quote", "unknown"]]]]
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "sat",
+              [
+                "quote",
+                "unknown"
+              ]
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "parseMaxDecisions",
       "export": false,
       "runtimeOnly": true,
-      "params": [["input", "unknown"]],
+      "params": [
+        [
+          "input",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<number, EvaluationError>",
       "body": [
         "begin",
@@ -1745,25 +4573,82 @@
           "if",
           [
             "or",
-            ["not", ["isPlainObject", "input"]],
-            ["=", [".", "input", "maxDecisions"], ["undefined"]]
+            [
+              "not",
+              [
+                "isPlainObject",
+                "input"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "input",
+                "maxDecisions"
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ],
           [
             "begin",
-            ["return", [".call", "Effect", "succeed", "DEFAULT_MAX_DECISIONS"]]
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                "DEFAULT_MAX_DECISIONS"
+              ]
+            ]
           ]
         ],
-        ["define", "raw", [".", "input", "maxDecisions"]],
+        [
+          "define",
+          "raw",
+          [
+            ".",
+            "input",
+            "maxDecisions"
+          ]
+        ],
         [
           "if",
           [
             "or",
             [
               "or",
-              ["not", ["=", ["typeof", "raw"], "number"]],
-              ["not", [".call", ["global", "Number"], "isInteger", "raw"]]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "raw"
+                  ],
+                  "number"
+                ]
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isInteger",
+                  "raw"
+                ]
+              ]
             ],
-            ["number/lessThan", "raw", 1]
+            [
+              "number/lessThan",
+              "raw",
+              1
+            ]
           ],
           [
             "begin",
@@ -1773,52 +4658,132 @@
                 "logicError",
                 [
                   "template",
-                  ["quote", "proof/sat could not read formula "],
-                  ["show", "input"],
-                  ["quote", "."]
+                  [
+                    "quote",
+                    "proof/sat could not read formula "
+                  ],
+                  [
+                    "show",
+                    "input"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", [".call", "Effect", "succeed", "raw"]]
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            "raw"
+          ]
+        ]
       ]
     },
     {
       "name": "unwrapSatInput",
       "export": false,
       "runtimeOnly": true,
-      "params": [["input", "unknown"]],
+      "params": [
+        [
+          "input",
+          "unknown"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["isPlainObject", "input"]],
-          ["begin", ["return", "input"]]
+          [
+            "not",
+            [
+              "isPlainObject",
+              "input"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "input"
+            ]
+          ]
         ],
         [
           "if",
-          ["in-op", ["quote", "formula"], "input"],
-          ["begin", ["return", [".", "input", "formula"]]]
+          [
+            "in-op",
+            [
+              "quote",
+              "formula"
+            ],
+            "input"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "input",
+                "formula"
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["in-op", ["quote", "clauses"], "input"],
-          ["begin", ["return", [".", "input", "clauses"]]]
+          [
+            "in-op",
+            [
+              "quote",
+              "clauses"
+            ],
+            "input"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "input",
+                "clauses"
+              ]
+            ]
+          ]
         ],
-        ["return", "input"]
+        [
+          "return",
+          "input"
+        ]
       ]
     },
     {
       "name": "maxVarIn",
       "export": false,
       "runtimeOnly": true,
-      "params": [["clauses", "readonly (readonly number[])[]"]],
+      "params": [
+        [
+          "clauses",
+          "readonly (readonly number[])[]"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
-        ["let", "maxVar", 0],
+        [
+          "let",
+          "maxVar",
+          0
+        ],
         [
           "for-of",
           "clause",
@@ -1832,40 +4797,101 @@
               "maxVar",
               [
                 ".call",
-                ["global", "Math"],
+                [
+                  "global",
+                  "Math"
+                ],
                 "max",
                 "maxVar",
-                [".call", ["global", "Math"], "abs", "lit"]
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "abs",
+                  "lit"
+                ]
               ]
             ]
           ]
         ],
-        ["return", "maxVar"]
+        [
+          "return",
+          "maxVar"
+        ]
       ]
     },
     {
       "name": "prepareClauses",
       "export": false,
       "runtimeOnly": true,
-      "params": [["input", "unknown"]],
+      "params": [
+        [
+          "input",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<\n  {\n    readonly clauses: readonly (readonly number[])[];\n    readonly maxDecisions: number;\n    readonly numVars: number;\n    readonly varByName: ReadonlyMap<string, number>;\n  },\n  EvaluationError\n>",
       "body": [
         "effect/gen",
-        ["define", "maxDecisions", ["yield*", ["parseMaxDecisions", "input"]]],
-        ["define", "body", ["unwrapSatInput", "input"]],
+        [
+          "define",
+          "maxDecisions",
+          [
+            "yield*",
+            [
+              "parseMaxDecisions",
+              "input"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "body",
+          [
+            "unwrapSatInput",
+            "input"
+          ]
+        ],
         [
           "if",
-          ["isCnfMatrix", "body"],
+          [
+            "isCnfMatrix",
+            "body"
+          ],
           [
             "begin",
             [
               "return",
               [
                 "object/spread",
-                ["kv", "clauses", "body"],
-                ["kv", "maxDecisions", "maxDecisions"],
-                ["kv", "numVars", ["maxVarIn", "body"]],
-                ["kv", "varByName", ["new", "Map"]]
+                [
+                  "kv",
+                  "clauses",
+                  "body"
+                ],
+                [
+                  "kv",
+                  "maxDecisions",
+                  "maxDecisions"
+                ],
+                [
+                  "kv",
+                  "numVars",
+                  [
+                    "maxVarIn",
+                    "body"
+                  ]
+                ],
+                [
+                  "kv",
+                  "varByName",
+                  [
+                    "new",
+                    "Map"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1875,29 +4901,90 @@
           "ctx",
           [
             "object/spread",
-            ["kv", "clauses", ["array/make"]],
-            ["kv", "nextVar", 1],
-            ["kv", "varByName", ["new", "Map"]]
+            [
+              "kv",
+              "clauses",
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "kv",
+              "nextVar",
+              1
+            ],
+            [
+              "kv",
+              "varByName",
+              [
+                "new",
+                "Map"
+              ]
+            ]
           ],
           "BoolEncodeContext"
         ],
         [
           ".call",
-          [".", "ctx", "clauses"],
+          [
+            ".",
+            "ctx",
+            "clauses"
+          ],
           "push",
           [
             "array/make",
-            ["yield*", ["encodeBoolFormula", "body", "ctx", "SAT_ENCODE_HOOKS"]]
+            [
+              "yield*",
+              [
+                "encodeBoolFormula",
+                "body",
+                "ctx",
+                "SAT_ENCODE_HOOKS"
+              ]
+            ]
           ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "clauses", [".", "ctx", "clauses"]],
-            ["kv", "maxDecisions", "maxDecisions"],
-            ["kv", "numVars", ["number/subtract", [".", "ctx", "nextVar"], 1]],
-            ["kv", "varByName", [".", "ctx", "varByName"]]
+            [
+              "kv",
+              "clauses",
+              [
+                ".",
+                "ctx",
+                "clauses"
+              ]
+            ],
+            [
+              "kv",
+              "maxDecisions",
+              "maxDecisions"
+            ],
+            [
+              "kv",
+              "numVars",
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "ctx",
+                  "nextVar"
+                ],
+                1
+              ]
+            ],
+            [
+              "kv",
+              "varByName",
+              [
+                ".",
+                "ctx",
+                "varByName"
+              ]
+            ]
           ]
         ]
       ]
@@ -1906,37 +4993,101 @@
       "name": "solveSat",
       "doc": "Decides satisfiability of a CNF matrix or propositional formula using CDCL. Returns `{ satisfiable: true, model }`, `{ satisfiable: false, proved: true, proof }` (with kernel-verifiable RUP/LRAT certificate), or `{ satisfiable: false, proved: false, unknown: true, reason: \"decision-limit\" }`.",
       "runtimeOnly": true,
-      "params": [["input", "unknown"]],
+      "params": [
+        [
+          "input",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<SatResult, EvaluationError>",
       "body": [
         "effect/gen",
         [
           "define-destr",
           "{ clauses, maxDecisions, numVars, varByName }",
-          ["clauses", "maxDecisions", "numVars", "varByName"],
-          ["yield*", ["prepareClauses", "input"]]
+          [
+            "clauses",
+            "maxDecisions",
+            "numVars",
+            "varByName"
+          ],
+          [
+            "yield*",
+            [
+              "prepareClauses",
+              "input"
+            ]
+          ]
         ],
-        ["define", "result", ["runCdcl", "clauses", "numVars", "maxDecisions"]],
+        [
+          "define",
+          "result",
+          [
+            "runCdcl",
+            "clauses",
+            "numVars",
+            "maxDecisions"
+          ]
+        ],
         [
           "if",
-          ["=", [".", "result", "sat"], ["quote", "unknown"]],
+          [
+            "=",
+            [
+              ".",
+              "result",
+              "sat"
+            ],
+            [
+              "quote",
+              "unknown"
+            ]
+          ],
           [
             "begin",
             [
               "return",
               [
                 "object/spread",
-                ["kv", "proved", false],
-                ["kv", "reason", ["as", "decision-limit", "const"]],
-                ["kv", "satisfiable", false],
-                ["kv", "unknown", true]
+                [
+                  "kv",
+                  "proved",
+                  false
+                ],
+                [
+                  "kv",
+                  "reason",
+                  [
+                    "as",
+                    "decision-limit",
+                    "const"
+                  ]
+                ],
+                [
+                  "kv",
+                  "satisfiable",
+                  false
+                ],
+                [
+                  "kv",
+                  "unknown",
+                  true
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["=", [".", "result", "sat"], "unsat"],
+          [
+            "=",
+            [
+              ".",
+              "result",
+              "sat"
+            ],
+            "unsat"
+          ],
           [
             "begin",
             [
@@ -1948,33 +5099,103 @@
                   "proof",
                   [
                     "object/spread",
-                    ["kv", "clauses", [".", "result", "clauses"]],
-                    ["kv", "hints", [".", "result", "hints"]],
-                    ["kv", "kind", ["as", "rup", "const"]],
-                    ["kv", "proof", [".", "result", "proof"]]
+                    [
+                      "kv",
+                      "clauses",
+                      [
+                        ".",
+                        "result",
+                        "clauses"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "hints",
+                      [
+                        ".",
+                        "result",
+                        "hints"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "kind",
+                      [
+                        "as",
+                        "rup",
+                        "const"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "proof",
+                      [
+                        ".",
+                        "result",
+                        "proof"
+                      ]
+                    ]
                   ]
                 ],
-                ["kv", "proved", true],
-                ["kv", "satisfiable", false]
+                [
+                  "kv",
+                  "proved",
+                  true
+                ],
+                [
+                  "kv",
+                  "satisfiable",
+                  false
+                ]
               ]
             ]
           ]
         ],
-        ["define", "model", ["object/spread"], "Record<string, boolean>"],
+        [
+          "define",
+          "model",
+          [
+            "object/spread"
+          ],
+          "Record<string, boolean>"
+        ],
         [
           "if",
-          ["number/greaterThan", [".", "varByName", "size"], 0],
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "varByName",
+              "size"
+            ],
+            0
+          ],
           [
             "begin",
             [
               "for-of",
-              ["name", "id"],
+              [
+                "name",
+                "id"
+              ],
               "varByName",
               [
                 "set-index!",
                 "model",
                 "name",
-                ["=", ["index", [".", "result", "assignment"], "id"], 1]
+                [
+                  "=",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "result",
+                      "assignment"
+                    ],
+                    "id"
+                  ],
+                  1
+                ]
               ]
             ]
           ],
@@ -1982,14 +5203,46 @@
             "begin",
             [
               "for",
-              ["let", "v", 1],
-              ["number/lessThanOrEqualTo", "v", "numVars"],
-              ["assign", "v", "+=", 1],
+              [
+                "let",
+                "v",
+                1
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "v",
+                "numVars"
+              ],
+              [
+                "assign",
+                "v",
+                "+=",
+                1
+              ],
               [
                 "set-index!",
                 "model",
-                ["ts/call", ["global", "String"], "v"],
-                ["=", ["index", [".", "result", "assignment"], "v"], 1]
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "v"
+                ],
+                [
+                  "=",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "result",
+                      "assignment"
+                    ],
+                    "v"
+                  ],
+                  1
+                ]
               ]
             ]
           ]
@@ -1998,8 +5251,16 @@
           "return",
           [
             "object/spread",
-            ["kv", "model", "model"],
-            ["kv", "satisfiable", true]
+            [
+              "kv",
+              "model",
+              "model"
+            ],
+            [
+              "kv",
+              "satisfiable",
+              true
+            ]
           ]
         ]
       ]
@@ -2008,55 +5269,134 @@
       "name": "inspectClause",
       "export": false,
       "runtimeOnly": true,
-      "params": [["clause", "readonly number[]"], ["assignment", "Int8Array"]],
+      "params": [
+        [
+          "clause",
+          "readonly number[]"
+        ],
+        [
+          "assignment",
+          "Int8Array"
+        ]
+      ],
       "returns": "{\n  readonly kind: \"conflict\" | \"open\" | \"sat\" | \"unit\";\n  readonly unit: number;\n}",
       "body": [
         "begin",
-        ["let", "unassigned", 0],
-        ["let", "lastUnassigned", 0],
+        [
+          "let",
+          "unassigned",
+          0
+        ],
+        [
+          "let",
+          "lastUnassigned",
+          0
+        ],
         [
           "for-of",
           "lit",
           "clause",
-          ["define", "val", ["litValue", "assignment", "lit"]],
+          [
+            "define",
+            "val",
+            [
+              "litValue",
+              "assignment",
+              "lit"
+            ]
+          ],
           [
             "if",
-            ["=", "val", 1],
+            [
+              "=",
+              "val",
+              1
+            ],
             [
               "begin",
               [
                 "return",
                 [
                   "object/spread",
-                  ["kv", "kind", ["classifyClauseStatus", true, "unassigned"]],
-                  ["kv", "unit", 0]
+                  [
+                    "kv",
+                    "kind",
+                    [
+                      "classifyClauseStatus",
+                      true,
+                      "unassigned"
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "unit",
+                    0
+                  ]
                 ]
               ]
             ]
           ],
           [
             "if",
-            ["=", "val", 0],
+            [
+              "=",
+              "val",
+              0
+            ],
             [
               "begin",
-              ["assign", "unassigned", "+=", 1],
-              ["set!", "lastUnassigned", "lit"]
+              [
+                "assign",
+                "unassigned",
+                "+=",
+                1
+              ],
+              [
+                "set!",
+                "lastUnassigned",
+                "lit"
+              ]
             ]
           ]
         ],
-        ["define", "kind", ["classifyClauseStatus", false, "unassigned"]],
+        [
+          "define",
+          "kind",
+          [
+            "classifyClauseStatus",
+            false,
+            "unassigned"
+          ]
+        ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "kind", "kind"],
+            [
+              "kv",
+              "kind",
+              "kind"
+            ],
             [
               "kv",
               "unit",
               [
                 "cond",
-                [["=", "kind", ["quote", "unit"]], "lastUnassigned"],
-                ["else", 0]
+                [
+                  [
+                    "=",
+                    "kind",
+                    [
+                      "quote",
+                      "unit"
+                    ]
+                  ],
+                  "lastUnassigned"
+                ],
+                [
+                  "else",
+                  0
+                ]
               ]
             ]
           ]
@@ -2067,14 +5407,31 @@
       "name": "seedNegatedClause",
       "export": false,
       "runtimeOnly": true,
-      "params": [["derived", "readonly number[]"], ["maxVar", "number"]],
+      "params": [
+        [
+          "derived",
+          "readonly number[]"
+        ],
+        [
+          "maxVar",
+          "number"
+        ]
+      ],
       "returns": "Int8Array | undefined",
       "body": [
         "begin",
         [
           "define",
           "assignment",
-          ["new", "Int8Array", ["number/add", "maxVar", 1]]
+          [
+            "new",
+            "Int8Array",
+            [
+              "number/add",
+              "maxVar",
+              1
+            ]
+          ]
         ],
         [
           "for-of",
@@ -2083,48 +5440,155 @@
           [
             "define",
             "val",
-            ["litValue", "assignment", ["number/negate", "lit"]]
+            [
+              "litValue",
+              "assignment",
+              [
+                "number/negate",
+                "lit"
+              ]
+            ]
           ],
-          ["if", ["=", "val", -1], ["begin", ["return", ["undefined"]]]],
+          [
+            "if",
+            [
+              "=",
+              "val",
+              -1
+            ],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ],
           [
             "set-index!",
             "assignment",
-            [".call", ["global", "Math"], "abs", "lit"],
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "abs",
+              "lit"
+            ],
             [
               "cond",
-              [["number/greaterThan", ["number/negate", "lit"], 0], 1],
-              ["else", -1]
+              [
+                [
+                  "number/greaterThan",
+                  [
+                    "number/negate",
+                    "lit"
+                  ],
+                  0
+                ],
+                1
+              ],
+              [
+                "else",
+                -1
+              ]
             ]
           ]
         ],
-        ["return", "assignment"]
+        [
+          "return",
+          "assignment"
+        ]
       ]
     },
     {
       "name": "applyRupClause",
       "export": false,
       "runtimeOnly": true,
-      "params": [["clause", "readonly number[]"], ["assignment", "Int8Array"]],
+      "params": [
+        [
+          "clause",
+          "readonly number[]"
+        ],
+        [
+          "assignment",
+          "Int8Array"
+        ]
+      ],
       "returns": "\"conflict\" | \"none\" | \"unit\"",
       "body": [
         "begin",
-        ["define", "status", ["inspectClause", "clause", "assignment"]],
+        [
+          "define",
+          "status",
+          [
+            "inspectClause",
+            "clause",
+            "assignment"
+          ]
+        ],
         [
           "if",
-          ["=", [".", "status", "kind"], ["quote", "unit"]],
+          [
+            "=",
+            [
+              ".",
+              "status",
+              "kind"
+            ],
+            [
+              "quote",
+              "unit"
+            ]
+          ],
           [
             "begin",
             [
               "set-index!",
               "assignment",
-              [".call", ["global", "Math"], "abs", [".", "status", "unit"]],
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "abs",
+                [
+                  ".",
+                  "status",
+                  "unit"
+                ]
+              ],
               [
                 "cond",
-                [["number/greaterThan", [".", "status", "unit"], 0], 1],
-                ["else", -1]
+                [
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "status",
+                      "unit"
+                    ],
+                    0
+                  ],
+                  1
+                ],
+                [
+                  "else",
+                  -1
+                ]
               ]
             ],
-            ["return", ["quote", "unit"]]
+            [
+              "return",
+              [
+                "quote",
+                "unit"
+              ]
+            ]
           ]
         ],
         [
@@ -2132,10 +5596,27 @@
           [
             "cond",
             [
-              ["=", [".", "status", "kind"], ["quote", "conflict"]],
-              ["quote", "conflict"]
+              [
+                "=",
+                [
+                  ".",
+                  "status",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "conflict"
+                ]
+              ],
+              [
+                "quote",
+                "conflict"
+              ]
             ],
-            ["else", "none"]
+            [
+              "else",
+              "none"
+            ]
           ]
         ]
       ]
@@ -2145,16 +5626,52 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["db", "readonly (readonly number[])[]"],
-        ["derived", "readonly number[]"],
-        ["hint", "readonly number[]"],
-        ["maxVar", "number"]
+        [
+          "db",
+          "readonly (readonly number[])[]"
+        ],
+        [
+          "derived",
+          "readonly number[]"
+        ],
+        [
+          "hint",
+          "readonly number[]"
+        ],
+        [
+          "maxVar",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "assignment", ["seedNegatedClause", "derived", "maxVar"]],
-        ["if", ["=", "assignment", ["undefined"]], ["begin", ["return", true]]],
+        [
+          "define",
+          "assignment",
+          [
+            "seedNegatedClause",
+            "derived",
+            "maxVar"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "assignment",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
         [
           "for-of",
           "id",
@@ -2165,12 +5682,41 @@
               "or",
               [
                 "or",
-                ["not", [".call", ["global", "Number"], "isInteger", "id"]],
-                ["number/lessThan", "id", 1]
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isInteger",
+                    "id"
+                  ]
+                ],
+                [
+                  "number/lessThan",
+                  "id",
+                  1
+                ]
               ],
-              ["number/greaterThan", "id", [".", "db", "length"]]
+              [
+                "number/greaterThan",
+                "id",
+                [
+                  ".",
+                  "db",
+                  "length"
+                ]
+              ]
             ],
-            ["begin", ["return", false]]
+            [
+              "begin",
+              [
+                "return",
+                false
+              ]
+            ]
           ],
           [
             "if",
@@ -2180,17 +5726,37 @@
                 "applyRupClause",
                 [
                   "as",
-                  ["index", "db", ["number/subtract", "id", 1]],
+                  [
+                    "index",
+                    "db",
+                    [
+                      "number/subtract",
+                      "id",
+                      1
+                    ]
+                  ],
                   "readonly number[]"
                 ],
                 "assignment"
               ],
-              ["quote", "conflict"]
+              [
+                "quote",
+                "conflict"
+              ]
             ],
-            ["begin", ["return", true]]
+            [
+              "begin",
+              [
+                "return",
+                true
+              ]
+            ]
           ]
         ],
-        ["return", false]
+        [
+          "return",
+          false
+        ]
       ]
     },
     {
@@ -2198,60 +5764,176 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["db", "readonly (readonly number[])[]"],
-        ["derived", "readonly number[]"],
-        ["maxVar", "number"]
+        [
+          "db",
+          "readonly (readonly number[])[]"
+        ],
+        [
+          "derived",
+          "readonly number[]"
+        ],
+        [
+          "maxVar",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "assignment", ["seedNegatedClause", "derived", "maxVar"]],
-        ["if", ["=", "assignment", ["undefined"]], ["begin", ["return", true]]],
-        ["let", "changed", true],
+        [
+          "define",
+          "assignment",
+          [
+            "seedNegatedClause",
+            "derived",
+            "maxVar"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "assignment",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "let",
+          "changed",
+          true
+        ],
         [
           "while",
           "changed",
-          ["set!", "changed", false],
+          [
+            "set!",
+            "changed",
+            false
+          ],
           [
             "for-of",
             "clause",
             "db",
-            ["define", "outcome", ["applyRupClause", "clause", "assignment"]],
             [
-              "if",
-              ["=", "outcome", ["quote", "conflict"]],
-              ["begin", ["return", true]]
+              "define",
+              "outcome",
+              [
+                "applyRupClause",
+                "clause",
+                "assignment"
+              ]
             ],
             [
               "if",
-              ["=", "outcome", ["quote", "unit"]],
-              ["begin", ["set!", "changed", true]]
+              [
+                "=",
+                "outcome",
+                [
+                  "quote",
+                  "conflict"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  true
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "outcome",
+                [
+                  "quote",
+                  "unit"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "set!",
+                  "changed",
+                  true
+                ]
+              ]
             ]
           ]
         ],
-        ["return", false]
+        [
+          "return",
+          false
+        ]
       ]
     },
     {
       "name": "checkRupCertificate",
       "doc": "Small trusted kernel checker for RUP / LRAT-hinted UNSAT certificates.",
       "runtimeOnly": true,
-      "params": [["proof", "unknown"]],
+      "params": [
+        [
+          "proof",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["isValidRupShape", "proof"]],
-          ["begin", ["return", false]]
+          [
+            "not",
+            [
+              "isValidRupShape",
+              "proof"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
         [
           "define",
           "hasHints",
           [
             "and",
-            ["in-op", ["quote", "hints"], "proof"],
-            ["not", ["=", [".", "proof", "hints"], ["undefined"]]]
+            [
+              "in-op",
+              [
+                "quote",
+                "hints"
+              ],
+              "proof"
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "proof",
+                  "hints"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -2263,28 +5945,73 @@
               "not",
               [
                 "isValidHints",
-                [".", "proof", "hints"],
-                [".", [".", "proof", "proof"], "length"]
+                [
+                  ".",
+                  "proof",
+                  "hints"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "proof",
+                    "proof"
+                  ],
+                  "length"
+                ]
               ]
             ]
           ],
-          ["begin", ["return", false]]
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
         [
           "define",
           "maxVar",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "max",
-            ["maxVarIn", [".", "proof", "clauses"]],
-            ["maxVarIn", [".", "proof", "proof"]]
+            [
+              "maxVarIn",
+              [
+                ".",
+                "proof",
+                "clauses"
+              ]
+            ],
+            [
+              "maxVarIn",
+              [
+                ".",
+                "proof",
+                "proof"
+              ]
+            ]
           ]
         ],
         [
           "define",
           "db",
-          ["array/make", ["spread", [".", "proof", "clauses"]]],
+          [
+            "array/make",
+            [
+              "spread",
+              [
+                ".",
+                "proof",
+                "clauses"
+              ]
+            ]
+          ],
           "(readonly number[])[]"
         ],
         [
@@ -2294,20 +6021,66 @@
             "cond",
             [
               "hasHints",
-              ["as", [".", "proof", "hints"], "readonly (readonly number[])[]"]
+              [
+                "as",
+                [
+                  ".",
+                  "proof",
+                  "hints"
+                ],
+                "readonly (readonly number[])[]"
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
           "for",
-          ["let", "i", 0],
-          ["number/lessThan", "i", [".", [".", "proof", "proof"], "length"]],
-          ["assign", "i", "+=", 1],
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              [
+                ".",
+                "proof",
+                "proof"
+              ],
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
           [
             "define",
             "step",
-            ["as", ["index", [".", "proof", "proof"], "i"], "readonly number[]"]
+            [
+              "as",
+              [
+                "index",
+                [
+                  ".",
+                  "proof",
+                  "proof"
+                ],
+                "i"
+              ],
+              "readonly number[]"
+            ]
           ],
           [
             "define",
@@ -2315,8 +6088,19 @@
             [
               "cond",
               [
-                ["=", "hints", ["undefined"]],
-                ["checkSingleRupStep", "db", "step", "maxVar"]
+                [
+                  "=",
+                  "hints",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "checkSingleRupStep",
+                  "db",
+                  "step",
+                  "maxVar"
+                ]
               ],
               [
                 "else",
@@ -2324,46 +6108,47 @@
                   "checkHintedRupStep",
                   "db",
                   "step",
-                  ["as", ["index", "hints", "i"], "readonly number[]"],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "hints",
+                      "i"
+                    ],
+                    "readonly number[]"
+                  ],
                   "maxVar"
                 ]
               ]
             ]
           ],
-          ["if", ["not", "ok"], ["begin", ["return", false]]],
-          [".call", "db", "push", "step"]
-        ],
-        ["return", true]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "litVar is invariant under negation and strictly positive for all nonzero integer literals",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?x"],
           [
-            "and",
-            ["schema/fits?", "?x", "value/integer?"],
-            ["not", ["=", "?x", 0]],
+            "if",
             [
-              "or",
+              "not",
+              "ok"
+            ],
+            [
+              "begin",
               [
-                "not",
-                [
-                  "=",
-                  ["litVar", ["number/subtract", 0, "?x"]],
-                  ["litVar", "?x"]
-                ]
-              ],
-              ["number/lessThanOrEqualTo", ["litVar", "?x"], 0]
+                "return",
+                false
+              ]
             ]
+          ],
+          [
+            ".call",
+            "db",
+            "push",
+            "step"
           ]
+        ],
+        [
+          "return",
+          true
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

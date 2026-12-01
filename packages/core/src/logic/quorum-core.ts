@@ -13,31 +13,12 @@
 
 /** Strict majority quorum size floor(clusterSize / 2) + 1 for a Raft cluster. */
 export const quorumSizeOf = (clusterSize: number): number =>
-  Math.floor(clusterSize / 2) + 1;
+  Math.floor((clusterSize / 2)) + 1;
 
 /** Raft Section 5.4.1 log up-to-date lexicographic comparison (candidate >= local). */
-export const isLogAtLeastAsUpToDate = (
-  candidateTerm: number,
-  candidateIndex: number,
-  localTerm: number,
-  localIndex: number
-): boolean =>
-  candidateTerm > localTerm ||
-  (candidateTerm === localTerm && candidateIndex >= localIndex);
+export const isLogAtLeastAsUpToDate = (candidateTerm: number, candidateIndex: number, localTerm: number, localIndex: number): boolean =>
+  (candidateTerm > localTerm) || ((candidateTerm === localTerm) && (candidateIndex >= localIndex));
 
 /** Pure Raft RequestVote grant predicate enforcing term monotonicity, single-vote-per-term, and log freshness. */
-export const canGrantVote = (
-  currentTerm: number,
-  votedFor: string | undefined,
-  reqTerm: number,
-  candidateId: string,
-  candidateTerm: number,
-  candidateIndex: number,
-  localTerm: number,
-  localIndex: number
-): boolean =>
-  reqTerm >= currentTerm &&
-  (reqTerm > currentTerm ||
-    votedFor === undefined ||
-    votedFor === candidateId) &&
-  isLogAtLeastAsUpToDate(candidateTerm, candidateIndex, localTerm, localIndex);
+export const canGrantVote = (currentTerm: number, votedFor: string | undefined, reqTerm: number, candidateId: string, candidateTerm: number, candidateIndex: number, localTerm: number, localIndex: number): boolean =>
+  (reqTerm >= currentTerm) && ((reqTerm > currentTerm) || (votedFor === undefined) || (votedFor === candidateId)) && isLogAtLeastAsUpToDate(candidateTerm, candidateIndex, localTerm, localIndex);

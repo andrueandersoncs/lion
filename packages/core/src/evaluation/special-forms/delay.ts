@@ -3,7 +3,6 @@
  * Lion `delay` and `force` special forms implementing memoized lazy promises.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] memoized promise force count is non-negative (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
@@ -44,34 +43,19 @@ export class Delayed {
       return Effect.succeed(this.given.value);
     }
     if (this.running) {
-      return Effect.fail(
-        new LogicError({
-          message:
-            "A promise was forced while it was being forced, so forcing it would never end.",
-        })
-      );
+      return Effect.fail(new LogicError({ "message": "A promise was forced while it was being forced, so forcing it would never end." }));
     }
     this.running = true;
-    return Effect.suspend(() => toEffect(this.run())).pipe(
-      Effect.tap((value) =>
-        Effect.sync(() => {
-          this.given = { value };
-        })
-      ),
-      Effect.ensuring(
-        Effect.sync(() => {
-          this.running = false;
-        })
-      )
-    );
+    return (Effect.suspend((() => toEffect(this.run())))).pipe(Effect.tap(((value) => Effect.sync((() => {
+  this.given = { value };
+})))), Effect.ensuring(Effect.sync((() => {
+  this.running = false;
+}))));
   }
 }
 
 /** Makes a promise of an expression, written in the scope the form is in, as Racket's `delay` does. Nothing runs until `value/force` asks. */
-export const compileDelay = (
-  [_, expression]: typeof DelayFormSchema.Type,
-  scope: Scope | undefined
-): Compiled => {
+export const compileDelay = ([_, expression]: typeof DelayFormSchema.Type, scope: Scope | undefined): Compiled => {
   const compiled = compile(expression, scope);
-  return (environment) => new Delayed(() => compiled(environment, 0));
+  return (environment) => new Delayed((() => compiled(environment, 0)));
 };

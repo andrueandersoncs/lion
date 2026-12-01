@@ -19,85 +19,57 @@ export interface JsonPatchOp {
 
 /** Decodes an RFC 6902 JSON Pointer into unescaped path segments (~1 -> /, then ~0 -> ~). */
 export const decodePointer = (pointer: string): readonly string[] =>
-  pointer === ""
-    ? []
-    : pointer
-        .split("/")
-        .slice(1)
-        .map((segment) => segment.replaceAll("~1", "/").replaceAll("~0", "~"));
+  pointer === "" ? [] : (((pointer).split("/")).slice(1)).map(((segment) => ((segment).replaceAll("~1", "/")).replaceAll("~0", "~")));
 
 /** Reads the JSON value at an RFC 6902 pointer, or undefined if missing. */
 export const valueAtPointer = (root: unknown, pointer: string): unknown =>
-  decodePointer(pointer).reduce((current, key) => {
-    if (Array.isArray(current)) {
-      return current.at(Number(key)) ?? undefined;
-    }
-    if (isPlainObject(current)) {
-      return Object.hasOwn(current, key) ? current[key] : undefined;
-    }
-    return undefined;
-  }, root);
+  (decodePointer(pointer)).reduce(((current, key) => {
+  if (Array.isArray(current)) {
+    return (current).at(Number(key)) ?? undefined;
+  }
+  if (isPlainObject(current)) {
+    return Object.hasOwn(current, key) ? (current)[key] : undefined;
+  }
+  return undefined;
+}), root);
 
 /** Immutably applies an RFC 6902 patch operation inside an array. */
-const updateArrayAt = (
-  items: readonly unknown[],
-  head: string,
-  tail: readonly string[],
-  op: "add" | "remove" | "replace",
-  val: unknown
-): unknown[] => {
-  const index = head === "-" ? items.length : Number(head);
-  const prefix = items.slice(0, index);
-  if (tail.length > 0) {
-    return [
-      ...prefix,
-      setAtPointer(items.at(index), tail, op, val),
-      ...items.slice(index + 1),
-    ];
+const updateArrayAt = (items: readonly unknown[], head: string, tail: readonly string[], op: "add" | "remove" | "replace", val: unknown): unknown[] => {
+  const index = head === "-" ? (items).length : Number(head);
+  const prefix = (items).slice(0, index);
+  if ((tail).length > 0) {
+    return [...(prefix), setAtPointer((items).at(index), tail, op, val), ...((items).slice((index + 1)))];
   }
   if (op === "remove") {
-    return [...prefix, ...items.slice(index + 1)];
+    return [...(prefix), ...((items).slice((index + 1)))];
   }
   if (op === "add") {
-    return [...prefix, val, ...items.slice(index)];
+    return [...(prefix), val, ...((items).slice(index))];
   }
-  return [...prefix, val, ...items.slice(index + 1)];
+  return [...(prefix), val, ...((items).slice((index + 1)))];
 };
 
 /** Immutably applies an RFC 6902 patch operation inside a record. */
-const updateRecordAt = (
-  obj: Record<string, unknown>,
-  head: string,
-  tail: readonly string[],
-  op: "add" | "remove" | "replace",
-  val: unknown
-): Record<string, unknown> => {
-  if (tail.length > 0) {
-    return { ...obj, [head]: setAtPointer(obj[head], tail, op, val) };
+const updateRecordAt = (obj: Record<string, unknown>, head: string, tail: readonly string[], op: "add" | "remove" | "replace", val: unknown): Record<string, unknown> => {
+  if ((tail).length > 0) {
+    return { ...(obj), [head]: setAtPointer((obj)[head], tail, op, val) };
   }
   if (op === "remove") {
-    return Object.fromEntries(
-      Object.entries(obj).filter(([__k]) => __k !== head)
-    );
+    return Object.fromEntries(Object.entries(obj).filter(([__k]) => __k !== head));
   }
-  return { ...obj, [head]: val };
+  return { ...(obj), [head]: val };
 };
 
 /** Immutably applies a single RFC 6902 operation at decoded pointer segments. */
-const setAtPointer = (
-  root: unknown,
-  segments: readonly string[],
-  op: "add" | "remove" | "replace",
-  val: unknown
-): unknown => {
-  if (segments.length === 0) {
+const setAtPointer = (root: unknown, segments: readonly string[], op: "add" | "remove" | "replace", val: unknown): unknown => {
+  if ((segments).length === 0) {
     if (op === "remove") {
       return undefined;
     }
     return val;
   }
-  const segHead = segments.at(0) ?? "";
-  const segTail = segments.slice(1);
+  const segHead = (segments).at(0) ?? "";
+  const segTail = (segments).slice(1);
   if (Array.isArray(root)) {
     return updateArrayAt(root, segHead, segTail, op, val);
   }
@@ -108,17 +80,5 @@ const setAtPointer = (
 };
 
 /** Pure immutable RFC 6902 patch applier for Lion JSON programs. */
-export const applyJsonPatches = (
-  program: unknown,
-  patches: readonly JsonPatchOp[]
-): unknown =>
-  patches.reduce(
-    (current, patch) =>
-      setAtPointer(
-        current,
-        decodePointer(patch.path),
-        patch.op,
-        Object.hasOwn(patch, "value") ? patch.value : undefined
-      ),
-    program
-  );
+export const applyJsonPatches = (program: unknown, patches: readonly JsonPatchOp[]): unknown =>
+  (patches).reduce(((current, patch) => setAtPointer(current, decodePointer((patch).path), (patch).op, (Object.hasOwn(patch, "value") ? (patch).value : undefined))), program);

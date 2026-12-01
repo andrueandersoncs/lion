@@ -1,12 +1,21 @@
 {
   "module": "strata",
   "target": "packages/core/src/logic/strata.ts",
+  "tier": "compiled-module",
   "description": "The dependency graph of a logic program: relation reads, opacity, Tarjan's iterative SCC, equality homes, and well-founded stratification.",
   "imports": [
     {
       "from": "@/logic/compile",
-      "names": ["columnOf", "headsOf", "originOf", "valueOrigins"],
-      "typeNames": ["CompiledRule", "Literal"]
+      "names": [
+        "columnOf",
+        "headsOf",
+        "originOf",
+        "valueOrigins"
+      ],
+      "typeNames": [
+        "CompiledRule",
+        "Literal"
+      ]
     },
     {
       "from": "@/logic/terms",
@@ -23,7 +32,9 @@
         "relationOf",
         "schemaOf"
       ],
-      "typeNames": ["RelationInfo"]
+      "typeNames": [
+        "RelationInfo"
+      ]
     }
   ],
   "interfaces": {
@@ -36,19 +47,27 @@
       "name": "NONE",
       "export": false,
       "type": "readonly RelationInfo[]",
-      "value": ["array/make"]
+      "value": [
+        "array/make"
+      ]
     },
     {
       "name": "HELD",
       "export": false,
       "runtimeOnly": true,
-      "value": ["weakmap/new", "object, readonly RelationInfo[]"]
+      "value": [
+        "weakmap/new",
+        "object, readonly RelationInfo[]"
+      ]
     },
     {
       "name": "OPAQUE",
       "export": false,
       "runtimeOnly": true,
-      "value": ["weakmap/new", "object, boolean"]
+      "value": [
+        "weakmap/new",
+        "object, boolean"
+      ]
     },
     {
       "name": "flowsOf",
@@ -56,7 +75,10 @@
       "doc": "The values a rule puts in the columns of its head, and where each comes from.",
       "runtimeOnly": true,
       "type": "(rule: CompiledRule) => readonly Flow[]",
-      "value": ["memoWeak", "computeFlowsOf"]
+      "value": [
+        "memoWeak",
+        "computeFlowsOf"
+      ]
     },
     {
       "name": "dependencyEdges",
@@ -64,7 +86,10 @@
       "doc": "Which relations each relation reads, through rules and computations.",
       "runtimeOnly": true,
       "type": "(rules: readonly CompiledRule[]) => ReadonlyMap<string, ReadonlySet<string>>",
-      "value": ["memoWeak", "computeDependencyEdges"]
+      "value": [
+        "memoWeak",
+        "computeDependencyEdges"
+      ]
     },
     {
       "name": "strataOf",
@@ -72,7 +97,10 @@
       "doc": "The stratum of each relation that rules derive, by relation name.",
       "runtimeOnly": true,
       "type": "(rules: readonly CompiledRule[]) => ReadonlyMap<string, Stratum>",
-      "value": ["memoWeak", "computeStrataOf"]
+      "value": [
+        "memoWeak",
+        "computeStrataOf"
+      ]
     }
   ],
   "functions": [
@@ -80,46 +108,143 @@
       "name": "minTarjanLow",
       "doc": "Computes the updated Tarjan lowlink value as the minimum of current lowlink and candidate index.",
       "export": false,
-      "params": [["current", "number"], ["candidate", "number"]],
+      "params": [
+        [
+          "current",
+          "number"
+        ],
+        [
+          "candidate",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": ["number/min", "current", "candidate"]
+      "body": [
+        "number/min",
+        "current",
+        "candidate"
+      ]
     },
     {
       "name": "schemaParts",
       "export": false,
       "runtimeOnly": true,
-      "params": [["term", "unknown"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ]
+      ],
       "returns": "readonly unknown[]",
       "body": [
         "begin",
         [
           "if",
-          ["=", ["typeof", "term"], "function"],
+          [
+            "=",
+            [
+              "typeof",
+              "term"
+            ],
+            "function"
+          ],
           [
             "begin",
-            ["define", "named", ["schemaOf", "term"]],
+            [
+              "define",
+              "named",
+              [
+                "schemaOf",
+                "term"
+              ]
+            ],
             [
               "if",
-              ["=", "named", ["undefined"]],
-              ["return", ["??", ["?.", ["buildOf", "term"], "args"], "NONE"]]
+              [
+                "=",
+                "named",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "??",
+                  [
+                    "?.",
+                    [
+                      "buildOf",
+                      "term"
+                    ],
+                    "args"
+                  ],
+                  "NONE"
+                ]
+              ]
             ],
             [
               "return",
               [
                 "cond",
-                [["=", [".", "named", "definition"], ["undefined"]], "NONE"],
-                ["else", ["array/make", [".", "named", "definition"]]]
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "named",
+                      "definition"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  "NONE"
+                ],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    [
+                      ".",
+                      "named",
+                      "definition"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["if", ["value/array?", "term"], ["return", "term"]],
+        [
+          "if",
+          [
+            "value/array?",
+            "term"
+          ],
+          [
+            "return",
+            "term"
+          ]
+        ],
         [
           "return",
           [
             "cond",
-            [["isPlainObject", "term"], ["object/values", "term"]],
-            ["else", "NONE"]
+            [
+              [
+                "isPlainObject",
+                "term"
+              ],
+              [
+                "object/values",
+                "term"
+              ]
+            ],
+            [
+              "else",
+              "NONE"
+            ]
           ]
         ]
       ]
@@ -128,15 +253,43 @@
       "name": "isObjectOrFn",
       "export": false,
       "runtimeOnly": true,
-      "params": [["term", "unknown"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ]
+      ],
       "returns": "term is object",
       "body": [
         "or",
-        ["=", ["typeof", "term"], "function"],
+        [
+          "=",
+          [
+            "typeof",
+            "term"
+          ],
+          "function"
+        ],
         [
           "and",
-          ["=", ["typeof", "term"], "object"],
-          ["not", ["=", "term", ["null"]]]
+          [
+            "=",
+            [
+              "typeof",
+              "term"
+            ],
+            "object"
+          ],
+          [
+            "not",
+            [
+              "=",
+              "term",
+              [
+                "null"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -144,14 +297,36 @@
       "name": "isInspectableData",
       "export": false,
       "runtimeOnly": true,
-      "params": [["term", "object"]],
+      "params": [
+        [
+          "term",
+          "object"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
-        ["instanceof", "term", "LogicValue"],
-        ["=", ["typeof", "term"], "function"],
-        ["value/array?", "term"],
-        ["isPlainObject", "term"]
+        [
+          "instanceof",
+          "term",
+          "LogicValue"
+        ],
+        [
+          "=",
+          [
+            "typeof",
+            "term"
+          ],
+          "function"
+        ],
+        [
+          "value/array?",
+          "term"
+        ],
+        [
+          "isPlainObject",
+          "term"
+        ]
       ]
     },
     {
@@ -159,9 +334,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["term", "unknown"],
-        ["into", "RelationInfo[]"],
-        ["open?", "Set<unknown>"]
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "into",
+          "RelationInfo[]"
+        ],
+        [
+          "open?",
+          "Set<unknown>"
+        ]
       ],
       "returns": "void",
       "body": [
@@ -171,34 +355,105 @@
           "relation",
           [
             "cond",
-            [["instanceof", "term", "Atom"], [".", "term", "relation"]],
-            ["else", ["relationOf", "term"]]
+            [
+              [
+                "instanceof",
+                "term",
+                "Atom"
+              ],
+              [
+                ".",
+                "term",
+                "relation"
+              ]
+            ],
+            [
+              "else",
+              [
+                "relationOf",
+                "term"
+              ]
+            ]
           ]
         ],
         [
           "if",
-          ["not", ["=", "relation", ["undefined"]]],
-          ["array/push!", "into", "relation"]
+          [
+            "not",
+            [
+              "=",
+              "relation",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "array/push!",
+            "into",
+            "relation"
+          ]
         ],
         [
           "if",
-          ["instanceof", "term", "LogicValue"],
+          [
+            "instanceof",
+            "term",
+            "LogicValue"
+          ],
           [
             "begin",
             [
               "for-of",
               "part",
-              [".", "term", "read"],
-              ["mention", "part", "into", "open"]
+              [
+                ".",
+                "term",
+                "read"
+              ],
+              [
+                "mention",
+                "part",
+                "into",
+                "open"
+              ]
             ],
-            ["return"]
+            [
+              "return"
+            ]
           ]
         ],
-        ["if", ["not", ["isObjectOrFn", "term"]], ["return"]],
-        ["let", "held", ["map/get", "HELD", "term"]],
         [
           "if",
-          ["=", "held", ["undefined"]],
+          [
+            "not",
+            [
+              "isObjectOrFn",
+              "term"
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "let",
+          "held",
+          [
+            "map/get",
+            "HELD",
+            "term"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "held",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
             [
@@ -206,51 +461,219 @@
               "isOpen",
               [
                 "cond",
-                [["=", "open", ["undefined"]], false],
-                ["else", ["set/has?", "open", "term"]]
+                [
+                  [
+                    "=",
+                    "open",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  false
+                ],
+                [
+                  "else",
+                  [
+                    "set/has?",
+                    "open",
+                    "term"
+                  ]
+                ]
               ]
             ],
             [
               "define",
               "parts",
-              ["cond", ["isOpen", "NONE"], ["else", ["schemaParts", "term"]]]
+              [
+                "cond",
+                [
+                  "isOpen",
+                  "NONE"
+                ],
+                [
+                  "else",
+                  [
+                    "schemaParts",
+                    "term"
+                  ]
+                ]
+              ]
             ],
-            ["if", ["=", ["array/length", "parts"], 0], ["return"]],
-            ["define", "found", ["array/make"], "RelationInfo[]"],
-            ["define", "inside", ["??", "open", ["set/new", "unknown"]]],
-            ["set/add!", "inside", "term"],
-            ["for-of", "part", "parts", ["mention", "part", "found", "inside"]],
-            ["set!", "held", "found"],
             [
               "if",
-              ["=", "open", ["undefined"]],
-              ["map/set!", "HELD", "term", "held"]
+              [
+                "=",
+                [
+                  "array/length",
+                  "parts"
+                ],
+                0
+              ],
+              [
+                "return"
+              ]
+            ],
+            [
+              "define",
+              "found",
+              [
+                "array/make"
+              ],
+              "RelationInfo[]"
+            ],
+            [
+              "define",
+              "inside",
+              [
+                "??",
+                "open",
+                [
+                  "set/new",
+                  "unknown"
+                ]
+              ]
+            ],
+            [
+              "set/add!",
+              "inside",
+              "term"
+            ],
+            [
+              "for-of",
+              "part",
+              "parts",
+              [
+                "mention",
+                "part",
+                "found",
+                "inside"
+              ]
+            ],
+            [
+              "set!",
+              "held",
+              "found"
+            ],
+            [
+              "if",
+              [
+                "=",
+                "open",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "map/set!",
+                "HELD",
+                "term",
+                "held"
+              ]
             ]
           ]
         ],
-        ["for-of", "found", "held", ["array/push!", "into", "found"]]
+        [
+          "for-of",
+          "found",
+          "held",
+          [
+            "array/push!",
+            "into",
+            "found"
+          ]
+        ]
       ]
     },
     {
       "name": "isSeen",
       "export": false,
       "runtimeOnly": true,
-      "params": [["fn", "object"]],
+      "params": [
+        [
+          "fn",
+          "object"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "lambda", ["lambdaInfo", "fn"]],
+        [
+          "define",
+          "lambda",
+          [
+            "lambdaInfo",
+            "fn"
+          ]
+        ],
         [
           "return",
           [
             "or",
-            ["not", ["=", ["relationOf", "fn"], ["undefined"]]],
-            ["not", ["=", ["schemaOf", "fn"], ["undefined"]]],
-            ["not", ["=", ["buildOf", "fn"], ["undefined"]]],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "relationOf",
+                  "fn"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "schemaOf",
+                  "fn"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "buildOf",
+                  "fn"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
             [
               "cond",
-              [["=", "lambda", ["undefined"]], ["isArgumentsOnly", "fn"]],
-              ["else", ["not", [".", "lambda", "environment"]]]
+              [
+                [
+                  "=",
+                  "lambda",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "isArgumentsOnly",
+                  "fn"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "not",
+                  [
+                    ".",
+                    "lambda",
+                    "environment"
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -260,39 +683,133 @@
       "name": "holdsOpaque",
       "export": false,
       "runtimeOnly": true,
-      "params": [["term", "unknown"], ["open", "Set<unknown>"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "open",
+          "Set<unknown>"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["if", ["not", ["isObjectOrFn", "term"]], ["return", false]],
-        ["define", "known", ["map/get", "OPAQUE", "term"]],
+        [
+          "if",
+          [
+            "not",
+            [
+              "isObjectOrFn",
+              "term"
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "define",
+          "known",
+          [
+            "map/get",
+            "OPAQUE",
+            "term"
+          ]
+        ],
         [
           "if",
           [
             "or",
-            ["not", ["=", "known", ["undefined"]]],
-            ["set/has?", "open", "term"]
+            [
+              "not",
+              [
+                "=",
+                "known",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "set/has?",
+              "open",
+              "term"
+            ]
           ],
-          ["return", ["=", "known", true]]
+          [
+            "return",
+            [
+              "=",
+              "known",
+              true
+            ]
+          ]
         ],
         [
           "if",
           [
             "and",
-            ["=", ["typeof", "term"], "function"],
-            ["not", ["isSeen", "term"]]
+            [
+              "=",
+              [
+                "typeof",
+                "term"
+              ],
+              "function"
+            ],
+            [
+              "not",
+              [
+                "isSeen",
+                "term"
+              ]
+            ]
           ],
-          ["return", true]
+          [
+            "return",
+            true
+          ]
         ],
-        ["define", "isData", ["isInspectableData", "term"]],
-        ["set/add!", "open", "term"],
+        [
+          "define",
+          "isData",
+          [
+            "isInspectableData",
+            "term"
+          ]
+        ],
+        [
+          "set/add!",
+          "open",
+          "term"
+        ],
         [
           "define",
           "parts",
           [
             "cond",
-            [["instanceof", "term", "LogicValue"], [".", "term", "parts"]],
-            ["else", ["schemaParts", "term"]]
+            [
+              [
+                "instanceof",
+                "term",
+                "LogicValue"
+              ],
+              [
+                ".",
+                "term",
+                "parts"
+              ]
+            ],
+            [
+              "else",
+              [
+                "schemaParts",
+                "term"
+              ]
+            ]
           ]
         ],
         [
@@ -300,42 +817,108 @@
           "opaque",
           [
             "or",
-            ["not", "isData"],
+            [
+              "not",
+              "isData"
+            ],
             [
               "array/some?",
               "parts",
-              ["lambda", ["part"], ["holdsOpaque", "part", "open"]]
+              [
+                "lambda",
+                [
+                  "part"
+                ],
+                [
+                  "holdsOpaque",
+                  "part",
+                  "open"
+                ]
+              ]
             ]
           ]
         ],
-        ["set/delete!", "open", "term"],
+        [
+          "set/delete!",
+          "open",
+          "term"
+        ],
         [
           "if",
-          ["or", "opaque", ["=", ["set/size", "open"], 0]],
-          ["map/set!", "OPAQUE", "term", "opaque"]
+          [
+            "or",
+            "opaque",
+            [
+              "=",
+              [
+                "set/size",
+                "open"
+              ],
+              0
+            ]
+          ],
+          [
+            "map/set!",
+            "OPAQUE",
+            "term",
+            "opaque"
+          ]
         ],
-        ["return", "opaque"]
+        [
+          "return",
+          "opaque"
+        ]
       ]
     },
     {
       "name": "isOpaque",
       "doc": "True when a term holds something whose reads Lion cannot see.",
       "runtimeOnly": true,
-      "params": [["term", "unknown"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["holdsOpaque", "term", ["set/new"]]
+      "body": [
+        "holdsOpaque",
+        "term",
+        [
+          "set/new"
+        ]
+      ]
     },
     {
       "name": "mentioned",
       "doc": "The relations a term mentions, however deep.",
       "runtimeOnly": true,
-      "params": [["term", "unknown"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ]
+      ],
       "returns": "readonly RelationInfo[]",
       "body": [
         "begin",
-        ["define", "found", ["array/make"], "RelationInfo[]"],
-        ["mention", "term", "found"],
-        ["return", "found"]
+        [
+          "define",
+          "found",
+          [
+            "array/make"
+          ],
+          "RelationInfo[]"
+        ],
+        [
+          "mention",
+          "term",
+          "found"
+        ],
+        [
+          "return",
+          "found"
+        ]
       ]
     },
     {
@@ -343,13 +926,32 @@
       "doc": "The relations a body reads: the ones its relation goals match, and the ones it asks about.",
       "runtimeOnly": true,
       "params": [
-        ["body", "readonly Literal[]"],
-        ["values", "readonly unknown[]", ["array/make"]]
+        [
+          "body",
+          "readonly Literal[]"
+        ],
+        [
+          "values",
+          "readonly unknown[]",
+          [
+            "array/make"
+          ]
+        ]
       ],
       "returns": "RelationInfo[]",
       "body": [
         "array/flat-map",
-        ["array/make", ["spread", "body"], ["spread", "values"]],
+        [
+          "array/make",
+          [
+            "spread",
+            "body"
+          ],
+          [
+            "spread",
+            "values"
+          ]
+        ],
         "mentioned"
       ]
     },
@@ -358,8 +960,17 @@
       "doc": "The relations a body asks about, under `not`, in a find, or as a value.",
       "runtimeOnly": true,
       "params": [
-        ["body", "readonly Literal[]"],
-        ["values", "readonly unknown[]", ["array/make"]]
+        [
+          "body",
+          "readonly Literal[]"
+        ],
+        [
+          "values",
+          "readonly unknown[]",
+          [
+            "array/make"
+          ]
+        ]
       ],
       "returns": "RelationInfo[]",
       "body": [
@@ -373,16 +984,38 @@
               "body",
               [
                 "lambda",
-                ["literal"],
+                [
+                  "literal"
+                ],
                 [
                   "cond",
-                  [["instanceof", "literal", "Atom"], [".", "literal", "args"]],
-                  ["else", ["array/make", "literal"]]
+                  [
+                    [
+                      "instanceof",
+                      "literal",
+                      "Atom"
+                    ],
+                    [
+                      ".",
+                      "literal",
+                      "args"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/make",
+                      "literal"
+                    ]
+                  ]
                 ]
               ]
             ]
           ],
-          ["spread", "values"]
+          [
+            "spread",
+            "values"
+          ]
         ],
         "mentioned"
       ]
@@ -391,43 +1024,113 @@
       "name": "purePositiveIn",
       "export": false,
       "runtimeOnly": true,
-      "params": [["term", "unknown"], ["members", "ReadonlySet<string>"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "members",
+          "ReadonlySet<string>"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          ["instanceof", "term", "Atom"],
+          [
+            "instanceof",
+            "term",
+            "Atom"
+          ],
           [
             "return",
             [
               "not",
               [
                 "array/some?",
-                ["array/flat-map", [".", "term", "args"], "mentioned"],
-                ["lambda", ["r"], ["set/has?", "members", [".", "r", "name"]]]
+                [
+                  "array/flat-map",
+                  [
+                    ".",
+                    "term",
+                    "args"
+                  ],
+                  "mentioned"
+                ],
+                [
+                  "lambda",
+                  [
+                    "r"
+                  ],
+                  [
+                    "set/has?",
+                    "members",
+                    [
+                      ".",
+                      "r",
+                      "name"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["isForm", "term", "and", "or"],
+          [
+            "isForm",
+            "term",
+            "and",
+            "or"
+          ],
           [
             "return",
             [
               "array/every?",
-              [".", "term", "parts"],
-              ["lambda", ["part"], ["purePositiveIn", "part", "members"]]
+              [
+                ".",
+                "term",
+                "parts"
+              ],
+              [
+                "lambda",
+                [
+                  "part"
+                ],
+                [
+                  "purePositiveIn",
+                  "part",
+                  "members"
+                ]
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["isForm", "term", "exists"],
+          [
+            "isForm",
+            "term",
+            "exists"
+          ],
           [
             "return",
-            ["purePositiveIn", ["index", [".", "term", "parts"], 1], "members"]
+            [
+              "purePositiveIn",
+              [
+                "index",
+                [
+                  ".",
+                  "term",
+                  "parts"
+                ],
+                1
+              ],
+              "members"
+            ]
           ]
         ],
         [
@@ -436,8 +1139,25 @@
             "not",
             [
               "array/some?",
-              ["mentioned", "term"],
-              ["lambda", ["r"], ["set/has?", "members", [".", "r", "name"]]]
+              [
+                "mentioned",
+                "term"
+              ],
+              [
+                "lambda",
+                [
+                  "r"
+                ],
+                [
+                  "set/has?",
+                  "members",
+                  [
+                    ".",
+                    "r",
+                    "name"
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -448,9 +1168,18 @@
       "doc": "The relations a rule asks about in a way that cannot go through recursion.",
       "runtimeOnly": true,
       "params": [
-        ["body", "readonly Literal[]"],
-        ["values", "readonly unknown[]"],
-        ["members", "ReadonlySet<string>"]
+        [
+          "body",
+          "readonly Literal[]"
+        ],
+        [
+          "values",
+          "readonly unknown[]"
+        ],
+        [
+          "members",
+          "ReadonlySet<string>"
+        ]
       ],
       "returns": "readonly RelationInfo[]",
       "body": [
@@ -466,37 +1195,90 @@
                 "body",
                 [
                   "lambda",
-                  ["literal"],
+                  [
+                    "literal"
+                  ],
                   [
                     "begin",
                     [
                       "if",
-                      ["instanceof", "literal", "Atom"],
-                      ["return", [".", "literal", "args"]]
+                      [
+                        "instanceof",
+                        "literal",
+                        "Atom"
+                      ],
+                      [
+                        "return",
+                        [
+                          ".",
+                          "literal",
+                          "args"
+                        ]
+                      ]
                     ],
                     [
                       "if",
                       [
                         "and",
-                        ["isForm", "literal", "not"],
+                        [
+                          "isForm",
+                          "literal",
+                          "not"
+                        ],
                         [
                           "purePositiveIn",
-                          ["index", [".", "literal", "parts"], 0],
+                          [
+                            "index",
+                            [
+                              ".",
+                              "literal",
+                              "parts"
+                            ],
+                            0
+                          ],
                           "members"
                         ]
                       ],
-                      ["return", ["array/make"]]
+                      [
+                        "return",
+                        [
+                          "array/make"
+                        ]
+                      ]
                     ],
-                    ["return", ["array/make", "literal"]]
+                    [
+                      "return",
+                      [
+                        "array/make",
+                        "literal"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["spread", "values"]
+            [
+              "spread",
+              "values"
+            ]
           ],
           "mentioned"
         ],
-        ["lambda", ["r"], ["set/has?", "members", [".", "r", "name"]]]
+        [
+          "lambda",
+          [
+            "r"
+          ],
+          [
+            "set/has?",
+            "members",
+            [
+              ".",
+              "r",
+              "name"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -504,8 +1286,14 @@
       "doc": "True when any rule in `rules` negates a member of `members`.",
       "runtimeOnly": true,
       "params": [
-        ["rules", "readonly CompiledRule[]"],
-        ["members", "ReadonlySet<string>"]
+        [
+          "rules",
+          "readonly CompiledRule[]"
+        ],
+        [
+          "members",
+          "ReadonlySet<string>"
+        ]
       ],
       "returns": "boolean",
       "body": [
@@ -513,20 +1301,57 @@
         "rules",
         [
           "lambda",
-          ["rule"],
+          [
+            "rule"
+          ],
           [
             "array/some?",
-            [".", "rule", "body"],
+            [
+              ".",
+              "rule",
+              "body"
+            ],
             [
               "lambda",
-              ["literal"],
+              [
+                "literal"
+              ],
               [
                 "and",
-                ["isForm", "literal", "not"],
+                [
+                  "isForm",
+                  "literal",
+                  "not"
+                ],
                 [
                   "array/some?",
-                  ["mentioned", ["index", [".", "literal", "parts"], 0]],
-                  ["lambda", ["r"], ["set/has?", "members", [".", "r", "name"]]]
+                  [
+                    "mentioned",
+                    [
+                      "index",
+                      [
+                        ".",
+                        "literal",
+                        "parts"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "r"
+                    ],
+                    [
+                      "set/has?",
+                      "members",
+                      [
+                        ".",
+                        "r",
+                        "name"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -539,9 +1364,19 @@
       "doc": "All nodes reachable from `seeds` along `adj` (optionally including `seeds`).",
       "runtimeOnly": true,
       "params": [
-        ["seeds", "Iterable<string>"],
-        ["adj", "ReadonlyMap<string, Iterable<string>>"],
-        ["includeSeeds", "boolean", true]
+        [
+          "seeds",
+          "Iterable<string>"
+        ],
+        [
+          "adj",
+          "ReadonlyMap<string, Iterable<string>>"
+        ],
+        [
+          "includeSeeds",
+          "boolean",
+          true
+        ]
       ],
       "returns": "Set<string>",
       "body": [
@@ -551,74 +1386,195 @@
           "seen",
           [
             "set/from",
-            ["cond", ["includeSeeds", "seeds"], ["else", ["array/make"]]],
+            [
+              "cond",
+              [
+                "includeSeeds",
+                "seeds"
+              ],
+              [
+                "else",
+                [
+                  "array/make"
+                ]
+              ]
+            ],
             "string"
           ]
         ],
-        ["define", "pending", ["array/make", ["spread", "seeds"]]],
+        [
+          "define",
+          "pending",
+          [
+            "array/make",
+            [
+              "spread",
+              "seeds"
+            ]
+          ]
+        ],
         [
           "while",
-          ["number/greaterThan", ["array/length", "pending"], 0],
-          ["define", "node", ["as", ["array/pop!", "pending"], "string"]],
+          [
+            "number/greaterThan",
+            [
+              "array/length",
+              "pending"
+            ],
+            0
+          ],
+          [
+            "define",
+            "node",
+            [
+              "as",
+              [
+                "array/pop!",
+                "pending"
+              ],
+              "string"
+            ]
+          ],
           [
             "for-of",
             "next",
-            ["??", ["map/get", "adj", "node"], ["array/make"]],
+            [
+              "??",
+              [
+                "map/get",
+                "adj",
+                "node"
+              ],
+              [
+                "array/make"
+              ]
+            ],
             [
               "if",
-              ["not", ["set/has?", "seen", "next"]],
+              [
+                "not",
+                [
+                  "set/has?",
+                  "seen",
+                  "next"
+                ]
+              ],
               [
                 "begin",
-                ["set/add!", "seen", "next"],
-                ["array/push!", "pending", "next"]
+                [
+                  "set/add!",
+                  "seen",
+                  "next"
+                ],
+                [
+                  "array/push!",
+                  "pending",
+                  "next"
+                ]
               ]
             ]
           ]
         ],
-        ["return", "seen"]
+        [
+          "return",
+          "seen"
+        ]
       ]
     },
     {
       "name": "computeFlowsOf",
       "export": false,
       "runtimeOnly": true,
-      "params": [["rule", "CompiledRule"]],
+      "params": [
+        [
+          "rule",
+          "CompiledRule"
+        ]
+      ],
       "returns": "readonly Flow[]",
       "body": [
         "begin",
-        ["define", "origins", ["valueOrigins", [".", "rule", "body"]]],
+        [
+          "define",
+          "origins",
+          [
+            "valueOrigins",
+            [
+              ".",
+              "rule",
+              "body"
+            ]
+          ]
+        ],
         [
           "return",
           [
             "array/flat-map",
-            ["headsOf", "rule"],
+            [
+              "headsOf",
+              "rule"
+            ],
             [
               "lambda",
-              ["head"],
+              [
+                "head"
+              ],
               [
                 "array/flat-map",
-                [".", "head", "args"],
+                [
+                  ".",
+                  "head",
+                  "args"
+                ],
                 [
                   "lambda",
-                  ["arg", "position"],
+                  [
+                    "arg",
+                    "position"
+                  ],
                   [
                     "begin",
                     [
                       "if",
                       [
                         "array/includes?",
-                        [".", "rule", "aggregates"],
+                        [
+                          ".",
+                          "rule",
+                          "aggregates"
+                        ],
                         "position"
                       ],
-                      ["return", ["array/make"]]
+                      [
+                        "return",
+                        [
+                          "array/make"
+                        ]
+                      ]
                     ],
-                    ["define", "orig", ["originOf", "arg", "origins"]],
+                    [
+                      "define",
+                      "orig",
+                      [
+                        "originOf",
+                        "arg",
+                        "origins"
+                      ]
+                    ],
                     [
                       "define",
                       "to",
                       [
                         "columnOf",
-                        [".", [".", "head", "relation"], "name"],
+                        [
+                          ".",
+                          [
+                            ".",
+                            "head",
+                            "relation"
+                          ],
+                          "name"
+                        ],
                         "position"
                       ]
                     ],
@@ -626,16 +1582,40 @@
                       "return",
                       [
                         "array/map",
-                        ["array/make", ["spread", [".", "orig", "columns"]]],
+                        [
+                          "array/make",
+                          [
+                            "spread",
+                            [
+                              ".",
+                              "orig",
+                              "columns"
+                            ]
+                          ]
+                        ],
                         [
                           "lambda",
-                          ["entry"],
+                          [
+                            "entry"
+                          ],
                           {
                             "arg": "arg",
-                            "from": ["index", "entry", 0],
-                            "made": [".", "orig", "made"],
+                            "from": [
+                              "index",
+                              "entry",
+                              0
+                            ],
+                            "made": [
+                              ".",
+                              "orig",
+                              "made"
+                            ],
                             "rule": "rule",
-                            "source": ["index", "entry", 1],
+                            "source": [
+                              "index",
+                              "entry",
+                              1
+                            ],
                             "to": "to"
                           }
                         ]
@@ -654,13 +1634,30 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["rules", "readonly CompiledRule[]"],
-        ["equality", "CompiledRule"]
+        [
+          "rules",
+          "readonly CompiledRule[]"
+        ],
+        [
+          "equality",
+          "CompiledRule"
+        ]
       ],
       "returns": "string[]",
       "body": [
         "begin",
-        ["define", "origins", ["valueOrigins", [".", "equality", "body"]]],
+        [
+          "define",
+          "origins",
+          [
+            "valueOrigins",
+            [
+              ".",
+              "equality",
+              "body"
+            ]
+          ]
+        ],
         [
           "define",
           "equated",
@@ -668,16 +1665,44 @@
             "set/from",
             [
               "array/flat-map",
-              [".", [".", "equality", "head"], "args"],
+              [
+                ".",
+                [
+                  ".",
+                  "equality",
+                  "head"
+                ],
+                "args"
+              ],
               [
                 "lambda",
-                ["arg"],
-                ["map/keys", [".", ["originOf", "arg", "origins"], "columns"]]
+                [
+                  "arg"
+                ],
+                [
+                  "map/keys",
+                  [
+                    ".",
+                    [
+                      "originOf",
+                      "arg",
+                      "origins"
+                    ],
+                    "columns"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["define", "next", ["map/new", "string, string[]"]],
+        [
+          "define",
+          "next",
+          [
+            "map/new",
+            "string, string[]"
+          ]
+        ],
         [
           "for-of",
           "rule",
@@ -687,15 +1712,43 @@
             "flows",
             [
               "cond",
-              [[".", "rule", "equates"], ["array/make"]],
-              ["else", ["flowsOf", "rule"]]
+              [
+                [
+                  ".",
+                  "rule",
+                  "equates"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "flowsOf",
+                  "rule"
+                ]
+              ]
             ]
           ],
           [
             "for-of",
             "flow",
             "flows",
-            ["pushMap", "next", [".", "flow", "from"], [".", "flow", "to"]]
+            [
+              "pushMap",
+              "next",
+              [
+                ".",
+                "flow",
+                "from"
+              ],
+              [
+                ".",
+                "flow",
+                "to"
+              ]
+            ]
           ]
         ],
         [
@@ -703,14 +1756,39 @@
           "reaches",
           [
             "lambda",
-            [["start", "string"]],
+            [
+              [
+                "start",
+                "string"
+              ]
+            ],
             [
               "array/some?",
               [
                 "array/make",
-                ["spread", ["reachableFrom", ["array/make", "start"], "next"]]
+                [
+                  "spread",
+                  [
+                    "reachableFrom",
+                    [
+                      "array/make",
+                      "start"
+                    ],
+                    "next"
+                  ]
+                ]
               ],
-              ["lambda", ["col"], ["set/has?", "equated", "col"]]
+              [
+                "lambda",
+                [
+                  "col"
+                ],
+                [
+                  "set/has?",
+                  "equated",
+                  "col"
+                ]
+              ]
             ]
           ]
         ],
@@ -721,33 +1799,83 @@
             "rules",
             [
               "lambda",
-              ["rule"],
+              [
+                "rule"
+              ],
               [
                 "begin",
-                ["define", "inv", [".", "rule", "invents"]],
-                ["if", ["=", "inv", ["undefined"]], ["return", ["array/make"]]],
+                [
+                  "define",
+                  "inv",
+                  [
+                    ".",
+                    "rule",
+                    "invents"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "inv",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ],
                 [
                   "if",
                   [
                     "array/some?",
-                    [".", "inv", "heads"],
+                    [
+                      ".",
+                      "inv",
+                      "heads"
+                    ],
                     [
                       "lambda",
-                      ["head"],
+                      [
+                        "head"
+                      ],
                       [
                         "array/some?",
-                        [".", "head", "args"],
+                        [
+                          ".",
+                          "head",
+                          "args"
+                        ],
                         [
                           "lambda",
-                          ["arg", "position"],
+                          [
+                            "arg",
+                            "position"
+                          ],
                           [
                             "and",
-                            ["isForm", "arg", "some"],
+                            [
+                              "isForm",
+                              "arg",
+                              "some"
+                            ],
                             [
                               "reaches",
                               [
                                 "columnOf",
-                                [".", [".", "head", "relation"], "name"],
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "head",
+                                    "relation"
+                                  ],
+                                  "name"
+                                ],
                                 "position"
                               ]
                             ]
@@ -760,16 +1888,34 @@
                     "return",
                     [
                       "array/map",
-                      ["headsOf", "rule"],
+                      [
+                        "headsOf",
+                        "rule"
+                      ],
                       [
                         "lambda",
-                        ["head"],
-                        [".", [".", "head", "relation"], "name"]
+                        [
+                          "head"
+                        ],
+                        [
+                          ".",
+                          [
+                            ".",
+                            "head",
+                            "relation"
+                          ],
+                          "name"
+                        ]
                       ]
                     ]
                   ]
                 ],
-                ["return", ["array/make"]]
+                [
+                  "return",
+                  [
+                    "array/make"
+                  ]
+                ]
               ]
             ]
           ]
@@ -781,8 +1927,14 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["rules", "readonly CompiledRule[]"],
-        ["edges", "ReadonlyMap<string, Set<string>>"]
+        [
+          "rules",
+          "readonly CompiledRule[]"
+        ],
+        [
+          "edges",
+          "ReadonlyMap<string, Set<string>>"
+        ]
       ],
       "returns": "void",
       "body": [
@@ -790,32 +1942,98 @@
         [
           "for-of",
           "rule",
-          ["array/filter", "rules", ["lambda", ["r"], [".", "r", "equates"]]],
+          [
+            "array/filter",
+            "rules",
+            [
+              "lambda",
+              [
+                "r"
+              ],
+              [
+                ".",
+                "r",
+                "equates"
+              ]
+            ]
+          ],
           [
             "define",
             "read",
             [
               "array/map",
-              ["reads", [".", "rule", "body"]],
-              ["lambda", ["r"], [".", "r", "name"]]
+              [
+                "reads",
+                [
+                  ".",
+                  "rule",
+                  "body"
+                ]
+              ],
+              [
+                "lambda",
+                [
+                  "r"
+                ],
+                [
+                  ".",
+                  "r",
+                  "name"
+                ]
+              ]
             ]
           ],
           [
             "for-of",
             "inventor",
-            ["set/from", ["inventorsReaching", "rules", "rule"]],
-            ["define", "invEdges", ["map/get", "edges", "inventor"]],
+            [
+              "set/from",
+              [
+                "inventorsReaching",
+                "rules",
+                "rule"
+              ]
+            ],
+            [
+              "define",
+              "invEdges",
+              [
+                "map/get",
+                "edges",
+                "inventor"
+              ]
+            ],
             [
               "if",
-              ["not", ["=", "invEdges", ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  "invEdges",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "for-of",
                 "name",
                 "read",
                 [
                   "if",
-                  ["not", ["=", "name", "inventor"]],
-                  ["set/add!", "invEdges", "name"]
+                  [
+                    "not",
+                    [
+                      "=",
+                      "name",
+                      "inventor"
+                    ]
+                  ],
+                  [
+                    "set/add!",
+                    "invEdges",
+                    "name"
+                  ]
                 ]
               ]
             ]
@@ -827,20 +2045,41 @@
       "name": "computeDependencyEdges",
       "export": false,
       "runtimeOnly": true,
-      "params": [["rules", "readonly CompiledRule[]"]],
+      "params": [
+        [
+          "rules",
+          "readonly CompiledRule[]"
+        ]
+      ],
       "returns": "ReadonlyMap<string, ReadonlySet<string>>",
       "body": [
         "begin",
-        ["define", "edges", ["map/new", "string, Set<string>"]],
+        [
+          "define",
+          "edges",
+          [
+            "map/new",
+            "string, Set<string>"
+          ]
+        ],
         [
           "define",
           "add",
           [
             "lambda",
             [
-              ["head", "Atom"],
-              ["body", "readonly Literal[]"],
-              ["heads?", "readonly Atom[]"]
+              [
+                "head",
+                "Atom"
+              ],
+              [
+                "body",
+                "readonly Literal[]"
+              ],
+              [
+                "heads?",
+                "readonly Atom[]"
+              ]
             ],
             [
               "begin",
@@ -852,26 +2091,78 @@
                   [
                     "map/get",
                     "edges",
-                    [".", [".", "head", "relation"], "name"]
+                    [
+                      ".",
+                      [
+                        ".",
+                        "head",
+                        "relation"
+                      ],
+                      "name"
+                    ]
                   ],
-                  ["set/new", "string"]
+                  [
+                    "set/new",
+                    "string"
+                  ]
                 ]
               ],
               [
                 "for-of",
                 "rel",
-                ["reads", "body", [".", "head", "args"]],
-                ["set/add!", "targets", [".", "rel", "name"]],
+                [
+                  "reads",
+                  "body",
+                  [
+                    ".",
+                    "head",
+                    "args"
+                  ]
+                ],
+                [
+                  "set/add!",
+                  "targets",
+                  [
+                    ".",
+                    "rel",
+                    "name"
+                  ]
+                ],
                 [
                   "if",
-                  ["not", ["=", [".", "rel", "computed"], ["undefined"]]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "rel",
+                        "computed"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
                   [
                     "map/set!",
                     "edges",
-                    [".", "rel", "name"],
+                    [
+                      ".",
+                      "rel",
+                      "name"
+                    ],
                     [
                       "set/from",
-                      [".", [".", "rel", "computed"], "dependencies"]
+                      [
+                        ".",
+                        [
+                          ".",
+                          "rel",
+                          "computed"
+                        ],
+                        "dependencies"
+                      ]
                     ]
                   ]
                 ]
@@ -879,28 +2170,66 @@
               [
                 "for-of",
                 "other",
-                ["??", "heads", ["array/make"]],
+                [
+                  "??",
+                  "heads",
+                  [
+                    "array/make"
+                  ]
+                ],
                 [
                   "if",
                   [
                     "not",
                     [
                       "=",
-                      [".", [".", "other", "relation"], "name"],
-                      [".", [".", "head", "relation"], "name"]
+                      [
+                        ".",
+                        [
+                          ".",
+                          "other",
+                          "relation"
+                        ],
+                        "name"
+                      ],
+                      [
+                        ".",
+                        [
+                          ".",
+                          "head",
+                          "relation"
+                        ],
+                        "name"
+                      ]
                     ]
                   ],
                   [
                     "set/add!",
                     "targets",
-                    [".", [".", "other", "relation"], "name"]
+                    [
+                      ".",
+                      [
+                        ".",
+                        "other",
+                        "relation"
+                      ],
+                      "name"
+                    ]
                   ]
                 ]
               ],
               [
                 "map/set!",
                 "edges",
-                [".", [".", "head", "relation"], "name"],
+                [
+                  ".",
+                  [
+                    ".",
+                    "head",
+                    "relation"
+                  ],
+                  "name"
+                ],
                 "targets"
               ]
             ]
@@ -910,26 +2239,85 @@
           "for-of",
           "rule",
           "rules",
-          ["if", [".", "rule", "equates"], ["continue"]],
           [
             "if",
-            ["=", [".", "rule", "invents"], ["undefined"]],
-            ["add", [".", "rule", "head"], [".", "rule", "body"]],
+            [
+              ".",
+              "rule",
+              "equates"
+            ],
+            [
+              "continue"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "rule",
+                "invents"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "add",
+              [
+                ".",
+                "rule",
+                "head"
+              ],
+              [
+                ".",
+                "rule",
+                "body"
+              ]
+            ],
             [
               "for-of",
               "head",
-              [".", [".", "rule", "invents"], "heads"],
+              [
+                ".",
+                [
+                  ".",
+                  "rule",
+                  "invents"
+                ],
+                "heads"
+              ],
               [
                 "add",
                 "head",
-                [".", "rule", "body"],
-                [".", [".", "rule", "invents"], "heads"]
+                [
+                  ".",
+                  "rule",
+                  "body"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "rule",
+                    "invents"
+                  ],
+                  "heads"
+                ]
               ]
             ]
           ]
         ],
-        ["addEqualityEdges", "rules", "edges"],
-        ["return", "edges"]
+        [
+          "addEqualityEdges",
+          "rules",
+          "edges"
+        ],
+        [
+          "return",
+          "edges"
+        ]
       ]
     },
     {
@@ -937,34 +2325,118 @@
       "doc": "Tarjan's algorithm, iterative so deep graphs cannot overflow the stack.",
       "runtimeOnly": true,
       "params": [
-        ["nodes", "Iterable<string>"],
-        ["targets", "(node: string) => readonly string[]"]
+        [
+          "nodes",
+          "Iterable<string>"
+        ],
+        [
+          "targets",
+          "(node: string) => readonly string[]"
+        ]
       ],
       "returns": "string[][]",
       "body": [
         "begin",
-        ["define", "index", ["map/new", "string, number"]],
-        ["define", "low", ["map/new", "string, number"]],
-        ["define", "stack", ["array/make"], "string[]"],
-        ["define", "onStack", ["set/new", "string"]],
-        ["define", "work", ["array/make"], "Frame[]"],
-        ["define", "components", ["array/make"], "string[][]"],
+        [
+          "define",
+          "index",
+          [
+            "map/new",
+            "string, number"
+          ]
+        ],
+        [
+          "define",
+          "low",
+          [
+            "map/new",
+            "string, number"
+          ]
+        ],
+        [
+          "define",
+          "stack",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "onStack",
+          [
+            "set/new",
+            "string"
+          ]
+        ],
+        [
+          "define",
+          "work",
+          [
+            "array/make"
+          ],
+          "Frame[]"
+        ],
+        [
+          "define",
+          "components",
+          [
+            "array/make"
+          ],
+          "string[][]"
+        ],
         [
           "define",
           "open",
           [
             "lambda",
-            [["node", "string"]],
+            [
+              [
+                "node",
+                "string"
+              ]
+            ],
             [
               "begin",
-              ["map/set!", "low", "node", ["map/size", "index"]],
-              ["map/set!", "index", "node", ["map/size", "index"]],
-              ["array/push!", "stack", "node"],
-              ["set/add!", "onStack", "node"],
+              [
+                "map/set!",
+                "low",
+                "node",
+                [
+                  "map/size",
+                  "index"
+                ]
+              ],
+              [
+                "map/set!",
+                "index",
+                "node",
+                [
+                  "map/size",
+                  "index"
+                ]
+              ],
+              [
+                "array/push!",
+                "stack",
+                "node"
+              ],
+              [
+                "set/add!",
+                "onStack",
+                "node"
+              ],
               [
                 "array/push!",
                 "work",
-                { "next": 0, "node": "node", "targets": ["targets", "node"] }
+                {
+                  "next": 0,
+                  "node": "node",
+                  "targets": [
+                    "targets",
+                    "node"
+                  ]
+                }
               ]
             ]
           ]
@@ -974,15 +2446,36 @@
           "lower",
           [
             "lambda",
-            [["node", "string"], ["value", "number | undefined"]],
+            [
+              [
+                "node",
+                "string"
+              ],
+              [
+                "value",
+                "number | undefined"
+              ]
+            ],
             [
               "map/set!",
               "low",
               "node",
               [
                 "minTarjanLow",
-                ["??", ["map/get", "low", "node"], 0],
-                ["??", "value", 0]
+                [
+                  "??",
+                  [
+                    "map/get",
+                    "low",
+                    "node"
+                  ],
+                  0
+                ],
+                [
+                  "??",
+                  "value",
+                  0
+                ]
               ]
             ]
           ]
@@ -992,16 +2485,35 @@
           "close",
           [
             "lambda",
-            [["frame", "Frame"]],
+            [
+              [
+                "frame",
+                "Frame"
+              ]
+            ],
             [
               "begin",
-              ["define", "node", [".", "frame", "node"]],
-              ["array/pop!", "work"],
-              ["define", "caller", ["array/at", "work", -1]],
               [
-                "if",
-                ["not", ["=", "caller", ["undefined"]]],
-                ["lower", [".", "caller", "node"], ["map/get", "low", "node"]]
+                "define",
+                "node",
+                [
+                  ".",
+                  "frame",
+                  "node"
+                ]
+              ],
+              [
+                "array/pop!",
+                "work"
+              ],
+              [
+                "define",
+                "caller",
+                [
+                  "array/at",
+                  "work",
+                  -1
+                ]
               ],
               [
                 "if",
@@ -1009,22 +2521,105 @@
                   "not",
                   [
                     "=",
-                    ["map/get", "low", "node"],
-                    ["map/get", "index", "node"]
+                    "caller",
+                    [
+                      "undefined"
+                    ]
                   ]
                 ],
-                ["return"]
+                [
+                  "lower",
+                  [
+                    ".",
+                    "caller",
+                    "node"
+                  ],
+                  [
+                    "map/get",
+                    "low",
+                    "node"
+                  ]
+                ]
               ],
-              ["define", "component", ["array/make"], "string[]"],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "map/get",
+                      "low",
+                      "node"
+                    ],
+                    [
+                      "map/get",
+                      "index",
+                      "node"
+                    ]
+                  ]
+                ],
+                [
+                  "return"
+                ]
+              ],
+              [
+                "define",
+                "component",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ],
               [
                 "while",
-                ["number/greaterThan", ["array/length", "stack"], 0],
-                ["define", "member", ["as", ["array/pop!", "stack"], "string"]],
-                ["set/delete!", "onStack", "member"],
-                ["array/push!", "component", "member"],
-                ["if", ["=", "member", "node"], ["break"]]
+                [
+                  "number/greaterThan",
+                  [
+                    "array/length",
+                    "stack"
+                  ],
+                  0
+                ],
+                [
+                  "define",
+                  "member",
+                  [
+                    "as",
+                    [
+                      "array/pop!",
+                      "stack"
+                    ],
+                    "string"
+                  ]
+                ],
+                [
+                  "set/delete!",
+                  "onStack",
+                  "member"
+                ],
+                [
+                  "array/push!",
+                  "component",
+                  "member"
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "member",
+                    "node"
+                  ],
+                  [
+                    "break"
+                  ]
+                ]
               ],
-              ["array/push!", "components", "component"]
+              [
+                "array/push!",
+                "components",
+                "component"
+              ]
             ]
           ]
         ],
@@ -1032,40 +2627,132 @@
           "for-of",
           "root",
           "nodes",
-          ["if", ["not", ["map/has?", "index", "root"]], ["open", "root"]],
+          [
+            "if",
+            [
+              "not",
+              [
+                "map/has?",
+                "index",
+                "root"
+              ]
+            ],
+            [
+              "open",
+              "root"
+            ]
+          ],
           [
             "while",
-            ["number/greaterThan", ["array/length", "work"], 0],
-            ["define", "frame", ["as", ["array/at", "work", -1], "Frame"]],
-            ["define", "curNext", [".", "frame", "next"]],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "work"
+              ],
+              0
+            ],
+            [
+              "define",
+              "frame",
+              [
+                "as",
+                [
+                  "array/at",
+                  "work",
+                  -1
+                ],
+                "Frame"
+              ]
+            ],
+            [
+              "define",
+              "curNext",
+              [
+                ".",
+                "frame",
+                "next"
+              ]
+            ],
             [
               "define",
               "target",
-              ["index", [".", "frame", "targets"], "curNext"]
+              [
+                "index",
+                [
+                  ".",
+                  "frame",
+                  "targets"
+                ],
+                "curNext"
+              ]
             ],
-            ["set-prop!", "frame", "next", ["number/add", "curNext", 1]],
+            [
+              "set-prop!",
+              "frame",
+              "next",
+              [
+                "number/add",
+                "curNext",
+                1
+              ]
+            ],
             [
               "if",
-              ["=", "target", ["undefined"]],
-              ["close", "frame"],
+              [
+                "=",
+                "target",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "close",
+                "frame"
+              ],
               [
                 "if",
-                ["not", ["map/has?", "index", "target"]],
-                ["open", "target"],
+                [
+                  "not",
+                  [
+                    "map/has?",
+                    "index",
+                    "target"
+                  ]
+                ],
+                [
+                  "open",
+                  "target"
+                ],
                 [
                   "if",
-                  ["set/has?", "onStack", "target"],
+                  [
+                    "set/has?",
+                    "onStack",
+                    "target"
+                  ],
                   [
                     "lower",
-                    [".", "frame", "node"],
-                    ["map/get", "index", "target"]
+                    [
+                      ".",
+                      "frame",
+                      "node"
+                    ],
+                    [
+                      "map/get",
+                      "index",
+                      "target"
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "components"]
+        [
+          "return",
+          "components"
+        ]
       ]
     },
     {
@@ -1073,41 +2760,92 @@
       "doc": "Where an equality rule runs: with the relations of a rule that invents an unknown it can meet.",
       "runtimeOnly": true,
       "params": [
-        ["rule", "CompiledRule"],
-        ["rules", "readonly CompiledRule[]"]
+        [
+          "rule",
+          "CompiledRule"
+        ],
+        [
+          "rules",
+          "readonly CompiledRule[]"
+        ]
       ],
       "returns": "string | undefined",
-      "body": ["index", ["inventorsReaching", "rules", "rule"], 0]
+      "body": [
+        "index",
+        [
+          "inventorsReaching",
+          "rules",
+          "rule"
+        ],
+        0
+      ]
     },
     {
       "name": "components",
       "doc": "Groups relations into strongly connected components, ordered so every component comes after the components it depends on.",
       "runtimeOnly": true,
-      "params": [["rules", "readonly CompiledRule[]"]],
+      "params": [
+        [
+          "rules",
+          "readonly CompiledRule[]"
+        ]
+      ],
       "returns": "Set<string>[]",
       "body": [
         "begin",
-        ["define", "edges", ["dependencyEdges", "rules"]],
+        [
+          "define",
+          "edges",
+          [
+            "dependencyEdges",
+            "rules"
+          ]
+        ],
         [
           "return",
           [
             "array/map",
             [
               "stronglyConnected",
-              [".call", "edges", "keys"],
+              [
+                ".call",
+                "edges",
+                "keys"
+              ],
               [
                 "lambda",
-                ["name"],
+                [
+                  "name"
+                ],
                 [
                   "array/make",
                   [
                     "spread",
-                    ["??", ["map/get", "edges", "name"], ["array/make"]]
+                    [
+                      "??",
+                      [
+                        "map/get",
+                        "edges",
+                        "name"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["lambda", ["component"], ["set/from", "component"]]
+            [
+              "lambda",
+              [
+                "component"
+              ],
+              [
+                "set/from",
+                "component"
+              ]
+            ]
           ]
         ]
       ]
@@ -1116,7 +2854,12 @@
       "name": "computeStrataOf",
       "export": false,
       "runtimeOnly": true,
-      "params": [["rules", "readonly CompiledRule[]"]],
+      "params": [
+        [
+          "rules",
+          "readonly CompiledRule[]"
+        ]
+      ],
       "returns": "ReadonlyMap<string, Stratum>",
       "body": [
         "begin",
@@ -1131,13 +2874,18 @@
         [
           "for-of",
           "members",
-          ["components", "rules"],
+          [
+            "components",
+            "rules"
+          ],
           [
             "define",
             "stratum",
             {
               "members": "members",
-              "rules": ["array/make"],
+              "rules": [
+                "array/make"
+              ],
               "wellFounded": false
             }
           ],
@@ -1145,7 +2893,12 @@
             "for-of",
             "name",
             "members",
-            ["map/set!", "strata", "name", "stratum"]
+            [
+              "map/set!",
+              "strata",
+              "name",
+              "stratum"
+            ]
           ]
         ],
         [
@@ -1157,49 +2910,145 @@
             "home",
             [
               "cond",
-              [[".", "rule", "equates"], ["equalityHome", "rule", "rules"]],
-              ["else", [".", [".", [".", "rule", "head"], "relation"], "name"]]
+              [
+                [
+                  ".",
+                  "rule",
+                  "equates"
+                ],
+                [
+                  "equalityHome",
+                  "rule",
+                  "rules"
+                ]
+              ],
+              [
+                "else",
+                [
+                  ".",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "rule",
+                      "head"
+                    ],
+                    "relation"
+                  ],
+                  "name"
+                ]
+              ]
             ]
           ],
           [
             "if",
-            ["not", ["=", "home", ["undefined"]]],
+            [
+              "not",
+              [
+                "=",
+                "home",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
             [
               "begin",
-              ["define", "target", ["map/get", "strata", "home"]],
+              [
+                "define",
+                "target",
+                [
+                  "map/get",
+                  "strata",
+                  "home"
+                ]
+              ],
               [
                 "if",
-                ["not", ["=", "target", ["undefined"]]],
-                ["array/push!", [".", "target", "rules"], "rule"]
+                [
+                  "not",
+                  [
+                    "=",
+                    "target",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "array/push!",
+                  [
+                    ".",
+                    "target",
+                    "rules"
+                  ],
+                  "rule"
+                ]
               ]
             ]
           ]
         ],
         [
           "for-of",
-          ["name", "stratum"],
+          [
+            "name",
+            "stratum"
+          ],
           "strata",
           [
             "if",
-            ["=", ["array/length", [".", "stratum", "rules"]], 0],
-            ["map/delete!", "strata", "name"],
+            [
+              "=",
+              [
+                "array/length",
+                [
+                  ".",
+                  "stratum",
+                  "rules"
+                ]
+              ],
+              0
+            ],
+            [
+              "map/delete!",
+              "strata",
+              "name"
+            ],
             [
               "if",
-              ["not", [".", "stratum", "wellFounded"]],
+              [
+                "not",
+                [
+                  ".",
+                  "stratum",
+                  "wellFounded"
+                ]
+              ],
               [
                 "set-prop!",
                 "stratum",
                 "wellFounded",
                 [
                   "hasRecursiveNegation",
-                  [".", "stratum", "rules"],
-                  [".", "stratum", "members"]
+                  [
+                    ".",
+                    "stratum",
+                    "rules"
+                  ],
+                  [
+                    ".",
+                    "stratum",
+                    "members"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "strata"]
+        [
+          "return",
+          "strata"
+        ]
       ]
     }
   ],
@@ -1208,10 +3057,42 @@
       "name": "minTarjanLow is commutative, idempotent, and monotone non-increasing",
       "goal": [
         "and",
-        ["=", ["minTarjanLow", 5, 2], 2],
-        ["=", ["minTarjanLow", 2, 5], 2],
-        ["=", ["minTarjanLow", 3, 3], 3],
-        ["number/lessThanOrEqualTo", ["minTarjanLow", 7, 4], 7]
+        [
+          "=",
+          [
+            "minTarjanLow",
+            5,
+            2
+          ],
+          2
+        ],
+        [
+          "=",
+          [
+            "minTarjanLow",
+            2,
+            5
+          ],
+          2
+        ],
+        [
+          "=",
+          [
+            "minTarjanLow",
+            3,
+            3
+          ],
+          3
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          [
+            "minTarjanLow",
+            7,
+            4
+          ],
+          7
+        ]
       ]
     }
   ]

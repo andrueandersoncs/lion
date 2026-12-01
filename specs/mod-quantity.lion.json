@@ -1,38 +1,64 @@
 {
   "module": "mod-quantity",
   "target": "packages/core/src/modules/quantity.ts",
+  "tier": "compiled-module",
   "description": "Lion standard library `quantity/*` dimensioned physical units and SI conversions.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "Schema"]
+      "names": [
+        "Effect",
+        "Schema"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["ArithmeticError", "atLeast"]
+      "names": [
+        "ArithmeticError",
+        "atLeast"
+      ]
     },
     {
       "from": "@/modules/lib/shared",
-      "names": ["combining", "overEffect"]
+      "names": [
+        "combining",
+        "overEffect"
+      ]
     },
     {
       "from": "@/modules/number",
-      "names": ["module as number"]
+      "names": [
+        "module as number"
+      ]
     },
     {
       "from": "@/modules/quantity-kernel",
       "fromSpec": "specs/quantity-kernel.lion.json",
-      "names": ["multiplyUnits", "normalizeUnit", "powerUnit", "sameUnit"],
-      "typeNames": ["Unit"]
+      "names": [
+        "multiplyUnits",
+        "normalizeUnit",
+        "powerUnit",
+        "sameUnit"
+      ],
+      "typeNames": [
+        "Unit"
+      ]
     },
     {
       "from": "@/numbers/exact",
-      "names": ["isNumber", "numberText"],
-      "typeNames": ["LionNumber"]
+      "names": [
+        "isNumber",
+        "numberText"
+      ],
+      "typeNames": [
+        "LionNumber"
+      ]
     },
     {
       "from": "@/schemas/number",
-      "names": ["NumberSchema"]
+      "names": [
+        "NumberSchema"
+      ]
     }
   ],
   "interfaces": {
@@ -56,7 +82,11 @@
             "Struct",
             [
               "object/spread",
-              ["kv", "value", "NumberSchema"],
+              [
+                "kv",
+                "value",
+                "NumberSchema"
+              ],
               [
                 "kv",
                 "unit",
@@ -64,8 +94,16 @@
                   ".call",
                   "Schema",
                   "Record",
-                  [".", "Schema", "String"],
-                  [".", "Schema", "Int"]
+                  [
+                    ".",
+                    "Schema",
+                    "String"
+                  ],
+                  [
+                    ".",
+                    "Schema",
+                    "Int"
+                  ]
                 ]
               ]
             ]
@@ -81,8 +119,16 @@
         ".call",
         "Schema",
         "Record",
-        [".", "Schema", "String"],
-        [".", "Schema", "Int"]
+        [
+          ".",
+          "Schema",
+          "String"
+        ],
+        [
+          ".",
+          "Schema",
+          "Int"
+        ]
       ]
     },
     {
@@ -94,13 +140,49 @@
         [
           "kv",
           "symbol",
-          ["ts/call", ["global", "Symbol"], ["quote", "quantity"]]
+          [
+            "ts/call",
+            [
+              "global",
+              "Symbol"
+            ],
+            [
+              "quote",
+              "quantity"
+            ]
+          ]
         ],
-        ["kv", "add", ["sameUnits", ["quote", "add"], [".", "number", "add"]]],
+        [
+          "kv",
+          "add",
+          [
+            "sameUnits",
+            [
+              "quote",
+              "add"
+            ],
+            [
+              ".",
+              "number",
+              "add"
+            ]
+          ]
+        ],
         [
           "kv",
           "subtract",
-          ["sameUnits", ["quote", "subtract"], [".", "number", "subtract"]]
+          [
+            "sameUnits",
+            [
+              "quote",
+              "subtract"
+            ],
+            [
+              ".",
+              "number",
+              "subtract"
+            ]
+          ]
         ],
         [
           "kv",
@@ -110,13 +192,20 @@
             "QuantitySchema",
             [
               "lambda",
-              ["items"],
+              [
+                "items"
+              ],
               [
                 "begin",
                 [
                   "define",
                   "quantities",
-                  [".call", "items", "map", "quantityOf"]
+                  [
+                    ".call",
+                    "items",
+                    "map",
+                    "quantityOf"
+                  ]
                 ],
                 [
                   "define",
@@ -127,10 +216,27 @@
                     "reduce",
                     [
                       "lambda",
-                      [["all", "Unit"], "each"],
-                      ["multiplyUnits", "all", [".", "each", "unit"], 1]
+                      [
+                        [
+                          "all",
+                          "Unit"
+                        ],
+                        "each"
+                      ],
+                      [
+                        "multiplyUnits",
+                        "all",
+                        [
+                          ".",
+                          "each",
+                          "unit"
+                        ],
+                        1
+                      ]
                     ],
-                    ["object/spread"]
+                    [
+                      "object/spread"
+                    ]
                   ]
                 ],
                 [
@@ -141,20 +247,47 @@
                     "map",
                     [
                       "numbers",
-                      [".", "number", "multiply"],
+                      [
+                        ".",
+                        "number",
+                        "multiply"
+                      ],
                       [
                         ".call",
                         "quantities",
                         "map",
-                        ["lambda", ["each"], [".", "each", "value"]]
+                        [
+                          "lambda",
+                          [
+                            "each"
+                          ],
+                          [
+                            ".",
+                            "each",
+                            "value"
+                          ]
+                        ]
                       ]
                     ],
-                    ["lambda", ["value"], ["given", "value", "unit"]]
+                    [
+                      "lambda",
+                      [
+                        "value"
+                      ],
+                      [
+                        "given",
+                        "value",
+                        "unit"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["atLeast", 0],
+            [
+              "atLeast",
+              0
+            ],
             1
           ]
         ],
@@ -163,17 +296,37 @@
           "divide",
           [
             "overEffect",
-            ["array/make", "QuantitySchema", "QuantitySchema"],
+            [
+              "array/make",
+              "QuantitySchema",
+              "QuantitySchema"
+            ],
             [
               "lambda",
-              ["a", "b"],
+              [
+                "a",
+                "b"
+              ],
               [
                 "begin",
                 [
                   "define-destr",
                   "[top, bottom]",
-                  ["top", "bottom"],
-                  ["array/make", ["quantityOf", "a"], ["quantityOf", "b"]]
+                  [
+                    "top",
+                    "bottom"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quantityOf",
+                      "a"
+                    ],
+                    [
+                      "quantityOf",
+                      "b"
+                    ]
+                  ]
                 ],
                 [
                   "return",
@@ -183,23 +336,45 @@
                     "map",
                     [
                       "numbers",
-                      [".", "number", "divide"],
+                      [
+                        ".",
+                        "number",
+                        "divide"
+                      ],
                       [
                         "array/make",
-                        [".", "top", "value"],
-                        [".", "bottom", "value"]
+                        [
+                          ".",
+                          "top",
+                          "value"
+                        ],
+                        [
+                          ".",
+                          "bottom",
+                          "value"
+                        ]
                       ]
                     ],
                     [
                       "lambda",
-                      ["value"],
+                      [
+                        "value"
+                      ],
                       [
                         "given",
                         "value",
                         [
                           "multiplyUnits",
-                          [".", "top", "unit"],
-                          [".", "bottom", "unit"],
+                          [
+                            ".",
+                            "top",
+                            "unit"
+                          ],
+                          [
+                            ".",
+                            "bottom",
+                            "unit"
+                          ],
                           -1
                         ]
                       ]
@@ -215,13 +390,31 @@
           "power",
           [
             "overEffect",
-            ["array/make", "QuantitySchema", [".", "Schema", "Int"]],
+            [
+              "array/make",
+              "QuantitySchema",
+              [
+                ".",
+                "Schema",
+                "Int"
+              ]
+            ],
             [
               "lambda",
-              ["a", "exponent"],
+              [
+                "a",
+                "exponent"
+              ],
               [
                 "begin",
-                ["define", "base", ["quantityOf", "a"]],
+                [
+                  "define",
+                  "base",
+                  [
+                    "quantityOf",
+                    "a"
+                  ]
+                ],
                 [
                   "return",
                   [
@@ -230,16 +423,38 @@
                     "map",
                     [
                       "numbers",
-                      [".", "number", "power"],
-                      ["array/make", [".", "base", "value"], "exponent"]
+                      [
+                        ".",
+                        "number",
+                        "power"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          ".",
+                          "base",
+                          "value"
+                        ],
+                        "exponent"
+                      ]
                     ],
                     [
                       "lambda",
-                      ["value"],
+                      [
+                        "value"
+                      ],
                       [
                         "given",
                         "value",
-                        ["powerUnit", [".", "base", "unit"], "exponent"]
+                        [
+                          "powerUnit",
+                          [
+                            ".",
+                            "base",
+                            "unit"
+                          ],
+                          "exponent"
+                        ]
                       ]
                     ]
                   ]
@@ -253,20 +468,51 @@
           "in",
           [
             "overEffect",
-            ["array/make", "QuantitySchema", "UnitSchema"],
+            [
+              "array/make",
+              "QuantitySchema",
+              "UnitSchema"
+            ],
             [
               "lambda",
-              ["a", "unit"],
+              [
+                "a",
+                "unit"
+              ],
               [
                 "begin",
-                ["define", "quantity", ["quantityOf", "a"]],
+                [
+                  "define",
+                  "quantity",
+                  [
+                    "quantityOf",
+                    "a"
+                  ]
+                ],
                 [
                   "return",
                   [
                     "cond",
                     [
-                      ["sameUnit", [".", "quantity", "unit"], "unit"],
-                      [".call", "Effect", "succeed", [".", "quantity", "value"]]
+                      [
+                        "sameUnit",
+                        [
+                          ".",
+                          "quantity",
+                          "unit"
+                        ],
+                        "unit"
+                      ],
+                      [
+                        ".call",
+                        "Effect",
+                        "succeed",
+                        [
+                          ".",
+                          "quantity",
+                          "value"
+                        ]
+                      ]
                     ],
                     [
                       "else",
@@ -276,12 +522,21 @@
                         "fail",
                         [
                           "wrongUnitError",
-                          ["said", "quantity"],
+                          [
+                            "said",
+                            "quantity"
+                          ],
                           [
                             ".call",
-                            ["global", "JSON"],
+                            [
+                              "global",
+                              "JSON"
+                            ],
                             "stringify",
-                            ["normalizeUnit", "unit"]
+                            [
+                              "normalizeUnit",
+                              "unit"
+                            ]
                           ]
                         ]
                       ]
@@ -301,24 +556,61 @@
       "doc": "A quantity of a number or a quantity record, its unit without 0s.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["given", "LionNumber | Quantity"]],
+      "params": [
+        [
+          "given",
+          "LionNumber | Quantity"
+        ]
+      ],
       "returns": "Quantity",
       "body": [
         "cond",
         [
-          ["isNumber", "given"],
+          [
+            "isNumber",
+            "given"
+          ],
           [
             "object/spread",
-            ["kv", "value", "given"],
-            ["kv", "unit", ["object/spread"]]
+            [
+              "kv",
+              "value",
+              "given"
+            ],
+            [
+              "kv",
+              "unit",
+              [
+                "object/spread"
+              ]
+            ]
           ]
         ],
         [
           "else",
           [
             "object/spread",
-            ["kv", "value", [".", "given", "value"]],
-            ["kv", "unit", ["normalizeUnit", [".", "given", "unit"]]]
+            [
+              "kv",
+              "value",
+              [
+                ".",
+                "given",
+                "value"
+              ]
+            ],
+            [
+              "kv",
+              "unit",
+              [
+                "normalizeUnit",
+                [
+                  ".",
+                  "given",
+                  "unit"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -328,21 +620,54 @@
       "doc": "A quantity as the value it gives: a plain number when no unit is left.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "LionNumber"], ["unit", "Unit"]],
+      "params": [
+        [
+          "value",
+          "LionNumber"
+        ],
+        [
+          "unit",
+          "Unit"
+        ]
+      ],
       "returns": "LionNumber | Quantity",
       "body": [
         "cond",
         [
           [
             "=",
-            [".", [".call", ["global", "Object"], "keys", "unit"], "length"],
+            [
+              ".",
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "keys",
+                "unit"
+              ],
+              "length"
+            ],
             0
           ],
           "value"
         ],
         [
           "else",
-          ["object/spread", ["kv", "value", "value"], ["kv", "unit", "unit"]]
+          [
+            "object/spread",
+            [
+              "kv",
+              "value",
+              "value"
+            ],
+            [
+              "kv",
+              "unit",
+              "unit"
+            ]
+          ]
         ]
       ]
     },
@@ -351,7 +676,12 @@
       "doc": "How a quantity reads in a message: its value and its unit.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["quantity", "Quantity"]],
+      "params": [
+        [
+          "quantity",
+          "Quantity"
+        ]
+      ],
       "returns": "",
       "body": [
         "cond",
@@ -362,27 +692,58 @@
               ".",
               [
                 ".call",
-                ["global", "Object"],
+                [
+                  "global",
+                  "Object"
+                ],
                 "keys",
-                [".", "quantity", "unit"]
+                [
+                  ".",
+                  "quantity",
+                  "unit"
+                ]
               ],
               "length"
             ],
             0
           ],
-          ["numberText", [".", "quantity", "value"]]
+          [
+            "numberText",
+            [
+              ".",
+              "quantity",
+              "value"
+            ]
+          ]
         ],
         [
           "else",
           [
             "template",
-            ["numberText", [".", "quantity", "value"]],
-            ["quote", " "],
+            [
+              "numberText",
+              [
+                ".",
+                "quantity",
+                "value"
+              ]
+            ],
+            [
+              "quote",
+              " "
+            ],
             [
               ".call",
-              ["global", "JSON"],
+              [
+                "global",
+                "JSON"
+              ],
               "stringify",
-              [".", "quantity", "unit"]
+              [
+                ".",
+                "quantity",
+                "unit"
+              ]
             ]
           ]
         ]
@@ -392,7 +753,20 @@
       "name": "differentUnitsError",
       "doc": "Failure when two quantities added or subtracted have different units.",
       "runtimeOnly": true,
-      "params": [["name", "string"], ["a", "string"], ["b", "string"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "a",
+          "string"
+        ],
+        [
+          "b",
+          "string"
+        ]
+      ],
       "returns": "",
       "body": [
         "new",
@@ -404,13 +778,25 @@
             "message",
             [
               "template",
-              ["quote", "quantity/"],
+              [
+                "quote",
+                "quantity/"
+              ],
               "name",
-              ["quote", ": "],
+              [
+                "quote",
+                ": "
+              ],
               "a",
-              ["quote", " and "],
+              [
+                "quote",
+                " and "
+              ],
               "b",
-              ["quote", " have different units."]
+              [
+                "quote",
+                " have different units."
+              ]
             ]
           ]
         ]
@@ -420,7 +806,16 @@
       "name": "wrongUnitError",
       "doc": "Failure when `quantity/in` asks for a unit the quantity does not have.",
       "runtimeOnly": true,
-      "params": [["have", "string"], ["want", "string"]],
+      "params": [
+        [
+          "have",
+          "string"
+        ],
+        [
+          "want",
+          "string"
+        ]
+      ],
       "returns": "",
       "body": [
         "new",
@@ -432,11 +827,20 @@
             "message",
             [
               "template",
-              ["quote", "quantity/in: "],
+              [
+                "quote",
+                "quantity/in: "
+              ],
               "have",
-              ["quote", " is not in "],
+              [
+                "quote",
+                " is not in "
+              ],
               "want",
-              ["quote", "."]
+              [
+                "quote",
+                "."
+              ]
             ]
           ]
         ]
@@ -448,13 +852,25 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["fn", "(...args: unknown[]) => unknown"],
-        ["values", "readonly LionNumber[]"]
+        [
+          "fn",
+          "(...args: unknown[]) => unknown"
+        ],
+        [
+          "values",
+          "readonly LionNumber[]"
+        ]
       ],
       "returns": "",
       "body": [
         "as",
-        ["fn", ["spread", "values"]],
+        [
+          "fn",
+          [
+            "spread",
+            "values"
+          ]
+        ],
         "Effect.Effect<LionNumber, unknown>"
       ]
     },
@@ -463,22 +879,48 @@
       "doc": "Adding or subtracting quantities: they must have one unit, and the result has it, as Pint refuses to add a length to a time.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["name", "string"], ["fn", "(...args: unknown[]) => unknown"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "fn",
+          "(...args: unknown[]) => unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "combining",
         "QuantitySchema",
         [
           "lambda",
-          ["items"],
+          [
+            "items"
+          ],
           [
             "begin",
-            ["define", "quantities", [".call", "items", "map", "quantityOf"]],
+            [
+              "define",
+              "quantities",
+              [
+                ".call",
+                "items",
+                "map",
+                "quantityOf"
+              ]
+            ],
             [
               "define-destr",
               "[first]",
-              ["first"],
-              ["as", "quantities", "[Quantity, ...Quantity[]]"]
+              [
+                "first"
+              ],
+              [
+                "as",
+                "quantities",
+                "[Quantity, ...Quantity[]]"
+              ]
             ],
             [
               "define",
@@ -489,10 +931,24 @@
                 "find",
                 [
                   "lambda",
-                  ["each"],
+                  [
+                    "each"
+                  ],
                   [
                     "not",
-                    ["sameUnit", [".", "each", "unit"], [".", "first", "unit"]]
+                    [
+                      "sameUnit",
+                      [
+                        ".",
+                        "each",
+                        "unit"
+                      ],
+                      [
+                        ".",
+                        "first",
+                        "unit"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -502,7 +958,13 @@
               [
                 "cond",
                 [
-                  ["=", "other", ["undefined"]],
+                  [
+                    "=",
+                    "other",
+                    [
+                      "undefined"
+                    ]
+                  ],
                   [
                     ".call",
                     "Effect",
@@ -514,13 +976,33 @@
                         ".call",
                         "quantities",
                         "map",
-                        ["lambda", ["each"], [".", "each", "value"]]
+                        [
+                          "lambda",
+                          [
+                            "each"
+                          ],
+                          [
+                            ".",
+                            "each",
+                            "value"
+                          ]
+                        ]
                       ]
                     ],
                     [
                       "lambda",
-                      ["value"],
-                      ["given", "value", [".", "first", "unit"]]
+                      [
+                        "value"
+                      ],
+                      [
+                        "given",
+                        "value",
+                        [
+                          ".",
+                          "first",
+                          "unit"
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -533,8 +1015,14 @@
                     [
                       "differentUnitsError",
                       "name",
-                      ["said", "first"],
-                      ["said", "other"]
+                      [
+                        "said",
+                        "first"
+                      ],
+                      [
+                        "said",
+                        "other"
+                      ]
                     ]
                   ]
                 ]
@@ -544,28 +1032,47 @@
         ],
         [
           "cond",
-          [["=", "name", ["quote", "add"]], ["atLeast", 0]],
-          ["else", 2]
-        ],
-        ["cond", [["=", "name", ["quote", "add"]], 0], ["else", ["undefined"]]]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "quantity conversion scales linearly with zero fixed point",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?x"],
           [
-            "and",
-            ["schema/fits?", "?x", "value/integer?"],
-            ["not", ["=", ["number/multiply", "?x", 1], "?x"]]
+            [
+              "=",
+              "name",
+              [
+                "quote",
+                "add"
+              ]
+            ],
+            [
+              "atLeast",
+              0
+            ]
+          ],
+          [
+            "else",
+            2
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "=",
+              "name",
+              [
+                "quote",
+                "add"
+              ]
+            ],
+            0
+          ],
+          [
+            "else",
+            [
+              "undefined"
+            ]
           ]
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

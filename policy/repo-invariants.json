@@ -339,6 +339,56 @@
     }
   ],
   [
+    "relation",
+    "spec_module",
+    [
+      "path",
+      "tier",
+      "fn_count",
+      "verifiable_count",
+      "runtime_only_count",
+      "theorem_count",
+      "universal_theorem_count"
+    ],
+    {
+      "certified": true,
+      "description": "Formal verification tier and function/theorem counts for each Lion spec in specs/",
+      "key": ["path"]
+    }
+  ],
+  [
+    "relation",
+    "spec_theorem",
+    ["path", "name", "grounded", "universal"],
+    {
+      "certified": true,
+      "description": "Declared theorem in a Lion spec and whether it references spec/imported symbols and universal quantifiers"
+    }
+  ],
+  [
+    "relation",
+    "spec_totals",
+    [
+      "verified_kernels",
+      "verifiable_fns",
+      "grounded_theorems",
+      "universal_theorems"
+    ],
+    {
+      "certified": true,
+      "description": "Aggregate formal verification counts across all specs/*.lion.json"
+    }
+  ],
+  [
+    "relation",
+    "spec_coverage_floor",
+    ["min_verified_kernels", "min_verifiable_fns", "min_universal_theorems"],
+    {
+      "certified": true,
+      "description": "Monotonic lower bound on verified kernel specs, verifiable functions, and universal theorems"
+    }
+  ],
+  [
     "fact",
     ["forbidden_io_target", "fs"],
     ["forbidden_io_target", "http"],
@@ -411,7 +461,8 @@
     ["pure_kernel_file", "packages/core/src/modules/quantity-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/numbers/calendar-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
-    ["complexity_ceiling", 14]
+    ["complexity_ceiling", 14],
+    ["spec_coverage_floor", 37, 379, 110]
   ],
   ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
   [
@@ -632,5 +683,108 @@
     ["pure_kernel_file", "?path"],
     ["file_import", "?path", "?target", "?to_layer"],
     ["in", "?to_layer", ["quote", ["evaluation", "analysis", "modules"]]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "invalid-spec-tier", "?path", "?tier"],
+    ["spec_module", "?path", "?tier", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["in", "?tier", ["quote", ["verified-kernel", "compiled-module"]]]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "verified-kernel-runtime-only",
+      "?path",
+      "runtimeOnly functions disallowed in verified-kernel"
+    ],
+    ["spec_module", "?path", "verified-kernel", "?_", "?_", "?ro", "?_", "?_"],
+    ["number/greaterThan", "?ro", 0]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "verified-kernel-runtime-only",
+      "?path",
+      "verified-kernel requires at least one grounded theorem"
+    ],
+    [
+      "spec_module",
+      "?path",
+      "verified-kernel",
+      "?_",
+      "?_",
+      "?_",
+      "?thms",
+      "?_"
+    ],
+    ["=", "?thms", 0]
+  ],
+  [
+    "rule",
+    ["policy_violation", "vacuous-spec-theorem", "?path", "?name"],
+    ["spec_theorem", "?path", "?name", false, "?_"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "spec-coverage-ratchet",
+      "verified-kernels",
+      "?detail"
+    ],
+    ["spec_totals", "?vk", "?_", "?_", "?_"],
+    ["spec_coverage_floor", "?min_vk", "?_", "?_"],
+    ["number/lessThan", "?vk", "?min_vk"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?vk"],
+        " < ",
+        ["number/toString", "?min_vk"]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "spec-coverage-ratchet", "verifiable-fns", "?detail"],
+    ["spec_totals", "?_", "?vf", "?_", "?_"],
+    ["spec_coverage_floor", "?_", "?min_vf", "?_"],
+    ["number/lessThan", "?vf", "?min_vf"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?vf"],
+        " < ",
+        ["number/toString", "?min_vf"]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "spec-coverage-ratchet",
+      "universal-theorems",
+      "?detail"
+    ],
+    ["spec_totals", "?_", "?_", "?_", "?ut"],
+    ["spec_coverage_floor", "?_", "?_", "?min_ut"],
+    ["number/lessThan", "?ut", "?min_ut"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?ut"],
+        " < ",
+        ["number/toString", "?min_ut"]
+      ]
+    ]
   ]
 ]

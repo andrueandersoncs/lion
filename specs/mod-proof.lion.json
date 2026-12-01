@@ -1,31 +1,48 @@
 {
   "module": "mod-proof",
   "target": "packages/core/src/modules/proof.ts",
+  "tier": "compiled-module",
   "description": "Lion standard library `proof/*` user-facing verification API (`prove`, `valid?`, `invariant`, `calc`, `trace`, `envelope`).",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "Schema"]
+      "names": [
+        "Effect",
+        "Schema"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["logicError", "takes"]
+      "names": [
+        "logicError",
+        "takes"
+      ]
     },
     {
       "from": "@/evaluation/asking",
-      "names": ["answer", "isWriting"]
+      "names": [
+        "answer",
+        "isWriting"
+      ]
     },
     {
       "from": "@/logic/bmc",
-      "names": ["proveBoundedModelCheck", "proveInductiveInvariant"]
+      "names": [
+        "proveBoundedModelCheck",
+        "proveInductiveInvariant"
+      ]
     },
     {
       "from": "@/logic/calc",
-      "names": ["runCalcProof"]
+      "names": [
+        "runCalcProof"
+      ]
     },
     {
       "from": "@/logic/database",
-      "typeNames": ["LogicDatabase"]
+      "typeNames": [
+        "LogicDatabase"
+      ]
     },
     {
       "from": "@/logic/proof",
@@ -38,35 +55,55 @@
     },
     {
       "from": "@/logic/sat",
-      "names": ["solveSat"]
+      "names": [
+        "solveSat"
+      ]
     },
     {
       "from": "@/logic/simp",
-      "names": ["runSimplifier"]
+      "names": [
+        "runSimplifier"
+      ]
     },
     {
       "from": "@/logic/smt",
-      "names": ["solveSmt"]
+      "names": [
+        "solveSmt"
+      ]
     },
     {
       "from": "@/logic/temporal",
-      "names": ["proveLiveness", "proveRefinement"]
+      "names": [
+        "proveLiveness",
+        "proveRefinement"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["isGoal", "LogicForm", "logicFunction", "show"]
+      "names": [
+        "isGoal",
+        "LogicForm",
+        "logicFunction",
+        "show"
+      ]
     },
     {
       "from": "@/logic/trace",
-      "names": ["validateTrace"]
+      "names": [
+        "validateTrace"
+      ]
     },
     {
       "from": "@/modules/lib/shared",
-      "names": ["over"]
+      "names": [
+        "over"
+      ]
     },
     {
       "from": "@/services/database",
-      "names": ["LionDatabaseService"]
+      "names": [
+        "LionDatabaseService"
+      ]
     }
   ],
   "constants": [
@@ -78,8 +115,16 @@
         ".call",
         "Schema",
         "Record",
-        [".", "Schema", "String"],
-        [".", "Schema", "Unknown"]
+        [
+          ".",
+          "Schema",
+          "String"
+        ],
+        [
+          ".",
+          "Schema",
+          "Unknown"
+        ]
       ]
     },
     {
@@ -89,17 +134,53 @@
       "runtimeOnly": true,
       "value": [
         "object/spread",
-        ["kv", "symbol", ["ts/call", ["global", "Symbol"], ["quote", "proof"]]],
+        [
+          "kv",
+          "symbol",
+          [
+            "ts/call",
+            [
+              "global",
+              "Symbol"
+            ],
+            [
+              "quote",
+              "proof"
+            ]
+          ]
+        ],
         [
           "kv",
           "valid?",
           [
             "takes",
-            ["array/make", 1, 2],
+            [
+              "array/make",
+              1,
+              2
+            ],
             [
               "lambda",
-              [["proof", "unknown"], ["claim?", "unknown"]],
-              [".call", "Effect", "succeed", ["verifyProof", "proof", "claim"]]
+              [
+                [
+                  "proof",
+                  "unknown"
+                ],
+                [
+                  "claim?",
+                  "unknown"
+                ]
+              ],
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                [
+                  "verifyProof",
+                  "proof",
+                  "claim"
+                ]
+              ]
             ],
             "a proof and optional claim"
           ]
@@ -114,27 +195,50 @@
             "a goal",
             [
               "lambda",
-              ["goal"],
+              [
+                "goal"
+              ],
               [
                 "template",
                 [
                   "quote",
                   "proof/sensitivity expects a goal or boolean, but found "
                 ],
-                ["show", "goal"],
-                ["quote", "."]
+                [
+                  "show",
+                  "goal"
+                ],
+                [
+                  "quote",
+                  "."
+                ]
               ]
             ],
             [
               "lambda",
-              ["[goal]"],
+              [
+                "[goal]"
+              ],
               [
                 "object/spread",
-                ["kv", "goal", "goal"],
-                ["kv", "parts", ["array/make", "goal"]]
+                [
+                  "kv",
+                  "goal",
+                  "goal"
+                ],
+                [
+                  "kv",
+                  "parts",
+                  [
+                    "array/make",
+                    "goal"
+                  ]
+                ]
               ],
               "",
-              ["goal"]
+              [
+                "goal"
+              ]
             ]
           ]
         ],
@@ -144,36 +248,79 @@
           [
             "goalProofForm",
             "proof/prove",
-            ["array/make", 1, 2],
+            [
+              "array/make",
+              1,
+              2
+            ],
             "a goal and optional options",
             [
               "lambda",
-              ["goal"],
+              [
+                "goal"
+              ],
               [
                 "template",
-                ["quote", "proof/prove expects a goal or boolean, but found "],
-                ["show", "goal"],
-                ["quote", "."]
+                [
+                  "quote",
+                  "proof/prove expects a goal or boolean, but found "
+                ],
+                [
+                  "show",
+                  "goal"
+                ],
+                [
+                  "quote",
+                  "."
+                ]
               ]
             ],
             [
               "lambda",
-              ["[goal, options]"],
+              [
+                "[goal, options]"
+              ],
               [
                 "object/spread",
-                ["kv", "goal", "goal"],
+                [
+                  "kv",
+                  "goal",
+                  "goal"
+                ],
                 [
                   "kv",
                   "parts",
                   [
                     "cond",
-                    [["=", "options", ["undefined"]], ["array/make", "goal"]],
-                    ["else", ["array/make", "goal", "options"]]
+                    [
+                      [
+                        "=",
+                        "options",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "array/make",
+                        "goal"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "array/make",
+                        "goal",
+                        "options"
+                      ]
+                    ]
                   ]
                 ]
               ],
               "",
-              ["goal", "options"]
+              [
+                "goal",
+                "options"
+              ]
             ]
           ]
         ],
@@ -187,24 +334,52 @@
             "a numeric expression and a goal",
             [
               "lambda",
-              ["goal"],
+              [
+                "goal"
+              ],
               [
                 "template",
-                ["quote", "proof/bounds expects a goal, but found "],
-                ["show", "goal"],
-                ["quote", "."]
+                [
+                  "quote",
+                  "proof/bounds expects a goal, but found "
+                ],
+                [
+                  "show",
+                  "goal"
+                ],
+                [
+                  "quote",
+                  "."
+                ]
               ]
             ],
             [
               "lambda",
-              ["[target, goal]"],
+              [
+                "[target, goal]"
+              ],
               [
                 "object/spread",
-                ["kv", "goal", "goal"],
-                ["kv", "parts", ["array/make", "target", "goal"]]
+                [
+                  "kv",
+                  "goal",
+                  "goal"
+                ],
+                [
+                  "kv",
+                  "parts",
+                  [
+                    "array/make",
+                    "target",
+                    "goal"
+                  ]
+                ]
               ],
               "",
-              ["target", "goal"]
+              [
+                "target",
+                "goal"
+              ]
             ]
           ]
         ],
@@ -218,21 +393,47 @@
             "a direction, a numeric objective, and a goal",
             [
               "lambda",
-              ["goal"],
+              [
+                "goal"
+              ],
               [
                 "template",
-                ["quote", "proof/optimize expects a goal, but found "],
-                ["show", "goal"],
-                ["quote", "."]
+                [
+                  "quote",
+                  "proof/optimize expects a goal, but found "
+                ],
+                [
+                  "show",
+                  "goal"
+                ],
+                [
+                  "quote",
+                  "."
+                ]
               ]
             ],
             [
               "lambda",
-              ["[direction, target, goal]"],
+              [
+                "[direction, target, goal]"
+              ],
               [
                 "object/spread",
-                ["kv", "goal", "goal"],
-                ["kv", "parts", ["array/make", "direction", "target", "goal"]],
+                [
+                  "kv",
+                  "goal",
+                  "goal"
+                ],
+                [
+                  "kv",
+                  "parts",
+                  [
+                    "array/make",
+                    "direction",
+                    "target",
+                    "goal"
+                  ]
+                ],
                 [
                   "...",
                   [
@@ -240,8 +441,22 @@
                     [
                       [
                         "and",
-                        ["not", ["=", "direction", "min"]],
-                        ["not", ["=", "direction", "max"]]
+                        [
+                          "not",
+                          [
+                            "=",
+                            "direction",
+                            "min"
+                          ]
+                        ],
+                        [
+                          "not",
+                          [
+                            "=",
+                            "direction",
+                            "max"
+                          ]
+                        ]
                       ],
                       [
                         "object/spread",
@@ -254,18 +469,33 @@
                               "quote",
                               "proof/optimize expects \"min\" or \"max\" as direction, but found "
                             ],
-                            ["show", "direction"],
-                            ["quote", "."]
+                            [
+                              "show",
+                              "direction"
+                            ],
+                            [
+                              "quote",
+                              "."
+                            ]
                           ]
                         ]
                       ]
                     ],
-                    ["else", ["object/spread"]]
+                    [
+                      "else",
+                      [
+                        "object/spread"
+                      ]
+                    ]
                   ]
                 ]
               ],
               "",
-              ["direction", "target", "goal"]
+              [
+                "direction",
+                "target",
+                "goal"
+              ]
             ]
           ]
         ],
@@ -274,16 +504,44 @@
           "rules",
           [
             "takes",
-            ["array/make", 1, 2],
+            [
+              "array/make",
+              1,
+              2
+            ],
             [
               "lambda",
-              [["target", "unknown"], ["schema?", "unknown"]],
+              [
+                [
+                  "target",
+                  "unknown"
+                ],
+                [
+                  "schema?",
+                  "unknown"
+                ]
+              ],
               [
                 "effect/gen",
-                ["define", "database", ["yield*", "LionDatabaseService"]],
+                [
+                  "define",
+                  "database",
+                  [
+                    "yield*",
+                    "LionDatabaseService"
+                  ]
+                ],
                 [
                   "return",
-                  ["yield*", ["proveRules", "database", "target", "schema"]]
+                  [
+                    "yield*",
+                    [
+                      "proveRules",
+                      "database",
+                      "target",
+                      "schema"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -293,12 +551,20 @@
         [
           "kv",
           "liveness",
-          ["withDb", "proveLiveness", "a liveness specification object"]
+          [
+            "withDb",
+            "proveLiveness",
+            "a liveness specification object"
+          ]
         ],
         [
           "kv",
           "refines",
-          ["withDb", "proveRefinement", "a refinement specification object"]
+          [
+            "withDb",
+            "proveRefinement",
+            "a refinement specification object"
+          ]
         ],
         [
           "kv",
@@ -321,22 +587,42 @@
         [
           "kv",
           "simp",
-          ["takes", 1, "runSimplifier", "a rewrite specification object"]
+          [
+            "takes",
+            1,
+            "runSimplifier",
+            "a rewrite specification object"
+          ]
         ],
         [
           "kv",
           "sat",
-          ["takes", 1, "solveSat", "a CNF clause list or propositional formula"]
+          [
+            "takes",
+            1,
+            "solveSat",
+            "a CNF clause list or propositional formula"
+          ]
         ],
         [
           "kv",
           "smt",
-          ["takes", 1, "solveSmt", "an SMT formula or options object"]
+          [
+            "takes",
+            1,
+            "solveSmt",
+            "an SMT formula or options object"
+          ]
         ],
         [
           "kv",
           "calc",
-          ["takes", 1, "runCalcProof", "a calc proof specification object"]
+          [
+            "takes",
+            1,
+            "runCalcProof",
+            "a calc proof specification object"
+          ]
         ],
         [
           "kv",
@@ -353,7 +639,10 @@
           "facts",
           [
             "over",
-            ["array/make", "ExplanationRecord"],
+            [
+              "array/make",
+              "ExplanationRecord"
+            ],
             "extractExplanationFacts"
           ]
         ],
@@ -362,7 +651,10 @@
           "assumptions",
           [
             "over",
-            ["array/make", "ExplanationRecord"],
+            [
+              "array/make",
+              "ExplanationRecord"
+            ],
             "extractExplanationAssumptions"
           ]
         ]
@@ -380,7 +672,10 @@
           "fn",
           "(database: LogicDatabase, spec: unknown) => Effect.Effect<A, E, R>"
         ],
-        ["expected", "string"]
+        [
+          "expected",
+          "string"
+        ]
       ],
       "returns": "",
       "body": [
@@ -388,13 +683,28 @@
         1,
         [
           "lambda",
-          [["spec", "unknown"]],
+          [
+            [
+              "spec",
+              "unknown"
+            ]
+          ],
           [
             ".call",
             "Effect",
             "flatMap",
             "LionDatabaseService",
-            ["lambda", ["db"], ["fn", "db", "spec"]]
+            [
+              "lambda",
+              [
+                "db"
+              ],
+              [
+                "fn",
+                "db",
+                "spec"
+              ]
+            ]
           ]
         ],
         "expected"
@@ -405,10 +715,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["formName", "LogicForm[\"form\"]"],
-        ["arity", "number | readonly [number, number]"],
-        ["expected", "string"],
-        ["goalError", "(goal: unknown) => string"],
+        [
+          "formName",
+          "LogicForm[\"form\"]"
+        ],
+        [
+          "arity",
+          "number | readonly [number, number]"
+        ],
+        [
+          "expected",
+          "string"
+        ],
+        [
+          "goalError",
+          "(goal: unknown) => string"
+        ],
         [
           "extract",
           "(args: readonly unknown[]) => {\n    readonly goal: unknown;\n    readonly parts: readonly unknown[];\n    readonly preError?: string;\n  }"
@@ -422,26 +744,83 @@
           "arity",
           [
             "lambda",
-            [["...args", "unknown[]"]],
+            [
+              [
+                "...args",
+                "unknown[]"
+              ]
+            ],
             [
               "begin",
               [
                 "define-destr",
                 "{ goal, parts, preError }",
-                ["goal", "parts", "preError"],
-                ["extract", "args"]
+                [
+                  "goal",
+                  "parts",
+                  "preError"
+                ],
+                [
+                  "extract",
+                  "args"
+                ]
               ],
               [
                 "if",
-                ["not", ["=", "preError", ["undefined"]]],
-                ["begin", ["return", ["logicError", "preError"]]]
+                [
+                  "not",
+                  [
+                    "=",
+                    "preError",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    [
+                      "logicError",
+                      "preError"
+                    ]
+                  ]
+                ]
               ],
               [
                 "if",
-                ["not", ["isGoal", "goal"]],
-                ["begin", ["return", ["logicError", ["goalError", "goal"]]]]
+                [
+                  "not",
+                  [
+                    "isGoal",
+                    "goal"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    [
+                      "logicError",
+                      [
+                        "goalError",
+                        "goal"
+                      ]
+                    ]
+                  ]
+                ]
               ],
-              ["define", "form", ["new", "LogicForm", "formName", "parts"]],
+              [
+                "define",
+                "form",
+                [
+                  "new",
+                  "LogicForm",
+                  "formName",
+                  "parts"
+                ]
+              ],
               [
                 "return",
                 [
@@ -451,11 +830,27 @@
                   "isWriting",
                   [
                     "lambda",
-                    ["writing"],
+                    [
+                      "writing"
+                    ],
                     [
                       "cond",
-                      ["writing", [".call", "Effect", "succeed", "form"]],
-                      ["else", ["answer", "form"]]
+                      [
+                        "writing",
+                        [
+                          ".call",
+                          "Effect",
+                          "succeed",
+                          "form"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "answer",
+                          "form"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -467,21 +862,5 @@
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "proof validity boolean check is preserved under double negation",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?b"],
-          [
-            "and",
-            ["schema/fits?", "?b", "value/boolean?"],
-            ["not", ["=", ["boolean/not", ["boolean/not", "?b"]], "?b"]]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

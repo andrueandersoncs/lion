@@ -1,23 +1,33 @@
 {
   "module": "eval-compiled",
   "target": "packages/core/src/evaluation/compiled.ts",
+  "tier": "compiled-module",
   "description": "Compiled expression cache and fast-path evaluator wrapper.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "Exit"]
+      "names": [
+        "Effect",
+        "Exit"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "typeNames": ["Environment"]
+      "typeNames": [
+        "Environment"
+      ]
     },
     {
       "from": "@/services/evaluation",
-      "names": ["LionEnvironmentService"]
+      "names": [
+        "LionEnvironmentService"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluateResult"]
+      "typeNames": [
+        "EvaluateResult"
+      ]
     }
   ],
   "interfaces": {
@@ -50,8 +60,21 @@
         {
           "kind": "constructor",
           "name": "constructor",
-          "params": [["effect", "EvaluateResult"]],
-          "body": ["begin", ["set-prop!", "this", "effect", "effect"]]
+          "params": [
+            [
+              "effect",
+              "EvaluateResult"
+            ]
+          ],
+          "body": [
+            "begin",
+            [
+              "set-prop!",
+              "this",
+              "effect",
+              "effect"
+            ]
+          ]
         }
       ]
     }
@@ -61,12 +84,36 @@
       "name": "toEffect",
       "doc": "What compiled code gave, as an Effect.",
       "runtimeOnly": true,
-      "params": [["result", "unknown"]],
+      "params": [
+        [
+          "result",
+          "unknown"
+        ]
+      ],
       "returns": "EvaluateResult",
       "body": [
         "cond",
-        [["instanceof", "result", "Pending"], [".", "result", "effect"]],
-        ["else", [".call", "Effect", "succeed", "result"]]
+        [
+          [
+            "instanceof",
+            "result",
+            "Pending"
+          ],
+          [
+            ".",
+            "result",
+            "effect"
+          ]
+        ],
+        [
+          "else",
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            "result"
+          ]
+        ]
       ]
     },
     {
@@ -74,15 +121,28 @@
       "doc": "Goes on with what compiled code gave: now, at the same depth, or once the Effect has made it, at the bottom of a fresh stack.",
       "runtimeOnly": true,
       "params": [
-        ["result", "unknown"],
-        ["depth", "number"],
-        ["next", "(value: unknown, depth: number) => unknown"]
+        [
+          "result",
+          "unknown"
+        ],
+        [
+          "depth",
+          "number"
+        ],
+        [
+          "next",
+          "(value: unknown, depth: number) => unknown"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "cond",
         [
-          ["instanceof", "result", "Pending"],
+          [
+            "instanceof",
+            "result",
+            "Pending"
+          ],
           [
             "new",
             "Pending",
@@ -90,12 +150,36 @@
               ".call",
               "Effect",
               "flatMap",
-              [".", "result", "effect"],
-              ["lambda", ["value"], ["toEffect", ["next", "value", 0]]]
+              [
+                ".",
+                "result",
+                "effect"
+              ],
+              [
+                "lambda",
+                [
+                  "value"
+                ],
+                [
+                  "toEffect",
+                  [
+                    "next",
+                    "value",
+                    0
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["else", ["next", "result", "depth"]]
+        [
+          "else",
+          [
+            "next",
+            "result",
+            "depth"
+          ]
+        ]
       ]
     },
     {
@@ -103,21 +187,54 @@
       "doc": "What a called function returned, for compiled code: a value, or an Effect. A finished Effect gives its value or its error right away. Any other runs in the scope of the call, as it would if the caller were an Effect too.",
       "runtimeOnly": true,
       "params": [
-        ["result", "unknown"],
-        ["environment", "Environment | undefined"]
+        [
+          "result",
+          "unknown"
+        ],
+        [
+          "environment",
+          "Environment | undefined"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "begin",
         [
           "if",
-          ["not", [".call", "Effect", "isEffect", "result"]],
-          ["begin", ["return", "result"]]
+          [
+            "not",
+            [
+              ".call",
+              "Effect",
+              "isEffect",
+              "result"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "result"
+            ]
+          ]
         ],
-        ["define", "effect", ["as", "result", "EvaluateResult"]],
+        [
+          "define",
+          "effect",
+          [
+            "as",
+            "result",
+            "EvaluateResult"
+          ]
+        ],
         [
           "if",
-          [".call", "Exit", "isExit", "effect"],
+          [
+            ".call",
+            "Exit",
+            "isExit",
+            "effect"
+          ],
           [
             "begin",
             [
@@ -125,10 +242,26 @@
               [
                 "cond",
                 [
-                  [".call", "Exit", "isSuccess", "effect"],
-                  [".", "effect", "value"]
+                  [
+                    ".call",
+                    "Exit",
+                    "isSuccess",
+                    "effect"
+                  ],
+                  [
+                    ".",
+                    "effect",
+                    "value"
+                  ]
                 ],
-                ["else", ["new", "Pending", "effect"]]
+                [
+                  "else",
+                  [
+                    "new",
+                    "Pending",
+                    "effect"
+                  ]
+                ]
               ]
             ]
           ]
@@ -140,7 +273,16 @@
             "Pending",
             [
               "cond",
-              [["=", "environment", ["undefined"]], "effect"],
+              [
+                [
+                  "=",
+                  "environment",
+                  [
+                    "undefined"
+                  ]
+                ],
+                "effect"
+              ],
               [
                 "else",
                 [
@@ -161,19 +303,74 @@
       "name": "joined",
       "export": false,
       "runtimeOnly": true,
-      "params": [["made", "Made"]],
+      "params": [
+        [
+          "made",
+          "Made"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "parts", ["array/make"], "(readonly unknown[])[]"],
+        [
+          "define",
+          "parts",
+          [
+            "array/make"
+          ],
+          "(readonly unknown[])[]"
+        ],
         [
           "for",
-          ["let", "at", "made", "Made | undefined"],
-          ["not", ["=", "at", ["undefined"]]],
-          ["assign", "at", "=", [".", "at", "before"]],
-          [".call", "parts", "push", [".", "at", "values"]]
+          [
+            "let",
+            "at",
+            "made",
+            "Made | undefined"
+          ],
+          [
+            "not",
+            [
+              "=",
+              "at",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "at",
+            "=",
+            [
+              ".",
+              "at",
+              "before"
+            ]
+          ],
+          [
+            ".call",
+            "parts",
+            "push",
+            [
+              ".",
+              "at",
+              "values"
+            ]
+          ]
         ],
-        ["return", [".call", [".call", "parts", "reverse"], "flat"]]
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              "parts",
+              "reverse"
+            ],
+            "flat"
+          ]
+        ]
       ]
     },
     {
@@ -181,34 +378,86 @@
       "doc": "Runs compiled nodes in order and gives their values, as a list. Each runs once the one before it has a value, so an error stops the rest. Each time a node needs Effect, the values made before it are kept as they are, so a long list of such nodes takes time in proportion to its length.",
       "runtimeOnly": true,
       "params": [
-        ["nodes", "readonly Compiled[]"],
-        ["environment", "Environment"],
-        ["depth", "number"],
-        ["from", "", 0],
-        ["before?", "Made"]
+        [
+          "nodes",
+          "readonly Compiled[]"
+        ],
+        [
+          "environment",
+          "Environment"
+        ],
+        [
+          "depth",
+          "number"
+        ],
+        [
+          "from",
+          "",
+          0
+        ],
+        [
+          "before?",
+          "Made"
+        ]
       ],
       "returns": "unknown[] | Pending",
       "body": [
         "begin",
-        ["define", "values", ["array/make"], "unknown[]"],
+        [
+          "define",
+          "values",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
         [
           "for",
-          ["let", "at", "from"],
-          ["number/lessThan", "at", [".", "nodes", "length"]],
-          ["assign", "at", "+=", 1],
+          [
+            "let",
+            "at",
+            "from"
+          ],
+          [
+            "number/lessThan",
+            "at",
+            [
+              ".",
+              "nodes",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "at",
+            "+=",
+            1
+          ],
           [
             "define",
             "value",
             [
               "ts/call",
-              ["as", ["index", "nodes", "at"], "Compiled"],
+              [
+                "as",
+                [
+                  "index",
+                  "nodes",
+                  "at"
+                ],
+                "Compiled"
+              ],
               "environment",
               "depth"
             ]
           ],
           [
             "if",
-            ["instanceof", "value", "Pending"],
+            [
+              "instanceof",
+              "value",
+              "Pending"
+            ],
             [
               "begin",
               [
@@ -216,8 +465,16 @@
                 "done",
                 [
                   "object/spread",
-                  ["kv", "values", "values"],
-                  ["kv", "before", "before"]
+                  [
+                    "kv",
+                    "values",
+                    "values"
+                  ],
+                  [
+                    "kv",
+                    "before",
+                    "before"
+                  ]
                 ],
                 "Made"
               ],
@@ -230,10 +487,16 @@
                     ".call",
                     "Effect",
                     "flatMap",
-                    [".", "value", "effect"],
+                    [
+                      ".",
+                      "value",
+                      "effect"
+                    ],
                     [
                       "lambda",
-                      ["made"],
+                      [
+                        "made"
+                      ],
                       [
                         "toEffect",
                         [
@@ -241,11 +504,26 @@
                           "nodes",
                           "environment",
                           0,
-                          ["number/add", "at", 1],
+                          [
+                            "number/add",
+                            "at",
+                            1
+                          ],
                           [
                             "object/spread",
-                            ["kv", "values", ["array/make", "made"]],
-                            ["kv", "before", "done"]
+                            [
+                              "kv",
+                              "values",
+                              [
+                                "array/make",
+                                "made"
+                              ]
+                            ],
+                            [
+                              "kv",
+                              "before",
+                              "done"
+                            ]
                           ]
                         ]
                       ]
@@ -255,21 +533,43 @@
               ]
             ]
           ],
-          [".call", "values", "push", "value"]
+          [
+            ".call",
+            "values",
+            "push",
+            "value"
+          ]
         ],
         [
           "return",
           [
             "cond",
-            [["=", "before", ["undefined"]], "values"],
+            [
+              [
+                "=",
+                "before",
+                [
+                  "undefined"
+                ]
+              ],
+              "values"
+            ],
             [
               "else",
               [
                 "joined",
                 [
                   "object/spread",
-                  ["kv", "values", "values"],
-                  ["kv", "before", "before"]
+                  [
+                    "kv",
+                    "values",
+                    "values"
+                  ],
+                  [
+                    "kv",
+                    "before",
+                    "before"
+                  ]
                 ]
               ]
             ]
@@ -278,22 +578,5 @@
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "compiled cache entry count is non-negative",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

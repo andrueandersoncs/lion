@@ -1,6 +1,7 @@
 {
   "module": "exact-math",
   "target": "packages/core/src/numbers/exact-math.ts",
+  "tier": "verified-kernel",
   "numericMode": "bigint",
   "description": "Verified exact arbitrary-precision integer & rational arithmetic kernel.",
   "interfaces": {
@@ -11,76 +12,227 @@
       "name": "ZERO",
       "type": "Rational",
       "doc": "Additive identity 0/1.",
-      "value": { "d": 1, "n": 0 }
+      "value": {
+        "d": 1,
+        "n": 0
+      }
     },
     {
       "name": "ONE",
       "type": "Rational",
       "doc": "Multiplicative identity 1/1.",
-      "value": { "d": 1, "n": 1 }
+      "value": {
+        "d": 1,
+        "n": 1
+      }
     }
   ],
   "functions": [
     {
       "name": "gcd",
       "doc": "Non-negative greatest common divisor of two integers via Euclidean loop.",
-      "params": [["a", "bigint"], ["b", "bigint"]],
+      "params": [
+        [
+          "a",
+          "bigint"
+        ],
+        [
+          "b",
+          "bigint"
+        ]
+      ],
       "returns": "bigint",
       "body": [
         "cond",
-        [["=", "b", 0], ["number/absolute", "a"]],
-        ["else", ["gcd", "b", ["number/remainder", "a", "b"]]]
+        [
+          [
+            "=",
+            "b",
+            0
+          ],
+          [
+            "number/absolute",
+            "a"
+          ]
+        ],
+        [
+          "else",
+          [
+            "gcd",
+            "b",
+            [
+              "number/remainder",
+              "a",
+              "b"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "ratioNormalized",
       "doc": "Normalizes n / d (d != 0) to lowest terms with strictly positive denominator.",
-      "params": [["n", "bigint"], ["d", "bigint"]],
+      "params": [
+        [
+          "n",
+          "bigint"
+        ],
+        [
+          "d",
+          "bigint"
+        ]
+      ],
       "returns": "Rational",
       "body": [
         "begin",
-        ["define", "g", ["gcd", "n", "d"]],
-        ["define", "div", ["cond", [["=", "g", 0], 1], ["else", "g"]]],
+        [
+          "define",
+          "g",
+          [
+            "gcd",
+            "n",
+            "d"
+          ]
+        ],
+        [
+          "define",
+          "div",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "g",
+                0
+              ],
+              1
+            ],
+            [
+              "else",
+              "g"
+            ]
+          ]
+        ],
         [
           "define",
           "sign",
-          ["cond", [["number/lessThan", "d", 0], -1], ["else", 1]]
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "d",
+                0
+              ],
+              -1
+            ],
+            [
+              "else",
+              1
+            ]
+          ]
         ],
         {
-          "d": ["number/divide", ["number/multiply", "sign", "d"], "div"],
-          "n": ["number/divide", ["number/multiply", "sign", "n"], "div"]
+          "d": [
+            "number/divide",
+            [
+              "number/multiply",
+              "sign",
+              "d"
+            ],
+            "div"
+          ],
+          "n": [
+            "number/divide",
+            [
+              "number/multiply",
+              "sign",
+              "n"
+            ],
+            "div"
+          ]
         }
       ]
     },
     {
       "name": "negate",
       "doc": "Exact additive inverse of a rational.",
-      "params": [["a", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ]
+      ],
       "returns": "Rational",
       "body": {
-        "d": ["object/get", "a", "d"],
-        "n": ["number/subtract", 0, ["object/get", "a", "n"]]
+        "d": [
+          "object/get",
+          "a",
+          "d"
+        ],
+        "n": [
+          "number/subtract",
+          0,
+          [
+            "object/get",
+            "a",
+            "n"
+          ]
+        ]
       }
     },
     {
       "name": "add",
       "doc": "Exact sum of two rationals in lowest terms.",
-      "params": [["a", "Rational"], ["b", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ],
+        [
+          "b",
+          "Rational"
+        ]
+      ],
       "returns": "Rational",
       "body": [
         "cond",
         [
           [
             "and",
-            ["=", ["object/get", "a", "d"], 1],
-            ["=", ["object/get", "b", "d"], 1]
+            [
+              "=",
+              [
+                "object/get",
+                "a",
+                "d"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "b",
+                "d"
+              ],
+              1
+            ]
           ],
           {
             "d": 1,
             "n": [
               "number/add",
-              ["object/get", "a", "n"],
-              ["object/get", "b", "n"]
+              [
+                "object/get",
+                "a",
+                "n"
+              ],
+              [
+                "object/get",
+                "b",
+                "n"
+              ]
             ]
           }
         ],
@@ -92,19 +244,43 @@
               "number/add",
               [
                 "number/multiply",
-                ["object/get", "a", "n"],
-                ["object/get", "b", "d"]
+                [
+                  "object/get",
+                  "a",
+                  "n"
+                ],
+                [
+                  "object/get",
+                  "b",
+                  "d"
+                ]
               ],
               [
                 "number/multiply",
-                ["object/get", "b", "n"],
-                ["object/get", "a", "d"]
+                [
+                  "object/get",
+                  "b",
+                  "n"
+                ],
+                [
+                  "object/get",
+                  "a",
+                  "d"
+                ]
               ]
             ],
             [
               "number/multiply",
-              ["object/get", "a", "d"],
-              ["object/get", "b", "d"]
+              [
+                "object/get",
+                "a",
+                "d"
+              ],
+              [
+                "object/get",
+                "b",
+                "d"
+              ]
             ]
           ]
         ]
@@ -113,29 +289,78 @@
     {
       "name": "subtract",
       "doc": "Exact difference of two rationals.",
-      "params": [["a", "Rational"], ["b", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ],
+        [
+          "b",
+          "Rational"
+        ]
+      ],
       "returns": "Rational",
-      "body": ["add", "a", ["negate", "b"]]
+      "body": [
+        "add",
+        "a",
+        [
+          "negate",
+          "b"
+        ]
+      ]
     },
     {
       "name": "multiply",
       "doc": "Exact product of two rationals in lowest terms.",
-      "params": [["a", "Rational"], ["b", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ],
+        [
+          "b",
+          "Rational"
+        ]
+      ],
       "returns": "Rational",
       "body": [
         "cond",
         [
           [
             "and",
-            ["=", ["object/get", "a", "d"], 1],
-            ["=", ["object/get", "b", "d"], 1]
+            [
+              "=",
+              [
+                "object/get",
+                "a",
+                "d"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "b",
+                "d"
+              ],
+              1
+            ]
           ],
           {
             "d": 1,
             "n": [
               "number/multiply",
-              ["object/get", "a", "n"],
-              ["object/get", "b", "n"]
+              [
+                "object/get",
+                "a",
+                "n"
+              ],
+              [
+                "object/get",
+                "b",
+                "n"
+              ]
             ]
           }
         ],
@@ -145,13 +370,29 @@
             "ratioNormalized",
             [
               "number/multiply",
-              ["object/get", "a", "n"],
-              ["object/get", "b", "n"]
+              [
+                "object/get",
+                "a",
+                "n"
+              ],
+              [
+                "object/get",
+                "b",
+                "n"
+              ]
             ],
             [
               "number/multiply",
-              ["object/get", "a", "d"],
-              ["object/get", "b", "d"]
+              [
+                "object/get",
+                "a",
+                "d"
+              ],
+              [
+                "object/get",
+                "b",
+                "d"
+              ]
             ]
           ]
         ]
@@ -160,7 +401,16 @@
     {
       "name": "compare",
       "doc": "Total order comparison (-1, 0, or 1) on exact rationals.",
-      "params": [["a", "Rational"], ["b", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ],
+        [
+          "b",
+          "Rational"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
@@ -171,93 +421,273 @@
             "number/subtract",
             [
               "number/multiply",
-              ["object/get", "a", "n"],
-              ["object/get", "b", "d"]
+              [
+                "object/get",
+                "a",
+                "n"
+              ],
+              [
+                "object/get",
+                "b",
+                "d"
+              ]
             ],
             [
               "number/multiply",
-              ["object/get", "b", "n"],
-              ["object/get", "a", "d"]
+              [
+                "object/get",
+                "b",
+                "n"
+              ],
+              [
+                "object/get",
+                "a",
+                "d"
+              ]
             ]
           ]
         ],
         [
           "cond",
-          [["=", "difference", 0], 0],
-          [["number/lessThan", "difference", 0], -1],
-          ["else", 1]
+          [
+            [
+              "=",
+              "difference",
+              0
+            ],
+            0
+          ],
+          [
+            [
+              "number/lessThan",
+              "difference",
+              0
+            ],
+            -1
+          ],
+          [
+            "else",
+            1
+          ]
         ]
       ]
     },
     {
       "name": "isZero",
       "doc": "Whether a rational equals zero.",
-      "params": [["a", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["=", ["object/get", "a", "n"], 0]
+      "body": [
+        "=",
+        [
+          "object/get",
+          "a",
+          "n"
+        ],
+        0
+      ]
     },
     {
       "name": "isWhole",
       "doc": "Whether a normalized rational is an integer.",
-      "params": [["a", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["=", ["object/get", "a", "d"], 1]
+      "body": [
+        "=",
+        [
+          "object/get",
+          "a",
+          "d"
+        ],
+        1
+      ]
     },
     {
       "name": "floorDiv",
       "doc": "Exact floor division of integers (towards -infinity) for any nonzero b.",
-      "params": [["a", "bigint"], ["b", "bigint"]],
+      "params": [
+        [
+          "a",
+          "bigint"
+        ],
+        [
+          "b",
+          "bigint"
+        ]
+      ],
       "returns": "bigint",
       "body": [
         "begin",
-        ["define", "r", ["number/remainder", "a", "b"]],
-        ["define", "q", ["number/divide", ["number/subtract", "a", "r"], "b"]],
+        [
+          "define",
+          "r",
+          [
+            "number/remainder",
+            "a",
+            "b"
+          ]
+        ],
+        [
+          "define",
+          "q",
+          [
+            "number/divide",
+            [
+              "number/subtract",
+              "a",
+              "r"
+            ],
+            "b"
+          ]
+        ],
         [
           "cond",
           [
             [
               "and",
-              ["not", ["=", "r", 0]],
+              [
+                "not",
+                [
+                  "=",
+                  "r",
+                  0
+                ]
+              ],
               [
                 "boolean/xor",
-                ["number/lessThan", "a", 0],
-                ["number/lessThan", "b", 0]
+                [
+                  "number/lessThan",
+                  "a",
+                  0
+                ],
+                [
+                  "number/lessThan",
+                  "b",
+                  0
+                ]
               ]
             ],
-            ["number/subtract", "q", 1]
+            [
+              "number/subtract",
+              "q",
+              1
+            ]
           ],
-          ["else", "q"]
+          [
+            "else",
+            "q"
+          ]
         ]
       ]
     },
     {
       "name": "floor",
       "doc": "The greatest integer at most `a`.",
-      "params": [["a", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ]
+      ],
       "returns": "bigint",
-      "body": ["floorDiv", ["object/get", "a", "n"], ["object/get", "a", "d"]]
+      "body": [
+        "floorDiv",
+        [
+          "object/get",
+          "a",
+          "n"
+        ],
+        [
+          "object/get",
+          "a",
+          "d"
+        ]
+      ]
     },
     {
       "name": "ceiling",
       "doc": "The least integer at least `a`.",
-      "params": [["a", "Rational"]],
+      "params": [
+        [
+          "a",
+          "Rational"
+        ]
+      ],
       "returns": "bigint",
-      "body": ["number/subtract", 0, ["floor", ["negate", "a"]]]
+      "body": [
+        "number/subtract",
+        0,
+        [
+          "floor",
+          [
+            "negate",
+            "a"
+          ]
+        ]
+      ]
     },
     {
       "name": "lcm",
       "doc": "Non-negative least common multiple of two integers (0 if either is 0).",
-      "params": [["a", "bigint"], ["b", "bigint"]],
+      "params": [
+        [
+          "a",
+          "bigint"
+        ],
+        [
+          "b",
+          "bigint"
+        ]
+      ],
       "returns": "bigint",
       "body": [
         "cond",
-        [["or", ["=", "a", 0], ["=", "b", 0]], 0],
+        [
+          [
+            "or",
+            [
+              "=",
+              "a",
+              0
+            ],
+            [
+              "=",
+              "b",
+              0
+            ]
+          ],
+          0
+        ],
         [
           "else",
           [
             "number/multiply",
-            ["number/divide", ["number/absolute", "a"], ["gcd", "a", "b"]],
-            ["number/absolute", "b"]
+            [
+              "number/divide",
+              [
+                "number/absolute",
+                "a"
+              ],
+              [
+                "gcd",
+                "a",
+                "b"
+              ]
+            ],
+            [
+              "number/absolute",
+              "b"
+            ]
           ]
         ]
       ]
@@ -270,18 +700,45 @@
         "not",
         [
           "exists",
-          ["?n", "?d"],
+          [
+            "?n",
+            "?d"
+          ],
           [
             "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["schema/fits?", "?d", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?d", 1],
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?d",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?d",
+              1
+            ],
             [
               "not",
               [
                 "=",
-                ["negate", ["negate", { "d": "?d", "n": "?n" }]],
-                { "d": "?d", "n": "?n" }
+                [
+                  "negate",
+                  [
+                    "negate",
+                    {
+                      "d": "?d",
+                      "n": "?n"
+                    }
+                  ]
+                ],
+                {
+                  "d": "?d",
+                  "n": "?n"
+                }
               ]
             ]
           ]
@@ -294,26 +751,52 @@
         "not",
         [
           "exists",
-          ["?a"],
+          [
+            "?a"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "not",
                 [
                   "=",
-                  ["add", { "d": 1, "n": "?a" }, "ZERO"],
-                  { "d": 1, "n": "?a" }
+                  [
+                    "add",
+                    {
+                      "d": 1,
+                      "n": "?a"
+                    },
+                    "ZERO"
+                  ],
+                  {
+                    "d": 1,
+                    "n": "?a"
+                  }
                 ]
               ],
               [
                 "not",
                 [
                   "=",
-                  ["add", "ZERO", { "d": 1, "n": "?a" }],
-                  { "d": 1, "n": "?a" }
+                  [
+                    "add",
+                    "ZERO",
+                    {
+                      "d": 1,
+                      "n": "?a"
+                    }
+                  ],
+                  {
+                    "d": 1,
+                    "n": "?a"
+                  }
                 ]
               ]
             ]
@@ -327,17 +810,48 @@
         "not",
         [
           "exists",
-          ["?a", "?b"],
+          [
+            "?a",
+            "?b"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?b",
+              "value/integer?"
+            ],
             [
               "not",
               [
                 "=",
-                ["add", { "d": 1, "n": "?a" }, { "d": 1, "n": "?b" }],
-                ["add", { "d": 1, "n": "?b" }, { "d": 1, "n": "?a" }]
+                [
+                  "add",
+                  {
+                    "d": 1,
+                    "n": "?a"
+                  },
+                  {
+                    "d": 1,
+                    "n": "?b"
+                  }
+                ],
+                [
+                  "add",
+                  {
+                    "d": 1,
+                    "n": "?b"
+                  },
+                  {
+                    "d": 1,
+                    "n": "?a"
+                  }
+                ]
               ]
             ]
           ]
@@ -350,17 +864,33 @@
         "not",
         [
           "exists",
-          ["?a"],
+          [
+            "?a"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
             [
               "not",
               [
                 "=",
                 [
                   "isZero",
-                  ["subtract", { "d": 1, "n": "?a" }, { "d": 1, "n": "?a" }]
+                  [
+                    "subtract",
+                    {
+                      "d": 1,
+                      "n": "?a"
+                    },
+                    {
+                      "d": 1,
+                      "n": "?a"
+                    }
+                  ]
                 ],
                 true
               ]
@@ -375,25 +905,51 @@
         "not",
         [
           "exists",
-          ["?a"],
+          [
+            "?a"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "not",
                 [
                   "=",
-                  ["multiply", { "d": 1, "n": "?a" }, "ONE"],
-                  { "d": 1, "n": "?a" }
+                  [
+                    "multiply",
+                    {
+                      "d": 1,
+                      "n": "?a"
+                    },
+                    "ONE"
+                  ],
+                  {
+                    "d": 1,
+                    "n": "?a"
+                  }
                 ]
               ],
               [
                 "not",
                 [
                   "=",
-                  ["isZero", ["multiply", { "d": 1, "n": "?a" }, "ZERO"]],
+                  [
+                    "isZero",
+                    [
+                      "multiply",
+                      {
+                        "d": 1,
+                        "n": "?a"
+                      },
+                      "ZERO"
+                    ]
+                  ],
                   true
                 ]
               ]
@@ -408,19 +964,45 @@
         "not",
         [
           "exists",
-          ["?a", "?b", "?c"],
+          [
+            "?a",
+            "?b",
+            "?c"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?b", "value/integer?"],
-            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?b",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "not",
                 [
                   "=",
-                  ["compare", { "d": 1, "n": "?a" }, { "d": 1, "n": "?a" }],
+                  [
+                    "compare",
+                    {
+                      "d": 1,
+                      "n": "?a"
+                    },
+                    {
+                      "d": 1,
+                      "n": "?a"
+                    }
+                  ],
                   0
                 ]
               ],
@@ -428,11 +1010,31 @@
                 "not",
                 [
                   "=",
-                  ["compare", { "d": 1, "n": "?a" }, { "d": 1, "n": "?b" }],
+                  [
+                    "compare",
+                    {
+                      "d": 1,
+                      "n": "?a"
+                    },
+                    {
+                      "d": 1,
+                      "n": "?b"
+                    }
+                  ],
                   [
                     "number/subtract",
                     0,
-                    ["compare", { "d": 1, "n": "?b" }, { "d": 1, "n": "?a" }]
+                    [
+                      "compare",
+                      {
+                        "d": 1,
+                        "n": "?b"
+                      },
+                      {
+                        "d": 1,
+                        "n": "?a"
+                      }
+                    ]
                   ]
                 ]
               ],
@@ -440,17 +1042,47 @@
                 "and",
                 [
                   "number/lessThanOrEqualTo",
-                  ["compare", { "d": 1, "n": "?a" }, { "d": 1, "n": "?b" }],
+                  [
+                    "compare",
+                    {
+                      "d": 1,
+                      "n": "?a"
+                    },
+                    {
+                      "d": 1,
+                      "n": "?b"
+                    }
+                  ],
                   0
                 ],
                 [
                   "number/lessThanOrEqualTo",
-                  ["compare", { "d": 1, "n": "?b" }, { "d": 1, "n": "?c" }],
+                  [
+                    "compare",
+                    {
+                      "d": 1,
+                      "n": "?b"
+                    },
+                    {
+                      "d": 1,
+                      "n": "?c"
+                    }
+                  ],
                   0
                 ],
                 [
                   "number/greaterThan",
-                  ["compare", { "d": 1, "n": "?a" }, { "d": 1, "n": "?c" }],
+                  [
+                    "compare",
+                    {
+                      "d": 1,
+                      "n": "?a"
+                    },
+                    {
+                      "d": 1,
+                      "n": "?c"
+                    }
+                  ],
                   0
                 ]
               ]
@@ -465,14 +1097,46 @@
         "not",
         [
           "exists",
-          ["?n"],
+          [
+            "?n"
+          ],
           [
             "and",
-            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
             [
               "or",
-              ["not", ["=", ["floor", { "d": 1, "n": "?n" }], "?n"]],
-              ["not", ["=", ["ceiling", { "d": 1, "n": "?n" }], "?n"]]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "floor",
+                    {
+                      "d": 1,
+                      "n": "?n"
+                    }
+                  ],
+                  "?n"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "ceiling",
+                    {
+                      "d": 1,
+                      "n": "?n"
+                    }
+                  ],
+                  "?n"
+                ]
+              ]
             ]
           ]
         ]
@@ -484,14 +1148,45 @@
         "not",
         [
           "exists",
-          ["?a"],
+          [
+            "?a"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
             [
               "or",
-              ["not", ["=", ["gcd", "?a", 0], ["number/absolute", "?a"]]],
-              ["not", ["=", ["lcm", "?a", 0], 0]]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "gcd",
+                    "?a",
+                    0
+                  ],
+                  [
+                    "number/absolute",
+                    "?a"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "lcm",
+                    "?a",
+                    0
+                  ],
+                  0
+                ]
+              ]
             ]
           ]
         ]

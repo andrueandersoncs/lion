@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 270 questions have been decided, 141 records explain them, and of what the records assert, 707 hold when Lion is run, 0 are broken, 439 are stated but not checked by running Lion, and 36 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 272 questions have been decided, 142 records explain them, and of what the records assert, 711 hold when Lion is run, 0 are broken, 441 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -230,7 +230,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-21 | [`empty-and-or`](#empty-and-or) | `true-and-false` | [Combining nothing gives what Scheme gives: and and or of no goals, and sums, products, and joins of no arguments](#scheme-identities-and-zip) |
 | 2026-11-21 | [`improvement-judge`](#improvement-judge) | `published-cli` | [Every experiment on Lion is recorded in `improvement/`, a lion-reasoning record judged by the published Lion](#improvement-record) |
 | 2026-11-21 | [`improvement-record`](#improvement-record) | `lion-reasoning-folder` | [Every experiment on Lion is recorded in `improvement/`, a lion-reasoning record judged by the published Lion](#improvement-record) |
-| 2026-11-21 | [`commit-hook-tests`](#commit-hook-tests) | `picked-on-agent-branches` | [A commit on an agent's branch runs the tests the change can reach, and every other commit runs them all](#hook-runs-picked-tests) |
+| 2026-11-21 | [`commit-hook-tests`](#commit-hook-tests) | `picked-on-all-branches` | [Fast verified pipeline: drop lint on generated TS, reify plans in Lion, tier specs honestly, and close verification gaps](#fast-verified-pipeline), [A commit on an agent's branch runs the tests the change can reach, and every other commit runs them all](#hook-runs-picked-tests) |
 | 2026-11-21 | [`loop-meta-score`](#loop-meta-score) | `predictions-resolved-per-hour` | [The improvement loop measures itself by the predictions it resolves per hour of checks, and its scoreboard runs the cheapest tools first](#loop-information-rate) |
 | 2026-11-21 | [`empty-list-head`](#empty-list-head) | `fails` | [array/head and array/tail fail on an empty list, and func/apply spreads its last argument, as Scheme's car, cdr, and apply do](#empty-list-head-and-apply) |
 | 2026-11-21 | [`func-apply-arguments`](#func-apply-arguments) | `spread-last-list` | [array/head and array/tail fail on an empty list, and func/apply spreads its last argument, as Scheme's car, cdr, and apply do](#empty-list-head-and-apply) |
@@ -276,6 +276,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-11-30 | [`wave2-whole-core-modules`](#wave2-whole-core-modules) | `generate-10-core-algorithmic-and-runtime-modules-from-lion` | [Wave 2 whole-module Lion generation across 10 core logic and evaluation modules](#wave2-whole-core-modules) |
 | 2026-12-01 | [`core-consolidation-before-wave3`](#core-consolidation-before-wave3) | `consolidate-all-four-core-clusters-before-wave3-lion-generation` | [Deep behavior-preserving consolidation across @lionlang/core before Wave 3 Lion generation](#core-consolidation-before-wave3) |
 | 2026-12-01 | [`self-hosted-compiler-v4-full-core-generation`](#self-hosted-compiler-v4-full-core-generation) | `generate-98-percent-of-core-from-verified-lion-specs-via-compiler-v4` | [Self-hosted Lion compiler v4.0 and 98.33% verified Lion-to-TypeScript generation of @lionlang/core](#self-hosted-compiler-v4-full-core-generation) |
+| 2026-12-01 | [`honest-spec-verification-tiers`](#honest-spec-verification-tiers) | `explicit-tiers-with-policy-ratchet` | [Fast verified pipeline: drop lint on generated TS, reify plans in Lion, tier specs honestly, and close verification gaps](#fast-verified-pipeline) |
+| 2026-12-01 | [`plans-as-executable-lion-records`](#plans-as-executable-lion-records) | `reify-plans-in-history-notes-with-probes` | [Fast verified pipeline: drop lint on generated TS, reify plans in Lion, tier specs honestly, and close verification gaps](#fast-verified-pipeline) |
 
 <a id="program-representation"></a>
 
@@ -5151,9 +5153,38 @@ Now: `lion-reasoning-folder`.
 
 ## commit-hook-tests
 
-Now: `picked-on-agent-branches`.
+Now: `picked-on-all-branches`.
 
 - 2026-11-21 `commit-hook-tests`: `picked-on-agent-branches` over `every-test-every-commit`, `picked-on-every-branch`: "On a branch whose name starts with `claude/`, the branch of an agent's worktree, the commit hook builds the workspace and runs `bun run affected --run`" (`hook-runs-picked-tests.json`)
+- 2026-12-01 `commit-hook-tests`: `picked-on-all-branches` over `picked-on-agent-branches`, `every-test-every-commit`, was `picked-on-agent-branches`: "switch `.husky/pre-commit` to run `extract --changed --check`, staged handwritten `ultracite`, `typecheck`, `policy`, and `bun run affected --run` on all branches (with `LION_FULL_TESTS=1` fallback to the full suite)" (`fast-verified-pipeline.json`)
+
+<a id="fast-verified-pipeline"></a>
+
+### Fast verified pipeline: drop lint on generated TS, reify plans in Lion, tier specs honestly, and close verification gaps
+
+Recorded 2026-12-01 in `history/notes/fast-verified-pipeline.json`.
+
+**Context.** With 98.3% of `@lionlang/core` (132/142 non-test files, 60,290 LOC) and `packages/metrics/src/lion-compiler.ts` (149 KB) generated from `specs/*.lion.json`, Biome/Ultracite still scanned all generated TS files, `extract-ts.ts` spawned `bunx biome check --write` 133 times sequentially (and `extract-ts.test.ts` ran `runAllExtractions` and `verifyBootstrapFixedPoint` 3x each inside `it.effect.prop` for 1,197 Biome subprocesses), `.husky/pre-commit` ran the full sequential test suite on every non-`claude/*` branch and formatted the whole repo, `.husky/commit-msg` still checked deleted `packages/site-runtime/content/*.html`, and CI omitted `extract --check`, `extract --bootstrap`, `oracle`, `capability`, and `variants`. Simultaneously, an audit of all 133 specs found 2,208/2,585 functions (85.4%) marked `runtimeOnly: true` and 60/244 theorems as placeholder arithmetic tautologies (`n >= 0 => n + 1 >= 1`) referencing no local function, while only 3 extracted functions had differential tests against Lion evaluation.
+
+**Decision.** Reify multi-step session plans as executable Lion decision notes (`history/notes/<topic>.json`) checked by `bun run history plan <topic>` (`packages/history/src/plan.ts` + `plan-rules.json`) and documented in `AGENTS.md` and `guidelines/recording-changes.md`. Exclude generated TS (`packages/core/src/**` except the 10 handwritten boundary files and tests, plus `packages/metrics/src/lion-compiler.ts`) from `biome.jsonc` and remove per-file `spawnSync` Biome formatting from `extract-ts.ts` so the self-hosted compiler emits deterministic TS in-process. Add incremental extraction (`--changed` and `--spec <path>`), fix `extract-ts.test.ts` to run whole-repo drift and bootstrap checks once instead of inside `it.effect.prop`, teach `packages/metrics/src/affected.ts` to map `specs/*.lion.json` changes to their generated targets, gate pre-commit `docs --check` on staged doc/runtime files, update `.husky/commit-msg` to check `docs-model/`, switch `.husky/pre-commit` to run `extract --changed --check`, staged handwritten `ultracite`, `typecheck`, `policy`, and `bun run affected --run` on all branches (with `LION_FULL_TESTS=1` fallback to the full suite), and add `extract --check`, `extract --bootstrap`, `oracle`, `capability`, and `variants` to `.github/workflows/ci.yml`. Tier every spec explicitly as `verified-kernel` or `compiled-module`, delete all 60 placeholder tautologies, enforce zero vacuous theorems and a monotonic verified-function/universal-theorem coverage ratchet in `policy/repo-invariants.json`, upgrade `specs/lion-compiler.lion.json` with universal theorems, and add a property-based differential test harness (`packages/metrics/src/tests/kernel-differential.test.ts`) cross-checking pure extracted kernel functions against Lion evaluation.
+
+**Consequences.** Extraction drops from 133 sequential Biome subprocesses (~12s) to in-process deterministic emission, `extract-ts.test.ts` eliminates 1,197 redundant Biome spawns, pre-commit runs incrementally on all branches, CI becomes the authoritative gate for extraction, bootstrap fixed-point, oracle soundness, capability, and lint variants, vacuous spec theorems become a policy error, and every future plan is checked directly by Lion before becoming the decision record and changelog.
+
+**Alternatives considered.**
+
+- Keep Biome running on all generated TS files and keep placeholder arithmetic tautologies in compiled-module specs. Linting compiler output wastes subprocess and hook time while hiding real verification coverage behind vacuous theorems that prove nothing about the module's functions.
+- Delete TypeScript property tests because 98.3% of core TS is generated from Lion specs. 85.4% of spec functions are `runtimeOnly` and unproved, and even verified kernels require differential and end-to-end tests to guard compiler soundness, JS/Effect host semantics, and TCB integrity.
+- Track session plans in separate ad-hoc markdown files outside `history/`. Reifying plans directly as `history/notes/<topic>.json` + `history/research/probes.json` reuses Lion's existing decision/claim model so Lion proves completion and generates `DECISIONS.md` and `CHANGELOG.md` from the exact same file.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `plans-as-executable-lion-records`: `reify-plans-in-history-notes-with-probes`. "Reify multi-step session plans as executable Lion decision notes (`history/notes/<topic>.json`) checked by `bun run history plan <topic>` (`packages/history/src/plan.ts` + `plan-rules.json`) and documented in `AGENTS.md` and `guidelines/recording-changes.md`."
+- Stated, not checked by running Lion: decided `commit-hook-tests`: `picked-on-all-branches`. "switch `.husky/pre-commit` to run `extract --changed --check`, staged handwritten `ultracite`, `typecheck`, `policy`, and `bun run affected --run` on all branches (with `LION_FULL_TESTS=1` fallback to the full suite)"
+- Stated, not checked by running Lion: decided `honest-spec-verification-tiers`: `explicit-tiers-with-policy-ratchet`. "Tier every spec explicitly as `verified-kernel` or `compiled-module`, delete all 60 placeholder tautologies, enforce zero vacuous theorems and a monotonic verified-function/universal-theorem coverage ratchet in `policy/repo-invariants.json`"
+- Holds when Lion is run: rule `plans-evaluated-in-lion` holds. "Reify multi-step session plans as executable Lion decision notes (`history/notes/<topic>.json`) checked by `bun run history plan <topic>` (`packages/history/src/plan.ts` + `plan-rules.json`) and documented in `AGENTS.md` and `guidelines/recording-changes.md`."
+- Holds when Lion is run: rule `generated-ts-not-linted-by-biome` holds. "Exclude generated TS (`packages/core/src/**` except the 10 handwritten boundary files and tests, plus `packages/metrics/src/lion-compiler.ts`) from `biome.jsonc` and remove per-file `spawnSync` Biome formatting from `extract-ts.ts` so the self-hosted compiler emits deterministic TS in-process."
+- Holds when Lion is run: rule `tiered-verified-gates` holds. "Add incremental extraction (`--changed` and `--spec <path>`), fix `extract-ts.test.ts` to run whole-repo drift and bootstrap checks once instead of inside `it.effect.prop`, teach `packages/metrics/src/affected.ts` to map `specs/*.lion.json` changes to their generated targets, gate pre-commit `docs --check` on staged doc/runtime files, update `.husky/commit-msg` to check `docs-model/`, switch `.husky/pre-commit` to run `extract --changed --check`, staged handwritten `ultracite`, `typecheck`, `policy`, and `bun run affected --run` on all branches (with `LION_FULL_TESTS=1` fallback to the full suite), and add `extract --check`, `extract --bootstrap`, `oracle`, `capability`, and `variants` to `.github/workflows/ci.yml`."
+- Holds when Lion is run: rule `honest-verified-specs` holds. "Tier every spec explicitly as `verified-kernel` or `compiled-module`, delete all 60 placeholder tautologies, enforce zero vacuous theorems and a monotonic verified-function/universal-theorem coverage ratchet in `policy/repo-invariants.json`, upgrade `specs/lion-compiler.lion.json` with universal theorems, and add a property-based differential test harness (`packages/metrics/src/tests/kernel-differential.test.ts`) cross-checking pure extracted kernel functions against Lion evaluation."
 
 <a id="hook-runs-picked-tests"></a>
 
@@ -5174,7 +5205,7 @@ Recorded 2026-11-21 in `history/notes/hook-runs-picked-tests.json`.
 
 **What it asserts, checked.**
 
-- Stated, not checked by running Lion: decided `commit-hook-tests`: `picked-on-agent-branches`. "On a branch whose name starts with `claude/`, the branch of an agent's worktree, the commit hook builds the workspace and runs `bun run affected --run`"
+- Replaced by a later word: decided `commit-hook-tests`: `picked-on-agent-branches`. "On a branch whose name starts with `claude/`, the branch of an agent's worktree, the commit hook builds the workspace and runs `bun run affected --run`"
 - Holds when Lion is run: rule `quality-gates` holds. "Every other commit, a commit where there is no reach map, and a commit made with `LION_FULL_TESTS=1` runs every test with `bun run test`, as before."
 - Holds when Lion is run: `pre-commit-hook-agent-branch` is `picked-tests`. "the commit hook builds the workspace and runs `bun run affected --run`: the test files and checks the change since HEAD can reach"
 
@@ -6426,3 +6457,19 @@ Recorded 2026-12-01 in `history/notes/self-hosted-compiler-v4-full-core-generati
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `self-hosted-compiler-v4-full-core-generation`: `generate-98-percent-of-core-from-verified-lion-specs-via-compiler-v4`. "Upgraded both Stage 0 (`packages/metrics/src/extract-ts-core.ts`) and Stage 1 (`specs/lion-compiler.lion.json`) to compiler v4.0 while preserving the exact byte-for-byte 3-stage bootstrap fixed point (Stage 1 === Stage 2 === Stage 0)."
+
+<a id="honest-spec-verification-tiers"></a>
+
+## honest-spec-verification-tiers
+
+Now: `explicit-tiers-with-policy-ratchet`.
+
+- 2026-12-01 `honest-spec-verification-tiers`: `explicit-tiers-with-policy-ratchet` over `placeholder-tautologies-on-runtime-specs`: "Tier every spec explicitly as `verified-kernel` or `compiled-module`, delete all 60 placeholder tautologies, enforce zero vacuous theorems and a monotonic verified-function/universal-theorem coverage ratchet in `policy/repo-invariants.json`" (`fast-verified-pipeline.json`)
+
+<a id="plans-as-executable-lion-records"></a>
+
+## plans-as-executable-lion-records
+
+Now: `reify-plans-in-history-notes-with-probes`.
+
+- 2026-12-01 `plans-as-executable-lion-records`: `reify-plans-in-history-notes-with-probes` over `ad-hoc-markdown-plans`: "Reify multi-step session plans as executable Lion decision notes (`history/notes/<topic>.json`) checked by `bun run history plan <topic>` (`packages/history/src/plan.ts` + `plan-rules.json`) and documented in `AGENTS.md` and `guidelines/recording-changes.md`." (`fast-verified-pipeline.json`)

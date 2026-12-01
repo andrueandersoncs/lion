@@ -1,16 +1,18 @@
 /**
  * Verified Lion -> TypeScript Extractor (`bun run extract`).
  *
- * Reads declarative Pure Lion Core module specifications (`specs/*.lion.json`),
- * loads any cross-spec dependencies (`fromSpec`) into the Lion environment,
- * verifies every declared theorem inside Lion (`proof/prove`, `proof/invariant`,
+ * Reads declarative Lion module specifications (`specs/*.lion.json`), loads any
+ * cross-spec dependencies (`fromSpec`) into the Lion environment, verifies
+ * every declared theorem inside Lion (`proof/prove`, `proof/invariant`,
  * `proof/calc`) and checks every returned certificate with Lion's trusted proof
- * kernel (`proof/valid?`), then compiles the verified pure Lion functions into
- * strict, zero-I/O TypeScript source files via `extract-ts-core.ts`.
+ * kernel (`proof/valid?`), then compiles the verified functions into strict,
+ * zero-I/O TypeScript deterministically in-process via Lion's self-hosted
+ * compiler (`lion-compiler.ts`).
  *
- * Extraction fails whenever any theorem fails to prove or fails `proof/valid?`.
+ * Extraction fails whenever any theorem fails to prove or fails `proof/valid?`,
+ * or when a `verified-kernel` spec lacks theorems or contains `runtimeOnly` code.
  */
-import { spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { Effect } from "effect";
@@ -43,30 +45,21 @@ export interface BootstrapReport {
   readonly theoremCount: number;
 }
 
-const formatTs = (raw: string, targetPath: string): string => {
-  const formatted = spawnSync(
-    "bunx",
-    ["biome", "check", "--write", "--stdin-file-path", targetPath],
-    { encoding: "utf8", input: raw }
-  );
-  return formatted.status === 0 && formatted.stdout.length > 0
-    ? formatted.stdout
-    : raw;
-};
+const normalizeTrailingNewline = (raw: string): string =>
+  raw.endsWith("\n") ? raw : `${raw}\n`;
 
-/** Emits a complete, Biome-formatted TypeScript module using Lion's self-hosted compiler. */
+/** Emits a complete TypeScript module deterministically in-process using Lion's self-hosted compiler. */
 export const emitModuleTs = (
   spec: LionModuleSpec,
   specRelPath: string,
   theorems: readonly TheoremVerificationSummary[]
 ): string =>
-  formatTs(
+  normalizeTrailingNewline(
     emitSelfHostedRaw(
       spec as unknown as Record<string, unknown>,
       specRelPath,
       theorems as unknown as readonly Record<string, unknown>[]
-    ),
-    spec.target
+    )
   );
 
 const definitionsForSpec = (spec: LionModuleSpec): readonly unknown[] => {
@@ -172,9 +165,21 @@ const verifySingleTheorem = (
     };
   });
 
+const specTierOf = (
+  spec: LionModuleSpec
+): "verified-kernel" | "compiled-module" => {
+  const tier = (spec as { readonly tier?: unknown }).tier;
+  if (tier === "verified-kernel" || tier === "compiled-module") {
+    return tier;
+  }
+  return spec.functions.some((fn) => fn.runtimeOnly === true)
+    ? "compiled-module"
+    : "verified-kernel";
+};
+
 /**
  * Verifies every theorem in `spec` using Lion's prover + trusted `proof/valid?`
- * kernel, and emits TypeScript code only when all theorems pass.
+ * kernel, and emits TypeScript code only when all declared theorems pass.
  */
 export const verifyAndExtractSpec = (
   lion: Lion,
@@ -195,9 +200,16 @@ export const verifyAndExtractSpec = (
       theorems.push(yield* verifySingleTheorem(lion, db, definitions, theorem));
     }
 
-    const allPassed =
-      theorems.length > 0 && theorems.every((t) => t.proved && t.proofValid);
-    if (!allPassed) {
+    const tier = specTierOf(spec);
+    const hasRuntimeOnly = spec.functions.some((fn) => fn.runtimeOnly === true);
+    const theoremRequirementMet =
+      tier === "compiled-module"
+        ? theorems.every((t) => t.proved && t.proofValid)
+        : !hasRuntimeOnly &&
+          theorems.length > 0 &&
+          theorems.every((t) => t.proved && t.proofValid);
+
+    if (!theoremRequirementMet) {
       return {
         module: spec.module,
         ok: false,
@@ -230,6 +242,95 @@ export const listSpecFiles = (repoRoot: string): readonly string[] => {
     .map((name) => join(dir, name));
 };
 
+const COMPILER_FILES = new Set([
+  "specs/lion-compiler.lion.json",
+  "packages/metrics/src/lion-compiler.ts",
+  "packages/metrics/src/extract-ts-core.ts",
+  "packages/metrics/src/extract-ts.ts",
+]);
+
+const gitChangedFiles = (repoRoot: string): Set<string> => {
+  const gitOut = (args: readonly string[]): string[] => {
+    try {
+      return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" })
+        .split("\n")
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+    } catch {
+      return [];
+    }
+  };
+  return new Set([
+    ...gitOut(["diff", "--name-only", "HEAD"]),
+    ...gitOut(["diff", "--cached", "--name-only"]),
+    ...gitOut(["ls-files", "--others", "--exclude-standard"]),
+  ]);
+};
+
+const indexSpecGraph = (repoRoot: string, allSpecs: readonly string[]) => {
+  const targetToSpec = new Map<string, string>();
+  const dependents = new Map<string, string[]>();
+  for (const absPath of allSpecs) {
+    const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
+    const spec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
+    targetToSpec.set(spec.target, relPath);
+    for (const imp of spec.imports ?? []) {
+      if (imp.fromSpec !== undefined) {
+        const list = dependents.get(imp.fromSpec) ?? [];
+        list.push(relPath);
+        dependents.set(imp.fromSpec, list);
+      }
+    }
+  }
+  return { dependents, targetToSpec };
+};
+
+/**
+ * Lists `specs/*.lion.json` files affected by working-tree changes (including
+ * staged, unstaged, untracked changes, generated targets edited directly, and
+ * transitive `fromSpec` dependents). If the compiler spec changed, returns all specs.
+ */
+export const listChangedSpecFiles = (repoRoot: string): readonly string[] => {
+  const allSpecs = listSpecFiles(repoRoot);
+  const changedFiles = gitChangedFiles(repoRoot);
+  if ([...changedFiles].some((f) => COMPILER_FILES.has(f))) {
+    return allSpecs;
+  }
+
+  const { dependents, targetToSpec } = indexSpecGraph(repoRoot, allSpecs);
+  const queue: string[] = [];
+  const selected = new Set<string>();
+  const add = (relSpec: string) => {
+    if (!selected.has(relSpec)) {
+      selected.add(relSpec);
+      queue.push(relSpec);
+    }
+  };
+
+  for (const file of changedFiles) {
+    if (file.startsWith("specs/") && file.endsWith(".lion.json")) {
+      add(file);
+    }
+    const specForTarget = targetToSpec.get(file);
+    if (specForTarget !== undefined) {
+      add(specForTarget);
+    }
+  }
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    for (const dep of current === undefined
+      ? []
+      : (dependents.get(current) ?? [])) {
+      add(dep);
+    }
+  }
+
+  return allSpecs.filter((abs) =>
+    selected.has(relative(repoRoot, abs).replaceAll("\\", "/"))
+  );
+};
+
 const applyExtractedOutput = (
   repoRoot: string,
   target: string,
@@ -248,11 +349,12 @@ const applyExtractedOutput = (
   }
 };
 
-/** Loads, verifies, and either checks or writes all `specs/*.lion.json` targets. */
+/** Loads, verifies, and either checks or writes the selected (or all) `specs/*.lion.json` targets. */
 export const runAllExtractions = (
   lion: Lion,
   repoRoot: string,
-  checkOnly: boolean
+  checkOnly: boolean,
+  specFiles?: readonly string[]
 ): Effect.Effect<{
   readonly drift: readonly string[];
   readonly ok: boolean;
@@ -261,8 +363,9 @@ export const runAllExtractions = (
   Effect.gen(function* () {
     const results: ExtractionResult[] = [];
     const drift: string[] = [];
+    const files = specFiles ?? listSpecFiles(repoRoot);
 
-    for (const absPath of listSpecFiles(repoRoot)) {
+    for (const absPath of files) {
       const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
       const spec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
       const res = yield* verifyAndExtractSpec(lion, spec, relPath, repoRoot);
@@ -306,9 +409,8 @@ export const verifyBootstrapFixedPoint = (
         continue;
       }
       theoremCount += res.theorems.length;
-      const stage0Code = formatTs(
-        emitStage0Raw(spec, relPath, res.theorems),
-        spec.target
+      const stage0Code = normalizeTrailingNewline(
+        emitStage0Raw(spec, relPath, res.theorems)
       );
       if (res.code !== stage0Code) {
         mismatchedSpecs.push(relPath);

@@ -1,6 +1,7 @@
 {
   "module": "mod-lib-encoding",
   "target": "packages/core/src/modules/lib/encoding.ts",
+  "tier": "compiled-module",
   "description": "UTF-8, base64, hex, and URL percent-encoding helpers for Lion stdlib.",
   "fileDirectives": [
     "// biome-ignore-all lint/suspicious/noBitwiseOperators: FIPS 180-4 SHA-256 requires 32-bit bitwise arithmetic."
@@ -88,7 +89,10 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "^[A-Za-z0-9+/]*={0,2}$"]
+      "value": [
+        "regex",
+        "^[A-Za-z0-9+/]*={0,2}$"
+      ]
     }
   ],
   "functions": [
@@ -96,34 +100,82 @@
       "name": "rotr",
       "export": false,
       "runtimeOnly": true,
-      "params": [["x", "number"], ["n", "number"]],
+      "params": [
+        [
+          "x",
+          "number"
+        ],
+        [
+          "n",
+          "number"
+        ]
+      ],
       "returns": "",
       "body": [
         "bit/or",
-        ["bit/ushr", "x", "n"],
-        ["bit/shl", "x", ["number/subtract", 32, "n"]]
+        [
+          "bit/ushr",
+          "x",
+          "n"
+        ],
+        [
+          "bit/shl",
+          "x",
+          [
+            "number/subtract",
+            32,
+            "n"
+          ]
+        ]
       ]
     },
     {
       "name": "sha256Sync",
       "doc": "Computes lowercase 64-character hex SHA-256 of UTF-8 `text`.",
       "runtimeOnly": true,
-      "params": [["text", "string"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
       "returns": "string",
       "body": [
         "begin",
         [
           "define",
           "input",
-          [".call", ["new", "TextEncoder"], "encode", "text"]
+          [
+            ".call",
+            [
+              "new",
+              "TextEncoder"
+            ],
+            "encode",
+            "text"
+          ]
         ],
         [
           "define",
           "bitLen",
           [
             "number/multiply",
-            ["ts/call", ["global", "BigInt"], [".", "input", "length"]],
-            ["ts/bigint", "8"]
+            [
+              "ts/call",
+              [
+                "global",
+                "BigInt"
+              ],
+              [
+                ".",
+                "input",
+                "length"
+              ]
+            ],
+            [
+              "ts/bigint",
+              "8"
+            ]
           ]
         ],
         [
@@ -133,29 +185,95 @@
             "number/multiply",
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "ceil",
-              ["number/divide", ["number/add", [".", "input", "length"], 9], 64]
+              [
+                "number/divide",
+                [
+                  "number/add",
+                  [
+                    ".",
+                    "input",
+                    "length"
+                  ],
+                  9
+                ],
+                64
+              ]
             ],
             64
           ]
         ],
-        ["define", "buf", ["new", "Uint8Array", "paddedLen"]],
-        [".call", "buf", "set", "input"],
-        ["set-index!", "buf", [".", "input", "length"], 128],
-        ["define", "view", ["new", "DataView", [".", "buf", "buffer"]]],
+        [
+          "define",
+          "buf",
+          [
+            "new",
+            "Uint8Array",
+            "paddedLen"
+          ]
+        ],
+        [
+          ".call",
+          "buf",
+          "set",
+          "input"
+        ],
+        [
+          "set-index!",
+          "buf",
+          [
+            ".",
+            "input",
+            "length"
+          ],
+          128
+        ],
+        [
+          "define",
+          "view",
+          [
+            "new",
+            "DataView",
+            [
+              ".",
+              "buf",
+              "buffer"
+            ]
+          ]
+        ],
         [
           ".call",
           "view",
           "setUint32",
-          ["number/subtract", "paddedLen", 8],
+          [
+            "number/subtract",
+            "paddedLen",
+            8
+          ],
           [
             "ts/call",
-            ["global", "Number"],
+            [
+              "global",
+              "Number"
+            ],
             [
               "bit/and",
-              ["bit/shr", "bitLen", ["ts/bigint", "32"]],
-              ["ts/bigint", "0xffffffff"]
+              [
+                "bit/shr",
+                "bitLen",
+                [
+                  "ts/bigint",
+                  "32"
+                ]
+              ],
+              [
+                "ts/bigint",
+                "0xffffffff"
+              ]
             ]
           ],
           false
@@ -164,33 +282,113 @@
           ".call",
           "view",
           "setUint32",
-          ["number/subtract", "paddedLen", 4],
+          [
+            "number/subtract",
+            "paddedLen",
+            4
+          ],
           [
             "ts/call",
-            ["global", "Number"],
-            ["bit/and", "bitLen", ["ts/bigint", "0xffffffff"]]
+            [
+              "global",
+              "Number"
+            ],
+            [
+              "bit/and",
+              "bitLen",
+              [
+                "ts/bigint",
+                "0xffffffff"
+              ]
+            ]
           ],
           false
         ],
-        ["let", "h0", 1779033703],
-        ["let", "h1", 3144134277],
-        ["let", "h2", 1013904242],
-        ["let", "h3", 2773480762],
-        ["let", "h4", 1359893119],
-        ["let", "h5", 2600822924],
-        ["let", "h6", 528734635],
-        ["let", "h7", 1541459225],
-        ["define", "w", ["new", "Uint32Array", 64]],
+        [
+          "let",
+          "h0",
+          1779033703
+        ],
+        [
+          "let",
+          "h1",
+          3144134277
+        ],
+        [
+          "let",
+          "h2",
+          1013904242
+        ],
+        [
+          "let",
+          "h3",
+          2773480762
+        ],
+        [
+          "let",
+          "h4",
+          1359893119
+        ],
+        [
+          "let",
+          "h5",
+          2600822924
+        ],
+        [
+          "let",
+          "h6",
+          528734635
+        ],
+        [
+          "let",
+          "h7",
+          1541459225
+        ],
+        [
+          "define",
+          "w",
+          [
+            "new",
+            "Uint32Array",
+            64
+          ]
+        ],
         [
           "for",
-          ["let", "offset", 0],
-          ["number/lessThan", "offset", "paddedLen"],
-          ["assign", "offset", "+=", 64],
+          [
+            "let",
+            "offset",
+            0
+          ],
+          [
+            "number/lessThan",
+            "offset",
+            "paddedLen"
+          ],
+          [
+            "assign",
+            "offset",
+            "+=",
+            64
+          ],
           [
             "for",
-            ["let", "i", 0],
-            ["number/lessThan", "i", 16],
-            ["assign", "i", "+=", 1],
+            [
+              "let",
+              "i",
+              0
+            ],
+            [
+              "number/lessThan",
+              "i",
+              16
+            ],
+            [
+              "assign",
+              "i",
+              "+=",
+              1
+            ],
             [
               "set-index!",
               "w",
@@ -199,33 +397,94 @@
                 ".call",
                 "view",
                 "getUint32",
-                ["number/add", "offset", ["number/multiply", "i", 4]],
+                [
+                  "number/add",
+                  "offset",
+                  [
+                    "number/multiply",
+                    "i",
+                    4
+                  ]
+                ],
                 false
               ]
             ]
           ],
           [
             "for",
-            ["let", "i", 16],
-            ["number/lessThan", "i", 64],
-            ["assign", "i", "+=", 1],
+            [
+              "let",
+              "i",
+              16
+            ],
+            [
+              "number/lessThan",
+              "i",
+              64
+            ],
+            [
+              "assign",
+              "i",
+              "+=",
+              1
+            ],
             [
               "define",
               "w15",
-              ["as", ["index", "w", ["number/subtract", "i", 15]], "number"]
+              [
+                "as",
+                [
+                  "index",
+                  "w",
+                  [
+                    "number/subtract",
+                    "i",
+                    15
+                  ]
+                ],
+                "number"
+              ]
             ],
             [
               "define",
               "w2",
-              ["as", ["index", "w", ["number/subtract", "i", 2]], "number"]
+              [
+                "as",
+                [
+                  "index",
+                  "w",
+                  [
+                    "number/subtract",
+                    "i",
+                    2
+                  ]
+                ],
+                "number"
+              ]
             ],
             [
               "define",
               "s0",
               [
                 "bit/xor",
-                ["bit/xor", ["rotr", "w15", 7], ["rotr", "w15", 18]],
-                ["bit/ushr", "w15", 3]
+                [
+                  "bit/xor",
+                  [
+                    "rotr",
+                    "w15",
+                    7
+                  ],
+                  [
+                    "rotr",
+                    "w15",
+                    18
+                  ]
+                ],
+                [
+                  "bit/ushr",
+                  "w15",
+                  3
+                ]
               ]
             ],
             [
@@ -233,8 +492,24 @@
               "s1",
               [
                 "bit/xor",
-                ["bit/xor", ["rotr", "w2", 17], ["rotr", "w2", 19]],
-                ["bit/ushr", "w2", 10]
+                [
+                  "bit/xor",
+                  [
+                    "rotr",
+                    "w2",
+                    17
+                  ],
+                  [
+                    "rotr",
+                    "w2",
+                    19
+                  ]
+                ],
+                [
+                  "bit/ushr",
+                  "w2",
+                  10
+                ]
               ]
             ],
             [
@@ -251,14 +526,30 @@
                       "number/add",
                       [
                         "as",
-                        ["index", "w", ["number/subtract", "i", 16]],
+                        [
+                          "index",
+                          "w",
+                          [
+                            "number/subtract",
+                            "i",
+                            16
+                          ]
+                        ],
                         "number"
                       ],
                       "s0"
                     ],
                     [
                       "as",
-                      ["index", "w", ["number/subtract", "i", 7]],
+                      [
+                        "index",
+                        "w",
+                        [
+                          "number/subtract",
+                          "i",
+                          7
+                        ]
+                      ],
                       "number"
                     ]
                   ],
@@ -268,26 +559,87 @@
               ]
             ]
           ],
-          ["let", "a", "h0"],
-          ["let", "b", "h1"],
-          ["let", "c", "h2"],
-          ["let", "d", "h3"],
-          ["let", "e", "h4"],
-          ["let", "f", "h5"],
-          ["let", "g", "h6"],
-          ["let", "h", "h7"],
+          [
+            "let",
+            "a",
+            "h0"
+          ],
+          [
+            "let",
+            "b",
+            "h1"
+          ],
+          [
+            "let",
+            "c",
+            "h2"
+          ],
+          [
+            "let",
+            "d",
+            "h3"
+          ],
+          [
+            "let",
+            "e",
+            "h4"
+          ],
+          [
+            "let",
+            "f",
+            "h5"
+          ],
+          [
+            "let",
+            "g",
+            "h6"
+          ],
+          [
+            "let",
+            "h",
+            "h7"
+          ],
           [
             "for",
-            ["let", "i", 0],
-            ["number/lessThan", "i", 64],
-            ["assign", "i", "+=", 1],
+            [
+              "let",
+              "i",
+              0
+            ],
+            [
+              "number/lessThan",
+              "i",
+              64
+            ],
+            [
+              "assign",
+              "i",
+              "+=",
+              1
+            ],
             [
               "define",
               "S1",
               [
                 "bit/xor",
-                ["bit/xor", ["rotr", "e", 6], ["rotr", "e", 11]],
-                ["rotr", "e", 25]
+                [
+                  "bit/xor",
+                  [
+                    "rotr",
+                    "e",
+                    6
+                  ],
+                  [
+                    "rotr",
+                    "e",
+                    11
+                  ]
+                ],
+                [
+                  "rotr",
+                  "e",
+                  25
+                ]
               ]
             ],
             [
@@ -295,8 +647,19 @@
               "ch",
               [
                 "bit/xor",
-                ["bit/and", "e", "f"],
-                ["bit/and", ["bit/not", "e"], "g"]
+                [
+                  "bit/and",
+                  "e",
+                  "f"
+                ],
+                [
+                  "bit/and",
+                  [
+                    "bit/not",
+                    "e"
+                  ],
+                  "g"
+                ]
               ]
             ],
             [
@@ -308,10 +671,34 @@
                   "number/add",
                   [
                     "number/add",
-                    ["number/add", ["number/add", "h", "S1"], "ch"],
-                    ["as", ["index", "SHA256_K", "i"], "number"]
+                    [
+                      "number/add",
+                      [
+                        "number/add",
+                        "h",
+                        "S1"
+                      ],
+                      "ch"
+                    ],
+                    [
+                      "as",
+                      [
+                        "index",
+                        "SHA256_K",
+                        "i"
+                      ],
+                      "number"
+                    ]
                   ],
-                  ["as", ["index", "w", "i"], "number"]
+                  [
+                    "as",
+                    [
+                      "index",
+                      "w",
+                      "i"
+                    ],
+                    "number"
+                  ]
                 ],
                 0
               ]
@@ -321,8 +708,24 @@
               "S0",
               [
                 "bit/xor",
-                ["bit/xor", ["rotr", "a", 2], ["rotr", "a", 13]],
-                ["rotr", "a", 22]
+                [
+                  "bit/xor",
+                  [
+                    "rotr",
+                    "a",
+                    2
+                  ],
+                  [
+                    "rotr",
+                    "a",
+                    13
+                  ]
+                ],
+                [
+                  "rotr",
+                  "a",
+                  22
+                ]
               ]
             ],
             [
@@ -330,28 +733,200 @@
               "maj",
               [
                 "bit/xor",
-                ["bit/xor", ["bit/and", "a", "b"], ["bit/and", "a", "c"]],
-                ["bit/and", "b", "c"]
+                [
+                  "bit/xor",
+                  [
+                    "bit/and",
+                    "a",
+                    "b"
+                  ],
+                  [
+                    "bit/and",
+                    "a",
+                    "c"
+                  ]
+                ],
+                [
+                  "bit/and",
+                  "b",
+                  "c"
+                ]
               ]
             ],
-            ["define", "temp2", ["bit/ushr", ["number/add", "S0", "maj"], 0]],
-            ["set!", "h", "g"],
-            ["set!", "g", "f"],
-            ["set!", "f", "e"],
-            ["set!", "e", ["bit/ushr", ["number/add", "d", "temp1"], 0]],
-            ["set!", "d", "c"],
-            ["set!", "c", "b"],
-            ["set!", "b", "a"],
-            ["set!", "a", ["bit/ushr", ["number/add", "temp1", "temp2"], 0]]
+            [
+              "define",
+              "temp2",
+              [
+                "bit/ushr",
+                [
+                  "number/add",
+                  "S0",
+                  "maj"
+                ],
+                0
+              ]
+            ],
+            [
+              "set!",
+              "h",
+              "g"
+            ],
+            [
+              "set!",
+              "g",
+              "f"
+            ],
+            [
+              "set!",
+              "f",
+              "e"
+            ],
+            [
+              "set!",
+              "e",
+              [
+                "bit/ushr",
+                [
+                  "number/add",
+                  "d",
+                  "temp1"
+                ],
+                0
+              ]
+            ],
+            [
+              "set!",
+              "d",
+              "c"
+            ],
+            [
+              "set!",
+              "c",
+              "b"
+            ],
+            [
+              "set!",
+              "b",
+              "a"
+            ],
+            [
+              "set!",
+              "a",
+              [
+                "bit/ushr",
+                [
+                  "number/add",
+                  "temp1",
+                  "temp2"
+                ],
+                0
+              ]
+            ]
           ],
-          ["set!", "h0", ["bit/ushr", ["number/add", "h0", "a"], 0]],
-          ["set!", "h1", ["bit/ushr", ["number/add", "h1", "b"], 0]],
-          ["set!", "h2", ["bit/ushr", ["number/add", "h2", "c"], 0]],
-          ["set!", "h3", ["bit/ushr", ["number/add", "h3", "d"], 0]],
-          ["set!", "h4", ["bit/ushr", ["number/add", "h4", "e"], 0]],
-          ["set!", "h5", ["bit/ushr", ["number/add", "h5", "f"], 0]],
-          ["set!", "h6", ["bit/ushr", ["number/add", "h6", "g"], 0]],
-          ["set!", "h7", ["bit/ushr", ["number/add", "h7", "h"], 0]]
+          [
+            "set!",
+            "h0",
+            [
+              "bit/ushr",
+              [
+                "number/add",
+                "h0",
+                "a"
+              ],
+              0
+            ]
+          ],
+          [
+            "set!",
+            "h1",
+            [
+              "bit/ushr",
+              [
+                "number/add",
+                "h1",
+                "b"
+              ],
+              0
+            ]
+          ],
+          [
+            "set!",
+            "h2",
+            [
+              "bit/ushr",
+              [
+                "number/add",
+                "h2",
+                "c"
+              ],
+              0
+            ]
+          ],
+          [
+            "set!",
+            "h3",
+            [
+              "bit/ushr",
+              [
+                "number/add",
+                "h3",
+                "d"
+              ],
+              0
+            ]
+          ],
+          [
+            "set!",
+            "h4",
+            [
+              "bit/ushr",
+              [
+                "number/add",
+                "h4",
+                "e"
+              ],
+              0
+            ]
+          ],
+          [
+            "set!",
+            "h5",
+            [
+              "bit/ushr",
+              [
+                "number/add",
+                "h5",
+                "f"
+              ],
+              0
+            ]
+          ],
+          [
+            "set!",
+            "h6",
+            [
+              "bit/ushr",
+              [
+                "number/add",
+                "h6",
+                "g"
+              ],
+              0
+            ]
+          ],
+          [
+            "set!",
+            "h7",
+            [
+              "bit/ushr",
+              [
+                "number/add",
+                "h7",
+                "h"
+              ],
+              0
+            ]
+          ]
         ],
         [
           "return",
@@ -359,12 +934,35 @@
             ".call",
             [
               ".call",
-              ["array/make", "h0", "h1", "h2", "h3", "h4", "h5", "h6", "h7"],
+              [
+                "array/make",
+                "h0",
+                "h1",
+                "h2",
+                "h3",
+                "h4",
+                "h5",
+                "h6",
+                "h7"
+              ],
               "map",
               [
                 "lambda",
-                ["word"],
-                [".call", [".call", "word", "toString", 16], "padStart", 8, "0"]
+                [
+                  "word"
+                ],
+                [
+                  ".call",
+                  [
+                    ".call",
+                    "word",
+                    "toString",
+                    16
+                  ],
+                  "padStart",
+                  8,
+                  "0"
+                ]
               ]
             ],
             "join",
@@ -376,11 +974,20 @@
     {
       "name": "bytesToBase64",
       "runtimeOnly": true,
-      "params": [["bytes", "Uint8Array"]],
+      "params": [
+        [
+          "bytes",
+          "Uint8Array"
+        ]
+      ],
       "returns": "string",
       "body": [
         "begin",
-        ["let", "binary", ""],
+        [
+          "let",
+          "binary",
+          ""
+        ],
         [
           "for-of",
           "byte",
@@ -389,47 +996,141 @@
             "assign",
             "binary",
             "+=",
-            [".call", ["global", "String"], "fromCharCode", "byte"]
+            [
+              ".call",
+              [
+                "global",
+                "String"
+              ],
+              "fromCharCode",
+              "byte"
+            ]
           ]
         ],
-        ["return", ["ts/call", ["global", "btoa"], "binary"]]
+        [
+          "return",
+          [
+            "ts/call",
+            [
+              "global",
+              "btoa"
+            ],
+            "binary"
+          ]
+        ]
       ]
     },
     {
       "name": "base64ToBytes",
       "runtimeOnly": true,
-      "params": [["encoded", "string"]],
+      "params": [
+        [
+          "encoded",
+          "string"
+        ]
+      ],
       "returns": "Uint8Array",
       "body": [
         "begin",
-        ["define", "binary", ["ts/call", ["global", "atob"], "encoded"]],
-        ["define", "bytes", ["new", "Uint8Array", [".", "binary", "length"]]],
+        [
+          "define",
+          "binary",
+          [
+            "ts/call",
+            [
+              "global",
+              "atob"
+            ],
+            "encoded"
+          ]
+        ],
+        [
+          "define",
+          "bytes",
+          [
+            "new",
+            "Uint8Array",
+            [
+              ".",
+              "binary",
+              "length"
+            ]
+          ]
+        ],
         [
           "for",
-          ["let", "i", 0],
-          ["number/lessThan", "i", [".", "binary", "length"]],
-          ["assign", "i", "+=", 1],
-          ["set-index!", "bytes", "i", [".call", "binary", "charCodeAt", "i"]]
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "binary",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "set-index!",
+            "bytes",
+            "i",
+            [
+              ".call",
+              "binary",
+              "charCodeAt",
+              "i"
+            ]
+          ]
         ],
-        ["return", "bytes"]
+        [
+          "return",
+          "bytes"
+        ]
       ]
     },
     {
       "name": "base64EncodeUtf8",
       "doc": "Encodes UTF-8 `text` as standard Base64.",
       "runtimeOnly": true,
-      "params": [["text", "string"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
       "returns": "string",
       "body": [
         "bytesToBase64",
-        [".call", ["new", "TextEncoder"], "encode", "text"]
+        [
+          ".call",
+          [
+            "new",
+            "TextEncoder"
+          ],
+          "encode",
+          "text"
+        ]
       ]
     },
     {
       "name": "base64DecodeUtf8",
       "doc": "Decodes standard Base64 into a UTF-8 string, or undefined if malformed.",
       "runtimeOnly": true,
-      "params": [["encoded", "string"]],
+      "params": [
+        [
+          "encoded",
+          "string"
+        ]
+      ],
       "returns": "string | undefined",
       "body": [
         "begin",
@@ -439,11 +1140,39 @@
             "or",
             [
               "not",
-              ["=", ["number/remainder", [".", "encoded", "length"], 4], 0]
+              [
+                "=",
+                [
+                  "number/remainder",
+                  [
+                    ".",
+                    "encoded",
+                    "length"
+                  ],
+                  4
+                ],
+                0
+              ]
             ],
-            ["not", [".call", "BASE64_PATTERN", "test", "encoded"]]
+            [
+              "not",
+              [
+                ".call",
+                "BASE64_PATTERN",
+                "test",
+                "encoded"
+              ]
+            ]
           ],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "try",
@@ -457,35 +1186,36 @@
                   "new",
                   "TextDecoder",
                   "utf-8",
-                  ["object/spread", ["kv", "fatal", true]]
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "fatal",
+                      true
+                    ]
+                  ]
                 ],
                 "decode",
-                ["base64ToBytes", "encoded"]
+                [
+                  "base64ToBytes",
+                  "encoded"
+                ]
               ]
             ]
           ],
           "",
-          ["begin", ["return", ["undefined"]]]
-        ]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "encoded byte length is non-negative",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?n"],
           [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

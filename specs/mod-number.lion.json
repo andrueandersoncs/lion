@@ -1,24 +1,38 @@
 {
   "module": "mod-number",
   "target": "packages/core/src/modules/number.ts",
+  "tier": "compiled-module",
   "description": "Lion standard library `number/*` exact arithmetic, rounding, comparison, and parsing.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "Schema"]
+      "names": [
+        "Effect",
+        "Schema"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["ArithmeticError", "atLeast"],
-      "typeNames": ["Count"]
+      "names": [
+        "ArithmeticError",
+        "atLeast"
+      ],
+      "typeNames": [
+        "Count"
+      ]
     },
     {
       "from": "@/modules/lib/numerals",
-      "names": ["readNumber"]
+      "names": [
+        "readNumber"
+      ]
     },
     {
       "from": "@/modules/lib/shared",
-      "names": ["combining", "over"]
+      "names": [
+        "combining",
+        "over"
+      ]
     },
     {
       "from": "@/numbers/exact",
@@ -37,11 +51,15 @@
         "roundTo",
         "sum"
       ],
-      "typeNames": ["LionNumber"]
+      "typeNames": [
+        "LionNumber"
+      ]
     },
     {
       "from": "@/schemas/number",
-      "names": ["NumberSchema"]
+      "names": [
+        "NumberSchema"
+      ]
     }
   ],
   "constants": [
@@ -51,7 +69,10 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["atLeast", 1]
+      "value": [
+        "atLeast",
+        1
+      ]
     },
     {
       "name": "ANY",
@@ -59,7 +80,10 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["atLeast", 0]
+      "value": [
+        "atLeast",
+        0
+      ]
     },
     {
       "name": "WHOLE",
@@ -67,7 +91,10 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "\\d+"]
+      "value": [
+        "regex",
+        "\\d+"
+      ]
     },
     {
       "name": "GROUPS",
@@ -75,7 +102,11 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "\\d(?=(\\d{3})+$)", "g"]
+      "value": [
+        "regex",
+        "\\d(?=(\\d{3})+$)",
+        "g"
+      ]
     },
     {
       "name": "module",
@@ -83,28 +114,88 @@
       "runtimeOnly": true,
       "value": [
         "object/spread",
-        ["kv", "symbol", ["ts/call", ["global", "Symbol"], "number"]],
+        [
+          "kv",
+          "symbol",
+          [
+            "ts/call",
+            [
+              "global",
+              "Symbol"
+            ],
+            "number"
+          ]
+        ],
         [
           "kv",
           "equals?",
-          ["compare", ["lambda", ["order"], ["=", "order", 0]]]
+          [
+            "compare",
+            [
+              "lambda",
+              [
+                "order"
+              ],
+              [
+                "=",
+                "order",
+                0
+              ]
+            ]
+          ]
         ],
         [
           "kv",
           "lessThan",
-          ["compare", ["lambda", ["order"], ["number/lessThan", "order", 0]]]
+          [
+            "compare",
+            [
+              "lambda",
+              [
+                "order"
+              ],
+              [
+                "number/lessThan",
+                "order",
+                0
+              ]
+            ]
+          ]
         ],
         [
           "kv",
           "greaterThan",
-          ["compare", ["lambda", ["order"], ["number/greaterThan", "order", 0]]]
+          [
+            "compare",
+            [
+              "lambda",
+              [
+                "order"
+              ],
+              [
+                "number/greaterThan",
+                "order",
+                0
+              ]
+            ]
+          ]
         ],
         [
           "kv",
           "lessThanOrEqualTo",
           [
             "compare",
-            ["lambda", ["order"], ["number/lessThanOrEqualTo", "order", 0]]
+            [
+              "lambda",
+              [
+                "order"
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "order",
+                0
+              ]
+            ]
           ]
         ],
         [
@@ -112,66 +203,186 @@
           "greaterThanOrEqualTo",
           [
             "compare",
-            ["lambda", ["order"], ["number/greaterThanOrEqualTo", "order", 0]]
+            [
+              "lambda",
+              [
+                "order"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "order",
+                0
+              ]
+            ]
           ]
         ],
         [
           "kv",
           "add",
-          ["arithmetic", ["quote", "add"], "+", "sum", "ANY", ["undefined"], 0]
+          [
+            "arithmetic",
+            [
+              "quote",
+              "add"
+            ],
+            "+",
+            "sum",
+            "ANY",
+            [
+              "undefined"
+            ],
+            0
+          ]
         ],
         [
           "kv",
           "subtract",
-          ["arithmetic", ["quote", "subtract"], "-", "difference"]
+          [
+            "arithmetic",
+            [
+              "quote",
+              "subtract"
+            ],
+            "-",
+            "difference"
+          ]
         ],
         [
           "kv",
           "multiply",
           [
             "arithmetic",
-            ["quote", "multiply"],
+            [
+              "quote",
+              "multiply"
+            ],
             "×",
             "product",
             "ANY",
-            ["undefined"],
+            [
+              "undefined"
+            ],
             1
           ]
         ],
-        ["kv", "divide", ["arithmetic", ["quote", "divide"], "÷", "quotient"]],
+        [
+          "kv",
+          "divide",
+          [
+            "arithmetic",
+            [
+              "quote",
+              "divide"
+            ],
+            "÷",
+            "quotient"
+          ]
+        ],
         [
           "kv",
           "remainder",
-          ["arithmetic", ["quote", "remainder"], "mod", "remainder"]
+          [
+            "arithmetic",
+            [
+              "quote",
+              "remainder"
+            ],
+            "mod",
+            "remainder"
+          ]
         ],
         [
           "kv",
           "power",
           [
             "arithmetic",
-            ["quote", "power"],
+            [
+              "quote",
+              "power"
+            ],
             "to the power of",
             "power",
             2,
             [
               "template",
-              ["quote", "has no finite result, or would have more than "],
+              [
+                "quote",
+                "has no finite result, or would have more than "
+              ],
               "DIGITS",
-              ["quote", " digits"]
+              [
+                "quote",
+                " digits"
+              ]
             ]
           ]
         ],
-        ["kv", "min", ["arithmetic", ["quote", "min"], "and", "least", "SOME"]],
-        ["kv", "max", ["arithmetic", ["quote", "max"], "and", "most", "SOME"]],
-        ["kv", "absolute", ["rounding", "absolute"]],
-        ["kv", "floor", ["rounding", "floorOf"]],
-        ["kv", "ceiling", ["rounding", "ceilingOf"]],
+        [
+          "kv",
+          "min",
+          [
+            "arithmetic",
+            [
+              "quote",
+              "min"
+            ],
+            "and",
+            "least",
+            "SOME"
+          ]
+        ],
+        [
+          "kv",
+          "max",
+          [
+            "arithmetic",
+            [
+              "quote",
+              "max"
+            ],
+            "and",
+            "most",
+            "SOME"
+          ]
+        ],
+        [
+          "kv",
+          "absolute",
+          [
+            "rounding",
+            "absolute"
+          ]
+        ],
+        [
+          "kv",
+          "floor",
+          [
+            "rounding",
+            "floorOf"
+          ]
+        ],
+        [
+          "kv",
+          "ceiling",
+          [
+            "rounding",
+            "ceilingOf"
+          ]
+        ],
         [
           "kv",
           "round",
           [
             "over",
-            ["array/make", "NumberSchema", [".", "Schema", "Int"]],
+            [
+              "array/make",
+              "NumberSchema",
+              [
+                ".",
+                "Schema",
+                "Int"
+              ]
+            ],
             "roundTo",
             1
           ]
@@ -181,24 +392,54 @@
           "toString",
           [
             "over",
-            ["array/make", "NumberSchema", [".", "Schema", "String"]],
+            [
+              "array/make",
+              "NumberSchema",
+              [
+                ".",
+                "Schema",
+                "String"
+              ]
+            ],
             [
               "lambda",
-              ["n", ["between", "", ""]],
+              [
+                "n",
+                [
+                  "between",
+                  "",
+                  ""
+                ]
+              ],
               [
                 ".call",
-                ["numberText", "n"],
+                [
+                  "numberText",
+                  "n"
+                ],
                 "replace",
                 "WHOLE",
                 [
                   "lambda",
-                  ["digits"],
+                  [
+                    "digits"
+                  ],
                   [
                     ".call",
                     "digits",
                     "replace",
                     "GROUPS",
-                    ["lambda", ["digit"], ["number/add", "digit", "between"]]
+                    [
+                      "lambda",
+                      [
+                        "digit"
+                      ],
+                      [
+                        "number/add",
+                        "digit",
+                        "between"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -213,8 +454,16 @@
             "over",
             [
               "array/make",
-              [".", "Schema", "String"],
-              [".", "Schema", "String"]
+              [
+                ".",
+                "Schema",
+                "String"
+              ],
+              [
+                ".",
+                "Schema",
+                "String"
+              ]
             ],
             "readNumber",
             1
@@ -228,12 +477,35 @@
       "name": "compare",
       "export": false,
       "runtimeOnly": true,
-      "params": [["test", "(order: number) => boolean"]],
+      "params": [
+        [
+          "test",
+          "(order: number) => boolean"
+        ]
+      ],
       "returns": "",
       "body": [
         "over",
-        ["array/make", "NumberSchema", "NumberSchema"],
-        ["lambda", ["a", "b"], ["test", ["compareNumbers", "a", "b"]]]
+        [
+          "array/make",
+          "NumberSchema",
+          "NumberSchema"
+        ],
+        [
+          "lambda",
+          [
+            "a",
+            "b"
+          ],
+          [
+            "test",
+            [
+              "compareNumbers",
+              "a",
+              "b"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -242,12 +514,32 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["name", "string"],
-        ["operator", "string"],
-        ["operate", "(a: LionNumber, b: LionNumber) => LionNumber | undefined"],
-        ["count", "Count", 2],
-        ["why", "", "has no finite result"],
-        ["none?", "LionNumber"]
+        [
+          "name",
+          "string"
+        ],
+        [
+          "operator",
+          "string"
+        ],
+        [
+          "operate",
+          "(a: LionNumber, b: LionNumber) => LionNumber | undefined"
+        ],
+        [
+          "count",
+          "Count",
+          2
+        ],
+        [
+          "why",
+          "",
+          "has no finite result"
+        ],
+        [
+          "none?",
+          "LionNumber"
+        ]
       ],
       "returns": "",
       "body": [
@@ -255,31 +547,75 @@
         "NumberSchema",
         [
           "lambda",
-          ["values"],
+          [
+            "values"
+          ],
           [
             "begin",
             [
               "let",
               "result",
-              ["as", ["index", "values", 0], "LionNumber"],
+              [
+                "as",
+                [
+                  "index",
+                  "values",
+                  0
+                ],
+                "LionNumber"
+              ],
               "LionNumber | undefined"
             ],
             [
               "for",
-              ["let", "at", 1],
+              [
+                "let",
+                "at",
+                1
+              ],
               [
                 "and",
-                ["number/lessThan", "at", [".", "values", "length"]],
-                ["not", ["=", "result", ["undefined"]]]
+                [
+                  "number/lessThan",
+                  "at",
+                  [
+                    ".",
+                    "values",
+                    "length"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    "result",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
               ],
-              ["assign", "at", "+=", 1],
+              [
+                "assign",
+                "at",
+                "+=",
+                1
+              ],
               [
                 "set!",
                 "result",
                 [
                   "operate",
                   "result",
-                  ["as", ["index", "values", "at"], "LionNumber"]
+                  [
+                    "as",
+                    [
+                      "index",
+                      "values",
+                      "at"
+                    ],
+                    "LionNumber"
+                  ]
                 ]
               ]
             ],
@@ -288,7 +624,13 @@
               [
                 "cond",
                 [
-                  ["=", "result", ["undefined"]],
+                  [
+                    "=",
+                    "result",
+                    [
+                      "undefined"
+                    ]
+                  ],
                   [
                     ".call",
                     "Effect",
@@ -303,30 +645,61 @@
                           "message",
                           [
                             "template",
-                            ["quote", "number/"],
+                            [
+                              "quote",
+                              "number/"
+                            ],
                             "name",
-                            ["quote", ": "],
+                            [
+                              "quote",
+                              ": "
+                            ],
                             [
                               ".call",
-                              [".call", "values", "map", "numberText"],
+                              [
+                                ".call",
+                                "values",
+                                "map",
+                                "numberText"
+                              ],
                               "join",
                               [
                                 "template",
-                                ["quote", " "],
+                                [
+                                  "quote",
+                                  " "
+                                ],
                                 "operator",
-                                ["quote", " "]
+                                [
+                                  "quote",
+                                  " "
+                                ]
                               ]
                             ],
-                            ["quote", " "],
+                            [
+                              "quote",
+                              " "
+                            ],
                             "why",
-                            ["quote", "."]
+                            [
+                              "quote",
+                              "."
+                            ]
                           ]
                         ]
                       ]
                     ]
                   ]
                 ],
-                ["else", [".call", "Effect", "succeed", "result"]]
+                [
+                  "else",
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    "result"
+                  ]
+                ]
               ]
             ]
           ]
@@ -340,54 +713,92 @@
       "doc": "Arithmetic on one number.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["operate", "(a: LionNumber) => LionNumber"]],
+      "params": [
+        [
+          "operate",
+          "(a: LionNumber) => LionNumber"
+        ]
+      ],
       "returns": "",
-      "body": ["over", ["array/make", "NumberSchema"], "operate"]
+      "body": [
+        "over",
+        [
+          "array/make",
+          "NumberSchema"
+        ],
+        "operate"
+      ]
     },
     {
       "name": "least",
       "export": false,
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"], ["b", "LionNumber"]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ],
+        [
+          "b",
+          "LionNumber"
+        ]
+      ],
       "returns": "",
       "body": [
         "cond",
-        [["number/lessThan", ["compareNumbers", "b", "a"], 0], "b"],
-        ["else", "a"]
+        [
+          [
+            "number/lessThan",
+            [
+              "compareNumbers",
+              "b",
+              "a"
+            ],
+            0
+          ],
+          "b"
+        ],
+        [
+          "else",
+          "a"
+        ]
       ]
     },
     {
       "name": "most",
       "export": false,
       "runtimeOnly": true,
-      "params": [["a", "LionNumber"], ["b", "LionNumber"]],
+      "params": [
+        [
+          "a",
+          "LionNumber"
+        ],
+        [
+          "b",
+          "LionNumber"
+        ]
+      ],
       "returns": "",
       "body": [
         "cond",
-        [["number/greaterThan", ["compareNumbers", "b", "a"], 0], "b"],
-        ["else", "a"]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "number/add is commutative for all integers",
-      "goal": [
-        "not",
         [
-          "exists",
-          ["?a", "?b"],
           [
-            "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?b", "value/integer?"],
+            "number/greaterThan",
             [
-              "not",
-              ["=", ["number/add", "?a", "?b"], ["number/add", "?b", "?a"]]
-            ]
-          ]
+              "compareNumbers",
+              "b",
+              "a"
+            ],
+            0
+          ],
+          "b"
+        ],
+        [
+          "else",
+          "a"
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

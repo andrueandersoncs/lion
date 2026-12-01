@@ -1,69 +1,166 @@
 {
   "target": "packages/core/src/logic/ontology-kernel.ts",
+  "tier": "verified-kernel",
   "description": "Verified ontology profiling, foreign-key confidence, relation search scoring, answerability coverage, and filter-operator flip kernel.",
   "functions": [
     {
       "name": "distinctRatio",
       "doc": "Distinct-to-non-null ratio in `[0, 1]`, or `0` when all values are null.",
-      "params": [["distinctCount", "number"], ["nonNull", "number"]],
+      "params": [
+        [
+          "distinctCount",
+          "number"
+        ],
+        [
+          "nonNull",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "cond",
-        [["=", "nonNull", 0], 0],
-        ["else", ["number/divide", "distinctCount", "nonNull"]]
+        [
+          [
+            "=",
+            "nonNull",
+            0
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "number/divide",
+            "distinctCount",
+            "nonNull"
+          ]
+        ]
       ]
     },
     {
       "name": "isColumnUnique",
       "doc": "True when a column is a single-column declared key or has at least 2 non-null values with all distinct.",
       "params": [
-        ["keyLength", "number"],
-        ["isKey", "boolean"],
-        ["nonNull", "number"],
-        ["distinctCount", "number"]
+        [
+          "keyLength",
+          "number"
+        ],
+        [
+          "isKey",
+          "boolean"
+        ],
+        [
+          "nonNull",
+          "number"
+        ],
+        [
+          "distinctCount",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "or",
-        ["and", ["=", "keyLength", 1], "isKey"],
         [
           "and",
-          ["number/greaterThanOrEqualTo", "nonNull", 2],
-          ["=", "distinctCount", "nonNull"]
+          [
+            "=",
+            "keyLength",
+            1
+          ],
+          "isKey"
+        ],
+        [
+          "and",
+          [
+            "number/greaterThanOrEqualTo",
+            "nonNull",
+            2
+          ],
+          [
+            "=",
+            "distinctCount",
+            "nonNull"
+          ]
         ]
       ]
     },
     {
       "name": "isSmallDenseValue",
       "doc": "Whether a value is an integer in `0..16` (the small dense domain heuristic for FK inference).",
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["value/number?", "value"],
-        ["value/integer?", "value"],
-        ["number/greaterThanOrEqualTo", "value", 0],
-        ["number/lessThanOrEqualTo", "value", 16]
+        [
+          "value/number?",
+          "value"
+        ],
+        [
+          "value/integer?",
+          "value"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "value",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "value",
+          16
+        ]
       ]
     },
     {
       "name": "shouldSkipSelfRef",
       "doc": "Whether a candidate self-referential FK edge should be skipped (same column, or non-self-ref column name).",
       "params": [
-        ["sourceRelation", "string"],
-        ["sourceColumn", "string"],
-        ["targetRelation", "string"],
-        ["targetColumn", "string"],
-        ["selfRefHint", "boolean"]
+        [
+          "sourceRelation",
+          "string"
+        ],
+        [
+          "sourceColumn",
+          "string"
+        ],
+        [
+          "targetRelation",
+          "string"
+        ],
+        [
+          "targetColumn",
+          "string"
+        ],
+        [
+          "selfRefHint",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["string/equals?", "targetRelation", "sourceRelation"],
+        [
+          "string/equals?",
+          "targetRelation",
+          "sourceRelation"
+        ],
         [
           "or",
-          ["string/equals?", "targetColumn", "sourceColumn"],
-          ["not", "selfRefHint"]
+          [
+            "string/equals?",
+            "targetColumn",
+            "sourceColumn"
+          ],
+          [
+            "not",
+            "selfRefHint"
+          ]
         ]
       ]
     },
@@ -71,21 +168,61 @@
       "name": "containmentRatio",
       "doc": "Fraction of distinct source values found in the target column, or `0` when either side is empty.",
       "params": [
-        ["matched", "number"],
-        ["sourceCount", "number"],
-        ["targetCount", "number"]
+        [
+          "matched",
+          "number"
+        ],
+        [
+          "sourceCount",
+          "number"
+        ],
+        [
+          "targetCount",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["or", ["=", "sourceCount", 0], ["=", "targetCount", 0]], 0],
-        ["else", ["number/divide", "matched", "sourceCount"]]
+        [
+          [
+            "or",
+            [
+              "=",
+              "sourceCount",
+              0
+            ],
+            [
+              "=",
+              "targetCount",
+              0
+            ]
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "number/divide",
+            "matched",
+            "sourceCount"
+          ]
+        ]
       ]
     },
     {
       "name": "fkConfidence",
       "doc": "Foreign-key inference confidence clamped to `[0, 1]`, with a 0.9 factor when the column does not name the target relation.",
-      "params": [["containment", "number"], ["namedTarget", "boolean"]],
+      "params": [
+        [
+          "containment",
+          "number"
+        ],
+        [
+          "namedTarget",
+          "boolean"
+        ]
+      ],
       "returns": "number",
       "body": [
         "number/min",
@@ -93,7 +230,17 @@
         [
           "number/multiply",
           "containment",
-          ["cond", ["namedTarget", 1], ["else", 0.9]]
+          [
+            "cond",
+            [
+              "namedTarget",
+              1
+            ],
+            [
+              "else",
+              0.9
+            ]
+          ]
         ]
       ]
     },
@@ -101,13 +248,34 @@
       "name": "scoreRelationParts",
       "doc": "Computes ontology search relevance score from exact/token hits across name, synonyms, columns, description, and certified status.",
       "params": [
-        ["exactName", "boolean"],
-        ["nameHits", "number"],
-        ["exactSynonym", "boolean"],
-        ["synHits", "number"],
-        ["colHits", "number"],
-        ["descHits", "number"],
-        ["certified", "boolean"]
+        [
+          "exactName",
+          "boolean"
+        ],
+        [
+          "nameHits",
+          "number"
+        ],
+        [
+          "exactSynonym",
+          "boolean"
+        ],
+        [
+          "synHits",
+          "number"
+        ],
+        [
+          "colHits",
+          "number"
+        ],
+        [
+          "descHits",
+          "number"
+        ],
+        [
+          "certified",
+          "boolean"
+        ]
       ],
       "returns": "number",
       "body": [
@@ -119,51 +287,153 @@
             "number/add",
             [
               "cond",
-              ["exactName", 12],
-              ["else", ["number/multiply", "nameHits", 5]]
+              [
+                "exactName",
+                12
+              ],
+              [
+                "else",
+                [
+                  "number/multiply",
+                  "nameHits",
+                  5
+                ]
+              ]
             ],
             [
               "cond",
-              ["exactSynonym", 10],
-              ["else", ["number/multiply", "synHits", 5]]
+              [
+                "exactSynonym",
+                10
+              ],
+              [
+                "else",
+                [
+                  "number/multiply",
+                  "synHits",
+                  5
+                ]
+              ]
             ],
-            ["number/multiply", "colHits", 3],
-            ["number/multiply", "descHits", 2]
+            [
+              "number/multiply",
+              "colHits",
+              3
+            ],
+            [
+              "number/multiply",
+              "descHits",
+              2
+            ]
           ]
         ],
         [
           "cond",
           [
-            ["and", ["number/greaterThan", "base", 0], "certified"],
-            ["number/add", "base", 2]
+            [
+              "and",
+              [
+                "number/greaterThan",
+                "base",
+                0
+              ],
+              "certified"
+            ],
+            [
+              "number/add",
+              "base",
+              2
+            ]
           ],
-          ["else", "base"]
+          [
+            "else",
+            "base"
+          ]
         ]
       ]
     },
     {
       "name": "answerabilityCoverage",
       "doc": "Fraction of domain concepts covered by the ontology, or `1` when no concepts were requested.",
-      "params": [["coveredCount", "number"], ["totalCount", "number"]],
+      "params": [
+        [
+          "coveredCount",
+          "number"
+        ],
+        [
+          "totalCount",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "cond",
-        [["=", "totalCount", 0], 1],
-        ["else", ["number/divide", "coveredCount", "totalCount"]]
+        [
+          [
+            "=",
+            "totalCount",
+            0
+          ],
+          1
+        ],
+        [
+          "else",
+          [
+            "number/divide",
+            "coveredCount",
+            "totalCount"
+          ]
+        ]
       ]
     },
     {
       "name": "flipFilterOp",
       "doc": "Reverses a comparison operator when swapping its left and right operands.",
-      "params": [["op", "\"=\" | \"<\" | \"<=\" | \">\" | \">=\""]],
+      "params": [
+        [
+          "op",
+          "\"=\" | \"<\" | \"<=\" | \">\" | \">=\""
+        ]
+      ],
       "returns": "\"=\" | \"<\" | \"<=\" | \">\" | \">=\"",
       "body": [
         "cond",
-        [["string/equals?", "op", "<"], ">"],
-        [["string/equals?", "op", "<="], ">="],
-        [["string/equals?", "op", ">"], "<"],
-        [["string/equals?", "op", ">="], "<="],
-        ["else", "="]
+        [
+          [
+            "string/equals?",
+            "op",
+            "<"
+          ],
+          ">"
+        ],
+        [
+          [
+            "string/equals?",
+            "op",
+            "<="
+          ],
+          ">="
+        ],
+        [
+          [
+            "string/equals?",
+            "op",
+            ">"
+          ],
+          "<"
+        ],
+        [
+          [
+            "string/equals?",
+            "op",
+            ">="
+          ],
+          "<="
+        ],
+        [
+          "else",
+          "="
+        ]
       ]
     }
   ],
@@ -175,22 +445,71 @@
         "not",
         [
           "exists",
-          ["?c"],
+          [
+            "?c"
+          ],
           [
             "and",
-            ["schema/fits?", "?c", "value/number?"],
-            ["number/greaterThanOrEqualTo", "?c", 0],
-            ["number/lessThanOrEqualTo", "?c", 1],
+            [
+              "schema/fits?",
+              "?c",
+              "value/number?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?c",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?c",
+              1
+            ],
             [
               "or",
-              ["number/lessThan", ["fkConfidence", "?c", false], 0],
-              ["number/greaterThan", ["fkConfidence", "?c", true], 1],
+              [
+                "number/lessThan",
+                [
+                  "fkConfidence",
+                  "?c",
+                  false
+                ],
+                0
+              ],
               [
                 "number/greaterThan",
-                ["fkConfidence", "?c", false],
-                ["fkConfidence", "?c", true]
+                [
+                  "fkConfidence",
+                  "?c",
+                  true
+                ],
+                1
               ],
-              ["not", ["=", ["fkConfidence", "?c", true], "?c"]]
+              [
+                "number/greaterThan",
+                [
+                  "fkConfidence",
+                  "?c",
+                  false
+                ],
+                [
+                  "fkConfidence",
+                  "?c",
+                  true
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "fkConfidence",
+                    "?c",
+                    true
+                  ],
+                  "?c"
+                ]
+              ]
             ]
           ]
         ]
@@ -203,22 +522,72 @@
         "not",
         [
           "exists",
-          ["?nh", "?sh", "?ch", "?dh"],
+          [
+            "?nh",
+            "?sh",
+            "?ch",
+            "?dh"
+          ],
           [
             "and",
-            ["schema/fits?", "?nh", "value/integer?"],
-            ["schema/fits?", "?sh", "value/integer?"],
-            ["schema/fits?", "?ch", "value/integer?"],
-            ["schema/fits?", "?dh", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?nh", 0],
-            ["number/greaterThanOrEqualTo", "?sh", 0],
-            ["number/greaterThanOrEqualTo", "?ch", 0],
-            ["number/greaterThanOrEqualTo", "?dh", 0],
+            [
+              "schema/fits?",
+              "?nh",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?sh",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?ch",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?dh",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?nh",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?sh",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?ch",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?dh",
+              0
+            ],
             [
               "or",
               [
                 "not",
-                ["=", ["scoreRelationParts", false, 0, false, 0, 0, 0, true], 0]
+                [
+                  "=",
+                  [
+                    "scoreRelationParts",
+                    false,
+                    0,
+                    false,
+                    0,
+                    0,
+                    0,
+                    true
+                  ],
+                  0
+                ]
               ],
               [
                 "number/lessThan",
@@ -276,26 +645,105 @@
         "not",
         [
           "exists",
-          ["?nn", "?dc"],
+          [
+            "?nn",
+            "?dc"
+          ],
           [
             "and",
-            ["schema/fits?", "?nn", "value/integer?"],
-            ["schema/fits?", "?dc", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?nn", 0],
-            ["number/greaterThanOrEqualTo", "?dc", 0],
+            [
+              "schema/fits?",
+              "?nn",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?dc",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?nn",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?dc",
+              0
+            ],
             [
               "or",
-              ["not", ["isColumnUnique", 1, true, "?nn", "?dc"]],
-              ["not", ["=", ["distinctRatio", "?dc", 0], 0]],
-              ["not", ["=", ["answerabilityCoverage", "?dc", 0], 1]],
-              ["not", ["=", ["containmentRatio", "?dc", 0, "?nn"], 0]],
+              [
+                "not",
+                [
+                  "isColumnUnique",
+                  1,
+                  true,
+                  "?nn",
+                  "?dc"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "distinctRatio",
+                    "?dc",
+                    0
+                  ],
+                  0
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "answerabilityCoverage",
+                    "?dc",
+                    0
+                  ],
+                  1
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "containmentRatio",
+                    "?dc",
+                    0,
+                    "?nn"
+                  ],
+                  0
+                ]
+              ],
               [
                 "and",
-                ["isColumnUnique", 0, false, "?nn", "?dc"],
+                [
+                  "isColumnUnique",
+                  0,
+                  false,
+                  "?nn",
+                  "?dc"
+                ],
                 [
                   "or",
-                  ["number/lessThan", "?nn", 2],
-                  ["not", ["=", "?dc", "?nn"]]
+                  [
+                    "number/lessThan",
+                    "?nn",
+                    2
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?dc",
+                      "?nn"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -308,11 +756,58 @@
       "kind": "prove",
       "goal": [
         "and",
-        ["string/equals?", ["flipFilterOp", ["flipFilterOp", "<"]], "<"],
-        ["string/equals?", ["flipFilterOp", ["flipFilterOp", "<="]], "<="],
-        ["string/equals?", ["flipFilterOp", ["flipFilterOp", ">"]], ">"],
-        ["string/equals?", ["flipFilterOp", ["flipFilterOp", ">="]], ">="],
-        ["string/equals?", ["flipFilterOp", "="], "="]
+        [
+          "string/equals?",
+          [
+            "flipFilterOp",
+            [
+              "flipFilterOp",
+              "<"
+            ]
+          ],
+          "<"
+        ],
+        [
+          "string/equals?",
+          [
+            "flipFilterOp",
+            [
+              "flipFilterOp",
+              "<="
+            ]
+          ],
+          "<="
+        ],
+        [
+          "string/equals?",
+          [
+            "flipFilterOp",
+            [
+              "flipFilterOp",
+              ">"
+            ]
+          ],
+          ">"
+        ],
+        [
+          "string/equals?",
+          [
+            "flipFilterOp",
+            [
+              "flipFilterOp",
+              ">="
+            ]
+          ],
+          ">="
+        ],
+        [
+          "string/equals?",
+          [
+            "flipFilterOp",
+            "="
+          ],
+          "="
+        ]
       ]
     }
   ]

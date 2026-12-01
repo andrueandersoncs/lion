@@ -1,13 +1,16 @@
 {
   "module": "calendar-kernel",
   "target": "packages/core/src/numbers/calendar-kernel.ts",
+  "tier": "verified-kernel",
   "numericMode": "bigint",
   "description": "Verified proleptic Gregorian calendar arithmetic (Howard Hinnant algorithm) shared by time stdlib and symbolic reasoning.",
   "imports": [
     {
       "from": "@/numbers/exact-math",
       "fromSpec": "specs/exact-math.lion.json",
-      "names": ["floorDiv"]
+      "names": [
+        "floorDiv"
+      ]
     }
   ],
   "interfaces": {
@@ -17,85 +20,253 @@
     {
       "name": "floorMod",
       "doc": "Non-negative Euclidean remainder `a mod b` for `b > 0`.",
-      "params": [["a", "bigint"], ["b", "bigint"]],
+      "params": [
+        [
+          "a",
+          "bigint"
+        ],
+        [
+          "b",
+          "bigint"
+        ]
+      ],
       "returns": "bigint",
       "body": [
         "number/subtract",
         "a",
-        ["number/multiply", ["floorDiv", "a", "b"], "b"]
+        [
+          "number/multiply",
+          [
+            "floorDiv",
+            "a",
+            "b"
+          ],
+          "b"
+        ]
       ]
     },
     {
       "name": "isLeapYear",
       "doc": "Whether a proleptic Gregorian year is a leap year (divisible by 4, except centuries not divisible by 400).",
-      "params": [["year", "bigint"]],
+      "params": [
+        [
+          "year",
+          "bigint"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
         [
           "and",
-          ["=", ["number/remainder", "year", 4], 0],
-          ["not", ["=", ["number/remainder", "year", 100], 0]]
+          [
+            "=",
+            [
+              "number/remainder",
+              "year",
+              4
+            ],
+            0
+          ],
+          [
+            "not",
+            [
+              "=",
+              [
+                "number/remainder",
+                "year",
+                100
+              ],
+              0
+            ]
+          ]
         ],
-        ["=", ["number/remainder", "year", 400], 0]
+        [
+          "=",
+          [
+            "number/remainder",
+            "year",
+            400
+          ],
+          0
+        ]
       ]
     },
     {
       "name": "daysInMonth",
       "doc": "Number of days in month 1..12 of a proleptic Gregorian year (0 for out-of-range months).",
       "numericMode": "number",
-      "params": [["year", "bigint"], ["month", "number"]],
+      "params": [
+        [
+          "year",
+          "bigint"
+        ],
+        [
+          "month",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "cond",
         [
-          ["=", "month", 2],
-          ["cond", [["isLeapYear", "year"], 29], ["else", 28]]
+          [
+            "=",
+            "month",
+            2
+          ],
+          [
+            "cond",
+            [
+              [
+                "isLeapYear",
+                "year"
+              ],
+              29
+            ],
+            [
+              "else",
+              28
+            ]
+          ]
         ],
         [
           [
             "or",
-            ["=", "month", 4],
-            ["=", "month", 6],
-            ["=", "month", 9],
-            ["=", "month", 11]
+            [
+              "=",
+              "month",
+              4
+            ],
+            [
+              "=",
+              "month",
+              6
+            ],
+            [
+              "=",
+              "month",
+              9
+            ],
+            [
+              "=",
+              "month",
+              11
+            ]
           ],
           30
         ],
         [
           [
             "or",
-            ["=", "month", 1],
-            ["=", "month", 3],
-            ["=", "month", 5],
-            ["=", "month", 7],
-            ["=", "month", 8],
-            ["=", "month", 10],
-            ["=", "month", 12]
+            [
+              "=",
+              "month",
+              1
+            ],
+            [
+              "=",
+              "month",
+              3
+            ],
+            [
+              "=",
+              "month",
+              5
+            ],
+            [
+              "=",
+              "month",
+              7
+            ],
+            [
+              "=",
+              "month",
+              8
+            ],
+            [
+              "=",
+              "month",
+              10
+            ],
+            [
+              "=",
+              "month",
+              12
+            ]
           ],
           31
         ],
-        ["else", 0]
+        [
+          "else",
+          0
+        ]
       ]
     },
     {
       "name": "validCivilDate",
       "doc": "Whether `(year, month, day)` is a valid proleptic Gregorian calendar date.",
       "numericMode": "number",
-      "params": [["year", "bigint"], ["month", "number"], ["day", "number"]],
+      "params": [
+        [
+          "year",
+          "bigint"
+        ],
+        [
+          "month",
+          "number"
+        ],
+        [
+          "day",
+          "number"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThanOrEqualTo", "month", 1],
-        ["number/lessThanOrEqualTo", "month", 12],
-        ["number/greaterThanOrEqualTo", "day", 1],
-        ["number/lessThanOrEqualTo", "day", ["daysInMonth", "year", "month"]]
+        [
+          "number/greaterThanOrEqualTo",
+          "month",
+          1
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "month",
+          12
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "day",
+          1
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "day",
+          [
+            "daysInMonth",
+            "year",
+            "month"
+          ]
+        ]
       ]
     },
     {
       "name": "daysFromCivilBig",
       "doc": "Days since 1970-01-01 from bigint `(year, month, day)` using Howard Hinnant's proleptic Gregorian formula.",
-      "params": [["year", "bigint"], ["month", "bigint"], ["day", "bigint"]],
+      "params": [
+        [
+          "year",
+          "bigint"
+        ],
+        [
+          "month",
+          "bigint"
+        ],
+        [
+          "day",
+          "bigint"
+        ]
+      ],
       "returns": "bigint",
       "body": [
         "begin",
@@ -105,17 +276,44 @@
           [
             "cond",
             [
-              ["number/lessThanOrEqualTo", "month", 2],
-              ["number/subtract", "year", 1]
+              [
+                "number/lessThanOrEqualTo",
+                "month",
+                2
+              ],
+              [
+                "number/subtract",
+                "year",
+                1
+              ]
             ],
-            ["else", "year"]
+            [
+              "else",
+              "year"
+            ]
           ]
         ],
-        ["define", "era", ["floorDiv", "y", 400]],
+        [
+          "define",
+          "era",
+          [
+            "floorDiv",
+            "y",
+            400
+          ]
+        ],
         [
           "define",
           "yoe",
-          ["number/subtract", "y", ["number/multiply", "era", 400]]
+          [
+            "number/subtract",
+            "y",
+            [
+              "number/multiply",
+              "era",
+              400
+            ]
+          ]
         ],
         [
           "define",
@@ -123,10 +321,25 @@
           [
             "cond",
             [
-              ["number/greaterThan", "month", 2],
-              ["number/subtract", "month", 3]
+              [
+                "number/greaterThan",
+                "month",
+                2
+              ],
+              [
+                "number/subtract",
+                "month",
+                3
+              ]
             ],
-            ["else", ["number/add", "month", 9]]
+            [
+              "else",
+              [
+                "number/add",
+                "month",
+                9
+              ]
+            ]
           ]
         ],
         [
@@ -138,7 +351,15 @@
               "number/add",
               [
                 "floorDiv",
-                ["number/add", ["number/multiply", 153, "mShift"], 2],
+                [
+                  "number/add",
+                  [
+                    "number/multiply",
+                    153,
+                    "mShift"
+                  ],
+                  2
+                ],
                 5
               ],
               "day"
@@ -155,17 +376,37 @@
               "number/subtract",
               [
                 "number/add",
-                ["number/multiply", "yoe", 365],
-                ["floorDiv", "yoe", 4]
+                [
+                  "number/multiply",
+                  "yoe",
+                  365
+                ],
+                [
+                  "floorDiv",
+                  "yoe",
+                  4
+                ]
               ],
-              ["floorDiv", "yoe", 100]
+              [
+                "floorDiv",
+                "yoe",
+                100
+              ]
             ],
             "doy"
           ]
         ],
         [
           "number/subtract",
-          ["number/add", ["number/multiply", "era", 146097], "doe"],
+          [
+            "number/add",
+            [
+              "number/multiply",
+              "era",
+              146097
+            ],
+            "doe"
+          ],
           719468
         ]
       ]
@@ -174,16 +415,45 @@
       "name": "civilFromDaysBig",
       "doc": "Inverse of daysFromCivilBig: returns `{ year, month, day, dayOfWeek }` as bigints.",
       "export": false,
-      "params": [["days", "bigint"]],
+      "params": [
+        [
+          "days",
+          "bigint"
+        ]
+      ],
       "returns": "{ readonly day: bigint; readonly dayOfWeek: bigint; readonly month: bigint; readonly year: bigint }",
       "body": [
         "begin",
-        ["define", "z", ["number/add", "days", 719468]],
-        ["define", "era", ["floorDiv", "z", 146097]],
+        [
+          "define",
+          "z",
+          [
+            "number/add",
+            "days",
+            719468
+          ]
+        ],
+        [
+          "define",
+          "era",
+          [
+            "floorDiv",
+            "z",
+            146097
+          ]
+        ],
         [
           "define",
           "doe",
-          ["number/subtract", "z", ["number/multiply", "era", 146097]]
+          [
+            "number/subtract",
+            "z",
+            [
+              "number/multiply",
+              "era",
+              146097
+            ]
+          ]
         ],
         [
           "define",
@@ -194,15 +464,43 @@
               "number/subtract",
               [
                 "number/add",
-                ["number/subtract", "doe", ["floorDiv", "doe", 1460]],
-                ["floorDiv", "doe", 36524]
+                [
+                  "number/subtract",
+                  "doe",
+                  [
+                    "floorDiv",
+                    "doe",
+                    1460
+                  ]
+                ],
+                [
+                  "floorDiv",
+                  "doe",
+                  36524
+                ]
               ],
-              ["floorDiv", "doe", 146096]
+              [
+                "floorDiv",
+                "doe",
+                146096
+              ]
             ],
             365
           ]
         ],
-        ["define", "y", ["number/add", "yoe", ["number/multiply", "era", 400]]],
+        [
+          "define",
+          "y",
+          [
+            "number/add",
+            "yoe",
+            [
+              "number/multiply",
+              "era",
+              400
+            ]
+          ]
+        ],
         [
           "define",
           "doy",
@@ -213,17 +511,41 @@
               "number/subtract",
               [
                 "number/add",
-                ["number/multiply", 365, "yoe"],
-                ["floorDiv", "yoe", 4]
+                [
+                  "number/multiply",
+                  365,
+                  "yoe"
+                ],
+                [
+                  "floorDiv",
+                  "yoe",
+                  4
+                ]
               ],
-              ["floorDiv", "yoe", 100]
+              [
+                "floorDiv",
+                "yoe",
+                100
+              ]
             ]
           ]
         ],
         [
           "define",
           "mp",
-          ["floorDiv", ["number/add", ["number/multiply", 5, "doy"], 2], 153]
+          [
+            "floorDiv",
+            [
+              "number/add",
+              [
+                "number/multiply",
+                5,
+                "doy"
+              ],
+              2
+            ],
+            153
+          ]
         ],
         [
           "define",
@@ -233,7 +555,19 @@
             [
               "number/subtract",
               "doy",
-              ["floorDiv", ["number/add", ["number/multiply", 153, "mp"], 2], 5]
+              [
+                "floorDiv",
+                [
+                  "number/add",
+                  [
+                    "number/multiply",
+                    153,
+                    "mp"
+                  ],
+                  2
+                ],
+                5
+              ]
             ],
             1
           ]
@@ -243,8 +577,26 @@
           "m",
           [
             "cond",
-            [["number/lessThan", "mp", 10], ["number/add", "mp", 3]],
-            ["else", ["number/subtract", "mp", 9]]
+            [
+              [
+                "number/lessThan",
+                "mp",
+                10
+              ],
+              [
+                "number/add",
+                "mp",
+                3
+              ]
+            ],
+            [
+              "else",
+              [
+                "number/subtract",
+                "mp",
+                9
+              ]
+            ]
           ]
         ],
         [
@@ -252,35 +604,108 @@
           "yr",
           [
             "cond",
-            [["number/lessThanOrEqualTo", "m", 2], ["number/add", "y", 1]],
-            ["else", "y"]
+            [
+              [
+                "number/lessThanOrEqualTo",
+                "m",
+                2
+              ],
+              [
+                "number/add",
+                "y",
+                1
+              ]
+            ],
+            [
+              "else",
+              "y"
+            ]
           ]
         ],
-        ["define", "dow", ["floorMod", ["number/add", "days", 4], 7]],
-        { "day": "d", "dayOfWeek": "dow", "month": "m", "year": "yr" }
+        [
+          "define",
+          "dow",
+          [
+            "floorMod",
+            [
+              "number/add",
+              "days",
+              4
+            ],
+            7
+          ]
+        ],
+        {
+          "day": "d",
+          "dayOfWeek": "dow",
+          "month": "m",
+          "year": "yr"
+        }
       ]
     },
     {
       "name": "toNum",
       "doc": "Converts a small bigint calendar component to JS number.",
       "export": false,
-      "params": [["n", "bigint"]],
+      "params": [
+        [
+          "n",
+          "bigint"
+        ]
+      ],
       "returns": "number",
       "body": "n"
     },
     {
       "name": "civilFromDays",
       "doc": "Civil UTC date from days since 1970-01-01 (Sunday=0 .. Saturday=6).",
-      "params": [["days", "bigint"]],
+      "params": [
+        [
+          "days",
+          "bigint"
+        ]
+      ],
       "returns": "CivilDate",
       "body": [
         "begin",
-        ["define", "c", ["civilFromDaysBig", "days"]],
+        [
+          "define",
+          "c",
+          [
+            "civilFromDaysBig",
+            "days"
+          ]
+        ],
         {
-          "day": ["toNum", ["object/get", "c", "day"]],
-          "dayOfWeek": ["toNum", ["object/get", "c", "dayOfWeek"]],
-          "month": ["toNum", ["object/get", "c", "month"]],
-          "year": ["object/get", "c", "year"]
+          "day": [
+            "toNum",
+            [
+              "object/get",
+              "c",
+              "day"
+            ]
+          ],
+          "dayOfWeek": [
+            "toNum",
+            [
+              "object/get",
+              "c",
+              "dayOfWeek"
+            ]
+          ],
+          "month": [
+            "toNum",
+            [
+              "object/get",
+              "c",
+              "month"
+            ]
+          ],
+          "year": [
+            "object/get",
+            "c",
+            "year"
+          ]
         }
       ]
     }
@@ -290,42 +715,169 @@
       "name": "isLeapYear obeys the Gregorian 4 / 100 / 400 rule across leap, century, and quadricentennial years",
       "goal": [
         "and",
-        ["=", ["isLeapYear", 2000], true],
-        ["=", ["isLeapYear", 2024], true],
-        ["=", ["isLeapYear", 1900], false],
-        ["=", ["isLeapYear", 2023], false],
-        ["=", ["daysInMonth", 2024, 2], 29],
-        ["=", ["daysInMonth", 1900, 2], 28],
-        ["=", ["validCivilDate", 2024, 2, 29], true],
-        ["=", ["validCivilDate", 1900, 2, 29], false]
+        [
+          "=",
+          [
+            "isLeapYear",
+            2000
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isLeapYear",
+            2024
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isLeapYear",
+            1900
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isLeapYear",
+            2023
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "daysInMonth",
+            2024,
+            2
+          ],
+          29
+        ],
+        [
+          "=",
+          [
+            "daysInMonth",
+            1900,
+            2
+          ],
+          28
+        ],
+        [
+          "=",
+          [
+            "validCivilDate",
+            2024,
+            2,
+            29
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "validCivilDate",
+            1900,
+            2,
+            29
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "daysFromCivilBig and civilFromDaysBig form an exact bijection across epoch, leap day, century, and pre-1970 dates",
       "goal": [
         "and",
-        ["=", ["daysFromCivilBig", 1970, 1, 1], 0],
         [
           "=",
-          ["civilFromDays", 0],
-          { "day": 1, "dayOfWeek": 4, "month": 1, "year": 1970 }
+          [
+            "daysFromCivilBig",
+            1970,
+            1,
+            1
+          ],
+          0
         ],
         [
           "=",
-          ["civilFromDays", ["daysFromCivilBig", 2024, 2, 29]],
-          { "day": 29, "dayOfWeek": 4, "month": 2, "year": 2024 }
+          [
+            "civilFromDays",
+            0
+          ],
+          {
+            "day": 1,
+            "dayOfWeek": 4,
+            "month": 1,
+            "year": 1970
+          }
         ],
         [
           "=",
-          ["civilFromDays", ["daysFromCivilBig", 2000, 1, 1]],
-          { "day": 1, "dayOfWeek": 6, "month": 1, "year": 2000 }
+          [
+            "civilFromDays",
+            [
+              "daysFromCivilBig",
+              2024,
+              2,
+              29
+            ]
+          ],
+          {
+            "day": 29,
+            "dayOfWeek": 4,
+            "month": 2,
+            "year": 2024
+          }
         ],
         [
           "=",
-          ["civilFromDays", ["daysFromCivilBig", 1969, 12, 31]],
-          { "day": 31, "dayOfWeek": 3, "month": 12, "year": 1969 }
+          [
+            "civilFromDays",
+            [
+              "daysFromCivilBig",
+              2000,
+              1,
+              1
+            ]
+          ],
+          {
+            "day": 1,
+            "dayOfWeek": 6,
+            "month": 1,
+            "year": 2000
+          }
         ],
-        ["=", ["daysFromCivilBig", 1969, 12, 31], -1]
+        [
+          "=",
+          [
+            "civilFromDays",
+            [
+              "daysFromCivilBig",
+              1969,
+              12,
+              31
+            ]
+          ],
+          {
+            "day": 31,
+            "dayOfWeek": 3,
+            "month": 12,
+            "year": 1969
+          }
+        ],
+        [
+          "=",
+          [
+            "daysFromCivilBig",
+            1969,
+            12,
+            31
+          ],
+          -1
+        ]
       ]
     },
     {
@@ -334,16 +886,40 @@
         "not",
         [
           "exists",
-          ["?y"],
+          [
+            "?y"
+          ],
           [
             "and",
-            ["schema/fits?", "?y", "value/integer?"],
+            [
+              "schema/fits?",
+              "?y",
+              "value/integer?"
+            ],
             [
               "not",
               [
                 "=",
-                ["daysFromCivilBig", ["number/add", "?y", 400], 3, 1],
-                ["number/add", ["daysFromCivilBig", "?y", 3, 1], 146097]
+                [
+                  "daysFromCivilBig",
+                  [
+                    "number/add",
+                    "?y",
+                    400
+                  ],
+                  3,
+                  1
+                ],
+                [
+                  "number/add",
+                  [
+                    "daysFromCivilBig",
+                    "?y",
+                    3,
+                    1
+                  ],
+                  146097
+                ]
               ]
             ]
           ]
@@ -356,16 +932,34 @@
         "not",
         [
           "exists",
-          ["?a"],
+          [
+            "?a"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
             [
               "not",
               [
                 "=",
-                ["floorMod", ["number/add", "?a", 7], 7],
-                ["floorMod", "?a", 7]
+                [
+                  "floorMod",
+                  [
+                    "number/add",
+                    "?a",
+                    7
+                  ],
+                  7
+                ],
+                [
+                  "floorMod",
+                  "?a",
+                  7
+                ]
               ]
             ]
           ]

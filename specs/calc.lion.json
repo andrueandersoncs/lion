@@ -1,25 +1,72 @@
 {
   "module": "calc",
   "target": "packages/core/src/logic/calc.ts",
+  "tier": "compiled-module",
   "description": "Lean-style structured equational and inequality reasoning chains (`proof/calc`). Verifies a chain step by step using `proof/smt` or `proof/simp`, tracks the composed transitive relation, reports the exact failing step index, and emits a kernel-verifiable `calc` certificate.",
   "imports": [
-    { "from": "effect", "names": ["Effect"] },
-    { "from": "@/errors/evaluation", "names": ["logicError"] },
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": [
+        "logicError"
+      ]
+    },
     {
       "from": "@/logic/calc-kernel",
-      "names": ["checkCalcCertificate as checkCalcKernel"]
+      "names": [
+        "checkCalcCertificate as checkCalcKernel"
+      ]
     },
     {
       "from": "@/logic/calc-ops",
-      "names": ["composeCalcOp", "isValidCalcOp", "negateCalcOp"],
-      "typeNames": ["CalcOp"]
+      "names": [
+        "composeCalcOp",
+        "isValidCalcOp",
+        "negateCalcOp"
+      ],
+      "typeNames": [
+        "CalcOp"
+      ]
     },
-    { "from": "@/logic/simp", "names": ["runSimplifier"] },
-    { "from": "@/logic/smt", "names": ["solveSmt"] },
-    { "from": "@/logic/terms", "names": ["isPlainObject", "show"] },
-    { "from": "@/types/evaluation", "typeNames": ["EvaluationError"] }
+    {
+      "from": "@/logic/simp",
+      "names": [
+        "runSimplifier"
+      ]
+    },
+    {
+      "from": "@/logic/smt",
+      "names": [
+        "solveSmt"
+      ]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "isPlainObject",
+        "show"
+      ]
+    },
+    {
+      "from": "@/types/evaluation",
+      "typeNames": [
+        "EvaluationError"
+      ]
+    }
   ],
-  "reExports": [{ "from": "@/logic/calc-ops", "typeNames": ["CalcOp"] }],
+  "reExports": [
+    {
+      "from": "@/logic/calc-ops",
+      "typeNames": [
+        "CalcOp"
+      ]
+    }
+  ],
   "interfaces": {
     "CalcStepCertificate": "{\n  readonly from: unknown;\n  readonly op: CalcOp;\n  readonly proof: unknown;\n  readonly to: unknown;\n}",
     "CalcCertificate": "{\n  readonly end: unknown;\n  readonly kind: \"calc\";\n  readonly op: CalcOp;\n  readonly start: unknown;\n  readonly steps: readonly CalcStepCertificate[];\n}",
@@ -40,10 +87,22 @@
       "doc": "Constructs a canonical `calc` certificate record from verified chain endpoints and steps.",
       "export": false,
       "params": [
-        ["start", "unknown"],
-        ["end", "unknown"],
-        ["op", "CalcOp"],
-        ["steps", "readonly CalcStepCertificate[]"]
+        [
+          "start",
+          "unknown"
+        ],
+        [
+          "end",
+          "unknown"
+        ],
+        [
+          "op",
+          "CalcOp"
+        ],
+        [
+          "steps",
+          "readonly CalcStepCertificate[]"
+        ]
       ],
       "returns": "CalcCertificate",
       "body": {
@@ -59,7 +118,12 @@
       "doc": "Parses and validates the `steps` array of a `proof/calc` specification.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["raw", "unknown"]],
+      "params": [
+        [
+          "raw",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<readonly ParsedStep[], EvaluationError>",
       "body": [
         "begin",
@@ -67,8 +131,21 @@
           "if",
           [
             "or",
-            ["not", ["value/array?", "raw"]],
-            ["=", ["array/length", "raw"], 0]
+            [
+              "not",
+              [
+                "value/array?",
+                "raw"
+              ]
+            ],
+            [
+              "=",
+              [
+                "array/length",
+                "raw"
+              ],
+              0
+            ]
           ],
           [
             "return",
@@ -77,13 +154,23 @@
               [
                 "template",
                 "proof/calc expects \"steps\" to be a non-empty list of step objects, but found ",
-                ["show", "raw"],
+                [
+                  "show",
+                  "raw"
+                ],
                 "."
               ]
             ]
           ]
         ],
-        ["define", "out", ["array/make"], "ParsedStep[]"],
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "ParsedStep[]"
+        ],
         [
           "for-of",
           "item",
@@ -92,7 +179,18 @@
             "if",
             [
               "not",
-              ["and", ["isPlainObject", "item"], ["in-op", "to", "item"]]
+              [
+                "and",
+                [
+                  "isPlainObject",
+                  "item"
+                ],
+                [
+                  "in-op",
+                  "to",
+                  "item"
+                ]
+              ]
             ],
             [
               "return",
@@ -101,7 +199,10 @@
                 [
                   "template",
                   "proof/calc expects \"steps\" to be a non-empty list of step objects, but found ",
-                  ["show", "raw"],
+                  [
+                    "show",
+                    "raw"
+                  ],
                   "."
                 ]
               ]
@@ -112,13 +213,39 @@
             "op",
             [
               "cond",
-              [["=", [".", "item", "op"], ["undefined"]], "="],
-              ["else", [".", "item", "op"]]
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    "item",
+                    "op"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                "="
+              ],
+              [
+                "else",
+                [
+                  ".",
+                  "item",
+                  "op"
+                ]
+              ]
             ]
           ],
           [
             "if",
-            ["not", ["isValidCalcOp", "op"]],
+            [
+              "not",
+              [
+                "isValidCalcOp",
+                "op"
+              ]
+            ],
             [
               "return",
               [
@@ -126,7 +253,10 @@
                 [
                   "template",
                   "proof/calc unsupported step operator ",
-                  ["show", "op"],
+                  [
+                    "show",
+                    "op"
+                  ],
                   "."
                 ]
               ]
@@ -136,13 +266,27 @@
             "array/push!",
             "out",
             {
-              "by": [".", "item", "by"],
+              "by": [
+                ".",
+                "item",
+                "by"
+              ],
               "op": "op",
-              "to": [".", "item", "to"]
+              "to": [
+                ".",
+                "item",
+                "to"
+              ]
             }
           ]
         ],
-        ["return", ["effect/succeed", "out"]]
+        [
+          "return",
+          [
+            "effect/succeed",
+            "out"
+          ]
+        ]
       ]
     },
     {
@@ -151,18 +295,49 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["from", "unknown"],
-        ["step", "ParsedStep"],
-        ["assumptions", "readonly unknown[]"],
-        ["by", "Record<string, unknown>"]
+        [
+          "from",
+          "unknown"
+        ],
+        [
+          "step",
+          "ParsedStep"
+        ],
+        [
+          "assumptions",
+          "readonly unknown[]"
+        ],
+        [
+          "by",
+          "Record<string, unknown>"
+        ]
       ],
       "returns": "Effect.Effect<{ readonly proof?: unknown; readonly proved: boolean }, EvaluationError>",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["=", [".", "step", "op"], "="]],
-          ["return", ["effect/succeed", { "proved": false }]]
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "step",
+                "op"
+              ],
+              "="
+            ]
+          ],
+          [
+            "return",
+            [
+              "effect/succeed",
+              {
+                "proved": false
+              }
+            ]
+          ]
         ],
         [
           "return",
@@ -174,31 +349,94 @@
                 "object/spread",
                 [
                   "when",
-                  ["number/greaterThan", ["array/length", "assumptions"], 0],
+                  [
+                    "number/greaterThan",
+                    [
+                      "array/length",
+                      "assumptions"
+                    ],
+                    0
+                  ],
                   "assumptions",
                   "assumptions"
                 ],
                 [
                   "unless",
-                  ["=", [".", "by", "maxSteps"], ["undefined"]],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "by",
+                      "maxSteps"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
                   "maxSteps",
-                  [".", "by", "maxSteps"]
+                  [
+                    ".",
+                    "by",
+                    "maxSteps"
+                  ]
                 ],
-                ["kv", "rules", [".", "by", "simp"]],
-                ["kv", "target", [".", "step", "to"]],
-                ["kv", "term", "from"]
+                [
+                  "kv",
+                  "rules",
+                  [
+                    ".",
+                    "by",
+                    "simp"
+                  ]
+                ],
+                [
+                  "kv",
+                  "target",
+                  [
+                    ".",
+                    "step",
+                    "to"
+                  ]
+                ],
+                [
+                  "kv",
+                  "term",
+                  "from"
+                ]
               ]
             ],
             [
               "lambda",
-              ["simpRes"],
+              [
+                "simpRes"
+              ],
               [
                 "cond",
                 [
-                  ["=", [".", "simpRes", "proved"], true],
-                  { "proof": [".", "simpRes", "proof"], "proved": true }
+                  [
+                    "=",
+                    [
+                      ".",
+                      "simpRes",
+                      "proved"
+                    ],
+                    true
+                  ],
+                  {
+                    "proof": [
+                      ".",
+                      "simpRes",
+                      "proof"
+                    ],
+                    "proved": true
+                  }
                 ],
-                ["else", { "proved": false }]
+                [
+                  "else",
+                  {
+                    "proved": false
+                  }
+                ]
               ]
             ]
           ]
@@ -211,10 +449,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["from", "unknown"],
-        ["step", "ParsedStep"],
-        ["assumptions", "readonly unknown[]"],
-        ["vars", "unknown"]
+        [
+          "from",
+          "unknown"
+        ],
+        [
+          "step",
+          "ParsedStep"
+        ],
+        [
+          "assumptions",
+          "readonly unknown[]"
+        ],
+        [
+          "vars",
+          "unknown"
+        ]
       ],
       "returns": "Effect.Effect<{ readonly counterexample?: unknown; readonly proof?: unknown; readonly proved: boolean }, EvaluationError>",
       "body": [
@@ -223,8 +473,23 @@
           "if",
           [
             "and",
-            ["isPlainObject", [".", "step", "by"]],
-            ["in-op", "simp", [".", "step", "by"]]
+            [
+              "isPlainObject",
+              [
+                ".",
+                "step",
+                "by"
+              ]
+            ],
+            [
+              "in-op",
+              "simp",
+              [
+                ".",
+                "step",
+                "by"
+              ]
+            ]
           ],
           [
             "return",
@@ -233,7 +498,11 @@
               "from",
               "step",
               "assumptions",
-              [".", "step", "by"]
+              [
+                ".",
+                "step",
+                "by"
+              ]
             ]
           ]
         ],
@@ -242,9 +511,20 @@
           "negated",
           [
             "array/make",
-            ["negateCalcOp", [".", "step", "op"]],
+            [
+              "negateCalcOp",
+              [
+                ".",
+                "step",
+                "op"
+              ]
+            ],
             "from",
-            [".", "step", "to"]
+            [
+              ".",
+              "step",
+              "to"
+            ]
           ]
         ],
         [
@@ -253,10 +533,28 @@
           [
             "cond",
             [
-              ["number/greaterThan", ["array/length", "assumptions"], 0],
-              ["array/make", "and", ["spread", "assumptions"], "negated"]
+              [
+                "number/greaterThan",
+                [
+                  "array/length",
+                  "assumptions"
+                ],
+                0
+              ],
+              [
+                "array/make",
+                "and",
+                [
+                  "spread",
+                  "assumptions"
+                ],
+                "negated"
+              ]
             ],
-            ["else", "negated"]
+            [
+              "else",
+              "negated"
+            ]
           ]
         ],
         [
@@ -264,30 +562,77 @@
           "smtInput",
           [
             "cond",
-            [["=", "vars", ["undefined"]], "formula"],
-            ["else", { "formula": "formula", "vars": "vars" }]
+            [
+              [
+                "=",
+                "vars",
+                [
+                  "undefined"
+                ]
+              ],
+              "formula"
+            ],
+            [
+              "else",
+              {
+                "formula": "formula",
+                "vars": "vars"
+              }
+            ]
           ]
         ],
         [
           "return",
           [
             "effect/map",
-            ["solveSmt", "smtInput"],
+            [
+              "solveSmt",
+              "smtInput"
+            ],
             [
               "lambda",
-              ["smtRes"],
+              [
+                "smtRes"
+              ],
               [
                 "begin",
                 [
                   "if",
                   [
                     "and",
-                    ["not", [".", "smtRes", "satisfiable"]],
-                    ["not", ["=", [".", "smtRes", "proof"], ["undefined"]]]
+                    [
+                      "not",
+                      [
+                        ".",
+                        "smtRes",
+                        "satisfiable"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "smtRes",
+                          "proof"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "return",
-                    { "proof": [".", "smtRes", "proof"], "proved": true }
+                    {
+                      "proof": [
+                        ".",
+                        "smtRes",
+                        "proof"
+                      ],
+                      "proved": true
+                    }
                   ]
                 ],
                 [
@@ -296,11 +641,29 @@
                     "object/spread",
                     [
                       "unless",
-                      ["=", [".", "smtRes", "model"], ["undefined"]],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "smtRes",
+                          "model"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
                       "counterexample",
-                      [".", "smtRes", "model"]
+                      [
+                        ".",
+                        "smtRes",
+                        "model"
+                      ]
                     ],
-                    ["kv", "proved", false]
+                    [
+                      "kv",
+                      "proved",
+                      false
+                    ]
                   ]
                 ]
               ]
@@ -313,13 +676,24 @@
       "name": "runCalcProof",
       "doc": "Evaluates `proof/calc`: verifies a transitive chain of equalities/inequalities and produces a kernel-verifiable `calc` certificate.",
       "runtimeOnly": true,
-      "params": [["spec", "unknown"]],
+      "params": [
+        [
+          "spec",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<CalcResult, EvaluationError>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["not", ["isPlainObject", "spec"]],
+          [
+            "not",
+            [
+              "isPlainObject",
+              "spec"
+            ]
+          ],
           [
             "return",
             [
@@ -329,7 +703,10 @@
                 [
                   "template",
                   "proof/calc expects an options object, but found ",
-                  ["show", "spec"],
+                  [
+                    "show",
+                    "spec"
+                  ],
                   "."
                 ]
               ]
@@ -338,19 +715,39 @@
         ],
         [
           "if",
-          ["not", ["in-op", "start", "spec"]],
+          [
+            "not",
+            [
+              "in-op",
+              "start",
+              "spec"
+            ]
+          ],
           [
             "return",
             [
               "yield*",
-              ["logicError", "proof/calc expects a \"start\" expression."]
+              [
+                "logicError",
+                "proof/calc expects a \"start\" expression."
+              ]
             ]
           ]
         ],
         [
           "define",
           "steps",
-          ["yield*", ["parseCalcSteps", [".", "spec", "steps"]]]
+          [
+            "yield*",
+            [
+              "parseCalcSteps",
+              [
+                ".",
+                "spec",
+                "steps"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -358,29 +755,94 @@
           [
             "cond",
             [
-              ["value/array?", [".", "spec", "assumptions"]],
-              [".", "spec", "assumptions"]
+              [
+                "value/array?",
+                [
+                  ".",
+                  "spec",
+                  "assumptions"
+                ]
+              ],
+              [
+                ".",
+                "spec",
+                "assumptions"
+              ]
             ],
-            ["else", ["array/make"]]
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
           ]
         ],
-        ["define", "verifiedSteps", ["array/make"], "CalcStepCertificate[]"],
-        ["let", "current", [".", "spec", "start"]],
-        ["let", "combinedOp", "=", "CalcOp"],
+        [
+          "define",
+          "verifiedSteps",
+          [
+            "array/make"
+          ],
+          "CalcStepCertificate[]"
+        ],
+        [
+          "let",
+          "current",
+          [
+            ".",
+            "spec",
+            "start"
+          ]
+        ],
+        [
+          "let",
+          "combinedOp",
+          "=",
+          "CalcOp"
+        ],
         [
           "for-range",
           "i",
           0,
-          ["array/length", "steps"],
-          ["define", "step", ["as", ["index", "steps", "i"], "ParsedStep"]],
+          [
+            "array/length",
+            "steps"
+          ],
+          [
+            "define",
+            "step",
+            [
+              "as",
+              [
+                "index",
+                "steps",
+                "i"
+              ],
+              "ParsedStep"
+            ]
+          ],
           [
             "define",
             "nextOp",
-            ["composeCalcOp", "combinedOp", [".", "step", "op"]]
+            [
+              "composeCalcOp",
+              "combinedOp",
+              [
+                ".",
+                "step",
+                "op"
+              ]
+            ]
           ],
           [
             "if",
-            ["=", "nextOp", ["undefined"]],
+            [
+              "=",
+              "nextOp",
+              [
+                "undefined"
+              ]
+            ],
             [
               "return",
               [
@@ -392,7 +854,11 @@
                     "proof/calc cannot compose operators \"",
                     "combinedOp",
                     "\" and \"",
-                    [".", "step", "op"],
+                    [
+                      ".",
+                      "step",
+                      "op"
+                    ],
                     "\"."
                   ]
                 ]
@@ -409,28 +875,81 @@
                 "current",
                 "step",
                 "assumptions",
-                [".", "spec", "vars"]
+                [
+                  ".",
+                  "spec",
+                  "vars"
+                ]
               ]
             ]
           ],
           [
             "if",
-            ["not", [".", "res", "proved"]],
+            [
+              "not",
+              [
+                ".",
+                "res",
+                "proved"
+              ]
+            ],
             [
               "return",
               [
                 "object/spread",
                 [
                   "unless",
-                  ["=", [".", "res", "counterexample"], ["undefined"]],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "res",
+                      "counterexample"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
                   "counterexample",
-                  [".", "res", "counterexample"]
+                  [
+                    ".",
+                    "res",
+                    "counterexample"
+                  ]
                 ],
-                ["kv", "failedStep", "i"],
-                ["kv", "from", "current"],
-                ["kv", "op", [".", "step", "op"]],
-                ["kv", "proved", false],
-                ["kv", "to", [".", "step", "to"]]
+                [
+                  "kv",
+                  "failedStep",
+                  "i"
+                ],
+                [
+                  "kv",
+                  "from",
+                  "current"
+                ],
+                [
+                  "kv",
+                  "op",
+                  [
+                    ".",
+                    "step",
+                    "op"
+                  ]
+                ],
+                [
+                  "kv",
+                  "proved",
+                  false
+                ],
+                [
+                  "kv",
+                  "to",
+                  [
+                    ".",
+                    "step",
+                    "to"
+                  ]
+                ]
               ]
             ]
           ],
@@ -439,20 +958,48 @@
             "verifiedSteps",
             {
               "from": "current",
-              "op": [".", "step", "op"],
-              "proof": [".", "res", "proof"],
-              "to": [".", "step", "to"]
+              "op": [
+                ".",
+                "step",
+                "op"
+              ],
+              "proof": [
+                ".",
+                "res",
+                "proof"
+              ],
+              "to": [
+                ".",
+                "step",
+                "to"
+              ]
             }
           ],
-          ["set!", "current", [".", "step", "to"]],
-          ["set!", "combinedOp", "nextOp"]
+          [
+            "set!",
+            "current",
+            [
+              ".",
+              "step",
+              "to"
+            ]
+          ],
+          [
+            "set!",
+            "combinedOp",
+            "nextOp"
+          ]
         ],
         [
           "define",
           "proof",
           [
             "buildCalcCertificate",
-            [".", "spec", "start"],
+            [
+              ".",
+              "spec",
+              "start"
+            ],
             "current",
             "combinedOp",
             "verifiedSteps"
@@ -466,7 +1013,11 @@
             "op": "combinedOp",
             "proof": "proof",
             "proved": true,
-            "start": [".", "spec", "start"]
+            "start": [
+              ".",
+              "spec",
+              "start"
+            ]
           }
         ]
       ]
@@ -480,17 +1031,73 @@
         [
           "define",
           "cert",
-          ["buildCalcCertificate", "a", "c", "<=", ["array/make", "s1", "s2"]]
+          [
+            "buildCalcCertificate",
+            "a",
+            "c",
+            "<=",
+            [
+              "array/make",
+              "s1",
+              "s2"
+            ]
+          ]
         ],
         [
           "and",
-          ["=", ["object/get", "cert", "kind", ""], "calc"],
-          ["=", ["object/get", "cert", "start", ""], "a"],
-          ["=", ["object/get", "cert", "end", ""], "c"],
-          ["=", ["object/get", "cert", "op", ""], "<="],
           [
             "=",
-            ["array/length", ["object/get", "cert", "steps", ["array/make"]]],
+            [
+              "object/get",
+              "cert",
+              "kind",
+              ""
+            ],
+            "calc"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "cert",
+              "start",
+              ""
+            ],
+            "a"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "cert",
+              "end",
+              ""
+            ],
+            "c"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "cert",
+              "op",
+              ""
+            ],
+            "<="
+          ],
+          [
+            "=",
+            [
+              "array/length",
+              [
+                "object/get",
+                "cert",
+                "steps",
+                [
+                  "array/make"
+                ]
+              ]
+            ],
             2
           ]
         ]

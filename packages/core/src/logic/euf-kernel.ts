@@ -13,11 +13,9 @@ export const appTermId = (fn: string, args: readonly string[]): string =>
   `${fn}${"("}${(args).join(",")}${")"}`;
 
 /** Canonical pair key for an equality `a = b` in congruence proof replay. */
-export const eqKey = (a: string, b: string): string => `${a}${"\u0000"}${b}`;
+export const eqKey = (a: string, b: string): string =>
+  `${a}${"\u0000"}${b}`;
 
 /** Whether a value is a 2-element tuple of strings. */
 export const isStringPair = (v: unknown): v is readonly [string, string] =>
-  Array.isArray(v) &&
-  v.length === 2 &&
-  typeof v.at(0) === "string" &&
-  typeof v.at(1) === "string";
+  Array.isArray(v) && ((v).length === 2) && (typeof ((v).at(0)) === "string") && (typeof ((v).at(1)) === "string");

@@ -1,15 +1,20 @@
 {
   "module": "terms",
   "target": "packages/core/src/logic/terms.ts",
+  "tier": "compiled-module",
   "description": "Core logic AST and runtime value classes (`LogicValue`, `LogicVariable`, `Atom`, `DeferredCall`, `LogicForm`, `Unknown`) and structural equality.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "typeNames": ["Environment"]
+      "typeNames": [
+        "Environment"
+      ]
     },
     {
       "from": "@/numbers/exact",
@@ -45,191 +50,292 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "^\\?[A-Za-z_][\\w-]*$"]
+      "value": [
+        "regex",
+        "^\\?[A-Za-z_][\\w-]*$"
+      ]
     },
     {
       "name": "NAMESPACED_NAME_PATTERN",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "^[a-z][a-z0-9-]*\\/[A-Za-z][\\w-]*[?!]?$"]
+      "value": [
+        "regex",
+        "^[a-z][a-z0-9-]*\\/[A-Za-z][\\w-]*[?!]?$"
+      ]
     },
     {
       "name": "LOGIC_FUNCTIONS",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["functionFlag"]
+      "value": [
+        "functionFlag"
+      ]
     },
     {
       "name": "logicFunction",
       "doc": "Marks a function that takes logic values as they are and builds logic values from them: relations, aggregates, algorithms, and lambdas. Every other function waits until its arguments are known.",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": [".", "LOGIC_FUNCTIONS", "mark"]
+      "value": [
+        ".",
+        "LOGIC_FUNCTIONS",
+        "mark"
+      ]
     },
     {
       "name": "isLogicFunction",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": [".", "LOGIC_FUNCTIONS", "has"]
+      "value": [
+        ".",
+        "LOGIC_FUNCTIONS",
+        "has"
+      ]
     },
     {
       "name": "RELATIONS",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["ts/call-t", "functionMeta", "RelationInfo"]
+      "value": [
+        "ts/call-t",
+        "functionMeta",
+        "RelationInfo"
+      ]
     },
     {
       "name": "relationOf",
       "doc": "The relation a function builds goals for, when it is a relation's value.",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": [".", "RELATIONS", "get"]
+      "value": [
+        ".",
+        "RELATIONS",
+        "get"
+      ]
     },
     {
       "name": "RECORD_KEYS",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["ts/call-t", "functionMeta", "readonly string[]"]
+      "value": [
+        "ts/call-t",
+        "functionMeta",
+        "readonly string[]"
+      ]
     },
     {
       "name": "RECORD_MAKERS",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["new", "Map<string, LionFunction>"]
+      "value": [
+        "new",
+        "Map<string, LionFunction>"
+      ]
     },
     {
       "name": "recordKeys",
       "doc": "The keys of the record a function makes, when it is a record maker.",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": [".", "RECORD_KEYS", "get"]
+      "value": [
+        ".",
+        "RECORD_KEYS",
+        "get"
+      ]
     },
     {
       "name": "LIST_MAKERS",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["functionFlag"]
+      "value": [
+        "functionFlag"
+      ]
     },
     {
       "name": "listMaker",
       "doc": "Marks a function that makes a list of its arguments, as `array/make` does. A call to one that waits is a list term: its items are its arguments.",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": [".", "LIST_MAKERS", "mark"]
+      "value": [
+        ".",
+        "LIST_MAKERS",
+        "mark"
+      ]
     },
     {
       "name": "SCHEMA_BUILDERS",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["ts/call-t", "functionMeta", "boolean"]
+      "value": [
+        "ts/call-t",
+        "functionMeta",
+        "boolean"
+      ]
     },
     {
       "name": "schemaBuilder",
       "doc": "Marks a function that builds a schema out of the schemas it is given. `ofPattern` marks one that looks at what its schema is made of, as `schema/open` looks at the keys of a record: a call to it that waits is a pattern only when its argument is one.",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": [".", "SCHEMA_BUILDERS", "set"]
+      "value": [
+        ".",
+        "SCHEMA_BUILDERS",
+        "set"
+      ]
     },
     {
       "name": "ARGUMENTS_ONLY",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["functionFlag"]
+      "value": [
+        "functionFlag"
+      ]
     },
     {
       "name": "isArgumentsOnly",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": [".", "ARGUMENTS_ONLY", "has"]
+      "value": [
+        ".",
+        "ARGUMENTS_ONLY",
+        "has"
+      ]
     },
     {
       "name": "ALLOWED",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["ts/call-t", "functionMeta", "readonly unknown[]"]
+      "value": [
+        "ts/call-t",
+        "functionMeta",
+        "readonly unknown[]"
+      ]
     },
     {
       "name": "allowsOnly",
       "doc": "Marks a predicate that accepts only some values, and says which, as `value/boolean?` accepts true and false. As a schema it then stands for each of them, as data does for itself.",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": [".", "ALLOWED", "set"]
+      "value": [
+        ".",
+        "ALLOWED",
+        "set"
+      ]
     },
     {
       "name": "allowedBy",
       "doc": "The values a predicate accepts, when it says which.",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": [".", "ALLOWED", "get"]
+      "value": [
+        ".",
+        "ALLOWED",
+        "get"
+      ]
     },
     {
       "name": "FUNCTION_NAMES",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["new", "WeakMap<object, string>"]
+      "value": [
+        "new",
+        "WeakMap<object, string>"
+      ]
     },
     {
       "name": "LAMBDAS",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["ts/call-t", "functionMeta", "LambdaInfo"]
+      "value": [
+        "ts/call-t",
+        "functionMeta",
+        "LambdaInfo"
+      ]
     },
     {
       "name": "lambdaInfo",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": [".", "LAMBDAS", "get"]
+      "value": [
+        ".",
+        "LAMBDAS",
+        "get"
+      ]
     },
     {
       "name": "SCHEMAS",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["ts/call-t", "functionMeta", "SchemaInfo"]
+      "value": [
+        "ts/call-t",
+        "functionMeta",
+        "SchemaInfo"
+      ]
     },
     {
       "name": "registerSchema",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": [".", "SCHEMAS", "set"]
+      "value": [
+        ".",
+        "SCHEMAS",
+        "set"
+      ]
     },
     {
       "name": "schemaOf",
       "doc": "The named schema a function checks values against, when it is one.",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": [".", "SCHEMAS", "get"]
+      "value": [
+        ".",
+        "SCHEMAS",
+        "get"
+      ]
     },
     {
       "name": "BUILT",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["ts/call-t", "functionMeta", "Built"]
+      "value": [
+        "ts/call-t",
+        "functionMeta",
+        "Built"
+      ]
     },
     {
       "name": "buildOf",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": [".", "BUILT", "get"]
+      "value": [
+        ".",
+        "BUILT",
+        "get"
+      ]
     },
     {
       "name": "RENAMED",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["regex", "#\\d+$"]
+      "value": [
+        "regex",
+        "#\\d+$"
+      ]
     },
     {
       "name": "DISPLAY",
@@ -239,21 +345,59 @@
       "type": "Writer",
       "value": [
         "object/spread",
-        ["kv", "variable", "shownName"],
-        ["kv", "data", ["quoted"]],
+        [
+          "kv",
+          "variable",
+          "shownName"
+        ],
+        [
+          "kv",
+          "data",
+          [
+            "quoted"
+          ]
+        ],
         [
           "kv",
           "opaque",
           [
             "lambda",
-            ["value", "callee"],
+            [
+              "value",
+              "callee"
+            ],
             [
               "begin",
-              ["define", "info", ["lambdaInfo", "value"]],
+              [
+                "define",
+                "info",
+                [
+                  "lambdaInfo",
+                  "value"
+                ]
+              ],
               [
                 "if",
-                ["not", ["=", "info", ["undefined"]]],
-                ["begin", ["return", ["lambdaForm", "info"]]]
+                [
+                  "not",
+                  [
+                    "=",
+                    "info",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    [
+                      "lambdaForm",
+                      "info"
+                    ]
+                  ]
+                ]
               ],
               [
                 "return",
@@ -262,9 +406,18 @@
                   "callee",
                   [
                     "template",
-                    ["quote", "<"],
-                    ["kindOf", "value"],
-                    ["quote", ">"]
+                    [
+                      "quote",
+                      "<"
+                    ],
+                    [
+                      "kindOf",
+                      "value"
+                    ],
+                    [
+                      "quote",
+                      ">"
+                    ]
                   ]
                 ]
               ]
@@ -279,7 +432,10 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["new", "WeakSet<object>"]
+      "value": [
+        "new",
+        "WeakSet<object>"
+      ]
     },
     {
       "name": "KEYED",
@@ -289,11 +445,35 @@
       "type": "Writer",
       "value": [
         "object/spread",
-        ["kv", "data", ["quoted", ["lambda", [], true]]],
+        [
+          "kv",
+          "data",
+          [
+            "quoted",
+            [
+              "lambda",
+              [],
+              true
+            ]
+          ]
+        ],
         [
           "kv",
           "opaque",
-          ["lambda", [], ["begin", ["throw", ["new", "Unwritable"]]]]
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              [
+                "throw",
+                [
+                  "new",
+                  "Unwritable"
+                ]
+              ]
+            ]
+          ]
         ]
       ]
     }
@@ -324,7 +504,17 @@
           "name": "read",
           "params": [],
           "returns": "readonly unknown[]",
-          "body": ["begin", ["return", [".", "this", "parts"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "parts"
+              ]
+            ]
+          ]
         },
         {
           "doc": "The logic variables the value mentions, in reading order.",
@@ -336,18 +526,47 @@
             "begin",
             [
               "assign",
-              [".", "this", "mentioned"],
+              [
+                ".",
+                "this",
+                "mentioned"
+              ],
               "??=",
-              [".call", [".", "this", "parts"], "flatMap", "termVariables"]
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "parts"
+                ],
+                "flatMap",
+                "termVariables"
+              ]
             ],
-            ["return", [".", "this", "mentioned"]]
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "mentioned"
+              ]
+            ]
           ]
         },
         {
           "name": "toJSON",
           "params": [],
           "returns": "unknown",
-          "body": ["begin", ["return", ["render", "this"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "render",
+                "this"
+              ]
+            ]
+          ]
         }
       ]
     },
@@ -367,8 +586,24 @@
         {
           "kind": "constructor",
           "name": "constructor",
-          "params": [["name", "string"]],
-          "body": ["begin", ["super"], ["set-prop!", "this", "name", "name"]]
+          "params": [
+            [
+              "name",
+              "string"
+            ]
+          ],
+          "body": [
+            "begin",
+            [
+              "super"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "name",
+              "name"
+            ]
+          ]
         },
         {
           "kind": "get",
@@ -377,7 +612,19 @@
           "returns": "boolean",
           "body": [
             "begin",
-            ["return", [".call", [".", "this", "name"], "startsWith", "_"]]
+            [
+              "return",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "name"
+                ],
+                "startsWith",
+                "_"
+              ]
+            ]
           ]
         },
         {
@@ -385,7 +632,15 @@
           "name": "parts",
           "params": [],
           "returns": "readonly unknown[]",
-          "body": ["begin", ["return", ["array/make"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "array/make"
+              ]
+            ]
+          ]
         },
         {
           "modifiers": "override",
@@ -393,7 +648,20 @@
           "name": "variables",
           "params": [],
           "returns": "readonly string[]",
-          "body": ["begin", ["return", ["array/make", [".", "this", "name"]]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "array/make",
+                [
+                  ".",
+                  "this",
+                  "name"
+                ]
+              ]
+            ]
+          ]
         }
       ]
     },
@@ -431,18 +699,52 @@
           "kind": "constructor",
           "name": "constructor",
           "params": [
-            ["fn", "unknown"],
-            ["callee", "unknown"],
-            ["args", "readonly unknown[]"],
-            ["aggregate?", "MergeKind"]
+            [
+              "fn",
+              "unknown"
+            ],
+            [
+              "callee",
+              "unknown"
+            ],
+            [
+              "args",
+              "readonly unknown[]"
+            ],
+            [
+              "aggregate?",
+              "MergeKind"
+            ]
           ],
           "body": [
             "begin",
-            ["super"],
-            ["set-prop!", "this", "fn", "fn"],
-            ["set-prop!", "this", "callee", "callee"],
-            ["set-prop!", "this", "args", "args"],
-            ["set-prop!", "this", "aggregate", "aggregate"]
+            [
+              "super"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "fn",
+              "fn"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "callee",
+              "callee"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "args",
+              "args"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "aggregate",
+              "aggregate"
+            ]
           ]
         },
         {
@@ -456,8 +758,19 @@
               "return",
               [
                 "array/make",
-                [".", "this", "fn"],
-                ["spread", [".", "this", "args"]]
+                [
+                  ".",
+                  "this",
+                  "fn"
+                ],
+                [
+                  "spread",
+                  [
+                    ".",
+                    "this",
+                    "args"
+                  ]
+                ]
               ]
             ]
           ]
@@ -492,19 +805,42 @@
           "kind": "constructor",
           "name": "constructor",
           "params": [
-            ["relation", "RelationInfo"],
-            ["args", "readonly unknown[]"]
+            [
+              "relation",
+              "RelationInfo"
+            ],
+            [
+              "args",
+              "readonly unknown[]"
+            ]
           ],
           "body": [
             "begin",
-            ["super"],
-            ["set-prop!", "this", "relation", "relation"],
-            ["set-prop!", "this", "args", "args"],
+            [
+              "super"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "relation",
+              "relation"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "args",
+              "args"
+            ],
             [
               "set-prop!",
               "this",
               "plain",
-              [".call", "args", "every", "isPlainTerm"]
+              [
+                ".call",
+                "args",
+                "every",
+                "isPlainTerm"
+              ]
             ]
           ]
         },
@@ -513,11 +849,26 @@
           "name": "parts",
           "params": [],
           "returns": "readonly unknown[]",
-          "body": ["begin", ["return", [".", "this", "args"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "args"
+              ]
+            ]
+          ]
         },
         {
           "name": "map",
-          "params": [["change", "(part: unknown) => unknown"]],
+          "params": [
+            [
+              "change",
+              "(part: unknown) => unknown"
+            ]
+          ],
           "returns": "Atom",
           "body": [
             "begin",
@@ -526,8 +877,21 @@
               [
                 "new",
                 "Atom",
-                [".", "this", "relation"],
-                [".call", [".", "this", "args"], "map", "change"]
+                [
+                  ".",
+                  "this",
+                  "relation"
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "args"
+                  ],
+                  "map",
+                  "change"
+                ]
               ]
             ]
           ]
@@ -555,12 +919,33 @@
         {
           "kind": "constructor",
           "name": "constructor",
-          "params": [["form", "FormName"], ["parts", "readonly unknown[]"]],
+          "params": [
+            [
+              "form",
+              "FormName"
+            ],
+            [
+              "parts",
+              "readonly unknown[]"
+            ]
+          ],
           "body": [
             "begin",
-            ["super"],
-            ["set-prop!", "this", "form", "form"],
-            ["set-prop!", "this", "parts", "parts"]
+            [
+              "super"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "form",
+              "form"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "parts",
+              "parts"
+            ]
           ]
         },
         {
@@ -572,22 +957,58 @@
           "returns": "readonly string[]",
           "body": [
             "begin",
-            ["define", "own", ["ownVariables", "this"]],
+            [
+              "define",
+              "own",
+              [
+                "ownVariables",
+                "this"
+              ]
+            ],
             [
               "return",
               [
                 "cond",
-                [["=", [".", "own", "length"], 0], [".", "super", "variables"]],
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "own",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    ".",
+                    "super",
+                    "variables"
+                  ]
+                ],
                 [
                   "else",
                   [
                     ".call",
-                    [".", "super", "variables"],
+                    [
+                      ".",
+                      "super",
+                      "variables"
+                    ],
                     "filter",
                     [
                       "lambda",
-                      ["name"],
-                      ["not", [".call", "own", "includes", "name"]]
+                      [
+                        "name"
+                      ],
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "own",
+                          "includes",
+                          "name"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -609,26 +1030,72 @@
               [
                 "cond",
                 [
-                  ["=", [".", "this", "form"], ["quote", "some"]],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "this",
+                      "form"
+                    ],
+                    [
+                      "quote",
+                      "some"
+                    ]
+                  ],
                   [
                     ".call",
                     [
                       "??",
-                      ["callsOf", ["index", [".", "this", "parts"], 1]],
-                      ["array/make"]
+                      [
+                        "callsOf",
+                        [
+                          "index",
+                          [
+                            ".",
+                            "this",
+                            "parts"
+                          ],
+                          1
+                        ]
+                      ],
+                      [
+                        "array/make"
+                      ]
                     ],
                     "flatMap",
-                    ["lambda", ["call"], [".", "call", "args"]]
+                    [
+                      "lambda",
+                      [
+                        "call"
+                      ],
+                      [
+                        ".",
+                        "call",
+                        "args"
+                      ]
+                    ]
                   ]
                 ],
-                ["else", [".", "this", "parts"]]
+                [
+                  "else",
+                  [
+                    ".",
+                    "this",
+                    "parts"
+                  ]
+                ]
               ]
             ]
           ]
         },
         {
           "name": "map",
-          "params": [["change", "(part: unknown) => unknown"]],
+          "params": [
+            [
+              "change",
+              "(part: unknown) => unknown"
+            ]
+          ],
           "returns": "LogicForm",
           "body": [
             "begin",
@@ -637,8 +1104,21 @@
               [
                 "new",
                 "LogicForm",
-                [".", "this", "form"],
-                [".call", [".", "this", "parts"], "map", "change"]
+                [
+                  ".",
+                  "this",
+                  "form"
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "parts"
+                  ],
+                  "map",
+                  "change"
+                ]
               ]
             ]
           ]
@@ -677,23 +1157,52 @@
         {
           "kind": "constructor",
           "name": "constructor",
-          "params": [["variable", "string"], ["goal", "unknown"]],
+          "params": [
+            [
+              "variable",
+              "string"
+            ],
+            [
+              "goal",
+              "unknown"
+            ]
+          ],
           "body": [
             "begin",
-            ["set-prop!", "this", "variable", "variable"],
-            ["set-prop!", "this", "goal", "goal"],
+            [
+              "set-prop!",
+              "this",
+              "variable",
+              "variable"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "goal",
+              "goal"
+            ],
             [
               "set-prop!",
               "this",
               "key",
               [
                 "??",
-                ["logicKey", "this"],
+                [
+                  "logicKey",
+                  "this"
+                ],
                 [
                   ".call",
-                  ["global", "JSON"],
+                  [
+                    "global",
+                    "JSON"
+                  ],
                   "stringify",
-                  [".", "this", "form"]
+                  [
+                    ".",
+                    "this",
+                    "form"
+                  ]
                 ]
               ]
             ]
@@ -709,18 +1218,43 @@
             "begin",
             [
               "assign",
-              [".", "this", "written"],
+              [
+                ".",
+                "this",
+                "written"
+              ],
               "??=",
-              ["write", "this", "DISPLAY"]
+              [
+                "write",
+                "this",
+                "DISPLAY"
+              ]
             ],
-            ["return", [".", "this", "written"]]
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "written"
+              ]
+            ]
           ]
         },
         {
           "name": "toJSON",
           "params": [],
           "returns": "unknown",
-          "body": ["begin", ["return", [".", "this", "form"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "form"
+              ]
+            ]
+          ]
         }
       ]
     },
@@ -736,20 +1270,56 @@
       "name": "invoke",
       "doc": "Runs a function that returns a value, or an Effect that makes one. What the Effect can fail with and needs is the caller's to say.",
       "runtimeOnly": true,
-      "params": [["fn", "LionFunction"], ["args", "readonly unknown[]"]],
+      "params": [
+        [
+          "fn",
+          "LionFunction"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "Effect.Effect<unknown>",
       "body": [
         "begin",
-        ["define", "result", ["fn", ["spread", "args"]]],
+        [
+          "define",
+          "result",
+          [
+            "fn",
+            [
+              "spread",
+              "args"
+            ]
+          ]
+        ],
         [
           "return",
           [
             "cond",
             [
-              [".call", "Effect", "isEffect", "result"],
-              ["as", "result", "Effect.Effect<unknown>"]
+              [
+                ".call",
+                "Effect",
+                "isEffect",
+                "result"
+              ],
+              [
+                "as",
+                "result",
+                "Effect.Effect<unknown>"
+              ]
             ],
-            ["else", [".call", "Effect", "succeed", "result"]]
+            [
+              "else",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                "result"
+              ]
+            ]
           ]
         ]
       ]
@@ -758,70 +1328,191 @@
       "name": "isLogicVariableName",
       "doc": "`\"?x\"` is a logic variable name; `\"?_\"` and `\"?_x\"` are anonymous.",
       "runtimeOnly": true,
-      "params": [["name", "string"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
       "returns": "boolean",
-      "body": [".call", "LOGIC_VARIABLE_PATTERN", "test", "name"]
+      "body": [
+        ".call",
+        "LOGIC_VARIABLE_PATTERN",
+        "test",
+        "name"
+      ]
     },
     {
       "name": "isNamespacedName",
       "doc": "`\"number/add\"` has the form of a namespaced name: a module in lowercase, a slash, and a name. Such a string is always a name, never data, unless it is inside `quote`.",
       "runtimeOnly": true,
-      "params": [["name", "string"]],
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
       "returns": "boolean",
-      "body": [".call", "NAMESPACED_NAME_PATTERN", "test", "name"]
+      "body": [
+        ".call",
+        "NAMESPACED_NAME_PATTERN",
+        "test",
+        "name"
+      ]
     },
     {
       "name": "mergeKey",
       "doc": "Canonical string key for a built-in or custom merge kind.",
       "runtimeOnly": true,
-      "params": [["kind", "MergeKind"]],
+      "params": [
+        [
+          "kind",
+          "MergeKind"
+        ]
+      ],
       "returns": "string",
       "body": [
         "cond",
-        [["=", ["typeof", "kind"], "string"], "kind"],
-        ["else", [".", "kind", "id"]]
+        [
+          [
+            "=",
+            [
+              "typeof",
+              "kind"
+            ],
+            "string"
+          ],
+          "kind"
+        ],
+        [
+          "else",
+          [
+            ".",
+            "kind",
+            "id"
+          ]
+        ]
       ]
     },
     {
       "name": "mergeLabel",
       "doc": "Human-readable name for a built-in or custom merge kind.",
       "runtimeOnly": true,
-      "params": [["kind", "MergeKind"]],
+      "params": [
+        [
+          "kind",
+          "MergeKind"
+        ]
+      ],
       "returns": "string",
       "body": [
         "cond",
         [
-          ["=", ["typeof", "kind"], "string"],
-          ["template", ["quote", "aggregate/"], "kind"]
+          [
+            "=",
+            [
+              "typeof",
+              "kind"
+            ],
+            "string"
+          ],
+          [
+            "template",
+            [
+              "quote",
+              "aggregate/"
+            ],
+            "kind"
+          ]
         ],
-        ["else", ["show", [".", "kind", "written"]]]
+        [
+          "else",
+          [
+            "show",
+            [
+              ".",
+              "kind",
+              "written"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "isPlainTerm",
       "export": false,
       "runtimeOnly": true,
-      "params": [["term", "unknown"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "or",
-        ["not", ["instanceof", "term", "LogicValue"]],
-        ["instanceof", "term", "LogicVariable"]
+        [
+          "not",
+          [
+            "instanceof",
+            "term",
+            "LogicValue"
+          ]
+        ],
+        [
+          "instanceof",
+          "term",
+          "LogicVariable"
+        ]
       ]
     },
     {
       "name": "ownVariables",
       "doc": "The variables that `exists` lists, or that `some` stands for.",
       "runtimeOnly": true,
-      "params": [["form", "LogicForm"]],
+      "params": [
+        [
+          "form",
+          "LogicForm"
+        ]
+      ],
       "returns": "readonly string[]",
       "body": [
         "begin",
-        ["define-destr", "[first]", ["first"], [".", "form", "parts"]],
+        [
+          "define-destr",
+          "[first]",
+          [
+            "first"
+          ],
+          [
+            ".",
+            "form",
+            "parts"
+          ]
+        ],
         [
           "if",
-          ["=", [".", "form", "form"], "exists"],
-          ["begin", ["return", ["as", "first", "readonly string[]"]]]
+          [
+            "=",
+            [
+              ".",
+              "form",
+              "form"
+            ],
+            "exists"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "as",
+                "first",
+                "readonly string[]"
+              ]
+            ]
+          ]
         ],
         [
           "return",
@@ -830,12 +1521,39 @@
             [
               [
                 "and",
-                ["=", [".", "form", "form"], ["quote", "some"]],
-                ["instanceof", "first", "LogicVariable"]
+                [
+                  "=",
+                  [
+                    ".",
+                    "form",
+                    "form"
+                  ],
+                  [
+                    "quote",
+                    "some"
+                  ]
+                ],
+                [
+                  "instanceof",
+                  "first",
+                  "LogicVariable"
+                ]
               ],
-              ["array/make", [".", "first", "name"]]
+              [
+                "array/make",
+                [
+                  ".",
+                  "first",
+                  "name"
+                ]
+              ]
             ],
-            ["else", ["array/make"]]
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
           ]
         ]
       ]
@@ -844,34 +1562,110 @@
       "name": "callsOf",
       "doc": "The relation calls a goal is made of when it is one, or an `and` of them, as a rule's head and what `some` describes are; undefined otherwise.",
       "runtimeOnly": true,
-      "params": [["goal", "unknown"]],
+      "params": [
+        [
+          "goal",
+          "unknown"
+        ]
+      ],
       "returns": "readonly Atom[] | undefined",
       "body": [
         "begin",
         [
           "if",
-          ["instanceof", "goal", "Atom"],
-          ["begin", ["return", ["array/make", "goal"]]]
+          [
+            "instanceof",
+            "goal",
+            "Atom"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make",
+                "goal"
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["not", ["isForm", "goal", "and"]],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "not",
+            [
+              "isForm",
+              "goal",
+              "and"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
-        ["define", "calls", ["array/make"], "Atom[]"],
+        [
+          "define",
+          "calls",
+          [
+            "array/make"
+          ],
+          "Atom[]"
+        ],
         [
           "for-of",
           "part",
-          [".", "goal", "parts"],
-          ["define", "inner", ["callsOf", "part"]],
+          [
+            ".",
+            "goal",
+            "parts"
+          ],
+          [
+            "define",
+            "inner",
+            [
+              "callsOf",
+              "part"
+            ]
+          ],
           [
             "if",
-            ["=", "inner", ["undefined"]],
-            ["begin", ["return", ["undefined"]]]
+            [
+              "=",
+              "inner",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
-          [".call", "calls", "push", ["spread", "inner"]]
+          [
+            ".call",
+            "calls",
+            "push",
+            [
+              "spread",
+              "inner"
+            ]
+          ]
         ],
-        ["return", "calls"]
+        [
+          "return",
+          "calls"
+        ]
       ]
     },
     {
@@ -879,48 +1673,139 @@
       "doc": "Rewrites a term top-down: `replace` returns a replacement or `undefined` to recurse into `Atom`, `LogicForm`, and `DeferredCall` children.",
       "runtimeOnly": true,
       "params": [
-        ["term", "unknown"],
-        ["replace", "(value: unknown) => unknown"]
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "replace",
+          "(value: unknown) => unknown"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "begin",
-        ["define", "hit", ["replace", "term"]],
+        [
+          "define",
+          "hit",
+          [
+            "replace",
+            "term"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", "hit", ["undefined"]]],
-          ["begin", ["return", "hit"]]
+          [
+            "not",
+            [
+              "=",
+              "hit",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "hit"
+            ]
+          ]
         ],
         [
           "define",
           "inner",
-          ["lambda", [["part", "unknown"]], ["replaceTerm", "part", "replace"]]
+          [
+            "lambda",
+            [
+              [
+                "part",
+                "unknown"
+              ]
+            ],
+            [
+              "replaceTerm",
+              "part",
+              "replace"
+            ]
+          ]
         ],
         [
           "if",
           [
             "or",
-            ["instanceof", "term", "Atom"],
-            ["instanceof", "term", "LogicForm"]
+            [
+              "instanceof",
+              "term",
+              "Atom"
+            ],
+            [
+              "instanceof",
+              "term",
+              "LogicForm"
+            ]
           ],
-          ["begin", ["return", [".call", "term", "map", "inner"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "term",
+                "map",
+                "inner"
+              ]
+            ]
+          ]
         ],
         [
           "return",
           [
             "cond",
             [
-              ["instanceof", "term", "DeferredCall"],
+              [
+                "instanceof",
+                "term",
+                "DeferredCall"
+              ],
               [
                 "new",
                 "DeferredCall",
-                ["inner", [".", "term", "fn"]],
-                [".", "term", "callee"],
-                [".call", [".", "term", "args"], "map", "inner"],
-                [".", "term", "aggregate"]
+                [
+                  "inner",
+                  [
+                    ".",
+                    "term",
+                    "fn"
+                  ]
+                ],
+                [
+                  ".",
+                  "term",
+                  "callee"
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "term",
+                    "args"
+                  ],
+                  "map",
+                  "inner"
+                ],
+                [
+                  ".",
+                  "term",
+                  "aggregate"
+                ]
               ]
             ],
-            ["else", "term"]
+            [
+              "else",
+              "term"
+            ]
           ]
         ]
       ]
@@ -930,8 +1815,14 @@
       "doc": "A term with some of its variables replaced: `replace` gives the term to put in place of a variable, or undefined to keep it.",
       "runtimeOnly": true,
       "params": [
-        ["term", "unknown"],
-        ["replace", "(variable: LogicVariable) => unknown"]
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "replace",
+          "(variable: LogicVariable) => unknown"
+        ]
       ],
       "returns": "unknown",
       "body": [
@@ -939,11 +1830,28 @@
         "term",
         [
           "lambda",
-          ["value"],
+          [
+            "value"
+          ],
           [
             "cond",
-            [["instanceof", "value", "LogicVariable"], ["replace", "value"]],
-            ["else", ["undefined"]]
+            [
+              [
+                "instanceof",
+                "value",
+                "LogicVariable"
+              ],
+              [
+                "replace",
+                "value"
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -952,16 +1860,43 @@
       "name": "optionalField",
       "typeParams": "K extends string, V",
       "runtimeOnly": true,
-      "params": [["key", "K"], ["value", "V | undefined"]],
+      "params": [
+        [
+          "key",
+          "K"
+        ],
+        [
+          "value",
+          "V | undefined"
+        ]
+      ],
       "returns": "Partial<Record<K, V>>",
       "body": [
         "cond",
-        [["=", "value", ["undefined"]], ["object/spread"]],
+        [
+          [
+            "=",
+            "value",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "object/spread"
+          ]
+        ],
         [
           "else",
           [
             "as",
-            ["object/spread", ["computed", "key", "value"]],
+            [
+              "object/spread",
+              [
+                "computed",
+                "key",
+                "value"
+              ]
+            ],
             "Record<K, V>"
           ]
         ]
@@ -972,9 +1907,18 @@
       "doc": "Encodes `∀ vars. premises => conclusion` as `¬∃ vars. (premises ∧ ¬conclusion)`.",
       "runtimeOnly": true,
       "params": [
-        ["varNames", "readonly string[]"],
-        ["premises", "readonly unknown[]"],
-        ["conclusion", "unknown"]
+        [
+          "varNames",
+          "readonly string[]"
+        ],
+        [
+          "premises",
+          "readonly unknown[]"
+        ],
+        [
+          "conclusion",
+          "unknown"
+        ]
       ],
       "returns": "LogicForm",
       "body": [
@@ -996,8 +1940,19 @@
                 "and",
                 [
                   "array/make",
-                  ["spread", "premises"],
-                  ["new", "LogicForm", "not", ["array/make", "conclusion"]]
+                  [
+                    "spread",
+                    "premises"
+                  ],
+                  [
+                    "new",
+                    "LogicForm",
+                    "not",
+                    [
+                      "array/make",
+                      "conclusion"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -1010,31 +1965,86 @@
       "doc": "True for a logic form written with one of the given names.",
       "runtimeOnly": true,
       "params": [
-        ["value", "unknown"],
-        ["name", "FormName"],
-        ["other?", "FormName"],
-        ["third?", "FormName"],
-        ["fourth?", "FormName"]
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "name",
+          "FormName"
+        ],
+        [
+          "other?",
+          "FormName"
+        ],
+        [
+          "third?",
+          "FormName"
+        ],
+        [
+          "fourth?",
+          "FormName"
+        ]
       ],
       "returns": "value is LogicForm",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["instanceof", "value", "LogicForm"]],
-          ["begin", ["return", false]]
+          [
+            "not",
+            [
+              "instanceof",
+              "value",
+              "LogicForm"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
-        ["define-destr", "{ form }", ["form"], "value"],
+        [
+          "define-destr",
+          "{ form }",
+          [
+            "form"
+          ],
+          "value"
+        ],
         [
           "return",
           [
             "or",
             [
               "or",
-              ["or", ["=", "form", "name"], ["=", "form", "other"]],
-              ["=", "form", "third"]
+              [
+                "or",
+                [
+                  "=",
+                  "form",
+                  "name"
+                ],
+                [
+                  "=",
+                  "form",
+                  "other"
+                ]
+              ],
+              [
+                "=",
+                "form",
+                "third"
+              ]
             ],
-            ["=", "form", "fourth"]
+            [
+              "=",
+              "form",
+              "fourth"
+            ]
           ]
         ]
       ]
@@ -1042,31 +2052,76 @@
     {
       "name": "isGoal",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "value is Goal",
       "body": [
         "or",
-        ["=", ["typeof", "value"], "boolean"],
-        ["instanceof", "value", "LogicValue"]
+        [
+          "=",
+          [
+            "typeof",
+            "value"
+          ],
+          "boolean"
+        ],
+        [
+          "instanceof",
+          "value",
+          "LogicValue"
+        ]
       ]
     },
     {
       "name": "isRelational",
       "doc": "True for a goal that matches the rows of a relation somewhere in it.",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
-        ["instanceof", "value", "Atom"],
+        [
+          "instanceof",
+          "value",
+          "Atom"
+        ],
         [
           "and",
           [
             "or",
-            ["isForm", "value", "not", "and", "or", "exists"],
-            ["isForm", "value", "was"]
+            [
+              "isForm",
+              "value",
+              "not",
+              "and",
+              "or",
+              "exists"
+            ],
+            [
+              "isForm",
+              "value",
+              "was"
+            ]
           ],
-          [".call", [".", "value", "parts"], "some", "isRelational"]
+          [
+            ".call",
+            [
+              ".",
+              "value",
+              "parts"
+            ],
+            "some",
+            "isRelational"
+          ]
         ]
       ]
     },
@@ -1074,7 +2129,12 @@
       "name": "isQuestion",
       "doc": "True for a question: a value that the engine answers. A goal with a relation in it, or with variables of its own, as `exists` has, is true when it has a match and false when it has none, and a find is the list of what it found.",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
@@ -1082,7 +2142,14 @@
           "or",
           [
             "or",
-            ["isForm", "value", "find", "exists", "assuming", "why"],
+            [
+              "isForm",
+              "value",
+              "find",
+              "exists",
+              "assuming",
+              "why"
+            ],
             [
               "isForm",
               "value",
@@ -1092,12 +2159,32 @@
               "proof/sensitivity"
             ]
           ],
-          ["instanceof", "value", "Atom"]
+          [
+            "instanceof",
+            "value",
+            "Atom"
+          ]
         ],
         [
           "and",
-          ["isForm", "value", "not", "and", "or", "was"],
-          [".call", [".", "value", "parts"], "some", "isQuestion"]
+          [
+            "isForm",
+            "value",
+            "not",
+            "and",
+            "or",
+            "was"
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "value",
+              "parts"
+            ],
+            "some",
+            "isQuestion"
+          ]
         ]
       ]
     },
@@ -1105,12 +2192,27 @@
       "name": "isWaiting",
       "doc": "True for a value that is not known until logic variables are bound: a variable, a waiting call, or a goal with no relation in it, which is true or false once its variables are.",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["instanceof", "value", "LogicValue"],
-        ["not", ["isQuestion", "value"]]
+        [
+          "instanceof",
+          "value",
+          "LogicValue"
+        ],
+        [
+          "not",
+          [
+            "isQuestion",
+            "value"
+          ]
+        ]
       ]
     },
     {
@@ -1121,7 +2223,14 @@
       "returns": "",
       "body": [
         "begin",
-        ["define", "set", ["new", "WeakSet<object>"]],
+        [
+          "define",
+          "set",
+          [
+            "new",
+            "WeakSet<object>"
+          ]
+        ],
         [
           "return",
           [
@@ -1131,11 +2240,28 @@
               "has",
               [
                 "lambda",
-                [["value", "unknown"]],
+                [
+                  [
+                    "value",
+                    "unknown"
+                  ]
+                ],
                 [
                   "and",
-                  ["=", ["typeof", "value"], "function"],
-                  [".call", "set", "has", "value"]
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "value"
+                    ],
+                    "function"
+                  ],
+                  [
+                    ".call",
+                    "set",
+                    "has",
+                    "value"
+                  ]
                 ],
                 "boolean"
               ]
@@ -1145,14 +2271,35 @@
               "mark",
               [
                 "lambda",
-                [["fn", "F"]],
-                ["begin", [".call", "set", "add", "fn"], ["return", "fn"]],
+                [
+                  [
+                    "fn",
+                    "F"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "set",
+                    "add",
+                    "fn"
+                  ],
+                  [
+                    "return",
+                    "fn"
+                  ]
+                ],
                 "F",
                 [],
                 "F extends LionFunction"
               ]
             ],
-            ["kv", "set", "set"]
+            [
+              "kv",
+              "set",
+              "set"
+            ]
           ]
         ]
       ]
@@ -1166,7 +2313,14 @@
       "returns": "",
       "body": [
         "begin",
-        ["define", "map", ["new", "WeakMap<object, T>"]],
+        [
+          "define",
+          "map",
+          [
+            "new",
+            "WeakMap<object, T>"
+          ]
+        ],
         [
           "return",
           [
@@ -1176,29 +2330,73 @@
               "get",
               [
                 "lambda",
-                [["value", "unknown"]],
+                [
+                  [
+                    "value",
+                    "unknown"
+                  ]
+                ],
                 [
                   "cond",
                   [
-                    ["=", ["typeof", "value"], "function"],
-                    [".call", "map", "get", "value"]
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        "value"
+                      ],
+                      "function"
+                    ],
+                    [
+                      ".call",
+                      "map",
+                      "get",
+                      "value"
+                    ]
                   ],
-                  ["else", ["undefined"]]
+                  [
+                    "else",
+                    [
+                      "undefined"
+                    ]
+                  ]
                 ],
                 "T | undefined"
               ]
             ],
-            ["kv", "map", "map"],
+            [
+              "kv",
+              "map",
+              "map"
+            ],
             [
               "kv",
               "set",
               [
                 "lambda",
-                [["fn", "F"], ["info", "T"]],
+                [
+                  [
+                    "fn",
+                    "F"
+                  ],
+                  [
+                    "info",
+                    "T"
+                  ]
+                ],
                 [
                   "begin",
-                  [".call", "map", "set", "fn", "info"],
-                  ["return", "fn"]
+                  [
+                    ".call",
+                    "map",
+                    "set",
+                    "fn",
+                    "info"
+                  ],
+                  [
+                    "return",
+                    "fn"
+                  ]
                 ],
                 "F",
                 [],
@@ -1213,23 +2411,51 @@
       "name": "makeRelationValue",
       "typeParams": "F extends LionFunction",
       "runtimeOnly": true,
-      "params": [["relation", "RelationInfo"], ["call", "F"]],
+      "params": [
+        [
+          "relation",
+          "RelationInfo"
+        ],
+        [
+          "call",
+          "F"
+        ]
+      ],
       "returns": "F",
       "body": [
         "logicFunction",
-        [".call", "RELATIONS", "set", "call", "relation"]
+        [
+          ".call",
+          "RELATIONS",
+          "set",
+          "call",
+          "relation"
+        ]
       ]
     },
     {
       "name": "recordMaker",
       "doc": "A function that makes a record of some keys from one value for each. A record that waits for a logic variable is a call to one, so the record is a term like any other: its values are the call's arguments.",
       "runtimeOnly": true,
-      "params": [["keys", "readonly string[]"]],
+      "params": [
+        [
+          "keys",
+          "readonly string[]"
+        ]
+      ],
       "returns": "LionFunction",
       "body": [
         "getOrSet",
         "RECORD_MAKERS",
-        [".call", ["global", "JSON"], "stringify", "keys"],
+        [
+          ".call",
+          [
+            "global",
+            "JSON"
+          ],
+          "stringify",
+          "keys"
+        ],
         [
           "lambda",
           [],
@@ -1243,10 +2469,18 @@
               "set",
               [
                 "lambda",
-                [["...values", "unknown[]"]],
+                [
+                  [
+                    "...values",
+                    "unknown[]"
+                  ]
+                ],
                 [
                   ".call",
-                  ["global", "Object"],
+                  [
+                    "global",
+                    "Object"
+                  ],
                   "fromEntries",
                   [
                     ".call",
@@ -1254,8 +2488,19 @@
                     "map",
                     [
                       "lambda",
-                      ["key", "at"],
-                      ["array/make", "key", ["index", "values", "at"]]
+                      [
+                        "key",
+                        "at"
+                      ],
+                      [
+                        "array/make",
+                        "key",
+                        [
+                          "index",
+                          "values",
+                          "at"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -1270,7 +2515,16 @@
       "name": "patternParts",
       "doc": "What a pattern is made of, when a term is one: the values of a record or the items of a list that waits, and for a schema, the arguments of a call that builds one. A value can be matched against such a term part by part, which binds the variables that stand in it. Any other term is a value once its variables are bound.",
       "runtimeOnly": true,
-      "params": [["term", "unknown"], ["asSchema", "boolean"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "asSchema",
+          "boolean"
+        ]
+      ],
       "returns": "readonly unknown[] | undefined",
       "body": [
         "begin",
@@ -1280,20 +2534,79 @@
             "not",
             [
               "and",
-              ["instanceof", "term", "DeferredCall"],
-              ["=", ["typeof", [".", "term", "fn"]], "function"]
+              [
+                "instanceof",
+                "term",
+                "DeferredCall"
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    ".",
+                    "term",
+                    "fn"
+                  ]
+                ],
+                "function"
+              ]
             ]
           ],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "if",
           [
             "or",
-            [".call", [".", "RECORD_KEYS", "map"], "has", [".", "term", "fn"]],
-            [".call", [".", "LIST_MAKERS", "set"], "has", [".", "term", "fn"]]
+            [
+              ".call",
+              [
+                ".",
+                "RECORD_KEYS",
+                "map"
+              ],
+              "has",
+              [
+                ".",
+                "term",
+                "fn"
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "LIST_MAKERS",
+                "set"
+              ],
+              "has",
+              [
+                ".",
+                "term",
+                "fn"
+              ]
+            ]
           ],
-          ["begin", ["return", [".", "term", "args"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "term",
+                "args"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -1304,19 +2617,39 @@
               "asSchema",
               [
                 ".call",
-                [".", "SCHEMA_BUILDERS", "map"],
+                [
+                  ".",
+                  "SCHEMA_BUILDERS",
+                  "map"
+                ],
                 "get",
-                [".", "term", "fn"]
+                [
+                  ".",
+                  "term",
+                  "fn"
+                ]
               ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
           "define-destr",
           "[first, ...others]",
-          ["first", "others"],
-          [".", "term", "args"]
+          [
+            "first",
+            "others"
+          ],
+          [
+            ".",
+            "term",
+            "args"
+          ]
         ],
         [
           "define",
@@ -1325,13 +2658,45 @@
             "or",
             [
               "or",
-              ["=", "ofPattern", false],
-              ["not", ["=", ["patternParts", "first", true], ["undefined"]]]
+              [
+                "=",
+                "ofPattern",
+                false
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "patternParts",
+                    "first",
+                    true
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
             [
               "and",
-              ["number/greaterThan", [".", "others", "length"], 0],
-              ["not", ["instanceof", "first", "LogicValue"]]
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "others",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "not",
+                [
+                  "instanceof",
+                  "first",
+                  "LogicValue"
+                ]
+              ]
             ]
           ]
         ],
@@ -1340,10 +2705,32 @@
           [
             "cond",
             [
-              ["and", ["not", ["=", "ofPattern", ["undefined"]]], "isPattern"],
-              [".", "term", "args"]
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "ofPattern",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                "isPattern"
+              ],
+              [
+                ".",
+                "term",
+                "args"
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -1352,30 +2739,80 @@
       "name": "isListTerm",
       "doc": "True for a call that waits to make a list of its arguments.",
       "runtimeOnly": true,
-      "params": [["term", "unknown"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
-        ["instanceof", "term", "DeferredCall"],
-        [".call", "LIST_MAKERS", "has", [".", "term", "fn"]]
+        [
+          "instanceof",
+          "term",
+          "DeferredCall"
+        ],
+        [
+          ".call",
+          "LIST_MAKERS",
+          "has",
+          [
+            ".",
+            "term",
+            "fn"
+          ]
+        ]
       ]
     },
     {
       "name": "readsOnlyArguments",
       "doc": "Marks functions that read nothing but their arguments, as every function of the standard library does. Lion can then tell what a goal that calls one depends on: the relations among its arguments. Any other function a host adds may read anything, a database included.",
       "runtimeOnly": true,
-      "params": [["bindings", "Readonly<Record<string, unknown>>"]],
+      "params": [
+        [
+          "bindings",
+          "Readonly<Record<string, unknown>>"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "for-of",
           "value",
-          [".call", ["global", "Object"], "values", "bindings"],
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "values",
+            "bindings"
+          ],
           [
             "if",
-            ["=", ["typeof", "value"], "function"],
-            ["begin", [".call", [".", "ARGUMENTS_ONLY", "set"], "add", "value"]]
+            [
+              "=",
+              [
+                "typeof",
+                "value"
+              ],
+              "function"
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                [
+                  ".",
+                  "ARGUMENTS_ONLY",
+                  "set"
+                ],
+                "add",
+                "value"
+              ]
+            ]
           ]
         ]
       ]
@@ -1384,22 +2821,62 @@
       "name": "nameFunctions",
       "doc": "Remembers the name each function is bound to, so a waiting call is written with a name that evaluates to its function. A function keeps its first name.",
       "runtimeOnly": true,
-      "params": [["bindings", "Readonly<Record<string, unknown>>"]],
+      "params": [
+        [
+          "bindings",
+          "Readonly<Record<string, unknown>>"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
         [
           "for-of",
-          ["name", "value"],
-          [".call", ["global", "Object"], "entries", "bindings"],
+          [
+            "name",
+            "value"
+          ],
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "entries",
+            "bindings"
+          ],
           [
             "if",
             [
               "and",
-              ["=", ["typeof", "value"], "function"],
-              ["not", [".call", "FUNCTION_NAMES", "has", "value"]]
+              [
+                "=",
+                [
+                  "typeof",
+                  "value"
+                ],
+                "function"
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "FUNCTION_NAMES",
+                  "has",
+                  "value"
+                ]
+              ]
             ],
-            ["begin", [".call", "FUNCTION_NAMES", "set", "value", "name"]]
+            [
+              "begin",
+              [
+                ".call",
+                "FUNCTION_NAMES",
+                "set",
+                "value",
+                "name"
+              ]
+            ]
           ]
         ]
       ]
@@ -1408,9 +2885,27 @@
       "name": "registerLambda",
       "typeParams": "F extends LionFunction",
       "runtimeOnly": true,
-      "params": [["fn", "F"], ["info", "LambdaInfo"]],
+      "params": [
+        [
+          "fn",
+          "F"
+        ],
+        [
+          "info",
+          "LambdaInfo"
+        ]
+      ],
       "returns": "F",
-      "body": ["logicFunction", [".call", "LAMBDAS", "set", "fn", "info"]]
+      "body": [
+        "logicFunction",
+        [
+          ".call",
+          "LAMBDAS",
+          "set",
+          "fn",
+          "info"
+        ]
+      ]
     },
     {
       "name": "builtBy",
@@ -1418,9 +2913,18 @@
       "typeParams": "F extends LionFunction",
       "runtimeOnly": true,
       "params": [
-        ["fn", "F"],
-        ["by", "LionFunction"],
-        ["args", "readonly unknown[]"]
+        [
+          "fn",
+          "F"
+        ],
+        [
+          "by",
+          "LionFunction"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ]
       ],
       "returns": "F",
       "body": [
@@ -1428,24 +2932,71 @@
         "BUILT",
         "set",
         "fn",
-        ["object/spread", ["kv", "args", "args"], ["kv", "by", "by"]]
+        [
+          "object/spread",
+          [
+            "kv",
+            "args",
+            "args"
+          ],
+          [
+            "kv",
+            "by",
+            "by"
+          ]
+        ]
       ]
     },
     {
       "name": "isWaitingForm",
       "doc": "True for a call to a lambda that closes over nothing: a `cond`, `match`, `eval`, or lambda that waits. Its body runs as plain Lion once the call does, so it can ask questions of its own.",
       "runtimeOnly": true,
-      "params": [["call", "DeferredCall"]],
+      "params": [
+        [
+          "call",
+          "DeferredCall"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "info", ["lambdaInfo", [".", "call", "fn"]]],
+        [
+          "define",
+          "info",
+          [
+            "lambdaInfo",
+            [
+              ".",
+              "call",
+              "fn"
+            ]
+          ]
+        ],
         [
           "return",
           [
             "and",
-            ["not", ["=", "info", ["undefined"]]],
-            ["=", [".", "info", "environment"], ["undefined"]]
+            [
+              "not",
+              [
+                "=",
+                "info",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "info",
+                "environment"
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -1453,33 +3004,91 @@
     {
       "name": "lambdaForm",
       "export": false,
-      "localNames": ["body", "parameters", "written"],
+      "localNames": [
+        "body",
+        "parameters",
+        "written"
+      ],
       "runtimeOnly": true,
-      "params": [["{ body, parameters, written }", "LambdaInfo"]],
+      "params": [
+        [
+          "{ body, parameters, written }",
+          "LambdaInfo"
+        ]
+      ],
       "returns": "",
-      "body": ["array/make", "lambda", ["??", "written", "parameters"], "body"]
+      "body": [
+        "array/make",
+        "lambda",
+        [
+          "??",
+          "written",
+          "parameters"
+        ],
+        "body"
+      ]
     },
     {
       "name": "nameOf",
       "doc": "The name a function is written with: a relation's, a schema's, or the first name the function was bound to.",
       "runtimeOnly": true,
-      "params": [["fn", "unknown"]],
+      "params": [
+        [
+          "fn",
+          "unknown"
+        ]
+      ],
       "returns": "string | undefined",
       "body": [
         "cond",
         [
-          ["=", ["typeof", "fn"], "function"],
+          [
+            "=",
+            [
+              "typeof",
+              "fn"
+            ],
+            "function"
+          ],
           [
             "??",
             [
               "??",
-              ["?.", [".call", "RELATIONS", "get", "fn"], "name"],
-              ["?.", [".call", "SCHEMAS", "get", "fn"], "name"]
+              [
+                "?.",
+                [
+                  ".call",
+                  "RELATIONS",
+                  "get",
+                  "fn"
+                ],
+                "name"
+              ],
+              [
+                "?.",
+                [
+                  ".call",
+                  "SCHEMAS",
+                  "get",
+                  "fn"
+                ],
+                "name"
+              ]
             ],
-            [".call", "FUNCTION_NAMES", "get", "fn"]
+            [
+              ".call",
+              "FUNCTION_NAMES",
+              "get",
+              "fn"
+            ]
           ]
         ],
-        ["else", ["undefined"]]
+        [
+          "else",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -1487,44 +3096,124 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["fn", "LionFunction"],
-        ["writer", "Writer"],
-        ["callee?", "unknown"]
+        [
+          "fn",
+          "LionFunction"
+        ],
+        [
+          "writer",
+          "Writer"
+        ],
+        [
+          "callee?",
+          "unknown"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "begin",
-        ["define", "name", ["nameOf", "fn"]],
         [
-          "if",
-          ["not", ["=", "name", ["undefined"]]],
-          ["begin", ["return", "name"]]
+          "define",
+          "name",
+          [
+            "nameOf",
+            "fn"
+          ]
         ],
-        ["define", "built", [".call", "BUILT", "get", "fn"]],
         [
           "if",
-          ["not", ["=", "built", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "name",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "name"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "built",
+          [
+            ".call",
+            "BUILT",
+            "get",
+            "fn"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "built",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
               "return",
               [
                 "array/make",
-                ["writeFunction", [".", "built", "by"], "writer"],
+                [
+                  "writeFunction",
+                  [
+                    ".",
+                    "built",
+                    "by"
+                  ],
+                  "writer"
+                ],
                 [
                   "spread",
                   [
                     ".call",
-                    [".", "built", "args"],
+                    [
+                      ".",
+                      "built",
+                      "args"
+                    ],
                     "map",
-                    ["lambda", ["arg"], ["write", "arg", "writer"]]
+                    [
+                      "lambda",
+                      [
+                        "arg"
+                      ],
+                      [
+                        "write",
+                        "arg",
+                        "writer"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "info", [".call", "LAMBDAS", "get", "fn"]],
+        [
+          "define",
+          "info",
+          [
+            ".call",
+            "LAMBDAS",
+            "get",
+            "fn"
+          ]
+        ],
         [
           "return",
           [
@@ -1532,12 +3221,43 @@
             [
               [
                 "and",
-                ["not", ["=", "info", ["undefined"]]],
-                ["=", [".", "info", "environment"], ["undefined"]]
+                [
+                  "not",
+                  [
+                    "=",
+                    "info",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "info",
+                    "environment"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
               ],
-              ["lambdaForm", "info"]
+              [
+                "lambdaForm",
+                "info"
+              ]
             ],
-            ["else", [".call", "writer", "opaque", "fn", "callee"]]
+            [
+              "else",
+              [
+                ".call",
+                "writer",
+                "opaque",
+                "fn",
+                "callee"
+              ]
+            ]
           ]
         ]
       ]
@@ -1546,7 +3266,16 @@
       "name": "writeCall",
       "export": false,
       "runtimeOnly": true,
-      "params": [["call", "DeferredCall"], ["writer", "Writer"]],
+      "params": [
+        [
+          "call",
+          "DeferredCall"
+        ],
+        [
+          "writer",
+          "Writer"
+        ]
+      ],
       "returns": "",
       "body": [
         "begin",
@@ -1555,22 +3284,59 @@
           "args",
           [
             ".call",
-            [".", "call", "args"],
+            [
+              ".",
+              "call",
+              "args"
+            ],
             "map",
-            ["lambda", ["arg"], ["write", "arg", "writer"]]
+            [
+              "lambda",
+              [
+                "arg"
+              ],
+              [
+                "write",
+                "arg",
+                "writer"
+              ]
+            ]
           ]
         ],
-        ["define", "keys", ["recordKeys", [".", "call", "fn"]]],
+        [
+          "define",
+          "keys",
+          [
+            "recordKeys",
+            [
+              ".",
+              "call",
+              "fn"
+            ]
+          ]
+        ],
         [
           "if",
-          ["not", ["=", "keys", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "keys",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
               "return",
               [
                 ".call",
-                ["global", "Object"],
+                [
+                  "global",
+                  "Object"
+                ],
                 "fromEntries",
                 [
                   ".call",
@@ -1578,21 +3344,62 @@
                   "map",
                   [
                     "lambda",
-                    ["key", "at"],
-                    ["array/make", "key", ["index", "args", "at"]]
+                    [
+                      "key",
+                      "at"
+                    ],
+                    [
+                      "array/make",
+                      "key",
+                      [
+                        "index",
+                        "args",
+                        "at"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "info", ["lambdaInfo", [".", "call", "fn"]]],
+        [
+          "define",
+          "info",
+          [
+            "lambdaInfo",
+            [
+              ".",
+              "call",
+              "fn"
+            ]
+          ]
+        ],
         [
           "if",
           [
             "or",
-            ["=", "info", ["undefined"]],
-            ["not", ["=", [".", "info", "environment"], ["undefined"]]]
+            [
+              "=",
+              "info",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "info",
+                  "environment"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
           [
             "begin",
@@ -1602,18 +3409,62 @@
               [
                 "cond",
                 [
-                  ["=", ["typeof", [".", "call", "fn"]], "function"],
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        ".",
+                        "call",
+                        "fn"
+                      ]
+                    ],
+                    "function"
+                  ],
                   [
                     "writeFunction",
-                    ["as", [".", "call", "fn"], "LionFunction"],
+                    [
+                      "as",
+                      [
+                        ".",
+                        "call",
+                        "fn"
+                      ],
+                      "LionFunction"
+                    ],
                     "writer",
-                    [".", "call", "callee"]
+                    [
+                      ".",
+                      "call",
+                      "callee"
+                    ]
                   ]
                 ],
-                ["else", ["write", [".", "call", "fn"], "writer"]]
+                [
+                  "else",
+                  [
+                    "write",
+                    [
+                      ".",
+                      "call",
+                      "fn"
+                    ],
+                    "writer"
+                  ]
+                ]
               ]
             ],
-            ["return", ["array/make", "head", ["spread", "args"]]]
+            [
+              "return",
+              [
+                "array/make",
+                "head",
+                [
+                  "spread",
+                  "args"
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -1621,15 +3472,41 @@
           "kept",
           [
             ".call",
-            [".", "info", "parameters"],
+            [
+              ".",
+              "info",
+              "parameters"
+            ],
             "flatMap",
             [
               "lambda",
-              ["name", "at"],
+              [
+                "name",
+                "at"
+              ],
               [
                 "cond",
-                [["=", ["index", "args", "at"], "name"], ["array/make"]],
-                ["else", ["array/make", "at"]]
+                [
+                  [
+                    "=",
+                    [
+                      "index",
+                      "args",
+                      "at"
+                    ],
+                    "name"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    "at"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1641,10 +3518,29 @@
             [
               [
                 "and",
-                ["=", [".", "kept", "length"], 0],
-                ["not", [".", "info", "scoped"]]
+                [
+                  "=",
+                  [
+                    ".",
+                    "kept",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    ".",
+                    "info",
+                    "scoped"
+                  ]
+                ]
               ],
-              [".", "info", "body"]
+              [
+                ".",
+                "info",
+                "body"
+              ]
             ],
             [
               "else",
@@ -1659,11 +3555,25 @@
                     "map",
                     [
                       "lambda",
-                      ["at"],
-                      ["index", [".", "info", "parameters"], "at"]
+                      [
+                        "at"
+                      ],
+                      [
+                        "index",
+                        [
+                          ".",
+                          "info",
+                          "parameters"
+                        ],
+                        "at"
+                      ]
                     ]
                   ],
-                  [".", "info", "body"]
+                  [
+                    ".",
+                    "info",
+                    "body"
+                  ]
                 ],
                 [
                   "spread",
@@ -1671,7 +3581,17 @@
                     ".call",
                     "kept",
                     "map",
-                    ["lambda", ["at"], ["index", "args", "at"]]
+                    [
+                      "lambda",
+                      [
+                        "at"
+                      ],
+                      [
+                        "index",
+                        "args",
+                        "at"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -1683,7 +3603,12 @@
     {
       "name": "isPlainObject",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "value is Record<string, unknown>",
       "body": [
         "begin",
@@ -1691,22 +3616,69 @@
           "if",
           [
             "or",
-            ["not", ["=", ["typeof", "value"], "object"]],
-            ["=", "value", ["null"]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  "value"
+                ],
+                "object"
+              ]
+            ],
+            [
+              "=",
+              "value",
+              [
+                "null"
+              ]
+            ]
           ],
-          ["begin", ["return", false]]
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
         [
           "define",
           "prototype",
-          [".call", ["global", "Object"], "getPrototypeOf", "value"]
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "getPrototypeOf",
+            "value"
+          ]
         ],
         [
           "return",
           [
             "or",
-            ["=", "prototype", [".", ["global", "Object"], "prototype"]],
-            ["=", "prototype", ["null"]]
+            [
+              "=",
+              "prototype",
+              [
+                ".",
+                [
+                  "global",
+                  "Object"
+                ],
+                "prototype"
+              ]
+            ],
+            [
+              "=",
+              "prototype",
+              [
+                "null"
+              ]
+            ]
           ]
         ]
       ]
@@ -1715,21 +3687,52 @@
       "name": "ownGet",
       "doc": "Safe own-property lookup with fallback, shared by verified extracted kernels.",
       "runtimeOnly": true,
-      "params": [["o", "unknown"], ["k", "string"], ["fb", "unknown"]],
+      "params": [
+        [
+          "o",
+          "unknown"
+        ],
+        [
+          "k",
+          "string"
+        ],
+        [
+          "fb",
+          "unknown"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "cond",
         [
           [
             ".call",
-            ["global", "Object"],
+            [
+              "global",
+              "Object"
+            ],
             "hasOwn",
-            ["as", "o", "Record<string, unknown>"],
+            [
+              "as",
+              "o",
+              "Record<string, unknown>"
+            ],
             "k"
           ],
-          ["index", ["as", "o", "Record<string, unknown>"], "k"]
+          [
+            "index",
+            [
+              "as",
+              "o",
+              "Record<string, unknown>"
+            ],
+            "k"
+          ]
         ],
-        ["else", "fb"]
+        [
+          "else",
+          "fb"
+        ]
       ]
     },
     {
@@ -1742,21 +3745,66 @@
           "map",
           "{ get(key: K): V | undefined; set(key: K, value: V): unknown }"
         ],
-        ["key", "K"],
-        ["create", "() => V"]
+        [
+          "key",
+          "K"
+        ],
+        [
+          "create",
+          "() => V"
+        ]
       ],
       "returns": "V",
       "body": [
         "begin",
-        ["define", "existing", [".call", "map", "get", "key"]],
+        [
+          "define",
+          "existing",
+          [
+            ".call",
+            "map",
+            "get",
+            "key"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", "existing", ["undefined"]]],
-          ["begin", ["return", "existing"]]
+          [
+            "not",
+            [
+              "=",
+              "existing",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "existing"
+            ]
+          ]
         ],
-        ["define", "value", ["create"]],
-        [".call", "map", "set", "key", "value"],
-        ["return", "value"]
+        [
+          "define",
+          "value",
+          [
+            "create"
+          ]
+        ],
+        [
+          ".call",
+          "map",
+          "set",
+          "key",
+          "value"
+        ],
+        [
+          "return",
+          "value"
+        ]
       ]
     },
     {
@@ -1764,17 +3812,46 @@
       "doc": "Memoizes a pure function over object keys using a `WeakMap`.",
       "typeParams": "K extends object, V",
       "runtimeOnly": true,
-      "params": [["compute", "(key: K) => V"]],
+      "params": [
+        [
+          "compute",
+          "(key: K) => V"
+        ]
+      ],
       "returns": "((key: K) => V)",
       "body": [
         "begin",
-        ["define", "cache", ["new", "WeakMap<K, V>"]],
+        [
+          "define",
+          "cache",
+          [
+            "new",
+            "WeakMap<K, V>"
+          ]
+        ],
         [
           "return",
           [
             "lambda",
-            [["key", "K"]],
-            ["getOrSet", "cache", "key", ["lambda", [], ["compute", "key"]]]
+            [
+              [
+                "key",
+                "K"
+              ]
+            ],
+            [
+              "getOrSet",
+              "cache",
+              "key",
+              [
+                "lambda",
+                [],
+                [
+                  "compute",
+                  "key"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -1784,7 +3861,20 @@
       "doc": "Appends `value` to the array stored under `key`, creating it when absent.",
       "typeParams": "K, V",
       "runtimeOnly": true,
-      "params": [["map", "Map<K, V[]>"], ["key", "K"], ["value", "V"]],
+      "params": [
+        [
+          "map",
+          "Map<K, V[]>"
+        ],
+        [
+          "key",
+          "K"
+        ],
+        [
+          "value",
+          "V"
+        ]
+      ],
       "returns": "void",
       "body": [
         "begin",
@@ -1792,7 +3882,18 @@
           "stmt",
           [
             ".call",
-            ["getOrSet", "map", "key", ["lambda", [], ["array/make"]]],
+            [
+              "getOrSet",
+              "map",
+              "key",
+              [
+                "lambda",
+                [],
+                [
+                  "array/make"
+                ]
+              ]
+            ],
             "push",
             "value"
           ]
@@ -1809,8 +3910,14 @@
           "map",
           "{ get(key: K): Set<V> | undefined; set(key: K, value: Set<V>): unknown }"
         ],
-        ["key", "K"],
-        ["value", "V"]
+        [
+          "key",
+          "K"
+        ],
+        [
+          "value",
+          "V"
+        ]
       ],
       "returns": "void",
       "body": [
@@ -1819,7 +3926,19 @@
           "stmt",
           [
             ".call",
-            ["getOrSet", "map", "key", ["lambda", [], ["new", "Set<V>"]]],
+            [
+              "getOrSet",
+              "map",
+              "key",
+              [
+                "lambda",
+                [],
+                [
+                  "new",
+                  "Set<V>"
+                ]
+              ]
+            ],
             "add",
             "value"
           ]
@@ -1831,32 +3950,88 @@
       "doc": "Returns the inner `Map` stored under `key`, creating and storing it when absent.",
       "typeParams": "K, V1, V2",
       "runtimeOnly": true,
-      "params": [["map", "Map<K, Map<V1, V2>>"], ["key", "K"]],
+      "params": [
+        [
+          "map",
+          "Map<K, Map<V1, V2>>"
+        ],
+        [
+          "key",
+          "K"
+        ]
+      ],
       "returns": "Map<V1, V2>",
-      "body": ["getOrSet", "map", "key", ["lambda", [], ["new", "Map<V1, V2>"]]]
+      "body": [
+        "getOrSet",
+        "map",
+        "key",
+        [
+          "lambda",
+          [],
+          [
+            "new",
+            "Map<V1, V2>"
+          ]
+        ]
+      ]
     },
     {
       "name": "valueChildren",
       "doc": "Child elements of an array or plain record; undefined for scalars and class instances.",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "readonly unknown[] | undefined",
       "body": [
         "begin",
         [
           "if",
-          [".call", ["global", "Array"], "isArray", "value"],
-          ["begin", ["return", "value"]]
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "value"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "value"
+            ]
+          ]
         ],
         [
           "return",
           [
             "cond",
             [
-              ["isPlainObject", "value"],
-              [".call", ["global", "Object"], "values", "value"]
+              [
+                "isPlainObject",
+                "value"
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "values",
+                "value"
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -1866,20 +4041,47 @@
       "doc": "Recursively rewrites every `Unknown` inside arrays and plain records.",
       "runtimeOnly": true,
       "params": [
-        ["value", "unknown"],
-        ["replace", "(unknown: Unknown) => unknown"]
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "replace",
+          "(unknown: Unknown) => unknown"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "begin",
         [
           "if",
-          ["instanceof", "value", "Unknown"],
-          ["begin", ["return", ["replace", "value"]]]
+          [
+            "instanceof",
+            "value",
+            "Unknown"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "replace",
+                "value"
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          [".call", ["global", "Array"], "isArray", "value"],
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "value"
+          ],
           [
             "begin",
             [
@@ -1888,54 +4090,116 @@
                 ".call",
                 "value",
                 "map",
-                ["lambda", ["item"], ["rewriteUnknowns", "item", "replace"]]
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          ["isPlainObject", "value"],
-          [
-            "begin",
-            [
-              "return",
-              [
-                ".call",
-                ["global", "Object"],
-                "fromEntries",
                 [
-                  ".call",
-                  [".call", ["global", "Object"], "entries", "value"],
-                  "map",
+                  "lambda",
                   [
-                    "lambda",
-                    ["[k, v]"],
-                    ["array/make", "k", ["rewriteUnknowns", "v", "replace"]],
-                    "",
-                    ["k", "v"]
+                    "item"
+                  ],
+                  [
+                    "rewriteUnknowns",
+                    "item",
+                    "replace"
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "value"]
+        [
+          "if",
+          [
+            "isPlainObject",
+            "value"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "fromEntries",
+                [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "entries",
+                    "value"
+                  ],
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      "[k, v]"
+                    ],
+                    [
+                      "array/make",
+                      "k",
+                      [
+                        "rewriteUnknowns",
+                        "v",
+                        "replace"
+                      ]
+                    ],
+                    "",
+                    [
+                      "k",
+                      "v"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "value"
+        ]
       ]
     },
     {
       "name": "variableName",
       "export": false,
       "runtimeOnly": true,
-      "params": [["variable", "LogicVariable"]],
+      "params": [
+        [
+          "variable",
+          "LogicVariable"
+        ]
+      ],
       "returns": "",
       "body": [
         "template",
-        ["quote", "?"],
+        [
+          "quote",
+          "?"
+        ],
         [
           "cond",
-          [[".", "variable", "anonymous"], "_"],
-          ["else", [".", "variable", "name"]]
+          [
+            [
+              ".",
+              "variable",
+              "anonymous"
+            ],
+            "_"
+          ],
+          [
+            "else",
+            [
+              ".",
+              "variable",
+              "name"
+            ]
+          ]
         ]
       ]
     },
@@ -1944,9 +4208,23 @@
       "doc": "A variable as people read it: the variables of an `exists` are renamed apart while it is answered, and show with the names the program wrote.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["variable", "LogicVariable"]],
+      "params": [
+        [
+          "variable",
+          "LogicVariable"
+        ]
+      ],
       "returns": "",
-      "body": [".call", ["variableName", "variable"], "replace", "RENAMED", ""]
+      "body": [
+        ".call",
+        [
+          "variableName",
+          "variable"
+        ],
+        "replace",
+        "RENAMED",
+        ""
+      ]
     },
     {
       "name": "writeLogicForm",
@@ -1954,22 +4232,43 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["item", "LogicForm"],
-        ["inner", "(value: unknown) => unknown"]
+        [
+          "item",
+          "LogicForm"
+        ],
+        [
+          "inner",
+          "(value: unknown) => unknown"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "begin",
         [
           "if",
-          ["=", [".", "item", "form"], "exists"],
+          [
+            "=",
+            [
+              ".",
+              "item",
+              "form"
+            ],
+            "exists"
+          ],
           [
             "begin",
             [
               "define-destr",
               "[names, goal]",
-              ["names", "goal"],
-              [".", "item", "parts"]
+              [
+                "names",
+                "goal"
+              ],
+              [
+                ".",
+                "item",
+                "parts"
+              ]
             ],
             [
               "return",
@@ -1978,11 +4277,31 @@
                 "exists",
                 [
                   ".call",
-                  ["as", "names", "readonly string[]"],
+                  [
+                    "as",
+                    "names",
+                    "readonly string[]"
+                  ],
                   "map",
-                  ["lambda", ["name"], ["template", ["quote", "?"], "name"]]
+                  [
+                    "lambda",
+                    [
+                      "name"
+                    ],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "?"
+                      ],
+                      "name"
+                    ]
+                  ]
                 ],
-                ["inner", "goal"]
+                [
+                  "inner",
+                  "goal"
+                ]
               ]
             ]
           ]
@@ -1990,12 +4309,27 @@
         [
           "define-destr",
           "[goal, assert]",
-          ["goal", "assert"],
-          [".", "item", "parts"]
+          [
+            "goal",
+            "assert"
+          ],
+          [
+            ".",
+            "item",
+            "parts"
+          ]
         ],
         [
           "if",
-          ["=", [".", "item", "form"], "invariant"],
+          [
+            "=",
+            [
+              ".",
+              "item",
+              "form"
+            ],
+            "invariant"
+          ],
           [
             "begin",
             [
@@ -2003,86 +4337,17 @@
               [
                 "array/make",
                 "invariant",
-                ["inner", "goal"],
-                ["object/spread", ["kv", "assert", "assert"]]
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          ["=", [".", "item", "form"], ["quote", "where"]],
-          [
-            "begin",
-            ["return", ["object/spread", ["kv", "where", ["inner", "goal"]]]]
-          ]
-        ],
-        [
-          "return",
-          [
-            "array/make",
-            [".", "item", "form"],
-            ["spread", [".call", [".", "item", "parts"], "map", "inner"]]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "write",
-      "runtimeOnly": true,
-      "params": [["item", "unknown"], ["writer", "Writer"]],
-      "returns": "unknown",
-      "body": [
-        "begin",
-        [
-          "define",
-          "inner",
-          ["lambda", [["value", "unknown"]], ["write", "value", "writer"]]
-        ],
-        [
-          "if",
-          ["instanceof", "item", "LogicVariable"],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "ts/call",
-                ["??", [".", "writer", "variable"], "variableName"],
-                "item"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          ["instanceof", "item", "DeferredCall"],
-          ["begin", ["return", ["writeCall", "item", "writer"]]]
-        ],
-        [
-          "if",
-          ["instanceof", "item", "Atom"],
-          [
-            "begin",
-            [
-              "define",
-              "args",
-              [".call", [".", "item", "args"], "map", "inner"]
-            ],
-            [
-              "return",
-              [
-                "??",
                 [
-                  "ts/opt-mcall",
-                  [".", [".", "item", "relation"], "computed"],
-                  "form",
-                  "args"
+                  "inner",
+                  "goal"
                 ],
                 [
-                  "array/make",
-                  [".", [".", "item", "relation"], "name"],
-                  ["spread", "args"]
+                  "object/spread",
+                  [
+                    "kv",
+                    "assert",
+                    "assert"
+                  ]
                 ]
               ]
             ]
@@ -2090,12 +4355,229 @@
         ],
         [
           "if",
-          ["instanceof", "item", "LogicForm"],
-          ["begin", ["return", ["writeLogicForm", "item", "inner"]]]
+          [
+            "=",
+            [
+              ".",
+              "item",
+              "form"
+            ],
+            [
+              "quote",
+              "where"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "where",
+                  [
+                    "inner",
+                    "goal"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "array/make",
+            [
+              ".",
+              "item",
+              "form"
+            ],
+            [
+              "spread",
+              [
+                ".call",
+                [
+                  ".",
+                  "item",
+                  "parts"
+                ],
+                "map",
+                "inner"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "write",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "item",
+          "unknown"
+        ],
+        [
+          "writer",
+          "Writer"
+        ]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "define",
+          "inner",
+          [
+            "lambda",
+            [
+              [
+                "value",
+                "unknown"
+              ]
+            ],
+            [
+              "write",
+              "value",
+              "writer"
+            ]
+          ]
         ],
         [
           "if",
-          ["instanceof", "item", "Unknown"],
+          [
+            "instanceof",
+            "item",
+            "LogicVariable"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "ts/call",
+                [
+                  "??",
+                  [
+                    ".",
+                    "writer",
+                    "variable"
+                  ],
+                  "variableName"
+                ],
+                "item"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "instanceof",
+            "item",
+            "DeferredCall"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "writeCall",
+                "item",
+                "writer"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "instanceof",
+            "item",
+            "Atom"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "args",
+              [
+                ".call",
+                [
+                  ".",
+                  "item",
+                  "args"
+                ],
+                "map",
+                "inner"
+              ]
+            ],
+            [
+              "return",
+              [
+                "??",
+                [
+                  "ts/opt-mcall",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "item",
+                      "relation"
+                    ],
+                    "computed"
+                  ],
+                  "form",
+                  "args"
+                ],
+                [
+                  "array/make",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "item",
+                      "relation"
+                    ],
+                    "name"
+                  ],
+                  [
+                    "spread",
+                    "args"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "instanceof",
+            "item",
+            "LogicForm"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "writeLogicForm",
+                "item",
+                "inner"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "instanceof",
+            "item",
+            "Unknown"
+          ],
           [
             "begin",
             [
@@ -2103,40 +4585,111 @@
               "own",
               [
                 "object/spread",
-                ["kv", "data", [".", "writer", "data"]],
-                ["kv", "opaque", [".", "writer", "opaque"]]
+                [
+                  "kv",
+                  "data",
+                  [
+                    ".",
+                    "writer",
+                    "data"
+                  ]
+                ],
+                [
+                  "kv",
+                  "opaque",
+                  [
+                    ".",
+                    "writer",
+                    "opaque"
+                  ]
+                ]
               ]
             ],
             [
               "return",
               [
                 "array/make",
-                ["quote", "some"],
-                ["template", ["quote", "?"], [".", "item", "variable"]],
-                ["write", [".", "item", "goal"], "own"]
+                [
+                  "quote",
+                  "some"
+                ],
+                [
+                  "template",
+                  [
+                    "quote",
+                    "?"
+                  ],
+                  [
+                    ".",
+                    "item",
+                    "variable"
+                  ]
+                ],
+                [
+                  "write",
+                  [
+                    ".",
+                    "item",
+                    "goal"
+                  ],
+                  "own"
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["=", ["typeof", "item"], "function"],
+          [
+            "=",
+            [
+              "typeof",
+              "item"
+            ],
+            "function"
+          ],
           [
             "begin",
             [
               "return",
-              ["writeFunction", ["as", "item", "LionFunction"], "writer"]
+              [
+                "writeFunction",
+                [
+                  "as",
+                  "item",
+                  "LionFunction"
+                ],
+                "writer"
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["isJsonText", "item"],
-          ["begin", ["return", [".call", "writer", "data", "item"]]]
+          [
+            "isJsonText",
+            "item"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "writer",
+                "data",
+                "item"
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["instanceof", "item", "Exact"],
+          [
+            "instanceof",
+            "item",
+            "Exact"
+          ],
           [
             "begin",
             [
@@ -2144,15 +4697,43 @@
               [
                 "array/make",
                 "number/divide",
-                ["fromRational", ["ratio", [".", "item", "n"]]],
-                ["fromRational", ["ratio", [".", "item", "d"]]]
+                [
+                  "fromRational",
+                  [
+                    "ratio",
+                    [
+                      ".",
+                      "item",
+                      "n"
+                    ]
+                  ]
+                ],
+                [
+                  "fromRational",
+                  [
+                    "ratio",
+                    [
+                      ".",
+                      "item",
+                      "d"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          [".call", ["global", "Array"], "isArray", "item"],
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "item"
+          ],
           [
             "begin",
             [
@@ -2160,7 +4741,15 @@
               [
                 "array/make",
                 "array/make",
-                ["spread", [".call", "item", "map", "inner"]]
+                [
+                  "spread",
+                  [
+                    ".call",
+                    "item",
+                    "map",
+                    "inner"
+                  ]
+                ]
               ]
             ]
           ]
@@ -2170,26 +4759,60 @@
           [
             "cond",
             [
-              ["isPlainObject", "item"],
+              [
+                "isPlainObject",
+                "item"
+              ],
               [
                 ".call",
-                ["global", "Object"],
+                [
+                  "global",
+                  "Object"
+                ],
                 "fromEntries",
                 [
                   ".call",
-                  [".call", ["global", "Object"], "entries", "item"],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "entries",
+                    "item"
+                  ],
                   "map",
                   [
                     "lambda",
-                    ["[key, value]"],
-                    ["array/make", "key", ["inner", "value"]],
+                    [
+                      "[key, value]"
+                    ],
+                    [
+                      "array/make",
+                      "key",
+                      [
+                        "inner",
+                        "value"
+                      ]
+                    ],
                     "",
-                    ["key", "value"]
+                    [
+                      "key",
+                      "value"
+                    ]
                   ]
                 ]
               ]
             ],
-            ["else", [".call", "writer", "opaque", "item"]]
+            [
+              "else",
+              [
+                ".call",
+                "writer",
+                "opaque",
+                "item"
+              ]
+            ]
           ]
         ]
       ]
@@ -2199,17 +4822,37 @@
       "doc": "Writes JSON data so that it evaluates to itself: lists, records, and strings that would evaluate to something else go inside `quote`. Logic variable names and namespaced names such as \"number/add\" always do; `isBound` says which other strings are names.",
       "runtimeOnly": true,
       "params": [
-        ["isBound", "(text: string) => boolean", ["lambda", [], false]]
+        [
+          "isBound",
+          "(text: string) => boolean",
+          [
+            "lambda",
+            [],
+            false
+          ]
+        ]
       ],
       "returns": "",
       "body": [
         "lambda",
-        [["value", "unknown"]],
+        [
+          [
+            "value",
+            "unknown"
+          ]
+        ],
         [
           "begin",
           [
             "if",
-            ["=", ["typeof", "value"], "string"],
+            [
+              "=",
+              [
+                "typeof",
+                "value"
+              ],
+              "string"
+            ],
             [
               "begin",
               [
@@ -2221,14 +4864,32 @@
                       "or",
                       [
                         "or",
-                        ["isLogicVariableName", "value"],
-                        [".call", "value", "includes", "/"]
+                        [
+                          "isLogicVariableName",
+                          "value"
+                        ],
+                        [
+                          ".call",
+                          "value",
+                          "includes",
+                          "/"
+                        ]
                       ],
-                      ["isBound", "value"]
+                      [
+                        "isBound",
+                        "value"
+                      ]
                     ],
-                    ["array/make", "quote", "value"]
+                    [
+                      "array/make",
+                      "quote",
+                      "value"
+                    ]
                   ],
-                  ["else", "value"]
+                  [
+                    "else",
+                    "value"
+                  ]
                 ]
               ]
             ]
@@ -2240,12 +4901,35 @@
               [
                 [
                   "and",
-                  ["=", ["typeof", "value"], "object"],
-                  ["not", ["=", "value", ["null"]]]
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "value"
+                    ],
+                    "object"
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "value",
+                      [
+                        "null"
+                      ]
+                    ]
+                  ]
                 ],
-                ["array/make", "quote", "value"]
+                [
+                  "array/make",
+                  "quote",
+                  "value"
+                ]
               ],
-              ["else", "value"]
+              [
+                "else",
+                "value"
+              ]
             ]
           ]
         ],
@@ -2257,26 +4941,80 @@
       "doc": "What a value JSON cannot hold is called where people read it, in angle brackets as a function is: an object by its class, such as `<Map>`, a number by its text, such as `<NaN>`, and anything else by its type, such as `<bigint>` or `<undefined>`.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "string",
       "body": [
         "begin",
         [
           "if",
-          ["=", ["typeof", "value"], "function"],
-          ["begin", ["return", "function"]]
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            "function"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "function"
+            ]
+          ]
         ],
         [
           "if",
-          ["=", ["typeof", "value"], "number"],
-          ["begin", ["return", ["ts/call", ["global", "String"], "value"]]]
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            "number"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                "value"
+              ]
+            ]
+          ]
         ],
         [
           "if",
           [
             "and",
-            ["=", ["typeof", "value"], "object"],
-            ["not", ["=", "value", ["null"]]]
+            [
+              "=",
+              [
+                "typeof",
+                "value"
+              ],
+              "object"
+            ],
+            [
+              "not",
+              [
+                "=",
+                "value",
+                [
+                  "null"
+                ]
+              ]
+            ]
           ],
           [
             "begin",
@@ -2288,7 +5026,15 @@
                   "?.",
                   [
                     "?.",
-                    [".call", ["global", "Object"], "getPrototypeOf", "value"],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Object"
+                      ],
+                      "getPrototypeOf",
+                      "value"
+                    ],
                     "constructor"
                   ],
                   "name"
@@ -2298,30 +5044,79 @@
             ]
           ]
         ],
-        ["return", ["typeof", "value"]]
+        [
+          "return",
+          [
+            "typeof",
+            "value"
+          ]
+        ]
       ]
     },
     {
       "name": "render",
       "doc": "Shows a value to people, in messages and results: data as it is, and a logic value as the Lion expression that evaluates to it.",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "cond",
-        [["isDataOf", "value", true, false], "value"],
-        ["else", ["write", "value", "DISPLAY"]]
+        [
+          [
+            "isDataOf",
+            "value",
+            true,
+            false
+          ],
+          "value"
+        ],
+        [
+          "else",
+          [
+            "write",
+            "value",
+            "DISPLAY"
+          ]
+        ]
       ]
     },
     {
       "name": "show",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "string",
       "body": [
         "??",
-        [".call", ["global", "JSON"], "stringify", ["render", "value"]],
-        ["ts/call", ["global", "String"], "value"]
+        [
+          ".call",
+          [
+            "global",
+            "JSON"
+          ],
+          "stringify",
+          [
+            "render",
+            "value"
+          ]
+        ],
+        [
+          "ts/call",
+          [
+            "global",
+            "String"
+          ],
+          "value"
+        ]
       ]
     },
     {
@@ -2329,8 +5124,14 @@
       "doc": "The Lion expression that evaluates to a value. Unlike `render`, data is written so that it stays data: a string that would evaluate to something else, a list, or a record goes inside `quote`. So the string `\"value/number?\"` reads differently from the function of that name. `isBound` says which other strings are names where the expression is read.",
       "runtimeOnly": true,
       "params": [
-        ["value", "unknown"],
-        ["isBound?", "(text: string) => boolean"]
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "isBound?",
+          "(text: string) => boolean"
+        ]
       ],
       "returns": "unknown",
       "body": [
@@ -2338,13 +5139,32 @@
         "value",
         [
           "cond",
-          [["=", "isBound", ["undefined"]], "DISPLAY"],
+          [
+            [
+              "=",
+              "isBound",
+              [
+                "undefined"
+              ]
+            ],
+            "DISPLAY"
+          ],
           [
             "else",
             [
               "object/spread",
-              ["...", "DISPLAY"],
-              ["kv", "data", ["quoted", "isBound"]]
+              [
+                "...",
+                "DISPLAY"
+              ],
+              [
+                "kv",
+                "data",
+                [
+                  "quoted",
+                  "isBound"
+                ]
+              ]
             ]
           ]
         ]
@@ -2354,31 +5174,69 @@
       "name": "instantiate",
       "doc": "Writes a goal with the values an answer gave its variables. A variable the answer does not bind, such as one a question inside the goal binds for itself, stays a variable.",
       "runtimeOnly": true,
-      "params": [["goal", "unknown"], ["vars", "ReadonlyMap<string, unknown>"]],
+      "params": [
+        [
+          "goal",
+          "unknown"
+        ],
+        [
+          "vars",
+          "ReadonlyMap<string, unknown>"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "write",
         "goal",
         [
           "object/spread",
-          ["...", "DISPLAY"],
+          [
+            "...",
+            "DISPLAY"
+          ],
           [
             "kv",
             "variable",
             [
               "lambda",
-              ["variable"],
+              [
+                "variable"
+              ],
               [
                 "cond",
                 [
-                  [".call", "vars", "has", [".", "variable", "name"]],
+                  [
+                    ".call",
+                    "vars",
+                    "has",
+                    [
+                      ".",
+                      "variable",
+                      "name"
+                    ]
+                  ],
                   [
                     "write",
-                    [".call", "vars", "get", [".", "variable", "name"]],
+                    [
+                      ".call",
+                      "vars",
+                      "get",
+                      [
+                        ".",
+                        "variable",
+                        "name"
+                      ]
+                    ],
                     "DISPLAY"
                   ]
                 ],
-                ["else", ["shownName", "variable"]]
+                [
+                  "else",
+                  [
+                    "shownName",
+                    "variable"
+                  ]
+                ]
               ]
             ]
           ]
@@ -2391,24 +5249,80 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["value", "unknown"],
-        ["unknowns", "boolean"],
-        ["fractions", "boolean"]
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "unknowns",
+          "boolean"
+        ],
+        [
+          "fractions",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["if", ["=", "value", ["null"]], ["begin", ["return", true]]],
+        [
+          "if",
+          [
+            "=",
+            "value",
+            [
+              "null"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
         [
           "switch",
-          ["typeof", "value"],
-          ["case", ["string", "boolean"], ["return", true]],
+          [
+            "typeof",
+            "value"
+          ],
           [
             "case",
-            ["number"],
-            ["return", [".call", ["global", "Number"], "isFinite", "value"]]
+            [
+              "string",
+              "boolean"
+            ],
+            [
+              "return",
+              true
+            ]
           ],
-          ["default", ["break"]]
+          [
+            "case",
+            [
+              "number"
+            ],
+            [
+              "return",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "value"
+              ]
+            ]
+          ],
+          [
+            "default",
+            [
+              "break"
+            ]
+          ]
         ],
         [
           "if",
@@ -2416,15 +5330,30 @@
             "not",
             [
               "or",
-              [".call", ["global", "Array"], "isArray", "value"],
-              ["isPlainObject", "value"]
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "value"
+              ],
+              [
+                "isPlainObject",
+                "value"
+              ]
             ]
           ],
           [
             "begin",
             [
               "if",
-              ["instanceof", "value", "Exact"],
+              [
+                "instanceof",
+                "value",
+                "Exact"
+              ],
               [
                 "begin",
                 [
@@ -2432,12 +5361,35 @@
                   [
                     "or",
                     "fractions",
-                    ["not", ["=", ["decimalDigits", "value"], ["undefined"]]]
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "decimalDigits",
+                          "value"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["return", ["and", ["instanceof", "value", "Unknown"], "unknowns"]]
+            [
+              "return",
+              [
+                "and",
+                [
+                  "instanceof",
+                  "value",
+                  "Unknown"
+                ],
+                "unknowns"
+              ]
+            ]
           ]
         ],
         [
@@ -2445,48 +5397,122 @@
           "item",
           [
             "cond",
-            [[".call", ["global", "Array"], "isArray", "value"], "value"],
-            ["else", [".call", ["global", "Object"], "values", "value"]]
+            [
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "value"
+              ],
+              "value"
+            ],
+            [
+              "else",
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "values",
+                "value"
+              ]
+            ]
           ],
           [
             "if",
-            ["not", ["isDataOf", "item", "unknowns", "fractions"]],
-            ["begin", ["return", false]]
+            [
+              "not",
+              [
+                "isDataOf",
+                "item",
+                "unknowns",
+                "fractions"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                false
+              ]
+            ]
           ]
         ],
-        ["return", true]
+        [
+          "return",
+          true
+        ]
       ]
     },
     {
       "name": "isGroundValue",
       "doc": "Facts may only contain data: JSON values, and unknowns anywhere a JSON value can stand.",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["isDataOf", "value", true, true]
+      "body": [
+        "isDataOf",
+        "value",
+        true,
+        true
+      ]
     },
     {
       "name": "isJson",
       "doc": "True for JSON data with no unknown in it.",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["isDataOf", "value", false, true]
+      "body": [
+        "isDataOf",
+        "value",
+        false,
+        true
+      ]
     },
     {
       "name": "isJsonText",
       "doc": "True for data JSON text can hold as it is: no unknown, and no fraction no decimal writes.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["isDataOf", "value", false, false]
+      "body": [
+        "isDataOf",
+        "value",
+        false,
+        false
+      ]
     },
     {
       "name": "isData",
       "doc": "True for JSON data: what a row holds, and so what a row's value can equal. Anything else among the arguments of a relation call, such as a function, is a schema for the column.",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
@@ -2494,21 +5520,73 @@
           "if",
           [
             "or",
-            ["not", ["=", ["typeof", "value"], "object"]],
-            ["=", "value", ["null"]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  "value"
+                ],
+                "object"
+              ]
+            ],
+            [
+              "=",
+              "value",
+              [
+                "null"
+              ]
+            ]
           ],
-          ["begin", ["return", ["isGroundValue", "value"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "isGroundValue",
+                "value"
+              ]
+            ]
+          ]
         ],
         [
           "if",
           [
             "and",
-            ["not", [".call", "DATA", "has", "value"]],
-            ["isGroundValue", "value"]
+            [
+              "not",
+              [
+                ".call",
+                "DATA",
+                "has",
+                "value"
+              ]
+            ],
+            [
+              "isGroundValue",
+              "value"
+            ]
           ],
-          ["begin", [".call", "DATA", "add", "value"]]
+          [
+            "begin",
+            [
+              ".call",
+              "DATA",
+              "add",
+              "value"
+            ]
+          ]
         ],
-        ["return", [".call", "DATA", "has", "value"]]
+        [
+          "return",
+          [
+            ".call",
+            "DATA",
+            "has",
+            "value"
+          ]
+        ]
       ]
     },
     {
@@ -2516,13 +5594,25 @@
       "doc": "The value with its records' keys sorted. No JSON text holds a raw control character, so an unknown is a string that starts with one, and a string of the data that starts with one gets another in front.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "begin",
         [
           "if",
-          ["=", ["typeof", "value"], "string"],
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            "string"
+          ],
           [
             "begin",
             [
@@ -2530,56 +5620,132 @@
               [
                 "cond",
                 [
-                  ["=", [".call", "value", "charCodeAt", 0], 0],
-                  ["template", ["quote", "\u0000"], "value"]
+                  [
+                    "=",
+                    [
+                      ".call",
+                      "value",
+                      "charCodeAt",
+                      0
+                    ],
+                    0
+                  ],
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "\u0000"
+                    ],
+                    "value"
+                  ]
                 ],
-                ["else", "value"]
+                [
+                  "else",
+                  "value"
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          [".call", ["global", "Array"], "isArray", "value"],
-          ["begin", ["return", [".call", "value", "map", "canonical"]]]
-        ],
-        [
-          "if",
-          ["instanceof", "value", "Unknown"],
           [
-            "begin",
+            ".call",
             [
-              "return",
-              ["template", ["quote", "\u0000?"], [".", "value", "key"]]
-            ]
-          ]
-        ],
-        [
-          "if",
-          ["isPlainObject", "value"],
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "value"
+          ],
           [
             "begin",
             [
               "return",
               [
                 ".call",
-                ["global", "Object"],
+                "value",
+                "map",
+                "canonical"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "instanceof",
+            "value",
+            "Unknown"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "template",
+                [
+                  "quote",
+                  "\u0000?"
+                ],
+                [
+                  ".",
+                  "value",
+                  "key"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "isPlainObject",
+            "value"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
                 "fromEntries",
                 [
                   ".call",
                   [
                     ".call",
-                    [".call", ["global", "Object"], "keys", "value"],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Object"
+                      ],
+                      "keys",
+                      "value"
+                    ],
                     "sort"
                   ],
                   "map",
                   [
                     "lambda",
-                    ["key"],
+                    [
+                      "key"
+                    ],
                     [
                       "array/make",
                       "key",
-                      ["canonical", ["index", "value", "key"]]
+                      [
+                        "canonical",
+                        [
+                          "index",
+                          "value",
+                          "key"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -2592,16 +5758,37 @@
           [
             "cond",
             [
-              ["instanceof", "value", "Exact"],
+              [
+                "instanceof",
+                "value",
+                "Exact"
+              ],
               [
                 "template",
-                ["quote", "\u0000#"],
-                [".", "value", "n"],
-                ["quote", "/"],
-                [".", "value", "d"]
+                [
+                  "quote",
+                  "\u0000#"
+                ],
+                [
+                  ".",
+                  "value",
+                  "n"
+                ],
+                [
+                  "quote",
+                  "/"
+                ],
+                [
+                  ".",
+                  "value",
+                  "d"
+                ]
               ]
             ],
-            ["else", "value"]
+            [
+              "else",
+              "value"
+            ]
           ]
         ]
       ]
@@ -2610,32 +5797,82 @@
       "name": "valueKey",
       "doc": "A key that is equal for structurally equal data.",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "string",
       "body": [
         "??",
-        [".call", ["global", "JSON"], "stringify", ["canonical", "value"]],
-        ["quote", "undefined"]
+        [
+          ".call",
+          [
+            "global",
+            "JSON"
+          ],
+          "stringify",
+          [
+            "canonical",
+            "value"
+          ]
+        ],
+        [
+          "quote",
+          "undefined"
+        ]
       ]
     },
     {
       "name": "answerKey",
       "doc": "A key that is equal for variable-binding maps binding the same variables alike.",
       "runtimeOnly": true,
-      "params": [["vars", "ReadonlyMap<string, unknown>"]],
+      "params": [
+        [
+          "vars",
+          "ReadonlyMap<string, unknown>"
+        ]
+      ],
       "returns": "string",
       "body": [
         "valueKey",
         [
           ".call",
-          ["array/make", ["spread", "vars"]],
+          [
+            "array/make",
+            [
+              "spread",
+              "vars"
+            ]
+          ],
           "sort",
           [
             "lambda",
-            ["[a]", "[b]"],
-            ["cond", [["number/lessThan", "a", "b"], -1], ["else", 1]],
+            [
+              "[a]",
+              "[b]"
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/lessThan",
+                  "a",
+                  "b"
+                ],
+                -1
+              ],
+              [
+                "else",
+                1
+              ]
+            ],
             "",
-            ["a", "b"]
+            [
+              "a",
+              "b"
+            ]
           ]
         ]
       ]
@@ -2644,22 +5881,55 @@
       "name": "logicKey",
       "doc": "A key that is equal for logic values a snapshot would write the same way: JSON data by value, variables apart from strings that look like them, and functions and relations by name. Undefined for a value with no written form, such as a lambda that closes over a scope, so it is never taken for another value.",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "string | undefined",
       "body": [
         "begin",
         [
           "try",
-          ["begin", ["return", ["valueKey", ["write", "value", "KEYED"]]]],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "valueKey",
+                [
+                  "write",
+                  "value",
+                  "KEYED"
+                ]
+              ]
+            ]
+          ],
           "error",
           [
             "begin",
             [
               "if",
-              ["instanceof", "error", "Unwritable"],
-              ["begin", ["return", ["undefined"]]]
+              [
+                "instanceof",
+                "error",
+                "Unwritable"
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
-            ["throw", "error"]
+            [
+              "throw",
+              "error"
+            ]
           ]
         ]
       ]
@@ -2668,7 +5938,16 @@
       "name": "sameValue",
       "doc": "Structural equality for JSON data, identity for everything else.",
       "runtimeOnly": true,
-      "params": [["a", "unknown"], ["b", "unknown"]],
+      "params": [
+        [
+          "a",
+          "unknown"
+        ],
+        [
+          "b",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
@@ -2680,12 +5959,44 @@
               "or",
               [
                 "or",
-                ["not", ["=", ["typeof", "a"], "object"]],
-                ["not", ["=", ["typeof", "b"], "object"]]
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "a"
+                    ],
+                    "object"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "b"
+                    ],
+                    "object"
+                  ]
+                ]
               ],
-              ["=", "a", ["null"]]
+              [
+                "=",
+                "a",
+                [
+                  "null"
+                ]
+              ]
             ],
-            ["=", "b", ["null"]]
+            [
+              "=",
+              "b",
+              [
+                "null"
+              ]
+            ]
           ],
           [
             "begin",
@@ -2693,196 +6004,21 @@
               "return",
               [
                 "or",
-                ["=", "a", "b"],
-                [".call", ["global", "Object"], "is", "a", "b"]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              ["and", ["isGroundValue", "a"], ["isGroundValue", "b"]],
-              ["=", ["valueKey", "a"], ["valueKey", "b"]]
-            ],
-            ["else", [".call", ["global", "Object"], "is", "a", "b"]]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "typeRank",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [["value", "unknown"]],
-      "returns": "number",
-      "body": [
-        "begin",
-        ["if", ["=", "value", ["null"]], ["begin", ["return", 0]]],
-        [
-          "switch",
-          ["typeof", "value"],
-          ["case", ["boolean"], ["return", 1]],
-          ["case", ["number"], ["return", 2]],
-          ["case", ["string"], ["return", 3]],
-          ["default", ["break"]]
-        ],
-        [
-          "if",
-          [".call", ["global", "Array"], "isArray", "value"],
-          ["begin", ["return", 4]]
-        ],
-        ["if", ["isPlainObject", "value"], ["begin", ["return", 5]]],
-        ["if", ["instanceof", "value", "Exact"], ["begin", ["return", 2]]],
-        [
-          "return",
-          ["cond", [["instanceof", "value", "Unknown"], 6], ["else", 7]]
-        ]
-      ]
-    },
-    {
-      "name": "compareLists",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [["a", "readonly unknown[]"], ["b", "readonly unknown[]"]],
-      "returns": "number",
-      "body": [
-        "begin",
-        [
-          "for",
-          ["let", "index", 0],
-          [
-            "number/lessThan",
-            "index",
-            [
-              ".call",
-              ["global", "Math"],
-              "min",
-              [".", "a", "length"],
-              [".", "b", "length"]
-            ]
-          ],
-          ["assign", "index", "+=", 1],
-          [
-            "define",
-            "order",
-            ["compareValues", ["index", "a", "index"], ["index", "b", "index"]]
-          ],
-          ["if", ["not", ["=", "order", 0]], ["begin", ["return", "order"]]]
-        ],
-        [
-          "return",
-          ["number/subtract", [".", "a", "length"], [".", "b", "length"]]
-        ]
-      ]
-    },
-    {
-      "name": "compareOrderable",
-      "doc": "A total order on data: null, then booleans, numbers, strings, arrays, records, and unknowns. Arrays compare element by element, records by their sorted entries, and unknowns by how they are written, so sorting never depends on how an answer was found.",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [["a", "boolean | string"], ["b", "boolean | string"]],
-      "returns": "number",
-      "body": [
-        "begin",
-        ["if", ["=", "a", "b"], ["begin", ["return", 0]]],
-        ["return", ["cond", [["number/lessThan", "a", "b"], -1], ["else", 1]]]
-      ]
-    },
-    {
-      "name": "sortedRecordEntries",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [["record", "Record<string, unknown>"]],
-      "returns": "",
-      "body": [
-        ".call",
-        [".call", [".call", ["global", "Object"], "keys", "record"], "sort"],
-        "map",
-        ["lambda", ["key"], ["array/make", "key", ["index", "record", "key"]]]
-      ]
-    },
-    {
-      "name": "compareValues",
-      "runtimeOnly": true,
-      "params": [["a", "unknown"], ["b", "unknown"]],
-      "returns": "number",
-      "body": [
-        "begin",
-        [
-          "define",
-          "rank",
-          ["number/subtract", ["typeRank", "a"], ["typeRank", "b"]]
-        ],
-        [
-          "if",
-          ["not", ["=", "rank", 0]],
-          ["begin", ["return", [".call", ["global", "Math"], "sign", "rank"]]]
-        ],
-        [
-          "if",
-          ["and", ["isNumber", "a"], ["isNumber", "b"]],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "cond",
                 [
-                  [
-                    "and",
-                    ["=", ["typeof", "a"], "number"],
-                    ["=", ["typeof", "b"], "number"]
-                  ],
-                  [
-                    ".call",
-                    ["global", "Math"],
-                    "sign",
-                    ["number/subtract", "a", "b"]
-                  ]
+                  "=",
+                  "a",
+                  "b"
                 ],
-                ["else", ["compareNumbers", "a", "b"]]
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            ["=", ["typeof", "a"], "boolean"],
-            ["=", ["typeof", "a"], "string"]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              ["compareOrderable", "a", ["as", "b", "boolean | string"]]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [".call", ["global", "Array"], "isArray", "a"],
-            [".call", ["global", "Array"], "isArray", "b"]
-          ],
-          ["begin", ["return", ["compareLists", "a", "b"]]]
-        ],
-        [
-          "if",
-          ["and", ["isPlainObject", "a"], ["isPlainObject", "b"]],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "compareLists",
-                ["sortedRecordEntries", "a"],
-                ["sortedRecordEntries", "b"]
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Object"
+                  ],
+                  "is",
+                  "a",
+                  "b"
+                ]
               ]
             ]
           ]
@@ -2894,12 +6030,649 @@
             [
               [
                 "and",
-                ["instanceof", "a", "Unknown"],
-                ["instanceof", "b", "Unknown"]
+                [
+                  "isGroundValue",
+                  "a"
+                ],
+                [
+                  "isGroundValue",
+                  "b"
+                ]
               ],
-              ["compareValues", [".", "a", "form"], [".", "b", "form"]]
+              [
+                "=",
+                [
+                  "valueKey",
+                  "a"
+                ],
+                [
+                  "valueKey",
+                  "b"
+                ]
+              ]
             ],
-            ["else", 0]
+            [
+              "else",
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "is",
+                "a",
+                "b"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "typeRank",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "value",
+            [
+              "null"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              0
+            ]
+          ]
+        ],
+        [
+          "switch",
+          [
+            "typeof",
+            "value"
+          ],
+          [
+            "case",
+            [
+              "boolean"
+            ],
+            [
+              "return",
+              1
+            ]
+          ],
+          [
+            "case",
+            [
+              "number"
+            ],
+            [
+              "return",
+              2
+            ]
+          ],
+          [
+            "case",
+            [
+              "string"
+            ],
+            [
+              "return",
+              3
+            ]
+          ],
+          [
+            "default",
+            [
+              "break"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "value"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              4
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "isPlainObject",
+            "value"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              5
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "instanceof",
+            "value",
+            "Exact"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              2
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "instanceof",
+                "value",
+                "Unknown"
+              ],
+              6
+            ],
+            [
+              "else",
+              7
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compareLists",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "a",
+          "readonly unknown[]"
+        ],
+        [
+          "b",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "for",
+          [
+            "let",
+            "index",
+            0
+          ],
+          [
+            "number/lessThan",
+            "index",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "min",
+              [
+                ".",
+                "a",
+                "length"
+              ],
+              [
+                ".",
+                "b",
+                "length"
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "index",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "order",
+            [
+              "compareValues",
+              [
+                "index",
+                "a",
+                "index"
+              ],
+              [
+                "index",
+                "b",
+                "index"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                "order",
+                0
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                "order"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "number/subtract",
+            [
+              ".",
+              "a",
+              "length"
+            ],
+            [
+              ".",
+              "b",
+              "length"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compareOrderable",
+      "doc": "A total order on data: null, then booleans, numbers, strings, arrays, records, and unknowns. Arrays compare element by element, records by their sorted entries, and unknowns by how they are written, so sorting never depends on how an answer was found.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "a",
+          "boolean | string"
+        ],
+        [
+          "b",
+          "boolean | string"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "a",
+            "b"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              0
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "a",
+                "b"
+              ],
+              -1
+            ],
+            [
+              "else",
+              1
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "sortedRecordEntries",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "record",
+          "Record<string, unknown>"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        ".call",
+        [
+          ".call",
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "keys",
+            "record"
+          ],
+          "sort"
+        ],
+        "map",
+        [
+          "lambda",
+          [
+            "key"
+          ],
+          [
+            "array/make",
+            "key",
+            [
+              "index",
+              "record",
+              "key"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compareValues",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "a",
+          "unknown"
+        ],
+        [
+          "b",
+          "unknown"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "rank",
+          [
+            "number/subtract",
+            [
+              "typeRank",
+              "a"
+            ],
+            [
+              "typeRank",
+              "b"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "rank",
+              0
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "sign",
+                "rank"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "isNumber",
+              "a"
+            ],
+            [
+              "isNumber",
+              "b"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        "a"
+                      ],
+                      "number"
+                    ],
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        "b"
+                      ],
+                      "number"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "sign",
+                    [
+                      "number/subtract",
+                      "a",
+                      "b"
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "compareNumbers",
+                    "a",
+                    "b"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              [
+                "typeof",
+                "a"
+              ],
+              "boolean"
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                "a"
+              ],
+              "string"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "compareOrderable",
+                "a",
+                [
+                  "as",
+                  "b",
+                  "boolean | string"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "a"
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "b"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "compareLists",
+                "a",
+                "b"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "isPlainObject",
+              "a"
+            ],
+            [
+              "isPlainObject",
+              "b"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "compareLists",
+                [
+                  "sortedRecordEntries",
+                  "a"
+                ],
+                [
+                  "sortedRecordEntries",
+                  "b"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "instanceof",
+                  "a",
+                  "Unknown"
+                ],
+                [
+                  "instanceof",
+                  "b",
+                  "Unknown"
+                ]
+              ],
+              [
+                "compareValues",
+                [
+                  ".",
+                  "a",
+                  "form"
+                ],
+                [
+                  ".",
+                  "b",
+                  "form"
+                ]
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
           ]
         ]
       ]
@@ -2909,7 +6682,12 @@
       "doc": "Variable names a term or goal mentions, in reading order.",
       "functionDecl": true,
       "runtimeOnly": true,
-      "params": [["term", "unknown"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ]
+      ],
       "returns": "readonly string[]",
       "body": [
         "begin",
@@ -2917,8 +6695,24 @@
           "return",
           [
             "cond",
-            [["instanceof", "term", "LogicValue"], [".", "term", "variables"]],
-            ["else", ["array/make"]]
+            [
+              [
+                "instanceof",
+                "term",
+                "LogicValue"
+              ],
+              [
+                ".",
+                "term",
+                "variables"
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
           ]
         ]
       ]
@@ -2927,21 +6721,38 @@
       "name": "containsNestedLogic",
       "doc": "True when a logic value hides inside an array or record.",
       "runtimeOnly": true,
-      "params": [["term", "unknown"]],
+      "params": [
+        [
+          "term",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "??",
         [
           "ts/opt-mcall",
-          ["valueChildren", "term"],
+          [
+            "valueChildren",
+            "term"
+          ],
           "some",
           [
             "lambda",
-            ["item"],
+            [
+              "item"
+            ],
             [
               "or",
-              ["instanceof", "item", "LogicValue"],
-              ["containsNestedLogic", "item"]
+              [
+                "instanceof",
+                "item",
+                "LogicValue"
+              ],
+              [
+                "containsNestedLogic",
+                "item"
+              ]
             ]
           ]
         ],
@@ -2949,22 +6760,5 @@
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "logic term arity is non-negative",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

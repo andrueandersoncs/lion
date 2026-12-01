@@ -9,98 +9,15 @@
 import { Effect } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
 import { aggregator } from "@/logic/aggregates";
-import {
-  type CompiledRule,
-  headsOf,
-  isPlainRule,
-  type Literal,
-  makesValues,
-} from "@/logic/compile";
+import { type CompiledRule, headsOf, isPlainRule, type Literal, makesValues } from "@/logic/compile";
 import { guarded } from "@/logic/magic";
 import { originalName } from "@/logic/magic-kernel";
 import { readingOf, type Use } from "@/logic/maintain";
-import {
-  addNet,
-  aggregateKind,
-  aggregateProblem,
-  changedEach,
-  compareAnswers,
-  compareMatches,
-  complete,
-  type Derivation,
-  depthOf,
-  derivedRow,
-  each,
-  type Inventions,
-  inventedBy,
-  justify,
-  keeping,
-  keyColumns,
-  type LogicEffect,
-  MAX_LATTICE_ROUNDS,
-  type Match,
-  type Model,
-  matchValues,
-  NO_VARS,
-  occurs,
-  plainRow,
-  plainTuple,
-  type Reader,
-  type Rows,
-  rewriteInventedUnknowns,
-  rowProblem,
-  rowsOf,
-  type Sink,
-  selectsAlone,
-  splitNet,
-  startingFacts,
-  type Tuple,
-  TupleSet,
-  tupleOf,
-  tupleSetOf,
-  type Vars,
-} from "@/logic/model";
+import { addNet, aggregateKind, aggregateProblem, changedEach, compareAnswers, compareMatches, complete, depthOf, type Derivation, derivedRow, each, inventedBy, type Inventions, justify, keeping, keyColumns, type LogicEffect, type Match, matchValues, MAX_LATTICE_ROUNDS, type Model, NO_VARS, occurs, plainRow, plainTuple, type Reader, rewriteInventedUnknowns, rowProblem, type Rows, rowsOf, selectsAlone, type Sink, splitNet, startingFacts, type Tuple, tupleOf, TupleSet, tupleSetOf, type Vars } from "@/logic/model";
 import type { Stratum } from "@/logic/strata";
-import {
-  Atom,
-  addMapSet,
-  answerKey,
-  callsOf,
-  compareValues,
-  getMapMap,
-  getOrSet,
-  isForm,
-  isGroundValue,
-  isPlainObject,
-  LogicValue,
-  LogicVariable,
-  type MergeKind,
-  memoWeak,
-  patternParts,
-  pushMap,
-  type RelationInfo,
-  sameValue,
-  show,
-  Unknown,
-  valueChildren,
-  valueKey,
-} from "@/logic/terms";
-import {
-  candidateLevel,
-  endOf,
-  intersectFrom,
-  intersectUntil,
-  isHiddenRelation,
-  nextStageStart,
-  stageOf,
-} from "@/logic/weights-kernel";
-import {
-  isNumber,
-  type LionNumber,
-  product,
-  quotient,
-  sum,
-} from "@/numbers/exact";
+import { addMapSet, answerKey, Atom, callsOf, compareValues, getMapMap, getOrSet, isForm, isGroundValue, isPlainObject, LogicValue, LogicVariable, memoWeak, type MergeKind, patternParts, pushMap, type RelationInfo, sameValue, show, Unknown, valueChildren, valueKey } from "@/logic/terms";
+import { candidateLevel, endOf, intersectFrom, intersectUntil, isHiddenRelation, nextStageStart, stageOf } from "@/logic/weights-kernel";
+import { isNumber, type LionNumber, product, quotient, sum } from "@/numbers/exact";
 
 export interface Entry {
   /** The level the row is held from, or `NEVER`. */
@@ -328,7 +245,7 @@ const isHidden = isHiddenRelation;
 const ENTRY = Symbol("entry");
 
 const entryOn = (tuple: Tuple) =>
-  (tuple as { readonly [ENTRY]?: Entry })[ENTRY];
+  ((tuple as { readonly [ENTRY]?: Entry }))[ENTRY];
 
 const allOf = <K>(map: Pick<Somes<K>, "get">, key: K) => {
   const had = map.get(key);
@@ -340,80 +257,56 @@ const allOf = <K>(map: Pick<Somes<K>, "get">, key: K) => {
 
 const addTo = <K>(map: Somes<K>, key: K, entry: Entry) => {
   const had = allOf(map, key);
-  if (!had.includes(entry)) {
-    map.set(key, had.length === 0 ? entry : [...had, entry]);
+  if (!(had.includes(entry))) {
+    map.set(key, (had.length === 0 ? entry : [...(had), entry]));
   }
 };
 
 const takeFrom = <K>(map: Somes<K>, key: K, entry: Entry) => {
-  const rest = allOf(map, key).filter((other) => other !== entry);
+  const rest = (allOf(map, key)).filter(((other) => other !== entry));
   if (rest.length === 0) {
     map.delete(key);
   } else {
-    map.set(key, rest.length === 1 ? (rest[0] as Entry) : rest);
+    map.set(key, (rest.length === 1 ? (rest[0] as Entry) : rest));
   }
 };
 
 /** True for a place of a head that holds something the rule invents. */
 const holdsSome = (arg: unknown): boolean =>
-  isForm(arg, "some") || (patternParts(arg, false)?.some(holdsSome) ?? false);
+  isForm(arg, "some") || ((patternParts(arg, false))?.some(holdsSome) ?? false);
 
 /** The heads that several rules of a group share. */
 const sharedHeads = (rules: readonly CompiledRule[]) => {
   const heads = new Set<Atom>();
   const shared = new Set<Atom>();
   for (const { head } of rules) {
-    (heads.has(head) ? shared : heads).add(head);
+    ((heads.has(head) ? shared : heads)).add(head);
   }
   return shared;
 };
 
-const runOf = (
-  model: Model,
-  stratum: Stratum,
-  support: Support,
-  fresh = false,
-  optimistic = false
-): Run => {
+const runOf = (model: Model, stratum: Stratum, support: Support, fresh = false, optimistic = false): Run => {
   const relations = new Map<string, RelationInfo>();
   const inventors = new Map<string, Inventor[]>();
   for (const [order, rule] of stratum.rules.entries()) {
-    for (const [call, head] of headsOf(rule).entries()) {
+    for (const [call, head] of (headsOf(rule)).entries()) {
       const { name } = head.relation;
-      if (!stratum.members.has(name)) {
+      if (!(stratum.members.has(name))) {
         continue;
       }
       relations.set(name, head.relation);
       if (rule.invents !== undefined) {
-        const positions = head.args.flatMap((arg, at) =>
-          holdsSome(arg) ? [] : [at]
-        );
+        const positions = head.args.flatMap(((arg, at) => holdsSome(arg) ? [] : [at]));
         pushMap(inventors, name, { call, order, positions });
       }
     }
   }
-  return {
-    dirty: new Map(),
-    folding: new Set(),
-    fresh,
-    inventors,
-    links: new Set(),
-    model,
-    net: new Map(),
-    optimistic,
-    order: new Map(stratum.rules.map((rule, at) => [rule, at])),
-    relations,
-    retracting: [],
-    shared: sharedHeads(stratum.rules),
-    steps: new Map(),
-    stratum,
-    support,
-  };
+  return { "dirty": new Map(), "folding": new Set(), fresh, inventors, "links": new Set(), model, "net": new Map(), optimistic, "order": new Map(stratum.rules.map(((rule, at) => [rule, at]))), relations, "retracting": [], "shared": sharedHeads(stratum.rules), "steps": new Map(), stratum, support };
 };
 
 /** Adds candidates at a level to an entry, or takes them away. */
 const bump = (entry: Entry, level: number, by: number) => {
-  if (entry.n === 0 && entry.more === undefined) {
+  if ((entry.n === 0) && (entry.more === undefined)) {
     entry.level = level;
     entry.n = by;
     return;
@@ -464,7 +357,8 @@ const promote = (entry: Entry) => {
 };
 
 /** The level an entry's candidates say it is held from. */
-const wanted = (entry: Entry) => (entry.n > 0 ? entry.level : NEVER);
+const wanted = (entry: Entry) =>
+  entry.n > 0 ? entry.level : NEVER;
 
 /** The parts a value is made of, where a value in it can stand. */
 const partsOf = (value: unknown): readonly unknown[] => {
@@ -479,11 +373,8 @@ const partsOf = (value: unknown): readonly unknown[] => {
 
 /** The first level at which a value in a value stops being the least member of its class, however deep it stands, or `NEVER`. */
 const endIn = (chase: Chase, value: unknown): number => {
-  let until =
-    value instanceof Unknown
-      ? (chase.history.get(value.key)?.[0]?.[0] ?? NEVER)
-      : NEVER;
-  for (const part of typeof value === "object" ? partsOf(value) : []) {
+  let until = value instanceof Unknown ? (((chase.history.get(value.key))?.[0])?.[0] ?? NEVER) : NEVER;
+  for (const part of (typeof value) === "object" ? partsOf(value) : []) {
     until = Math.min(until, endIn(chase, part));
   }
   return until;
@@ -493,14 +384,14 @@ const endIn = (chase: Chase, value: unknown): number => {
 const collectUnknowns = (value: unknown, into: Set<string>, deep: boolean) => {
   if (value instanceof Unknown) {
     into.add(value.key);
-    if (!deep) {
+    if (!(deep)) {
       return into;
     }
   }
   let children: readonly unknown[];
-  if (!deep) {
+  if (!(deep)) {
     children = valueChildren(value) ?? [];
-  } else if (typeof value === "object") {
+  } else if ((typeof value) === "object") {
     children = partsOf(value);
   } else {
     children = [];
@@ -515,64 +406,42 @@ const collectUnknowns = (value: unknown, into: Set<string>, deep: boolean) => {
 const ending = ({ support }: Run, entry: Entry) => {
   const { chase, ends } = support;
   const until = ends.size === 0 ? NEVER : (ends.get(entry) ?? NEVER);
-  return chase === undefined ||
-    chase.history.size === 0 ||
-    isHidden(entry.relation)
-    ? until
-    : Math.min(until, endIn(chase, entry.tuple));
+  return ((chase === undefined) || (chase.history.size === 0)) || isHidden(entry.relation) ? until : Math.min(until, endIn(chase, entry.tuple));
 };
 
 /** A view over rows with optional added rows (`extra`) and skipped rows (`excluded`). */
-const rowsView = (
-  now: Rows,
-  extra?: Rows,
-  excluded?: ReadonlySet<Tuple>
-): Rows => ({
-  demand: now.demand,
-  *lookup(positions, values) {
-    for (const tuple of now.lookup(positions, values)) {
-      if (!excluded?.has(tuple)) {
-        yield tuple;
-      }
+const rowsView = (now: Rows, extra?: Rows, excluded?: ReadonlySet<Tuple>): Rows =>
+  ({ "demand": now.demand, "lookup": function* (positions, values) {
+  for (const tuple of now.lookup(positions, values)) {
+    if (!(excluded?.has(tuple))) {
+      yield tuple;
     }
-    if (extra !== undefined) {
-      yield* extra.lookup(positions, values);
-    }
-  },
-});
+  }
+  if (extra !== undefined) {
+    yield* extra.lookup(positions, values);
+  }
+} });
 
 /** Every row of one of a group's relations: the ones that hold, and the ones that ended. The group reads them here, never as a question about the relation would, which fails while they break a key. */
 const everOf = ({ model, support }: Run, name: string): Rows => {
   const past = support.past.get(name);
-  return past === undefined || past.size === 0
-    ? rowsOf(model, name)
-    : rowsView(rowsOf(model, name), past);
+  return (past === undefined) || (past.size === 0) ? rowsOf(model, name) : rowsView(rowsOf(model, name), past);
 };
 
 /** The rows of a keyed relation that have a row's key: it, and any other. */
 const withKeyOf = (run: Run, entry: Entry) => {
-  const key =
-    run.support.chase === undefined
-      ? undefined
-      : run.relations.get(entry.relation)?.key;
+  const key = run.support.chase === undefined ? undefined : (run.relations.get(entry.relation))?.key;
   if (key === undefined) {
     return [];
   }
-  return everOf(run, entry.relation).lookup(
-    key,
-    key.map((position) => entry.tuple[position])
-  );
+  return (everOf(run, entry.relation)).lookup(key, key.map(((position) => entry.tuple[position])));
 };
 
 /** Other entries sharing `entry`'s key, optionally restricted to placed ones. */
 function* keyPeers(run: Run, entry: Entry, placedOnly = true) {
   for (const tuple of withKeyOf(run, entry)) {
     const other = entryOn(tuple);
-    if (
-      other !== undefined &&
-      other !== entry &&
-      (!placedOnly || other.placed)
-    ) {
+    if (((other !== undefined) && (other !== entry)) && (!(placedOnly) || other.placed)) {
       yield other;
     }
   }
@@ -582,7 +451,7 @@ function* keyPeers(run: Run, entry: Entry, placedOnly = true) {
 const seenFrom = (run: Run, entry: Entry, from: number) => {
   if (from !== NEVER) {
     for (const other of keyPeers(run, entry)) {
-      if (other.from <= from && other.until > from) {
+      if ((other.from <= from) && (other.until > from)) {
         return from + 1;
       }
     }
@@ -599,10 +468,7 @@ const timeOf = (run: Run, entry: Entry) => {
 };
 
 /** The first level at which a row's time is not what it should be. */
-const offAt = (
-  entry: Entry,
-  [from, until, seen]: readonly [number, number, number]
-) => {
+const offAt = (entry: Entry, [from, until, seen]: readonly [number, number, number]) => {
   const first = from === entry.from ? NEVER : Math.min(from, entry.from);
   const second = until === entry.until ? NEVER : Math.min(until, entry.until);
   const third = seen === entry.seen ? NEVER : Math.min(seen, entry.seen);
@@ -612,11 +478,11 @@ const offAt = (
 /** Notes an entry whose time is not what its candidates and values say. */
 const mark = (run: Run, entry: Entry) => {
   const { chase, ends } = run.support;
-  if (chase === undefined && ends.size === 0 && wanted(entry) === entry.from) {
+  if (((chase === undefined) && (ends.size === 0)) && (wanted(entry) === entry.from)) {
     return;
   }
   const level = offAt(entry, timeOf(run, entry));
-  if (level === NEVER || entry.queued === level) {
+  if ((level === NEVER) || (entry.queued === level)) {
     return;
   }
   entry.queued = level;
@@ -628,17 +494,12 @@ const waitingOf = ({ waiting }: Support, relation: string) =>
 
 /** The entry a group has for a row, wherever the row is. */
 const entryAt = ({ model, support }: Run, relation: string, key: string) => {
-  const held = isHidden(relation)
-    ? undefined
-    : (model.relations.get(relation)?.get(key) ??
-      support.past.get(relation)?.get(key));
-  return held === undefined
-    ? support.waiting.get(relation)?.get(key)
-    : entryOn(held);
+  const held = isHidden(relation) ? undefined : ((model.relations.get(relation))?.get(key) ?? (support.past.get(relation))?.get(key));
+  return held === undefined ? (support.waiting.get(relation))?.get(key) : entryOn(held);
 };
 
 const syncHolders = (chase: Chase | undefined, entry: Entry, add: boolean) => {
-  if (chase !== undefined && !isHidden(entry.relation)) {
+  if ((chase !== undefined) && !(isHidden(entry.relation))) {
     const update = add ? addTo : takeFrom;
     for (const unknown of collectUnknowns(entry.tuple, new Set(), true)) {
       update(chase.holders, unknown, entry);
@@ -647,32 +508,14 @@ const syncHolders = (chase: Chase | undefined, entry: Entry, add: boolean) => {
 };
 
 /** The entry of a row, made when the row has none. A row that is not the group's own, as a fact's is not, is copied, since the entry is kept on it. */
-const entryOf = (
-  run: Run,
-  relation: string,
-  tuple: Tuple,
-  key: string,
-  own: boolean
-) => {
+const entryOf = (run: Run, relation: string, tuple: Tuple, key: string, own: boolean) => {
   const found = entryAt(run, relation, key);
   if (found !== undefined) {
     return found;
   }
-  const entry: Entry = {
-    from: NEVER,
-    key,
-    level: 0,
-    more: undefined,
-    n: 0,
-    placed: false,
-    queued: NEVER,
-    relation,
-    seen: NEVER,
-    tuple: own ? tuple : [...tuple],
-    until: NEVER,
-  };
-  Object.defineProperty(entry.tuple, ENTRY, { value: entry, writable: true });
-  waitingOf(run.support, relation).set(key, entry);
+  const entry: Entry = { "from": NEVER, key, "level": 0, "more": undefined, "n": 0, "placed": false, "queued": NEVER, relation, "seen": NEVER, "tuple": own ? tuple : [...(tuple)], "until": NEVER };
+  Object.defineProperty(entry.tuple, ENTRY, { "value": entry, "writable": true });
+  (waitingOf(run.support, relation)).set(key, entry);
   syncHolders(run.support.chase, entry, true);
   return entry;
 };
@@ -687,7 +530,7 @@ const drop = ({ support }: Run, entry: Entry) => {
   syncHolders(chase, entry, false);
   chase?.inventing?.delete(entry);
   const imaged = chase?.images?.get(entry);
-  if (chase !== undefined && imaged !== undefined) {
+  if ((chase !== undefined) && (imaged !== undefined)) {
     takeFrom(chase.formers, imaged[0], entry);
   }
   chase?.images?.delete(entry);
@@ -696,11 +539,7 @@ const drop = ({ support }: Run, entry: Entry) => {
 };
 
 /** The answer with the time of a row one of its goals matched: undefined when the rows it matched could never all be read at one level. */
-const during = (
-  vars: Vars,
-  { seen, until }: Entry,
-  fresh: boolean
-): Vars | undefined => {
+const during = (vars: Vars, { seen, until }: Entry, fresh: boolean): Vars | undefined => {
   const since = (vars.get(FROM) as number | undefined) ?? -1;
   const before = (vars.get(UNTIL) as number | undefined) ?? NEVER;
   const first = intersectFrom(since, seen);
@@ -708,7 +547,7 @@ const during = (
   if (first >= last) {
     return;
   }
-  if (first === since && last === before) {
+  if ((first === since) && (last === before)) {
     return vars;
   }
   const next = fresh ? (vars as Map<string, unknown>) : new Map(vars);
@@ -718,37 +557,26 @@ const during = (
 
 /** The level of the candidate an answer is: above the rows it used. */
 const levelOf = (vars: Vars) =>
-  candidateLevel(vars.get(FROM) as number | undefined);
+  candidateLevel((vars.get(FROM) as number | undefined));
 
 /** An answer without the levels kept on it. */
 const bare = (vars: Vars): Vars =>
-  vars.has(FROM)
-    ? new Map([...vars].filter(([name]) => name !== FROM && name !== UNTIL))
-    : vars;
+  vars.has(FROM) ? new Map(([...(vars)]).filter((([name]) => (name !== FROM) && (name !== UNTIL)))) : vars;
 
 /** Notes that a row joined the rows that hold, or left them. */
-const moved = (
-  run: Run,
-  relation: string,
-  key: string,
-  tuple: Tuple,
-  by: number
-) => {
-  if (!(run.fresh || isHidden(relation))) {
+const moved = (run: Run, relation: string, key: string, tuple: Tuple, by: number) => {
+  if (!((run.fresh || isHidden(relation)))) {
     addNet(run.net, relation, key, tuple, by);
   }
 };
 
 /** Two rows of a relation with one key, the one that sorts first first. */
 const clashOf = (info: RelationInfo, x: Tuple, y: Tuple): KeyClash =>
-  compareValues(x, y) <= 0 ? { a: x, b: y, info } : { a: y, b: x, info };
+  compareValues(x, y) <= 0 ? { "a": x, "b": y, info } : { "a": y, "b": x, info };
 
 /** Of two clashes, the one a group tells: the one whose rows sort first, so what it tells does not depend on the order the rows came in. */
-const leastClash = (
-  x: KeyClash | undefined,
-  y: KeyClash | undefined
-): KeyClash | undefined => {
-  if (x === undefined || y === undefined) {
+const leastClash = (x: KeyClash | undefined, y: KeyClash | undefined): KeyClash | undefined => {
+  if ((x === undefined) || (y === undefined)) {
     return x ?? y;
   }
   const order = compareValues([x.info.name, x.a, x.b], [y.info.name, y.a, y.b]);
@@ -760,32 +588,22 @@ const besideOf = (run: Run, relation: string, key: string) => {
   const info = run.relations.get(relation);
   const rows = run.model.relations.get(relation);
   const tuple = rows?.get(key);
-  if (info?.key === undefined || rows === undefined || tuple === undefined) {
+  if (((info?.key === undefined) || (rows === undefined)) || (tuple === undefined)) {
     return [];
   }
-  const values = info.key.map((position) => tuple[position]);
-  return [...rows.lookup(info.key, values)].flatMap((other) =>
-    other === tuple ? [] : [clashOf(info, tuple, other)]
-  );
+  const values = info.key.map(((position) => tuple[position]));
+  return ([...(rows.lookup(info.key, values))]).flatMap(((other) => other === tuple ? [] : [clashOf(info, tuple, other)]));
 };
 
 /** Gives a row a candidate at a level, or takes one away. In a group with one level the row's table counts it, and the row joins or leaves at once. Anywhere else the row's entry counts it, and its level is settled later. */
-const weigh = (
-  run: Run,
-  relation: string,
-  tuple: Tuple,
-  key: string,
-  level: number,
-  by: number,
-  own = true
-) => {
-  if (!run.support.flat) {
+const weigh = (run: Run, relation: string, tuple: Tuple, key: string, level: number, by: number, own = true) => {
+  if (!(run.support.flat)) {
     const entry = entryOf(run, relation, tuple, key, own);
     bump(entry, level, by);
     mark(run, entry);
     return entry;
   }
-  const went = tupleSetOf(run.model.relations, relation).weigh(key, tuple, by);
+  const went = (tupleSetOf(run.model.relations, relation)).weigh(key, tuple, by);
   if (went !== 0) {
     moved(run, relation, key, tuple, went);
   }
@@ -793,31 +611,20 @@ const weigh = (
 };
 
 /** The pairs of values that differ where two values do, when making each pair one would make the two values one: false when they differ somewhere no unknown stands. */
-const pairsOf = (
-  a: unknown,
-  b: unknown,
-  into: (readonly [unknown, unknown])[]
-): boolean => {
+const pairsOf = (a: unknown, b: unknown, into: (readonly [unknown, unknown])[]): boolean => {
   if (sameValue(a, b)) {
     return true;
   }
-  if (a instanceof Unknown || b instanceof Unknown) {
+  if ((a instanceof Unknown) || (b instanceof Unknown)) {
     into.push([a, b]);
     return true;
   }
   if (Array.isArray(a) && Array.isArray(b)) {
-    return (
-      a.length === b.length && a.every((item, at) => pairsOf(item, b[at], into))
-    );
+    return (a.length === b.length) && a.every(((item, at) => pairsOf(item, b[at], into)));
   }
   if (isPlainObject(a) && isPlainObject(b)) {
     const keys = Object.keys(a);
-    return (
-      keys.length === Object.keys(b).length &&
-      keys.every(
-        (key) => Object.hasOwn(b, key) && pairsOf(a[key], b[key], into)
-      )
-    );
+    return (keys.length === (Object.keys(b)).length) && keys.every(((key) => Object.hasOwn(b, key) && pairsOf(a[key], b[key], into)));
   }
   return false;
 };
@@ -828,7 +635,7 @@ export const unknownsHeld = (rows: Iterable<TupleSet>) => {
   for (const set of rows) {
     for (const tuple of set.values()) {
       for (const value of tuple) {
-        if (typeof value === "object" && value !== null) {
+        if (((typeof value) === "object") && (value !== null)) {
           collectUnknowns(value, found, false);
         }
       }
@@ -838,11 +645,11 @@ export const unknownsHeld = (rows: Iterable<TupleSet>) => {
 };
 
 const containsUnknown = (value: unknown): boolean =>
-  value instanceof Unknown ||
-  (valueChildren(value)?.some(containsUnknown) ?? false);
+  (value instanceof Unknown) || ((valueChildren(value))?.some(containsUnknown) ?? false);
 
 /** True when a row holds an unknown, not looking into what unknowns describe. */
-export const holdsUnknown = (tuple: Tuple) => tuple.some(containsUnknown);
+export const holdsUnknown = (tuple: Tuple) =>
+  tuple.some(containsUnknown);
 
 /** The unknowns any fact holds, by their own keys: they are given, not invented. Found when first asked for, and kept until a fact that holds one is added or taken away. */
 const givenOf = (model: Model) => {
@@ -853,9 +660,7 @@ const givenOf = (model: Model) => {
 
 /** True for a value a class can write as another: an unknown the group's rules invented, which no fact holds. */
 const isFree = (run: Run, value: unknown): value is Unknown =>
-  value instanceof Unknown &&
-  (run.support.chase?.invented?.has(value.key) ?? false) &&
-  !givenOf(run.model).has(value.key);
+  ((value instanceof Unknown) && (run.support.chase?.invented?.has(value.key) ?? false)) && !((givenOf(run.model)).has(value.key));
 
 /** The order the least member of a class is chosen by: a value the group did not invent, else the unknown that nests the fewest unknowns, else the one that sorts first. */
 const before = (run: Run, a: unknown, b: unknown) => {
@@ -863,49 +668,34 @@ const before = (run: Run, a: unknown, b: unknown) => {
   if (free !== other) {
     return other;
   }
-  return ((free ? depthOf(a) - depthOf(b) : 0) || compareValues(a, b)) < 0;
+  return ((free ? (depthOf(a) - depthOf(b)) : 0) || compareValues(a, b)) < 0;
 };
 
 /** Gives the pair of two values a candidate at a level, or takes one away. */
-const weighPair = (
-  run: Run,
-  a: unknown,
-  b: unknown,
-  level: number,
-  by: number
-) => {
+const weighPair = (run: Run, a: unknown, b: unknown, level: number, by: number) => {
   const pair = valueKey(a) < valueKey(b) ? [a, b] : [b, a];
   weigh(run, EDGE, pair, valueKey(pair), level, by);
 };
 
-const tallyOf = (): Tally => ({
-  exact: true,
-  n: 0,
-  total: 0,
-  values: new Map(),
-});
+const tallyOf = (): Tally =>
+  ({ "exact": true, "n": 0, "total": 0, "values": new Map() });
 
 /** Adds what a candidate gives each aggregate of its group, or takes it away. */
-const tally = (
-  run: Run,
-  { fold, values }: Answer,
-  level: number,
-  by: number
-) => {
-  const tallies = getOrSet(fold.levels, level, () => values.map(tallyOf));
+const tally = (run: Run, { fold, values }: Answer, level: number, by: number) => {
+  const tallies = getOrSet(fold.levels, level, (() => values.map(tallyOf)));
   for (const [at, value] of values.entries()) {
     const kept = tallies[at] as Tally;
     const key = valueKey(value);
     const [, had] = kept.values.get(key) ?? [value, 0];
-    if (had + by === 0) {
+    if ((had + by) === 0) {
       kept.values.delete(key);
     } else {
-      kept.values.set(key, [value, had + by]);
+      kept.values.set(key, [value, (had + by)]);
     }
     kept.n += by;
     kept.exact &&= isNumber(value);
     if (kept.exact) {
-      kept.total = sum(kept.total, product(by, value as LionNumber));
+      kept.total = sum(kept.total, product(by, (value as LionNumber)));
     }
   }
   if ((tallies[0]?.n ?? 0) === 0) {
@@ -917,58 +707,39 @@ const tally = (
 
 /** An answer as a row: the values of its variables, by name. */
 const answerRow = (vars: Vars): Tuple =>
-  [...bare(vars)].sort(([a], [b]) => (a < b ? -1 : 1)).flat();
+  (([...(bare(vars))]).sort((([a], [b]) => a < b ? -1 : 1))).flat();
 
 const foldName = (relation: string, key: Tuple) =>
   `${relation}\u0000${valueKey(key)}`;
 
 /** Counts an answer of a rule that combines as a candidate of its group: the answers that share the head values the rule does not combine. An answer that several rules with one head find is a row of its own, so it counts once. */
 const combine = (run: Run, rule: CompiledRule, vars: Vars, by: number) =>
-  Effect.map(matchValues(run.model, rule, vars), ({ key, values }) => {
-    const { support } = run;
-    const relation = rule.head.relation.name;
-    const fold = getOrSet(support.folds, foldName(relation, key), () => ({
-      key,
-      levels: new Map(),
-      relation,
-      rule,
-      since: NEVER,
-      versions: [],
-    }));
-    const answer = { fold, values };
-    const level = levelOf(vars);
-    if (!run.shared.has(rule.head)) {
-      tally(run, answer, level, by);
-      return;
+  Effect.map(matchValues(run.model, rule, vars), (({ key, values }) => {
+  const { support } = run;
+  const relation = rule.head.relation.name;
+  const fold = getOrSet(support.folds, foldName(relation, key), (() => ({ key, "levels": new Map(), relation, rule, "since": NEVER, "versions": [] })));
+  const answer = { fold, values };
+  const level = levelOf(vars);
+  if (!(run.shared.has(rule.head))) {
+    tally(run, answer, level, by);
+    return;
+  }
+  const order = run.stratum.rules.findIndex(((other) => other.head === rule.head));
+  const tuple = answerRow(vars);
+  const row = weigh(run, `${MATCH}${order}`, tuple, valueKey(tuple), level, by) as Entry;
+  const had = support.answers.get(row);
+  if (by > 0) {
+    if ((had !== undefined) && row.placed) {
+      tally(run, had, row.from, -1);
+      tally(run, answer, row.from, 1);
     }
-    const order = run.stratum.rules.findIndex(
-      (other) => other.head === rule.head
-    );
-    const tuple = answerRow(vars);
-    const row = weigh(
-      run,
-      `${MATCH}${order}`,
-      tuple,
-      valueKey(tuple),
-      level,
-      by
-    ) as Entry;
-    const had = support.answers.get(row);
-    if (by > 0) {
-      if (had !== undefined && row.placed) {
-        tally(run, had, row.from, -1);
-        tally(run, answer, row.from, 1);
-      }
-      support.answers.set(row, answer);
-    }
-  });
+    support.answers.set(row, answer);
+  }
+}));
 
 /** The values some candidates give an aggregate, each as often as it is given. */
 const given = (kind: MergeKind, { values: counted }: Tally) => {
-  const repeats =
-    typeof kind === "string"
-      ? ["collect", "count", "mean", "median", "sum"].includes(kind)
-      : !kind.aci;
+  const repeats = (typeof kind) === "string" ? (["collect", "count", "mean", "median", "sum"]).includes(kind) : !(kind.aci);
   const values: unknown[] = [];
   for (const [value, times] of counted.values()) {
     for (let left = repeats ? times : 1; left > 0; left -= 1) {
@@ -979,48 +750,35 @@ const given = (kind: MergeKind, { values: counted }: Tally) => {
 };
 
 /** Evaluates an aggregate at a level: for the lowest level (`first`), uses running totals for `count`, `sum`, and `mean` of exact numbers and folds sorted values otherwise; for higher levels, joins new values onto `current`. */
-const evalAggregate = (
-  rule: CompiledRule,
-  kind: MergeKind,
-  kept: Tally,
-  first: boolean,
-  current?: unknown
-) => {
+const evalAggregate = (rule: CompiledRule, kind: MergeKind, kept: Tally, first: boolean, current?: unknown) => {
   if (first) {
     if (kind === "count") {
       return kept.n;
     }
-    if (kept.exact && kind === "sum") {
+    if (kept.exact && (kind === "sum")) {
       return kept.total;
     }
-    if (kept.exact && kind === "mean" && kept.n > 0) {
+    if ((kept.exact && (kind === "mean")) && (kept.n > 0)) {
       return quotient(kept.total, kept.n);
     }
   }
   const raw = given(kind, kept);
-  const values = first ? raw.sort(compareValues) : [current, ...raw];
+  const values = first ? raw.sort(compareValues) : [current, ...(raw)];
   const problem = aggregateProblem(rule, kind, values);
   if (problem !== undefined) {
-    throw new LogicError({ message: problem });
+    throw new LogicError({ "message": problem });
   }
   const { fold, join } = aggregator(kind);
-  return !first && join !== undefined
-    ? raw.reduce(join, current)
-    : fold(values);
+  return !(first) && (join !== undefined) ? raw.reduce(join, current) : fold(values);
 };
 
 /** What a group's candidates up to a level combine to, as a row, and under `running` what each aggregate gave: the candidates of the level join what the lower levels gave, when there are lower ones. */
-const rowAt = (
-  fold: Fold,
-  level: number,
-  running: unknown[],
-  first: boolean
-): Tuple => {
+const rowAt = (fold: Fold, level: number, running: unknown[], first: boolean): Tuple => {
   const { key, rule } = fold;
-  const tuple = [...key];
+  const tuple = [...(key)];
   for (const [at, position] of rule.aggregates.entries()) {
     const kind = aggregateKind(rule, position);
-    const kept = (fold.levels.get(level) as Tally[])[at] as Tally;
+    const kept = ((fold.levels.get(level) as Tally[]))[at] as Tally;
     running[at] = evalAggregate(rule, kind, kept, first, running[at]);
     tuple[position] = running[at];
   }
@@ -1036,7 +794,7 @@ const endVersions = (run: Run, fold: Fold, from: number) => {
   const { ends } = run.support;
   for (const [at, [, , key]] of fold.versions.entries()) {
     const entry = at < from ? undefined : entryAt(run, fold.relation, key);
-    const until = fold.versions[at + 1]?.[0];
+    const until = (fold.versions[(at + 1)])?.[0];
     if (entry === undefined) {
       continue;
     }
@@ -1054,18 +812,14 @@ const refold = (run: Run, fold: Fold) => {
   const { support } = run;
   const { key, relation, rule, since } = fold;
   fold.since = NEVER;
-  const versions = fold.versions.filter(([level]) => level < since);
-  const before = new Map(
-    fold.versions
-      .slice(versions.length)
-      .map((version) => [`${version[0]} ${version[2]}`, version])
-  );
-  const from = Math.max(0, versions.length - 1);
-  let last = versions.at(-1)?.[1];
-  const running = rule.aggregates.map((position) => last?.[position]);
-  const levels = [...fold.levels.keys()].filter((level) => level >= since);
-  for (const level of levels.sort((a, b) => a - b)) {
-    const row = rowAt(fold, level, running, last === undefined);
+  const versions = fold.versions.filter((([level]) => level < since));
+  const before = new Map((fold.versions.slice(versions.length)).map(((version) => [`${version[0]} ${version[2]}`, version])));
+  const from = Math.max(0, (versions.length - 1));
+  let last = (versions.at(-1))?.[1];
+  const running = rule.aggregates.map(((position) => last?.[position]));
+  const levels = ([...(fold.levels.keys())]).filter(((level) => level >= since));
+  for (const level of levels.sort(((a, b) => a - b))) {
+    const row = rowAt(fold, level, running, (last === undefined));
     if (sameValue(last, row)) {
       continue;
     }
@@ -1077,7 +831,7 @@ const refold = (run: Run, fold: Fold) => {
     if (had === undefined) {
       weigh(run, relation, row, rowKey, level, 1);
     }
-    versions.push(had ?? [level, row, rowKey]);
+    versions.push((had ?? [level, row, rowKey]));
   }
   for (const [level, tuple, rowKey] of before.values()) {
     const entry = entryAt(run, relation, rowKey);
@@ -1087,7 +841,7 @@ const refold = (run: Run, fold: Fold) => {
     weigh(run, relation, tuple, rowKey, level, -1);
   }
   fold.versions = versions;
-  if (!support.flat) {
+  if (!(support.flat)) {
     endVersions(run, fold, from);
   }
   if (versions.length === 0) {
@@ -1097,116 +851,105 @@ const refold = (run: Run, fold: Fold) => {
 
 /** What names the answers of a rule that invents: what a row must hold. */
 const watchKey = ({ call, order, positions }: Inventor, tuple: Tuple) =>
-  `${order}\u0000${call}\u0000${valueKey(positions.map((at) => tuple[at]))}`;
+  `${order}\u0000${call}\u0000${valueKey(positions.map(((at) => tuple[at])))}`;
 
 /** The rule whose answers a row of a relation the group keeps for itself is. */
 const ruleOf = ({ stratum }: Run, { relation }: Entry) =>
   stratum.rules[Number(relation.slice(TRIGGER.length))] as CompiledRule;
 
 /** What an unknown says exists, as relation goals its own variables are free in. */
-const saidBy = (unknown: unknown) => callsOf((unknown as Unknown).goal) ?? [];
+const saidBy = (unknown: unknown) =>
+  callsOf(((unknown as Unknown)).goal) ?? [];
 
 /** The rows the head of a rule that invents says exist for an answer, with the unknowns the answer names in them: what its first unknown describes, with each unknown in place of its variable. */
 const headRows = (run: Run, asking: Entry) =>
   Effect.gen(function* () {
-    const rule = ruleOf(run, asking);
-    const own = new Map(
-      (rule.invents?.names ?? []).map((name, at) => [name, asking.tuple[at]])
-    );
-    const rows: (readonly [string, Tuple])[] = [];
-    for (const call of saidBy(asking.tuple[0])) {
-      const tuple = yield* tupleOf(run.model, call.args, own);
-      rows.push([call.relation.name, yield* derivedRow(rule, tuple)]);
-    }
-    return rows;
-  });
+  const rule = ruleOf(run, asking);
+  const own = new Map(((rule.invents?.names ?? [])).map(((name, at) => [name, asking.tuple[at]])));
+  const rows: (readonly [string, Tuple])[] = [];
+  for (const call of saidBy(asking.tuple[0])) {
+    const tuple = yield* tupleOf(run.model, call.args, own);
+    rows.push([call.relation.name, (yield* derivedRow(rule, tuple))]);
+  }
+  return rows;
+});
 
 /** Counts an answer of a rule that invents as a candidate of the row that names what it would invent: answers that name the same unknowns are one row, and invent them once. The row is asked again whenever a row comes or goes that could give its head. */
 const triggerKey = (named: readonly Unknown[]) =>
-  named.map((unknown) => unknown.key).join("\u0000");
+  (named.map(((unknown) => unknown.key))).join("\u0000");
 
 const trigger = (run: Run, rule: CompiledRule, vars: Vars, by: number) =>
   Effect.gen(function* () {
-    const chase = run.support.chase as Chase;
-    const order = run.order.get(rule) ?? 0;
-    const named = yield* inventedBy(run.model, rule, vars);
-    const key = triggerKey(named);
-    const relation = `${TRIGGER}${order}`;
-    const known = entryAt(run, relation, key) !== undefined;
-    const entry = weigh(run, relation, named, key, levelOf(vars), by) as Entry;
-    if (known) {
-      return;
+  const chase = run.support.chase as Chase;
+  const order = run.order.get(rule) ?? 0;
+  const named = yield* inventedBy(run.model, rule, vars);
+  const key = triggerKey(named);
+  const relation = `${TRIGGER}${order}`;
+  const known = entryAt(run, relation, key) !== undefined;
+  const entry = weigh(run, relation, named, key, levelOf(vars), by) as Entry;
+  if (known) {
+    return;
+  }
+  for (const [call, [name, tuple]] of ((yield* headRows(run, entry))).entries()) {
+    const inventor = (run.inventors.get(name))?.find(((one) => (one.order === order) && (one.call === call)));
+    if (inventor !== undefined) {
+      addTo(chase.watching, watchKey(inventor, tuple), entry);
     }
-    for (const [call, [name, tuple]] of (yield* headRows(
-      run,
-      entry
-    )).entries()) {
-      const inventor = run.inventors
-        .get(name)
-        ?.find((one) => one.order === order && one.call === call);
-      if (inventor !== undefined) {
-        addTo(chase.watching, watchKey(inventor, tuple), entry);
-      }
-    }
-  });
+  }
+});
 
 /** Counts the pairs an equality rule's answer makes one. */
 const equate = (run: Run, rule: CompiledRule, vars: Vars, by: number) =>
-  Effect.map(tupleOf(run.model, rule.head.args, vars), ([left, right]) => {
-    const pairs: (readonly [unknown, unknown])[] = [];
-    for (const [a, b] of pairsOf(left, right, pairs) ? pairs : []) {
-      weighPair(run, a, b, levelOf(vars), by);
-    }
-  });
+  Effect.map(tupleOf(run.model, rule.head.args, vars), (([left, right]) => {
+  const pairs: (readonly [unknown, unknown])[] = [];
+  for (const [a, b] of pairsOf(left, right, pairs) ? pairs : []) {
+    weighPair(run, a, b, levelOf(vars), by);
+  }
+}));
 
 /** A sink that counts each answer of a rule as a candidate: of the row its head gives, of what it would invent, or of the pairs its head makes one. */
 const give = (run: Run, rule: CompiledRule, by: number): Sink => {
   const { model } = run;
   const relation = rule.head.relation.name;
   const row = (tuple: Tuple, vars: Vars) => {
-    weigh(run, relation, tuple, valueKey(tuple), levelOf(vars), by);
-  };
+  weigh(run, relation, tuple, valueKey(tuple), levelOf(vars), by);
+};
   const one = (vars: Vars) => {
-    if (rule.equates) {
-      return equate(run, rule, vars, by);
-    }
-    if (rule.invents !== undefined) {
-      return trigger(run, rule, vars, by);
-    }
-    if (rule.aggregates.length > 0) {
-      return combine(run, rule, vars, by);
-    }
-    return Effect.flatMap(tupleOf(model, rule.head.args, vars), (made) =>
-      Effect.map(derivedRow(rule, made), (tuple) => {
-        row(tuple, vars);
-      })
-    );
-  };
+  if (rule.equates) {
+    return equate(run, rule, vars, by);
+  }
+  if (rule.invents !== undefined) {
+    return trigger(run, rule, vars, by);
+  }
+  if (rule.aggregates.length > 0) {
+    return combine(run, rule, vars, by);
+  }
+  return Effect.flatMap(tupleOf(model, rule.head.args, vars), ((made) => Effect.map(derivedRow(rule, made), ((tuple) => {
+  row(tuple, vars);
+}))));
+};
   const plain = isPlainRule(rule);
-  return (answers) =>
-    Effect.gen(function* () {
-      for (const vars of answers) {
-        const tuple = plain ? plainRow(rule, vars) : undefined;
-        if (tuple === undefined) {
-          yield* one(vars);
-        } else {
-          row(tuple, vars);
-        }
-      }
-    });
+  return (answers) => Effect.gen(function* () {
+  for (const vars of answers) {
+    const tuple = plain ? plainRow(rule, vars) : undefined;
+    if (tuple === undefined) {
+      yield* one(vars);
+    } else {
+      row(tuple, vars);
+    }
+  }
+});
 };
 
 const placesOf = (body: readonly Literal[], planned: readonly Literal[]) =>
-  placesMap(body)(planned);
+  (placesMap(body))(planned);
 
-const batchOf = (
-  rows: Iterable<readonly [name: string, tuple: Tuple, key?: string]>
-): Batch => {
-  const batch: Batch = { ids: new Map(), rows: new Map() };
+const batchOf = (rows: Iterable<readonly [name: string, tuple: Tuple, key?: string]>): Batch => {
+  const batch: Batch = { "ids": new Map(), "rows": new Map() };
   for (const [name, tuple, key] of rows) {
     const set = tupleSetOf(batch.rows, name);
-    const ids = getOrSet(batch.ids, name, () => new Set());
-    if (set.addKeyed(key ?? valueKey(tuple), tuple)) {
+    const ids = getOrSet(batch.ids, name, (() => new Set()));
+    if (set.addKeyed((key ?? valueKey(tuple)), tuple)) {
       ids.add(tuple);
     }
   }
@@ -1214,120 +957,70 @@ const batchOf = (
 };
 
 /** What the goals of a body read while its answers are counted: a goal of the group being followed gives the answer the time of the row it matched. With a batch, the goal at `delta` reads only the batch's rows, and an answer is dropped when a goal that stood before it in the rule matched a row of the batch: that goal finds the answer on its own turn, so every answer that uses the batch is found once. */
-const readerOf = (
-  run: Run,
-  body: readonly Literal[],
-  planned: readonly Literal[] = body,
-  batch?: Batch,
-  delta = -1
-): Reader => {
+const readerOf = (run: Run, body: readonly Literal[], planned: readonly Literal[] = body, batch?: Batch, delta = -1): Reader => {
   const places = placesOf(body, planned);
-  const changedAt = delta < 0 ? -1 : planned.indexOf(body[delta] as Literal);
-  const owns = places.map(({ name }) =>
-    name !== undefined && run.stratum.members.has(name) ? name : undefined
-  );
+  const changedAt = delta < 0 ? -1 : planned.indexOf((body[delta] as Literal));
+  const owns = places.map((({ name }) => (name !== undefined) && run.stratum.members.has(name) ? name : undefined));
   const rows: Reader["rows"] = (at) => {
-    if (at === changedAt) {
-      return batch?.rows?.get((places[at] as Place).name ?? "");
-    }
-    const name = owns[at];
-    return name === undefined ? undefined : everOf(run, name);
-  };
-  const twice =
-    places.filter(({ name }) => batch?.rows?.has(name ?? "")).length > 1;
-  if (!(twice || owns.some((name) => name !== undefined))) {
+  if (at === changedAt) {
+    return batch?.rows?.get((((places[at] as Place)).name ?? ""));
+  }
+  const name = owns[at];
+  return name === undefined ? undefined : everOf(run, name);
+};
+  const twice = (places.filter((({ name }) => batch?.rows?.has((name ?? ""))))).length > 1;
+  if (!((twice || owns.some(((name) => name !== undefined))))) {
     return { rows };
   }
-  return {
-    meet: (at, tuple, vars, fresh) => {
-      const { index, name } = places[at] as Place;
-      if (index < delta && batch?.ids?.get(name ?? "")?.has(tuple)) {
-        return;
-      }
-      const entry = owns[at] === undefined ? undefined : entryOn(tuple);
-      return entry === undefined ? vars : during(vars, entry, fresh);
-    },
-    rows,
-  };
+  return { "meet": (at, tuple, vars, fresh) => {
+  const { index, name } = places[at] as Place;
+  if ((index < delta) && (batch?.ids?.get((name ?? "")))?.has(tuple)) {
+    return;
+  }
+  const entry = owns[at] === undefined ? undefined : entryOn(tuple);
+  return entry === undefined ? vars : during(vars, entry, fresh);
+}, rows };
 };
 
 /** Gives a sink every answer of a rule that uses a row of a batch, once: the body runs from each goal that reads a relation of the batch. */
 const using = (run: Run, rule: CompiledRule, batch: Batch, sink: Sink) =>
-  changedEach(
-    run.model,
-    rule.body,
-    batch.rows,
-    sink,
-    (planned, _at, _changes, index) =>
-      readerOf(run, rule.body, planned, batch, index),
-    run.optimistic
-  );
+  changedEach(run.model, rule.body, batch.rows, sink, ((planned, _at, _changes, index) => readerOf(run, rule.body, planned, batch, index)), run.optimistic);
 
 /** Counts the answers that use some rows of the group, for every rule. */
 const count = (run: Run, entries: readonly Entry[], by: number) =>
-  Effect.suspend(() => {
-    const batch = batchOf(
-      entries.flatMap(({ key, relation, tuple }): [string, Tuple, string][] =>
-        isHidden(relation) ? [] : [[relation, tuple, key]]
-      )
-    );
-    return batch.rows.size === 0
-      ? Effect.void
-      : Effect.forEach(
-          run.stratum.rules,
-          (rule) => using(run, rule, batch, give(run, rule, by)),
-          { discard: true }
-        );
-  });
+  Effect.suspend((() => {
+  const batch = batchOf(entries.flatMap((({ key, relation, tuple }): [string, Tuple, string][] => isHidden(relation) ? [] : [[relation, tuple, key]])));
+  return batch.rows.size === 0 ? Effect.void : Effect.forEach(run.stratum.rules, ((rule) => using(run, rule, batch, give(run, rule, by))), { "discard": true });
+}));
 
 /** The rows of a relation a row is among: the ones that hold, or that ended. */
 const homeOf = ({ model, support }: Run, entry: Entry) =>
-  tupleSetOf(
-    entry.until === NEVER ? model.relations : support.past,
-    entry.relation
-  );
+  tupleSetOf((entry.until === NEVER ? model.relations : support.past), entry.relation);
 
 /** True when two rows were both held at some level. */
 const together = (a: Entry, b: Entry) =>
   Math.max(a.from, b.from) < Math.min(a.until, b.until);
 
 /** Notes that two rows with one key gave pairs when they met, or, as they part, takes the note away and says whether they had. */
-const met = (
-  chase: Chase | undefined,
-  entry: Entry,
-  other: Entry,
-  by: number
-) => {
-  if (chase === undefined || by > 0) {
+const met = (chase: Chase | undefined, entry: Entry, other: Entry, by: number) => {
+  if ((chase === undefined) || (by > 0)) {
     if (chase !== undefined) {
       addMapSet(chase.paired, entry, other);
     }
     return chase !== undefined;
   }
-  return (
-    (chase.paired.get(entry)?.delete(other) ||
-      chase.paired.get(other)?.delete(entry)) ??
-    false
-  );
+  return ((chase.paired.get(entry))?.delete(other) || (chase.paired.get(other))?.delete(entry)) ?? false;
 };
 
 /** Counts what a row of a keyed relation and each other row with its key make one: the values where the two differ. Two rows that cannot be made one both hold, and the group's key is broken while they do. Two rows that part take away what they gave when they met, though the unknowns facts hold have changed since. */
 const pairUp = (run: Run, entry: Entry, by: number) => {
   for (const other of keyPeers(run, entry)) {
-    if (!together(entry, other)) {
+    if (!(together(entry, other))) {
       continue;
     }
     const pairs: (readonly [unknown, unknown])[] = [];
-    const one =
-      pairsOf(entry.tuple, other.tuple, pairs) &&
-      (by < 0 ||
-        pairs.every(
-          ([a, b]) =>
-            (isFree(run, a) && !occurs(a, b)) ||
-            (isFree(run, b) && !occurs(b, a))
-        )) &&
-      met(run.support.chase, entry, other, by);
-    if (!one) {
+    const one = (pairsOf(entry.tuple, other.tuple, pairs) && ((by < 0) || pairs.every((([a, b]) => (isFree(run, a) && !(occurs(a, b))) || (isFree(run, b) && !(occurs(b, a))))))) && met(run.support.chase, entry, other, by);
+    if (!(one)) {
       continue;
     }
     const level = Math.max(entry.from, other.from) + 1;
@@ -1343,7 +1036,7 @@ const repair = (run: Run, unknowns: Iterable<string>) => {
   const seen = new Set<Entry>();
   for (const key of unknowns) {
     for (const holder of allOf(holders, key)) {
-      if (holder.placed && !seen.has(holder)) {
+      if (holder.placed && !(seen.has(holder))) {
         seen.add(holder);
         pairUp(run, holder, -1);
         pairUp(run, holder, 1);
@@ -1368,9 +1061,9 @@ const watched = (run: Run, entry: Entry, level: number) => {
   for (const inventor of run.inventors.get(entry.relation) ?? []) {
     const key = watchKey(inventor, entry.tuple);
     for (const asking of allOf(chase.watching, key)) {
-      if (asking.n === 0 && !asking.placed) {
+      if ((asking.n === 0) && !(asking.placed)) {
         takeFrom(chase.watching, key, asking);
-      } else if (asking.placed && stageOf(asking.from) >= stageOf(level)) {
+      } else if (asking.placed && (stageOf(asking.from) >= stageOf(level))) {
         addMapSet(run.steps, stageOf(asking.from), asking);
       }
     }
@@ -1379,19 +1072,20 @@ const watched = (run: Run, entry: Entry, level: number) => {
 
 /** A pair's two values, by key. */
 const endsOf = (entry: Entry) =>
-  entry.tuple.map((value) => [valueKey(value), value] as const);
+  entry.tuple.map(((value) => [valueKey(value), value] as const));
 
 /** The first level of the stage after the one an answer is held in. */
-const afterStage = (asking: Entry) => nextStageStart(asking.from);
+const afterStage = (asking: Entry) =>
+  nextStageStart(asking.from);
 
 const setEdgePlaced = (run: Run, entry: Entry, placed: boolean) => {
   const chase = run.support.chase;
   for (const [key, value] of endsOf(entry)) {
     if (placed) {
-      addTo(chase?.adjacent as Map<string, Some>, key, entry);
+      addTo((chase?.adjacent as Map<string, Some>), key, entry);
       chase?.values?.set(key, value);
     } else {
-      takeFrom(chase?.adjacent as Map<string, Some>, key, entry);
+      takeFrom((chase?.adjacent as Map<string, Some>), key, entry);
     }
     run.links.add(key);
   }
@@ -1417,11 +1111,11 @@ const setPlaced = (run: Run, entry: Entry, level: number, placed: boolean) => {
   } else {
     pairUp(run, entry, delta);
     if (placed) {
-      run.support.waiting.get(entry.relation)?.delete(entry.key);
-      homeOf(run, entry).addKeyed(entry.key, entry.tuple);
+      (run.support.waiting.get(entry.relation))?.delete(entry.key);
+      (homeOf(run, entry)).addKeyed(entry.key, entry.tuple);
     } else {
-      homeOf(run, entry).deleteKeyed(entry.key);
-      waitingOf(run.support, entry.relation).set(entry.key, entry);
+      (homeOf(run, entry)).deleteKeyed(entry.key);
+      (waitingOf(run.support, entry.relation)).set(entry.key, entry);
     }
     if (entry.until === NEVER) {
       moved(run, entry.relation, entry.key, entry.tuple, delta);
@@ -1429,7 +1123,7 @@ const setPlaced = (run: Run, entry: Entry, level: number, placed: boolean) => {
     watched(run, entry, level);
   }
   entry.placed = placed;
-  if (!hidden) {
+  if (!(hidden)) {
     beside(run, entry);
   }
 };
@@ -1448,27 +1142,20 @@ const leastAt = (chase: Chase, unknown: Unknown, level: number) => {
 
 /** A value as it is written at a level: every value in it as the least member of its class, also inside what an unknown describes. */
 const written = (chase: Chase, value: unknown, level: number): unknown =>
-  rewriteInventedUnknowns(
-    value,
-    (unknown) => leastAt(chase, unknown, level),
-    chase.invented,
-    false
-  );
+  rewriteInventedUnknowns(value, ((unknown) => leastAt(chase, unknown, level)), chase.invented, false);
 
 /** Gives the row a row became when it ended its candidate, and takes back the one it gave before, when that is another row or another level. */
 const image = (run: Run, entry: Entry) => {
   const chase = run.support.chase;
-  if (chase === undefined || isHidden(entry.relation)) {
+  if ((chase === undefined) || isHidden(entry.relation)) {
     return;
   }
-  const ends = entry.from <= entry.until && entry.until !== NEVER;
-  const tuple = ends
-    ? (written(chase, entry.tuple, entry.until) as Tuple)
-    : undefined;
+  const ends = (entry.from <= entry.until) && (entry.until !== NEVER);
+  const tuple = ends ? (written(chase, entry.tuple, entry.until) as Tuple) : undefined;
   const key = tuple === undefined ? undefined : valueKey(tuple);
   const had = chase.images.get(entry);
   if (had !== undefined) {
-    if (had[1] === entry.until && had[0].key === key) {
+    if ((had[1] === entry.until) && (had[0].key === key)) {
       return;
     }
     chase.images.delete(entry);
@@ -1476,7 +1163,7 @@ const image = (run: Run, entry: Entry) => {
     bump(had[0], had[1], -1);
     mark(run, had[0]);
   }
-  if (tuple !== undefined && key !== undefined) {
+  if ((tuple !== undefined) && (key !== undefined)) {
     const { relation, until } = entry;
     const became = weigh(run, relation, tuple, key, until, 1) as Entry;
     chase.images.set(entry, [became, until]);
@@ -1488,7 +1175,7 @@ const image = (run: Run, entry: Entry) => {
 const joinedTo = (chase: Chase, keys: Iterable<string>) => {
   const members = new Map<string, unknown>();
   const edges = new Set<Entry>();
-  const pending = [...keys];
+  const pending = [...(keys)];
   for (let key = pending.pop(); key !== undefined; key = pending.pop()) {
     if (members.has(key)) {
       continue;
@@ -1496,45 +1183,37 @@ const joinedTo = (chase: Chase, keys: Iterable<string>) => {
     members.set(key, chase.values.get(key));
     for (const edge of allOf(chase.adjacent, key)) {
       edges.add(edge);
-      pending.push(...endsOf(edge).map(([end]) => end));
+      pending.push(...((endsOf(edge)).map((([end]) => end))));
     }
   }
   return { edges, members };
 };
 
 /** How each of some values is written over time, by the unknown's own key: the pairs that hold are taken in the order of their levels, each makes two classes one from its level on, and a class is written as its least member. A pair of two values no class can write another way makes nothing one. */
-const historiesOf = (
-  run: Run,
-  members: ReadonlyMap<string, unknown>,
-  edges: ReadonlySet<Entry>
-) => {
+const historiesOf = (run: Run, members: ReadonlyMap<string, unknown>, edges: ReadonlySet<Entry>) => {
   const classOf = new Map<string, { least: unknown; keys: string[] }>();
   for (const [key, value] of members) {
-    classOf.set(key, { keys: [key], least: value });
+    classOf.set(key, { "keys": [key], "least": value });
   }
   const next = new Map<string, (readonly [number, unknown])[]>();
-  for (const edge of [...edges].sort((a, b) => a.from - b.from)) {
+  for (const edge of ([...(edges)]).sort(((a, b) => a.from - b.from))) {
     const [[first, a], [second, b]] = endsOf(edge) as [
       readonly [string, unknown],
       readonly [string, unknown],
     ];
     const [left, right] = [classOf.get(first), classOf.get(second)];
     const joins = isFree(run, a) || isFree(run, b);
-    if (left === undefined || right === undefined || left === right || !joins) {
+    if ((((left === undefined) || (right === undefined)) || (left === right)) || !(joins)) {
       continue;
     }
-    const [winner, loser] = before(run, left.least, right.least)
-      ? [left, right]
-      : [right, left];
+    const [winner, loser] = before(run, left.least, right.least) ? [left, right] : [right, left];
     for (const key of loser.keys) {
       classOf.set(key, winner);
       winner.keys.push(key);
       const value = members.get(key);
-      if (isFree(run, value) && !occurs(value, winner.least)) {
-        const history = (next.get(value.key) ?? []).filter(
-          ([level]) => level !== edge.from
-        );
-        next.set(value.key, [...history, [edge.from, winner.least]]);
+      if (isFree(run, value) && !(occurs(value, winner.least))) {
+        const history = ((next.get(value.key) ?? [])).filter((([level]) => level !== edge.from));
+        next.set(value.key, [...(history), [edge.from, winner.least]]);
       }
     }
   }
@@ -1542,27 +1221,18 @@ const historiesOf = (
 };
 
 const sameHistory = (old: History | undefined, now: History | undefined) =>
-  old?.length === now?.length &&
-  (old ?? []).every(
-    ([level, least], at) =>
-      now?.[at]?.[0] === level && sameValue(now[at]?.[1], least)
-  );
+  (old?.length === now?.length) && ((old ?? [])).every((([level, least], at) => (now?.[at]?.[0] === level) && sameValue(now[at]?.[1], least)));
 
 /** Works out again how the values some pairs join are written, and notes every row that holds a value whose writing changed. Every value has its new writing before any row is looked at, since a row is written through the whole class. */
 const relink = (run: Run) => {
   const chase = run.support.chase;
-  if (chase === undefined || run.links.size === 0) {
+  if ((chase === undefined) || (run.links.size === 0)) {
     return;
   }
   const { edges, members } = joinedTo(chase, run.links);
   run.links.clear();
   const next = historiesOf(run, members, edges);
-  const changed = [...members.values()].flatMap((value) =>
-    value instanceof Unknown &&
-    !sameHistory(chase.history.get(value.key), next.get(value.key))
-      ? [value.key]
-      : []
-  );
+  const changed = ([...(members.values())]).flatMap(((value) => (value instanceof Unknown) && !(sameHistory(chase.history.get(value.key), next.get(value.key))) ? [value.key] : []));
   for (const key of changed) {
     const now = next.get(key);
     if (now === undefined) {
@@ -1596,18 +1266,14 @@ const movingAt = (run: Run, level: number, entries: readonly Entry[]) => {
     } else {
       const [from, until, seen] = time;
       const held = from <= level;
-      moving.push([entry, held ? from : NEVER, until, held ? seen : NEVER]);
+      moving.push([entry, (held ? from : NEVER), until, (held ? seen : NEVER)]);
     }
   }
   return moving;
 };
 
 /** Gives each moving row the time it should have, and puts it among the rows goals read when that time is not empty. */
-const join = (
-  run: Run,
-  level: number,
-  moving: readonly (readonly [Entry, number, number, number])[]
-) => {
+const join = (run: Run, level: number, moving: readonly (readonly [Entry, number, number, number])[]) => {
   const joining: Entry[] = [];
   for (const [entry, from, until, seen] of moving) {
     entry.from = from;
@@ -1623,241 +1289,175 @@ const join = (
 };
 
 const weighHeadRows = (run: Run, asking: Entry, level: number, by: number) =>
-  Effect.map(headRows(run, asking), (rows) => {
-    for (const [relation, tuple] of rows) {
-      weigh(run, relation, tuple, valueKey(tuple), level, by);
-    }
-  });
+  Effect.map(headRows(run, asking), ((rows) => {
+  for (const [relation, tuple] of rows) {
+    weigh(run, relation, tuple, valueKey(tuple), level, by);
+  }
+}));
 
 /** Takes back what answers that stopped inventing invented. */
 const retract = (run: Run) =>
-  Effect.forEach(
-    run.retracting.splice(0),
-    ([asking, level]) => weighHeadRows(run, asking, level, -1),
-    { discard: true }
-  );
+  Effect.forEach(run.retracting.splice(0), (([asking, level]) => weighHeadRows(run, asking, level, -1)), { "discard": true });
 
 /** Settles one level. A row whose time is not what its candidates and values say leaves the rows goals read, and takes its answers' candidates with it; it then joins again for the time it should have, and gives its answers' candidates, all at higher levels. */
 const settleLevel = (run: Run, level: number, entries: readonly Entry[]) =>
   Effect.gen(function* () {
-    const moving = movingAt(run, level, entries);
-    const leaving = moving.flatMap(([entry]) => (entry.placed ? [entry] : []));
-    yield* count(run, leaving, -1);
-    for (const entry of leaving) {
-      setPlaced(run, entry, level, false);
+  const moving = movingAt(run, level, entries);
+  const leaving = moving.flatMap((([entry]) => entry.placed ? [entry] : []));
+  yield* count(run, leaving, -1);
+  for (const entry of leaving) {
+    setPlaced(run, entry, level, false);
+  }
+  yield* retract(run);
+  const joining = join(run, level, moving);
+  yield* count(run, joining, 1);
+  relink(run);
+  for (const [entry] of moving) {
+    mark(run, entry);
+    if ((entry.from === NEVER) && (entry.n === 0)) {
+      drop(run, entry);
     }
-    yield* retract(run);
-    const joining = join(run, level, moving);
-    yield* count(run, joining, 1);
-    relink(run);
-    for (const [entry] of moving) {
-      mark(run, entry);
-      if (entry.from === NEVER && entry.n === 0) {
-        drop(run, entry);
-      }
-    }
-  });
+  }
+});
 
 /** True when a row held at the end of a stage gives the head of an answer. */
 const givenBy = (run: Run, asking: Entry, last: number) =>
-  Effect.suspend(() => {
-    const check = saidBy(asking.tuple[0]);
-    let holds = false;
-    return each(
-      run.model,
-      check,
-      () =>
-        Effect.sync(() => {
-          holds = true;
-        }),
-      NO_VARS,
-      {
-        meet: (_, tuple, vars) => {
-          const found = entryOn(tuple);
-          return found === undefined ||
-            (found.placed && found.from <= last && found.until > last)
-            ? vars
-            : undefined;
-        },
-        rows: (at) => everOf(run, (check[at] as Atom).relation.name),
-      }
-    ).pipe(Effect.map(() => holds));
-  });
+  Effect.suspend((() => {
+  const check = saidBy(asking.tuple[0]);
+  let holds = false;
+  return (each(run.model, check, (() => Effect.sync((() => {
+  holds = true;
+}))), NO_VARS, { "meet": (_, tuple, vars) => {
+  const found = entryOn(tuple);
+  return (found === undefined) || ((found.placed && (found.from <= last)) && (found.until > last)) ? vars : undefined;
+}, "rows": (at) => everOf(run, (((check[at] as Atom)).relation).name) })).pipe(Effect.map((() => holds)));
+}));
 
 /** Asks the answers of rules that invent that are first held in a stage, at its end: one invents when no row held by then gives its head, and each row of its head is then a candidate at the first level of the next stage. The unknowns it names are the group's own from then on. */
 const step = (run: Run, stage: number, asked: ReadonlySet<Entry>) =>
   Effect.gen(function* () {
-    const chase = run.support.chase as Chase;
-    for (const asking of asked) {
-      const due = asking.placed && stageOf(asking.from) === stage;
-      const holds = due && (yield* givenBy(run, asking, endOf(stage)));
-      if (!due || holds !== chase.inventing.has(asking)) {
-        continue;
-      }
-      const by = holds ? -1 : 1;
-      yield* weighHeadRows(run, asking, afterStage(asking), by);
-      if (holds) {
-        chase.inventing.delete(asking);
-        continue;
-      }
-      chase.inventing.add(asking);
-      for (const unknown of asking.tuple) {
-        chase.invented.add((unknown as Unknown).key);
-      }
+  const chase = run.support.chase as Chase;
+  for (const asking of asked) {
+    const due = asking.placed && (stageOf(asking.from) === stage);
+    const holds = due && (yield* givenBy(run, asking, endOf(stage)));
+    if (!(due) || (holds !== chase.inventing.has(asking))) {
+      continue;
     }
-  });
+    const by = holds ? -1 : 1;
+    yield* weighHeadRows(run, asking, afterStage(asking), by);
+    if (holds) {
+      chase.inventing.delete(asking);
+      continue;
+    }
+    chase.inventing.add(asking);
+    for (const unknown of asking.tuple) {
+      chase.invented.add(((unknown as Unknown)).key);
+    }
+  }
+});
 
 /** Why a group whose aggregates recurse cannot go on to a level. */
 const improving = ({ stratum }: Run, level: number) => {
-  const combines = stratum.rules.some((rule) => rule.aggregates.length > 0);
-  if (!combines || level === NEVER || level <= MAX_LATTICE_ROUNDS) {
+  const combines = stratum.rules.some(((rule) => rule.aggregates.length > 0));
+  if ((!(combines) || (level === NEVER)) || (level <= MAX_LATTICE_ROUNDS)) {
     return;
   }
-  const names = [
-    ...new Set(stratum.rules.map((rule) => `"${rule.head.relation.name}"`)),
-  ];
-  return `${(names).join(" and ")} kept improving after ${MAX_LATTICE_ROUNDS} rounds, so evaluation stopped. A cycle can improve a value forever, such as a negative-weight cycle under aggregate/min.`;
+  const names = [...(new Set(stratum.rules.map(((rule) => `"${rule.head.relation.name}"`))))];
+  return `${names.join(" and ")} kept improving after ${MAX_LATTICE_ROUNDS} rounds, so evaluation stopped. A cycle can improve a value forever, such as a negative-weight cycle under aggregate/min.`;
 };
 
 /** Settles every level that has something to settle, lowest first, and asks the rules that invent at the end of each stage. The rows of a group of candidates that changed are worked out before the next level is chosen. */
 const settle = (run: Run) =>
   Effect.gen(function* () {
-    const { dirty, folding, steps } = run;
-    while (folding.size > 0 || dirty.size > 0 || steps.size > 0) {
-      yield* Effect.try({
-        catch: (error) => error as LogicError,
-        try: () => {
-          for (const fold of [...folding]) {
-            folding.delete(fold);
-            refold(run, fold);
-          }
-        },
-      });
-      const level = least(dirty.keys());
-      const stage = least(steps.keys());
-      const problem = improving(run, level);
-      if (problem !== undefined) {
-        return yield* logicError(problem);
-      }
-      if (stage !== NEVER && endOf(stage) < level) {
-        const asked = steps.get(stage) ?? new Set<Entry>();
-        steps.delete(stage);
-        yield* step(run, stage, asked);
-        continue;
-      }
-      const entries = dirty.get(level) ?? [];
-      dirty.delete(level);
-      yield* settleLevel(run, level, entries);
+  const { dirty, folding, steps } = run;
+  while (((folding.size > 0) || (dirty.size > 0)) || (steps.size > 0)) {
+    yield* Effect.try({ "catch": (error) => error as LogicError, "try": () => {
+  for (const fold of [...(folding)]) {
+    folding.delete(fold);
+    refold(run, fold);
+  }
+} });
+    const level = least(dirty.keys());
+    const stage = least(steps.keys());
+    const problem = improving(run, level);
+    if (problem !== undefined) {
+      return yield* logicError(problem);
     }
-  });
+    if ((stage !== NEVER) && (endOf(stage) < level)) {
+      const asked = steps.get(stage) ?? new Set<Entry>();
+      steps.delete(stage);
+      yield* step(run, stage, asked);
+      continue;
+    }
+    const entries = dirty.get(level) ?? [];
+    dirty.delete(level);
+    yield* settleLevel(run, level, entries);
+  }
+});
 
 /** The rows a run checks against their key once it ends: every row of the group's keyed relations when it derived them from nothing, and otherwise the rows a change gave and the rows that stood beside another row with their key before it, since only those can stand beside one now. */
 const checked = (run: Run): Iterable<readonly [string, string]> =>
-  run.fresh
-    ? [...run.stratum.members].flatMap((relation) =>
-        run.relations.get(relation)?.key === undefined
-          ? []
-          : [...(run.model.relations.get(relation)?.keyed() ?? [])].map(
-              ([key]) => [relation, key] as const
-            )
-      )
-    : [
-        ...[...run.net].flatMap(([relation, rows]) =>
-          [...rows]
-            .filter(([, [, net]]) => net > 0)
-            .map(([key]) => [relation, key] as const)
-        ),
-        ...[...(run.support.clashing ?? [])].flatMap(([relation, keys]) =>
-          [...keys].map((key) => [relation, key] as const)
-        ),
-      ];
+  run.fresh ? ([...(run.stratum.members)]).flatMap(((relation) => (run.relations.get(relation))?.key === undefined ? [] : ([...(((run.model.relations.get(relation))?.keyed() ?? []))]).map((([key]) => [relation, key] as const)))) : [...(([...(run.net)]).flatMap((([relation, rows]) => (([...(rows)]).filter((([, [, net]]) => net > 0))).map((([key]) => [relation, key] as const))))), ...(([...((run.support.clashing ?? []))]).flatMap((([relation, keys]) => ([...(keys)]).map(((key) => [relation, key] as const)))))];
 
 /** The rules of a group that give a relation rows, as their heads say. */
 const givingTo = (run: Run, relation: string) =>
-  run.stratum.rules.filter(
-    (rule) =>
-      !rule.equates &&
-      headsOf(rule).some((head) => head.relation.name === relation)
-  );
+  run.stratum.rules.filter(((rule) => !(rule.equates) && (headsOf(rule)).some(((head) => head.relation.name === relation))));
 
-const ruleGivers = (
-  run: Run,
-  rule: CompiledRule,
-  relation: string,
-  tuple: Tuple
-) =>
-  Effect.map(
-    Effect.forEach(
-      headsOf(rule).filter((head) => head.relation.name === relation),
-      (head) => givers(run, rule, head, tuple)
-    ),
-    (all) => all.flat()
-  );
+const ruleGivers = (run: Run, rule: CompiledRule, relation: string, tuple: Tuple) =>
+  Effect.map(Effect.forEach((headsOf(rule)).filter(((head) => head.relation.name === relation)), ((head) => givers(run, rule, head, tuple))), ((all) => all.flat()));
 
 /** The rules of a group with an answer that gives a row now. */
 const answeredBy = (run: Run, relation: string, tuple: Tuple) =>
   Effect.gen(function* () {
-    const found = new Set<CompiledRule>();
-    for (const rule of givingTo(run, relation)) {
-      if (
-        (yield* ruleGivers(run, rule, relation, tuple)).some(
-          ([, level]) => level !== NEVER
-        )
-      ) {
-        found.add(rule);
-      }
+  const found = new Set<CompiledRule>();
+  for (const rule of givingTo(run, relation)) {
+    if (((yield* ruleGivers(run, rule, relation, tuple))).some((([, level]) => level !== NEVER))) {
+      found.add(rule);
     }
-    return found;
-  });
+  }
+  return found;
+});
 
 /** The rows that ended and became a row, when a key or an equality rule made a value in them one with another: each gives it a candidate. */
 const formersOf = (run: Run, relation: string, tuple: Tuple) => {
   const { chase } = run.support;
   const entry = entryAt(run, relation, valueKey(tuple));
-  return chase === undefined || entry === undefined
-    ? NONE
-    : allOf(chase.formers, entry);
+  return (chase === undefined) || (entry === undefined) ? NONE : allOf(chase.formers, entry);
 };
 
 /** The rules that give a row now: each with an answer that gives it, and each that gives a row which became it. Worked out from the rows there are, so a group derived from nothing and one that followed changes say the same. */
-const giversOf = (
-  run: Run,
-  relation: string,
-  tuple: Tuple,
-  seen: Set<Entry> = new Set()
-): LogicEffect<Set<CompiledRule>> =>
+const giversOf = (run: Run, relation: string, tuple: Tuple, seen: Set<Entry> = new Set()): LogicEffect<Set<CompiledRule>> =>
   Effect.gen(function* () {
-    const found = yield* answeredBy(run, relation, tuple);
-    for (const ended of formersOf(run, relation, tuple)) {
-      if (!seen.has(ended)) {
-        seen.add(ended);
-        for (const rule of yield* giversOf(run, relation, ended.tuple, seen)) {
-          found.add(rule);
-        }
+  const found = yield* answeredBy(run, relation, tuple);
+  for (const ended of formersOf(run, relation, tuple)) {
+    if (!(seen.has(ended))) {
+      seen.add(ended);
+      for (const rule of yield* giversOf(run, relation, ended.tuple, seen)) {
+        found.add(rule);
       }
     }
-    return found;
-  });
+  }
+  return found;
+});
 
 /** Of some rules, the one whose written form sorts first. */
 const leastRule = (rules: Iterable<CompiledRule>) =>
-  [...rules].sort((x, y) => compareValues(x.source, y.source))[0];
+  (([...(rules)]).sort(((x, y) => compareValues(x.source, y.source))))[0];
 
 /** What a group says of two rows with one key. Where the relation combines its rows, they are two combinations whose other columns differ. Otherwise one was derived: the one a rule gives, or the one that sorts later when rules give both; and of the rules that give it, the message names the one whose written form sorts first. */
 const tell = (run: Run, { a, b, info }: KeyClash) =>
   Effect.gen(function* () {
-    const shown = originalName(info.name);
-    const columns = JSON.stringify(keyColumns(info));
-    const rules = givingTo(run, info.name);
-    if (rules.some((rule) => rule.aggregates.length > 0)) {
-      return `"${shown}" is keyed by ${columns}, but it would hold ${show([shown, ...b])} and ${show([shown, ...a])}, which differ in a column that does not merge.`;
-    }
-    const byB = yield* giversOf(run, info.name, b);
-    const byA = byB.size > 0 ? byB : yield* giversOf(run, info.name, a);
-    const [derived, held, by] =
-      byB.size === 0 && byA.size > 0 ? [a, b, byA] : [b, a, byB];
-    return `"${shown}" is keyed by ${columns}, but ${show(leastRule(by)?.source)} derived ${show([shown, ...derived])} while ${show([shown, ...held])} holds.`;
-  });
+  const shown = originalName(info.name);
+  const columns = JSON.stringify(keyColumns(info));
+  const rules = givingTo(run, info.name);
+  if (rules.some(((rule) => rule.aggregates.length > 0))) {
+    return `"${shown}" is keyed by ${columns}, but it would hold ${show([shown, ...(b)])} and ${show([shown, ...(a)])}, which differ in a column that does not merge.`;
+  }
+  const byB = yield* giversOf(run, info.name, b);
+  const byA = byB.size > 0 ? byB : (yield* giversOf(run, info.name, a));
+  const [derived, held, by] = (byB.size === 0) && (byA.size > 0) ? [a, b, byA] : [b, a, byB];
+  return `"${shown}" is keyed by ${columns}, but ${show((leastRule(by))?.source)} derived ${show([shown, ...(derived)])} while ${show([shown, ...(held)])} holds.`;
+});
 
 /** The least of the clashes among the rows that hold, as far as a run can find them, and every row in one, by relation and key. */
 const clashesOf = (run: Run) => {
@@ -1866,9 +1466,7 @@ const clashesOf = (run: Run) => {
   for (const [relation, key] of checked(run)) {
     for (const clash of besideOf(run, relation, key)) {
       least = leastClash(least, clash);
-      getOrSet(clashing, relation, () => new Set())
-        .add(valueKey(clash.a))
-        .add(valueKey(clash.b));
+      ((getOrSet(clashing, relation, (() => new Set()))).add(valueKey(clash.a))).add(valueKey(clash.b));
     }
   }
   return { clashing, least };
@@ -1881,328 +1479,194 @@ const finish = (run: Run) => {
     run.support.problem = undefined;
     return Effect.succeed(splitNet(run.net));
   }
-  return Effect.map(tell(run, least), (problem) => {
-    run.support.problem = problem;
-    return splitNet(run.net);
-  });
+  return Effect.map(tell(run, least), ((problem) => {
+  run.support.problem = problem;
+  return splitNet(run.net);
+}));
 };
 
 /** Gives each fact of a group whose rows have levels an entry, held from the lowest level. The rows are the group's own copies, since an entry is kept on its row and a fact's row is the database's. */
 const startFrom = (run: Run) => {
   for (const name of run.stratum.members) {
     const rows = new TupleSet();
-    for (const [key, tuple] of rowsOf(run.model, name).keyed()) {
+    for (const [key, tuple] of (rowsOf(run.model, name)).keyed()) {
       const entry = entryOf(run, name, tuple, key, false);
       entry.from = 0;
       entry.seen = 0;
       entry.n = 1;
       entry.placed = true;
-      run.support.waiting.get(name)?.delete(key);
+      (run.support.waiting.get(name))?.delete(key);
       rows.addKeyed(key, entry.tuple);
     }
     run.model.relations.set(name, rows);
   }
 };
 
-const chaseOf = (): Chase => ({
-  adjacent: new Map(),
-  formers: new WeakMap(),
-  history: new Map(),
-  holders: new Map(),
-  images: new Map(),
-  invented: new Set(),
-  inventing: new Set(),
-  paired: new WeakMap(),
-  values: new Map(),
-  watching: new Map(),
-});
+const chaseOf = (): Chase =>
+  ({ "adjacent": new Map(), "formers": new WeakMap(), "history": new Map(), "holders": new Map(), "images": new Map(), "invented": new Set(), "inventing": new Set(), "paired": new WeakMap(), "values": new Map(), "watching": new Map() });
 
 /** True for a group whose rules read nothing of its own, invent nothing, make no values one, and share no head that combines: every candidate has the lowest level, and counts as it comes. */
 const isFlat = ({ members, rules }: Stratum) => {
   const shared = sharedHeads(rules);
-  return rules.every(
-    (rule) =>
-      !(
-        makesValues(rule) ||
-        (shared.has(rule.head) && rule.aggregates.length > 0) ||
-        rule.body.some(
-          (literal) =>
-            literal instanceof Atom && members.has(literal.relation.name)
-        )
-      )
-  );
+  return rules.every(((rule) => !(((makesValues(rule) || (shared.has(rule.head) && (rule.aggregates.length > 0))) || rule.body.some(((literal) => (literal instanceof Atom) && members.has(literal.relation.name)))))));
 };
 
 /** Derives a group from nothing, on top of its facts: every answer of every rule is a candidate, and the levels are settled lowest first. Rows that break a key are kept, with why, as following a change keeps them. */
-export const deriveRows = (
-  model: Model,
-  stratum: Stratum,
-  optimistic = false
-) =>
+export const deriveRows = (model: Model, stratum: Stratum, optimistic = false) =>
   Effect.gen(function* () {
-    const support: Support = {
-      answers: new Map(),
-      chase: stratum.rules.some(makesValues) ? chaseOf() : undefined,
-      clashing: undefined,
-      ends: new Map(),
-      flat: isFlat(stratum),
-      folds: new Map(),
-      past: new Map(),
-      problem: undefined,
-      waiting: new Map(),
-    };
-    for (const name of stratum.members) {
-      model.support.set(name, support);
-    }
-    const run = runOf(model, stratum, support, true, optimistic);
-    if (!support.flat) {
-      startFrom(run);
-    }
-    for (const rule of stratum.rules) {
-      yield* each(
-        model,
-        rule.body,
-        give(run, rule, 1),
-        NO_VARS,
-        readerOf(run, rule.body),
-        optimistic
-      );
-    }
-    yield* settle(run);
-    return yield* finish(run);
-  });
+  const support: Support = { "answers": new Map(), "chase": stratum.rules.some(makesValues) ? chaseOf() : undefined, "clashing": undefined, "ends": new Map(), "flat": isFlat(stratum), "folds": new Map(), "past": new Map(), "problem": undefined, "waiting": new Map() };
+  for (const name of stratum.members) {
+    model.support.set(name, support);
+  }
+  const run = runOf(model, stratum, support, true, optimistic);
+  if (!(support.flat)) {
+    startFrom(run);
+  }
+  for (const rule of stratum.rules) {
+    yield* each(model, rule.body, give(run, rule, 1), NO_VARS, readerOf(run, rule.body), optimistic);
+  }
+  yield* settle(run);
+  return yield* finish(run);
+});
 
 /** The rows a relation gained or lost, when it did. */
 const rowsIn = (rows: ReadonlyMap<string, TupleSet>, name: string) => {
   const found = rows.get(name);
-  return found === undefined || found.size === 0 ? undefined : found;
+  return (found === undefined) || (found.size === 0) ? undefined : found;
 };
 
-const movedOf = (
-  model: Model,
-  stratum: Stratum,
-  gained: ReadonlyMap<string, TupleSet>,
-  lost: ReadonlyMap<string, TupleSet>
-): Moved => {
+const movedOf = (model: Model, stratum: Stratum, gained: ReadonlyMap<string, TupleSet>, lost: ReadonlyMap<string, TupleSet>): Moved => {
   const read = readOutside(stratum);
   const outside = function* (rows: ReadonlyMap<string, TupleSet>) {
-    for (const name of read) {
-      const now = rowsOf(model, name);
-      for (const tuple of rows.get(name)?.values() ?? []) {
-        yield [name, now.stored(tuple) ?? tuple] as const;
-      }
+  for (const name of read) {
+    const now = rowsOf(model, name);
+    for (const tuple of (rows.get(name))?.values() ?? []) {
+      yield ([name, (now.stored(tuple) ?? tuple)] as const);
     }
-  };
+  }
+};
   const plus = batchOf(outside(gained));
   const minus = batchOf(outside(lost));
   const views = new Map<string, Rows | undefined>();
-  return {
-    ever: (name) => {
-      const taken = minus.rows.get(name);
-      return taken === undefined
-        ? undefined
-        : rowsView(rowsOf(model, name), taken);
-    },
-    gained: plus,
-    lost: minus,
-    was: (name) => {
-      if (!views.has(name)) {
-        const added = plus.ids.get(name);
-        const taken = minus.rows.get(name);
-        views.set(
-          name,
-          added === undefined && taken === undefined
-            ? undefined
-            : rowsView(rowsOf(model, name), taken, added)
-        );
-      }
-      return views.get(name);
-    },
-  };
+  return { "ever": (name) => {
+  const taken = minus.rows.get(name);
+  return taken === undefined ? undefined : rowsView(rowsOf(model, name), taken);
+}, "gained": plus, "lost": minus, "was": (name) => {
+  if (!(views.has(name))) {
+    const added = plus.ids.get(name);
+    const taken = minus.rows.get(name);
+    views.set(name, ((added === undefined) && (taken === undefined) ? undefined : rowsView(rowsOf(model, name), taken, added)));
+  }
+  return views.get(name);
+} };
 };
 
 /** The places of a head that name its row: the ones that neither combine, nor compute, nor ask, nor invent, so their values are known before the body runs and do not change with what is asked. */
 const namedBy = (rule: CompiledRule, head: Atom = rule.head) =>
-  head.args.flatMap((arg, position) =>
-    rule.aggregates.includes(position) || holdsSome(arg) || !isPattern(arg)
-      ? []
-      : [position]
-  );
+  head.args.flatMap(((arg, position) => (rule.aggregates.includes(position) || holdsSome(arg)) || !(isPattern(arg)) ? [] : [position]));
 
 /** True for a head value that names a row: a variable, a value, or a record or list made of those. A value the head computes, or asks a question for, is worked out once the body has run, so it cannot stand in a goal before. */
 const isPattern = (arg: unknown): boolean =>
-  arg instanceof LogicVariable ||
-  (patternParts(arg, false)?.every(isPattern) ?? isGroundValue(arg));
+  (arg instanceof LogicVariable) || ((patternParts(arg, false))?.every(isPattern) ?? isGroundValue(arg));
 
 /** Runs an effect while clearing `model.view` (and optional cleanup) on exit. */
-const withView = <A>(
-  model: Model,
-  effect: LogicEffect<A>,
-  cleanup?: () => void
-): LogicEffect<A> =>
-  effect.pipe(
-    Effect.ensuring(
-      Effect.sync(() => {
-        cleanup?.();
-        model.view = undefined;
-      })
-    )
-  );
+const withView = <A>(model: Model, effect: LogicEffect<A>, cleanup?: () => void): LogicEffect<A> =>
+  effect.pipe(Effect.ensuring(Effect.sync((() => {
+  (cleanup)?.();
+  model.view = undefined;
+}))));
 
 /** Gives a sink the answers of a rule that give one of its heads some named rows: the rule's body behind a goal that holds the names, read as `view` says the relations around the group are. */
-const naming = (
-  run: Run,
-  rule: CompiledRule,
-  head: Atom,
-  names: TupleSet,
-  sinks: readonly (readonly [Model["view"], Sink])[]
-) =>
-  Effect.suspend(() => {
-    const { model } = run;
-    const positions = namedBy(rule, head);
-    const { columns } = head.relation;
-    const goal = new Atom(
-      {
-        columns: positions.map((position) => columns[position] as string),
-        name: REACHED,
-      },
-      positions.map((position) => head.args[position])
-    );
-    const body = guarded(rule.body, goal);
-    const reader = readerOf(run, rule.body, body);
-    model.relations.set(REACHED, names);
-    return withView(
-      model,
-      Effect.forEach(
-        sinks,
-        ([view, sink]) => {
-          model.view = view;
-          return each(model, body, sink, NO_VARS, reader);
-        },
-        { discard: true }
-      ),
-      () => {
-        model.relations.delete(REACHED);
-      }
-    );
-  });
+const naming = (run: Run, rule: CompiledRule, head: Atom, names: TupleSet, sinks: readonly (readonly [Model["view"], Sink])[]) =>
+  Effect.suspend((() => {
+  const { model } = run;
+  const positions = namedBy(rule, head);
+  const { columns } = head.relation;
+  const goal = new Atom({ "columns": positions.map(((position) => columns[position] as string)), "name": REACHED }, positions.map(((position) => head.args[position])));
+  const body = guarded(rule.body, goal);
+  const reader = readerOf(run, rule.body, body);
+  model.relations.set(REACHED, names);
+  return withView(model, Effect.forEach(sinks, (([view, sink]) => {
+  model.view = view;
+  return each(model, body, sink, NO_VARS, reader);
+}), { "discard": true }), (() => {
+  model.relations.delete(REACHED);
+}));
+}));
 
 /** What names the rows a change to what a rule asks about reaches: each use of a changed relation finds the answers that could have used a changed row, and each answer names a row by the head values that ask nothing. */
-const reached = (
-  run: Run,
-  uses: readonly Use[],
-  moved: Moved,
-  args: readonly unknown[]
-) =>
+const reached = (run: Run, uses: readonly Use[], moved: Moved, args: readonly unknown[]) =>
   Effect.gen(function* () {
-    const { model } = run;
-    const names = new TupleSet();
-    const name: Sink = (answers) =>
-      Effect.gen(function* () {
-        for (const vars of answers) {
-          names.add(
-            plainTuple(args, vars) ?? (yield* tupleOf(model, args, vars))
-          );
-        }
-      });
-    model.view = moved.ever;
-    for (const { at, body, relation } of uses) {
-      for (const batch of [moved.lost, moved.gained]) {
-        const rows = batch.rows.get(relation);
-        yield* rows === undefined || body === undefined
-          ? Effect.void
-          : each(model, body, name, NO_VARS, {
-              rows: (position) => (position === at ? rows : undefined),
-            });
-      }
+  const { model } = run;
+  const names = new TupleSet();
+  const name: Sink = (answers) => Effect.gen(function* () {
+  for (const vars of answers) {
+    names.add((plainTuple(args, vars) ?? (yield* tupleOf(model, args, vars))));
+  }
+});
+  model.view = moved.ever;
+  for (const { at, body, relation } of uses) {
+    for (const batch of [moved.lost, moved.gained]) {
+      const rows = batch.rows.get(relation);
+      yield* ((rows === undefined) || (body === undefined) ? Effect.void : each(model, body, name, NO_VARS, { "rows": (position) => position === at ? rows : undefined }));
     }
-    return names;
-  });
+  }
+  return names;
+});
 
 /** Counts the answers of a rule that a change to what it asks about reaches. Every answer that gave a row the change reaches, as things were, is taken away, and every answer that gives one, as things are, is added: an answer the change left alone is taken away and added. */
-const asked = (
-  run: Run,
-  rule: CompiledRule,
-  uses: readonly Use[],
-  moved: Moved
-) =>
-  withView(
-    run.model,
-    Effect.gen(function* () {
-      const args = namedBy(rule).map((position) => rule.head.args[position]);
-      const names = yield* reached(run, uses, moved, args);
-      if (names.size > 0) {
-        yield* naming(run, rule, rule.head, names, [
-          [moved.was, give(run, rule, -1)],
-          [undefined, give(run, rule, 1)],
-        ]);
-      }
-    })
-  );
+const asked = (run: Run, rule: CompiledRule, uses: readonly Use[], moved: Moved) =>
+  withView(run.model, Effect.gen(function* () {
+  const args = (namedBy(rule)).map(((position) => rule.head.args[position]));
+  const names = yield* reached(run, uses, moved, args);
+  if (names.size > 0) {
+    yield* naming(run, rule, rule.head, names, [[moved.was, give(run, rule, -1)], [undefined, give(run, rule, 1)]]);
+  }
+}));
 
 /** Counts what a change to the relations a group reads does to its candidates: the answers that used a row a relation lost, as things were, are taken away, and the answers that use a row a relation gained, as things are, are added. A rule that asks about a changed relation counts the answers the change reaches both ways itself. */
 const outside = (run: Run, moved: Moved) =>
-  withView(
-    run.model,
-    Effect.gen(function* () {
-      const { model, stratum } = run;
-      const changes = (name: string) =>
-        moved.lost.rows.has(name) || moved.gained.rows.has(name);
-      for (const rule of stratum.rules) {
-        const uses = readingOf(rule).uses.filter((use) =>
-          changes(use.relation)
-        );
-        if (uses.some((use) => use.asked)) {
-          yield* asked(run, rule, uses, moved);
-          continue;
-        }
-        for (const [batch, by] of [
-          [moved.lost, -1],
-          [moved.gained, 1],
-        ] as const) {
-          model.view = by < 0 ? moved.was : undefined;
-          yield* using(run, rule, batch, give(run, rule, by));
-        }
-      }
-    })
-  );
+  withView(run.model, Effect.gen(function* () {
+  const { model, stratum } = run;
+  const changes = (name: string) => moved.lost.rows.has(name) || moved.gained.rows.has(name);
+  for (const rule of stratum.rules) {
+    const uses = ((readingOf(rule)).uses).filter(((use) => changes(use.relation)));
+    if (uses.some(((use) => use.asked))) {
+      yield* asked(run, rule, uses, moved);
+      continue;
+    }
+    for (const [batch, by] of [[moved.lost, -1], [moved.gained, 1]] as const) {
+      model.view = by < 0 ? moved.was : undefined;
+      yield* using(run, rule, batch, give(run, rule, by));
+    }
+  }
+}));
 
 /** Follows a change through a group: the facts it gained and lost are candidates added and taken away, what the relations it reads gained and lost changes the candidates its rules give, and the levels are settled lowest first. Returns what each relation of the group gained and lost; why the rows that hold then break a key, when they do, the group keeps. `regiven` are the unknowns of facts that came or went: whether a fact holds them is not what it was, so every class of values is worked out again, and the rows that hold them are paired again with the rows that have their key. */
-export const followRows = (
-  model: Model,
-  stratum: Stratum,
-  gained: ReadonlyMap<string, TupleSet>,
-  lost: ReadonlyMap<string, TupleSet>,
-  regiven: ReadonlySet<string> = new Set()
-): LogicEffect<{
+export const followRows = (model: Model, stratum: Stratum, gained: ReadonlyMap<string, TupleSet>, lost: ReadonlyMap<string, TupleSet>, regiven: ReadonlySet<string> = new Set()): LogicEffect<{
   gained: Map<string, TupleSet>;
   lost: Map<string, TupleSet>;
 }> =>
   Effect.gen(function* () {
-    const [first] = stratum.members;
-    const support = model.support.get(first ?? "") as Support;
-    const run = runOf(model, stratum, support);
-    for (const key of regiven.size > 0
-      ? (support.chase?.values?.keys() ?? [])
-      : []) {
-      run.links.add(key);
-    }
-    relink(run);
-    repair(run, regiven);
-    for (const name of stratum.members) {
-      for (const [rows, by] of [
-        [rowsIn(lost, name), -1],
-        [rowsIn(gained, name), 1],
-      ] as const) {
-        for (const tuple of rows?.values() ?? []) {
-          weigh(run, name, tuple, valueKey(tuple), 0, by, false);
-        }
+  const [first] = stratum.members;
+  const support = model.support.get((first ?? "")) as Support;
+  const run = runOf(model, stratum, support);
+  for (const key of regiven.size > 0 ? (support.chase?.values?.keys() ?? []) : []) {
+    run.links.add(key);
+  }
+  relink(run);
+  repair(run, regiven);
+  for (const name of stratum.members) {
+    for (const [rows, by] of [[rowsIn(lost, name), -1], [rowsIn(gained, name), 1]] as const) {
+      for (const tuple of rows?.values() ?? []) {
+        weigh(run, name, tuple, valueKey(tuple), 0, by, false);
       }
     }
-    yield* outside(run, movedOf(model, stratum, gained, lost));
-    yield* settle(run);
-    return yield* finish(run);
-  });
+  }
+  yield* outside(run, movedOf(model, stratum, gained, lost));
+  yield* settle(run);
+  return yield* finish(run);
+});
 
 /** Says how the rows of a group that made values one came about, as the rules give them from the rows there are, and keeps it until the group changes. */
 const retold = (run: Run, name: string) => {
@@ -2211,193 +1675,134 @@ const retold = (run: Run, name: string) => {
     return Effect.succeed(model.told.get(name));
   }
   const chase = support.chase as Chase;
-  const equal = new Map(
-    [...chase.history].map(([key, history]) => [key, history.at(-1)?.[1]])
-  );
-  const inventions: Inventions = { equal, invented: new Set(chase.invented) };
-  return Effect.map(
-    justify(model, stratum.rules, run.relations, inventions),
-    () => model.told.get(name)
-  );
+  const equal = new Map(([...(chase.history)]).map((([key, history]) => [key, (history.at(-1))?.[1]])));
+  const inventions: Inventions = { equal, "invented": new Set(chase.invented) };
+  return Effect.map(justify(model, stratum.rules, run.relations, inventions), (() => model.told.get(name)));
 };
 
-const answersNaming = (
-  run: Run,
-  rule: CompiledRule,
-  head: Atom,
-  tuple: Tuple
-) => {
+const answersNaming = (run: Run, rule: CompiledRule, head: Atom, tuple: Tuple) => {
   const found: Vars[] = [];
   const names = new TupleSet();
-  names.add(namedBy(rule, head).map((position) => tuple[position]));
-  return naming(run, rule, head, names, [[undefined, keeping(found)]]).pipe(
-    Effect.as(found)
-  );
+  names.add((namedBy(rule, head)).map(((position) => tuple[position])));
+  return (naming(run, rule, head, names, [[undefined, keeping(found)]])).pipe(Effect.as(found));
 };
 
 /** The answers of a rule that give one of its heads a row, each with the row's level. */
 const givers = (run: Run, rule: CompiledRule, head: Atom, tuple: Tuple) =>
   Effect.gen(function* () {
-    const { model } = run;
-    const found = yield* answersNaming(run, rule, head, tuple);
-    const key = valueKey(tuple);
-    const giving: (readonly [Vars, number])[] = [];
-    for (const vars of found) {
-      const row = yield* tupleOf(model, head.args, vars);
-      if (valueKey(row) !== key) {
-        continue;
-      }
-      let level = levelOf(vars);
-      if (rule.invents !== undefined) {
-        const named = yield* inventedBy(model, rule, vars);
-        const asking = entryAt(
-          run,
-          `${TRIGGER}${run.order.get(rule) ?? 0}`,
-          triggerKey(named)
-        );
-        level =
-          asking !== undefined && run.support.chase?.inventing?.has(asking)
-            ? afterStage(asking)
-            : NEVER;
-      }
-      giving.push([bare(vars), level]);
+  const { model } = run;
+  const found = yield* answersNaming(run, rule, head, tuple);
+  const key = valueKey(tuple);
+  const giving: (readonly [Vars, number])[] = [];
+  for (const vars of found) {
+    const row = yield* tupleOf(model, head.args, vars);
+    if (valueKey(row) !== key) {
+      continue;
     }
-    return giving;
-  });
+    let level = levelOf(vars);
+    if (rule.invents !== undefined) {
+      const named = yield* inventedBy(model, rule, vars);
+      const asking = entryAt(run, `${TRIGGER}${run.order.get(rule) ?? 0}`, triggerKey(named));
+      level = (asking !== undefined) && run.support.chase?.inventing?.has(asking) ? afterStage(asking) : NEVER;
+    }
+    giving.push([bare(vars), level]);
+  }
+  return giving;
+});
 
 /** How a row a rule gave came about: of its candidates at the level it is held from, the least answer of the first rule that has one. */
-const givenFrom = (
-  run: Run,
-  rules: readonly CompiledRule[],
-  name: string,
-  tuple: Tuple
-) =>
+const givenFrom = (run: Run, rules: readonly CompiledRule[], name: string, tuple: Tuple) =>
   Effect.gen(function* () {
-    const level = run.support.flat
-      ? 0
-      : (entryAt(run, name, valueKey(tuple))?.from ?? NEVER);
-    for (const rule of rules) {
-      const first = (yield* ruleGivers(run, rule, name, tuple)).flatMap(
-        ([vars, at]) => (at === level ? [vars] : [])
-      );
-      const [vars] = first.sort((a, b) => compareAnswers(rule, a, b));
-      if (vars !== undefined) {
-        return { rule, vars };
-      }
+  const level = run.support.flat ? 0 : ((entryAt(run, name, valueKey(tuple)))?.from ?? NEVER);
+  for (const rule of rules) {
+    const first = ((yield* ruleGivers(run, rule, name, tuple))).flatMap((([vars, at]) => at === level ? [vars] : []));
+    const [vars] = first.sort(((a, b) => compareAnswers(rule, a, b)));
+    if (vars !== undefined) {
+      return { rule, vars };
     }
-    return;
-  });
+  }
+  return;
+});
 
 /** How a row that combines came about: every answer of its group, or for a row one answer picked, the least answer that gave its value. */
 const combinedFrom = (run: Run, rules: readonly CompiledRule[], tuple: Tuple) =>
   Effect.gen(function* () {
-    const { model } = run;
-    const [pattern] = rules;
-    const group = valueKey(
-      tuple.map((value, at) =>
-        pattern?.aggregates?.includes(at) ? null : value
-      )
-    );
-    const matches: (readonly [Match, readonly unknown[]])[] = [];
-    const seen = new Map<Atom, Set<string>>();
-    for (const rule of rules) {
-      const found = yield* answersNaming(run, rule, rule.head, tuple);
-      const once = getOrSet(seen, rule.head, () => new Set<string>());
-      for (const answer of found) {
-        const vars = bare(answer);
-        const id = answerKey(vars);
-        const { key, values } = yield* matchValues(model, rule, vars);
-        if (valueKey(key) === group && !once.has(id)) {
-          once.add(id);
-          matches.push([{ rule, vars }, values]);
-        }
+  const { model } = run;
+  const [pattern] = rules;
+  const group = valueKey(tuple.map(((value, at) => pattern?.aggregates?.includes(at) ? null : value)));
+  const matches: (readonly [Match, readonly unknown[]])[] = [];
+  const seen = new Map<Atom, Set<string>>();
+  for (const rule of rules) {
+    const found = yield* answersNaming(run, rule, rule.head, tuple);
+    const once = getOrSet(seen, rule.head, (() => new Set<string>()));
+    for (const answer of found) {
+      const vars = bare(answer);
+      const id = answerKey(vars);
+      const { key, values } = yield* matchValues(model, rule, vars);
+      if ((valueKey(key) === group) && !(once.has(id))) {
+        once.add(id);
+        matches.push([{ rule, vars }, values]);
       }
     }
-    const [first] = matches;
-    if (first === undefined) {
-      return;
-    }
-    const { rule } = first[0];
-    const position = rule.aggregates[0] ?? 0;
-    const picked = selectsAlone(rule)
-      ? matches
-          .filter(([, [value]]) => sameValue(value, tuple[position]))
-          .map(([match]) => match)
-          .sort(compareMatches(model.rules))[0]
-      : undefined;
-    return picked ?? { matches: matches.map(([match]) => match), rule };
-  });
+  }
+  const [first] = matches;
+  if (first === undefined) {
+    return;
+  }
+  const { rule } = first[0];
+  const position = rule.aggregates[0] ?? 0;
+  const picked = selectsAlone(rule) ? (((matches.filter((([, [value]]) => sameValue(value, tuple[position])))).map((([match]) => match))).sort(compareMatches(model.rules)))[0] : undefined;
+  return picked ?? { "matches": matches.map((([match]) => match)), rule };
+});
 
 /** How a row came about, for `why`: the answer that gave it, or for a row that combines, the answers it combines. Nothing for a fact, and for a row no rule gives. It is found when asked, from the candidates the row has: of the ones at the level the row is held from, the least answer of the first rule tells it, which is the one deriving from nothing finds first. */
-export const derivationOf = (
-  model: Model,
-  name: string,
-  tuple: Tuple
-): LogicEffect<Derivation | undefined> =>
+export const derivationOf = (model: Model, name: string, tuple: Tuple): LogicEffect<Derivation | undefined> =>
   Effect.gen(function* () {
-    yield* complete(model, name);
-    const stratum = model.strata.get(name);
-    const support = model.support.get(name);
-    if (
-      stratum === undefined ||
-      support === undefined ||
-      startingFacts(model, name)?.has(tuple)
-    ) {
-      return;
+  yield* complete(model, name);
+  const stratum = model.strata.get(name);
+  const support = model.support.get(name);
+  if (((stratum === undefined) || (support === undefined)) || (startingFacts(model, name))?.has(tuple)) {
+    return;
+  }
+  const run = runOf(model, stratum, support);
+  if ((support.chase?.history?.size ?? 0) > 0) {
+    const told = ((yield* retold(run, name)))?.get(valueKey(tuple));
+    if (told !== undefined) {
+      return told;
     }
-    const run = runOf(model, stratum, support);
-    if ((support.chase?.history?.size ?? 0) > 0) {
-      const told = (yield* retold(run, name))?.get(valueKey(tuple));
-      if (told !== undefined) {
-        return told;
-      }
-    }
-    const rules = givingTo(run, name);
-    return rules.some((rule) => rule.aggregates.length > 0)
-      ? yield* combinedFrom(run, rules, tuple)
-      : yield* givenFrom(run, rules, name, tuple);
-  });
+  }
+  const rules = givingTo(run, name);
+  return rules.some(((rule) => rule.aggregates.length > 0)) ? (yield* combinedFrom(run, rules, tuple)) : (yield* givenFrom(run, rules, name, tuple));
+});
 
 /** What a model keeps of each row its rules gave, for tests and tools: the level the row is held from, the level it is held until, the level it can be read from, and its candidates by level. A row of a group with one level has the lowest. The rows of the relations a group keeps for itself are told too. */
 export const keptBy = (model: Model) => {
   const out: Kept[] = [];
   const seen = new Set<Support>();
   const say = (group: string, entry: Entry) => {
-    if (entry.n > 0) {
-      const more = [...(entry.more ?? [])].sort(([a], [b]) => a - b);
-      const { from, key, relation, tuple, until } = entry;
-      const candidates = [[entry.level, entry.n] as const, ...more];
-      out.push({
-        candidates,
-        from,
-        group,
-        key,
-        relation,
-        seen: entry.seen,
-        tuple,
-        until,
-      });
-    }
-  };
+  if (entry.n > 0) {
+    const more = ([...((entry.more ?? []))]).sort((([a], [b]) => a - b));
+    const { from, key, relation, tuple, until } = entry;
+    const candidates = [([entry.level, entry.n] as const), ...(more)];
+    out.push({ candidates, from, group, key, relation, "seen": entry.seen, tuple, until });
+  }
+};
   for (const [member, support] of model.support) {
     const stratum = model.strata.get(member);
-    if (seen.has(support) || stratum === undefined) {
+    if (seen.has(support) || (stratum === undefined)) {
       continue;
     }
     seen.add(support);
-    const [group = member] = [...stratum.members].sort();
+    const [group = member] = ([...(stratum.members)]).sort();
     for (const relation of stratum.members) {
       const rows = model.relations.get(relation);
       const past = support.past.get(relation);
-      for (const [key, tuple] of [
-        ...(rows?.keyed() ?? []),
-        ...(past?.keyed() ?? []),
-      ]) {
+      for (const [key, tuple] of [...((rows?.keyed() ?? [])), ...((past?.keyed() ?? []))]) {
         const entry = entryOn(tuple);
         if (entry === undefined) {
-          const candidates = [[0, rows?.weightOf(key) ?? 0] as const];
-          const flat = { from: 0, seen: 0, until: NEVER };
-          out.push({ ...flat, candidates, group, key, relation, tuple });
+          const candidates = [([0, (rows?.weightOf(key) ?? 0)] as const)];
+          const flat = { "from": 0, "seen": 0, "until": NEVER };
+          out.push({ ...(flat), candidates, group, key, relation, tuple });
         } else {
           say(group, entry);
         }
@@ -2414,21 +1819,7 @@ export const keptBy = (model: Model) => {
 
 const NONE: readonly Entry[] = [];
 
-const placesMap = memoWeak((body: readonly Literal[]) =>
-  memoWeak((planned: readonly Literal[]): readonly Place[] =>
-    planned.map((literal) => ({
-      index: body.indexOf(literal),
-      name: literal instanceof Atom ? literal.relation.name : undefined,
-    }))
-  )
-);
+const placesMap = memoWeak(((body: readonly Literal[]) => memoWeak(((planned: readonly Literal[]): readonly Place[] => planned.map(((literal) => ({ "index": body.indexOf(literal), "name": literal instanceof Atom ? literal.relation.name : undefined })))))));
 
 /** The relations a group's rules read and do not derive, by name. */
-const readOutside = memoWeak(
-  (stratum: Stratum): ReadonlySet<string> =>
-    new Set(
-      stratum.rules
-        .flatMap((rule) => readingOf(rule).uses.map((use) => use.relation))
-        .filter((name) => !stratum.members.has(name))
-    )
-);
+const readOutside = memoWeak(((stratum: Stratum): ReadonlySet<string> => new Set((stratum.rules.flatMap(((rule) => ((readingOf(rule)).uses).map(((use) => use.relation))))).filter(((name) => !(stratum.members.has(name)))))));

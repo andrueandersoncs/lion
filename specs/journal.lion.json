@@ -1,20 +1,32 @@
 {
   "module": "journal",
   "target": "packages/core/src/logic/journal.ts",
+  "tier": "compiled-module",
   "description": "Append-only revisioned journal with optimistic concurrency, checkpoints, and copy-on-write branching.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "Exit"]
+      "names": [
+        "Effect",
+        "Exit"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["ConflictError", "LogicError"]
+      "names": [
+        "ConflictError",
+        "LogicError"
+      ]
     },
     {
       "from": "@/evaluation/evaluate",
-      "names": ["run", "runWithMetrics"],
-      "typeNames": ["RunOptions"]
+      "names": [
+        "run",
+        "runWithMetrics"
+      ],
+      "typeNames": [
+        "RunOptions"
+      ]
     },
     {
       "from": "@/evaluation/sandbox",
@@ -26,11 +38,17 @@
     },
     {
       "from": "@/evaluation/wire",
-      "names": ["decodeWire", "encodeWire"]
+      "names": [
+        "decodeWire",
+        "encodeWire"
+      ]
     },
     {
       "from": "@/logic/database",
-      "names": ["copyOf", "LogicDatabase"]
+      "names": [
+        "copyOf",
+        "LogicDatabase"
+      ]
     },
     {
       "from": "@/logic/journal-kernel",
@@ -51,15 +69,24 @@
         "MemoryBlockStore",
         "snapshotDatabaseToProlly"
       ],
-      "typeNames": ["BlockStore", "ProllyNode", "ProllyRoot"]
+      "typeNames": [
+        "BlockStore",
+        "ProllyNode",
+        "ProllyRoot"
+      ]
     },
     {
       "from": "@/logic/snapshot",
-      "names": ["loadDatabase", "saveDatabase"]
+      "names": [
+        "loadDatabase",
+        "saveDatabase"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluationError"]
+      "typeNames": [
+        "EvaluationError"
+      ]
     }
   ],
   "interfaces": {
@@ -82,106 +109,28 @@
           "name": "entries",
           "modifiers": "private readonly",
           "type": "JournalEntry[]",
-          "init": ["array/make"]
+          "init": [
+            "array/make"
+          ]
         },
         {
           "name": "checkpoints",
           "modifiers": "private readonly",
           "type": "JournalCheckpoint[]",
-          "init": ["array/make"]
+          "init": [
+            "array/make"
+          ]
         }
       ],
       "methods": [
         {
           "name": "append",
-          "params": [["entry", "JournalEntry"]],
-          "returns": "Effect.Effect<void, LogicError>",
-          "body": [
-            "begin",
+          "params": [
             [
-              "return",
-              [
-                ".call",
-                "Effect",
-                "sync",
-                [
-                  "lambda",
-                  [],
-                  [
-                    "begin",
-                    [
-                      "stmt",
-                      [".call", [".", "this", "entries"], "push", "entry"]
-                    ]
-                  ]
-                ]
-              ]
+              "entry",
+              "JournalEntry"
             ]
-          ]
-        },
-        {
-          "name": "latestCheckpoint",
-          "params": [["atOrBeforeRevision?", "number"]],
-          "returns": "Effect.Effect<JournalCheckpoint | undefined, LogicError>",
-          "body": [
-            "begin",
-            [
-              "return",
-              [
-                ".call",
-                "Effect",
-                "sync",
-                [
-                  "lambda",
-                  [],
-                  [
-                    "selectLatestCheckpoint",
-                    [".", "this", "checkpoints"],
-                    "atOrBeforeRevision"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        },
-        {
-          "name": "readRange",
-          "params": [["afterRevision", "number"], ["upToRevision?", "number"]],
-          "returns": "Effect.Effect<readonly JournalEntry[], LogicError>",
-          "body": [
-            "begin",
-            [
-              "return",
-              [
-                ".call",
-                "Effect",
-                "sync",
-                [
-                  "lambda",
-                  [],
-                  [
-                    ".call",
-                    [".", "this", "entries"],
-                    "filter",
-                    [
-                      "lambda",
-                      ["entry"],
-                      [
-                        "entryInRange",
-                        [".", "entry", "revision"],
-                        "afterRevision",
-                        "upToRevision"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        },
-        {
-          "name": "saveCheckpoint",
-          "params": [["checkpoint", "JournalCheckpoint"]],
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -200,7 +149,140 @@
                       "stmt",
                       [
                         ".call",
-                        [".", "this", "checkpoints"],
+                        [
+                          ".",
+                          "this",
+                          "entries"
+                        ],
+                        "push",
+                        "entry"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "latestCheckpoint",
+          "params": [
+            [
+              "atOrBeforeRevision?",
+              "number"
+            ]
+          ],
+          "returns": "Effect.Effect<JournalCheckpoint | undefined, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "sync",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "selectLatestCheckpoint",
+                    [
+                      ".",
+                      "this",
+                      "checkpoints"
+                    ],
+                    "atOrBeforeRevision"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "readRange",
+          "params": [
+            [
+              "afterRevision",
+              "number"
+            ],
+            [
+              "upToRevision?",
+              "number"
+            ]
+          ],
+          "returns": "Effect.Effect<readonly JournalEntry[], LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "sync",
+                [
+                  "lambda",
+                  [],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "entries"
+                    ],
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        "entry"
+                      ],
+                      [
+                        "entryInRange",
+                        [
+                          ".",
+                          "entry",
+                          "revision"
+                        ],
+                        "afterRevision",
+                        "upToRevision"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "saveCheckpoint",
+          "params": [
+            [
+              "checkpoint",
+              "JournalCheckpoint"
+            ]
+          ],
+          "returns": "Effect.Effect<void, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "sync",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "begin",
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "checkpoints"
+                        ],
                         "push",
                         "checkpoint"
                       ]
@@ -241,15 +323,39 @@
           "kind": "constructor",
           "name": "constructor",
           "params": [
-            ["parent", "JournalStore"],
-            ["baseRevision", "number"],
-            ["overlay", "JournalStore"]
+            [
+              "parent",
+              "JournalStore"
+            ],
+            [
+              "baseRevision",
+              "number"
+            ],
+            [
+              "overlay",
+              "JournalStore"
+            ]
           ],
           "body": [
             "begin",
-            ["set-prop!", "this", "parent", "parent"],
-            ["set-prop!", "this", "baseRevision", "baseRevision"],
-            ["set-prop!", "this", "overlay", "overlay"]
+            [
+              "set-prop!",
+              "this",
+              "parent",
+              "parent"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "baseRevision",
+              "baseRevision"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "overlay",
+              "overlay"
+            ]
           ]
         },
         {
@@ -263,24 +369,62 @@
               "return",
               [
                 "??",
-                [".", [".", "this", "overlay"], "blockStore"],
-                [".", [".", "this", "parent"], "blockStore"]
+                [
+                  ".",
+                  [
+                    ".",
+                    "this",
+                    "overlay"
+                  ],
+                  "blockStore"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "this",
+                    "parent"
+                  ],
+                  "blockStore"
+                ]
               ]
             ]
           ]
         },
         {
           "name": "append",
-          "params": [["entry", "JournalEntry"]],
+          "params": [
+            [
+              "entry",
+              "JournalEntry"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
-            ["return", [".call", [".", "this", "overlay"], "append", "entry"]]
+            [
+              "return",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "overlay"
+                ],
+                "append",
+                "entry"
+              ]
+            ]
           ]
         },
         {
           "name": "latestCheckpoint",
-          "params": [["atOrBeforeRevision?", "number"]],
+          "params": [
+            [
+              "atOrBeforeRevision?",
+              "number"
+            ]
+          ],
           "returns": "Effect.Effect<JournalCheckpoint | undefined, LogicError>",
           "body": [
             "begin",
@@ -296,7 +440,11 @@
                     "yield*",
                     [
                       ".call",
-                      [".", "this", "overlay"],
+                      [
+                        ".",
+                        "this",
+                        "overlay"
+                      ],
                       "latestCheckpoint",
                       "atOrBeforeRevision"
                     ]
@@ -304,8 +452,23 @@
                 ],
                 [
                   "if",
-                  ["not", ["=", "overlayCp", ["undefined"]]],
-                  ["begin", ["return", "overlayCp"]]
+                  [
+                    "not",
+                    [
+                      "=",
+                      "overlayCp",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      "overlayCp"
+                    ]
+                  ]
                 ],
                 [
                   "return",
@@ -313,11 +476,19 @@
                     "yield*",
                     [
                       ".call",
-                      [".", "this", "parent"],
+                      [
+                        ".",
+                        "this",
+                        "parent"
+                      ],
                       "latestCheckpoint",
                       [
                         "forkedCheckpointCap",
-                        [".", "this", "baseRevision"],
+                        [
+                          ".",
+                          "this",
+                          "baseRevision"
+                        ],
                         "atOrBeforeRevision"
                       ]
                     ]
@@ -329,7 +500,16 @@
         },
         {
           "name": "readRange",
-          "params": [["afterRevision", "number"], ["upToRevision?", "number"]],
+          "params": [
+            [
+              "afterRevision",
+              "number"
+            ],
+            [
+              "upToRevision?",
+              "number"
+            ]
+          ],
           "returns": "Effect.Effect<readonly JournalEntry[], LogicError>",
           "body": [
             "begin",
@@ -344,7 +524,11 @@
                   [
                     "forkedParentReadCap",
                     "afterRevision",
-                    [".", "this", "baseRevision"],
+                    [
+                      ".",
+                      "this",
+                      "baseRevision"
+                    ],
                     "upToRevision"
                   ]
                 ],
@@ -354,19 +538,32 @@
                   [
                     "cond",
                     [
-                      ["number/greaterThanOrEqualTo", "parentCap", 0],
+                      [
+                        "number/greaterThanOrEqualTo",
+                        "parentCap",
+                        0
+                      ],
                       [
                         "yield*",
                         [
                           ".call",
-                          [".", "this", "parent"],
+                          [
+                            ".",
+                            "this",
+                            "parent"
+                          ],
                           "readRange",
                           "afterRevision",
                           "parentCap"
                         ]
                       ]
                     ],
-                    ["else", ["array/make"]]
+                    [
+                      "else",
+                      [
+                        "array/make"
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -377,33 +574,56 @@
                     [
                       [
                         "shouldReadOverlay",
-                        [".", "this", "baseRevision"],
+                        [
+                          ".",
+                          "this",
+                          "baseRevision"
+                        ],
                         "upToRevision"
                       ],
                       [
                         "yield*",
                         [
                           ".call",
-                          [".", "this", "overlay"],
+                          [
+                            ".",
+                            "this",
+                            "overlay"
+                          ],
                           "readRange",
                           [
                             "forkedOverlayAfter",
                             "afterRevision",
-                            [".", "this", "baseRevision"]
+                            [
+                              ".",
+                              "this",
+                              "baseRevision"
+                            ]
                           ],
                           "upToRevision"
                         ]
                       ]
                     ],
-                    ["else", ["array/make"]]
+                    [
+                      "else",
+                      [
+                        "array/make"
+                      ]
+                    ]
                   ]
                 ],
                 [
                   "return",
                   [
                     "array/make",
-                    ["spread", "parentEntries"],
-                    ["spread", "overlayEntries"]
+                    [
+                      "spread",
+                      "parentEntries"
+                    ],
+                    [
+                      "spread",
+                      "overlayEntries"
+                    ]
                   ]
                 ]
               ]
@@ -412,7 +632,12 @@
         },
         {
           "name": "saveCheckpoint",
-          "params": [["checkpoint", "JournalCheckpoint"]],
+          "params": [
+            [
+              "checkpoint",
+              "JournalCheckpoint"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -420,7 +645,11 @@
               "return",
               [
                 ".call",
-                [".", "this", "overlay"],
+                [
+                  ".",
+                  "this",
+                  "overlay"
+                ],
                 "saveCheckpoint",
                 "checkpoint"
               ]
@@ -444,7 +673,10 @@
           "name": "blockStore",
           "modifiers": "readonly",
           "type": "BlockStore",
-          "init": ["new", "MemoryBlockStore"]
+          "init": [
+            "new",
+            "MemoryBlockStore"
+          ]
         }
       ],
       "methods": [
@@ -452,11 +684,26 @@
           "name": "invalidate",
           "params": [],
           "returns": "void",
-          "body": ["begin", ["set-prop!", "this", "cached", ["undefined"]]]
+          "body": [
+            "begin",
+            [
+              "set-prop!",
+              "this",
+              "cached",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         },
         {
           "name": "rootOf",
-          "params": [["database", "LogicDatabase"]],
+          "params": [
+            [
+              "database",
+              "LogicDatabase"
+            ]
+          ],
           "returns": "Effect.Effect<ProllyRoot, LogicError>",
           "body": [
             "begin",
@@ -465,15 +712,62 @@
               [
                 "effect/gen-self",
                 "this",
-                ["define", "dbRev", [".", "database", "revision"]],
+                [
+                  "define",
+                  "dbRev",
+                  [
+                    ".",
+                    "database",
+                    "revision"
+                  ]
+                ],
                 [
                   "if",
                   [
                     "and",
-                    ["not", ["=", [".", "this", "cached"], ["undefined"]]],
-                    ["=", [".", [".", "this", "cached"], "dbRevision"], "dbRev"]
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "this",
+                          "cached"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "this",
+                          "cached"
+                        ],
+                        "dbRevision"
+                      ],
+                      "dbRev"
+                    ]
                   ],
-                  ["begin", ["return", [".", [".", "this", "cached"], "root"]]]
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "this",
+                          "cached"
+                        ],
+                        "root"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "define",
@@ -483,7 +777,11 @@
                     [
                       "snapshotDatabaseToProlly",
                       "database",
-                      [".", "this", "blockStore"]
+                      [
+                        ".",
+                        "this",
+                        "blockStore"
+                      ]
                     ]
                   ]
                 ],
@@ -493,11 +791,22 @@
                   "cached",
                   [
                     "object/spread",
-                    ["kv", "dbRevision", "dbRev"],
-                    ["kv", "root", "root"]
+                    [
+                      "kv",
+                      "dbRevision",
+                      "dbRev"
+                    ],
+                    [
+                      "kv",
+                      "root",
+                      "root"
+                    ]
                   ]
                 ],
-                ["return", "root"]
+                [
+                  "return",
+                  "root"
+                ]
               ]
             ]
           ]
@@ -505,8 +814,14 @@
         {
           "name": "getBlocks",
           "params": [
-            ["database", "LogicDatabase"],
-            ["hashes", "readonly string[]"]
+            [
+              "database",
+              "LogicDatabase"
+            ],
+            [
+              "hashes",
+              "readonly string[]"
+            ]
           ],
           "returns": "Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError>",
           "body": [
@@ -516,11 +831,21 @@
               [
                 "effect/gen-self",
                 "this",
-                ["yield*", [".call", "this", "rootOf", "database"]],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "rootOf",
+                    "database"
+                  ]
+                ],
                 [
                   "define",
                   "out",
-                  ["object/spread"],
+                  [
+                    "object/spread"
+                  ],
                   "Record<string, ProllyNode>"
                 ],
                 [
@@ -532,16 +857,45 @@
                     "node",
                     [
                       "yield*",
-                      [".call", [".", "this", "blockStore"], "get", "hash"]
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "blockStore"
+                        ],
+                        "get",
+                        "hash"
+                      ]
                     ]
                   ],
                   [
                     "if",
-                    ["not", ["=", "node", ["undefined"]]],
-                    ["begin", ["set-index!", "out", "hash", "node"]]
+                    [
+                      "not",
+                      [
+                        "=",
+                        "node",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "set-index!",
+                        "out",
+                        "hash",
+                        "node"
+                      ]
+                    ]
                   ]
                 ],
-                ["return", "out"]
+                [
+                  "return",
+                  "out"
+                ]
               ]
             ]
           ]
@@ -567,7 +921,10 @@
         {
           "name": "_merkle",
           "modifiers": "protected readonly",
-          "init": ["new", "MerkleTracker"]
+          "init": [
+            "new",
+            "MerkleTracker"
+          ]
         },
         {
           "name": "store",
@@ -585,17 +942,49 @@
           "kind": "constructor",
           "name": "constructor",
           "params": [
-            ["store", "JournalStore"],
-            ["environment", "Record<string, unknown>"],
-            ["database", "LogicDatabase"],
-            ["revision", "number"]
+            [
+              "store",
+              "JournalStore"
+            ],
+            [
+              "environment",
+              "Record<string, unknown>"
+            ],
+            [
+              "database",
+              "LogicDatabase"
+            ],
+            [
+              "revision",
+              "number"
+            ]
           ],
           "body": [
             "begin",
-            ["set-prop!", "this", "store", "store"],
-            ["set-prop!", "this", "environment", "environment"],
-            ["set-prop!", "this", "_database", "database"],
-            ["set-prop!", "this", "_revision", "revision"]
+            [
+              "set-prop!",
+              "this",
+              "store",
+              "store"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "environment",
+              "environment"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "_database",
+              "database"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "_revision",
+              "revision"
+            ]
           ]
         },
         {
@@ -603,14 +992,34 @@
           "name": "database",
           "params": [],
           "returns": "LogicDatabase",
-          "body": ["begin", ["return", [".", "this", "_database"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "_database"
+              ]
+            ]
+          ]
         },
         {
           "kind": "get",
           "name": "revision",
           "params": [],
           "returns": "number",
-          "body": ["begin", ["return", [".", "this", "_revision"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "_revision"
+              ]
+            ]
+          ]
         },
         {
           "kind": "get",
@@ -619,7 +1028,18 @@
           "returns": "BlockStore",
           "body": [
             "begin",
-            ["return", [".", [".", "this", "_merkle"], "blockStore"]]
+            [
+              "return",
+              [
+                ".",
+                [
+                  ".",
+                  "this",
+                  "_merkle"
+                ],
+                "blockStore"
+              ]
+            ]
           ]
         },
         {
@@ -633,9 +1053,17 @@
               "return",
               [
                 ".call",
-                [".", "this", "_merkle"],
+                [
+                  ".",
+                  "this",
+                  "_merkle"
+                ],
                 "rootOf",
-                [".", "this", "_database"]
+                [
+                  ".",
+                  "this",
+                  "_database"
+                ]
               ]
             ]
           ]
@@ -643,7 +1071,12 @@
         {
           "doc": "Fetches content-addressed Prolly nodes by hash for Merkle range sync.",
           "name": "getProllyBlocks",
-          "params": [["hashes", "readonly string[]"]],
+          "params": [
+            [
+              "hashes",
+              "readonly string[]"
+            ]
+          ],
           "returns": "Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError>",
           "body": [
             "begin",
@@ -651,9 +1084,17 @@
               "return",
               [
                 ".call",
-                [".", "this", "_merkle"],
+                [
+                  ".",
+                  "this",
+                  "_merkle"
+                ],
                 "getBlocks",
-                [".", "this", "_database"],
+                [
+                  ".",
+                  "this",
+                  "_database"
+                ],
                 "hashes"
               ]
             ]
@@ -663,11 +1104,16 @@
           "doc": "Evaluates a read-only expression against the current database state (queries, `find`, `why`, `proof/*`, `assuming`). Persistent mutations are blocked automatically.",
           "name": "read",
           "params": [
-            ["expression", "unknown"],
+            [
+              "expression",
+              "unknown"
+            ],
             [
               "options",
               "Pick<RunOptions, \"limits\" | \"onMetrics\">",
-              ["object/spread"]
+              [
+                "object/spread"
+              ]
             ]
           ],
           "returns": "Effect.Effect<unknown, EvaluationError>",
@@ -678,15 +1124,37 @@
               [
                 "run",
                 "expression",
-                [".", "this", "environment"],
+                [
+                  ".",
+                  "this",
+                  "environment"
+                ],
                 [
                   "object/spread",
-                  ["...", "options"],
-                  ["kv", "database", [".", "this", "_database"]],
+                  [
+                    "...",
+                    "options"
+                  ],
+                  [
+                    "kv",
+                    "database",
+                    [
+                      ".",
+                      "this",
+                      "_database"
+                    ]
+                  ],
                   [
                     "kv",
                     "permissions",
-                    ["object/spread", ["kv", "readOnly", true]]
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "readOnly",
+                        true
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -705,9 +1173,18 @@
           "doc": "Replaces the live database state from a verified Prolly Merkle snapshot (used by Raft `InstallSnapshot` catch-up and crash recovery), persisting a compacted checkpoint into `this.store` so subsequent reopens start from the installed snapshot.",
           "name": "installProllySnapshot",
           "params": [
-            ["root", "ProllyRoot"],
-            ["blocks", "Readonly<Record<string, ProllyNode>>"],
-            ["revision", "number"]
+            [
+              "root",
+              "ProllyRoot"
+            ],
+            [
+              "blocks",
+              "Readonly<Record<string, ProllyNode>>"
+            ],
+            [
+              "revision",
+              "number"
+            ]
           ],
           "returns": "Effect.Effect<void, EvaluationError>",
           "body": [
@@ -719,13 +1196,32 @@
                 "this",
                 [
                   "for-of",
-                  ["hash", "node"],
-                  [".call", ["global", "Object"], "entries", "blocks"],
+                  [
+                    "hash",
+                    "node"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "entries",
+                    "blocks"
+                  ],
                   [
                     "yield*",
                     [
                       ".call",
-                      [".", [".", "this", "_merkle"], "blockStore"],
+                      [
+                        ".",
+                        [
+                          ".",
+                          "this",
+                          "_merkle"
+                        ],
+                        "blockStore"
+                      ],
                       "put",
                       "hash",
                       "node"
@@ -737,8 +1233,18 @@
                       "not",
                       [
                         "=",
-                        [".", [".", "this", "store"], "blockStore"],
-                        ["undefined"]
+                        [
+                          ".",
+                          [
+                            ".",
+                            "this",
+                            "store"
+                          ],
+                          "blockStore"
+                        ],
+                        [
+                          "undefined"
+                        ]
                       ]
                     ],
                     [
@@ -747,7 +1253,15 @@
                         "yield*",
                         [
                           ".call",
-                          [".", [".", "this", "store"], "blockStore"],
+                          [
+                            ".",
+                            [
+                              ".",
+                              "this",
+                              "store"
+                            ],
+                            "blockStore"
+                          ],
                           "put",
                           "hash",
                           "node"
@@ -764,26 +1278,65 @@
                     [
                       "loadDatabaseFromProlly",
                       "root",
-                      [".", [".", "this", "_merkle"], "blockStore"],
-                      [".", "this", "environment"]
+                      [
+                        ".",
+                        [
+                          ".",
+                          "this",
+                          "_merkle"
+                        ],
+                        "blockStore"
+                      ],
+                      [
+                        ".",
+                        "this",
+                        "environment"
+                      ]
                     ]
                   ]
                 ],
-                ["set-prop!", "this", "_database", "restored"],
+                [
+                  "set-prop!",
+                  "this",
+                  "_database",
+                  "restored"
+                ],
                 [
                   "set-prop!",
                   "this",
                   "_revision",
                   [
                     ".call",
-                    ["global", "Math"],
+                    [
+                      "global",
+                      "Math"
+                    ],
                     "max",
-                    [".", "this", "_revision"],
+                    [
+                      ".",
+                      "this",
+                      "_revision"
+                    ],
                     "revision"
                   ]
                 ],
-                [".call", [".", "this", "_merkle"], "invalidate"],
-                ["yield*", [".call", "this", "compact"]]
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "_merkle"
+                  ],
+                  "invalidate"
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "compact"
+                  ]
+                ]
               ]
             ]
           ]
@@ -792,8 +1345,17 @@
           "doc": "Evaluates `program` as an atomic transaction. - Checks `expectedRevision` before mutating. - If `program` fails mid-way (even in a multi-form `begin`), rolls back to the pre-commit state and appends nothing to the journal. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`.",
           "name": "commit",
           "params": [
-            ["program", "unknown"],
-            ["options", "CommitOptions", ["object/spread"]]
+            [
+              "program",
+              "unknown"
+            ],
+            [
+              "options",
+              "CommitOptions",
+              [
+                "object/spread"
+              ]
+            ]
           ],
           "returns": "Effect.Effect<CommitResult, EvaluationError>",
           "body": [
@@ -806,7 +1368,10 @@
                 [
                   "define-destr",
                   "{ entry, exit }",
-                  ["entry", "exit"],
+                  [
+                    "entry",
+                    "exit"
+                  ],
                   [
                     "yield*",
                     [
@@ -815,43 +1380,92 @@
                       "executeTx",
                       "program",
                       "options",
-                      [".", "this", "_revision"],
-                      ["array/make"]
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [".call", "Exit", "isFailure", "exit"],
-                  [
-                    "begin",
-                    [
-                      "return",
                       [
-                        "yield*",
-                        [".call", "Effect", "failCause", [".", "exit", "cause"]]
+                        ".",
+                        "this",
+                        "_revision"
+                      ],
+                      [
+                        "array/make"
                       ]
                     ]
                   ]
                 ],
                 [
                   "if",
-                  ["not", ["=", "entry", ["undefined"]]],
+                  [
+                    ".call",
+                    "Exit",
+                    "isFailure",
+                    "exit"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "failCause",
+                          [
+                            ".",
+                            "exit",
+                            "cause"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "entry",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
                   [
                     "begin",
                     [
                       "yield*",
-                      [".call", [".", "this", "store"], "append", "entry"]
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "store"
+                        ],
+                        "append",
+                        "entry"
+                      ]
                     ],
                     [
                       "set-prop!",
                       "this",
                       "_revision",
-                      [".", "entry", "revision"]
+                      [
+                        ".",
+                        "entry",
+                        "revision"
+                      ]
                     ]
                   ]
                 ],
-                ["return", [".", "exit", "value"]]
+                [
+                  "return",
+                  [
+                    ".",
+                    "exit",
+                    "value"
+                  ]
+                ]
               ]
             ]
           ]
@@ -859,7 +1473,12 @@
         {
           "modifiers": "private",
           "name": "replayWithPending",
-          "params": [["pendingEntries", "readonly JournalEntry[]"]],
+          "params": [
+            [
+              "pendingEntries",
+              "readonly JournalEntry[]"
+            ]
+          ],
           "returns": "Effect.Effect<void, EvaluationError>",
           "body": [
             "begin",
@@ -875,9 +1494,21 @@
                     "yield*",
                     [
                       "replayIntoDatabase",
-                      [".", "this", "store"],
-                      [".", "this", "environment"],
-                      [".", "this", "_revision"]
+                      [
+                        ".",
+                        "this",
+                        "store"
+                      ],
+                      [
+                        ".",
+                        "this",
+                        "environment"
+                      ],
+                      [
+                        ".",
+                        "this",
+                        "_revision"
+                      ]
                     ]
                   ]
                 ],
@@ -885,15 +1516,27 @@
                   "set-prop!",
                   "this",
                   "_database",
-                  [".", "restored", "database"]
+                  [
+                    ".",
+                    "restored",
+                    "database"
+                  ]
                 ],
                 [
                   "yield*",
                   [
                     "applyJournalEntries",
                     "pendingEntries",
-                    [".", "this", "environment"],
-                    [".", "this", "_database"]
+                    [
+                      ".",
+                      "this",
+                      "environment"
+                    ],
+                    [
+                      ".",
+                      "this",
+                      "_database"
+                    ]
                   ]
                 ]
               ]
@@ -904,10 +1547,22 @@
           "modifiers": "private",
           "name": "executeTx",
           "params": [
-            ["program", "unknown"],
-            ["opts", "CommitOptions"],
-            ["baseRev", "number"],
-            ["pendingEntries", "readonly JournalEntry[]"]
+            [
+              "program",
+              "unknown"
+            ],
+            [
+              "opts",
+              "CommitOptions"
+            ],
+            [
+              "baseRev",
+              "number"
+            ],
+            [
+              "pendingEntries",
+              "readonly JournalEntry[]"
+            ]
           ],
           "returns": "Effect.Effect<\n    {\n      readonly entry?: JournalEntry;\n      readonly exit: Exit.Exit<CommitResult, EvaluationError>;\n    },\n    EvaluationError\n  >",
           "body": [
@@ -921,7 +1576,11 @@
                   "if",
                   [
                     "hasRevisionConflict",
-                    [".", "opts", "expectedRevision"],
+                    [
+                      ".",
+                      "opts",
+                      "expectedRevision"
+                    ],
                     "baseRev"
                   ],
                   [
@@ -942,13 +1601,21 @@
                               "ConflictError",
                               [
                                 "object/spread",
-                                ["kv", "actual", "baseRev"],
+                                [
+                                  "kv",
+                                  "actual",
+                                  "baseRev"
+                                ],
                                 [
                                   "kv",
                                   "expected",
                                   [
                                     "as",
-                                    [".", "opts", "expectedRevision"],
+                                    [
+                                      ".",
+                                      "opts",
+                                      "expectedRevision"
+                                    ],
                                     "number"
                                   ]
                                 ],
@@ -957,11 +1624,24 @@
                                   "message",
                                   [
                                     "template",
-                                    ["quote", "Expected revision "],
-                                    [".", "opts", "expectedRevision"],
-                                    ["quote", ", but database is at revision "],
+                                    [
+                                      "quote",
+                                      "Expected revision "
+                                    ],
+                                    [
+                                      ".",
+                                      "opts",
+                                      "expectedRevision"
+                                    ],
+                                    [
+                                      "quote",
+                                      ", but database is at revision "
+                                    ],
                                     "baseRev",
-                                    ["quote", "."]
+                                    [
+                                      "quote",
+                                      "."
+                                    ]
                                   ]
                                 ]
                               ]
@@ -975,27 +1655,63 @@
                 [
                   "define",
                   "dbRevBefore",
-                  [".", [".", "this", "_database"], "revision"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "_database"
+                    ],
+                    "revision"
+                  ]
                 ],
                 [
                   "define",
                   "runOptions",
                   [
                     "object/spread",
-                    ["kv", "database", [".", "this", "_database"]],
+                    [
+                      "kv",
+                      "database",
+                      [
+                        ".",
+                        "this",
+                        "_database"
+                      ]
+                    ],
                     [
                       "...",
                       [
                         "cond",
                         [
-                          ["=", [".", "opts", "limits"], ["undefined"]],
-                          ["object/spread"]
+                          [
+                            "=",
+                            [
+                              ".",
+                              "opts",
+                              "limits"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "object/spread"
+                          ]
                         ],
                         [
                           "else",
                           [
                             "object/spread",
-                            ["kv", "limits", [".", "opts", "limits"]]
+                            [
+                              "kv",
+                              "limits",
+                              [
+                                ".",
+                                "opts",
+                                "limits"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -1005,14 +1721,34 @@
                       [
                         "cond",
                         [
-                          ["=", [".", "opts", "permissions"], ["undefined"]],
-                          ["object/spread"]
+                          [
+                            "=",
+                            [
+                              ".",
+                              "opts",
+                              "permissions"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "object/spread"
+                          ]
                         ],
                         [
                           "else",
                           [
                             "object/spread",
-                            ["kv", "permissions", [".", "opts", "permissions"]]
+                            [
+                              "kv",
+                              "permissions",
+                              [
+                                ".",
+                                "opts",
+                                "permissions"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -1032,7 +1768,11 @@
                       [
                         "runWithMetrics",
                         "program",
-                        [".", "this", "environment"],
+                        [
+                          ".",
+                          "this",
+                          "environment"
+                        ],
                         "runOptions"
                       ]
                     ]
@@ -1040,7 +1780,12 @@
                 ],
                 [
                   "if",
-                  [".call", "Exit", "isFailure", "outcome"],
+                  [
+                    ".call",
+                    "Exit",
+                    "isFailure",
+                    "outcome"
+                  ],
                   [
                     "begin",
                     [
@@ -1049,7 +1794,15 @@
                         "not",
                         [
                           "=",
-                          [".", [".", "this", "_database"], "revision"],
+                          [
+                            ".",
+                            [
+                              ".",
+                              "this",
+                              "_database"
+                            ],
+                            "revision"
+                          ],
                           "dbRevBefore"
                         ]
                       ],
@@ -1077,7 +1830,11 @@
                             ".call",
                             "Exit",
                             "failCause",
-                            [".", "outcome", "cause"]
+                            [
+                              ".",
+                              "outcome",
+                              "cause"
+                            ]
                           ]
                         ]
                       ]
@@ -1087,14 +1844,29 @@
                 [
                   "define-destr",
                   "{ metrics, value }",
-                  ["metrics", "value"],
-                  [".", "outcome", "value"]
+                  [
+                    "metrics",
+                    "value"
+                  ],
+                  [
+                    ".",
+                    "outcome",
+                    "value"
+                  ]
                 ],
                 [
                   "if",
                   [
                     "=",
-                    [".", [".", "this", "_database"], "revision"],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "_database"
+                      ],
+                      "revision"
+                    ],
                     "dbRevBefore"
                   ],
                   [
@@ -1112,11 +1884,33 @@
                             "succeed",
                             [
                               "object/spread",
-                              ["kv", "changed", false],
-                              ["kv", "entry", ["undefined"]],
-                              ["kv", "metrics", "metrics"],
-                              ["kv", "revision", "baseRev"],
-                              ["kv", "value", "value"]
+                              [
+                                "kv",
+                                "changed",
+                                false
+                              ],
+                              [
+                                "kv",
+                                "entry",
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              [
+                                "kv",
+                                "metrics",
+                                "metrics"
+                              ],
+                              [
+                                "kv",
+                                "revision",
+                                "baseRev"
+                              ],
+                              [
+                                "kv",
+                                "value",
+                                "value"
+                              ]
                             ]
                           ]
                         ]
@@ -1129,27 +1923,77 @@
                   "entry",
                   [
                     "object/spread",
-                    ["kv", "baseRevision", "baseRev"],
+                    [
+                      "kv",
+                      "baseRevision",
+                      "baseRev"
+                    ],
                     [
                       "...",
                       [
                         "cond",
                         [
-                          ["=", [".", "opts", "meta"], ["undefined"]],
-                          ["object/spread"]
+                          [
+                            "=",
+                            [
+                              ".",
+                              "opts",
+                              "meta"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "object/spread"
+                          ]
                         ],
                         [
                           "else",
                           [
                             "object/spread",
-                            ["kv", "meta", [".", "opts", "meta"]]
+                            [
+                              "kv",
+                              "meta",
+                              [
+                                ".",
+                                "opts",
+                                "meta"
+                              ]
+                            ]
                           ]
                         ]
                       ]
                     ],
-                    ["kv", "program", ["encodeWire", "program"]],
-                    ["kv", "revision", ["number/add", "baseRev", 1]],
-                    ["kv", "timestampMs", [".call", ["global", "Date"], "now"]]
+                    [
+                      "kv",
+                      "program",
+                      [
+                        "encodeWire",
+                        "program"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "revision",
+                      [
+                        "number/add",
+                        "baseRev",
+                        1
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "timestampMs",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
+                      ]
+                    ]
                   ],
                   "JournalEntry"
                 ],
@@ -1157,7 +2001,11 @@
                   "return",
                   [
                     "object/spread",
-                    ["kv", "entry", "entry"],
+                    [
+                      "kv",
+                      "entry",
+                      "entry"
+                    ],
                     [
                       "kv",
                       "exit",
@@ -1167,11 +2015,35 @@
                         "succeed",
                         [
                           "object/spread",
-                          ["kv", "changed", true],
-                          ["kv", "entry", "entry"],
-                          ["kv", "metrics", "metrics"],
-                          ["kv", "revision", [".", "entry", "revision"]],
-                          ["kv", "value", "value"]
+                          [
+                            "kv",
+                            "changed",
+                            true
+                          ],
+                          [
+                            "kv",
+                            "entry",
+                            "entry"
+                          ],
+                          [
+                            "kv",
+                            "metrics",
+                            "metrics"
+                          ],
+                          [
+                            "kv",
+                            "revision",
+                            [
+                              ".",
+                              "entry",
+                              "revision"
+                            ]
+                          ],
+                          [
+                            "kv",
+                            "value",
+                            "value"
+                          ]
                         ]
                       ]
                     ]
@@ -1201,11 +2073,28 @@
                 [
                   "define",
                   "outcomes",
-                  ["array/make"],
+                  [
+                    "array/make"
+                  ],
                   "Exit.Exit<CommitResult, EvaluationError>[]"
                 ],
-                ["define", "pendingEntries", ["array/make"], "JournalEntry[]"],
-                ["let", "nextRev", [".", "this", "_revision"]],
+                [
+                  "define",
+                  "pendingEntries",
+                  [
+                    "array/make"
+                  ],
+                  "JournalEntry[]"
+                ],
+                [
+                  "let",
+                  "nextRev",
+                  [
+                    ".",
+                    "this",
+                    "_revision"
+                  ]
+                ],
                 [
                   "for-of",
                   "item",
@@ -1219,44 +2108,110 @@
                         ".call",
                         "this",
                         "executeTx",
-                        [".", "item", "program"],
-                        ["??", [".", "item", "options"], ["object/spread"]],
+                        [
+                          ".",
+                          "item",
+                          "program"
+                        ],
+                        [
+                          "??",
+                          [
+                            ".",
+                            "item",
+                            "options"
+                          ],
+                          [
+                            "object/spread"
+                          ]
+                        ],
                         "nextRev",
                         "pendingEntries"
                       ]
                     ]
                   ],
-                  [".call", "outcomes", "push", [".", "res", "exit"]],
+                  [
+                    ".call",
+                    "outcomes",
+                    "push",
+                    [
+                      ".",
+                      "res",
+                      "exit"
+                    ]
+                  ],
                   [
                     "if",
-                    ["not", ["=", [".", "res", "entry"], ["undefined"]]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "res",
+                          "entry"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
                     [
                       "begin",
                       [
                         ".call",
                         "pendingEntries",
                         "push",
-                        [".", "res", "entry"]
+                        [
+                          ".",
+                          "res",
+                          "entry"
+                        ]
                       ],
                       [
                         "set!",
                         "nextRev",
-                        [".", [".", "res", "entry"], "revision"]
+                        [
+                          ".",
+                          [
+                            ".",
+                            "res",
+                            "entry"
+                          ],
+                          "revision"
+                        ]
                       ]
                     ]
                   ]
                 ],
                 [
                   "if",
-                  ["number/greaterThan", [".", "pendingEntries", "length"], 0],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "pendingEntries",
+                      "length"
+                    ],
+                    0
+                  ],
                   [
                     "begin",
                     [
                       "if",
                       [
                         "=",
-                        [".", [".", "this", "store"], "appendBatch"],
-                        ["undefined"]
+                        [
+                          ".",
+                          [
+                            ".",
+                            "this",
+                            "store"
+                          ],
+                          "appendBatch"
+                        ],
+                        [
+                          "undefined"
+                        ]
                       ],
                       [
                         "begin",
@@ -1266,7 +2221,16 @@
                           "pendingEntries",
                           [
                             "yield*",
-                            [".call", [".", "this", "store"], "append", "entry"]
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "this",
+                                "store"
+                              ],
+                              "append",
+                              "entry"
+                            ]
                           ]
                         ]
                       ],
@@ -1276,17 +2240,29 @@
                           "yield*",
                           [
                             ".call",
-                            [".", "this", "store"],
+                            [
+                              ".",
+                              "this",
+                              "store"
+                            ],
                             "appendBatch",
                             "pendingEntries"
                           ]
                         ]
                       ]
                     ],
-                    ["set-prop!", "this", "_revision", "nextRev"]
+                    [
+                      "set-prop!",
+                      "this",
+                      "_revision",
+                      "nextRev"
+                    ]
                   ]
                 ],
-                ["return", "outcomes"]
+                [
+                  "return",
+                  "outcomes"
+                ]
               ]
             ]
           ]
@@ -1308,23 +2284,49 @@
                   "isBound",
                   [
                     "lambda",
-                    [["name", "string"]],
+                    [
+                      [
+                        "name",
+                        "string"
+                      ]
+                    ],
                     [
                       ".call",
-                      ["global", "Object"],
+                      [
+                        "global",
+                        "Object"
+                      ],
                       "hasOwn",
-                      [".", "this", "environment"],
+                      [
+                        ".",
+                        "this",
+                        "environment"
+                      ],
                       "name"
                     ]
                   ]
                 ],
-                ["let-decl", "checkpoint", "JournalCheckpoint"],
+                [
+                  "let-decl",
+                  "checkpoint",
+                  "JournalCheckpoint"
+                ],
                 [
                   "if",
                   [
                     "=",
-                    [".", [".", "this", "store"], "blockStore"],
-                    ["undefined"]
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "store"
+                      ],
+                      "blockStore"
+                    ],
+                    [
+                      "undefined"
+                    ]
                   ],
                   [
                     "begin",
@@ -1335,8 +2337,19 @@
                         "yield*",
                         [
                           "saveDatabase",
-                          [".", "this", "_database"],
-                          ["object/spread", ["kv", "isBound", "isBound"]]
+                          [
+                            ".",
+                            "this",
+                            "_database"
+                          ],
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "isBound",
+                              "isBound"
+                            ]
+                          ]
                         ]
                       ]
                     ],
@@ -1345,12 +2358,34 @@
                       "checkpoint",
                       [
                         "object/spread",
-                        ["kv", "revision", [".", "this", "_revision"]],
-                        ["kv", "snapshot", ["encodeWire", "snapshot"]],
+                        [
+                          "kv",
+                          "revision",
+                          [
+                            ".",
+                            "this",
+                            "_revision"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "snapshot",
+                          [
+                            "encodeWire",
+                            "snapshot"
+                          ]
+                        ],
                         [
                           "kv",
                           "timestampMs",
-                          [".call", ["global", "Date"], "now"]
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Date"
+                            ],
+                            "now"
+                          ]
                         ]
                       ]
                     ]
@@ -1364,9 +2399,28 @@
                         "yield*",
                         [
                           "snapshotDatabaseToProlly",
-                          [".", "this", "_database"],
-                          [".", [".", "this", "store"], "blockStore"],
-                          ["object/spread", ["kv", "isBound", "isBound"]]
+                          [
+                            ".",
+                            "this",
+                            "_database"
+                          ],
+                          [
+                            ".",
+                            [
+                              ".",
+                              "this",
+                              "store"
+                            ],
+                            "blockStore"
+                          ],
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "isBound",
+                              "isBound"
+                            ]
+                          ]
                         ]
                       ]
                     ],
@@ -1375,12 +2429,31 @@
                       "checkpoint",
                       [
                         "object/spread",
-                        ["kv", "prollyRoot", "prollyRoot"],
-                        ["kv", "revision", [".", "this", "_revision"]],
+                        [
+                          "kv",
+                          "prollyRoot",
+                          "prollyRoot"
+                        ],
+                        [
+                          "kv",
+                          "revision",
+                          [
+                            ".",
+                            "this",
+                            "_revision"
+                          ]
+                        ],
                         [
                           "kv",
                           "timestampMs",
-                          [".call", ["global", "Date"], "now"]
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Date"
+                            ],
+                            "now"
+                          ]
                         ]
                       ]
                     ]
@@ -1390,12 +2463,19 @@
                   "yield*",
                   [
                     ".call",
-                    [".", "this", "store"],
+                    [
+                      ".",
+                      "this",
+                      "store"
+                    ],
                     "saveCheckpoint",
                     "checkpoint"
                   ]
                 ],
-                ["return", "checkpoint"]
+                [
+                  "return",
+                  "checkpoint"
+                ]
               ]
             ]
           ]
@@ -1403,7 +2483,12 @@
         {
           "doc": "Reconstructs an isolated `LogicDatabase` at any historical revision.",
           "name": "checkout",
-          "params": [["targetRevision", "number"]],
+          "params": [
+            [
+              "targetRevision",
+              "number"
+            ]
+          ],
           "returns": "Effect.Effect<LogicDatabase, EvaluationError>",
           "body": [
             "begin",
@@ -1416,11 +2501,19 @@
                   "if",
                   [
                     "or",
-                    ["number/lessThan", "targetRevision", 0],
+                    [
+                      "number/lessThan",
+                      "targetRevision",
+                      0
+                    ],
                     [
                       "number/greaterThan",
                       "targetRevision",
-                      [".", "this", "_revision"]
+                      [
+                        ".",
+                        "this",
+                        "_revision"
+                      ]
                     ]
                   ],
                   [
@@ -1443,14 +2536,24 @@
                                 "message",
                                 [
                                   "template",
-                                  ["quote", "Revision "],
+                                  [
+                                    "quote",
+                                    "Revision "
+                                  ],
                                   "targetRevision",
                                   [
                                     "quote",
                                     " is out of range (current revision is "
                                   ],
-                                  [".", "this", "_revision"],
-                                  ["quote", ")."]
+                                  [
+                                    ".",
+                                    "this",
+                                    "_revision"
+                                  ],
+                                  [
+                                    "quote",
+                                    ")."
+                                  ]
                                 ]
                               ]
                             ]
@@ -1463,18 +2566,31 @@
                 [
                   "define-destr",
                   "{ database }",
-                  ["database"],
+                  [
+                    "database"
+                  ],
                   [
                     "yield*",
                     [
                       "replayIntoDatabase",
-                      [".", "this", "store"],
-                      [".", "this", "environment"],
+                      [
+                        ".",
+                        "this",
+                        "store"
+                      ],
+                      [
+                        ".",
+                        "this",
+                        "environment"
+                      ],
                       "targetRevision"
                     ]
                   ]
                 ],
-                ["return", "database"]
+                [
+                  "return",
+                  "database"
+                ]
               ]
             ]
           ]
@@ -1483,8 +2599,22 @@
           "doc": "Creates an independent copy-on-write branch rooted at the current revision. Shares parent journal history up to `baseRevision` without serializing or reloading a snapshot, and writes new branch commits into `branchStore`.",
           "name": "fork",
           "params": [
-            ["name", "", ["quote", "branch"]],
-            ["branchStore", "JournalStore", ["new", "MemoryJournalStore"]]
+            [
+              "name",
+              "",
+              [
+                "quote",
+                "branch"
+              ]
+            ],
+            [
+              "branchStore",
+              "JournalStore",
+              [
+                "new",
+                "MemoryJournalStore"
+              ]
+            ]
           ],
           "returns": "Effect.Effect<Branch, EvaluationError>",
           "body": [
@@ -1500,11 +2630,26 @@
                   [],
                   [
                     "begin",
-                    ["define", "baseRevision", [".", "this", "_revision"]],
+                    [
+                      "define",
+                      "baseRevision",
+                      [
+                        ".",
+                        "this",
+                        "_revision"
+                      ]
+                    ],
                     [
                       "define",
                       "forkedDb",
-                      ["cloneDatabase", [".", "this", "_database"]]
+                      [
+                        "cloneDatabase",
+                        [
+                          ".",
+                          "this",
+                          "_database"
+                        ]
+                      ]
                     ],
                     [
                       "define",
@@ -1512,7 +2657,11 @@
                       [
                         "new",
                         "ForkedJournalStore",
-                        [".", "this", "store"],
+                        [
+                          ".",
+                          "this",
+                          "store"
+                        ],
                         "baseRevision",
                         "branchStore"
                       ]
@@ -1521,7 +2670,11 @@
                       "return",
                       [
                         "object/spread",
-                        ["kv", "baseRevision", "baseRevision"],
+                        [
+                          "kv",
+                          "baseRevision",
+                          "baseRevision"
+                        ],
                         [
                           "kv",
                           "journal",
@@ -1529,12 +2682,20 @@
                             "new",
                             "JournaledDatabase",
                             "cowStore",
-                            [".", "this", "environment"],
+                            [
+                              ".",
+                              "this",
+                              "environment"
+                            ],
                             "forkedDb",
                             "baseRevision"
                           ]
                         ],
-                        ["kv", "name", "name"]
+                        [
+                          "kv",
+                          "name",
+                          "name"
+                        ]
                       ]
                     ]
                   ]
@@ -1547,11 +2708,16 @@
           "doc": "Merges all commits made on `branch` since its `baseRevision` into this database as a single atomic transaction, checking optimistic concurrency unless `allowFastForwardOnly` is false.",
           "name": "merge",
           "params": [
-            ["branch", "Branch"],
+            [
+              "branch",
+              "Branch"
+            ],
             [
               "options",
               "Pick<CommitOptions, \"limits\" | \"meta\" | \"permissions\"> & {\n      readonly requireBaseRevision?: boolean;\n    }",
-              ["object/spread"]
+              [
+                "object/spread"
+              ]
             ]
           ],
           "returns": "Effect.Effect<CommitResult, EvaluationError>",
@@ -1569,9 +2735,21 @@
                     "yield*",
                     [
                       ".call",
-                      [".", [".", "branch", "journal"], "store"],
+                      [
+                        ".",
+                        [
+                          ".",
+                          "branch",
+                          "journal"
+                        ],
+                        "store"
+                      ],
                       "readRange",
-                      [".", "branch", "baseRevision"]
+                      [
+                        ".",
+                        "branch",
+                        "baseRevision"
+                      ]
                     ]
                   ]
                 ],
@@ -1587,26 +2765,76 @@
                       "entries",
                       [
                         "lambda",
-                        ["entry"],
-                        ["decodeWire", [".", "entry", "program"]]
+                        [
+                          "entry"
+                        ],
+                        [
+                          "decodeWire",
+                          [
+                            ".",
+                            "entry",
+                            "program"
+                          ]
+                        ]
                       ]
                     ]
                   ]
                 ],
-                ["let", "combined", ["null"], "unknown"],
+                [
+                  "let",
+                  "combined",
+                  [
+                    "null"
+                  ],
+                  "unknown"
+                ],
                 [
                   "if",
-                  ["=", [".", "programs", "length"], 1],
-                  ["begin", ["set!", "combined", ["index", "programs", 0]]],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "programs",
+                      "length"
+                    ],
+                    1
+                  ],
+                  [
+                    "begin",
+                    [
+                      "set!",
+                      "combined",
+                      [
+                        "index",
+                        "programs",
+                        0
+                      ]
+                    ]
+                  ],
                   [
                     "if",
-                    ["number/greaterThan", [".", "programs", "length"], 1],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "programs",
+                        "length"
+                      ],
+                      1
+                    ],
                     [
                       "begin",
                       [
                         "set!",
                         "combined",
-                        ["array/make", "begin", ["spread", "programs"]]
+                        [
+                          "array/make",
+                          "begin",
+                          [
+                            "spread",
+                            "programs"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -1617,10 +2845,27 @@
                   [
                     "cond",
                     [
-                      ["=", [".", "options", "requireBaseRevision"], false],
-                      ["undefined"]
+                      [
+                        "=",
+                        [
+                          ".",
+                          "options",
+                          "requireBaseRevision"
+                        ],
+                        false
+                      ],
+                      [
+                        "undefined"
+                      ]
                     ],
-                    ["else", [".", "branch", "baseRevision"]]
+                    [
+                      "else",
+                      [
+                        ".",
+                        "branch",
+                        "baseRevision"
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -1639,48 +2884,26 @@
                           [
                             "cond",
                             [
-                              ["=", "expectedRevision", ["undefined"]],
-                              ["object/spread"]
-                            ],
-                            [
-                              "else",
                               [
-                                "object/spread",
-                                ["kv", "expectedRevision", "expectedRevision"]
+                                "=",
+                                "expectedRevision",
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              [
+                                "object/spread"
                               ]
-                            ]
-                          ]
-                        ],
-                        [
-                          "...",
-                          [
-                            "cond",
-                            [
-                              ["=", [".", "options", "limits"], ["undefined"]],
-                              ["object/spread"]
                             ],
                             [
                               "else",
                               [
                                 "object/spread",
-                                ["kv", "limits", [".", "options", "limits"]]
-                              ]
-                            ]
-                          ]
-                        ],
-                        [
-                          "...",
-                          [
-                            "cond",
-                            [
-                              ["=", [".", "options", "meta"], ["undefined"]],
-                              ["object/spread"]
-                            ],
-                            [
-                              "else",
-                              [
-                                "object/spread",
-                                ["kv", "meta", [".", "options", "meta"]]
+                                [
+                                  "kv",
+                                  "expectedRevision",
+                                  "expectedRevision"
+                                ]
                               ]
                             ]
                           ]
@@ -1692,10 +2915,92 @@
                             [
                               [
                                 "=",
-                                [".", "options", "permissions"],
-                                ["undefined"]
+                                [
+                                  ".",
+                                  "options",
+                                  "limits"
+                                ],
+                                [
+                                  "undefined"
+                                ]
                               ],
-                              ["object/spread"]
+                              [
+                                "object/spread"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "limits",
+                                  [
+                                    ".",
+                                    "options",
+                                    "limits"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "...",
+                          [
+                            "cond",
+                            [
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "options",
+                                  "meta"
+                                ],
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              [
+                                "object/spread"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "meta",
+                                  [
+                                    ".",
+                                    "options",
+                                    "meta"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "...",
+                          [
+                            "cond",
+                            [
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "options",
+                                  "permissions"
+                                ],
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              [
+                                "object/spread"
+                              ]
                             ],
                             [
                               "else",
@@ -1704,7 +3009,11 @@
                                 [
                                   "kv",
                                   "permissions",
-                                  [".", "options", "permissions"]
+                                  [
+                                    ".",
+                                    "options",
+                                    "permissions"
+                                  ]
                                 ]
                               ]
                             ]
@@ -1729,7 +3038,12 @@
         {
           "doc": "Incrementally pulls newly committed WAL entries past `revision` and applies them to the local `LogicDatabase`.",
           "name": "sync",
-          "params": [["upToRevision?", "number"]],
+          "params": [
+            [
+              "upToRevision?",
+              "number"
+            ]
+          ],
           "returns": "Effect.Effect<ReplicaSyncResult, EvaluationError>",
           "body": [
             "begin",
@@ -1738,7 +3052,15 @@
               [
                 "effect/gen-self",
                 "this",
-                ["define", "fromRevision", [".", "this", "_revision"]],
+                [
+                  "define",
+                  "fromRevision",
+                  [
+                    ".",
+                    "this",
+                    "_revision"
+                  ]
+                ],
                 [
                   "define",
                   "entries",
@@ -1746,7 +3068,11 @@
                     "yield*",
                     [
                       ".call",
-                      [".", "this", "store"],
+                      [
+                        ".",
+                        "this",
+                        "store"
+                      ],
                       "readRange",
                       "fromRevision",
                       "upToRevision"
@@ -1761,8 +3087,16 @@
                     [
                       "applyJournalEntries",
                       "entries",
-                      [".", "this", "environment"],
-                      [".", "this", "_database"]
+                      [
+                        ".",
+                        "this",
+                        "environment"
+                      ],
+                      [
+                        ".",
+                        "this",
+                        "_database"
+                      ]
                     ]
                   ]
                 ],
@@ -1770,15 +3104,39 @@
                   "set-prop!",
                   "this",
                   "_revision",
-                  ["??", "replayed", "fromRevision"]
+                  [
+                    "??",
+                    "replayed",
+                    "fromRevision"
+                  ]
                 ],
                 [
                   "return",
                   [
                     "object/spread",
-                    ["kv", "appliedEntries", [".", "entries", "length"]],
-                    ["kv", "fromRevision", "fromRevision"],
-                    ["kv", "toRevision", [".", "this", "_revision"]]
+                    [
+                      "kv",
+                      "appliedEntries",
+                      [
+                        ".",
+                        "entries",
+                        "length"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "fromRevision",
+                      "fromRevision"
+                    ],
+                    [
+                      "kv",
+                      "toRevision",
+                      [
+                        ".",
+                        "this",
+                        "_revision"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -1794,13 +3152,23 @@
       "typeParams": "T extends { readonly revision: number }",
       "runtimeOnly": true,
       "params": [
-        ["checkpoints", "readonly T[]"],
-        ["atOrBeforeRevision?", "number"]
+        [
+          "checkpoints",
+          "readonly T[]"
+        ],
+        [
+          "atOrBeforeRevision?",
+          "number"
+        ]
       ],
       "returns": "T | undefined",
       "body": [
         "begin",
-        ["let-decl", "best", "T | undefined"],
+        [
+          "let-decl",
+          "best",
+          "T | undefined"
+        ],
         [
           "for-of",
           "cp",
@@ -1811,27 +3179,61 @@
               "and",
               [
                 "or",
-                ["=", "atOrBeforeRevision", ["undefined"]],
+                [
+                  "=",
+                  "atOrBeforeRevision",
+                  [
+                    "undefined"
+                  ]
+                ],
                 [
                   "number/lessThanOrEqualTo",
-                  [".", "cp", "revision"],
+                  [
+                    ".",
+                    "cp",
+                    "revision"
+                  ],
                   "atOrBeforeRevision"
                 ]
               ],
               [
                 "or",
-                ["=", "best", ["undefined"]],
+                [
+                  "=",
+                  "best",
+                  [
+                    "undefined"
+                  ]
+                ],
                 [
                   "number/greaterThan",
-                  [".", "cp", "revision"],
-                  [".", "best", "revision"]
+                  [
+                    ".",
+                    "cp",
+                    "revision"
+                  ],
+                  [
+                    ".",
+                    "best",
+                    "revision"
+                  ]
                 ]
               ]
             ],
-            ["begin", ["set!", "best", "cp"]]
+            [
+              "begin",
+              [
+                "set!",
+                "best",
+                "cp"
+              ]
+            ]
           ]
         ],
-        ["return", "best"]
+        [
+          "return",
+          "best"
+        ]
       ]
     },
     {
@@ -1839,23 +3241,48 @@
       "doc": "Shallow-clones a `LogicDatabase`'s base relations, schemas, persisted definitions, facts, rules, and invariants without snapshot serialization.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["source", "LogicDatabase"]],
+      "params": [
+        [
+          "source",
+          "LogicDatabase"
+        ]
+      ],
       "returns": "LogicDatabase",
-      "body": ["copyOf", "source", ["array/make"], true]
+      "body": [
+        "copyOf",
+        "source",
+        [
+          "array/make"
+        ],
+        true
+      ]
     },
     {
       "name": "applyJournalEntries",
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["entries", "readonly JournalEntry[]"],
-        ["environment", "Record<string, unknown>"],
-        ["database", "LogicDatabase"]
+        [
+          "entries",
+          "readonly JournalEntry[]"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ],
+        [
+          "database",
+          "LogicDatabase"
+        ]
       ],
       "returns": "Effect.Effect<number | undefined, EvaluationError>",
       "body": [
         "effect/gen",
-        ["let-decl", "lastRevision", "number | undefined"],
+        [
+          "let-decl",
+          "lastRevision",
+          "number | undefined"
+        ],
         [
           "for-of",
           "entry",
@@ -1863,7 +3290,17 @@
           [
             "define",
             "program",
-            ["yield*", ["decodeWire", [".", "entry", "program"]]]
+            [
+              "yield*",
+              [
+                "decodeWire",
+                [
+                  ".",
+                  "entry",
+                  "program"
+                ]
+              ]
+            ]
           ],
           [
             "yield*",
@@ -1871,12 +3308,30 @@
               "run",
               "program",
               "environment",
-              ["object/spread", ["kv", "database", "database"]]
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "database",
+                  "database"
+                ]
+              ]
             ]
           ],
-          ["set!", "lastRevision", [".", "entry", "revision"]]
+          [
+            "set!",
+            "lastRevision",
+            [
+              ".",
+              "entry",
+              "revision"
+            ]
+          ]
         ],
-        ["return", "lastRevision"]
+        [
+          "return",
+          "lastRevision"
+        ]
       ]
     },
     {
@@ -1885,9 +3340,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["store", "JournalStore"],
-        ["environment", "Record<string, unknown>"],
-        ["upToRevision?", "number"]
+        [
+          "store",
+          "JournalStore"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ],
+        [
+          "upToRevision?",
+          "number"
+        ]
       ],
       "returns": "Effect.Effect<\n  { readonly database: LogicDatabase; readonly revision: number },\n  EvaluationError\n>",
       "body": [
@@ -1895,13 +3359,41 @@
         [
           "define",
           "checkpoint",
-          ["yield*", [".call", "store", "latestCheckpoint", "upToRevision"]]
+          [
+            "yield*",
+            [
+              ".call",
+              "store",
+              "latestCheckpoint",
+              "upToRevision"
+            ]
+          ]
         ],
-        ["let", "database", ["new", "LogicDatabase"]],
-        ["let", "revision", 0],
+        [
+          "let",
+          "database",
+          [
+            "new",
+            "LogicDatabase"
+          ]
+        ],
+        [
+          "let",
+          "revision",
+          0
+        ],
         [
           "if",
-          ["not", ["=", "checkpoint", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "checkpoint",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
@@ -1910,9 +3402,32 @@
                 "and",
                 [
                   "not",
-                  ["=", [".", "checkpoint", "prollyRoot"], ["undefined"]]
+                  [
+                    "=",
+                    [
+                      ".",
+                      "checkpoint",
+                      "prollyRoot"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
                 ],
-                ["not", ["=", [".", "store", "blockStore"], ["undefined"]]]
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "store",
+                      "blockStore"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
               ],
               [
                 "begin",
@@ -1923,8 +3438,16 @@
                     "yield*",
                     [
                       "loadDatabaseFromProlly",
-                      [".", "checkpoint", "prollyRoot"],
-                      [".", "store", "blockStore"],
+                      [
+                        ".",
+                        "checkpoint",
+                        "prollyRoot"
+                      ],
+                      [
+                        ".",
+                        "store",
+                        "blockStore"
+                      ],
                       "environment"
                     ]
                   ]
@@ -1935,16 +3458,41 @@
                 [
                   "define",
                   "snapshot",
-                  ["yield*", ["decodeWire", [".", "checkpoint", "snapshot"]]]
+                  [
+                    "yield*",
+                    [
+                      "decodeWire",
+                      [
+                        ".",
+                        "checkpoint",
+                        "snapshot"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "set!",
                   "database",
-                  ["yield*", ["loadDatabase", "snapshot", "environment"]]
+                  [
+                    "yield*",
+                    [
+                      "loadDatabase",
+                      "snapshot",
+                      "environment"
+                    ]
+                  ]
                 ]
               ]
             ],
-            ["set!", "revision", [".", "checkpoint", "revision"]]
+            [
+              "set!",
+              "revision",
+              [
+                ".",
+                "checkpoint",
+                "revision"
+              ]
+            ]
           ]
         ],
         [
@@ -1952,7 +3500,13 @@
           "entries",
           [
             "yield*",
-            [".call", "store", "readRange", "revision", "upToRevision"]
+            [
+              ".call",
+              "store",
+              "readRange",
+              "revision",
+              "upToRevision"
+            ]
           ]
         ],
         [
@@ -1960,15 +3514,32 @@
           "replayed",
           [
             "yield*",
-            ["applyJournalEntries", "entries", "environment", "database"]
+            [
+              "applyJournalEntries",
+              "entries",
+              "environment",
+              "database"
+            ]
           ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "database", "database"],
-            ["kv", "revision", ["??", "replayed", "revision"]]
+            [
+              "kv",
+              "database",
+              "database"
+            ],
+            [
+              "kv",
+              "revision",
+              [
+                "??",
+                "replayed",
+                "revision"
+              ]
+            ]
           ]
         ]
       ]
@@ -1978,18 +3549,30 @@
       "doc": "Opens a `JournaledDatabase` by loading the latest checkpoint in `store` and replaying any subsequent journal entries.",
       "runtimeOnly": true,
       "params": [
-        ["store", "JournalStore"],
-        ["environment", "Record<string, unknown>"]
+        [
+          "store",
+          "JournalStore"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ]
       ],
       "returns": "Effect.Effect<JournaledDatabase, EvaluationError>",
       "body": [
         ".call",
         "Effect",
         "map",
-        ["replayIntoDatabase", "store", "environment"],
+        [
+          "replayIntoDatabase",
+          "store",
+          "environment"
+        ],
         [
           "lambda",
-          ["{ database, revision }"],
+          [
+            "{ database, revision }"
+          ],
           [
             "new",
             "JournaledDatabase",
@@ -1999,7 +3582,10 @@
             "revision"
           ],
           "",
-          ["database", "revision"]
+          [
+            "database",
+            "revision"
+          ]
         ]
       ]
     },
@@ -2008,19 +3594,35 @@
       "doc": "Opens a read-only SWMR `ReadReplica` hydrated from `store`.",
       "runtimeOnly": true,
       "params": [
-        ["store", "JournalStore"],
-        ["environment", "Record<string, unknown>"],
-        ["upToRevision?", "number"]
+        [
+          "store",
+          "JournalStore"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ],
+        [
+          "upToRevision?",
+          "number"
+        ]
       ],
       "returns": "Effect.Effect<ReadReplica, EvaluationError>",
       "body": [
         ".call",
         "Effect",
         "map",
-        ["replayIntoDatabase", "store", "environment", "upToRevision"],
+        [
+          "replayIntoDatabase",
+          "store",
+          "environment",
+          "upToRevision"
+        ],
         [
           "lambda",
-          ["{ database, revision }"],
+          [
+            "{ database, revision }"
+          ],
           [
             "new",
             "ReadReplica",
@@ -2030,7 +3632,10 @@
             "revision"
           ],
           "",
-          ["database", "revision"]
+          [
+            "database",
+            "revision"
+          ]
         ]
       ]
     }
@@ -2042,17 +3647,39 @@
         "not",
         [
           "exists",
-          ["?e", "?c"],
+          [
+            "?e",
+            "?c"
+          ],
           [
             "and",
-            ["schema/fits?", "?e", "value/integer?"],
-            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "schema/fits?",
+              "?e",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
             [
               "not",
               [
                 "=",
-                ["hasRevisionConflict", "?e", "?c"],
-                ["not", ["=", "?e", "?c"]]
+                [
+                  "hasRevisionConflict",
+                  "?e",
+                  "?c"
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    "?e",
+                    "?c"
+                  ]
+                ]
               ]
             ]
           ]

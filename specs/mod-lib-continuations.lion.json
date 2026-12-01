@@ -1,20 +1,33 @@
 {
   "module": "mod-lib-continuations",
   "target": "packages/core/src/modules/lib/continuations.ts",
+  "tier": "compiled-module",
   "description": "First-class delimited continuation and escape-tag support for Lion evaluation.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Context", "Deferred", "Effect", "Option"],
-      "typeNames": ["Exit"]
+      "names": [
+        "Context",
+        "Deferred",
+        "Effect",
+        "Option"
+      ],
+      "typeNames": [
+        "Exit"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["counted", "LogicError"]
+      "names": [
+        "counted",
+        "LogicError"
+      ]
     },
     {
       "from": "@/evaluation/special-forms/function",
-      "names": ["call"]
+      "names": [
+        "call"
+      ]
     }
   ],
   "interfaces": {
@@ -36,22 +49,60 @@
       "doc": "Waits for what the delimited part gives: its value, its failure, or a shift's handler, which runs here, outside the delimited part, with `k`.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["target", "Deferred.Deferred<Outcome>"]],
+      "params": [
+        [
+          "target",
+          "Deferred.Deferred<Outcome>"
+        ]
+      ],
       "returns": "Effect.Effect<unknown, unknown>",
       "body": [
         ".call",
         "Effect",
         "flatMap",
-        [".call", "Deferred", "await", "target"],
+        [
+          ".call",
+          "Deferred",
+          "await",
+          "target"
+        ],
         [
           "lambda",
-          ["outcome"],
+          [
+            "outcome"
+          ],
           [
             "cond",
-            [["in-op", ["quote", "exit"], "outcome"], [".", "outcome", "exit"]],
+            [
+              [
+                "in-op",
+                [
+                  "quote",
+                  "exit"
+                ],
+                "outcome"
+              ],
+              [
+                ".",
+                "outcome",
+                "exit"
+              ]
+            ],
             [
               "else",
-              ["call", [".", "outcome", "handler"], [".", "outcome", "k"]]
+              [
+                "call",
+                [
+                  ".",
+                  "outcome",
+                  "handler"
+                ],
+                [
+                  ".",
+                  "outcome",
+                  "k"
+                ]
+              ]
             ]
           ]
         ]
@@ -61,7 +112,12 @@
       "name": "reset",
       "doc": "Runs a thunk as the delimited part of a reset, and gives what it gives.",
       "runtimeOnly": true,
-      "params": [["thunk", "unknown"]],
+      "params": [
+        [
+          "thunk",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "effect/gen",
@@ -73,7 +129,18 @@
             [
               "kv",
               "target",
-              ["yield*", ["ts/call-t", [".", "Deferred", "make"], "Outcome"]]
+              [
+                "yield*",
+                [
+                  "ts/call-t",
+                  [
+                    ".",
+                    "Deferred",
+                    "make"
+                  ],
+                  "Outcome"
+                ]
+              ]
             ]
           ],
           "Prompt"
@@ -86,22 +153,42 @@
             "forkDetach",
             [
               ".call",
-              ["call", "thunk"],
+              [
+                "call",
+                "thunk"
+              ],
               "pipe",
-              [".", "Effect", "exit"],
+              [
+                ".",
+                "Effect",
+                "exit"
+              ],
               [
                 ".call",
                 "Effect",
                 "flatMap",
                 [
                   "lambda",
-                  ["exit"],
+                  [
+                    "exit"
+                  ],
                   [
                     ".call",
                     "Deferred",
                     "succeed",
-                    [".", "prompt", "target"],
-                    ["object/spread", ["kv", "exit", "exit"]]
+                    [
+                      ".",
+                      "prompt",
+                      "target"
+                    ],
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "exit",
+                        "exit"
+                      ]
+                    ]
                   ]
                 ]
               ],
@@ -115,25 +202,56 @@
             ]
           ]
         ],
-        ["return", ["yield*", ["drive", [".", "prompt", "target"]]]]
+        [
+          "return",
+          [
+            "yield*",
+            [
+              "drive",
+              [
+                ".",
+                "prompt",
+                "target"
+              ]
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "shift",
       "doc": "Stops the delimited part where it stands, and has its reset give what `handler` gives for `k`, the rest of the delimited part.",
       "runtimeOnly": true,
-      "params": [["handler", "unknown"]],
+      "params": [
+        [
+          "handler",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "effect/gen",
         [
           "define",
           "found",
-          ["yield*", [".call", "Effect", "serviceOption", "LionPromptService"]]
+          [
+            "yield*",
+            [
+              ".call",
+              "Effect",
+              "serviceOption",
+              "LionPromptService"
+            ]
+          ]
         ],
         [
           "if",
-          [".call", "Option", "isNone", "found"],
+          [
+            ".call",
+            "Option",
+            "isNone",
+            "found"
+          ],
           [
             "begin",
             [
@@ -156,13 +274,36 @@
             ]
           ]
         ],
-        ["define", "prompt", [".", "found", "value"]],
+        [
+          "define",
+          "prompt",
+          [
+            ".",
+            "found",
+            "value"
+          ]
+        ],
         [
           "define",
           "resume",
-          ["yield*", ["ts/call-t", [".", "Deferred", "make"], "unknown"]]
+          [
+            "yield*",
+            [
+              "ts/call-t",
+              [
+                ".",
+                "Deferred",
+                "make"
+              ],
+              "unknown"
+            ]
+          ]
         ],
-        ["let", "resumed", false],
+        [
+          "let",
+          "resumed",
+          false
+        ],
         [
           "define",
           "k",
@@ -170,7 +311,12 @@
             "counted",
             [
               "lambda",
-              [["value", "unknown"]],
+              [
+                [
+                  "value",
+                  "unknown"
+                ]
+              ],
               [
                 "effect/gen",
                 [
@@ -198,18 +344,53 @@
                     ]
                   ]
                 ],
-                ["set!", "resumed", true],
+                [
+                  "set!",
+                  "resumed",
+                  true
+                ],
                 [
                   "define",
                   "next",
                   [
                     "yield*",
-                    ["ts/call-t", [".", "Deferred", "make"], "Outcome"]
+                    [
+                      "ts/call-t",
+                      [
+                        ".",
+                        "Deferred",
+                        "make"
+                      ],
+                      "Outcome"
+                    ]
                   ]
                 ],
-                ["set-prop!", "prompt", "target", "next"],
-                ["yield*", [".call", "Deferred", "succeed", "resume", "value"]],
-                ["return", ["yield*", ["drive", "next"]]]
+                [
+                  "set-prop!",
+                  "prompt",
+                  "target",
+                  "next"
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Deferred",
+                    "succeed",
+                    "resume",
+                    "value"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      "drive",
+                      "next"
+                    ]
+                  ]
+                ]
               ]
             ],
             1
@@ -221,30 +402,40 @@
             ".call",
             "Deferred",
             "succeed",
-            [".", "prompt", "target"],
-            ["object/spread", ["kv", "handler", "handler"], ["kv", "k", "k"]]
+            [
+              ".",
+              "prompt",
+              "target"
+            ],
+            [
+              "object/spread",
+              [
+                "kv",
+                "handler",
+                "handler"
+              ],
+              [
+                "kv",
+                "k",
+                "k"
+              ]
+            ]
           ]
         ],
-        ["return", ["yield*", [".call", "Deferred", "await", "resume"]]]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "continuation tag depth is non-negative",
-      "goal": [
-        "not",
         [
-          "exists",
-          ["?n"],
+          "return",
           [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
+            "yield*",
+            [
+              ".call",
+              "Deferred",
+              "await",
+              "resume"
+            ]
           ]
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

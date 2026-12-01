@@ -3,19 +3,11 @@
  * Core logic AST and runtime value classes (`LogicValue`, `LogicVariable`, `Atom`, `DeferredCall`, `LogicForm`, `Unknown`) and structural equality.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] logic term arity is non-negative (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
 import type { Environment } from "@/evaluation/environment";
-import {
-  compareNumbers,
-  decimalDigits,
-  Exact,
-  fromRational,
-  isNumber,
-  ratio,
-} from "@/numbers/exact";
+import { compareNumbers, decimalDigits, Exact, fromRational, isNumber, ratio } from "@/numbers/exact";
 
 export interface CustomMerge {
   /** Whether Lion's symbolic solver proved associativity, commutativity, and idempotence. */
@@ -143,8 +135,7 @@ export type LionFunction = (...args: unknown[]) => unknown;
 
 export type MergeKind = string | CustomMerge;
 
-export type FormName =
-  | "not"
+export type FormName = | "not"
   | "was"
   | "and"
   | "or"
@@ -169,14 +160,9 @@ export type FormName =
 export type Goal = Atom | LogicForm | DeferredCall | LogicVariable | boolean;
 
 /** Runs a function that returns a value, or an Effect that makes one. What the Effect can fail with and needs is the caller's to say. */
-export const invoke = (
-  fn: LionFunction,
-  args: readonly unknown[]
-): Effect.Effect<unknown> => {
-  const result = fn(...args);
-  return Effect.isEffect(result)
-    ? (result as Effect.Effect<unknown>)
-    : Effect.succeed(result);
+export const invoke = (fn: LionFunction, args: readonly unknown[]): Effect.Effect<unknown> => {
+  const result = fn(...(args));
+  return Effect.isEffect(result) ? (result as Effect.Effect<unknown>) : Effect.succeed(result);
 };
 
 /** `"?x"` is a logic variable name; `"?_"` and `"?_x"` are anonymous. */
@@ -189,14 +175,14 @@ export const isNamespacedName = (name: string): boolean =>
 
 /** Canonical string key for a built-in or custom merge kind. */
 export const mergeKey = (kind: MergeKind): string =>
-  typeof kind === "string" ? kind : kind.id;
+  (typeof kind) === "string" ? kind : kind.id;
 
 /** Human-readable name for a built-in or custom merge kind. */
 export const mergeLabel = (kind: MergeKind): string =>
-  typeof kind === "string" ? `aggregate/${kind}` : show(kind.written);
+  (typeof kind) === "string" ? `aggregate/${kind}` : show(kind.written);
 
 const isPlainTerm = (term: unknown) =>
-  !(term instanceof LogicValue) || term instanceof LogicVariable;
+  !((term instanceof LogicValue)) || (term instanceof LogicVariable);
 
 /** The variables that `exists` lists, or that `some` stands for. */
 export const ownVariables = (form: LogicForm): readonly string[] => {
@@ -204,9 +190,7 @@ export const ownVariables = (form: LogicForm): readonly string[] => {
   if (form.form === "exists") {
     return first as readonly string[];
   }
-  return form.form === "some" && first instanceof LogicVariable
-    ? [first.name]
-    : [];
+  return (form.form === "some") && (first instanceof LogicVariable) ? [first.name] : [];
 };
 
 /** The relation calls a goal is made of when it is one, or an `and` of them, as a rule's head and what `some` describes are; undefined otherwise. */
@@ -214,7 +198,7 @@ export const callsOf = (goal: unknown): readonly Atom[] | undefined => {
   if (goal instanceof Atom) {
     return [goal];
   }
-  if (!isForm(goal, "and")) {
+  if (!(isForm(goal, "and"))) {
     return undefined;
   }
   const calls: Atom[] = [];
@@ -223,152 +207,85 @@ export const callsOf = (goal: unknown): readonly Atom[] | undefined => {
     if (inner === undefined) {
       return undefined;
     }
-    calls.push(...inner);
+    calls.push(...(inner));
   }
   return calls;
 };
 
 /** Rewrites a term top-down: `replace` returns a replacement or `undefined` to recurse into `Atom`, `LogicForm`, and `DeferredCall` children. */
-export const replaceTerm = (
-  term: unknown,
-  replace: (value: unknown) => unknown
-): unknown => {
+export const replaceTerm = (term: unknown, replace: (value: unknown) => unknown): unknown => {
   const hit = replace(term);
   if (hit !== undefined) {
     return hit;
   }
   const inner = (part: unknown) => replaceTerm(part, replace);
-  if (term instanceof Atom || term instanceof LogicForm) {
+  if ((term instanceof Atom) || (term instanceof LogicForm)) {
     return term.map(inner);
   }
-  return term instanceof DeferredCall
-    ? new DeferredCall(
-        inner(term.fn),
-        term.callee,
-        term.args.map(inner),
-        term.aggregate
-      )
-    : term;
+  return term instanceof DeferredCall ? new DeferredCall(inner(term.fn), term.callee, term.args.map(inner), term.aggregate) : term;
 };
 
 /** A term with some of its variables replaced: `replace` gives the term to put in place of a variable, or undefined to keep it. */
-export const replaceVariables = (
-  term: unknown,
-  replace: (variable: LogicVariable) => unknown
-): unknown =>
-  replaceTerm(term, (value) =>
-    value instanceof LogicVariable ? replace(value) : undefined
-  );
+export const replaceVariables = (term: unknown, replace: (variable: LogicVariable) => unknown): unknown =>
+  replaceTerm(term, ((value) => value instanceof LogicVariable ? replace(value) : undefined));
 
-export const optionalField = <K extends string, V>(
-  key: K,
-  value: V | undefined
-): Partial<Record<K, V>> =>
-  value === undefined ? {} : ({ [key]: value } as Record<K, V>);
+export const optionalField = <K extends string, V>(key: K, value: V | undefined): Partial<Record<K, V>> =>
+  value === undefined ? {  } : ({ [key]: value } as Record<K, V>);
 
 /** Encodes `∀ vars. premises => conclusion` as `¬∃ vars. (premises ∧ ¬conclusion)`. */
-export const forAllGoal = (
-  varNames: readonly string[],
-  premises: readonly unknown[],
-  conclusion: unknown
-): LogicForm =>
-  new LogicForm("not", [
-    new LogicForm("exists", [
-      varNames,
-      new LogicForm("and", [...premises, new LogicForm("not", [conclusion])]),
-    ]),
-  ]);
+export const forAllGoal = (varNames: readonly string[], premises: readonly unknown[], conclusion: unknown): LogicForm =>
+  new LogicForm("not", [new LogicForm("exists", [varNames, new LogicForm("and", [...(premises), new LogicForm("not", [conclusion])])])]);
 
 /** True for a logic form written with one of the given names. */
-export const isForm = (
-  value: unknown,
-  name: FormName,
-  other?: FormName,
-  third?: FormName,
-  fourth?: FormName
-): value is LogicForm => {
-  if (!(value instanceof LogicForm)) {
+export const isForm = (value: unknown, name: FormName, other?: FormName, third?: FormName, fourth?: FormName): value is LogicForm => {
+  if (!((value instanceof LogicForm))) {
     return false;
   }
   const { form } = value;
-  return form === name || form === other || form === third || form === fourth;
+  return (((form === name) || (form === other)) || (form === third)) || (form === fourth);
 };
 
 export const isGoal = (value: unknown): value is Goal =>
-  typeof value === "boolean" || value instanceof LogicValue;
+  ((typeof value) === "boolean") || (value instanceof LogicValue);
 
 /** True for a goal that matches the rows of a relation somewhere in it. */
 export const isRelational = (value: unknown): boolean =>
-  value instanceof Atom ||
-  ((isForm(value, "not", "and", "or", "exists") || isForm(value, "was")) &&
-    value.parts.some(isRelational));
+  (value instanceof Atom) || ((isForm(value, "not", "and", "or", "exists") || isForm(value, "was")) && value.parts.some(isRelational));
 
 /** True for a question: a value that the engine answers. A goal with a relation in it, or with variables of its own, as `exists` has, is true when it has a match and false when it has none, and a find is the list of what it found. */
 export const isQuestion = (value: unknown): boolean =>
-  isForm(value, "find", "exists", "assuming", "why") ||
-  isForm(
-    value,
-    "proof/prove",
-    "proof/bounds",
-    "proof/optimize",
-    "proof/sensitivity"
-  ) ||
-  value instanceof Atom ||
-  (isForm(value, "not", "and", "or", "was") && value.parts.some(isQuestion));
+  ((isForm(value, "find", "exists", "assuming", "why") || isForm(value, "proof/prove", "proof/bounds", "proof/optimize", "proof/sensitivity")) || (value instanceof Atom)) || (isForm(value, "not", "and", "or", "was") && value.parts.some(isQuestion));
 
 /** True for a value that is not known until logic variables are bound: a variable, a waiting call, or a goal with no relation in it, which is true or false once its variables are. */
 export const isWaiting = (value: unknown): boolean =>
-  value instanceof LogicValue && !isQuestion(value);
+  (value instanceof LogicValue) && !(isQuestion(value));
 
 const functionFlag = () => {
   const set = new WeakSet<object>();
-  return {
-    has: (value: unknown): boolean =>
-      typeof value === "function" && set.has(value),
-    mark: <F extends LionFunction>(fn: F): F => {
-      set.add(fn);
-      return fn;
-    },
-    set,
-  };
+  return { "has": (value: unknown): boolean => ((typeof value) === "function") && set.has(value), "mark": <F extends LionFunction>(fn: F): F => {
+  set.add(fn);
+  return fn;
+}, set };
 };
 
 const functionMeta = <T>() => {
   const map = new WeakMap<object, T>();
-  return {
-    get: (value: unknown): T | undefined =>
-      typeof value === "function" ? map.get(value) : undefined,
-    map,
-    set: <F extends LionFunction>(fn: F, info: T): F => {
-      map.set(fn, info);
-      return fn;
-    },
-  };
+  return { "get": (value: unknown): T | undefined => (typeof value) === "function" ? map.get(value) : undefined, map, "set": <F extends LionFunction>(fn: F, info: T): F => {
+  map.set(fn, info);
+  return fn;
+} };
 };
 
-export const makeRelationValue = <F extends LionFunction>(
-  relation: RelationInfo,
-  call: F
-): F => logicFunction(RELATIONS.set(call, relation));
+export const makeRelationValue = <F extends LionFunction>(relation: RelationInfo, call: F): F =>
+  logicFunction(RELATIONS.set(call, relation));
 
 /** A function that makes a record of some keys from one value for each. A record that waits for a logic variable is a call to one, so the record is a term like any other: its values are the call's arguments. */
 export const recordMaker = (keys: readonly string[]): LionFunction =>
-  getOrSet(RECORD_MAKERS, JSON.stringify(keys), () =>
-    ARGUMENTS_ONLY.mark(
-      RECORD_KEYS.set(
-        (...values: unknown[]) =>
-          Object.fromEntries(keys.map((key, at) => [key, values[at]])),
-        keys
-      )
-    )
-  );
+  getOrSet(RECORD_MAKERS, JSON.stringify(keys), (() => ARGUMENTS_ONLY.mark(RECORD_KEYS.set(((...values: unknown[]) => Object.fromEntries(keys.map(((key, at) => [key, values[at]])))), keys))));
 
 /** What a pattern is made of, when a term is one: the values of a record or the items of a list that waits, and for a schema, the arguments of a call that builds one. A value can be matched against such a term part by part, which binds the variables that stand in it. Any other term is a value once its variables are bound. */
-export const patternParts = (
-  term: unknown,
-  asSchema: boolean
-): readonly unknown[] | undefined => {
-  if (!(term instanceof DeferredCall && typeof term.fn === "function")) {
+export const patternParts = (term: unknown, asSchema: boolean): readonly unknown[] | undefined => {
+  if (!(((term instanceof DeferredCall) && ((typeof term.fn) === "function")))) {
     return undefined;
   }
   if (RECORD_KEYS.map.has(term.fn) || LIST_MAKERS.set.has(term.fn)) {
@@ -376,23 +293,18 @@ export const patternParts = (
   }
   const ofPattern = asSchema ? SCHEMA_BUILDERS.map.get(term.fn) : undefined;
   const [first, ...others] = term.args;
-  const isPattern =
-    ofPattern === false ||
-    patternParts(first, true) !== undefined ||
-    (others.length > 0 && !(first instanceof LogicValue));
-  return ofPattern !== undefined && isPattern ? term.args : undefined;
+  const isPattern = ((ofPattern === false) || (patternParts(first, true) !== undefined)) || ((others.length > 0) && !((first instanceof LogicValue)));
+  return (ofPattern !== undefined) && isPattern ? term.args : undefined;
 };
 
 /** True for a call that waits to make a list of its arguments. */
 export const isListTerm = (term: unknown): boolean =>
-  term instanceof DeferredCall && LIST_MAKERS.has(term.fn);
+  (term instanceof DeferredCall) && LIST_MAKERS.has(term.fn);
 
 /** Marks functions that read nothing but their arguments, as every function of the standard library does. Lion can then tell what a goal that calls one depends on: the relations among its arguments. Any other function a host adds may read anything, a database included. */
-export const readsOnlyArguments = (
-  bindings: Readonly<Record<string, unknown>>
-) => {
+export const readsOnlyArguments = (bindings: Readonly<Record<string, unknown>>) => {
   for (const value of Object.values(bindings)) {
-    if (typeof value === "function") {
+    if ((typeof value) === "function") {
       ARGUMENTS_ONLY.set.add(value);
     }
   }
@@ -401,113 +313,74 @@ export const readsOnlyArguments = (
 /** Remembers the name each function is bound to, so a waiting call is written with a name that evaluates to its function. A function keeps its first name. */
 export const nameFunctions = (bindings: Readonly<Record<string, unknown>>) => {
   for (const [name, value] of Object.entries(bindings)) {
-    if (typeof value === "function" && !FUNCTION_NAMES.has(value)) {
+    if (((typeof value) === "function") && !(FUNCTION_NAMES.has(value))) {
       FUNCTION_NAMES.set(value, name);
     }
   }
 };
 
-export const registerLambda = <F extends LionFunction>(
-  fn: F,
-  info: LambdaInfo
-): F => logicFunction(LAMBDAS.set(fn, info));
+export const registerLambda = <F extends LionFunction>(fn: F, info: LambdaInfo): F =>
+  logicFunction(LAMBDAS.set(fn, info));
 
 /** Remembers the call that built a function, so the function is written as that call, and whoever is handed it can see what it was built from. */
-export const builtBy = <F extends LionFunction>(
-  fn: F,
-  by: LionFunction,
-  args: readonly unknown[]
-): F => BUILT.set(fn, { args, by });
+export const builtBy = <F extends LionFunction>(fn: F, by: LionFunction, args: readonly unknown[]): F =>
+  BUILT.set(fn, { args, by });
 
 /** True for a call to a lambda that closes over nothing: a `cond`, `match`, `eval`, or lambda that waits. Its body runs as plain Lion once the call does, so it can ask questions of its own. */
 export const isWaitingForm = (call: DeferredCall): boolean => {
   const info = lambdaInfo(call.fn);
-  return info !== undefined && info.environment === undefined;
+  return (info !== undefined) && (info.environment === undefined);
 };
 
-const lambdaForm = ({ body, parameters, written }: LambdaInfo) => [
-  "lambda",
-  written ?? parameters,
-  body,
-];
+const lambdaForm = ({ body, parameters, written }: LambdaInfo) =>
+  ["lambda", (written ?? parameters), body];
 
 /** The name a function is written with: a relation's, a schema's, or the first name the function was bound to. */
 export const nameOf = (fn: unknown): string | undefined =>
-  typeof fn === "function"
-    ? (RELATIONS.get(fn)?.name ??
-      SCHEMAS.get(fn)?.name ??
-      FUNCTION_NAMES.get(fn))
-    : undefined;
+  (typeof fn) === "function" ? (((RELATIONS.get(fn))?.name ?? (SCHEMAS.get(fn))?.name) ?? FUNCTION_NAMES.get(fn)) : undefined;
 
-const writeFunction = (
-  fn: LionFunction,
-  writer: Writer,
-  callee?: unknown
-): unknown => {
+const writeFunction = (fn: LionFunction, writer: Writer, callee?: unknown): unknown => {
   const name = nameOf(fn);
   if (name !== undefined) {
     return name;
   }
   const built = BUILT.get(fn);
   if (built !== undefined) {
-    return [
-      writeFunction(built.by, writer),
-      ...built.args.map((arg) => write(arg, writer)),
-    ];
+    return [writeFunction(built.by, writer), ...(built.args.map(((arg) => write(arg, writer))))];
   }
   const info = LAMBDAS.get(fn);
-  return info !== undefined && info.environment === undefined
-    ? lambdaForm(info)
-    : writer.opaque(fn, callee);
+  return (info !== undefined) && (info.environment === undefined) ? lambdaForm(info) : writer.opaque(fn, callee);
 };
 
 const writeCall = (call: DeferredCall, writer: Writer) => {
-  const args = call.args.map((arg) => write(arg, writer));
+  const args = call.args.map(((arg) => write(arg, writer)));
   const keys = recordKeys(call.fn);
   if (keys !== undefined) {
-    return Object.fromEntries(keys.map((key, at) => [key, args[at]]));
+    return Object.fromEntries(keys.map(((key, at) => [key, args[at]])));
   }
   const info = lambdaInfo(call.fn);
-  if (info === undefined || info.environment !== undefined) {
-    const head =
-      typeof call.fn === "function"
-        ? writeFunction(call.fn as LionFunction, writer, call.callee)
-        : write(call.fn, writer);
-    return [head, ...args];
+  if ((info === undefined) || (info.environment !== undefined)) {
+    const head = (typeof call.fn) === "function" ? writeFunction((call.fn as LionFunction), writer, call.callee) : write(call.fn, writer);
+    return [head, ...(args)];
   }
-  const kept = info.parameters.flatMap((name, at) =>
-    args[at] === name ? [] : [at]
-  );
-  return kept.length === 0 && !info.scoped
-    ? info.body
-    : [
-        ["lambda", kept.map((at) => info.parameters[at]), info.body],
-        ...kept.map((at) => args[at]),
-      ];
+  const kept = info.parameters.flatMap(((name, at) => args[at] === name ? [] : [at]));
+  return (kept.length === 0) && !(info.scoped) ? info.body : [["lambda", kept.map(((at) => info.parameters[at])), info.body], ...(kept.map(((at) => args[at])))];
 };
 
-export const isPlainObject = (
-  value: unknown
-): value is Record<string, unknown> => {
-  if (typeof value !== "object" || value === null) {
+export const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (((typeof value) !== "object") || (value === null)) {
     return false;
   }
   const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+  return (prototype === Object.prototype) || (prototype === null);
 };
 
 /** Safe own-property lookup with fallback, shared by verified extracted kernels. */
 export const ownGet = (o: unknown, k: string, fb: unknown): unknown =>
-  Object.hasOwn(o as Record<string, unknown>, k)
-    ? (o as Record<string, unknown>)[k]
-    : fb;
+  Object.hasOwn((o as Record<string, unknown>), k) ? ((o as Record<string, unknown>))[k] : fb;
 
 /** Looks up `key` in a `Map` or `WeakMap`, computing and storing it when absent. */
-export const getOrSet = <K, V>(
-  map: { get(key: K): V | undefined; set(key: K, value: V): unknown },
-  key: K,
-  create: () => V
-): V => {
+export const getOrSet = <K, V>(map: { get(key: K): V | undefined; set(key: K, value: V): unknown }, key: K, create: () => V): V => {
   const existing = map.get(key);
   if (existing !== undefined) {
     return existing;
@@ -518,37 +391,27 @@ export const getOrSet = <K, V>(
 };
 
 /** Memoizes a pure function over object keys using a `WeakMap`. */
-export const memoWeak = <K extends object, V>(
-  compute: (key: K) => V
-): ((key: K) => V) => {
+export const memoWeak = <K extends object, V>(compute: (key: K) => V): ((key: K) => V) => {
   const cache = new WeakMap<K, V>();
-  return (key: K) => getOrSet(cache, key, () => compute(key));
+  return (key: K) => getOrSet(cache, key, (() => compute(key)));
 };
 
 /** Appends `value` to the array stored under `key`, creating it when absent. */
 export const pushMap = <K, V>(map: Map<K, V[]>, key: K, value: V): void => {
-  getOrSet(map, key, () => []).push(value);
+  (getOrSet(map, key, (() => []))).push(value);
 };
 
 /** Inserts `value` into the set stored under `key`, creating it when absent. */
-export const addMapSet = <K, V>(
-  map: { get(key: K): Set<V> | undefined; set(key: K, value: Set<V>): unknown },
-  key: K,
-  value: V
-): void => {
-  getOrSet(map, key, () => new Set<V>()).add(value);
+export const addMapSet = <K, V>(map: { get(key: K): Set<V> | undefined; set(key: K, value: Set<V>): unknown }, key: K, value: V): void => {
+  (getOrSet(map, key, (() => new Set<V>()))).add(value);
 };
 
 /** Returns the inner `Map` stored under `key`, creating and storing it when absent. */
-export const getMapMap = <K, V1, V2>(
-  map: Map<K, Map<V1, V2>>,
-  key: K
-): Map<V1, V2> => getOrSet(map, key, () => new Map<V1, V2>());
+export const getMapMap = <K, V1, V2>(map: Map<K, Map<V1, V2>>, key: K): Map<V1, V2> =>
+  getOrSet(map, key, (() => new Map<V1, V2>()));
 
 /** Child elements of an array or plain record; undefined for scalars and class instances. */
-export const valueChildren = (
-  value: unknown
-): readonly unknown[] | undefined => {
+export const valueChildren = (value: unknown): readonly unknown[] | undefined => {
   if (Array.isArray(value)) {
     return value;
   }
@@ -556,120 +419,95 @@ export const valueChildren = (
 };
 
 /** Recursively rewrites every `Unknown` inside arrays and plain records. */
-export const rewriteUnknowns = (
-  value: unknown,
-  replace: (unknown: Unknown) => unknown
-): unknown => {
+export const rewriteUnknowns = (value: unknown, replace: (unknown: Unknown) => unknown): unknown => {
   if (value instanceof Unknown) {
     return replace(value);
   }
   if (Array.isArray(value)) {
-    return value.map((item) => rewriteUnknowns(item, replace));
+    return value.map(((item) => rewriteUnknowns(item, replace)));
   }
   if (isPlainObject(value)) {
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, rewriteUnknowns(v, replace)])
-    );
+    return Object.fromEntries((Object.entries(value)).map((([k, v]) => [k, rewriteUnknowns(v, replace)])));
   }
   return value;
 };
 
 const variableName = (variable: LogicVariable) =>
-  `?${(variable).anonymous ? "_" : (variable).name}`;
+  `?${variable.anonymous ? "_" : variable.name}`;
 
 /** A variable as people read it: the variables of an `exists` are renamed apart while it is answered, and show with the names the program wrote. */
 const shownName = (variable: LogicVariable) =>
-  variableName(variable).replace(RENAMED, "");
+  (variableName(variable)).replace(RENAMED, "");
 
 /** Writes a logic value as the Lion expression that evaluates to it. Every reader shares this one shape: messages and `why`, the keys that tell rules apart, and snapshots. */
-const writeLogicForm = (
-  item: LogicForm,
-  inner: (value: unknown) => unknown
-): unknown => {
+const writeLogicForm = (item: LogicForm, inner: (value: unknown) => unknown): unknown => {
   if (item.form === "exists") {
     const [names, goal] = item.parts;
-    return [
-      "exists",
-      (names as readonly string[]).map((name) => `?${name}`),
-      inner(goal),
-    ];
+    return ["exists", ((names as readonly string[])).map(((name) => `?${name}`)), inner(goal)];
   }
   const [goal, assert] = item.parts;
   if (item.form === "invariant") {
     return ["invariant", inner(goal), { assert }];
   }
   if (item.form === "where") {
-    return { where: inner(goal) };
+    return { "where": inner(goal) };
   }
-  return [item.form, ...item.parts.map(inner)];
+  return [item.form, ...(item.parts.map(inner))];
 };
 
 export const write = (item: unknown, writer: Writer): unknown => {
   const inner = (value: unknown) => write(value, writer);
   if (item instanceof LogicVariable) {
-    return (writer.variable ?? variableName)(item);
+    return ((writer.variable ?? variableName))(item);
   }
   if (item instanceof DeferredCall) {
     return writeCall(item, writer);
   }
   if (item instanceof Atom) {
     const args = item.args.map(inner);
-    return item.relation.computed?.form(args) ?? [item.relation.name, ...args];
+    return item.relation.computed?.form(args) ?? [item.relation.name, ...(args)];
   }
   if (item instanceof LogicForm) {
     return writeLogicForm(item, inner);
   }
   if (item instanceof Unknown) {
-    const own = { data: writer.data, opaque: writer.opaque };
+    const own = { "data": writer.data, "opaque": writer.opaque };
     return ["some", `?${item.variable}`, write(item.goal, own)];
   }
-  if (typeof item === "function") {
-    return writeFunction(item as LionFunction, writer);
+  if ((typeof item) === "function") {
+    return writeFunction((item as LionFunction), writer);
   }
   if (isJsonText(item)) {
     return writer.data(item);
   }
   if (item instanceof Exact) {
-    return [
-      "number/divide",
-      fromRational(ratio(item.n)),
-      fromRational(ratio(item.d)),
-    ];
+    return ["number/divide", fromRational(ratio(item.n)), fromRational(ratio(item.d))];
   }
   if (Array.isArray(item)) {
-    return ["array/make", ...item.map(inner)];
+    return ["array/make", ...(item.map(inner))];
   }
-  return isPlainObject(item)
-    ? Object.fromEntries(
-        Object.entries(item).map(([key, value]) => [key, inner(value)])
-      )
-    : writer.opaque(item);
+  return isPlainObject(item) ? Object.fromEntries((Object.entries(item)).map((([key, value]) => [key, inner(value)]))) : writer.opaque(item);
 };
 
 /** Writes JSON data so that it evaluates to itself: lists, records, and strings that would evaluate to something else go inside `quote`. Logic variable names and namespaced names such as "number/add" always do; `isBound` says which other strings are names. */
-export const quoted =
-  (isBound: (text: string) => boolean = () => false) =>
+export const quoted = (isBound: (text: string) => boolean = () => false) =>
   (value: unknown): unknown => {
-    if (typeof value === "string") {
-      return isLogicVariableName(value) || value.includes("/") || isBound(value)
-        ? ["quote", value]
-        : value;
-    }
-    return typeof value === "object" && value !== null
-      ? ["quote", value]
-      : value;
-  };
+  if ((typeof value) === "string") {
+    return (isLogicVariableName(value) || value.includes("/")) || isBound(value) ? ["quote", value] : value;
+  }
+  return ((typeof value) === "object") && (value !== null) ? ["quote", value] : value;
+};
 
 /** What a value JSON cannot hold is called where people read it, in angle brackets as a function is: an object by its class, such as `<Map>`, a number by its text, such as `<NaN>`, and anything else by its type, such as `<bigint>` or `<undefined>`. */
 const kindOf = (value: unknown): string => {
-  if (typeof value === "function") {
+  if ((typeof value) === "function") {
     return "function";
   }
-  if (typeof value === "number") {
+  if ((typeof value) === "number") {
     return String(value);
   }
-  if (typeof value === "object" && value !== null) {
-    return Object.getPrototypeOf(value)?.constructor?.name ?? "object";
+  if (((typeof value) === "object") && (value !== null)) {
+    return ((Object.getPrototypeOf(value))?.constructor)?.name ?? "object";
   }
   return typeof value;
 };
@@ -682,34 +520,15 @@ export const show = (value: unknown): string =>
   JSON.stringify(render(value)) ?? String(value);
 
 /** The Lion expression that evaluates to a value. Unlike `render`, data is written so that it stays data: a string that would evaluate to something else, a list, or a record goes inside `quote`. So the string `"value/number?"` reads differently from the function of that name. `isBound` says which other strings are names where the expression is read. */
-export const expression = (
-  value: unknown,
-  isBound?: (text: string) => boolean
-): unknown =>
-  write(
-    value,
-    isBound === undefined ? DISPLAY : { ...DISPLAY, data: quoted(isBound) }
-  );
+export const expression = (value: unknown, isBound?: (text: string) => boolean): unknown =>
+  write(value, (isBound === undefined ? DISPLAY : { ...(DISPLAY), "data": quoted(isBound) }));
 
 /** Writes a goal with the values an answer gave its variables. A variable the answer does not bind, such as one a question inside the goal binds for itself, stays a variable. */
-export const instantiate = (
-  goal: unknown,
-  vars: ReadonlyMap<string, unknown>
-): unknown =>
-  write(goal, {
-    ...DISPLAY,
-    variable: (variable) =>
-      vars.has(variable.name)
-        ? write(vars.get(variable.name), DISPLAY)
-        : shownName(variable),
-  });
+export const instantiate = (goal: unknown, vars: ReadonlyMap<string, unknown>): unknown =>
+  write(goal, { ...(DISPLAY), "variable": (variable) => vars.has(variable.name) ? write(vars.get(variable.name), DISPLAY) : shownName(variable) });
 
 /** True for JSON data, or with `unknowns`, data that may hold unknowns. A number is data whatever its form; with `fractions` false, a fraction no decimal writes, such as 1/3, is not, as JSON text cannot hold it. */
-const isDataOf = (
-  value: unknown,
-  unknowns: boolean,
-  fractions: boolean
-): boolean => {
+const isDataOf = (value: unknown, unknowns: boolean, fractions: boolean): boolean => {
   if (value === null) {
     return true;
   }
@@ -722,14 +541,14 @@ const isDataOf = (
     default:
       break;
   }
-  if (!(Array.isArray(value) || isPlainObject(value))) {
+  if (!((Array.isArray(value) || isPlainObject(value)))) {
     if (value instanceof Exact) {
-      return fractions || decimalDigits(value) !== undefined;
+      return fractions || (decimalDigits(value) !== undefined);
     }
-    return value instanceof Unknown && unknowns;
+    return (value instanceof Unknown) && unknowns;
   }
   for (const item of Array.isArray(value) ? value : Object.values(value)) {
-    if (!isDataOf(item, unknowns, fractions)) {
+    if (!(isDataOf(item, unknowns, fractions))) {
       return false;
     }
   }
@@ -741,17 +560,19 @@ export const isGroundValue = (value: unknown): boolean =>
   isDataOf(value, true, true);
 
 /** True for JSON data with no unknown in it. */
-export const isJson = (value: unknown): boolean => isDataOf(value, false, true);
+export const isJson = (value: unknown): boolean =>
+  isDataOf(value, false, true);
 
 /** True for data JSON text can hold as it is: no unknown, and no fraction no decimal writes. */
-const isJsonText = (value: unknown): boolean => isDataOf(value, false, false);
+const isJsonText = (value: unknown): boolean =>
+  isDataOf(value, false, false);
 
 /** True for JSON data: what a row holds, and so what a row's value can equal. Anything else among the arguments of a relation call, such as a function, is a schema for the column. */
 export const isData = (value: unknown): boolean => {
-  if (typeof value !== "object" || value === null) {
+  if (((typeof value) !== "object") || (value === null)) {
     return isGroundValue(value);
   }
-  if (!DATA.has(value) && isGroundValue(value)) {
+  if (!(DATA.has(value)) && isGroundValue(value)) {
     DATA.add(value);
   }
   return DATA.has(value);
@@ -759,7 +580,7 @@ export const isData = (value: unknown): boolean => {
 
 /** The value with its records' keys sorted. No JSON text holds a raw control character, so an unknown is a string that starts with one, and a string of the data that starts with one gets another in front. */
 const canonical = (value: unknown): unknown => {
-  if (typeof value === "string") {
+  if ((typeof value) === "string") {
     return value.charCodeAt(0) === 0 ? `\u0000${value}` : value;
   }
   if (Array.isArray(value)) {
@@ -769,11 +590,7 @@ const canonical = (value: unknown): unknown => {
     return `\u0000?${value.key}`;
   }
   if (isPlainObject(value)) {
-    return Object.fromEntries(
-      Object.keys(value)
-        .sort()
-        .map((key) => [key, canonical(value[key])])
-    );
+    return Object.fromEntries(((Object.keys(value)).sort()).map(((key) => [key, canonical(value[key])])));
   }
   return value instanceof Exact ? `\u0000#${value.n}/${value.d}` : value;
 };
@@ -784,7 +601,7 @@ export const valueKey = (value: unknown): string =>
 
 /** A key that is equal for variable-binding maps binding the same variables alike. */
 export const answerKey = (vars: ReadonlyMap<string, unknown>): string =>
-  valueKey([...vars].sort(([a], [b]) => (a < b ? -1 : 1)));
+  valueKey(([...(vars)]).sort((([a], [b]) => a < b ? -1 : 1)));
 
 /** A key that is equal for logic values a snapshot would write the same way: JSON data by value, variables apart from strings that look like them, and functions and relations by name. Undefined for a value with no written form, such as a lambda that closes over a scope, so it is never taken for another value. */
 export const logicKey = (value: unknown): string | undefined => {
@@ -800,17 +617,10 @@ export const logicKey = (value: unknown): string | undefined => {
 
 /** Structural equality for JSON data, identity for everything else. */
 export const sameValue = (a: unknown, b: unknown): boolean => {
-  if (
-    typeof a !== "object" ||
-    typeof b !== "object" ||
-    a === null ||
-    b === null
-  ) {
-    return a === b || Object.is(a, b);
+  if (((((typeof a) !== "object") || ((typeof b) !== "object")) || (a === null)) || (b === null)) {
+    return (a === b) || Object.is(a, b);
   }
-  return isGroundValue(a) && isGroundValue(b)
-    ? valueKey(a) === valueKey(b)
-    : Object.is(a, b);
+  return isGroundValue(a) && isGroundValue(b) ? (valueKey(a) === valueKey(b)) : Object.is(a, b);
 };
 
 const typeRank = (value: unknown): number => {
@@ -858,9 +668,7 @@ const compareOrderable = (a: boolean | string, b: boolean | string): number => {
 };
 
 const sortedRecordEntries = (record: Record<string, unknown>) =>
-  Object.keys(record)
-    .sort()
-    .map((key) => [key, record[key]]);
+  ((Object.keys(record)).sort()).map(((key) => [key, record[key]]));
 
 export const compareValues = (a: unknown, b: unknown): number => {
   const rank = typeRank(a) - typeRank(b);
@@ -868,12 +676,10 @@ export const compareValues = (a: unknown, b: unknown): number => {
     return Math.sign(rank);
   }
   if (isNumber(a) && isNumber(b)) {
-    return typeof a === "number" && typeof b === "number"
-      ? Math.sign(a - b)
-      : compareNumbers(a, b);
+    return ((typeof a) === "number") && ((typeof b) === "number") ? Math.sign((a - b)) : compareNumbers(a, b);
   }
-  if (typeof a === "boolean" || typeof a === "string") {
-    return compareOrderable(a, b as boolean | string);
+  if (((typeof a) === "boolean") || ((typeof a) === "string")) {
+    return compareOrderable(a, (b as boolean | string));
   }
   if (Array.isArray(a) && Array.isArray(b)) {
     return compareLists(a, b);
@@ -881,9 +687,7 @@ export const compareValues = (a: unknown, b: unknown): number => {
   if (isPlainObject(a) && isPlainObject(b)) {
     return compareLists(sortedRecordEntries(a), sortedRecordEntries(b));
   }
-  return a instanceof Unknown && b instanceof Unknown
-    ? compareValues(a.form, b.form)
-    : 0;
+  return (a instanceof Unknown) && (b instanceof Unknown) ? compareValues(a.form, b.form) : 0;
 };
 
 /** Variable names a term or goal mentions, in reading order. */
@@ -893,9 +697,7 @@ export function termVariables(term: unknown): readonly string[] {
 
 /** True when a logic value hides inside an array or record. */
 export const containsNestedLogic = (term: unknown): boolean =>
-  valueChildren(term)?.some(
-    (item) => item instanceof LogicValue || containsNestedLogic(item)
-  ) ?? false;
+  (valueChildren(term))?.some(((item) => (item instanceof LogicValue) || containsNestedLogic(item))) ?? false;
 
 /** Every logic value shows as the Lion expression that evaluates to it. */
 export abstract class LogicValue {
@@ -954,12 +756,7 @@ export class DeferredCall extends LogicValue {
   /** The kind of an aggregate call, such as `"sum"` or a custom merge. As a whole argument of a rule head it aggregates over the rule's matches; anywhere else it combines a list. */
   readonly aggregate: MergeKind | undefined;
 
-  constructor(
-    fn: unknown,
-    callee: unknown,
-    args: readonly unknown[],
-    aggregate?: MergeKind
-  ) {
+  constructor(fn: unknown, callee: unknown, args: readonly unknown[], aggregate?: MergeKind) {
     super();
     this.fn = fn;
     this.callee = callee;
@@ -968,7 +765,7 @@ export class DeferredCall extends LogicValue {
   }
 
   get parts(): readonly unknown[] {
-    return [this.fn, ...this.args];
+    return [this.fn, ...(this.args)];
   }
 }
 
@@ -1012,16 +809,12 @@ export class LogicForm extends LogicValue {
   /** The variables the form mentions. Those that `exists` lists, and the one `some` stands for, are the form's own, so they are not among them. */
   override get variables(): readonly string[] {
     const own = ownVariables(this);
-    return own.length === 0
-      ? super.variables
-      : super.variables.filter((name) => !own.includes(name));
+    return own.length === 0 ? super.variables : super.variables.filter(((name) => !(own.includes(name))));
   }
 
   /** What `some` describes names an unknown and reads nothing, but the arguments of its relation calls are values, which can ask. */
   override get read(): readonly unknown[] {
-    return this.form === "some"
-      ? (callsOf(this.parts[1]) ?? []).flatMap((call) => call.args)
-      : this.parts;
+    return this.form === "some" ? ((callsOf(this.parts[1]) ?? [])).flatMap(((call) => call.args)) : this.parts;
   }
 
   map(change: (part: unknown) => unknown): LogicForm {
@@ -1125,24 +918,17 @@ export const buildOf = BUILT.get;
 
 const RENAMED = /#\d+$/;
 
-const DISPLAY: Writer = {
-  variable: shownName,
-  data: quoted(),
-  opaque: (value, callee) => {
-    const info = lambdaInfo(value);
-    if (info !== undefined) {
-      return lambdaForm(info);
-    }
-    return callee ?? `<${kindOf(value)}>`;
-  },
-};
+const DISPLAY: Writer = { "variable": shownName, "data": quoted(), "opaque": (value, callee) => {
+  const info = lambdaInfo(value);
+  if (info !== undefined) {
+    return lambdaForm(info);
+  }
+  return callee ?? `<${kindOf(value)}>`;
+} };
 
 /** Lists and records known to be JSON data, so each is looked at once. */
 const DATA = new WeakSet<object>();
 
-const KEYED: Writer = {
-  data: quoted(() => true),
-  opaque: () => {
-    throw new Unwritable();
-  },
-};
+const KEYED: Writer = { "data": quoted((() => true)), "opaque": () => {
+  throw new Unwritable();
+} };

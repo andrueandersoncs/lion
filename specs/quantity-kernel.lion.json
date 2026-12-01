@@ -1,12 +1,15 @@
 {
   "module": "quantity-kernel",
   "target": "packages/core/src/modules/quantity-kernel.ts",
+  "tier": "verified-kernel",
   "dynamicTypes": true,
   "description": "Verified dimensional-analysis unit-exponent group algebra: canonical normalization, unit multiplication/division, integer powers, and canonical unit equality.",
   "imports": [
     {
       "from": "@/logic/terms",
-      "names": ["ownGet"]
+      "names": [
+        "ownGet"
+      ]
     }
   ],
   "types": {
@@ -16,21 +19,60 @@
     {
       "name": "combineUnitExponent",
       "doc": "Combines two integer base-unit exponents under multiplication (`scale = 1`) or division (`scale = -1`).",
-      "params": [["ea", "number"], ["eb", "number"], ["scale", "number"]],
+      "params": [
+        [
+          "ea",
+          "number"
+        ],
+        [
+          "eb",
+          "number"
+        ],
+        [
+          "scale",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": ["number/add", "ea", ["number/multiply", "scale", "eb"]]
+      "body": [
+        "number/add",
+        "ea",
+        [
+          "number/multiply",
+          "scale",
+          "eb"
+        ]
+      ]
     },
     {
       "name": "scaleUnitExponent",
       "doc": "Scales a base-unit exponent by an integer power.",
-      "params": [["exponent", "number"], ["factor", "number"]],
+      "params": [
+        [
+          "exponent",
+          "number"
+        ],
+        [
+          "factor",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": ["number/multiply", "exponent", "factor"]
+      "body": [
+        "number/multiply",
+        "exponent",
+        "factor"
+      ]
     },
     {
       "name": "normalizeUnit",
       "doc": "Drops zero exponents and orders remaining base-unit keys lexicographically.",
-      "params": [["unit", "Unit"]],
+      "params": [
+        [
+          "unit",
+          "Unit"
+        ]
+      ],
       "returns": "Unit",
       "body": [
         "object/fromEntries",
@@ -38,35 +80,103 @@
           "array/map",
           [
             "array/filter",
-            ["array/sort", ["object/keys", "unit"]],
-            ["lambda", ["k"], ["not", ["=", ["object/get", "unit", "k", 0], 0]]]
+            [
+              "array/sort",
+              [
+                "object/keys",
+                "unit"
+              ]
+            ],
+            [
+              "lambda",
+              [
+                "k"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "unit",
+                    "k",
+                    0
+                  ],
+                  0
+                ]
+              ]
+            ]
           ],
-          ["lambda", ["k"], ["array/make", "k", ["object/get", "unit", "k", 0]]]
+          [
+            "lambda",
+            [
+              "k"
+            ],
+            [
+              "array/make",
+              "k",
+              [
+                "object/get",
+                "unit",
+                "k",
+                0
+              ]
+            ]
+          ]
         ]
       ]
     },
     {
       "name": "multiplyUnits",
       "doc": "Combines two units by adding `scale * b[k]` to `a[k]` for each base unit and normalizing.",
-      "params": [["a", "Unit"], ["b", "Unit"], ["scale", "number"]],
+      "params": [
+        [
+          "a",
+          "Unit"
+        ],
+        [
+          "b",
+          "Unit"
+        ],
+        [
+          "scale",
+          "number"
+        ]
+      ],
       "returns": "Unit",
       "body": [
         "normalizeUnit",
         [
           "array/reduce",
-          ["object/keys", "b"],
+          [
+            "object/keys",
+            "b"
+          ],
           "a",
           [
             "lambda",
-            ["acc", "k"],
+            [
+              "acc",
+              "k"
+            ],
             [
               "object/set",
               "acc",
               "k",
               [
                 "combineUnitExponent",
-                ["object/get", "acc", "k", 0],
-                ["object/get", "b", "k", 0],
+                [
+                  "object/get",
+                  "acc",
+                  "k",
+                  0
+                ],
+                [
+                  "object/get",
+                  "b",
+                  "k",
+                  0
+                ],
                 "scale"
               ]
             ]
@@ -77,7 +187,16 @@
     {
       "name": "powerUnit",
       "doc": "Raises a unit to an integer power by scaling every base-unit exponent and normalizing.",
-      "params": [["unit", "Unit"], ["exponent", "number"]],
+      "params": [
+        [
+          "unit",
+          "Unit"
+        ],
+        [
+          "exponent",
+          "number"
+        ]
+      ],
       "returns": "Unit",
       "body": [
         "normalizeUnit",
@@ -85,16 +204,26 @@
           "object/fromEntries",
           [
             "array/map",
-            ["object/keys", "unit"],
+            [
+              "object/keys",
+              "unit"
+            ],
             [
               "lambda",
-              ["k"],
+              [
+                "k"
+              ],
               [
                 "array/make",
                 "k",
                 [
                   "scaleUnitExponent",
-                  ["object/get", "unit", "k", 0],
+                  [
+                    "object/get",
+                    "unit",
+                    "k",
+                    0
+                  ],
                   "exponent"
                 ]
               ]
@@ -106,12 +235,33 @@
     {
       "name": "sameUnit",
       "doc": "True when two units have identical normalized base-unit exponent maps.",
-      "params": [["a", "Unit"], ["b", "Unit"]],
+      "params": [
+        [
+          "a",
+          "Unit"
+        ],
+        [
+          "b",
+          "Unit"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "value/equals?",
-        ["object/json-stringify", ["normalizeUnit", "a"]],
-        ["object/json-stringify", ["normalizeUnit", "b"]]
+        [
+          "object/json-stringify",
+          [
+            "normalizeUnit",
+            "a"
+          ]
+        ],
+        [
+          "object/json-stringify",
+          [
+            "normalizeUnit",
+            "b"
+          ]
+        ]
       ]
     }
   ],
@@ -125,18 +275,34 @@
           "not",
           [
             "exists",
-            ["?ea", "?eb"],
+            [
+              "?ea",
+              "?eb"
+            ],
             [
               "and",
-              ["schema/fits?", "?ea", "value/integer?"],
-              ["schema/fits?", "?eb", "value/integer?"],
+              [
+                "schema/fits?",
+                "?ea",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?eb",
+                "value/integer?"
+              ],
               [
                 "not",
                 [
                   "=",
                   [
                     "combineUnitExponent",
-                    ["combineUnitExponent", "?ea", "?eb", 1],
+                    [
+                      "combineUnitExponent",
+                      "?ea",
+                      "?eb",
+                      1
+                    ],
                     "?eb",
                     -1
                   ],
@@ -150,11 +316,29 @@
           "not",
           [
             "exists",
-            ["?ea"],
+            [
+              "?ea"
+            ],
             [
               "and",
-              ["schema/fits?", "?ea", "value/integer?"],
-              ["not", ["=", ["combineUnitExponent", "?ea", "?ea", -1], 0]]
+              [
+                "schema/fits?",
+                "?ea",
+                "value/integer?"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "combineUnitExponent",
+                    "?ea",
+                    "?ea",
+                    -1
+                  ],
+                  0
+                ]
+              ]
             ]
           ]
         ]
@@ -169,17 +353,38 @@
           "not",
           [
             "exists",
-            ["?ea", "?eb"],
+            [
+              "?ea",
+              "?eb"
+            ],
             [
               "and",
-              ["schema/fits?", "?ea", "value/integer?"],
-              ["schema/fits?", "?eb", "value/integer?"],
+              [
+                "schema/fits?",
+                "?ea",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?eb",
+                "value/integer?"
+              ],
               [
                 "not",
                 [
                   "=",
-                  ["combineUnitExponent", "?ea", "?eb", 1],
-                  ["combineUnitExponent", "?eb", "?ea", 1]
+                  [
+                    "combineUnitExponent",
+                    "?ea",
+                    "?eb",
+                    1
+                  ],
+                  [
+                    "combineUnitExponent",
+                    "?eb",
+                    "?ea",
+                    1
+                  ]
                 ]
               ]
             ]
@@ -189,17 +394,48 @@
           "not",
           [
             "exists",
-            ["?ea"],
+            [
+              "?ea"
+            ],
             [
               "and",
-              ["schema/fits?", "?ea", "value/integer?"],
+              [
+                "schema/fits?",
+                "?ea",
+                "value/integer?"
+              ],
               [
                 "not",
                 [
                   "and",
-                  ["=", ["combineUnitExponent", "?ea", 0, 1], "?ea"],
-                  ["=", ["scaleUnitExponent", "?ea", 0], 0],
-                  ["=", ["scaleUnitExponent", "?ea", 1], "?ea"]
+                  [
+                    "=",
+                    [
+                      "combineUnitExponent",
+                      "?ea",
+                      0,
+                      1
+                    ],
+                    "?ea"
+                  ],
+                  [
+                    "=",
+                    [
+                      "scaleUnitExponent",
+                      "?ea",
+                      0
+                    ],
+                    0
+                  ],
+                  [
+                    "=",
+                    [
+                      "scaleUnitExponent",
+                      "?ea",
+                      1
+                    ],
+                    "?ea"
+                  ]
                 ]
               ]
             ]
@@ -216,17 +452,59 @@
           "value/equals?",
           [
             "object/json-stringify",
-            ["normalizeUnit", { "kg": 0, "m": 1, "s": -1 }]
+            [
+              "normalizeUnit",
+              {
+                "kg": 0,
+                "m": 1,
+                "s": -1
+              }
+            ]
           ],
           "{\"m\":1,\"s\":-1}"
         ],
         [
           "sameUnit",
-          ["multiplyUnits", { "m": 1, "s": -1 }, { "s": 1 }, 1],
-          { "m": 1 }
+          [
+            "multiplyUnits",
+            {
+              "m": 1,
+              "s": -1
+            },
+            {
+              "s": 1
+            },
+            1
+          ],
+          {
+            "m": 1
+          }
         ],
-        ["sameUnit", ["powerUnit", { "m": 1, "s": -1 }, 0], {}],
-        ["not", ["sameUnit", { "m": 1, "s": -1 }, { "m": 1 }]]
+        [
+          "sameUnit",
+          [
+            "powerUnit",
+            {
+              "m": 1,
+              "s": -1
+            },
+            0
+          ],
+          {}
+        ],
+        [
+          "not",
+          [
+            "sameUnit",
+            {
+              "m": 1,
+              "s": -1
+            },
+            {
+              "m": 1
+            }
+          ]
+        ]
       ]
     }
   ]

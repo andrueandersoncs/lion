@@ -13,34 +13,15 @@ import { isPlainObject, ownGet } from "@/logic/terms";
 
 /** Type guard verifying that an unknown value has the structure of a non-empty Farkas `Certificate`. */
 export const isFarkasCert = (value: unknown): value is Certificate =>
-  isPlainObject(value) &&
-  Array.isArray(ownGet(value, "constraints", null)) &&
-  Array.isArray(ownGet(value, "steps", null)) &&
-  (ownGet(value, "steps", []) as unknown as readonly unknown[]).length > 0;
+  isPlainObject(value) && Array.isArray(ownGet(value, "constraints", null)) && Array.isArray(ownGet(value, "steps", null)) && (((ownGet(value, "steps", []) as unknown as readonly unknown[])).length > 0);
 
 /** Whether a non-empty linear constraint sum mentions only next-state (`bPrefix`) variables in `fields`. */
-export const isBSideSum = (
-  sum: Readonly<Record<string, unknown>>,
-  bPrefix: string,
-  fields: readonly string[]
-): boolean => {
+export const isBSideSum = (sum: Readonly<Record<string, unknown>>, bPrefix: string, fields: readonly string[]): boolean => {
   const keys = Object.keys(sum);
-  const prefLen = bPrefix.length;
-  return (
-    keys.length > 0 &&
-    keys.every(
-      (k: unknown) =>
-        (k as unknown as string).startsWith(bPrefix) &&
-        (fields as unknown as readonly unknown[]).includes(
-          (k as unknown as string).slice(prefLen)
-        )
-    )
-  );
+  const prefLen = (bPrefix).length;
+  return ((keys).length > 0) && (keys).every(((k: unknown) => ((k as unknown as string)).startsWith(bPrefix) && ((fields as unknown as readonly unknown[])).includes(((k as unknown as string)).slice(prefLen))));
 };
 
 /** Accumulates a non-negative Farkas backpropagation weight `current + parentWeight * multiplier`. */
-export const farkasWeightStep = (
-  current: bigint,
-  parentWeight: bigint,
-  multiplier: bigint
-): bigint => current + ((parentWeight * multiplier) as unknown as bigint);
+export const farkasWeightStep = (current: bigint, parentWeight: bigint, multiplier: bigint): bigint =>
+  current + ((parentWeight * multiplier) as unknown as bigint);

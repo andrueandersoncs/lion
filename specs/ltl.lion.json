@@ -1,32 +1,50 @@
 {
   "module": "ltl",
   "target": "packages/core/src/logic/ltl.ts",
+  "tier": "compiled-module",
   "description": "Linear Temporal Logic (LTL) parser, NNF/tableau/Büchi automaton compiler, and nested-DFS product model checker.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["LogicError"]
+      "names": [
+        "LogicError"
+      ]
     },
     {
       "from": "@/logic/ltl-kernel",
       "fromSpec": "specs/ltl-kernel.lion.json",
-      "names": ["dualOp", "dualTemporalOp", "isValidProductEdgeIndices"]
+      "names": [
+        "dualOp",
+        "dualTemporalOp",
+        "isValidProductEdgeIndices"
+      ]
     },
     {
       "from": "@/logic/strata",
-      "names": ["stronglyConnected"]
+      "names": [
+        "stronglyConnected"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["addMapSet", "isPlainObject", "pushMap", "show"]
+      "names": [
+        "addMapSet",
+        "isPlainObject",
+        "pushMap",
+        "show"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluationError"]
+      "typeNames": [
+        "EvaluationError"
+      ]
     }
   ],
   "interfaces": {
@@ -51,85 +69,236 @@
       "name": "nnfKey",
       "export": false,
       "runtimeOnly": true,
-      "params": [["f", "NnfFormula"]],
+      "params": [
+        [
+          "f",
+          "NnfFormula"
+        ]
+      ],
       "returns": "string",
       "body": [
         "begin",
         [
           "switch",
-          [".", "f", "kind"],
-          ["case", ["true"], ["return", "T"]],
-          ["case", ["false"], ["return", "F"]],
+          [
+            ".",
+            "f",
+            "kind"
+          ],
           [
             "case",
-            ["atom"],
+            [
+              "true"
+            ],
+            [
+              "return",
+              "T"
+            ]
+          ],
+          [
+            "case",
+            [
+              "false"
+            ],
+            [
+              "return",
+              "F"
+            ]
+          ],
+          [
+            "case",
+            [
+              "atom"
+            ],
             [
               "return",
               [
                 "cond",
                 [
-                  [".", "f", "neg"],
-                  ["template", ["quote", "!a"], [".", "f", "id"]]
+                  [
+                    ".",
+                    "f",
+                    "neg"
+                  ],
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "!a"
+                    ],
+                    [
+                      ".",
+                      "f",
+                      "id"
+                    ]
+                  ]
                 ],
-                ["else", ["template", ["quote", "a"], [".", "f", "id"]]]
+                [
+                  "else",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "a"
+                    ],
+                    [
+                      ".",
+                      "f",
+                      "id"
+                    ]
+                  ]
+                ]
               ]
             ]
           ],
           [
             "case",
-            [["quote", "next"]],
+            [
+              [
+                "quote",
+                "next"
+              ]
+            ],
             [
               "return",
               [
                 "template",
-                ["quote", "X("],
-                ["nnfKey", [".", "f", "sub"]],
-                ["quote", ")"]
+                [
+                  "quote",
+                  "X("
+                ],
+                [
+                  "nnfKey",
+                  [
+                    ".",
+                    "f",
+                    "sub"
+                  ]
+                ],
+                [
+                  "quote",
+                  ")"
+                ]
               ]
             ]
           ],
           [
             "case",
-            ["and"],
+            [
+              "and"
+            ],
             [
               "return",
               [
                 "template",
-                ["quote", "("],
-                ["nnfKey", [".", "f", "left"]],
-                ["quote", "&"],
-                ["nnfKey", [".", "f", "right"]],
-                ["quote", ")"]
+                [
+                  "quote",
+                  "("
+                ],
+                [
+                  "nnfKey",
+                  [
+                    ".",
+                    "f",
+                    "left"
+                  ]
+                ],
+                [
+                  "quote",
+                  "&"
+                ],
+                [
+                  "nnfKey",
+                  [
+                    ".",
+                    "f",
+                    "right"
+                  ]
+                ],
+                [
+                  "quote",
+                  ")"
+                ]
               ]
             ]
           ],
           [
             "case",
-            ["or"],
+            [
+              "or"
+            ],
             [
               "return",
               [
                 "template",
-                ["quote", "("],
-                ["nnfKey", [".", "f", "left"]],
-                ["quote", "|"],
-                ["nnfKey", [".", "f", "right"]],
-                ["quote", ")"]
+                [
+                  "quote",
+                  "("
+                ],
+                [
+                  "nnfKey",
+                  [
+                    ".",
+                    "f",
+                    "left"
+                  ]
+                ],
+                [
+                  "quote",
+                  "|"
+                ],
+                [
+                  "nnfKey",
+                  [
+                    ".",
+                    "f",
+                    "right"
+                  ]
+                ],
+                [
+                  "quote",
+                  ")"
+                ]
               ]
             ]
           ],
           [
             "case",
-            ["until"],
+            [
+              "until"
+            ],
             [
               "return",
               [
                 "template",
-                ["quote", "("],
-                ["nnfKey", [".", "f", "left"]],
-                ["quote", "U"],
-                ["nnfKey", [".", "f", "right"]],
-                ["quote", ")"]
+                [
+                  "quote",
+                  "("
+                ],
+                [
+                  "nnfKey",
+                  [
+                    ".",
+                    "f",
+                    "left"
+                  ]
+                ],
+                [
+                  "quote",
+                  "U"
+                ],
+                [
+                  "nnfKey",
+                  [
+                    ".",
+                    "f",
+                    "right"
+                  ]
+                ],
+                [
+                  "quote",
+                  ")"
+                ]
               ]
             ]
           ],
@@ -139,11 +308,34 @@
               "return",
               [
                 "template",
-                ["quote", "("],
-                ["nnfKey", [".", "f", "left"]],
-                ["quote", "R"],
-                ["nnfKey", [".", "f", "right"]],
-                ["quote", ")"]
+                [
+                  "quote",
+                  "("
+                ],
+                [
+                  "nnfKey",
+                  [
+                    ".",
+                    "f",
+                    "left"
+                  ]
+                ],
+                [
+                  "quote",
+                  "R"
+                ],
+                [
+                  "nnfKey",
+                  [
+                    ".",
+                    "f",
+                    "right"
+                  ]
+                ],
+                [
+                  "quote",
+                  ")"
+                ]
               ]
             ]
           ]
@@ -155,25 +347,59 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["op", "\"and\" | \"or\""],
-        ["items", "readonly NnfFormula[]"]
+        [
+          "op",
+          "\"and\" | \"or\""
+        ],
+        [
+          "items",
+          "readonly NnfFormula[]"
+        ]
       ],
       "returns": "NnfFormula",
       "body": [
         ".call",
-        [".call", "items", "slice", 1],
+        [
+          ".call",
+          "items",
+          "slice",
+          1
+        ],
         "reduce",
         [
           "lambda",
-          ["acc", "cur"],
+          [
+            "acc",
+            "cur"
+          ],
           [
             "object/spread",
-            ["kv", "kind", "op"],
-            ["kv", "left", "acc"],
-            ["kv", "right", "cur"]
+            [
+              "kv",
+              "kind",
+              "op"
+            ],
+            [
+              "kv",
+              "left",
+              "acc"
+            ],
+            [
+              "kv",
+              "right",
+              "cur"
+            ]
           ]
         ],
-        ["as", ["index", "items", 0], "NnfFormula"]
+        [
+          "as",
+          [
+            "index",
+            "items",
+            0
+          ],
+          "NnfFormula"
+        ]
       ]
     },
     {
@@ -181,50 +407,134 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["head", "string"],
-        ["arg", "unknown"],
-        ["neg", "boolean"],
-        ["atoms", "unknown[]"]
+        [
+          "head",
+          "string"
+        ],
+        [
+          "arg",
+          "unknown"
+        ],
+        [
+          "neg",
+          "boolean"
+        ],
+        [
+          "atoms",
+          "unknown[]"
+        ]
       ],
       "returns": "NnfFormula | undefined",
       "body": [
         "begin",
         [
           "if",
-          ["=", "head", "not"],
           [
-            "begin",
-            ["return", ["parseNnfSync", "arg", ["not", "neg"], "atoms"]]
-          ]
-        ],
-        [
-          "if",
-          ["=", "head", ["quote", "next"]],
+            "=",
+            "head",
+            "not"
+          ],
           [
             "begin",
             [
               "return",
               [
-                "object/spread",
-                ["kv", "kind", ["quote", "next"]],
-                ["kv", "sub", ["parseNnfSync", "arg", "neg", "atoms"]]
+                "parseNnfSync",
+                "arg",
+                [
+                  "not",
+                  "neg"
+                ],
+                "atoms"
               ]
             ]
           ]
         ],
         [
           "if",
-          ["or", ["=", "head", "always"], ["=", "head", "eventually"]],
+          [
+            "=",
+            "head",
+            [
+              "quote",
+              "next"
+            ]
+          ],
           [
             "begin",
-            ["define", "sub", ["parseNnfSync", "arg", "neg", "atoms"]],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "kind",
+                  [
+                    "quote",
+                    "next"
+                  ]
+                ],
+                [
+                  "kv",
+                  "sub",
+                  [
+                    "parseNnfSync",
+                    "arg",
+                    "neg",
+                    "atoms"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "head",
+              "always"
+            ],
+            [
+              "=",
+              "head",
+              "eventually"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "sub",
+              [
+                "parseNnfSync",
+                "arg",
+                "neg",
+                "atoms"
+              ]
+            ],
             [
               "define",
               "isUntil",
               [
                 "cond",
-                [["=", "head", "always"], "neg"],
-                ["else", ["not", "neg"]]
+                [
+                  [
+                    "=",
+                    "head",
+                    "always"
+                  ],
+                  "neg"
+                ],
+                [
+                  "else",
+                  [
+                    "not",
+                    "neg"
+                  ]
+                ]
               ]
             ],
             [
@@ -235,25 +545,68 @@
                   "isUntil",
                   [
                     "object/spread",
-                    ["kv", "kind", "until"],
-                    ["kv", "left", ["object/spread", ["kv", "kind", "true"]]],
-                    ["kv", "right", "sub"]
+                    [
+                      "kv",
+                      "kind",
+                      "until"
+                    ],
+                    [
+                      "kv",
+                      "left",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "kind",
+                          "true"
+                        ]
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "right",
+                      "sub"
+                    ]
                   ]
                 ],
                 [
                   "else",
                   [
                     "object/spread",
-                    ["kv", "kind", "release"],
-                    ["kv", "left", ["object/spread", ["kv", "kind", "false"]]],
-                    ["kv", "right", "sub"]
+                    [
+                      "kv",
+                      "kind",
+                      "release"
+                    ],
+                    [
+                      "kv",
+                      "left",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "kind",
+                          "false"
+                        ]
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "right",
+                      "sub"
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -261,25 +614,53 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["head", "string"],
-        ["a", "unknown"],
-        ["b", "unknown"],
-        ["neg", "boolean"],
-        ["atoms", "unknown[]"]
+        [
+          "head",
+          "string"
+        ],
+        [
+          "a",
+          "unknown"
+        ],
+        [
+          "b",
+          "unknown"
+        ],
+        [
+          "neg",
+          "boolean"
+        ],
+        [
+          "atoms",
+          "unknown[]"
+        ]
       ],
       "returns": "NnfFormula | undefined",
       "body": [
         "begin",
         [
           "if",
-          ["=", "head", "implies"],
+          [
+            "=",
+            "head",
+            "implies"
+          ],
           [
             "begin",
             [
               "return",
               [
                 "parseNnfSync",
-                ["array/make", "or", ["array/make", "not", "a"], "b"],
+                [
+                  "array/make",
+                  "or",
+                  [
+                    "array/make",
+                    "not",
+                    "a"
+                  ],
+                  "b"
+                ],
                 "neg",
                 "atoms"
               ]
@@ -288,7 +669,11 @@
         ],
         [
           "if",
-          ["=", "head", "leads-to"],
+          [
+            "=",
+            "head",
+            "leads-to"
+          ],
           [
             "begin",
             [
@@ -302,7 +687,11 @@
                     "array/make",
                     "implies",
                     "a",
-                    ["array/make", "eventually", "b"]
+                    [
+                      "array/make",
+                      "eventually",
+                      "b"
+                    ]
                   ]
                 ],
                 "neg",
@@ -313,7 +702,11 @@
         ],
         [
           "if",
-          ["=", "head", "weak-until"],
+          [
+            "=",
+            "head",
+            "weak-until"
+          ],
           [
             "begin",
             [
@@ -323,8 +716,17 @@
                 [
                   "array/make",
                   "or",
-                  ["array/make", "until", "a", "b"],
-                  ["array/make", "always", "a"]
+                  [
+                    "array/make",
+                    "until",
+                    "a",
+                    "b"
+                  ],
+                  [
+                    "array/make",
+                    "always",
+                    "a"
+                  ]
                 ],
                 "neg",
                 "atoms"
@@ -334,38 +736,11 @@
         ],
         [
           "if",
-          ["=", "head", "until"],
           [
-            "begin",
-            [
-              "return",
-              [
-                "object/spread",
-                ["kv", "kind", ["dualTemporalOp", "until", "neg"]],
-                ["kv", "left", ["parseNnfSync", "a", "neg", "atoms"]],
-                ["kv", "right", ["parseNnfSync", "b", "neg", "atoms"]]
-              ]
-            ]
-          ]
-        ],
-        ["return", ["undefined"]]
-      ]
-    },
-    {
-      "name": "parseNnfSync",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        ["raw", "unknown"],
-        ["neg", "boolean"],
-        ["atoms", "unknown[]"]
-      ],
-      "returns": "NnfFormula",
-      "body": [
-        "begin",
-        [
-          "if",
-          ["=", ["typeof", "raw"], "boolean"],
+            "=",
+            "head",
+            "until"
+          ],
           [
             "begin",
             [
@@ -375,7 +750,99 @@
                 [
                   "kv",
                   "kind",
-                  ["cond", [["=", "raw", "neg"], "false"], ["else", "true"]]
+                  [
+                    "dualTemporalOp",
+                    "until",
+                    "neg"
+                  ]
+                ],
+                [
+                  "kv",
+                  "left",
+                  [
+                    "parseNnfSync",
+                    "a",
+                    "neg",
+                    "atoms"
+                  ]
+                ],
+                [
+                  "kv",
+                  "right",
+                  [
+                    "parseNnfSync",
+                    "b",
+                    "neg",
+                    "atoms"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseNnfSync",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "raw",
+          "unknown"
+        ],
+        [
+          "neg",
+          "boolean"
+        ],
+        [
+          "atoms",
+          "unknown[]"
+        ]
+      ],
+      "returns": "NnfFormula",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "raw"
+            ],
+            "boolean"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "kind",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "raw",
+                        "neg"
+                      ],
+                      "false"
+                    ],
+                    [
+                      "else",
+                      "true"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -387,33 +854,120 @@
             "or",
             [
               "or",
-              ["not", [".call", ["global", "Array"], "isArray", "raw"]],
-              ["=", [".", "raw", "length"], 0]
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "raw"
+                ]
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "raw",
+                  "length"
+                ],
+                0
+              ]
             ],
-            ["not", ["=", ["typeof", ["index", "raw", 0]], "string"]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    "index",
+                    "raw",
+                    0
+                  ]
+                ],
+                "string"
+              ]
+            ]
           ],
           [
             "begin",
-            ["define", "id", [".", "atoms", "length"]],
-            [".call", "atoms", "push", "raw"],
+            [
+              "define",
+              "id",
+              [
+                ".",
+                "atoms",
+                "length"
+              ]
+            ],
+            [
+              ".call",
+              "atoms",
+              "push",
+              "raw"
+            ],
             [
               "return",
               [
                 "object/spread",
-                ["kv", "id", "id"],
-                ["kv", "kind", "atom"],
-                ["kv", "neg", "neg"]
+                [
+                  "kv",
+                  "id",
+                  "id"
+                ],
+                [
+                  "kv",
+                  "kind",
+                  "atom"
+                ],
+                [
+                  "kv",
+                  "neg",
+                  "neg"
+                ]
               ]
             ]
           ]
         ],
-        ["define-destr", "[head, a, b]", ["head", "a", "b"], "raw"],
+        [
+          "define-destr",
+          "[head, a, b]",
+          [
+            "head",
+            "a",
+            "b"
+          ],
+          "raw"
+        ],
         [
           "if",
           [
             "and",
-            ["or", ["=", "head", "and"], ["=", "head", "or"]],
-            ["number/greaterThanOrEqualTo", [".", "raw", "length"], 2]
+            [
+              "or",
+              [
+                "=",
+                "head",
+                "and"
+              ],
+              [
+                "=",
+                "head",
+                "or"
+              ]
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                ".",
+                "raw",
+                "length"
+              ],
+              2
+            ]
           ],
           [
             "begin",
@@ -421,42 +975,114 @@
               "return",
               [
                 "foldBinary",
-                ["dualOp", "head", "neg"],
+                [
+                  "dualOp",
+                  "head",
+                  "neg"
+                ],
                 [
                   ".call",
-                  [".call", "raw", "slice", 1],
+                  [
+                    ".call",
+                    "raw",
+                    "slice",
+                    1
+                  ],
                   "map",
-                  ["lambda", ["item"], ["parseNnfSync", "item", "neg", "atoms"]]
+                  [
+                    "lambda",
+                    [
+                      "item"
+                    ],
+                    [
+                      "parseNnfSync",
+                      "item",
+                      "neg",
+                      "atoms"
+                    ]
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["let-decl", "parsed", "NnfFormula | undefined"],
+        [
+          "let-decl",
+          "parsed",
+          "NnfFormula | undefined"
+        ],
         [
           "if",
-          ["=", [".", "raw", "length"], 2],
+          [
+            "=",
+            [
+              ".",
+              "raw",
+              "length"
+            ],
+            2
+          ],
           [
             "begin",
-            ["set!", "parsed", ["parseUnaryNnf", "head", "a", "neg", "atoms"]]
+            [
+              "set!",
+              "parsed",
+              [
+                "parseUnaryNnf",
+                "head",
+                "a",
+                "neg",
+                "atoms"
+              ]
+            ]
           ],
           [
             "if",
-            ["=", [".", "raw", "length"], 3],
+            [
+              "=",
+              [
+                ".",
+                "raw",
+                "length"
+              ],
+              3
+            ],
             [
               "begin",
               [
                 "set!",
                 "parsed",
-                ["parseBinaryNnf", "head", "a", "b", "neg", "atoms"]
+                [
+                  "parseBinaryNnf",
+                  "head",
+                  "a",
+                  "b",
+                  "neg",
+                  "atoms"
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["not", ["=", "parsed", ["undefined"]]],
-          ["begin", ["return", "parsed"]]
+          [
+            "not",
+            [
+              "=",
+              "parsed",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "parsed"
+            ]
+          ]
         ],
         [
           "throw",
@@ -470,9 +1096,18 @@
                 "message",
                 [
                   "template",
-                  ["quote", "proof/liveness unsupported temporal formula "],
-                  ["show", "raw"],
-                  ["quote", "."]
+                  [
+                    "quote",
+                    "proof/liveness unsupported temporal formula "
+                  ],
+                  [
+                    "show",
+                    "raw"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ]
                 ]
               ]
             ]
@@ -484,7 +1119,12 @@
       "name": "parseNegatedLtl",
       "doc": "Parses an LTL formula into its negated NNF and collected atomic predicates.",
       "runtimeOnly": true,
-      "params": [["formula", "unknown"]],
+      "params": [
+        [
+          "formula",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<ParsedLtl, EvaluationError>",
       "body": [
         ".call",
@@ -495,7 +1135,17 @@
           [
             "kv",
             "catch",
-            ["lambda", ["error"], ["as", "error", "EvaluationError"]]
+            [
+              "lambda",
+              [
+                "error"
+              ],
+              [
+                "as",
+                "error",
+                "EvaluationError"
+              ]
+            ]
           ],
           [
             "kv",
@@ -505,16 +1155,32 @@
               [],
               [
                 "begin",
-                ["define", "atoms", ["array/make"], "unknown[]"],
+                [
+                  "define",
+                  "atoms",
+                  [
+                    "array/make"
+                  ],
+                  "unknown[]"
+                ],
                 [
                   "return",
                   [
                     "object/spread",
-                    ["kv", "atoms", "atoms"],
+                    [
+                      "kv",
+                      "atoms",
+                      "atoms"
+                    ],
                     [
                       "kv",
                       "nnfNegated",
-                      ["parseNnfSync", "formula", true, "atoms"]
+                      [
+                        "parseNnfSync",
+                        "formula",
+                        true,
+                        "atoms"
+                      ]
                     ]
                   ]
                 ]
@@ -529,7 +1195,10 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["f", "NnfFormula"],
+        [
+          "f",
+          "NnfFormula"
+        ],
         [
           "out",
           "Map<string, Extract<NnfFormula, { readonly kind: \"until\" }>>"
@@ -540,13 +1209,55 @@
         "begin",
         [
           "if",
-          ["=", [".", "f", "kind"], "until"],
-          ["begin", [".call", "out", "set", ["nnfKey", "f"], "f"]]
+          [
+            "=",
+            [
+              ".",
+              "f",
+              "kind"
+            ],
+            "until"
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "out",
+              "set",
+              [
+                "nnfKey",
+                "f"
+              ],
+              "f"
+            ]
+          ]
         ],
         [
           "if",
-          ["=", [".", "f", "kind"], ["quote", "next"]],
-          ["begin", ["collectUntilSubformulas", [".", "f", "sub"], "out"]],
+          [
+            "=",
+            [
+              ".",
+              "f",
+              "kind"
+            ],
+            [
+              "quote",
+              "next"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "collectUntilSubformulas",
+              [
+                ".",
+                "f",
+                "sub"
+              ],
+              "out"
+            ]
+          ],
           [
             "if",
             [
@@ -555,17 +1266,65 @@
                 "or",
                 [
                   "or",
-                  ["=", [".", "f", "kind"], "and"],
-                  ["=", [".", "f", "kind"], "or"]
+                  [
+                    "=",
+                    [
+                      ".",
+                      "f",
+                      "kind"
+                    ],
+                    "and"
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "f",
+                      "kind"
+                    ],
+                    "or"
+                  ]
                 ],
-                ["=", [".", "f", "kind"], "until"]
+                [
+                  "=",
+                  [
+                    ".",
+                    "f",
+                    "kind"
+                  ],
+                  "until"
+                ]
               ],
-              ["=", [".", "f", "kind"], "release"]
+              [
+                "=",
+                [
+                  ".",
+                  "f",
+                  "kind"
+                ],
+                "release"
+              ]
             ],
             [
               "begin",
-              ["collectUntilSubformulas", [".", "f", "left"], "out"],
-              ["collectUntilSubformulas", [".", "f", "right"], "out"]
+              [
+                "collectUntilSubformulas",
+                [
+                  ".",
+                  "f",
+                  "left"
+                ],
+                "out"
+              ],
+              [
+                "collectUntilSubformulas",
+                [
+                  ".",
+                  "f",
+                  "right"
+                ],
+                "out"
+              ]
             ]
           ]
         ]
@@ -576,16 +1335,48 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["f", "NnfFormula"],
-        ["now", "ReadonlyMap<string, NnfFormula>"]
+        [
+          "f",
+          "NnfFormula"
+        ],
+        [
+          "now",
+          "ReadonlyMap<string, NnfFormula>"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["if", ["=", [".", "f", "kind"], "false"], ["begin", ["return", true]]],
         [
           "if",
-          ["=", [".", "f", "kind"], "atom"],
+          [
+            "=",
+            [
+              ".",
+              "f",
+              "kind"
+            ],
+            "false"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "f",
+              "kind"
+            ],
+            "atom"
+          ],
           [
             "begin",
             [
@@ -594,30 +1385,125 @@
               [
                 "cond",
                 [
-                  [".", "f", "neg"],
-                  ["template", ["quote", "a"], [".", "f", "id"]]
+                  [
+                    ".",
+                    "f",
+                    "neg"
+                  ],
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "a"
+                    ],
+                    [
+                      ".",
+                      "f",
+                      "id"
+                    ]
+                  ]
                 ],
-                ["else", ["template", ["quote", "!a"], [".", "f", "id"]]]
+                [
+                  "else",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "!a"
+                    ],
+                    [
+                      ".",
+                      "f",
+                      "id"
+                    ]
+                  ]
+                ]
               ]
             ],
-            ["return", [".call", "now", "has", "opp"]]
+            [
+              "return",
+              [
+                ".call",
+                "now",
+                "has",
+                "opp"
+              ]
+            ]
           ]
         ],
-        ["return", false]
+        [
+          "return",
+          false
+        ]
       ]
     },
     {
       "name": "cloneWork",
       "export": false,
       "runtimeOnly": true,
-      "params": [["w", "TableauWork"]],
+      "params": [
+        [
+          "w",
+          "TableauWork"
+        ]
+      ],
       "returns": "TableauWork",
       "body": [
         "object/spread",
-        ["kv", "incoming", ["new", "Set", [".", "w", "incoming"]]],
-        ["kv", "newForms", ["array/make", ["spread", [".", "w", "newForms"]]]],
-        ["kv", "next", ["new", "Map", [".", "w", "next"]]],
-        ["kv", "now", ["new", "Map", [".", "w", "now"]]]
+        [
+          "kv",
+          "incoming",
+          [
+            "new",
+            "Set",
+            [
+              ".",
+              "w",
+              "incoming"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "newForms",
+          [
+            "array/make",
+            [
+              "spread",
+              [
+                ".",
+                "w",
+                "newForms"
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "next",
+          [
+            "new",
+            "Map",
+            [
+              ".",
+              "w",
+              "next"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "now",
+          [
+            "new",
+            "Map",
+            [
+              ".",
+              "w",
+              "now"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -625,28 +1511,76 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["a", "ReadonlyMap<string, unknown>"],
-        ["b", "ReadonlyMap<string, unknown>"]
+        [
+          "a",
+          "ReadonlyMap<string, unknown>"
+        ],
+        [
+          "b",
+          "ReadonlyMap<string, unknown>"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["=", [".", "a", "size"], [".", "b", "size"]]],
-          ["begin", ["return", false]]
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "a",
+                "size"
+              ],
+              [
+                ".",
+                "b",
+                "size"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
         [
           "for-of",
           "k",
-          [".call", "a", "keys"],
+          [
+            ".call",
+            "a",
+            "keys"
+          ],
           [
             "if",
-            ["not", [".call", "b", "has", "k"]],
-            ["begin", ["return", false]]
+            [
+              "not",
+              [
+                ".call",
+                "b",
+                "has",
+                "k"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                false
+              ]
+            ]
           ]
         ],
-        ["return", true]
+        [
+          "return",
+          true
+        ]
       ]
     },
     {
@@ -654,7 +1588,10 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["base", "TableauWork"],
+        [
+          "base",
+          "TableauWork"
+        ],
         [
           "f",
           "Extract<NnfFormula, { readonly kind: \"or\" | \"release\" | \"until\" }>"
@@ -663,40 +1600,180 @@
       "returns": "[TableauWork, TableauWork]",
       "body": [
         "begin",
-        ["define", "b1", ["cloneWork", "base"]],
-        ["define", "b2", ["cloneWork", "base"]],
+        [
+          "define",
+          "b1",
+          [
+            "cloneWork",
+            "base"
+          ]
+        ],
+        [
+          "define",
+          "b2",
+          [
+            "cloneWork",
+            "base"
+          ]
+        ],
         [
           "if",
-          ["=", [".", "f", "kind"], "or"],
+          [
+            "=",
+            [
+              ".",
+              "f",
+              "kind"
+            ],
+            "or"
+          ],
           [
             "begin",
-            [".call", [".", "b1", "newForms"], "push", [".", "f", "left"]],
-            [".call", [".", "b2", "newForms"], "push", [".", "f", "right"]]
+            [
+              ".call",
+              [
+                ".",
+                "b1",
+                "newForms"
+              ],
+              "push",
+              [
+                ".",
+                "f",
+                "left"
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "b2",
+                "newForms"
+              ],
+              "push",
+              [
+                ".",
+                "f",
+                "right"
+              ]
+            ]
           ],
           [
             "if",
-            ["=", [".", "f", "kind"], "until"],
             [
-              "begin",
-              [".call", [".", "b1", "newForms"], "push", [".", "f", "left"]],
-              [".call", [".", "b1", "next"], "set", ["nnfKey", "f"], "f"],
-              [".call", [".", "b2", "newForms"], "push", [".", "f", "right"]]
+              "=",
+              [
+                ".",
+                "f",
+                "kind"
+              ],
+              "until"
             ],
             [
               "begin",
-              [".call", [".", "b1", "newForms"], "push", [".", "f", "right"]],
-              [".call", [".", "b1", "next"], "set", ["nnfKey", "f"], "f"],
               [
                 ".call",
-                [".", "b2", "newForms"],
+                [
+                  ".",
+                  "b1",
+                  "newForms"
+                ],
                 "push",
-                [".", "f", "left"],
-                [".", "f", "right"]
+                [
+                  ".",
+                  "f",
+                  "left"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "b1",
+                  "next"
+                ],
+                "set",
+                [
+                  "nnfKey",
+                  "f"
+                ],
+                "f"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "b2",
+                  "newForms"
+                ],
+                "push",
+                [
+                  ".",
+                  "f",
+                  "right"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                [
+                  ".",
+                  "b1",
+                  "newForms"
+                ],
+                "push",
+                [
+                  ".",
+                  "f",
+                  "right"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "b1",
+                  "next"
+                ],
+                "set",
+                [
+                  "nnfKey",
+                  "f"
+                ],
+                "f"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "b2",
+                  "newForms"
+                ],
+                "push",
+                [
+                  ".",
+                  "f",
+                  "left"
+                ],
+                [
+                  ".",
+                  "f",
+                  "right"
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["array/make", "b1", "b2"]]
+        [
+          "return",
+          [
+            "array/make",
+            "b1",
+            "b2"
+          ]
+        ]
       ]
     },
     {
@@ -704,9 +1781,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["cur", "TableauWork"],
-        ["nodes", "GbaNode[]"],
-        ["stack", "TableauWork[]"]
+        [
+          "cur",
+          "TableauWork"
+        ],
+        [
+          "nodes",
+          "GbaNode[]"
+        ],
+        [
+          "stack",
+          "TableauWork[]"
+        ]
       ],
       "returns": "void",
       "body": [
@@ -720,40 +1806,126 @@
             "find",
             [
               "lambda",
-              ["n"],
+              [
+                "n"
+              ],
               [
                 "and",
-                ["mapsEqual", [".", "n", "now"], [".", "cur", "now"]],
-                ["mapsEqual", [".", "n", "next"], [".", "cur", "next"]]
+                [
+                  "mapsEqual",
+                  [
+                    ".",
+                    "n",
+                    "now"
+                  ],
+                  [
+                    ".",
+                    "cur",
+                    "now"
+                  ]
+                ],
+                [
+                  "mapsEqual",
+                  [
+                    ".",
+                    "n",
+                    "next"
+                  ],
+                  [
+                    ".",
+                    "cur",
+                    "next"
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["not", ["=", "existing", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "existing",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
               "for-of",
               "inc",
-              [".", "cur", "incoming"],
-              [".call", [".", "existing", "incoming"], "add", "inc"]
+              [
+                ".",
+                "cur",
+                "incoming"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "existing",
+                  "incoming"
+                ],
+                "add",
+                "inc"
+              ]
             ],
-            ["return"]
+            [
+              "return"
+            ]
           ]
         ],
-        ["define", "id", [".", "nodes", "length"]],
+        [
+          "define",
+          "id",
+          [
+            ".",
+            "nodes",
+            "length"
+          ]
+        ],
         [
           ".call",
           "nodes",
           "push",
           [
             "object/spread",
-            ["kv", "id", "id"],
-            ["kv", "incoming", [".", "cur", "incoming"]],
-            ["kv", "next", [".", "cur", "next"]],
-            ["kv", "now", [".", "cur", "now"]]
+            [
+              "kv",
+              "id",
+              "id"
+            ],
+            [
+              "kv",
+              "incoming",
+              [
+                ".",
+                "cur",
+                "incoming"
+              ]
+            ],
+            [
+              "kv",
+              "next",
+              [
+                ".",
+                "cur",
+                "next"
+              ]
+            ],
+            [
+              "kv",
+              "now",
+              [
+                ".",
+                "cur",
+                "now"
+              ]
+            ]
           ]
         ],
         [
@@ -762,17 +1934,53 @@
           "push",
           [
             "object/spread",
-            ["kv", "incoming", ["new", "Set", ["array/make", "id"]]],
+            [
+              "kv",
+              "incoming",
+              [
+                "new",
+                "Set",
+                [
+                  "array/make",
+                  "id"
+                ]
+              ]
+            ],
             [
               "kv",
               "newForms",
               [
                 "array/make",
-                ["spread", [".call", [".", "cur", "next"], "values"]]
+                [
+                  "spread",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "cur",
+                      "next"
+                    ],
+                    "values"
+                  ]
+                ]
               ]
             ],
-            ["kv", "next", ["new", "Map"]],
-            ["kv", "now", ["new", "Map"]]
+            [
+              "kv",
+              "next",
+              [
+                "new",
+                "Map"
+              ]
+            ],
+            [
+              "kv",
+              "now",
+              [
+                "new",
+                "Map"
+              ]
+            ]
           ]
         ]
       ]
@@ -781,62 +1989,213 @@
       "name": "stepTableauWork",
       "export": false,
       "runtimeOnly": true,
-      "params": [["cur", "TableauWork"], ["stack", "TableauWork[]"]],
+      "params": [
+        [
+          "cur",
+          "TableauWork"
+        ],
+        [
+          "stack",
+          "TableauWork[]"
+        ]
+      ],
       "returns": "void",
       "body": [
         "begin",
         [
           "define",
           "f",
-          ["as", [".call", [".", "cur", "newForms"], "pop"], "NnfFormula"]
+          [
+            "as",
+            [
+              ".call",
+              [
+                ".",
+                "cur",
+                "newForms"
+              ],
+              "pop"
+            ],
+            "NnfFormula"
+          ]
         ],
-        ["define", "key", ["nnfKey", "f"]],
+        [
+          "define",
+          "key",
+          [
+            "nnfKey",
+            "f"
+          ]
+        ],
         [
           "if",
-          [".call", [".", "cur", "now"], "has", "key"],
-          ["begin", [".call", "stack", "push", "cur"], ["return"]]
+          [
+            ".call",
+            [
+              ".",
+              "cur",
+              "now"
+            ],
+            "has",
+            "key"
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "stack",
+              "push",
+              "cur"
+            ],
+            [
+              "return"
+            ]
+          ]
         ],
         [
           "if",
-          ["contradictsNow", "f", [".", "cur", "now"]],
-          ["begin", ["return"]]
+          [
+            "contradictsNow",
+            "f",
+            [
+              ".",
+              "cur",
+              "now"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return"
+            ]
+          ]
         ],
-        [".call", [".", "cur", "now"], "set", "key", "f"],
+        [
+          ".call",
+          [
+            ".",
+            "cur",
+            "now"
+          ],
+          "set",
+          "key",
+          "f"
+        ],
         [
           "if",
           [
             "or",
-            ["=", [".", "f", "kind"], "true"],
-            ["=", [".", "f", "kind"], "atom"]
+            [
+              "=",
+              [
+                ".",
+                "f",
+                "kind"
+              ],
+              "true"
+            ],
+            [
+              "=",
+              [
+                ".",
+                "f",
+                "kind"
+              ],
+              "atom"
+            ]
           ],
-          ["begin", [".call", "stack", "push", "cur"]],
+          [
+            "begin",
+            [
+              ".call",
+              "stack",
+              "push",
+              "cur"
+            ]
+          ],
           [
             "if",
-            ["=", [".", "f", "kind"], "and"],
+            [
+              "=",
+              [
+                ".",
+                "f",
+                "kind"
+              ],
+              "and"
+            ],
             [
               "begin",
               [
                 ".call",
-                [".", "cur", "newForms"],
+                [
+                  ".",
+                  "cur",
+                  "newForms"
+                ],
                 "push",
-                [".", "f", "left"],
-                [".", "f", "right"]
+                [
+                  ".",
+                  "f",
+                  "left"
+                ],
+                [
+                  ".",
+                  "f",
+                  "right"
+                ]
               ],
-              [".call", "stack", "push", "cur"]
+              [
+                ".call",
+                "stack",
+                "push",
+                "cur"
+              ]
             ],
             [
               "if",
-              ["=", [".", "f", "kind"], ["quote", "next"]],
+              [
+                "=",
+                [
+                  ".",
+                  "f",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "next"
+                ]
+              ],
               [
                 "begin",
                 [
                   ".call",
-                  [".", "cur", "next"],
+                  [
+                    ".",
+                    "cur",
+                    "next"
+                  ],
                   "set",
-                  ["nnfKey", [".", "f", "sub"]],
-                  [".", "f", "sub"]
+                  [
+                    "nnfKey",
+                    [
+                      ".",
+                      "f",
+                      "sub"
+                    ]
+                  ],
+                  [
+                    ".",
+                    "f",
+                    "sub"
+                  ]
                 ],
-                [".call", "stack", "push", "cur"]
+                [
+                  ".call",
+                  "stack",
+                  "push",
+                  "cur"
+                ]
               ],
               [
                 "if",
@@ -844,20 +2203,57 @@
                   "or",
                   [
                     "or",
-                    ["=", [".", "f", "kind"], "or"],
-                    ["=", [".", "f", "kind"], "until"]
+                    [
+                      "=",
+                      [
+                        ".",
+                        "f",
+                        "kind"
+                      ],
+                      "or"
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "f",
+                        "kind"
+                      ],
+                      "until"
+                    ]
                   ],
-                  ["=", [".", "f", "kind"], "release"]
+                  [
+                    "=",
+                    [
+                      ".",
+                      "f",
+                      "kind"
+                    ],
+                    "release"
+                  ]
                 ],
                 [
                   "begin",
                   [
                     "define-destr",
                     "[b1, b2]",
-                    ["b1", "b2"],
-                    ["splitBinaryWork", "cur", "f"]
+                    [
+                      "b1",
+                      "b2"
+                    ],
+                    [
+                      "splitBinaryWork",
+                      "cur",
+                      "f"
+                    ]
                   ],
-                  [".call", "stack", "push", "b2", "b1"]
+                  [
+                    ".call",
+                    "stack",
+                    "push",
+                    "b2",
+                    "b1"
+                  ]
                 ]
               ]
             ]
@@ -869,7 +2265,16 @@
       "name": "buildGbaAcceptSets",
       "export": false,
       "runtimeOnly": true,
-      "params": [["root", "NnfFormula"], ["nodes", "readonly GbaNode[]"]],
+      "params": [
+        [
+          "root",
+          "NnfFormula"
+        ],
+        [
+          "nodes",
+          "readonly GbaNode[]"
+        ]
+      ],
       "returns": "readonly ReadonlySet<number>[]",
       "body": [
         "begin",
@@ -881,14 +2286,46 @@
             "Map<string, Extract<NnfFormula, { readonly kind: \"until\" }>>"
           ]
         ],
-        ["collectUntilSubformulas", "root", "untils"],
-        ["define", "acceptSets", ["array/make"], "Set<number>[]"],
+        [
+          "collectUntilSubformulas",
+          "root",
+          "untils"
+        ],
+        [
+          "define",
+          "acceptSets",
+          [
+            "array/make"
+          ],
+          "Set<number>[]"
+        ],
         [
           "for-of",
-          ["uKey", "uForm"],
+          [
+            "uKey",
+            "uForm"
+          ],
           "untils",
-          ["define", "rKey", ["nnfKey", [".", "uForm", "right"]]],
-          ["define", "set", ["new", "Set<number>"]],
+          [
+            "define",
+            "rKey",
+            [
+              "nnfKey",
+              [
+                ".",
+                "uForm",
+                "right"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "set",
+            [
+              "new",
+              "Set<number>"
+            ]
+          ],
           [
             "for-of",
             "node",
@@ -897,26 +2334,79 @@
               "if",
               [
                 "or",
-                ["not", [".call", [".", "node", "now"], "has", "uKey"]],
-                [".call", [".", "node", "now"], "has", "rKey"]
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "node",
+                      "now"
+                    ],
+                    "has",
+                    "uKey"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "node",
+                    "now"
+                  ],
+                  "has",
+                  "rKey"
+                ]
               ],
-              ["begin", [".call", "set", "add", [".", "node", "id"]]]
+              [
+                "begin",
+                [
+                  ".call",
+                  "set",
+                  "add",
+                  [
+                    ".",
+                    "node",
+                    "id"
+                  ]
+                ]
+              ]
             ]
           ],
-          [".call", "acceptSets", "push", "set"]
+          [
+            ".call",
+            "acceptSets",
+            "push",
+            "set"
+          ]
         ],
-        ["return", "acceptSets"]
+        [
+          "return",
+          "acceptSets"
+        ]
       ]
     },
     {
       "name": "expandTableau",
       "export": false,
       "runtimeOnly": true,
-      "params": [["root", "NnfFormula"]],
+      "params": [
+        [
+          "root",
+          "NnfFormula"
+        ]
+      ],
       "returns": "Gba",
       "body": [
         "begin",
-        ["define", "nodes", ["array/make"], "GbaNode[]"],
+        [
+          "define",
+          "nodes",
+          [
+            "array/make"
+          ],
+          "GbaNode[]"
+        ],
         [
           "define",
           "stack",
@@ -924,32 +2414,137 @@
             "array/make",
             [
               "object/spread",
-              ["kv", "incoming", ["new", "Set", ["array/make", -1]]],
-              ["kv", "newForms", ["array/make", "root"]],
-              ["kv", "next", ["new", "Map"]],
-              ["kv", "now", ["new", "Map"]]
+              [
+                "kv",
+                "incoming",
+                [
+                  "new",
+                  "Set",
+                  [
+                    "array/make",
+                    -1
+                  ]
+                ]
+              ],
+              [
+                "kv",
+                "newForms",
+                [
+                  "array/make",
+                  "root"
+                ]
+              ],
+              [
+                "kv",
+                "next",
+                [
+                  "new",
+                  "Map"
+                ]
+              ],
+              [
+                "kv",
+                "now",
+                [
+                  "new",
+                  "Map"
+                ]
+              ]
             ]
           ],
           "TableauWork[]"
         ],
-        ["define", "MAX_GBA_NODES", 256],
+        [
+          "define",
+          "MAX_GBA_NODES",
+          256
+        ],
         [
           "while",
           [
             "and",
-            ["number/greaterThan", [".", "stack", "length"], 0],
-            ["number/lessThan", [".", "nodes", "length"], "MAX_GBA_NODES"]
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "stack",
+                "length"
+              ],
+              0
+            ],
+            [
+              "number/lessThan",
+              [
+                ".",
+                "nodes",
+                "length"
+              ],
+              "MAX_GBA_NODES"
+            ]
           ],
-          ["define", "cur", ["as", [".call", "stack", "pop"], "TableauWork"]],
+          [
+            "define",
+            "cur",
+            [
+              "as",
+              [
+                ".call",
+                "stack",
+                "pop"
+              ],
+              "TableauWork"
+            ]
+          ],
           [
             "if",
-            ["=", [".", [".", "cur", "newForms"], "length"], 0],
-            ["begin", ["finalizeTableauNode", "cur", "nodes", "stack"]],
-            ["begin", ["stepTableauWork", "cur", "stack"]]
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "cur",
+                  "newForms"
+                ],
+                "length"
+              ],
+              0
+            ],
+            [
+              "begin",
+              [
+                "finalizeTableauNode",
+                "cur",
+                "nodes",
+                "stack"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "stepTableauWork",
+                "cur",
+                "stack"
+              ]
+            ]
           ]
         ],
-        ["define", "initial", ["array/make"], "number[]"],
-        ["define", "transitions", ["new", "Map<number, number[]>"]],
+        [
+          "define",
+          "initial",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "define",
+          "transitions",
+          [
+            "new",
+            "Map<number, number[]>"
+          ]
+        ],
         [
           "for-of",
           "node",
@@ -957,12 +2552,44 @@
           [
             "for-of",
             "src",
-            [".", "node", "incoming"],
+            [
+              ".",
+              "node",
+              "incoming"
+            ],
             [
               "if",
-              ["=", "src", -1],
-              ["begin", [".call", "initial", "push", [".", "node", "id"]]],
-              ["begin", ["pushMap", "transitions", "src", [".", "node", "id"]]]
+              [
+                "=",
+                "src",
+                -1
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "initial",
+                  "push",
+                  [
+                    ".",
+                    "node",
+                    "id"
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "pushMap",
+                  "transitions",
+                  "src",
+                  [
+                    ".",
+                    "node",
+                    "id"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
@@ -970,10 +2597,30 @@
           "return",
           [
             "object/spread",
-            ["kv", "acceptSets", ["buildGbaAcceptSets", "root", "nodes"]],
-            ["kv", "initial", "initial"],
-            ["kv", "nodes", "nodes"],
-            ["kv", "transitions", "transitions"]
+            [
+              "kv",
+              "acceptSets",
+              [
+                "buildGbaAcceptSets",
+                "root",
+                "nodes"
+              ]
+            ],
+            [
+              "kv",
+              "initial",
+              "initial"
+            ],
+            [
+              "kv",
+              "nodes",
+              "nodes"
+            ],
+            [
+              "kv",
+              "transitions",
+              "transitions"
+            ]
           ]
         ]
       ]
@@ -983,9 +2630,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["node", "GbaNode"],
-        ["atomMatches", "readonly ReadonlySet<number>[]"],
-        ["stateIdx", "number"]
+        [
+          "node",
+          "GbaNode"
+        ],
+        [
+          "atomMatches",
+          "readonly ReadonlySet<number>[]"
+        ],
+        [
+          "stateIdx",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
@@ -993,11 +2649,35 @@
         [
           "for-of",
           "f",
-          [".call", [".", "node", "now"], "values"],
+          [
+            ".call",
+            [
+              ".",
+              "node",
+              "now"
+            ],
+            "values"
+          ],
           [
             "if",
-            ["not", ["=", [".", "f", "kind"], "atom"]],
-            ["begin", ["continue"]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "f",
+                  "kind"
+                ],
+                "atom"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
           [
             "define",
@@ -1006,7 +2686,15 @@
               "=",
               [
                 "ts/opt-mcall",
-                ["index", "atomMatches", [".", "f", "id"]],
+                [
+                  "index",
+                  "atomMatches",
+                  [
+                    ".",
+                    "f",
+                    "id"
+                  ]
+                ],
                 "has",
                 "stateIdx"
               ],
@@ -1015,74 +2703,233 @@
           ],
           [
             "if",
-            ["cond", [[".", "f", "neg"], "holds"], ["else", ["not", "holds"]]],
-            ["begin", ["return", false]]
+            [
+              "cond",
+              [
+                [
+                  ".",
+                  "f",
+                  "neg"
+                ],
+                "holds"
+              ],
+              [
+                "else",
+                [
+                  "not",
+                  "holds"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                false
+              ]
+            ]
           ]
         ],
-        ["return", true]
+        [
+          "return",
+          true
+        ]
       ]
     },
     {
       "name": "buildTransitionAdj",
       "doc": "Builds an adjacency map from an indexed edge list.",
       "runtimeOnly": true,
-      "params": [["edges", "readonly LtlEdge[]"]],
+      "params": [
+        [
+          "edges",
+          "readonly LtlEdge[]"
+        ]
+      ],
       "returns": "Map<number, LtlEdge[]>",
       "body": [
         "begin",
-        ["define", "adj", ["new", "Map<number, LtlEdge[]>"]],
-        ["for-of", "e", "edges", ["pushMap", "adj", [".", "e", "from"], "e"]],
-        ["return", "adj"]
+        [
+          "define",
+          "adj",
+          [
+            "new",
+            "Map<number, LtlEdge[]>"
+          ]
+        ],
+        [
+          "for-of",
+          "e",
+          "edges",
+          [
+            "pushMap",
+            "adj",
+            [
+              ".",
+              "e",
+              "from"
+            ],
+            "e"
+          ]
+        ],
+        [
+          "return",
+          "adj"
+        ]
       ]
     },
     {
       "name": "computeEnabledSets",
       "doc": "Computes for each action the states where `⟨action⟩_vars` (non-stuttering) is enabled.",
       "runtimeOnly": true,
-      "params": [["edges", "readonly LtlEdge[]"]],
+      "params": [
+        [
+          "edges",
+          "readonly LtlEdge[]"
+        ]
+      ],
       "returns": "Map<string, Set<number>>",
       "body": [
         "begin",
-        ["define", "enabled", ["new", "Map<string, Set<number>>"]],
+        [
+          "define",
+          "enabled",
+          [
+            "new",
+            "Map<string, Set<number>>"
+          ]
+        ],
         [
           "for-of",
           "e",
           "edges",
           [
             "if",
-            ["not", ["=", [".", "e", "from"], [".", "e", "to"]]],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "e",
+                  "from"
+                ],
+                [
+                  ".",
+                  "e",
+                  "to"
+                ]
+              ]
+            ],
             [
               "begin",
-              ["addMapSet", "enabled", [".", "e", "action"], [".", "e", "from"]]
+              [
+                "addMapSet",
+                "enabled",
+                [
+                  ".",
+                  "e",
+                  "action"
+                ],
+                [
+                  ".",
+                  "e",
+                  "from"
+                ]
+              ]
             ]
           ]
         ],
-        ["return", "enabled"]
+        [
+          "return",
+          "enabled"
+        ]
       ]
     },
     {
       "name": "buildSystemAdj",
       "export": false,
       "runtimeOnly": true,
-      "params": [["input", "LtlCheckInput"]],
+      "params": [
+        [
+          "input",
+          "LtlCheckInput"
+        ]
+      ],
       "returns": "Map<number, LtlEdge[]>",
       "body": [
         "begin",
-        ["define", "sysAdj", ["buildTransitionAdj", [".", "input", "edges"]]],
+        [
+          "define",
+          "sysAdj",
+          [
+            "buildTransitionAdj",
+            [
+              ".",
+              "input",
+              "edges"
+            ]
+          ]
+        ],
         [
           "if",
-          ["not", [".", "input", "stuttering"]],
-          ["begin", ["return", "sysAdj"]]
+          [
+            "not",
+            [
+              ".",
+              "input",
+              "stuttering"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "sysAdj"
+            ]
+          ]
         ],
         [
           "for",
-          ["let", "s", 0],
-          ["number/lessThan", "s", [".", [".", "input", "states"], "length"]],
-          ["assign", "s", "+=", 1],
+          [
+            "let",
+            "s",
+            0
+          ],
+          [
+            "number/lessThan",
+            "s",
+            [
+              ".",
+              [
+                ".",
+                "input",
+                "states"
+              ],
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "s",
+            "+=",
+            1
+          ],
           [
             "define",
             "list",
-            ["??", [".call", "sysAdj", "get", "s"], ["array/make"]]
+            [
+              "??",
+              [
+                ".call",
+                "sysAdj",
+                "get",
+                "s"
+              ],
+              [
+                "array/make"
+              ]
+            ]
           ],
           [
             "if",
@@ -1092,7 +2939,21 @@
                 ".call",
                 "list",
                 "some",
-                ["lambda", ["e"], ["=", [".", "e", "to"], "s"]]
+                [
+                  "lambda",
+                  [
+                    "e"
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "e",
+                      "to"
+                    ],
+                    "s"
+                  ]
+                ]
               ]
             ],
             [
@@ -1103,51 +2964,130 @@
                 "push",
                 [
                   "object/spread",
-                  ["kv", "action", "stutter"],
-                  ["kv", "from", "s"],
-                  ["kv", "to", "s"]
+                  [
+                    "kv",
+                    "action",
+                    "stutter"
+                  ],
+                  [
+                    "kv",
+                    "from",
+                    "s"
+                  ],
+                  [
+                    "kv",
+                    "to",
+                    "s"
+                  ]
                 ]
               ]
             ]
           ],
-          [".call", "sysAdj", "set", "s", "list"]
+          [
+            ".call",
+            "sysAdj",
+            "set",
+            "s",
+            "list"
+          ]
         ],
-        ["return", "sysAdj"]
+        [
+          "return",
+          "sysAdj"
+        ]
       ]
     },
     {
       "name": "liftAcceptSets",
       "export": false,
       "runtimeOnly": true,
-      "params": [["gba", "Gba"], ["gbaOf", "readonly number[]"]],
+      "params": [
+        [
+          "gba",
+          "Gba"
+        ],
+        [
+          "gbaOf",
+          "readonly number[]"
+        ]
+      ],
       "returns": "readonly ReadonlySet<number>[]",
       "body": [
         ".call",
-        [".", "gba", "acceptSets"],
+        [
+          ".",
+          "gba",
+          "acceptSets"
+        ],
         "map",
         [
           "lambda",
-          ["gbaSet"],
+          [
+            "gbaSet"
+          ],
           [
             "begin",
-            ["define", "pSet", ["new", "Set<number>"]],
+            [
+              "define",
+              "pSet",
+              [
+                "new",
+                "Set<number>"
+              ]
+            ],
             [
               "for",
-              ["let", "pid", 0],
-              ["number/lessThan", "pid", [".", "gbaOf", "length"]],
-              ["assign", "pid", "+=", 1],
+              [
+                "let",
+                "pid",
+                0
+              ],
+              [
+                "number/lessThan",
+                "pid",
+                [
+                  ".",
+                  "gbaOf",
+                  "length"
+                ]
+              ],
+              [
+                "assign",
+                "pid",
+                "+=",
+                1
+              ],
               [
                 "if",
                 [
                   ".call",
                   "gbaSet",
                   "has",
-                  ["as", ["index", "gbaOf", "pid"], "number"]
+                  [
+                    "as",
+                    [
+                      "index",
+                      "gbaOf",
+                      "pid"
+                    ],
+                    "number"
+                  ]
                 ],
-                ["begin", [".call", "pSet", "add", "pid"]]
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "pSet",
+                    "add",
+                    "pid"
+                  ]
+                ]
               ]
             ],
-            ["return", "pSet"]
+            [
+              "return",
+              "pSet"
+            ]
           ]
         ]
       ]
@@ -1156,37 +3096,165 @@
       "name": "buildProductGraph",
       "export": false,
       "runtimeOnly": true,
-      "params": [["input", "LtlCheckInput"], ["gba", "Gba"]],
+      "params": [
+        [
+          "input",
+          "LtlCheckInput"
+        ],
+        [
+          "gba",
+          "Gba"
+        ]
+      ],
       "returns": "ProductGraph",
       "body": [
         "begin",
-        ["define", "sysAdj", ["buildSystemAdj", "input"]],
-        ["define", "pairToId", ["new", "Map<string, number>"]],
-        ["define", "origState", ["array/make"], "number[]"],
-        ["define", "gbaOf", ["array/make"], "number[]"],
-        ["define", "queue", ["array/make"], "number[]"],
-        ["define", "initial", ["array/make"], "number[]"],
+        [
+          "define",
+          "sysAdj",
+          [
+            "buildSystemAdj",
+            "input"
+          ]
+        ],
+        [
+          "define",
+          "pairToId",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
+        [
+          "define",
+          "origState",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "define",
+          "gbaOf",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "define",
+          "queue",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "define",
+          "initial",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
         [
           "define",
           "intern",
           [
             "lambda",
-            [["s", "number"], ["q", "number"]],
+            [
+              [
+                "s",
+                "number"
+              ],
+              [
+                "q",
+                "number"
+              ]
+            ],
             [
               "begin",
-              ["define", "key", ["template", "s", ["quote", "|"], "q"]],
-              ["define", "existing", [".call", "pairToId", "get", "key"]],
+              [
+                "define",
+                "key",
+                [
+                  "template",
+                  "s",
+                  [
+                    "quote",
+                    "|"
+                  ],
+                  "q"
+                ]
+              ],
+              [
+                "define",
+                "existing",
+                [
+                  ".call",
+                  "pairToId",
+                  "get",
+                  "key"
+                ]
+              ],
               [
                 "if",
-                ["not", ["=", "existing", ["undefined"]]],
-                ["begin", ["return", "existing"]]
+                [
+                  "not",
+                  [
+                    "=",
+                    "existing",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    "existing"
+                  ]
+                ]
               ],
-              ["define", "id", [".", "origState", "length"]],
-              [".call", "pairToId", "set", "key", "id"],
-              [".call", "origState", "push", "s"],
-              [".call", "gbaOf", "push", "q"],
-              [".call", "queue", "push", "id"],
-              ["return", "id"]
+              [
+                "define",
+                "id",
+                [
+                  ".",
+                  "origState",
+                  "length"
+                ]
+              ],
+              [
+                ".call",
+                "pairToId",
+                "set",
+                "key",
+                "id"
+              ],
+              [
+                ".call",
+                "origState",
+                "push",
+                "s"
+              ],
+              [
+                ".call",
+                "gbaOf",
+                "push",
+                "q"
+              ],
+              [
+                ".call",
+                "queue",
+                "push",
+                "id"
+              ],
+              [
+                "return",
+                "id"
+              ]
             ],
             "number"
           ]
@@ -1194,32 +3262,79 @@
         [
           "for-of",
           "s0",
-          [".", "input", "initial"],
+          [
+            ".",
+            "input",
+            "initial"
+          ],
           [
             "for-of",
             "q0",
-            [".", "gba", "initial"],
-            ["define", "node", ["index", [".", "gba", "nodes"], "q0"]],
+            [
+              ".",
+              "gba",
+              "initial"
+            ],
+            [
+              "define",
+              "node",
+              [
+                "index",
+                [
+                  ".",
+                  "gba",
+                  "nodes"
+                ],
+                "q0"
+              ]
+            ],
             [
               "if",
               [
                 "and",
-                ["not", ["=", "node", ["undefined"]]],
+                [
+                  "not",
+                  [
+                    "=",
+                    "node",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
                 [
                   "gbaNodeMatchesState",
                   "node",
-                  [".", "input", "atomMatches"],
+                  [
+                    ".",
+                    "input",
+                    "atomMatches"
+                  ],
                   "s0"
                 ]
               ],
-              ["begin", [".call", "initial", "push", ["intern", "s0", "q0"]]]
+              [
+                "begin",
+                [
+                  ".call",
+                  "initial",
+                  "push",
+                  [
+                    "intern",
+                    "s0",
+                    "q0"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
         [
           "define",
           "edges",
-          ["array/make"],
+          [
+            "array/make"
+          ],
           "{\n    readonly action: string;\n    readonly from: number;\n    readonly to: number;\n  }[]"
         ],
         [
@@ -1234,56 +3349,161 @@
           "for-of",
           "pid",
           "queue",
-          ["define", "s", ["as", ["index", "origState", "pid"], "number"]],
-          ["define", "q", ["as", ["index", "gbaOf", "pid"], "number"]],
+          [
+            "define",
+            "s",
+            [
+              "as",
+              [
+                "index",
+                "origState",
+                "pid"
+              ],
+              "number"
+            ]
+          ],
+          [
+            "define",
+            "q",
+            [
+              "as",
+              [
+                "index",
+                "gbaOf",
+                "pid"
+              ],
+              "number"
+            ]
+          ],
           [
             "define",
             "nextQs",
             [
               "??",
-              [".call", [".", "gba", "transitions"], "get", "q"],
-              ["array/make"]
+              [
+                ".call",
+                [
+                  ".",
+                  "gba",
+                  "transitions"
+                ],
+                "get",
+                "q"
+              ],
+              [
+                "array/make"
+              ]
             ]
           ],
           [
             "define",
             "out",
-            ["array/make"],
+            [
+              "array/make"
+            ],
             "{ readonly action: string; readonly to: number }[]"
           ],
           [
             "for-of",
             "e",
-            ["??", [".call", "sysAdj", "get", "s"], ["array/make"]],
+            [
+              "??",
+              [
+                ".call",
+                "sysAdj",
+                "get",
+                "s"
+              ],
+              [
+                "array/make"
+              ]
+            ],
             [
               "for-of",
               "nq",
               "nextQs",
-              ["define", "node", ["index", [".", "gba", "nodes"], "nq"]],
+              [
+                "define",
+                "node",
+                [
+                  "index",
+                  [
+                    ".",
+                    "gba",
+                    "nodes"
+                  ],
+                  "nq"
+                ]
+              ],
               [
                 "if",
                 [
                   "and",
-                  ["not", ["=", "node", ["undefined"]]],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "node",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
                   [
                     "gbaNodeMatchesState",
                     "node",
-                    [".", "input", "atomMatches"],
-                    [".", "e", "to"]
+                    [
+                      ".",
+                      "input",
+                      "atomMatches"
+                    ],
+                    [
+                      ".",
+                      "e",
+                      "to"
+                    ]
                   ]
                 ],
                 [
                   "begin",
-                  ["define", "toId", ["intern", [".", "e", "to"], "nq"]],
+                  [
+                    "define",
+                    "toId",
+                    [
+                      "intern",
+                      [
+                        ".",
+                        "e",
+                        "to"
+                      ],
+                      "nq"
+                    ]
+                  ],
                   [
                     ".call",
                     "edges",
                     "push",
                     [
                       "object/spread",
-                      ["kv", "action", [".", "e", "action"]],
-                      ["kv", "from", "pid"],
-                      ["kv", "to", "toId"]
+                      [
+                        "kv",
+                        "action",
+                        [
+                          ".",
+                          "e",
+                          "action"
+                        ]
+                      ],
+                      [
+                        "kv",
+                        "from",
+                        "pid"
+                      ],
+                      [
+                        "kv",
+                        "to",
+                        "toId"
+                      ]
                     ]
                   ],
                   [
@@ -1292,26 +3512,76 @@
                     "push",
                     [
                       "object/spread",
-                      ["kv", "action", [".", "e", "action"]],
-                      ["kv", "to", "toId"]
+                      [
+                        "kv",
+                        "action",
+                        [
+                          ".",
+                          "e",
+                          "action"
+                        ]
+                      ],
+                      [
+                        "kv",
+                        "to",
+                        "toId"
+                      ]
                     ]
                   ]
                 ]
               ]
             ]
           ],
-          [".call", "adj", "set", "pid", "out"]
+          [
+            ".call",
+            "adj",
+            "set",
+            "pid",
+            "out"
+          ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "acceptSets", ["liftAcceptSets", "gba", "gbaOf"]],
-            ["kv", "adj", "adj"],
-            ["kv", "edges", "edges"],
-            ["kv", "initial", "initial"],
-            ["kv", "origState", "origState"],
-            ["kv", "size", [".", "origState", "length"]]
+            [
+              "kv",
+              "acceptSets",
+              [
+                "liftAcceptSets",
+                "gba",
+                "gbaOf"
+              ]
+            ],
+            [
+              "kv",
+              "adj",
+              "adj"
+            ],
+            [
+              "kv",
+              "edges",
+              "edges"
+            ],
+            [
+              "kv",
+              "initial",
+              "initial"
+            ],
+            [
+              "kv",
+              "origState",
+              "origState"
+            ],
+            [
+              "kv",
+              "size",
+              [
+                ".",
+                "origState",
+                "length"
+              ]
+            ]
           ]
         ]
       ]
@@ -1321,16 +3591,36 @@
       "doc": "True when `members` has at least one cycle (size > 1 or an internal self-loop).",
       "runtimeOnly": true,
       "params": [
-        ["members", "ReadonlySet<number>"],
-        ["adj", "ReadonlyMap<number, readonly { readonly to: number }[]>"]
+        [
+          "members",
+          "ReadonlySet<number>"
+        ],
+        [
+          "adj",
+          "ReadonlyMap<number, readonly { readonly to: number }[]>"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          ["number/greaterThan", [".", "members", "size"], 1],
-          ["begin", ["return", true]]
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "members",
+              "size"
+            ],
+            1
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
         ],
         [
           "for-of",
@@ -1340,14 +3630,48 @@
             "if",
             [
               ".call",
-              ["??", [".call", "adj", "get", "u"], ["array/make"]],
+              [
+                "??",
+                [
+                  ".call",
+                  "adj",
+                  "get",
+                  "u"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
               "some",
-              ["lambda", ["e"], ["=", [".", "e", "to"], "u"]]
+              [
+                "lambda",
+                [
+                  "e"
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "e",
+                    "to"
+                  ],
+                  "u"
+                ]
+              ]
             ],
-            ["begin", ["return", true]]
+            [
+              "begin",
+              [
+                "return",
+                true
+              ]
+            ]
           ]
         ],
-        ["return", false]
+        [
+          "return",
+          false
+        ]
       ]
     },
     {
@@ -1355,17 +3679,30 @@
       "doc": "Collects all non-stuttering actions taken by edges wholly inside `members`.",
       "runtimeOnly": true,
       "params": [
-        ["members", "ReadonlySet<number>"],
+        [
+          "members",
+          "ReadonlySet<number>"
+        ],
         [
           "adj",
           "ReadonlyMap<\n    number,\n    readonly { readonly action: string; readonly to: number }[]\n  >"
         ],
-        ["origState?", "readonly number[]"]
+        [
+          "origState?",
+          "readonly number[]"
+        ]
       ],
       "returns": "Set<string>",
       "body": [
         "begin",
-        ["define", "taken", ["new", "Set<string>"]],
+        [
+          "define",
+          "taken",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "u",
@@ -1373,15 +3710,43 @@
           [
             "for-of",
             "e",
-            ["??", [".call", "adj", "get", "u"], ["array/make"]],
+            [
+              "??",
+              [
+                ".call",
+                "adj",
+                "get",
+                "u"
+              ],
+              [
+                "array/make"
+              ]
+            ],
             [
               "define",
               "changed",
               [
                 "cond",
                 [
-                  ["=", "origState", ["undefined"]],
-                  ["not", ["=", "u", [".", "e", "to"]]]
+                  [
+                    "=",
+                    "origState",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "u",
+                      [
+                        ".",
+                        "e",
+                        "to"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "else",
@@ -1389,8 +3754,20 @@
                     "not",
                     [
                       "=",
-                      ["index", "origState", "u"],
-                      ["index", "origState", [".", "e", "to"]]
+                      [
+                        "index",
+                        "origState",
+                        "u"
+                      ],
+                      [
+                        "index",
+                        "origState",
+                        [
+                          ".",
+                          "e",
+                          "to"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -1398,12 +3775,40 @@
             ],
             [
               "if",
-              ["and", "changed", [".call", "members", "has", [".", "e", "to"]]],
-              ["begin", [".call", "taken", "add", [".", "e", "action"]]]
+              [
+                "and",
+                "changed",
+                [
+                  ".call",
+                  "members",
+                  "has",
+                  [
+                    ".",
+                    "e",
+                    "to"
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "taken",
+                  "add",
+                  [
+                    ".",
+                    "e",
+                    "action"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["return", "taken"]
+        [
+          "return",
+          "taken"
+        ]
       ]
     },
     {
@@ -1411,11 +3816,26 @@
       "doc": "Checks whether SCC `members` violates any `WF(a)` or `SF(a)` constraint.",
       "runtimeOnly": true,
       "params": [
-        ["members", "ReadonlySet<number>"],
-        ["taken", "ReadonlySet<string>"],
-        ["enabledByAction", "ReadonlyMap<string, ReadonlySet<number>>"],
-        ["wf", "readonly string[]"],
-        ["sf", "readonly string[]"]
+        [
+          "members",
+          "ReadonlySet<number>"
+        ],
+        [
+          "taken",
+          "ReadonlySet<string>"
+        ],
+        [
+          "enabledByAction",
+          "ReadonlyMap<string, ReadonlySet<number>>"
+        ],
+        [
+          "wf",
+          "readonly string[]"
+        ],
+        [
+          "sf",
+          "readonly string[]"
+        ]
       ],
       "returns": "{ readonly action: string; readonly rule: \"sf\" | \"wf\" } | undefined",
       "body": [
@@ -1429,24 +3849,69 @@
             "find",
             [
               "lambda",
-              ["a"],
+              [
+                "a"
+              ],
               [
                 "begin",
-                ["define", "en", [".call", "enabledByAction", "get", "a"]],
+                [
+                  "define",
+                  "en",
+                  [
+                    ".call",
+                    "enabledByAction",
+                    "get",
+                    "a"
+                  ]
+                ],
                 [
                   "return",
                   [
                     "and",
                     [
                       "and",
-                      ["not", [".call", "taken", "has", "a"]],
-                      ["not", ["=", "en", ["undefined"]]]
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "taken",
+                          "has",
+                          "a"
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "en",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ]
                     ],
                     [
                       ".call",
-                      ["array/make", ["spread", "members"]],
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          "members"
+                        ]
+                      ],
                       "every",
-                      ["lambda", ["u"], [".call", "en", "has", "u"]]
+                      [
+                        "lambda",
+                        [
+                          "u"
+                        ],
+                        [
+                          ".call",
+                          "en",
+                          "has",
+                          "u"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -1456,15 +3921,35 @@
         ],
         [
           "if",
-          ["not", ["=", "wfFail", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "wfFail",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
               "return",
               [
                 "object/spread",
-                ["kv", "action", "wfFail"],
-                ["kv", "rule", ["quote", "wf"]]
+                [
+                  "kv",
+                  "action",
+                  "wfFail"
+                ],
+                [
+                  "kv",
+                  "rule",
+                  [
+                    "quote",
+                    "wf"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1478,24 +3963,69 @@
             "find",
             [
               "lambda",
-              ["a"],
+              [
+                "a"
+              ],
               [
                 "begin",
-                ["define", "en", [".call", "enabledByAction", "get", "a"]],
+                [
+                  "define",
+                  "en",
+                  [
+                    ".call",
+                    "enabledByAction",
+                    "get",
+                    "a"
+                  ]
+                ],
                 [
                   "return",
                   [
                     "and",
                     [
                       "and",
-                      ["not", [".call", "taken", "has", "a"]],
-                      ["not", ["=", "en", ["undefined"]]]
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "taken",
+                          "has",
+                          "a"
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          "en",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ]
                     ],
                     [
                       ".call",
-                      ["array/make", ["spread", "members"]],
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          "members"
+                        ]
+                      ],
                       "some",
-                      ["lambda", ["u"], [".call", "en", "has", "u"]]
+                      [
+                        "lambda",
+                        [
+                          "u"
+                        ],
+                        [
+                          ".call",
+                          "en",
+                          "has",
+                          "u"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -1507,13 +4037,35 @@
           "return",
           [
             "cond",
-            [["=", "sfFail", ["undefined"]], ["undefined"]],
+            [
+              [
+                "=",
+                "sfFail",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
             [
               "else",
               [
                 "object/spread",
-                ["kv", "action", "sfFail"],
-                ["kv", "rule", ["quote", "sf"]]
+                [
+                  "kv",
+                  "action",
+                  "sfFail"
+                ],
+                [
+                  "kv",
+                  "rule",
+                  [
+                    "quote",
+                    "sf"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1524,14 +4076,39 @@
       "name": "findFairAcceptingScc",
       "doc": "Emerson-Lei fair-SCC search over `subset`, enforcing optional GBA acceptance sets and all `WF`/`SF` constraints (recording eliminations if requested).",
       "runtimeOnly": true,
-      "params": [["subset", "ReadonlySet<number>"], ["env", "FairSccEnv"]],
+      "params": [
+        [
+          "subset",
+          "ReadonlySet<number>"
+        ],
+        [
+          "env",
+          "FairSccEnv"
+        ]
+      ],
       "returns": "ReadonlySet<number> | undefined",
       "body": [
         "begin",
         [
           "if",
-          ["=", [".", "subset", "size"], 0],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "=",
+            [
+              ".",
+              "subset",
+              "size"
+            ],
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -1540,13 +4117,24 @@
             "stronglyConnected",
             [
               ".call",
-              ["array/make", ["spread", "subset"]],
+              [
+                "array/make",
+                [
+                  "spread",
+                  "subset"
+                ]
+              ],
               "map",
-              ["global", "String"]
+              [
+                "global",
+                "String"
+              ]
             ],
             [
               "lambda",
-              ["id"],
+              [
+                "id"
+              ],
               [
                 ".call",
                 [
@@ -1555,24 +4143,61 @@
                     "??",
                     [
                       ".call",
-                      [".", "env", "adj"],
+                      [
+                        ".",
+                        "env",
+                        "adj"
+                      ],
                       "get",
-                      ["ts/call", ["global", "Number"], "id"]
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "Number"
+                        ],
+                        "id"
+                      ]
                     ],
-                    ["array/make"]
+                    [
+                      "array/make"
+                    ]
                   ],
                   "filter",
                   [
                     "lambda",
-                    ["e"],
-                    [".call", "subset", "has", [".", "e", "to"]]
+                    [
+                      "e"
+                    ],
+                    [
+                      ".call",
+                      "subset",
+                      "has",
+                      [
+                        ".",
+                        "e",
+                        "to"
+                      ]
+                    ]
                   ]
                 ],
                 "map",
                 [
                   "lambda",
-                  ["e"],
-                  ["ts/call", ["global", "String"], [".", "e", "to"]]
+                  [
+                    "e"
+                  ],
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      ".",
+                      "e",
+                      "to"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -1585,7 +4210,19 @@
           [
             "define",
             "members",
-            ["new", "Set", [".call", "raw", "map", ["global", "Number"]]]
+            [
+              "new",
+              "Set",
+              [
+                ".call",
+                "raw",
+                "map",
+                [
+                  "global",
+                  "Number"
+                ]
+              ]
+            ]
           ],
           [
             "define",
@@ -1594,18 +4231,41 @@
               "??",
               [
                 "ts/opt-mcall",
-                [".", "env", "acceptSets"],
+                [
+                  ".",
+                  "env",
+                  "acceptSets"
+                ],
                 "some",
                 [
                   "lambda",
-                  ["acc"],
+                  [
+                    "acc"
+                  ],
                   [
                     "not",
                     [
                       ".call",
-                      ["array/make", ["spread", "members"]],
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          "members"
+                        ]
+                      ],
                       "some",
-                      ["lambda", ["u"], [".call", "acc", "has", "u"]]
+                      [
+                        "lambda",
+                        [
+                          "u"
+                        ],
+                        [
+                          ".call",
+                          "acc",
+                          "has",
+                          "u"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -1617,10 +4277,26 @@
             "if",
             [
               "or",
-              ["not", ["isNonTrivialScc", "members", [".", "env", "adj"]]],
+              [
+                "not",
+                [
+                  "isNonTrivialScc",
+                  "members",
+                  [
+                    ".",
+                    "env",
+                    "adj"
+                  ]
+                ]
+              ],
               "missesAccept"
             ],
-            ["begin", ["continue"]]
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
           ],
           [
             "define",
@@ -1628,8 +4304,16 @@
             [
               "actionsTakenInScc",
               "members",
-              [".", "env", "adj"],
-              [".", "env", "origState"]
+              [
+                ".",
+                "env",
+                "adj"
+              ],
+              [
+                ".",
+                "env",
+                "origState"
+              ]
             ]
           ],
           [
@@ -1639,30 +4323,93 @@
               "findFairnessViolation",
               "members",
               "taken",
-              [".", "env", "enabledByAction"],
-              [".", "env", "wf"],
-              [".", "env", "sf"]
+              [
+                ".",
+                "env",
+                "enabledByAction"
+              ],
+              [
+                ".",
+                "env",
+                "wf"
+              ],
+              [
+                ".",
+                "env",
+                "sf"
+              ]
             ]
           ],
           [
             "if",
-            ["=", "issue", ["undefined"]],
-            ["begin", ["return", "members"]]
+            [
+              "=",
+              "issue",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                "members"
+              ]
+            ]
           ],
           [
             "ts/opt-mcall",
-            [".", "env", "eliminated"],
+            [
+              ".",
+              "env",
+              "eliminated"
+            ],
             "push",
             [
               "object/spread",
-              ["kv", "action", [".", "issue", "action"]],
-              ["kv", "rule", [".", "issue", "rule"]],
-              ["kv", "size", [".", "members", "size"]]
+              [
+                "kv",
+                "action",
+                [
+                  ".",
+                  "issue",
+                  "action"
+                ]
+              ],
+              [
+                "kv",
+                "rule",
+                [
+                  ".",
+                  "issue",
+                  "rule"
+                ]
+              ],
+              [
+                "kv",
+                "size",
+                [
+                  ".",
+                  "members",
+                  "size"
+                ]
+              ]
             ]
           ],
           [
             "if",
-            ["=", [".", "issue", "rule"], ["quote", "sf"]],
+            [
+              "=",
+              [
+                ".",
+                "issue",
+                "rule"
+              ],
+              [
+                "quote",
+                "sf"
+              ]
+            ],
             [
               "begin",
               [
@@ -1670,9 +4417,17 @@
                 "en",
                 [
                   ".call",
-                  [".", "env", "enabledByAction"],
+                  [
+                    ".",
+                    "env",
+                    "enabledByAction"
+                  ],
                   "get",
-                  [".", "issue", "action"]
+                  [
+                    ".",
+                    "issue",
+                    "action"
+                  ]
                 ]
               ],
               [
@@ -1683,26 +4438,70 @@
                   "Set",
                   [
                     ".call",
-                    ["array/make", ["spread", "members"]],
+                    [
+                      "array/make",
+                      [
+                        "spread",
+                        "members"
+                      ]
+                    ],
                     "filter",
                     [
                       "lambda",
-                      ["u"],
-                      ["not", ["ts/opt-mcall", "en", "has", "u"]]
+                      [
+                        "u"
+                      ],
+                      [
+                        "not",
+                        [
+                          "ts/opt-mcall",
+                          "en",
+                          "has",
+                          "u"
+                        ]
+                      ]
                     ]
                   ]
                 ]
               ],
-              ["define", "sub", ["findFairAcceptingScc", "pruned", "env"]],
+              [
+                "define",
+                "sub",
+                [
+                  "findFairAcceptingScc",
+                  "pruned",
+                  "env"
+                ]
+              ],
               [
                 "if",
-                ["not", ["=", "sub", ["undefined"]]],
-                ["begin", ["return", "sub"]]
+                [
+                  "not",
+                  [
+                    "=",
+                    "sub",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    "sub"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -1710,18 +4509,38 @@
       "doc": "Computes reachable node indices and shortest BFS parent pointers from `seeds`.",
       "runtimeOnly": true,
       "params": [
-        ["seeds", "readonly number[]"],
+        [
+          "seeds",
+          "readonly number[]"
+        ],
         [
           "adj",
           "ReadonlyMap<\n    number,\n    readonly { readonly action: string; readonly to: number }[]\n  >"
         ],
-        ["allowed?", "ReadonlySet<number>"]
+        [
+          "allowed?",
+          "ReadonlySet<number>"
+        ]
       ],
       "returns": "Map<number, BfsNode>",
       "body": [
         "begin",
-        ["define", "seen", ["new", "Map<number, BfsNode>"]],
-        ["define", "queue", ["array/make"], "number[]"],
+        [
+          "define",
+          "seen",
+          [
+            "new",
+            "Map<number, BfsNode>"
+          ]
+        ],
+        [
+          "define",
+          "queue",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
         [
           "for-of",
           "s",
@@ -1732,15 +4551,47 @@
               "and",
               [
                 "or",
-                ["=", "allowed", ["undefined"]],
-                [".call", "allowed", "has", "s"]
+                [
+                  "=",
+                  "allowed",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".call",
+                  "allowed",
+                  "has",
+                  "s"
+                ]
               ],
-              ["not", [".call", "seen", "has", "s"]]
+              [
+                "not",
+                [
+                  ".call",
+                  "seen",
+                  "has",
+                  "s"
+                ]
+              ]
             ],
             [
               "begin",
-              [".call", "seen", "set", "s", ["object/spread"]],
-              [".call", "queue", "push", "s"]
+              [
+                ".call",
+                "seen",
+                "set",
+                "s",
+                [
+                  "object/spread"
+                ]
+              ],
+              [
+                ".call",
+                "queue",
+                "push",
+                "s"
+              ]
             ]
           ]
         ],
@@ -1751,17 +4602,55 @@
           [
             "for-of",
             "e",
-            ["??", [".call", "adj", "get", "u"], ["array/make"]],
+            [
+              "??",
+              [
+                ".call",
+                "adj",
+                "get",
+                "u"
+              ],
+              [
+                "array/make"
+              ]
+            ],
             [
               "if",
               [
                 "and",
                 [
                   "or",
-                  ["=", "allowed", ["undefined"]],
-                  [".call", "allowed", "has", [".", "e", "to"]]
+                  [
+                    "=",
+                    "allowed",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "allowed",
+                    "has",
+                    [
+                      ".",
+                      "e",
+                      "to"
+                    ]
+                  ]
                 ],
-                ["not", [".call", "seen", "has", [".", "e", "to"]]]
+                [
+                  "not",
+                  [
+                    ".call",
+                    "seen",
+                    "has",
+                    [
+                      ".",
+                      "e",
+                      "to"
+                    ]
+                  ]
+                ]
               ],
               [
                 "begin",
@@ -1769,19 +4658,47 @@
                   ".call",
                   "seen",
                   "set",
-                  [".", "e", "to"],
+                  [
+                    ".",
+                    "e",
+                    "to"
+                  ],
                   [
                     "object/spread",
-                    ["kv", "action", [".", "e", "action"]],
-                    ["kv", "parent", "u"]
+                    [
+                      "kv",
+                      "action",
+                      [
+                        ".",
+                        "e",
+                        "action"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "parent",
+                      "u"
+                    ]
                   ]
                 ],
-                [".call", "queue", "push", [".", "e", "to"]]
+                [
+                  ".call",
+                  "queue",
+                  "push",
+                  [
+                    ".",
+                    "e",
+                    "to"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", "seen"]
+        [
+          "return",
+          "seen"
+        ]
       ]
     },
     {
@@ -1789,35 +4706,132 @@
       "doc": "Reconstructs the state path and action labels from BFS parent pointers.",
       "runtimeOnly": true,
       "params": [
-        ["parents", "ReadonlyMap<number, BfsNode>"],
-        ["target", "number"]
+        [
+          "parents",
+          "ReadonlyMap<number, BfsNode>"
+        ],
+        [
+          "target",
+          "number"
+        ]
       ],
       "returns": "{ readonly actions: string[]; readonly nodes: number[] }",
       "body": [
         "begin",
-        ["define", "nodes", ["array/make"], "number[]"],
-        ["define", "actions", ["array/make"], "string[]"],
-        ["let", "cur", "target", "number | undefined"],
+        [
+          "define",
+          "nodes",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "define",
+          "actions",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "let",
+          "cur",
+          "target",
+          "number | undefined"
+        ],
         [
           "while",
-          ["not", ["=", "cur", ["undefined"]]],
-          [".call", "nodes", "push", "cur"],
-          ["define", "info", [".call", "parents", "get", "cur"]],
+          [
+            "not",
+            [
+              "=",
+              "cur",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "nodes",
+            "push",
+            "cur"
+          ],
+          [
+            "define",
+            "info",
+            [
+              ".call",
+              "parents",
+              "get",
+              "cur"
+            ]
+          ],
           [
             "if",
-            ["not", ["=", ["?.", "info", "action"], ["undefined"]]],
-            ["begin", [".call", "actions", "push", [".", "info", "action"]]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  "?.",
+                  "info",
+                  "action"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "actions",
+                "push",
+                [
+                  ".",
+                  "info",
+                  "action"
+                ]
+              ]
+            ]
           ],
-          ["set!", "cur", ["?.", "info", "parent"]]
+          [
+            "set!",
+            "cur",
+            [
+              "?.",
+              "info",
+              "parent"
+            ]
+          ]
         ],
-        [".call", "nodes", "reverse"],
-        [".call", "actions", "reverse"],
+        [
+          ".call",
+          "nodes",
+          "reverse"
+        ],
+        [
+          ".call",
+          "actions",
+          "reverse"
+        ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "actions", "actions"],
-            ["kv", "nodes", "nodes"]
+            [
+              "kv",
+              "actions",
+              "actions"
+            ],
+            [
+              "kv",
+              "nodes",
+              "nodes"
+            ]
           ]
         ]
       ]
@@ -1827,18 +4841,35 @@
       "doc": "Finds a shortest path from `start` to `goal` within `allowed`.",
       "runtimeOnly": true,
       "params": [
-        ["start", "number"],
-        ["goal", "number"],
+        [
+          "start",
+          "number"
+        ],
+        [
+          "goal",
+          "number"
+        ],
         [
           "adj",
           "ReadonlyMap<\n    number,\n    readonly { readonly action: string; readonly to: number }[]\n  >"
         ],
-        ["allowed?", "ReadonlySet<number>"]
+        [
+          "allowed?",
+          "ReadonlySet<number>"
+        ]
       ],
       "returns": "{ readonly actions: string[]; readonly nodes: number[] }",
       "body": [
         "reconstructPath",
-        ["bfsParents", ["array/make", "start"], "adj", "allowed"],
+        [
+          "bfsParents",
+          [
+            "array/make",
+            "start"
+          ],
+          "adj",
+          "allowed"
+        ],
         "goal"
       ]
     },
@@ -1847,9 +4878,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["scc", "ReadonlySet<number>"],
-        ["product", "ProductGraph"],
-        ["states", "readonly unknown[]"]
+        [
+          "scc",
+          "ReadonlySet<number>"
+        ],
+        [
+          "product",
+          "ProductGraph"
+        ],
+        [
+          "states",
+          "readonly unknown[]"
+        ]
       ],
       "returns": "LtlLasso",
       "body": [
@@ -1859,7 +4899,19 @@
           "entry",
           [
             "as",
-            [".", [".call", [".call", "scc", "values"], "next"], "value"],
+            [
+              ".",
+              [
+                ".call",
+                [
+                  ".call",
+                  "scc",
+                  "values"
+                ],
+                "next"
+              ],
+              "value"
+            ],
             "number"
           ]
         ],
@@ -1870,35 +4922,99 @@
             "reconstructPath",
             [
               "bfsParents",
-              [".", "product", "initial"],
-              [".", "product", "adj"]
+              [
+                ".",
+                "product",
+                "initial"
+              ],
+              [
+                ".",
+                "product",
+                "adj"
+              ]
             ],
             "entry"
           ]
         ],
-        ["define", "cycleNodes", ["array/make", "entry"], "number[]"],
-        ["define", "cycleActions", ["array/make"], "string[]"],
-        ["let", "cur", "entry"],
+        [
+          "define",
+          "cycleNodes",
+          [
+            "array/make",
+            "entry"
+          ],
+          "number[]"
+        ],
+        [
+          "define",
+          "cycleActions",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "let",
+          "cur",
+          "entry"
+        ],
         [
           "for-of",
           "acc",
-          [".", "product", "acceptSets"],
+          [
+            ".",
+            "product",
+            "acceptSets"
+          ],
           [
             "define",
             "target",
             [
               ".call",
-              ["array/make", ["spread", "scc"]],
+              [
+                "array/make",
+                [
+                  "spread",
+                  "scc"
+                ]
+              ],
               "find",
-              ["lambda", ["u"], [".call", "acc", "has", "u"]]
+              [
+                "lambda",
+                [
+                  "u"
+                ],
+                [
+                  ".call",
+                  "acc",
+                  "has",
+                  "u"
+                ]
+              ]
             ]
           ],
           [
             "if",
             [
               "and",
-              ["not", ["=", "target", ["undefined"]]],
-              ["not", ["=", "target", "cur"]]
+              [
+                "not",
+                [
+                  "=",
+                  "target",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "target",
+                  "cur"
+                ]
+              ]
             ],
             [
               "begin",
@@ -1909,7 +5025,11 @@
                   "shortestPath",
                   "cur",
                   "target",
-                  [".", "product", "adj"],
+                  [
+                    ".",
+                    "product",
+                    "adj"
+                  ],
                   "scc"
                 ]
               ],
@@ -1917,15 +5037,38 @@
                 ".call",
                 "cycleNodes",
                 "push",
-                ["spread", [".call", [".", "seg", "nodes"], "slice", 1]]
+                [
+                  "spread",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "seg",
+                      "nodes"
+                    ],
+                    "slice",
+                    1
+                  ]
+                ]
               ],
               [
                 ".call",
                 "cycleActions",
                 "push",
-                ["spread", [".", "seg", "actions"]]
+                [
+                  "spread",
+                  [
+                    ".",
+                    "seg",
+                    "actions"
+                  ]
+                ]
               ],
-              ["set!", "cur", "target"]
+              [
+                "set!",
+                "cur",
+                "target"
+              ]
             ]
           ]
         ],
@@ -1936,24 +5079,60 @@
             ".call",
             [
               "??",
-              [".call", [".", "product", "adj"], "get", "cur"],
-              ["array/make"]
+              [
+                ".call",
+                [
+                  ".",
+                  "product",
+                  "adj"
+                ],
+                "get",
+                "cur"
+              ],
+              [
+                "array/make"
+              ]
             ],
             "find",
             [
               "lambda",
-              ["e"],
+              [
+                "e"
+              ],
               [
                 "and",
-                ["=", [".", "e", "to"], "entry"],
-                [".call", "scc", "has", [".", "e", "to"]]
+                [
+                  "=",
+                  [
+                    ".",
+                    "e",
+                    "to"
+                  ],
+                  "entry"
+                ],
+                [
+                  ".call",
+                  "scc",
+                  "has",
+                  [
+                    ".",
+                    "e",
+                    "to"
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["=", "backEdge", ["undefined"]],
+          [
+            "=",
+            "backEdge",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
             [
@@ -1963,16 +5142,51 @@
                 ".call",
                 [
                   "??",
-                  [".call", [".", "product", "adj"], "get", "cur"],
-                  ["array/make"]
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "product",
+                      "adj"
+                    ],
+                    "get",
+                    "cur"
+                  ],
+                  [
+                    "array/make"
+                  ]
                 ],
                 "find",
-                ["lambda", ["e"], [".call", "scc", "has", [".", "e", "to"]]]
+                [
+                  "lambda",
+                  [
+                    "e"
+                  ],
+                  [
+                    ".call",
+                    "scc",
+                    "has",
+                    [
+                      ".",
+                      "e",
+                      "to"
+                    ]
+                  ]
+                ]
               ]
             ],
             [
               "if",
-              ["not", ["=", "firstHop", ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  "firstHop",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "begin",
                 [
@@ -1980,9 +5194,17 @@
                   "seg",
                   [
                     "shortestPath",
-                    [".", "firstHop", "to"],
+                    [
+                      ".",
+                      "firstHop",
+                      "to"
+                    ],
                     "entry",
-                    [".", "product", "adj"],
+                    [
+                      ".",
+                      "product",
+                      "adj"
+                    ],
                     "scc"
                   ]
                 ],
@@ -1990,23 +5212,64 @@
                   ".call",
                   "cycleNodes",
                   "push",
-                  [".", "firstHop", "to"],
-                  ["spread", [".call", [".", "seg", "nodes"], "slice", 1]]
+                  [
+                    ".",
+                    "firstHop",
+                    "to"
+                  ],
+                  [
+                    "spread",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "seg",
+                        "nodes"
+                      ],
+                      "slice",
+                      1
+                    ]
+                  ]
                 ],
                 [
                   ".call",
                   "cycleActions",
                   "push",
-                  [".", "firstHop", "action"],
-                  ["spread", [".", "seg", "actions"]]
+                  [
+                    ".",
+                    "firstHop",
+                    "action"
+                  ],
+                  [
+                    "spread",
+                    [
+                      ".",
+                      "seg",
+                      "actions"
+                    ]
+                  ]
                 ]
               ]
             ]
           ],
           [
             "begin",
-            [".call", "cycleNodes", "push", "entry"],
-            [".call", "cycleActions", "push", [".", "backEdge", "action"]]
+            [
+              ".call",
+              "cycleNodes",
+              "push",
+              "entry"
+            ],
+            [
+              ".call",
+              "cycleActions",
+              "push",
+              [
+                ".",
+                "backEdge",
+                "action"
+              ]
+            ]
           ]
         ],
         [
@@ -2022,44 +5285,84 @@
                 "map",
                 [
                   "lambda",
-                  ["pid"],
+                  [
+                    "pid"
+                  ],
                   [
                     "index",
                     "states",
                     [
                       "as",
-                      ["index", [".", "product", "origState"], "pid"],
+                      [
+                        "index",
+                        [
+                          ".",
+                          "product",
+                          "origState"
+                        ],
+                        "pid"
+                      ],
                       "number"
                     ]
                   ]
                 ]
               ]
             ],
-            ["kv", "cycleActions", "cycleActions"],
-            ["kv", "kind", "lasso"],
+            [
+              "kv",
+              "cycleActions",
+              "cycleActions"
+            ],
+            [
+              "kv",
+              "kind",
+              "lasso"
+            ],
             [
               "kv",
               "prefix",
               [
                 ".call",
-                [".", "pre", "nodes"],
+                [
+                  ".",
+                  "pre",
+                  "nodes"
+                ],
                 "map",
                 [
                   "lambda",
-                  ["pid"],
+                  [
+                    "pid"
+                  ],
                   [
                     "index",
                     "states",
                     [
                       "as",
-                      ["index", [".", "product", "origState"], "pid"],
+                      [
+                        "index",
+                        [
+                          ".",
+                          "product",
+                          "origState"
+                        ],
+                        "pid"
+                      ],
                       "number"
                     ]
                   ]
                 ]
               ]
             ],
-            ["kv", "prefixActions", [".", "pre", "actions"]]
+            [
+              "kv",
+              "prefixActions",
+              [
+                ".",
+                "pre",
+                "actions"
+              ]
+            ]
           ]
         ]
       ]
@@ -2069,23 +5372,66 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["inputEdges", "readonly LtlEdge[]"],
-        ["product", "ProductGraph"]
+        [
+          "inputEdges",
+          "readonly LtlEdge[]"
+        ],
+        [
+          "product",
+          "ProductGraph"
+        ]
       ],
       "returns": "Map<string, Set<number>>",
       "body": [
         "begin",
-        ["define", "map", ["new", "Map<string, Set<number>>"]],
+        [
+          "define",
+          "map",
+          [
+            "new",
+            "Map<string, Set<number>>"
+          ]
+        ],
         [
           "for-of",
-          ["action", "sysSet"],
-          ["computeEnabledSets", "inputEdges"],
-          ["define", "pSet", ["new", "Set<number>"]],
+          [
+            "action",
+            "sysSet"
+          ],
+          [
+            "computeEnabledSets",
+            "inputEdges"
+          ],
+          [
+            "define",
+            "pSet",
+            [
+              "new",
+              "Set<number>"
+            ]
+          ],
           [
             "for",
-            ["let", "pid", 0],
-            ["number/lessThan", "pid", [".", "product", "size"]],
-            ["assign", "pid", "+=", 1],
+            [
+              "let",
+              "pid",
+              0
+            ],
+            [
+              "number/lessThan",
+              "pid",
+              [
+                ".",
+                "product",
+                "size"
+              ]
+            ],
+            [
+              "assign",
+              "pid",
+              "+=",
+              1
+            ],
             [
               "if",
               [
@@ -2094,32 +5440,92 @@
                 "has",
                 [
                   "as",
-                  ["index", [".", "product", "origState"], "pid"],
+                  [
+                    "index",
+                    [
+                      ".",
+                      "product",
+                      "origState"
+                    ],
+                    "pid"
+                  ],
                   "number"
                 ]
               ],
-              ["begin", [".call", "pSet", "add", "pid"]]
+              [
+                "begin",
+                [
+                  ".call",
+                  "pSet",
+                  "add",
+                  "pid"
+                ]
+              ]
             ]
           ],
           [
             "if",
-            ["number/greaterThan", [".", "pSet", "size"], 0],
-            ["begin", [".call", "map", "set", "action", "pSet"]]
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "pSet",
+                "size"
+              ],
+              0
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "map",
+                "set",
+                "action",
+                "pSet"
+              ]
+            ]
           ]
         ],
-        ["return", "map"]
+        [
+          "return",
+          "map"
+        ]
       ]
     },
     {
       "name": "checkGeneralLtl",
       "doc": "Checks an arbitrary LTL formula over a finite transition system under WF/SF.",
       "runtimeOnly": true,
-      "params": [["input", "LtlCheckInput"]],
+      "params": [
+        [
+          "input",
+          "LtlCheckInput"
+        ]
+      ],
       "returns": "LtlCheckResult",
       "body": [
         "begin",
-        ["define", "gba", ["expandTableau", [".", "input", "nnfNegated"]]],
-        ["define", "product", ["buildProductGraph", "input", "gba"]],
+        [
+          "define",
+          "gba",
+          [
+            "expandTableau",
+            [
+              ".",
+              "input",
+              "nnfNegated"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "product",
+          [
+            "buildProductGraph",
+            "input",
+            "gba"
+          ]
+        ],
         [
           "define",
           "allNodes",
@@ -2128,17 +5534,46 @@
             "Set",
             [
               ".call",
-              ["global", "Array"],
+              [
+                "global",
+                "Array"
+              ],
               "from",
-              ["object/spread", ["kv", "length", [".", "product", "size"]]],
-              ["lambda", ["_", "i"], "i"]
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "length",
+                  [
+                    ".",
+                    "product",
+                    "size"
+                  ]
+                ]
+              ],
+              [
+                "lambda",
+                [
+                  "_",
+                  "i"
+                ],
+                "i"
+              ]
             ]
           ]
         ],
         [
           "define",
           "enabledByAction",
-          ["computeEnabledProductSets", [".", "input", "edges"], "product"]
+          [
+            "computeEnabledProductSets",
+            [
+              ".",
+              "input",
+              "edges"
+            ],
+            "product"
+          ]
         ],
         [
           "define",
@@ -2148,18 +5583,71 @@
             "allNodes",
             [
               "object/spread",
-              ["kv", "acceptSets", [".", "product", "acceptSets"]],
-              ["kv", "adj", [".", "product", "adj"]],
-              ["kv", "enabledByAction", "enabledByAction"],
-              ["kv", "origState", [".", "product", "origState"]],
-              ["kv", "sf", [".", "input", "sf"]],
-              ["kv", "wf", [".", "input", "wf"]]
+              [
+                "kv",
+                "acceptSets",
+                [
+                  ".",
+                  "product",
+                  "acceptSets"
+                ]
+              ],
+              [
+                "kv",
+                "adj",
+                [
+                  ".",
+                  "product",
+                  "adj"
+                ]
+              ],
+              [
+                "kv",
+                "enabledByAction",
+                "enabledByAction"
+              ],
+              [
+                "kv",
+                "origState",
+                [
+                  ".",
+                  "product",
+                  "origState"
+                ]
+              ],
+              [
+                "kv",
+                "sf",
+                [
+                  ".",
+                  "input",
+                  "sf"
+                ]
+              ],
+              [
+                "kv",
+                "wf",
+                [
+                  ".",
+                  "input",
+                  "wf"
+                ]
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["not", ["=", "badScc", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "badScc",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
@@ -2169,12 +5657,28 @@
                 [
                   "kv",
                   "checkedStates",
-                  [".", [".", "input", "states"], "length"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      "input",
+                      "states"
+                    ],
+                    "length"
+                  ]
                 ],
                 [
                   "kv",
                   "checkedTransitions",
-                  [".", [".", "input", "edges"], "length"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      "input",
+                      "edges"
+                    ],
+                    "length"
+                  ]
                 ],
                 [
                   "kv",
@@ -2183,12 +5687,28 @@
                     "buildProductLasso",
                     "badScc",
                     "product",
-                    [".", "input", "states"]
+                    [
+                      ".",
+                      "input",
+                      "states"
+                    ]
                   ]
                 ],
-                ["kv", "holds", false],
-                ["kv", "kind", "ltl"],
-                ["kv", "proved", false]
+                [
+                  "kv",
+                  "holds",
+                  false
+                ],
+                [
+                  "kv",
+                  "kind",
+                  "ltl"
+                ],
+                [
+                  "kv",
+                  "proved",
+                  false
+                ]
               ]
             ]
           ]
@@ -2205,9 +5725,23 @@
                 "Set",
                 [
                   ".call",
-                  [".", "product", "edges"],
+                  [
+                    ".",
+                    "product",
+                    "edges"
+                  ],
                   "map",
-                  ["lambda", ["e"], [".", "e", "action"]]
+                  [
+                    "lambda",
+                    [
+                      "e"
+                    ],
+                    [
+                      ".",
+                      "e",
+                      "action"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -2223,25 +5757,47 @@
               ".call",
               "actionList",
               "map",
-              ["lambda", ["a", "i"], ["array/make", "a", "i"]]
+              [
+                "lambda",
+                [
+                  "a",
+                  "i"
+                ],
+                [
+                  "array/make",
+                  "a",
+                  "i"
+                ]
+              ]
             ]
           ]
         ],
         [
           "define",
           "enabledObj",
-          ["object/spread"],
+          [
+            "object/spread"
+          ],
           "Record<string, readonly number[]>"
         ],
         [
           "for-of",
-          ["action", "set"],
+          [
+            "action",
+            "set"
+          ],
           "enabledByAction",
           [
             "set-index!",
             "enabledObj",
             "action",
-            ["array/make", ["spread", "set"]]
+            [
+              "array/make",
+              [
+                "spread",
+                "set"
+              ]
+            ]
           ]
         ],
         [
@@ -2253,51 +5809,178 @@
               "acceptSets",
               [
                 ".call",
-                [".", "product", "acceptSets"],
+                [
+                  ".",
+                  "product",
+                  "acceptSets"
+                ],
                 "map",
-                ["lambda", ["s"], ["array/make", ["spread", "s"]]]
+                [
+                  "lambda",
+                  [
+                    "s"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      "s"
+                    ]
+                  ]
+                ]
               ]
             ],
-            ["kv", "actions", "actionList"],
-            ["kv", "checkedStates", [".", [".", "input", "states"], "length"]],
+            [
+              "kv",
+              "actions",
+              "actionList"
+            ],
+            [
+              "kv",
+              "checkedStates",
+              [
+                ".",
+                [
+                  ".",
+                  "input",
+                  "states"
+                ],
+                "length"
+              ]
+            ],
             [
               "kv",
               "checkedTransitions",
-              [".", [".", "input", "edges"], "length"]
+              [
+                ".",
+                [
+                  ".",
+                  "input",
+                  "edges"
+                ],
+                "length"
+              ]
             ],
             [
               "kv",
               "edges",
               [
                 ".call",
-                [".", "product", "edges"],
+                [
+                  ".",
+                  "product",
+                  "edges"
+                ],
                 "map",
                 [
                   "lambda",
-                  ["e"],
+                  [
+                    "e"
+                  ],
                   [
                     "array/make",
-                    [".", "e", "from"],
+                    [
+                      ".",
+                      "e",
+                      "from"
+                    ],
                     [
                       "??",
-                      [".call", "actionIdx", "get", [".", "e", "action"]],
+                      [
+                        ".call",
+                        "actionIdx",
+                        "get",
+                        [
+                          ".",
+                          "e",
+                          "action"
+                        ]
+                      ],
                       0
                     ],
-                    [".", "e", "to"]
+                    [
+                      ".",
+                      "e",
+                      "to"
+                    ]
                   ]
                 ]
               ]
             ],
-            ["kv", "enabledByAction", "enabledObj"],
-            ["kv", "holds", true],
-            ["kv", "initial", [".", "product", "initial"]],
-            ["kv", "kind", "ltl"],
-            ["kv", "origState", [".", "product", "origState"]],
-            ["kv", "productStates", [".", "product", "size"]],
-            ["kv", "proved", true],
-            ["kv", "sf", [".", "input", "sf"]],
-            ["kv", "stuttering", [".", "input", "stuttering"]],
-            ["kv", "wf", [".", "input", "wf"]]
+            [
+              "kv",
+              "enabledByAction",
+              "enabledObj"
+            ],
+            [
+              "kv",
+              "holds",
+              true
+            ],
+            [
+              "kv",
+              "initial",
+              [
+                ".",
+                "product",
+                "initial"
+              ]
+            ],
+            [
+              "kv",
+              "kind",
+              "ltl"
+            ],
+            [
+              "kv",
+              "origState",
+              [
+                ".",
+                "product",
+                "origState"
+              ]
+            ],
+            [
+              "kv",
+              "productStates",
+              [
+                ".",
+                "product",
+                "size"
+              ]
+            ],
+            [
+              "kv",
+              "proved",
+              true
+            ],
+            [
+              "kv",
+              "sf",
+              [
+                ".",
+                "input",
+                "sf"
+              ]
+            ],
+            [
+              "kv",
+              "stuttering",
+              [
+                ".",
+                "input",
+                "stuttering"
+              ]
+            ],
+            [
+              "kv",
+              "wf",
+              [
+                ".",
+                "input",
+                "wf"
+              ]
+            ]
           ]
         ]
       ]
@@ -2305,34 +5988,88 @@
     {
       "name": "isNonNegInt",
       "runtimeOnly": true,
-      "params": [["v", "unknown"]],
+      "params": [
+        [
+          "v",
+          "unknown"
+        ]
+      ],
       "returns": "v is number",
       "body": [
         "and",
         [
           "and",
-          ["=", ["typeof", "v"], "number"],
-          [".call", ["global", "Number"], "isInteger", "v"]
+          [
+            "=",
+            [
+              "typeof",
+              "v"
+            ],
+            "number"
+          ],
+          [
+            ".call",
+            [
+              "global",
+              "Number"
+            ],
+            "isInteger",
+            "v"
+          ]
         ],
-        ["number/greaterThanOrEqualTo", "v", 0]
+        [
+          "number/greaterThanOrEqualTo",
+          "v",
+          0
+        ]
       ]
     },
     {
       "name": "isIndexList",
       "runtimeOnly": true,
-      "params": [["v", "unknown"], ["limit", "number"]],
+      "params": [
+        [
+          "v",
+          "unknown"
+        ],
+        [
+          "limit",
+          "number"
+        ]
+      ],
       "returns": "v is readonly number[]",
       "body": [
         "and",
-        [".call", ["global", "Array"], "isArray", "v"],
+        [
+          ".call",
+          [
+            "global",
+            "Array"
+          ],
+          "isArray",
+          "v"
+        ],
         [
           ".call",
           "v",
           "every",
           [
             "lambda",
-            ["x"],
-            ["and", ["isNonNegInt", "x"], ["number/lessThan", "x", "limit"]]
+            [
+              "x"
+            ],
+            [
+              "and",
+              [
+                "isNonNegInt",
+                "x"
+              ],
+              [
+                "number/lessThan",
+                "x",
+                "limit"
+              ]
+            ]
           ]
         ]
       ]
@@ -2340,16 +6077,42 @@
     {
       "name": "isStringList",
       "runtimeOnly": true,
-      "params": [["v", "unknown"]],
+      "params": [
+        [
+          "v",
+          "unknown"
+        ]
+      ],
       "returns": "v is readonly string[]",
       "body": [
         "and",
-        [".call", ["global", "Array"], "isArray", "v"],
+        [
+          ".call",
+          [
+            "global",
+            "Array"
+          ],
+          "isArray",
+          "v"
+        ],
         [
           ".call",
           "v",
           "every",
-          ["lambda", ["x"], ["=", ["typeof", "x"], "string"]]
+          [
+            "lambda",
+            [
+              "x"
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                "x"
+              ],
+              "string"
+            ]
+          ]
         ]
       ]
     },
@@ -2357,10 +6120,22 @@
       "name": "parseCertEdge",
       "runtimeOnly": true,
       "params": [
-        ["raw", "unknown"],
-        ["maxState", "number"],
-        ["actions", "readonly string[]"],
-        ["actionMiddle", "boolean"]
+        [
+          "raw",
+          "unknown"
+        ],
+        [
+          "maxState",
+          "number"
+        ],
+        [
+          "actions",
+          "readonly string[]"
+        ],
+        [
+          "actionMiddle",
+          "boolean"
+        ]
       ],
       "returns": "LtlEdge | undefined",
       "body": [
@@ -2369,19 +6144,71 @@
           "if",
           [
             "or",
-            ["not", [".call", ["global", "Array"], "isArray", "raw"]],
-            ["not", ["=", [".", "raw", "length"], 3]]
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "raw"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "raw",
+                  "length"
+                ],
+                3
+              ]
+            ]
           ],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
-        ["define", "from", ["index", "raw", 0]],
+        [
+          "define",
+          "from",
+          [
+            "index",
+            "raw",
+            0
+          ]
+        ],
         [
           "define",
           "actIdx",
           [
             "cond",
-            ["actionMiddle", ["index", "raw", 1]],
-            ["else", ["index", "raw", 2]]
+            [
+              "actionMiddle",
+              [
+                "index",
+                "raw",
+                1
+              ]
+            ],
+            [
+              "else",
+              [
+                "index",
+                "raw",
+                2
+              ]
+            ]
           ]
         ],
         [
@@ -2389,8 +6216,22 @@
           "to",
           [
             "cond",
-            ["actionMiddle", ["index", "raw", 2]],
-            ["else", ["index", "raw", 1]]
+            [
+              "actionMiddle",
+              [
+                "index",
+                "raw",
+                2
+              ]
+            ],
+            [
+              "else",
+              [
+                "index",
+                "raw",
+                1
+              ]
+            ]
           ]
         ],
         [
@@ -2403,10 +6244,31 @@
                 "and",
                 [
                   "and",
-                  ["=", ["typeof", "from"], "number"],
-                  ["=", ["typeof", "actIdx"], "number"]
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "from"
+                    ],
+                    "number"
+                  ],
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "actIdx"
+                    ],
+                    "number"
+                  ]
                 ],
-                ["=", ["typeof", "to"], "number"]
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "to"
+                  ],
+                  "number"
+                ]
               ],
               [
                 "isValidProductEdgeIndices",
@@ -2414,19 +6276,51 @@
                 "actIdx",
                 "to",
                 "maxState",
-                [".", "actions", "length"]
+                [
+                  ".",
+                  "actions",
+                  "length"
+                ]
               ]
             ]
           ],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "action", ["as", ["index", "actions", "actIdx"], "string"]],
-            ["kv", "from", "from"],
-            ["kv", "to", "to"]
+            [
+              "kv",
+              "action",
+              [
+                "as",
+                [
+                  "index",
+                  "actions",
+                  "actIdx"
+                ],
+                "string"
+              ]
+            ],
+            [
+              "kv",
+              "from",
+              "from"
+            ],
+            [
+              "kv",
+              "to",
+              "to"
+            ]
           ]
         ]
       ]
@@ -2435,7 +6329,12 @@
       "name": "isLtlCertHeader",
       "export": false,
       "runtimeOnly": true,
-      "params": [["cert", "Record<string, unknown>"]],
+      "params": [
+        [
+          "cert",
+          "Record<string, unknown>"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
@@ -2453,37 +6352,112 @@
                     "and",
                     [
                       "and",
-                      ["=", [".", "cert", "kind"], "ltl"],
-                      ["=", [".", "cert", "proved"], true]
+                      [
+                        "=",
+                        [
+                          ".",
+                          "cert",
+                          "kind"
+                        ],
+                        "ltl"
+                      ],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "cert",
+                          "proved"
+                        ],
+                        true
+                      ]
                     ],
-                    ["isNonNegInt", [".", "cert", "productStates"]]
+                    [
+                      "isNonNegInt",
+                      [
+                        ".",
+                        "cert",
+                        "productStates"
+                      ]
+                    ]
                   ],
-                  ["isStringList", [".", "cert", "actions"]]
+                  [
+                    "isStringList",
+                    [
+                      ".",
+                      "cert",
+                      "actions"
+                    ]
+                  ]
                 ],
                 [
                   ".call",
-                  ["global", "Array"],
+                  [
+                    "global",
+                    "Array"
+                  ],
                   "isArray",
-                  [".", "cert", "edges"]
+                  [
+                    ".",
+                    "cert",
+                    "edges"
+                  ]
                 ]
               ],
               [
                 ".call",
-                ["global", "Array"],
+                [
+                  "global",
+                  "Array"
+                ],
                 "isArray",
-                [".", "cert", "initial"]
+                [
+                  ".",
+                  "cert",
+                  "initial"
+                ]
               ]
             ],
             [
               ".call",
-              ["global", "Array"],
+              [
+                "global",
+                "Array"
+              ],
               "isArray",
-              [".", "cert", "acceptSets"]
+              [
+                ".",
+                "cert",
+                "acceptSets"
+              ]
             ]
           ],
-          [".call", ["global", "Array"], "isArray", [".", "cert", "wf"]]
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            [
+              ".",
+              "cert",
+              "wf"
+            ]
+          ]
         ],
-        [".call", ["global", "Array"], "isArray", [".", "cert", "sf"]]
+        [
+          ".call",
+          [
+            "global",
+            "Array"
+          ],
+          "isArray",
+          [
+            ".",
+            "cert",
+            "sf"
+          ]
+        ]
       ]
     },
     {
@@ -2491,30 +6465,77 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["cert", "Record<string, unknown>"],
-        ["fallback", "Map<string, Set<number>>"]
+        [
+          "cert",
+          "Record<string, unknown>"
+        ],
+        [
+          "fallback",
+          "Map<string, Set<number>>"
+        ]
       ],
       "returns": "Map<string, Set<number>>",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["isPlainObject", [".", "cert", "enabledByAction"]]],
-          ["begin", ["return", "fallback"]]
+          [
+            "not",
+            [
+              "isPlainObject",
+              [
+                ".",
+                "cert",
+                "enabledByAction"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "fallback"
+            ]
+          ]
         ],
-        ["define", "map", ["new", "Map<string, Set<number>>"]],
+        [
+          "define",
+          "map",
+          [
+            "new",
+            "Map<string, Set<number>>"
+          ]
+        ],
         [
           "for-of",
-          ["action", "list"],
+          [
+            "action",
+            "list"
+          ],
           [
             ".call",
-            ["global", "Object"],
+            [
+              "global",
+              "Object"
+            ],
             "entries",
-            [".", "cert", "enabledByAction"]
+            [
+              ".",
+              "cert",
+              "enabledByAction"
+            ]
           ],
           [
             "if",
-            [".call", ["global", "Array"], "isArray", "list"],
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "list"
+            ],
             [
               "begin",
               [
@@ -2531,8 +6552,17 @@
                     "filter",
                     [
                       "lambda",
-                      ["x"],
-                      ["=", ["typeof", "x"], "number"],
+                      [
+                        "x"
+                      ],
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          "x"
+                        ],
+                        "number"
+                      ],
                       "x is number"
                     ]
                   ]
@@ -2541,27 +6571,67 @@
             ]
           ]
         ],
-        ["return", "map"]
+        [
+          "return",
+          "map"
+        ]
       ]
     },
     {
       "name": "checkLtlCertificate",
       "doc": "Trusted kernel verifier for `kind: \"ltl\"` certificates.",
       "runtimeOnly": true,
-      "params": [["cert", "Record<string, unknown>"]],
+      "params": [
+        [
+          "cert",
+          "Record<string, unknown>"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["isLtlCertHeader", "cert"]],
-          ["begin", ["return", false]]
+          [
+            "not",
+            [
+              "isLtlCertHeader",
+              "cert"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
-        ["define", "n", ["as", [".", "cert", "productStates"], "number"]],
+        [
+          "define",
+          "n",
+          [
+            "as",
+            [
+              ".",
+              "cert",
+              "productStates"
+            ],
+            "number"
+          ]
+        ],
         [
           "define",
           "actions",
-          ["as", [".", "cert", "actions"], "readonly string[]"]
+          [
+            "as",
+            [
+              ".",
+              "cert",
+              "actions"
+            ],
+            "readonly string[]"
+          ]
         ],
         [
           "define",
@@ -2571,7 +6641,14 @@
             "Map<number, { readonly action: string; readonly to: number }[]>"
           ]
         ],
-        ["define", "fallbackEnabled", ["new", "Map<string, Set<number>>"]],
+        [
+          "define",
+          "fallbackEnabled",
+          [
+            "new",
+            "Map<string, Set<number>>"
+          ]
+        ],
         [
           "define",
           "origState",
@@ -2582,20 +6659,52 @@
                 "and",
                 [
                   ".call",
-                  ["global", "Array"],
+                  [
+                    "global",
+                    "Array"
+                  ],
                   "isArray",
-                  [".", "cert", "origState"]
+                  [
+                    ".",
+                    "cert",
+                    "origState"
+                  ]
                 ],
-                ["=", [".", [".", "cert", "origState"], "length"], "n"]
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "cert",
+                      "origState"
+                    ],
+                    "length"
+                  ],
+                  "n"
+                ]
               ],
               [
                 ".call",
-                [".", "cert", "origState"],
+                [
+                  ".",
+                  "cert",
+                  "origState"
+                ],
                 "filter",
                 [
                   "lambda",
-                  ["x"],
-                  ["=", ["typeof", "x"], "number"],
+                  [
+                    "x"
+                  ],
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "x"
+                    ],
+                    "number"
+                  ],
                   "x is number"
                 ]
               ]
@@ -2604,33 +6713,121 @@
               "else",
               [
                 ".call",
-                ["global", "Array"],
+                [
+                  "global",
+                  "Array"
+                ],
                 "from",
-                ["object/spread", ["kv", "length", "n"]],
-                ["lambda", ["_", "i"], "i"]
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "length",
+                    "n"
+                  ]
+                ],
+                [
+                  "lambda",
+                  [
+                    "_",
+                    "i"
+                  ],
+                  "i"
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["not", ["=", [".", "origState", "length"], "n"]],
-          ["begin", ["return", false]]
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "origState",
+                "length"
+              ],
+              "n"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
         [
           "for-of",
           "raw",
-          ["as", [".", "cert", "edges"], "readonly unknown[]"],
-          ["define", "parsed", ["parseCertEdge", "raw", "n", "actions", true]],
-          ["if", ["=", "parsed", ["undefined"]], ["begin", ["return", false]]],
+          [
+            "as",
+            [
+              ".",
+              "cert",
+              "edges"
+            ],
+            "readonly unknown[]"
+          ],
+          [
+            "define",
+            "parsed",
+            [
+              "parseCertEdge",
+              "raw",
+              "n",
+              "actions",
+              true
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "parsed",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                false
+              ]
+            ]
+          ],
           [
             "pushMap",
             "adj",
-            [".", "parsed", "from"],
+            [
+              ".",
+              "parsed",
+              "from"
+            ],
             [
               "object/spread",
-              ["kv", "action", [".", "parsed", "action"]],
-              ["kv", "to", [".", "parsed", "to"]]
+              [
+                "kv",
+                "action",
+                [
+                  ".",
+                  "parsed",
+                  "action"
+                ]
+              ],
+              [
+                "kv",
+                "to",
+                [
+                  ".",
+                  "parsed",
+                  "to"
+                ]
+              ]
             ]
           ],
           [
@@ -2639,8 +6836,24 @@
               "not",
               [
                 "=",
-                ["index", "origState", [".", "parsed", "from"]],
-                ["index", "origState", [".", "parsed", "to"]]
+                [
+                  "index",
+                  "origState",
+                  [
+                    ".",
+                    "parsed",
+                    "from"
+                  ]
+                ],
+                [
+                  "index",
+                  "origState",
+                  [
+                    ".",
+                    "parsed",
+                    "to"
+                  ]
+                ]
               ]
             ],
             [
@@ -2648,21 +6861,61 @@
               [
                 "addMapSet",
                 "fallbackEnabled",
-                [".", "parsed", "action"],
-                [".", "parsed", "from"]
+                [
+                  ".",
+                  "parsed",
+                  "action"
+                ],
+                [
+                  ".",
+                  "parsed",
+                  "from"
+                ]
               ]
             ]
           ]
         ],
-        ["define", "acceptSets", ["array/make"], "Set<number>[]"],
+        [
+          "define",
+          "acceptSets",
+          [
+            "array/make"
+          ],
+          "Set<number>[]"
+        ],
         [
           "for-of",
           "rawSet",
-          ["as", [".", "cert", "acceptSets"], "readonly unknown[]"],
+          [
+            "as",
+            [
+              ".",
+              "cert",
+              "acceptSets"
+            ],
+            "readonly unknown[]"
+          ],
           [
             "if",
-            ["not", [".call", ["global", "Array"], "isArray", "rawSet"]],
-            ["begin", ["return", false]]
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "rawSet"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                false
+              ]
+            ]
           ],
           [
             ".call",
@@ -2677,8 +6930,17 @@
                 "filter",
                 [
                   "lambda",
-                  ["x"],
-                  ["=", ["typeof", "x"], "number"],
+                  [
+                    "x"
+                  ],
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "x"
+                    ],
+                    "number"
+                  ],
                   "x is number"
                 ]
               ]
@@ -2690,9 +6952,31 @@
           "wf",
           [
             ".call",
-            ["as", [".", "cert", "wf"], "readonly unknown[]"],
+            [
+              "as",
+              [
+                ".",
+                "cert",
+                "wf"
+              ],
+              "readonly unknown[]"
+            ],
             "filter",
-            ["lambda", ["a"], ["=", ["typeof", "a"], "string"], "a is string"]
+            [
+              "lambda",
+              [
+                "a"
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "a"
+                ],
+                "string"
+              ],
+              "a is string"
+            ]
           ]
         ],
         [
@@ -2700,15 +6984,41 @@
           "sf",
           [
             ".call",
-            ["as", [".", "cert", "sf"], "readonly unknown[]"],
+            [
+              "as",
+              [
+                ".",
+                "cert",
+                "sf"
+              ],
+              "readonly unknown[]"
+            ],
             "filter",
-            ["lambda", ["a"], ["=", ["typeof", "a"], "string"], "a is string"]
+            [
+              "lambda",
+              [
+                "a"
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "a"
+                ],
+                "string"
+              ],
+              "a is string"
+            ]
           ]
         ],
         [
           "define",
           "enabledByAction",
-          ["hydrateEnabledMap", "cert", "fallbackEnabled"]
+          [
+            "hydrateEnabledMap",
+            "cert",
+            "fallbackEnabled"
+          ]
         ],
         [
           "return",
@@ -2721,23 +7031,66 @@
                 "Set",
                 [
                   ".call",
-                  ["global", "Array"],
+                  [
+                    "global",
+                    "Array"
+                  ],
                   "from",
-                  ["object/spread", ["kv", "length", "n"]],
-                  ["lambda", ["_", "i"], "i"]
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "length",
+                      "n"
+                    ]
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "_",
+                      "i"
+                    ],
+                    "i"
+                  ]
                 ]
               ],
               [
                 "object/spread",
-                ["kv", "acceptSets", "acceptSets"],
-                ["kv", "adj", "adj"],
-                ["kv", "enabledByAction", "enabledByAction"],
-                ["kv", "origState", "origState"],
-                ["kv", "sf", "sf"],
-                ["kv", "wf", "wf"]
+                [
+                  "kv",
+                  "acceptSets",
+                  "acceptSets"
+                ],
+                [
+                  "kv",
+                  "adj",
+                  "adj"
+                ],
+                [
+                  "kv",
+                  "enabledByAction",
+                  "enabledByAction"
+                ],
+                [
+                  "kv",
+                  "origState",
+                  "origState"
+                ],
+                [
+                  "kv",
+                  "sf",
+                  "sf"
+                ],
+                [
+                  "kv",
+                  "wf",
+                  "wf"
+                ]
               ]
             ],
-            ["undefined"]
+            [
+              "undefined"
+            ]
           ]
         ]
       ]
@@ -2745,16 +7098,44 @@
     {
       "name": "isLtlSpec",
       "runtimeOnly": true,
-      "params": [["spec", "Record<string, unknown>"]],
+      "params": [
+        [
+          "spec",
+          "Record<string, unknown>"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
         [
           "and",
-          ["isPlainObject", "spec"],
-          ["in-op", ["quote", "formula"], "spec"]
+          [
+            "isPlainObject",
+            "spec"
+          ],
+          [
+            "in-op",
+            [
+              "quote",
+              "formula"
+            ],
+            "spec"
+          ]
         ],
-        ["not", ["=", [".", "spec", "formula"], ["undefined"]]]
+        [
+          "not",
+          [
+            "=",
+            [
+              ".",
+              "spec",
+              "formula"
+            ],
+            [
+              "undefined"
+            ]
+          ]
+        ]
       ]
     }
   ],
@@ -2763,10 +7144,42 @@
       "name": "dualOp swaps conjunction and disjunction under negation and is identity otherwise",
       "goal": [
         "and",
-        ["=", ["dualOp", "and", true], "or"],
-        ["=", ["dualOp", "or", true], "and"],
-        ["=", ["dualOp", "and", false], "and"],
-        ["=", ["dualOp", "or", false], "or"]
+        [
+          "=",
+          [
+            "dualOp",
+            "and",
+            true
+          ],
+          "or"
+        ],
+        [
+          "=",
+          [
+            "dualOp",
+            "or",
+            true
+          ],
+          "and"
+        ],
+        [
+          "=",
+          [
+            "dualOp",
+            "and",
+            false
+          ],
+          "and"
+        ],
+        [
+          "=",
+          [
+            "dualOp",
+            "or",
+            false
+          ],
+          "or"
+        ]
       ]
     },
     {
@@ -2775,15 +7188,35 @@
         "not",
         [
           "exists",
-          ["?op"],
+          [
+            "?op"
+          ],
           [
             "and",
-            ["in", "?op", ["quote", ["until", "release"]]],
+            [
+              "in",
+              "?op",
+              [
+                "quote",
+                [
+                  "until",
+                  "release"
+                ]
+              ]
+            ],
             [
               "not",
               [
                 "=",
-                ["dualTemporalOp", ["dualTemporalOp", "?op", true], true],
+                [
+                  "dualTemporalOp",
+                  [
+                    "dualTemporalOp",
+                    "?op",
+                    true
+                  ],
+                  true
+                ],
                 "?op"
               ]
             ]

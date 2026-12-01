@@ -14,7 +14,7 @@ export type TemporalBinaryOp = "release" | "until";
 
 /** Applies De Morgan duality to a boolean connective when negated. */
 export const dualOp = (op: BoolConnective, neg: boolean): BoolConnective => {
-  if (!neg) {
+  if (!(neg)) {
     return op;
   }
   if (op === "and") {
@@ -24,11 +24,8 @@ export const dualOp = (op: BoolConnective, neg: boolean): BoolConnective => {
 };
 
 /** Applies LTL temporal duality (Until <-> Release) when negated. */
-export const dualTemporalOp = (
-  op: TemporalBinaryOp,
-  neg: boolean
-): TemporalBinaryOp => {
-  if (!neg) {
+export const dualTemporalOp = (op: TemporalBinaryOp, neg: boolean): TemporalBinaryOp => {
+  if (!(neg)) {
     return op;
   }
   if (op === "until") {
@@ -38,16 +35,5 @@ export const dualTemporalOp = (
 };
 
 /** Checks that a product-graph edge (from, actIdx, to) lies within valid state and action bounds. */
-export const isValidProductEdgeIndices = (
-  fromIdx: number,
-  actIdx: number,
-  toIdx: number,
-  stateCount: number,
-  actionCount: number
-): boolean =>
-  fromIdx >= 0 &&
-  fromIdx < stateCount &&
-  toIdx >= 0 &&
-  toIdx < stateCount &&
-  actIdx >= 0 &&
-  actIdx < actionCount;
+export const isValidProductEdgeIndices = (fromIdx: number, actIdx: number, toIdx: number, stateCount: number, actionCount: number): boolean =>
+  (fromIdx >= 0) && (fromIdx < stateCount) && (toIdx >= 0) && (toIdx < stateCount) && (actIdx >= 0) && (actIdx < actionCount);

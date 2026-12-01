@@ -16,10 +16,7 @@ import { floorDiv } from "@/numbers/exact-math";
 export type CertRelation = ">=" | ">" | "=";
 
 /** Whether a variable-free constraint `0 + constant <relation> 0` is false. */
-export const isFalseConstant = (
-  relation: CertRelation,
-  constant: bigint
-): boolean => {
+export const isFalseConstant = (relation: CertRelation, constant: bigint): boolean => {
   if (relation === ">=") {
     return constant < 0n;
   }
@@ -30,32 +27,23 @@ export const isFalseConstant = (
 };
 
 /** Farkas soundness rule: inequalities only admit non-negative multipliers; equations admit any integer. */
-export const isValidMultiplier = (
-  relation: CertRelation,
-  multiplier: bigint
-): boolean => relation === "=" || multiplier >= 0n;
+export const isValidMultiplier = (relation: CertRelation, multiplier: bigint): boolean =>
+  (relation === "=") || (multiplier >= 0n);
 
 /** Combines two constraint relations in a non-negative linear combination. */
-export const combineRelation = (
-  a: CertRelation,
-  b: CertRelation
-): CertRelation => {
-  if (a === ">" || b === ">") {
+export const combineRelation = (a: CertRelation, b: CertRelation): CertRelation => {
+  if ((a === ">") || (b === ">")) {
     return ">";
   }
-  if (a === ">=" || b === ">=") {
+  if ((a === ">=") || (b === ">=")) {
     return ">=";
   }
   return "=";
 };
 
 /** Chvatal-Gomory constant tightening for integer variables with positive coefficient GCD g >= 1. */
-export const tightenConstant = (
-  relation: CertRelation,
-  constant: bigint,
-  g: bigint
-): bigint => {
-  const adjusted = relation === ">" ? constant - 1n : constant;
+export const tightenConstant = (relation: CertRelation, constant: bigint, g: bigint): bigint => {
+  const adjusted = relation === ">" ? (constant - 1n) : constant;
   if (g <= 1n) {
     return adjusted;
   }
@@ -63,7 +51,9 @@ export const tightenConstant = (
 };
 
 /** Constant term for the low dichotomy branch `-expr + bound >= 0` (i.e., expr <= bound). */
-export const splitLowBound = (bound: bigint): bigint => bound;
+export const splitLowBound = (bound: bigint): bigint =>
+  bound;
 
 /** Constant term for the high dichotomy branch `expr + -(bound + 1) >= 0` (i.e., expr >= bound + 1). */
-export const splitHighBound = (bound: bigint): bigint => 0n - (bound + 1n);
+export const splitHighBound = (bound: bigint): bigint =>
+  0n - (bound + 1n);

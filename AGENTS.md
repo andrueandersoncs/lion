@@ -107,6 +107,9 @@ bun run mutate --affected
 # The improvement record: what it says now, and an experiment's scoreboard
 bun run loop status
 bun run loop observe <label> --tries <direction>
+
+# Evaluate a plan reified as a Lion decision note + probes (`plan_complete`)
+bun run history plan <topic>
 ```
 
 ### Package-Specific Commands
@@ -136,11 +139,12 @@ turbo typecheck --filter=@lionlang/core
 
 ## Development Workflow
 
-1. **Before coding**: Run `bun install` and `bun run prepare`
-2. **During development**: Use `turbo dev --filter=@lionlang/repl` for REPL development
+1. **Before coding**: Run `bun install` and `bun run prepare`. For any multi-step plan or design change, **reify the plan first as Lion**: author `history/notes/<topic>.json` (decision, rules with `predicts`, behavior/feature claims) plus executable probes in `history/research/probes.json`, and run `bun run history plan <topic>` to confirm planned assertions start `[TODO]` (see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions))
+2. **During development**: Use `turbo dev --filter=@lionlang/repl` for REPL development, and re-run `bun run history plan <topic>` to track remaining assertions flipping to `[PASS]`
 3. **Before committing**:
-   - Run `bun run check`
-   - Run `bun run test`. On a `claude/` branch the commit hook runs only the tests the change can reach (decision `commit-hook-tests`), so run every test, and `bun run affected --check`, before asking for a merge
+   - Run `bun run history plan <topic>` until Lion derives `plan_complete` (0 pending, 0 unprobed), then run `bun run history write` and `bun run history check` — your completed plan is already the decision record and changelog
+   - Run `bun run check` and `bun run extract --check` (or `--changed --check` while iterating)
+   - Run `bun run test` (pre-commit runs `bun run affected --run` on all branches; run every test and `bun run affected --check` before merge)
    - Run `bun run build`
    - For a change to `@lionlang/core`, run `bun run measure --against main`, `bun run bench --against main`, and `bun run scale --against main`, and `bun run mutate --in <the files you changed>` when you added behavior
    - Run [the documentation procedure](guidelines/documentation.md#after-every-change-the-documentation-procedure): `bun run compare main --docs`, update `docs-model/` under the Diátaxis framework, and run `bun run docs`

@@ -9,7 +9,8 @@
  */
 
 /** Clamps the LSM memtable flush limit to at least 1 entry. */
-export const clampMemtableLimit = (limit: number): number => Math.max(1, limit);
+export const clampMemtableLimit = (limit: number): number =>
+  Math.max(1, limit);
 
 /** Clamps the LSM tiered compaction run-count threshold to at least 2 runs. */
 export const clampCompactionThreshold = (threshold: number): number =>
@@ -28,23 +29,17 @@ export const retractWeightDelta = (weight: number): number =>
   0 - Math.abs(weight);
 
 /** Floors a summed Z-set weight at 0 so tombstoned tuples report 0 live multiplicity. */
-export const clampLiveWeight = (total: number): number => Math.max(0, total);
+export const clampLiveWeight = (total: number): number =>
+  Math.max(0, total);
 
 /** True when the resident memtable size has reached or exceeded the flush limit. */
-export const shouldFlushMemtable = (
-  memtableSize: number,
-  limit: number
-): boolean => memtableSize >= limit;
+export const shouldFlushMemtable = (memtableSize: number, limit: number): boolean =>
+  memtableSize >= limit;
 
 /** True when the SST run count has reached or exceeded the compaction threshold. */
-export const shouldCompactRuns = (
-  runCount: number,
-  threshold: number
-): boolean => runCount >= threshold;
+export const shouldCompactRuns = (runCount: number, threshold: number): boolean =>
+  runCount >= threshold;
 
 /** True when expanding `currentProbes` by `candidates` stays within `maxProbes`. */
-export const probeBudgetFits = (
-  currentProbes: number,
-  candidates: number,
-  maxProbes: number
-): boolean => currentProbes * candidates <= maxProbes;
+export const probeBudgetFits = (currentProbes: number, candidates: number, maxProbes: number): boolean =>
+  (currentProbes * candidates) <= maxProbes;

@@ -1,45 +1,73 @@
 {
   "module": "sf-cond",
   "target": "packages/core/src/evaluation/special-forms/cond.ts",
+  "tier": "compiled-module",
   "description": "Lion `cond` special form implementing conditional branching and logic-mode disjunction.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["logicError", "notTruth"]
+      "names": [
+        "logicError",
+        "notTruth"
+      ]
     },
     {
       "from": "@/evaluation/asking",
-      "names": ["answer", "resolveLogic"]
+      "names": [
+        "answer",
+        "resolveLogic"
+      ]
     },
     {
       "from": "@/evaluation/compiled",
-      "names": ["andThen", "Pending", "toEffect"],
-      "typeNames": ["Compiled"]
+      "names": [
+        "andThen",
+        "Pending",
+        "toEffect"
+      ],
+      "typeNames": [
+        "Compiled"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "names": ["declares"],
-      "typeNames": ["Environment", "Scope"]
+      "names": [
+        "declares"
+      ],
+      "typeNames": [
+        "Environment",
+        "Scope"
+      ]
     },
     {
       "from": "@/evaluation/evaluate",
-      "names": ["compile"]
+      "names": [
+        "compile"
+      ]
     },
     {
       "from": "@/evaluation/special-forms/lambda",
-      "names": ["suspend"]
+      "names": [
+        "suspend"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["LogicValue"]
+      "names": [
+        "LogicValue"
+      ]
     },
     {
       "from": "@/schemas/evaluation",
-      "typeNames": ["CondFormSchema"]
+      "typeNames": [
+        "CondFormSchema"
+      ]
     }
   ],
   "functions": [
@@ -48,13 +76,27 @@
       "doc": "Returns the result of the first case whose condition holds, or null. A condition is true or false, as a filter is, and any other value is an error; \"else\", unless a scope declares it, always holds. A condition that is a question, such as a relation call, is asked: it holds when it has a match. When a condition is not known yet, the whole form waits. The result runs in the place of the form, so a call there is in tail position.",
       "runtimeOnly": true,
       "params": [
-        ["expression", "typeof CondFormSchema.Type"],
-        ["scope", "Scope | undefined"]
+        [
+          "expression",
+          "typeof CondFormSchema.Type"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "Compiled",
       "body": [
         "begin",
-        ["define-destr", "[_, ...cases]", ["_", "cases"], "expression"],
+        [
+          "define-destr",
+          "[_, ...cases]",
+          [
+            "_",
+            "cases"
+          ],
+          "expression"
+        ],
         [
           "define",
           "conditions",
@@ -64,21 +106,47 @@
             "map",
             [
               "lambda",
-              ["[condition]"],
+              [
+                "[condition]"
+              ],
               [
                 "cond",
                 [
                   [
                     "and",
-                    ["=", "condition", "else"],
-                    ["not", ["declares", "scope", "else"]]
+                    [
+                      "=",
+                      "condition",
+                      "else"
+                    ],
+                    [
+                      "not",
+                      [
+                        "declares",
+                        "scope",
+                        "else"
+                      ]
+                    ]
                   ],
-                  ["lambda", [], true]
+                  [
+                    "lambda",
+                    [],
+                    true
+                  ]
                 ],
-                ["else", ["compile", "condition", "scope"]]
+                [
+                  "else",
+                  [
+                    "compile",
+                    "condition",
+                    "scope"
+                  ]
+                ]
               ],
               "Compiled",
-              ["condition"]
+              [
+                "condition"
+              ]
             ]
           ]
         ],
@@ -91,10 +159,18 @@
             "map",
             [
               "lambda",
-              ["[, result]"],
-              ["compile", "result", "scope"],
+              [
+                "[, result]"
+              ],
+              [
+                "compile",
+                "result",
+                "scope"
+              ],
               "",
-              ["result"]
+              [
+                "result"
+              ]
             ]
           ]
         ],
@@ -103,10 +179,29 @@
           "truth",
           [
             "lambda",
-            [["at", "number"], ["holds", "unknown"]],
+            [
+              [
+                "at",
+                "number"
+              ],
+              [
+                "holds",
+                "unknown"
+              ]
+            ],
             [
               "cond",
-              [["=", ["typeof", "holds"], "boolean"], "holds"],
+              [
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "holds"
+                  ],
+                  "boolean"
+                ],
+                "holds"
+              ],
               [
                 "else",
                 [
@@ -116,7 +211,15 @@
                     "logicError",
                     [
                       "notTruth",
-                      ["ts/opt-index", ["index", "cases", "at"], 0],
+                      [
+                        "ts/opt-index",
+                        [
+                          "index",
+                          "cases",
+                          "at"
+                        ],
+                        0
+                      ],
                       "holds"
                     ]
                   ]
@@ -131,23 +234,57 @@
           [
             "lambda",
             [
-              ["first", "number"],
-              ["environment", "Environment"],
-              ["depth", "number"]
+              [
+                "first",
+                "number"
+              ],
+              [
+                "environment",
+                "Environment"
+              ],
+              [
+                "depth",
+                "number"
+              ]
             ],
             [
               "begin",
               [
                 "for",
-                ["let", "at", "first"],
-                ["number/lessThan", "at", [".", "conditions", "length"]],
-                ["assign", "at", "+=", 1],
+                [
+                  "let",
+                  "at",
+                  "first"
+                ],
+                [
+                  "number/lessThan",
+                  "at",
+                  [
+                    ".",
+                    "conditions",
+                    "length"
+                  ]
+                ],
+                [
+                  "assign",
+                  "at",
+                  "+=",
+                  1
+                ],
                 [
                   "define",
                   "holds",
                   [
                     "ts/call",
-                    ["as", ["index", "conditions", "at"], "Compiled"],
+                    [
+                      "as",
+                      [
+                        "index",
+                        "conditions",
+                        "at"
+                      ],
+                      "Compiled"
+                    ],
                     "environment",
                     "depth"
                   ]
@@ -156,8 +293,16 @@
                   "if",
                   [
                     "or",
-                    ["instanceof", "holds", "Pending"],
-                    ["instanceof", "holds", "LogicValue"]
+                    [
+                      "instanceof",
+                      "holds",
+                      "Pending"
+                    ],
+                    [
+                      "instanceof",
+                      "holds",
+                      "LogicValue"
+                    ]
                   ],
                   [
                     "begin",
@@ -169,10 +314,16 @@
                         "depth",
                         [
                           "lambda",
-                          ["value", "now"],
+                          [
+                            "value",
+                            "now"
+                          ],
                           [
                             "ts/call",
-                            ["global", "decide"],
+                            [
+                              "global",
+                              "decide"
+                            ],
                             "value",
                             "at",
                             "environment",
@@ -183,11 +334,29 @@
                     ]
                   ]
                 ],
-                ["define", "decided", ["truth", "at", "holds"]],
+                [
+                  "define",
+                  "decided",
+                  [
+                    "truth",
+                    "at",
+                    "holds"
+                  ]
+                ],
                 [
                   "if",
-                  ["instanceof", "decided", "Pending"],
-                  ["begin", ["return", "decided"]]
+                  [
+                    "instanceof",
+                    "decided",
+                    "Pending"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      "decided"
+                    ]
+                  ]
                 ],
                 [
                   "if",
@@ -198,7 +367,15 @@
                       "return",
                       [
                         "ts/call",
-                        ["as", ["index", "results", "at"], "Compiled"],
+                        [
+                          "as",
+                          [
+                            "index",
+                            "results",
+                            "at"
+                          ],
+                          "Compiled"
+                        ],
                         "environment",
                         "depth"
                       ]
@@ -206,7 +383,12 @@
                   ]
                 ]
               ],
-              ["return", ["null"]]
+              [
+                "return",
+                [
+                  "null"
+                ]
+              ]
             ],
             "unknown"
           ]
@@ -217,16 +399,32 @@
           [
             "lambda",
             [
-              ["holds", "unknown"],
-              ["at", "number"],
-              ["environment", "Environment"],
-              ["depth", "number"]
+              [
+                "holds",
+                "unknown"
+              ],
+              [
+                "at",
+                "number"
+              ],
+              [
+                "environment",
+                "Environment"
+              ],
+              [
+                "depth",
+                "number"
+              ]
             ],
             [
               "begin",
               [
                 "if",
-                ["instanceof", "holds", "LogicValue"],
+                [
+                  "instanceof",
+                  "holds",
+                  "LogicValue"
+                ],
                 [
                   "begin",
                   [
@@ -241,27 +439,47 @@
                           "suspend",
                           "expression",
                           "environment",
-                          ["global", "self"],
+                          [
+                            "global",
+                            "self"
+                          ],
                           "scope"
                         ]
                       ],
                       [
                         "lambda",
-                        ["q"],
+                        [
+                          "q"
+                        ],
                         [
                           ".call",
                           "Effect",
                           "flatMap",
-                          ["answer", "q"],
+                          [
+                            "answer",
+                            "q"
+                          ],
                           [
                             "lambda",
-                            ["answered"],
+                            [
+                              "answered"
+                            ],
                             [
                               "toEffect",
                               [
                                 "ts/call",
-                                ["global", "decide"],
-                                ["ts/call", ["global", "Boolean"], "answered"],
+                                [
+                                  "global",
+                                  "decide"
+                                ],
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "Boolean"
+                                  ],
+                                  "answered"
+                                ],
                                 "at",
                                 "environment",
                                 0
@@ -274,11 +492,29 @@
                   ]
                 ]
               ],
-              ["define", "decided", ["truth", "at", "holds"]],
+              [
+                "define",
+                "decided",
+                [
+                  "truth",
+                  "at",
+                  "holds"
+                ]
+              ],
               [
                 "if",
-                ["instanceof", "decided", "Pending"],
-                ["begin", ["return", "decided"]]
+                [
+                  "instanceof",
+                  "decided",
+                  "Pending"
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    "decided"
+                  ]
+                ]
               ],
               [
                 "return",
@@ -288,14 +524,31 @@
                     "decided",
                     [
                       "ts/call",
-                      ["as", ["index", "results", "at"], "Compiled"],
+                      [
+                        "as",
+                        [
+                          "index",
+                          "results",
+                          "at"
+                        ],
+                        "Compiled"
+                      ],
                       "environment",
                       "depth"
                     ]
                   ],
                   [
                     "else",
-                    ["from", ["number/add", "at", 1], "environment", "depth"]
+                    [
+                      "from",
+                      [
+                        "number/add",
+                        "at",
+                        1
+                      ],
+                      "environment",
+                      "depth"
+                    ]
                   ]
                 ]
               ]
@@ -308,30 +561,25 @@
           "self",
           [
             "lambda",
-            ["environment", "depth"],
-            ["from", 0, "environment", "depth"]
+            [
+              "environment",
+              "depth"
+            ],
+            [
+              "from",
+              0,
+              "environment",
+              "depth"
+            ]
           ],
           "Compiled"
         ],
-        ["return", "self"]
-      ]
-    }
-  ],
-  "theorems": [
-    {
-      "name": "cond branch test double negation is identity",
-      "goal": [
-        "not",
         [
-          "exists",
-          ["?b"],
-          [
-            "and",
-            ["schema/fits?", "?b", "value/boolean?"],
-            ["not", ["=", ["boolean/not", ["boolean/not", "?b"]], "?b"]]
-          ]
+          "return",
+          "self"
         ]
       ]
     }
-  ]
+  ],
+  "theorems": []
 }

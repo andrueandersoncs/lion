@@ -12,44 +12,20 @@ import { isPlainObject, ownGet } from "@/logic/terms";
 /** Recursively sorts all plain-object keys in ascending lexicographic order for deterministic hashing. */
 export const sortCanonicalValue = (item: unknown): unknown => {
   if (Array.isArray(item)) {
-    return (item as unknown as readonly unknown[]).map((el: unknown) =>
-      sortCanonicalValue(el)
-    );
+    return ((item as unknown as readonly unknown[])).map(((el: unknown) => sortCanonicalValue(el)));
   }
   if (isPlainObject(item)) {
-    return (
-      [
-        ...Object.keys(item as unknown as Record<string, unknown>),
-      ].sort() as unknown as readonly unknown[]
-    ).reduce<unknown>(
-      (acc: unknown, k: unknown) => ({
-        ...(acc as unknown as Record<string, unknown>),
-        [k as unknown as string]: sortCanonicalValue(
-          ownGet(item, k as unknown as string, null)
-        ),
-      }),
-      {}
-    );
+    return (([...(Object.keys((item as unknown as Record<string, unknown>)))].sort() as unknown as readonly unknown[])).reduce<unknown>(((acc: unknown, k: unknown) => ({ ...((acc as unknown as Record<string, unknown>)), [(k as unknown as string)]: sortCanonicalValue(ownGet(item, (k as unknown as string), null)) })), {  });
   }
   return item;
 };
 
 /** Fail-closed verdict: an envelope is valid iff hashValid is true and neither signatureValid nor proofValid is false. */
-export const envelopeIsValid = (
-  hashValid: boolean,
-  signatureValid: boolean | null,
-  proofValid: boolean | null
-): boolean =>
-  hashValid === true &&
-  (signatureValid === null || signatureValid === true) &&
-  (proofValid === null || proofValid === true);
+export const envelopeIsValid = (hashValid: boolean, signatureValid: boolean | null, proofValid: boolean | null): boolean =>
+  (hashValid === true) && (((signatureValid) === null) || (signatureValid === true)) && (((proofValid) === null) || (proofValid === true));
 
 /** Returns the highest-priority human-readable failure reason (hash -> signature -> proof), or undefined if valid. */
-export const envelopeFailureReason = (
-  hashValid: boolean,
-  signatureValid: boolean | null,
-  proofValid: boolean | null
-): string | undefined => {
+export const envelopeFailureReason = (hashValid: boolean, signatureValid: boolean | null, proofValid: boolean | null): string | undefined => {
   if (hashValid !== true) {
     return "Payload hash mismatch (envelope was modified).";
   }

@@ -1,6 +1,7 @@
 {
   "module": "calc-ops",
   "target": "packages/core/src/logic/calc-ops.ts",
+  "tier": "verified-kernel",
   "description": "Verified transitive operator composition, validation, and negation for proof/calc.",
   "types": {
     "CalcOp": "\"<\" | \"<=\" | \"=\" | \">\" | \">=\""
@@ -9,62 +10,221 @@
     {
       "name": "isValidCalcOp",
       "doc": "Whether a value is one of the 5 supported transitive proof/calc operators.",
-      "params": [["op", "unknown"]],
+      "params": [
+        [
+          "op",
+          "unknown"
+        ]
+      ],
       "returns": "op is CalcOp",
       "body": [
         "or",
-        ["value/equals?", "op", "="],
-        ["value/equals?", "op", "<="],
-        ["value/equals?", "op", "<"],
-        ["value/equals?", "op", ">="],
-        ["value/equals?", "op", ">"]
+        [
+          "value/equals?",
+          "op",
+          "="
+        ],
+        [
+          "value/equals?",
+          "op",
+          "<="
+        ],
+        [
+          "value/equals?",
+          "op",
+          "<"
+        ],
+        [
+          "value/equals?",
+          "op",
+          ">="
+        ],
+        [
+          "value/equals?",
+          "op",
+          ">"
+        ]
       ]
     },
     {
       "name": "negateCalcOp",
       "doc": "Returns the logical negation operator for a CalcOp.",
-      "params": [["op", "CalcOp"]],
+      "params": [
+        [
+          "op",
+          "CalcOp"
+        ]
+      ],
       "returns": "string",
       "body": [
         "cond",
-        [["value/equals?", "op", "="], "!="],
-        [["value/equals?", "op", "<="], ">"],
-        [["value/equals?", "op", "<"], ">="],
-        [["value/equals?", "op", ">="], "<"],
-        ["else", "<="]
+        [
+          [
+            "value/equals?",
+            "op",
+            "="
+          ],
+          "!="
+        ],
+        [
+          [
+            "value/equals?",
+            "op",
+            "<="
+          ],
+          ">"
+        ],
+        [
+          [
+            "value/equals?",
+            "op",
+            "<"
+          ],
+          ">="
+        ],
+        [
+          [
+            "value/equals?",
+            "op",
+            ">="
+          ],
+          "<"
+        ],
+        [
+          "else",
+          "<="
+        ]
       ]
     },
     {
       "name": "composeNonEqPair",
       "doc": "Lookup table for composing two non-equality transitive operators.",
       "export": false,
-      "params": [["pair", "string"]],
+      "params": [
+        [
+          "pair",
+          "string"
+        ]
+      ],
       "returns": "CalcOp | undefined",
       "nullAsUndefined": true,
       "body": [
         "cond",
-        [["value/equals?", "pair", "<:<"], "<"],
-        [["value/equals?", "pair", "<:<="], "<"],
-        [["value/equals?", "pair", "<=:<"], "<"],
-        [["value/equals?", "pair", "<=:<="], "<="],
-        [["value/equals?", "pair", ">:>"], ">"],
-        [["value/equals?", "pair", ">:>="], ">"],
-        [["value/equals?", "pair", ">=:>"], ">"],
-        [["value/equals?", "pair", ">=:>="], ">="],
-        ["else", null]
+        [
+          [
+            "value/equals?",
+            "pair",
+            "<:<"
+          ],
+          "<"
+        ],
+        [
+          [
+            "value/equals?",
+            "pair",
+            "<:<="
+          ],
+          "<"
+        ],
+        [
+          [
+            "value/equals?",
+            "pair",
+            "<=:<"
+          ],
+          "<"
+        ],
+        [
+          [
+            "value/equals?",
+            "pair",
+            "<=:<="
+          ],
+          "<="
+        ],
+        [
+          [
+            "value/equals?",
+            "pair",
+            ">:>"
+          ],
+          ">"
+        ],
+        [
+          [
+            "value/equals?",
+            "pair",
+            ">:>="
+          ],
+          ">"
+        ],
+        [
+          [
+            "value/equals?",
+            "pair",
+            ">=:>"
+          ],
+          ">"
+        ],
+        [
+          [
+            "value/equals?",
+            "pair",
+            ">=:>="
+          ],
+          ">="
+        ],
+        [
+          "else",
+          null
+        ]
       ]
     },
     {
       "name": "composeCalcOp",
       "doc": "Composes two transitive relations, or returns undefined if directions clash.",
-      "params": [["a", "CalcOp"], ["b", "CalcOp"]],
+      "params": [
+        [
+          "a",
+          "CalcOp"
+        ],
+        [
+          "b",
+          "CalcOp"
+        ]
+      ],
       "returns": "CalcOp | undefined",
       "nullAsUndefined": true,
       "body": [
         "cond",
-        [["value/equals?", "a", "="], "b"],
-        [["value/equals?", "b", "="], "a"],
-        ["else", ["composeNonEqPair", ["string/concat", "a", ":", "b"]]]
+        [
+          [
+            "value/equals?",
+            "a",
+            "="
+          ],
+          "b"
+        ],
+        [
+          [
+            "value/equals?",
+            "b",
+            "="
+          ],
+          "a"
+        ],
+        [
+          "else",
+          [
+            "composeNonEqPair",
+            [
+              "string/concat",
+              "a",
+              ":",
+              "b"
+            ]
+          ]
+        ]
       ]
     }
   ],
@@ -75,11 +235,37 @@
         "not",
         [
           "exists",
-          ["?op"],
+          [
+            "?op"
+          ],
           [
             "and",
-            ["in", "?op", ["quote", ["=", "<=", "<", ">=", ">"]]],
-            ["not", ["=", ["composeCalcOp", "=", "?op"], "?op"]]
+            [
+              "in",
+              "?op",
+              [
+                "quote",
+                [
+                  "=",
+                  "<=",
+                  "<",
+                  ">=",
+                  ">"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "composeCalcOp",
+                  "=",
+                  "?op"
+                ],
+                "?op"
+              ]
+            ]
           ]
         ]
       ]
@@ -90,11 +276,37 @@
         "not",
         [
           "exists",
-          ["?op"],
+          [
+            "?op"
+          ],
           [
             "and",
-            ["in", "?op", ["quote", ["=", "<=", "<", ">=", ">"]]],
-            ["not", ["=", ["composeCalcOp", "?op", "="], "?op"]]
+            [
+              "in",
+              "?op",
+              [
+                "quote",
+                [
+                  "=",
+                  "<=",
+                  "<",
+                  ">=",
+                  ">"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "composeCalcOp",
+                  "?op",
+                  "="
+                ],
+                "?op"
+              ]
+            ]
           ]
         ]
       ]
@@ -105,14 +317,48 @@
         "not",
         [
           "exists",
-          ["?op"],
+          [
+            "?op"
+          ],
           [
             "and",
-            ["in", "?op", ["quote", ["<", "<="]]],
+            [
+              "in",
+              "?op",
+              [
+                "quote",
+                [
+                  "<",
+                  "<="
+                ]
+              ]
+            ],
             [
               "or",
-              ["not", ["=", ["composeCalcOp", "<", "?op"], "<"]],
-              ["not", ["=", ["composeCalcOp", "?op", "<"], "<"]]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "composeCalcOp",
+                    "<",
+                    "?op"
+                  ],
+                  "<"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "composeCalcOp",
+                    "?op",
+                    "<"
+                  ],
+                  "<"
+                ]
+              ]
             ]
           ]
         ]
@@ -124,15 +370,60 @@
         "not",
         [
           "exists",
-          ["?a", "?b"],
+          [
+            "?a",
+            "?b"
+          ],
           [
             "and",
-            ["in", "?a", ["quote", ["<", "<="]]],
-            ["in", "?b", ["quote", [">", ">="]]],
+            [
+              "in",
+              "?a",
+              [
+                "quote",
+                [
+                  "<",
+                  "<="
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?b",
+              [
+                "quote",
+                [
+                  ">",
+                  ">="
+                ]
+              ]
+            ],
             [
               "or",
-              ["not", ["=", ["composeCalcOp", "?a", "?b"], null]],
-              ["not", ["=", ["composeCalcOp", "?b", "?a"], null]]
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "composeCalcOp",
+                    "?a",
+                    "?b"
+                  ],
+                  null
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "composeCalcOp",
+                    "?b",
+                    "?a"
+                  ],
+                  null
+                ]
+              ]
             ]
           ]
         ]
@@ -144,20 +435,101 @@
         "not",
         [
           "exists",
-          ["?a", "?b", "?c"],
+          [
+            "?a",
+            "?b",
+            "?c"
+          ],
           [
             "and",
-            ["in", "?a", ["quote", ["=", "<=", "<", ">=", ">"]]],
-            ["in", "?b", ["quote", ["=", "<=", "<", ">=", ">"]]],
-            ["in", "?c", ["quote", ["=", "<=", "<", ">=", ">"]]],
-            ["not", ["=", ["composeCalcOp", "?a", "?b"], null]],
-            ["not", ["=", ["composeCalcOp", "?b", "?c"], null]],
+            [
+              "in",
+              "?a",
+              [
+                "quote",
+                [
+                  "=",
+                  "<=",
+                  "<",
+                  ">=",
+                  ">"
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?b",
+              [
+                "quote",
+                [
+                  "=",
+                  "<=",
+                  "<",
+                  ">=",
+                  ">"
+                ]
+              ]
+            ],
+            [
+              "in",
+              "?c",
+              [
+                "quote",
+                [
+                  "=",
+                  "<=",
+                  "<",
+                  ">=",
+                  ">"
+                ]
+              ]
+            ],
             [
               "not",
               [
                 "=",
-                ["composeCalcOp", ["composeCalcOp", "?a", "?b"], "?c"],
-                ["composeCalcOp", "?a", ["composeCalcOp", "?b", "?c"]]
+                [
+                  "composeCalcOp",
+                  "?a",
+                  "?b"
+                ],
+                null
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "composeCalcOp",
+                  "?b",
+                  "?c"
+                ],
+                null
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "composeCalcOp",
+                  [
+                    "composeCalcOp",
+                    "?a",
+                    "?b"
+                  ],
+                  "?c"
+                ],
+                [
+                  "composeCalcOp",
+                  "?a",
+                  [
+                    "composeCalcOp",
+                    "?b",
+                    "?c"
+                  ]
+                ]
               ]
             ]
           ]
@@ -170,11 +542,33 @@
         "not",
         [
           "exists",
-          ["?op"],
+          [
+            "?op"
+          ],
           [
             "and",
-            ["in", "?op", ["quote", ["=", "<=", "<", ">=", ">"]]],
-            ["=", ["negateCalcOp", "?op"], "?op"]
+            [
+              "in",
+              "?op",
+              [
+                "quote",
+                [
+                  "=",
+                  "<=",
+                  "<",
+                  ">=",
+                  ">"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                "negateCalcOp",
+                "?op"
+              ],
+              "?op"
+            ]
           ]
         ]
       ]

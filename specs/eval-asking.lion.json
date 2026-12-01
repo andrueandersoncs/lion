@@ -1,43 +1,66 @@
 {
   "module": "eval-asking",
   "target": "packages/core/src/evaluation/asking.ts",
+  "tier": "compiled-module",
   "description": "Shared logic-mode expression resolution helper for `cond`, `match`, and `begin`.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "Option"]
+      "names": [
+        "Effect",
+        "Option"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["logicError", "WaitingError"]
+      "names": [
+        "logicError",
+        "WaitingError"
+      ]
     },
     {
       "from": "@/evaluation/compiled",
-      "names": ["Pending"]
+      "names": [
+        "Pending"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "names": ["madeNow"]
+      "names": [
+        "madeNow"
+      ]
     },
     {
       "from": "@/logic/database",
-      "names": ["askDatabase"]
+      "names": [
+        "askDatabase"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["isQuestion", "isWaiting", "LogicValue"]
+      "names": [
+        "isQuestion",
+        "isWaiting",
+        "LogicValue"
+      ]
     },
     {
       "from": "@/services/asker",
-      "names": ["LionAskerService"]
+      "names": [
+        "LionAskerService"
+      ]
     },
     {
       "from": "@/services/database",
-      "names": ["LionDatabaseService"]
+      "names": [
+        "LionDatabaseService"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluateResult"]
+      "typeNames": [
+        "EvaluateResult"
+      ]
     }
   ],
   "constants": [
@@ -47,7 +70,12 @@
       "runtimeOnly": true,
       "value": [
         ".call",
-        [".call", "Effect", "serviceOption", "LionDatabaseService"],
+        [
+          ".call",
+          "Effect",
+          "serviceOption",
+          "LionDatabaseService"
+        ],
         "pipe",
         [
           ".call",
@@ -71,7 +99,15 @@
                   ]
                 ]
               ],
-              ["kv", "onSome", [".", "Effect", "succeed"]]
+              [
+                "kv",
+                "onSome",
+                [
+                  ".",
+                  "Effect",
+                  "succeed"
+                ]
+              ]
             ]
           ]
         ]
@@ -86,14 +122,40 @@
         ".call",
         "Effect",
         "map",
-        [".call", "Effect", "serviceOption", "LionAskerService"],
+        [
+          ".call",
+          "Effect",
+          "serviceOption",
+          "LionAskerService"
+        ],
         [
           "lambda",
-          ["asker"],
+          [
+            "asker"
+          ],
           [
             "and",
-            [".call", "Option", "isSome", "asker"],
-            ["=", [".", [".", "asker", "value"], "answer"], ["undefined"]]
+            [
+              ".call",
+              "Option",
+              "isSome",
+              "asker"
+            ],
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "asker",
+                  "value"
+                ],
+                "answer"
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -105,7 +167,12 @@
       "doc": "Evaluates the parts of a rule, query, or find. The questions among them stay questions: they are asked when the rule or query runs.",
       "typeParams": "A, E, R",
       "runtimeOnly": true,
-      "params": [["effect", "Effect.Effect<A, E, R>"]],
+      "params": [
+        [
+          "effect",
+          "Effect.Effect<A, E, R>"
+        ]
+      ],
       "returns": "",
       "body": [
         ".call",
@@ -123,7 +190,16 @@
               "Effect",
               "provideService",
               "LionAskerService",
-              ["object/spread", ["kv", "since", ["madeNow"]]]
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "since",
+                  [
+                    "madeNow"
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -133,14 +209,36 @@
       "name": "answer",
       "doc": "The value of a question for code that uses it: true or false for a goal, and a list for a find. Any other value is itself. Fails with a WaitingError while a rule is being written.",
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "EvaluateResult",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["isQuestion", "value"]],
-          ["begin", ["return", [".call", "Effect", "succeed", "value"]]]
+          [
+            "not",
+            [
+              "isQuestion",
+              "value"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                "value"
+              ]
+            ]
+          ]
         ],
         [
           "return",
@@ -151,12 +249,22 @@
               "asker",
               [
                 "yield*",
-                [".call", "Effect", "serviceOption", "LionAskerService"]
+                [
+                  ".call",
+                  "Effect",
+                  "serviceOption",
+                  "LionAskerService"
+                ]
               ]
             ],
             [
               "if",
-              [".call", "Option", "isNone", "asker"],
+              [
+                ".call",
+                "Option",
+                "isNone",
+                "asker"
+              ],
               [
                 "begin",
                 [
@@ -165,30 +273,71 @@
                     "yield*",
                     [
                       "askDatabase",
-                      ["yield*", "database"],
-                      ["as", "value", "LogicValue"]
+                      [
+                        "yield*",
+                        "database"
+                      ],
+                      [
+                        "as",
+                        "value",
+                        "LogicValue"
+                      ]
                     ]
                   ]
                 ]
               ]
             ],
-            ["define", "ask", [".", [".", "asker", "value"], "answer"]],
+            [
+              "define",
+              "ask",
+              [
+                ".",
+                [
+                  ".",
+                  "asker",
+                  "value"
+                ],
+                "answer"
+              ]
+            ],
             [
               "return",
               [
                 "cond",
                 [
-                  ["=", "ask", ["undefined"]],
+                  [
+                    "=",
+                    "ask",
+                    [
+                      "undefined"
+                    ]
+                  ],
                   [
                     "yield*",
                     [
                       "new",
                       "WaitingError",
-                      ["object/spread", ["kv", "value", "value"]]
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "value",
+                          "value"
+                        ]
+                      ]
                     ]
                   ]
                 ],
-                ["else", ["yield*", ["ask", "value"]]]
+                [
+                  "else",
+                  [
+                    "yield*",
+                    [
+                      "ask",
+                      "value"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -199,7 +348,12 @@
       "name": "known",
       "doc": "The values of the operands of a form that binds or tests, such as \"=\", or undefined when the form is a goal: an operand waits for a logic variable, or a rule is being written and an operand is a question. Otherwise a question among them is asked.",
       "runtimeOnly": true,
-      "params": [["operands", "readonly unknown[]"]],
+      "params": [
+        [
+          "operands",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "effect/gen",
@@ -211,10 +365,26 @@
               ".call",
               "operands",
               "some",
-              ["lambda", ["operand"], ["instanceof", "operand", "LogicValue"]]
+              [
+                "lambda",
+                [
+                  "operand"
+                ],
+                [
+                  "instanceof",
+                  "operand",
+                  "LogicValue"
+                ]
+              ]
             ]
           ],
-          ["begin", ["return", "operands"]]
+          [
+            "begin",
+            [
+              "return",
+              "operands"
+            ]
+          ]
         ],
         [
           "return",
@@ -223,14 +393,33 @@
             [
               [
                 "or",
-                [".call", "operands", "some", "isWaiting"],
-                ["yield*", "isWriting"]
+                [
+                  ".call",
+                  "operands",
+                  "some",
+                  "isWaiting"
+                ],
+                [
+                  "yield*",
+                  "isWriting"
+                ]
               ],
-              ["undefined"]
+              [
+                "undefined"
+              ]
             ],
             [
               "else",
-              ["yield*", [".call", "Effect", "forEach", "operands", "answer"]]
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Effect",
+                  "forEach",
+                  "operands",
+                  "answer"
+                ]
+              ]
             ]
           ]
         ]
@@ -241,9 +430,18 @@
       "doc": "Suspends a special form when `value` waits or a rule is being written; otherwise runs `onQuestion`.",
       "runtimeOnly": true,
       "params": [
-        ["value", "LogicValue"],
-        ["onWait", "() => EvaluateResult"],
-        ["onQuestion", "(value: LogicValue) => EvaluateResult"]
+        [
+          "value",
+          "LogicValue"
+        ],
+        [
+          "onWait",
+          "() => EvaluateResult"
+        ],
+        [
+          "onQuestion",
+          "(value: LogicValue) => EvaluateResult"
+        ]
       ],
       "returns": "Pending",
       "body": [
@@ -251,7 +449,15 @@
         "Pending",
         [
           "cond",
-          [["isWaiting", "value"], ["onWait"]],
+          [
+            [
+              "isWaiting",
+              "value"
+            ],
+            [
+              "onWait"
+            ]
+          ],
           [
             "else",
             [
@@ -261,11 +467,24 @@
               "isWriting",
               [
                 "lambda",
-                ["writing"],
+                [
+                  "writing"
+                ],
                 [
                   "cond",
-                  ["writing", ["onWait"]],
-                  ["else", ["onQuestion", "value"]]
+                  [
+                    "writing",
+                    [
+                      "onWait"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "onQuestion",
+                      "value"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -274,21 +493,5 @@
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "logic-mode asking guard double negation is identity",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?b"],
-          [
-            "and",
-            ["schema/fits?", "?b", "value/boolean?"],
-            ["not", ["=", ["boolean/not", ["boolean/not", "?b"]], "?b"]]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

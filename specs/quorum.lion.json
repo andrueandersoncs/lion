@@ -1,42 +1,71 @@
 {
   "module": "quorum",
   "target": "packages/core/src/logic/quorum.ts",
+  "tier": "compiled-module",
   "description": "Raft-style quorum consensus coordinator with leader election, log replication, and verified vote safety.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "Exit"]
+      "names": [
+        "Effect",
+        "Exit"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["ConflictError", "LogicError"]
+      "names": [
+        "ConflictError",
+        "LogicError"
+      ]
     },
     {
       "from": "@/evaluation/wire",
-      "names": ["decodeWire", "encodeWire"]
+      "names": [
+        "decodeWire",
+        "encodeWire"
+      ]
     },
     {
       "from": "@/logic/journal",
-      "typeNames": ["CommitOptions", "CommitResult", "JournaledDatabase"]
+      "typeNames": [
+        "CommitOptions",
+        "CommitResult",
+        "JournaledDatabase"
+      ]
     },
     {
       "from": "@/logic/object-store",
-      "names": ["readJsonObject", "writeJsonObject"],
-      "typeNames": ["ObjectStore"]
+      "names": [
+        "readJsonObject",
+        "writeJsonObject"
+      ],
+      "typeNames": [
+        "ObjectStore"
+      ]
     },
     {
       "from": "@/logic/prolly",
-      "names": ["collectProllyBlockHashes"],
-      "typeNames": ["ProllyNode", "ProllyRoot"]
+      "names": [
+        "collectProllyBlockHashes"
+      ],
+      "typeNames": [
+        "ProllyNode",
+        "ProllyRoot"
+      ]
     },
     {
       "from": "@/logic/quorum-core",
       "fromSpec": "specs/quorum-core.lion.json",
-      "names": ["canGrantVote", "quorumSizeOf"]
+      "names": [
+        "canGrantVote",
+        "quorumSizeOf"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluationError"]
+      "typeNames": [
+        "EvaluationError"
+      ]
     }
   ],
   "interfaces": {
@@ -90,10 +119,32 @@
                   [
                     "cond",
                     [
-                      ["=", [".", "this", "state"], ["undefined"]],
-                      ["undefined"]
+                      [
+                        "=",
+                        [
+                          ".",
+                          "this",
+                          "state"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "undefined"
+                      ]
                     ],
-                    ["else", ["cloneState", [".", "this", "state"]]]
+                    [
+                      "else",
+                      [
+                        "cloneState",
+                        [
+                          ".",
+                          "this",
+                          "state"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -102,7 +153,12 @@
         },
         {
           "name": "save",
-          "params": [["state", "PersistedQuorumState"]],
+          "params": [
+            [
+              "state",
+              "PersistedQuorumState"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -117,7 +173,15 @@
                   [],
                   [
                     "begin",
-                    ["set-prop!", "this", "state", ["cloneState", "state"]]
+                    [
+                      "set-prop!",
+                      "this",
+                      "state",
+                      [
+                        "cloneState",
+                        "state"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -148,17 +212,42 @@
           "kind": "constructor",
           "name": "constructor",
           "params": [
-            ["store", "ObjectStore"],
-            ["nodeId", "string"],
-            ["prefix", "", "quorum"]
+            [
+              "store",
+              "ObjectStore"
+            ],
+            [
+              "nodeId",
+              "string"
+            ],
+            [
+              "prefix",
+              "",
+              "quorum"
+            ]
           ],
           "body": [
             "begin",
-            ["set-prop!", "this", "store", "store"],
+            [
+              "set-prop!",
+              "this",
+              "store",
+              "store"
+            ],
             [
               "define",
               "cleanPrefix",
-              [".call", "prefix", "replace", ["regex", "^\\/+|\\/+$", "g"], ""]
+              [
+                ".call",
+                "prefix",
+                "replace",
+                [
+                  "regex",
+                  "^\\/+|\\/+$",
+                  "g"
+                ],
+                ""
+              ]
             ],
             [
               "define",
@@ -167,7 +256,11 @@
                 ".call",
                 "nodeId",
                 "replace",
-                ["regex", "[^a-zA-Z0-9._-]", "g"],
+                [
+                  "regex",
+                  "[^a-zA-Z0-9._-]",
+                  "g"
+                ],
                 "_"
               ]
             ],
@@ -178,12 +271,22 @@
               [
                 "cond",
                 [
-                  ["=", "cleanPrefix", ""],
+                  [
+                    "=",
+                    "cleanPrefix",
+                    ""
+                  ],
                   [
                     "template",
-                    ["quote", "quorum-"],
+                    [
+                      "quote",
+                      "quorum-"
+                    ],
                     "safeNode",
-                    ["quote", ".json"]
+                    [
+                      "quote",
+                      ".json"
+                    ]
                   ]
                 ],
                 [
@@ -191,9 +294,15 @@
                   [
                     "template",
                     "cleanPrefix",
-                    ["quote", "/"],
+                    [
+                      "quote",
+                      "/"
+                    ],
                     "safeNode",
-                    ["quote", ".json"]
+                    [
+                      "quote",
+                      ".json"
+                    ]
                   ]
                 ]
               ]
@@ -212,12 +321,26 @@
                 "ts/call-t",
                 "readJsonObject",
                 "PersistedQuorumState",
-                [".", "this", "store"],
-                [".", "this", "path"],
-                [".", "this", "path"],
+                [
+                  ".",
+                  "this",
+                  "store"
+                ],
+                [
+                  ".",
+                  "this",
+                  "path"
+                ],
+                [
+                  ".",
+                  "this",
+                  "path"
+                ],
                 [
                   "lambda",
-                  ["detail"],
+                  [
+                    "detail"
+                  ],
                   [
                     "new",
                     "LogicError",
@@ -228,11 +351,24 @@
                         "message",
                         [
                           "template",
-                          ["quote", "Invalid persisted quorum state at \""],
-                          [".", "this", "path"],
-                          ["quote", "\": "],
+                          [
+                            "quote",
+                            "Invalid persisted quorum state at \""
+                          ],
+                          [
+                            ".",
+                            "this",
+                            "path"
+                          ],
+                          [
+                            "quote",
+                            "\": "
+                          ],
                           "detail",
-                          ["quote", "."]
+                          [
+                            "quote",
+                            "."
+                          ]
                         ]
                       ]
                     ]
@@ -244,7 +380,12 @@
         },
         {
           "name": "save",
-          "params": [["state", "PersistedQuorumState"]],
+          "params": [
+            [
+              "state",
+              "PersistedQuorumState"
+            ]
+          ],
           "returns": "Effect.Effect<void, LogicError>",
           "body": [
             "begin",
@@ -252,8 +393,16 @@
               "return",
               [
                 "writeJsonObject",
-                [".", "this", "store"],
-                [".", "this", "path"],
+                [
+                  ".",
+                  "this",
+                  "store"
+                ],
+                [
+                  ".",
+                  "this",
+                  "path"
+                ],
                 "state"
               ]
             ]
@@ -326,7 +475,9 @@
           "name": "_log",
           "modifiers": "private readonly",
           "type": "QuorumLogEntry[]",
-          "init": ["array/make"]
+          "init": [
+            "array/make"
+          ]
         },
         {
           "name": "_commitIndex",
@@ -361,12 +512,18 @@
         {
           "name": "_nextIndex",
           "modifiers": "private readonly",
-          "init": ["new", "Map<string, number>"]
+          "init": [
+            "new",
+            "Map<string, number>"
+          ]
         },
         {
           "name": "_matchIndex",
           "modifiers": "private readonly",
-          "init": ["new", "Map<string, number>"]
+          "init": [
+            "new",
+            "Map<string, number>"
+          ]
         },
         {
           "name": "_lastCommitResult",
@@ -378,18 +535,40 @@
         {
           "kind": "constructor",
           "name": "constructor",
-          "params": [["options", "QuorumNodeOptions"]],
+          "params": [
+            [
+              "options",
+              "QuorumNodeOptions"
+            ]
+          ],
           "body": [
             "begin",
-            ["set-prop!", "this", "nodeId", [".", "options", "nodeId"]],
+            [
+              "set-prop!",
+              "this",
+              "nodeId",
+              [
+                ".",
+                "options",
+                "nodeId"
+              ]
+            ],
             [
               "set-prop!",
               "this",
               "peers",
               [
                 "uniquePeers",
-                [".", "options", "nodeId"],
-                [".", "options", "peers"]
+                [
+                  ".",
+                  "options",
+                  "nodeId"
+                ],
+                [
+                  ".",
+                  "options",
+                  "peers"
+                ]
               ]
             ],
             [
@@ -398,12 +577,29 @@
               "remotePeers",
               [
                 ".call",
-                [".", "this", "peers"],
+                [
+                  ".",
+                  "this",
+                  "peers"
+                ],
                 "filter",
                 [
                   "lambda",
-                  ["peer"],
-                  ["not", ["=", "peer", [".", "options", "nodeId"]]]
+                  [
+                    "peer"
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "peer",
+                      [
+                        ".",
+                        "options",
+                        "nodeId"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -411,18 +607,61 @@
               "set-prop!",
               "this",
               "quorumSize",
-              ["quorumSizeOf", [".", [".", "this", "peers"], "length"]]
+              [
+                "quorumSizeOf",
+                [
+                  ".",
+                  [
+                    ".",
+                    "this",
+                    "peers"
+                  ],
+                  "length"
+                ]
+              ]
             ],
-            ["set-prop!", "this", "journal", [".", "options", "journal"]],
-            ["set-prop!", "this", "transport", [".", "options", "transport"]],
-            ["set-prop!", "this", "stateStore", [".", "options", "stateStore"]]
+            [
+              "set-prop!",
+              "this",
+              "journal",
+              [
+                ".",
+                "options",
+                "journal"
+              ]
+            ],
+            [
+              "set-prop!",
+              "this",
+              "transport",
+              [
+                ".",
+                "options",
+                "transport"
+              ]
+            ],
+            [
+              "set-prop!",
+              "this",
+              "stateStore",
+              [
+                ".",
+                "options",
+                "stateStore"
+              ]
+            ]
           ]
         },
         {
           "doc": "Opens a `QuorumNode`, recovering persisted Raft `term`, `votedFor`, log, Prolly snapshot, and committed state from `options.stateStore` when present.",
           "modifiers": "static",
           "name": "open",
-          "params": [["options", "QuorumNodeOptions"]],
+          "params": [
+            [
+              "options",
+              "QuorumNodeOptions"
+            ]
+          ],
           "returns": "Effect.Effect<QuorumNode, EvaluationError>",
           "body": [
             "begin",
@@ -430,59 +669,155 @@
               "return",
               [
                 "effect/gen",
-                ["define", "node", ["new", "QuorumNode", "options"]],
+                [
+                  "define",
+                  "node",
+                  [
+                    "new",
+                    "QuorumNode",
+                    "options"
+                  ]
+                ],
                 [
                   "if",
-                  ["=", [".", "options", "stateStore"], ["undefined"]],
-                  ["begin", ["return", "node"]]
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "stateStore"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      "node"
+                    ]
+                  ]
                 ],
                 [
                   "define",
                   "saved",
-                  ["yield*", [".call", [".", "options", "stateStore"], "load"]]
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "options",
+                        "stateStore"
+                      ],
+                      "load"
+                    ]
+                  ]
                 ],
                 [
                   "if",
-                  ["=", "saved", ["undefined"]],
-                  ["begin", ["return", "node"]]
+                  [
+                    "=",
+                    "saved",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      "node"
+                    ]
+                  ]
                 ],
-                ["set-prop!", "node", "_term", [".", "saved", "term"]],
-                ["set-prop!", "node", "_votedFor", [".", "saved", "votedFor"]],
+                [
+                  "set-prop!",
+                  "node",
+                  "_term",
+                  [
+                    ".",
+                    "saved",
+                    "term"
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "node",
+                  "_votedFor",
+                  [
+                    ".",
+                    "saved",
+                    "votedFor"
+                  ]
+                ],
                 [
                   "set-prop!",
                   "node",
                   "_snapshotIndex",
-                  [".", "saved", "snapshotIndex"]
+                  [
+                    ".",
+                    "saved",
+                    "snapshotIndex"
+                  ]
                 ],
                 [
                   "set-prop!",
                   "node",
                   "_snapshotTerm",
-                  [".", "saved", "snapshotTerm"]
+                  [
+                    ".",
+                    "saved",
+                    "snapshotTerm"
+                  ]
                 ],
                 [
                   "set-prop!",
                   "node",
                   "_snapshotRoot",
-                  [".", "saved", "snapshotRoot"]
+                  [
+                    ".",
+                    "saved",
+                    "snapshotRoot"
+                  ]
                 ],
                 [
                   "set-prop!",
                   "node",
                   "_snapshotBlocks",
-                  [".", "saved", "snapshotBlocks"]
+                  [
+                    ".",
+                    "saved",
+                    "snapshotBlocks"
+                  ]
                 ],
                 [
                   ".call",
-                  [".", "node", "_log"],
+                  [
+                    ".",
+                    "node",
+                    "_log"
+                  ],
                   "push",
-                  ["spread", [".", "saved", "log"]]
+                  [
+                    "spread",
+                    [
+                      ".",
+                      "saved",
+                      "log"
+                    ]
+                  ]
                 ],
                 [
                   "set-prop!",
                   "node",
                   "_commitIndex",
-                  [".", "saved", "commitIndex"]
+                  [
+                    ".",
+                    "saved",
+                    "commitIndex"
+                  ]
                 ],
                 [
                   "if",
@@ -492,17 +827,49 @@
                       "and",
                       [
                         "not",
-                        ["=", [".", "saved", "snapshotRoot"], ["undefined"]]
+                        [
+                          "=",
+                          [
+                            ".",
+                            "saved",
+                            "snapshotRoot"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
                       ],
                       [
                         "not",
-                        ["=", [".", "saved", "snapshotBlocks"], ["undefined"]]
+                        [
+                          "=",
+                          [
+                            ".",
+                            "saved",
+                            "snapshotBlocks"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
                       ]
                     ],
                     [
                       "number/lessThan",
-                      [".", [".", "node", "journal"], "revision"],
-                      [".", "saved", "snapshotIndex"]
+                      [
+                        ".",
+                        [
+                          ".",
+                          "node",
+                          "journal"
+                        ],
+                        "revision"
+                      ],
+                      [
+                        ".",
+                        "saved",
+                        "snapshotIndex"
+                      ]
                     ]
                   ],
                   [
@@ -511,11 +878,27 @@
                       "yield*",
                       [
                         ".call",
-                        [".", "node", "journal"],
+                        [
+                          ".",
+                          "node",
+                          "journal"
+                        ],
                         "installProllySnapshot",
-                        [".", "saved", "snapshotRoot"],
-                        [".", "saved", "snapshotBlocks"],
-                        [".", "saved", "snapshotIndex"]
+                        [
+                          ".",
+                          "saved",
+                          "snapshotRoot"
+                        ],
+                        [
+                          ".",
+                          "saved",
+                          "snapshotBlocks"
+                        ],
+                        [
+                          ".",
+                          "saved",
+                          "snapshotIndex"
+                        ]
                       ]
                     ]
                   ]
@@ -526,20 +909,52 @@
                   "_lastApplied",
                   [
                     ".call",
-                    ["global", "Math"],
+                    [
+                      "global",
+                      "Math"
+                    ],
                     "max",
-                    [".", "node", "_snapshotIndex"],
+                    [
+                      ".",
+                      "node",
+                      "_snapshotIndex"
+                    ],
                     [
                       ".call",
-                      ["global", "Math"],
+                      [
+                        "global",
+                        "Math"
+                      ],
                       "min",
-                      [".", [".", "node", "journal"], "revision"],
-                      [".", "node", "_commitIndex"]
+                      [
+                        ".",
+                        [
+                          ".",
+                          "node",
+                          "journal"
+                        ],
+                        "revision"
+                      ],
+                      [
+                        ".",
+                        "node",
+                        "_commitIndex"
+                      ]
                     ]
                   ]
                 ],
-                ["yield*", [".call", "node", "applyCommitted"]],
-                ["return", "node"]
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "node",
+                    "applyCommitted"
+                  ]
+                ],
+                [
+                  "return",
+                  "node"
+                ]
               ]
             ]
           ]
@@ -549,56 +964,136 @@
           "name": "term",
           "params": [],
           "returns": "number",
-          "body": ["begin", ["return", [".", "this", "_term"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "_term"
+              ]
+            ]
+          ]
         },
         {
           "kind": "get",
           "name": "role",
           "params": [],
           "returns": "QuorumRole",
-          "body": ["begin", ["return", [".", "this", "_role"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "_role"
+              ]
+            ]
+          ]
         },
         {
           "kind": "get",
           "name": "leaderId",
           "params": [],
           "returns": "string | undefined",
-          "body": ["begin", ["return", [".", "this", "_leaderId"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "_leaderId"
+              ]
+            ]
+          ]
         },
         {
           "kind": "get",
           "name": "commitIndex",
           "params": [],
           "returns": "number",
-          "body": ["begin", ["return", [".", "this", "_commitIndex"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "_commitIndex"
+              ]
+            ]
+          ]
         },
         {
           "kind": "get",
           "name": "lastApplied",
           "params": [],
           "returns": "number",
-          "body": ["begin", ["return", [".", "this", "_lastApplied"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "_lastApplied"
+              ]
+            ]
+          ]
         },
         {
           "kind": "get",
           "name": "snapshotIndex",
           "params": [],
           "returns": "number",
-          "body": ["begin", ["return", [".", "this", "_snapshotIndex"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "_snapshotIndex"
+              ]
+            ]
+          ]
         },
         {
           "kind": "get",
           "name": "snapshotTerm",
           "params": [],
           "returns": "number",
-          "body": ["begin", ["return", [".", "this", "_snapshotTerm"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "_snapshotTerm"
+              ]
+            ]
+          ]
         },
         {
           "kind": "get",
           "name": "snapshotRoot",
           "params": [],
           "returns": "ProllyRoot | undefined",
-          "body": ["begin", ["return", [".", "this", "_snapshotRoot"]]]
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "_snapshotRoot"
+              ]
+            ]
+          ]
         },
         {
           "name": "entries",
@@ -606,7 +1101,20 @@
           "returns": "readonly QuorumLogEntry[]",
           "body": [
             "begin",
-            ["return", ["array/make", ["spread", [".", "this", "_log"]]]]
+            [
+              "return",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "this",
+                    "_log"
+                  ]
+                ]
+              ]
+            ]
           ]
         },
         {
@@ -619,8 +1127,20 @@
               "return",
               [
                 "number/add",
-                [".", "this", "_snapshotIndex"],
-                [".", [".", "this", "_log"], "length"]
+                [
+                  ".",
+                  "this",
+                  "_snapshotIndex"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "this",
+                    "_log"
+                  ],
+                  "length"
+                ]
               ]
             ]
           ]
@@ -635,15 +1155,37 @@
               "return",
               [
                 "??",
-                ["?.", [".call", [".", "this", "_log"], "at", -1], "term"],
-                [".", "this", "_snapshotTerm"]
+                [
+                  "?.",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "_log"
+                    ],
+                    "at",
+                    -1
+                  ],
+                  "term"
+                ],
+                [
+                  ".",
+                  "this",
+                  "_snapshotTerm"
+                ]
               ]
             ]
           ]
         },
         {
           "name": "entryAt",
-          "params": [["index", "number"]],
+          "params": [
+            [
+              "index",
+              "number"
+            ]
+          ],
           "returns": "QuorumLogEntry | undefined",
           "body": [
             "begin",
@@ -652,7 +1194,15 @@
               "offset",
               [
                 "number/subtract",
-                ["number/subtract", "index", [".", "this", "_snapshotIndex"]],
+                [
+                  "number/subtract",
+                  "index",
+                  [
+                    ".",
+                    "this",
+                    "_snapshotIndex"
+                  ]
+                ],
                 1
               ]
             ],
@@ -663,33 +1213,107 @@
                 [
                   [
                     "and",
-                    ["number/greaterThanOrEqualTo", "offset", 0],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      "offset",
+                      0
+                    ],
                     [
                       "number/lessThan",
                       "offset",
-                      [".", [".", "this", "_log"], "length"]
+                      [
+                        ".",
+                        [
+                          ".",
+                          "this",
+                          "_log"
+                        ],
+                        "length"
+                      ]
                     ]
                   ],
-                  ["index", [".", "this", "_log"], "offset"]
+                  [
+                    "index",
+                    [
+                      ".",
+                      "this",
+                      "_log"
+                    ],
+                    "offset"
+                  ]
                 ],
-                ["else", ["undefined"]]
+                [
+                  "else",
+                  [
+                    "undefined"
+                  ]
+                ]
               ]
             ]
           ]
         },
         {
           "name": "termAt",
-          "params": [["index", "number"]],
+          "params": [
+            [
+              "index",
+              "number"
+            ]
+          ],
           "returns": "number | undefined",
           "body": [
             "begin",
-            ["if", ["=", "index", 0], ["begin", ["return", 0]]],
             [
               "if",
-              ["=", "index", [".", "this", "_snapshotIndex"]],
-              ["begin", ["return", [".", "this", "_snapshotTerm"]]]
+              [
+                "=",
+                "index",
+                0
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  0
+                ]
+              ]
             ],
-            ["return", ["?.", [".call", "this", "entryAt", "index"], "term"]]
+            [
+              "if",
+              [
+                "=",
+                "index",
+                [
+                  ".",
+                  "this",
+                  "_snapshotIndex"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".",
+                    "this",
+                    "_snapshotTerm"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "?.",
+                [
+                  ".call",
+                  "this",
+                  "entryAt",
+                  "index"
+                ],
+                "term"
+              ]
+            ]
           ]
         },
         {
@@ -702,25 +1326,61 @@
               "return",
               [
                 "object/spread",
-                ["kv", "snapshotIndex", [".", "this", "_snapshotIndex"]],
+                [
+                  "kv",
+                  "snapshotIndex",
+                  [
+                    ".",
+                    "this",
+                    "_snapshotIndex"
+                  ]
+                ],
                 [
                   "...",
                   [
                     "cond",
                     [
-                      ["=", [".", "this", "_snapshotRoot"], ["undefined"]],
-                      ["object/spread"]
+                      [
+                        "=",
+                        [
+                          ".",
+                          "this",
+                          "_snapshotRoot"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "object/spread"
+                      ]
                     ],
                     [
                       "else",
                       [
                         "object/spread",
-                        ["kv", "snapshotRoot", [".", "this", "_snapshotRoot"]]
+                        [
+                          "kv",
+                          "snapshotRoot",
+                          [
+                            ".",
+                            "this",
+                            "_snapshotRoot"
+                          ]
+                        ]
                       ]
                     ]
                   ]
                 ],
-                ["kv", "snapshotTerm", [".", "this", "_snapshotTerm"]]
+                [
+                  "kv",
+                  "snapshotTerm",
+                  [
+                    ".",
+                    "this",
+                    "_snapshotTerm"
+                  ]
+                ]
               ]
             ]
           ]
@@ -728,16 +1388,41 @@
         {
           "modifiers": "private",
           "name": "replicationReply",
-          "params": [["success", "boolean"]],
+          "params": [
+            [
+              "success",
+              "boolean"
+            ]
+          ],
           "body": [
             "begin",
             [
               "return",
               [
                 "object/spread",
-                ["kv", "matchIndex", [".call", "this", "lastLogIndex"]],
-                ["kv", "success", "success"],
-                ["kv", "term", [".", "this", "_term"]]
+                [
+                  "kv",
+                  "matchIndex",
+                  [
+                    ".call",
+                    "this",
+                    "lastLogIndex"
+                  ]
+                ],
+                [
+                  "kv",
+                  "success",
+                  "success"
+                ],
+                [
+                  "kv",
+                  "term",
+                  [
+                    ".",
+                    "this",
+                    "_term"
+                  ]
+                ]
               ]
             ]
           ]
@@ -745,26 +1430,88 @@
         {
           "modifiers": "private",
           "name": "acceptLeaderTerm",
-          "params": [["term", "number"], ["leaderId", "string"]],
+          "params": [
+            [
+              "term",
+              "number"
+            ],
+            [
+              "leaderId",
+              "string"
+            ]
+          ],
           "returns": "boolean",
           "body": [
             "begin",
             [
               "if",
-              ["number/lessThan", "term", [".", "this", "_term"]],
-              ["begin", ["return", false]]
+              [
+                "number/lessThan",
+                "term",
+                [
+                  ".",
+                  "this",
+                  "_term"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  false
+                ]
+              ]
             ],
             [
               "if",
               [
                 "or",
-                ["number/greaterThan", "term", [".", "this", "_term"]],
-                ["not", ["=", [".", "this", "_role"], "follower"]]
+                [
+                  "number/greaterThan",
+                  "term",
+                  [
+                    ".",
+                    "this",
+                    "_term"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "this",
+                      "_role"
+                    ],
+                    "follower"
+                  ]
+                ]
               ],
-              ["begin", [".call", "this", "stepDown", "term", "leaderId"]],
-              ["begin", ["set-prop!", "this", "_leaderId", "leaderId"]]
+              [
+                "begin",
+                [
+                  ".call",
+                  "this",
+                  "stepDown",
+                  "term",
+                  "leaderId"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "set-prop!",
+                  "this",
+                  "_leaderId",
+                  "leaderId"
+                ]
+              ]
             ],
-            ["return", true]
+            [
+              "return",
+              true
+            ]
           ]
         },
         {
@@ -777,19 +1524,126 @@
               "return",
               [
                 "object/spread",
-                ["kv", "commitIndex", [".", "this", "_commitIndex"]],
-                ["kv", "lastApplied", [".", "this", "_lastApplied"]],
-                ["kv", "lastLogIndex", [".call", "this", "lastLogIndex"]],
-                ["kv", "lastLogTerm", [".call", "this", "lastLogTerm"]],
-                ["kv", "leaderId", [".", "this", "_leaderId"]],
-                ["kv", "nodeId", [".", "this", "nodeId"]],
-                ["kv", "peers", [".", "this", "peers"]],
-                ["kv", "quorumSize", [".", "this", "quorumSize"]],
-                ["kv", "revision", [".", [".", "this", "journal"], "revision"]],
-                ["kv", "role", [".", "this", "_role"]],
-                ["...", [".call", "this", "snapshotFields"]],
-                ["kv", "term", [".", "this", "_term"]],
-                ["kv", "votedFor", [".", "this", "_votedFor"]]
+                [
+                  "kv",
+                  "commitIndex",
+                  [
+                    ".",
+                    "this",
+                    "_commitIndex"
+                  ]
+                ],
+                [
+                  "kv",
+                  "lastApplied",
+                  [
+                    ".",
+                    "this",
+                    "_lastApplied"
+                  ]
+                ],
+                [
+                  "kv",
+                  "lastLogIndex",
+                  [
+                    ".call",
+                    "this",
+                    "lastLogIndex"
+                  ]
+                ],
+                [
+                  "kv",
+                  "lastLogTerm",
+                  [
+                    ".call",
+                    "this",
+                    "lastLogTerm"
+                  ]
+                ],
+                [
+                  "kv",
+                  "leaderId",
+                  [
+                    ".",
+                    "this",
+                    "_leaderId"
+                  ]
+                ],
+                [
+                  "kv",
+                  "nodeId",
+                  [
+                    ".",
+                    "this",
+                    "nodeId"
+                  ]
+                ],
+                [
+                  "kv",
+                  "peers",
+                  [
+                    ".",
+                    "this",
+                    "peers"
+                  ]
+                ],
+                [
+                  "kv",
+                  "quorumSize",
+                  [
+                    ".",
+                    "this",
+                    "quorumSize"
+                  ]
+                ],
+                [
+                  "kv",
+                  "revision",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "journal"
+                    ],
+                    "revision"
+                  ]
+                ],
+                [
+                  "kv",
+                  "role",
+                  [
+                    ".",
+                    "this",
+                    "_role"
+                  ]
+                ],
+                [
+                  "...",
+                  [
+                    ".call",
+                    "this",
+                    "snapshotFields"
+                  ]
+                ],
+                [
+                  "kv",
+                  "term",
+                  [
+                    ".",
+                    "this",
+                    "_term"
+                  ]
+                ],
+                [
+                  "kv",
+                  "votedFor",
+                  [
+                    ".",
+                    "this",
+                    "_votedFor"
+                  ]
+                ]
               ]
             ]
           ]
@@ -805,19 +1659,49 @@
               "return",
               [
                 "object/spread",
-                ["kv", "commitIndex", [".", "this", "_commitIndex"]],
+                [
+                  "kv",
+                  "commitIndex",
+                  [
+                    ".",
+                    "this",
+                    "_commitIndex"
+                  ]
+                ],
                 [
                   "kv",
                   "log",
-                  ["array/make", ["spread", [".", "this", "_log"]]]
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      [
+                        ".",
+                        "this",
+                        "_log"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "...",
                   [
                     "cond",
                     [
-                      ["=", [".", "this", "_snapshotBlocks"], ["undefined"]],
-                      ["object/spread"]
+                      [
+                        "=",
+                        [
+                          ".",
+                          "this",
+                          "_snapshotBlocks"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "object/spread"
+                      ]
                     ],
                     [
                       "else",
@@ -826,15 +1710,42 @@
                         [
                           "kv",
                           "snapshotBlocks",
-                          [".", "this", "_snapshotBlocks"]
+                          [
+                            ".",
+                            "this",
+                            "_snapshotBlocks"
+                          ]
                         ]
                       ]
                     ]
                   ]
                 ],
-                ["...", [".call", "this", "snapshotFields"]],
-                ["kv", "term", [".", "this", "_term"]],
-                ["kv", "votedFor", [".", "this", "_votedFor"]]
+                [
+                  "...",
+                  [
+                    ".call",
+                    "this",
+                    "snapshotFields"
+                  ]
+                ],
+                [
+                  "kv",
+                  "term",
+                  [
+                    ".",
+                    "this",
+                    "_term"
+                  ]
+                ],
+                [
+                  "kv",
+                  "votedFor",
+                  [
+                    ".",
+                    "this",
+                    "_votedFor"
+                  ]
+                ]
               ]
             ]
           ]
@@ -848,16 +1759,44 @@
             "begin",
             [
               "if",
-              ["=", [".", "this", "stateStore"], ["undefined"]],
-              ["begin", ["return", [".", "Effect", "void"]]]
+              [
+                "=",
+                [
+                  ".",
+                  "this",
+                  "stateStore"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".",
+                    "Effect",
+                    "void"
+                  ]
+                ]
+              ]
             ],
             [
               "return",
               [
                 ".call",
-                [".", "this", "stateStore"],
+                [
+                  ".",
+                  "this",
+                  "stateStore"
+                ],
                 "save",
-                [".call", "this", "persistedSnapshot"]
+                [
+                  ".call",
+                  "this",
+                  "persistedSnapshot"
+                ]
               ]
             ]
           ]
@@ -865,27 +1804,71 @@
         {
           "modifiers": "private",
           "name": "stepDown",
-          "params": [["newTerm", "number"], ["leaderId?", "string"]],
+          "params": [
+            [
+              "newTerm",
+              "number"
+            ],
+            [
+              "leaderId?",
+              "string"
+            ]
+          ],
           "returns": "void",
           "body": [
             "begin",
             [
               "if",
-              ["number/greaterThan", "newTerm", [".", "this", "_term"]],
+              [
+                "number/greaterThan",
+                "newTerm",
+                [
+                  ".",
+                  "this",
+                  "_term"
+                ]
+              ],
               [
                 "begin",
-                ["set-prop!", "this", "_term", "newTerm"],
-                ["set-prop!", "this", "_votedFor", ["undefined"]]
+                [
+                  "set-prop!",
+                  "this",
+                  "_term",
+                  "newTerm"
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_votedFor",
+                  [
+                    "undefined"
+                  ]
+                ]
               ]
             ],
-            ["set-prop!", "this", "_role", "follower"],
-            ["set-prop!", "this", "_leaderId", "leaderId"]
+            [
+              "set-prop!",
+              "this",
+              "_role",
+              "follower"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "_leaderId",
+              "leaderId"
+            ]
           ]
         },
         {
           "doc": "Handles an incoming `RequestVote` RPC synchronously (in-memory state update).",
           "name": "handleRequestVote",
-          "params": [["request", "VoteRequest"]],
+          "params": [
+            [
+              "request",
+              "VoteRequest"
+            ]
+          ],
           "returns": "VoteResponse",
           "body": [
             "begin",
@@ -893,8 +1876,16 @@
               "if",
               [
                 "number/lessThan",
-                [".", "request", "term"],
-                [".", "this", "_term"]
+                [
+                  ".",
+                  "request",
+                  "term"
+                ],
+                [
+                  ".",
+                  "this",
+                  "_term"
+                ]
               ],
               [
                 "begin",
@@ -902,8 +1893,20 @@
                   "return",
                   [
                     "object/spread",
-                    ["kv", "term", [".", "this", "_term"]],
-                    ["kv", "voteGranted", false]
+                    [
+                      "kv",
+                      "term",
+                      [
+                        ".",
+                        "this",
+                        "_term"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "voteGranted",
+                      false
+                    ]
                   ]
                 ]
               ]
@@ -913,24 +1916,76 @@
               "granted",
               [
                 "canGrantVote",
-                [".", "this", "_term"],
-                [".", "this", "_votedFor"],
-                [".", "request", "term"],
-                [".", "request", "candidateId"],
-                [".", "request", "lastLogTerm"],
-                [".", "request", "lastLogIndex"],
-                [".call", "this", "lastLogTerm"],
-                [".call", "this", "lastLogIndex"]
+                [
+                  ".",
+                  "this",
+                  "_term"
+                ],
+                [
+                  ".",
+                  "this",
+                  "_votedFor"
+                ],
+                [
+                  ".",
+                  "request",
+                  "term"
+                ],
+                [
+                  ".",
+                  "request",
+                  "candidateId"
+                ],
+                [
+                  ".",
+                  "request",
+                  "lastLogTerm"
+                ],
+                [
+                  ".",
+                  "request",
+                  "lastLogIndex"
+                ],
+                [
+                  ".call",
+                  "this",
+                  "lastLogTerm"
+                ],
+                [
+                  ".call",
+                  "this",
+                  "lastLogIndex"
+                ]
               ]
             ],
             [
               "if",
               [
                 "number/greaterThan",
-                [".", "request", "term"],
-                [".", "this", "_term"]
+                [
+                  ".",
+                  "request",
+                  "term"
+                ],
+                [
+                  ".",
+                  "this",
+                  "_term"
+                ]
               ],
-              ["begin", [".call", "this", "stepDown", [".", "request", "term"]]]
+              [
+                "begin",
+                [
+                  ".call",
+                  "this",
+                  "stepDown",
+                  [
+                    ".",
+                    "request",
+                    "term"
+                  ]
+                ]
+              ]
             ],
             [
               "if",
@@ -941,14 +1996,30 @@
                   "set-prop!",
                   "this",
                   "_votedFor",
-                  [".", "request", "candidateId"]
+                  [
+                    ".",
+                    "request",
+                    "candidateId"
+                  ]
                 ],
                 [
                   "return",
                   [
                     "object/spread",
-                    ["kv", "term", [".", "this", "_term"]],
-                    ["kv", "voteGranted", true]
+                    [
+                      "kv",
+                      "term",
+                      [
+                        ".",
+                        "this",
+                        "_term"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "voteGranted",
+                      true
+                    ]
                   ]
                 ]
               ]
@@ -957,8 +2028,20 @@
               "return",
               [
                 "object/spread",
-                ["kv", "term", [".", "this", "_term"]],
-                ["kv", "voteGranted", false]
+                [
+                  "kv",
+                  "term",
+                  [
+                    ".",
+                    "this",
+                    "_term"
+                  ]
+                ],
+                [
+                  "kv",
+                  "voteGranted",
+                  false
+                ]
               ]
             ]
           ]
@@ -966,7 +2049,12 @@
         {
           "doc": "Handles `RequestVote` and persists `term` + `votedFor` before replying.",
           "name": "handleRequestVoteDurable",
-          "params": [["request", "VoteRequest"]],
+          "params": [
+            [
+              "request",
+              "VoteRequest"
+            ]
+          ],
           "returns": "Effect.Effect<VoteResponse, LogicError>",
           "body": [
             "begin",
@@ -978,10 +2066,25 @@
                 [
                   "define",
                   "response",
-                  [".call", "this", "handleRequestVote", "request"]
+                  [
+                    ".call",
+                    "this",
+                    "handleRequestVote",
+                    "request"
+                  ]
                 ],
-                ["yield*", [".call", "this", "persistState"]],
-                ["return", "response"]
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "persistState"
+                  ]
+                ],
+                [
+                  "return",
+                  "response"
+                ]
               ]
             ]
           ]
@@ -989,7 +2092,12 @@
         {
           "modifiers": "private",
           "name": "mergeEntries",
-          "params": [["entries", "readonly QuorumLogEntry[]"]],
+          "params": [
+            [
+              "entries",
+              "readonly QuorumLogEntry[]"
+            ]
+          ],
           "returns": "void",
           "body": [
             "begin",
@@ -1001,10 +2109,23 @@
                 "if",
                 [
                   "number/lessThanOrEqualTo",
-                  [".", "entry", "index"],
-                  [".", "this", "_snapshotIndex"]
+                  [
+                    ".",
+                    "entry",
+                    "index"
+                  ],
+                  [
+                    ".",
+                    "this",
+                    "_snapshotIndex"
+                  ]
                 ],
-                ["begin", ["continue"]]
+                [
+                  "begin",
+                  [
+                    "continue"
+                  ]
+                ]
               ],
               [
                 "define",
@@ -1013,8 +2134,16 @@
                   "number/subtract",
                   [
                     "number/subtract",
-                    [".", "entry", "index"],
-                    [".", "this", "_snapshotIndex"]
+                    [
+                      ".",
+                      "entry",
+                      "index"
+                    ],
+                    [
+                      ".",
+                      "this",
+                      "_snapshotIndex"
+                    ]
                   ],
                   1
                 ]
@@ -1024,32 +2153,102 @@
                 [
                   "number/lessThan",
                   "offset",
-                  [".", [".", "this", "_log"], "length"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "_log"
+                    ],
+                    "length"
+                  ]
                 ],
                 [
                   "begin",
                   [
                     "define",
                     "existing",
-                    ["index", [".", "this", "_log"], "offset"]
+                    [
+                      "index",
+                      [
+                        ".",
+                        "this",
+                        "_log"
+                      ],
+                      "offset"
+                    ]
                   ],
                   [
                     "if",
                     [
                       "not",
-                      ["=", ["?.", "existing", "term"], [".", "entry", "term"]]
+                      [
+                        "=",
+                        [
+                          "?.",
+                          "existing",
+                          "term"
+                        ],
+                        [
+                          ".",
+                          "entry",
+                          "term"
+                        ]
+                      ]
                     ],
                     [
                       "begin",
-                      ["set-prop!", [".", "this", "_log"], "length", "offset"],
-                      [".call", [".", "this", "_log"], "push", "entry"]
+                      [
+                        "set-prop!",
+                        [
+                          ".",
+                          "this",
+                          "_log"
+                        ],
+                        "length",
+                        "offset"
+                      ],
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "_log"
+                        ],
+                        "push",
+                        "entry"
+                      ]
                     ]
                   ]
                 ],
                 [
                   "if",
-                  ["=", "offset", [".", [".", "this", "_log"], "length"]],
-                  ["begin", [".call", [".", "this", "_log"], "push", "entry"]]
+                  [
+                    "=",
+                    "offset",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "_log"
+                      ],
+                      "length"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "_log"
+                      ],
+                      "push",
+                      "entry"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -1067,25 +2266,79 @@
               [
                 "effect/gen-self",
                 "this",
-                ["let", "applied", 0],
+                [
+                  "let",
+                  "applied",
+                  0
+                ],
                 [
                   "while",
                   [
                     "number/lessThan",
-                    [".", "this", "_lastApplied"],
-                    [".", "this", "_commitIndex"]
+                    [
+                      ".",
+                      "this",
+                      "_lastApplied"
+                    ],
+                    [
+                      ".",
+                      "this",
+                      "_commitIndex"
+                    ]
                   ],
                   [
                     "define",
                     "nextIdx",
-                    ["number/add", [".", "this", "_lastApplied"], 1]
+                    [
+                      "number/add",
+                      [
+                        ".",
+                        "this",
+                        "_lastApplied"
+                      ],
+                      1
+                    ]
                   ],
-                  ["define", "entry", [".call", "this", "entryAt", "nextIdx"]],
-                  ["if", ["=", "entry", ["undefined"]], ["begin", ["break"]]],
+                  [
+                    "define",
+                    "entry",
+                    [
+                      ".call",
+                      "this",
+                      "entryAt",
+                      "nextIdx"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "=",
+                      "entry",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "break"
+                      ]
+                    ]
+                  ],
                   [
                     "define",
                     "program",
-                    ["yield*", ["decodeWire", [".", "entry", "program"]]]
+                    [
+                      "yield*",
+                      [
+                        "decodeWire",
+                        [
+                          ".",
+                          "entry",
+                          "program"
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "define",
@@ -1094,7 +2347,11 @@
                       "yield*",
                       [
                         ".call",
-                        [".", "this", "journal"],
+                        [
+                          ".",
+                          "this",
+                          "journal"
+                        ],
                         "commit",
                         "program",
                         [
@@ -1104,14 +2361,34 @@
                             [
                               "cond",
                               [
-                                ["=", [".", "entry", "meta"], ["undefined"]],
-                                ["object/spread"]
+                                [
+                                  "=",
+                                  [
+                                    ".",
+                                    "entry",
+                                    "meta"
+                                  ],
+                                  [
+                                    "undefined"
+                                  ]
+                                ],
+                                [
+                                  "object/spread"
+                                ]
                               ],
                               [
                                 "else",
                                 [
                                   "object/spread",
-                                  ["kv", "meta", [".", "entry", "meta"]]
+                                  [
+                                    "kv",
+                                    "meta",
+                                    [
+                                      ".",
+                                      "entry",
+                                      "meta"
+                                    ]
+                                  ]
                                 ]
                               ]
                             ]
@@ -1120,11 +2397,29 @@
                       ]
                     ]
                   ],
-                  ["set-prop!", "this", "_lastApplied", "nextIdx"],
-                  ["set-prop!", "this", "_lastCommitResult", "result"],
-                  ["assign", "applied", "+=", 1]
+                  [
+                    "set-prop!",
+                    "this",
+                    "_lastApplied",
+                    "nextIdx"
+                  ],
+                  [
+                    "set-prop!",
+                    "this",
+                    "_lastCommitResult",
+                    "result"
+                  ],
+                  [
+                    "assign",
+                    "applied",
+                    "+=",
+                    1
+                  ]
                 ],
-                ["return", "applied"]
+                [
+                  "return",
+                  "applied"
+                ]
               ]
             ]
           ]
@@ -1132,7 +2427,12 @@
         {
           "doc": "Compacts the committed WAL prefix `1..upToIndex` into a content-addressed Prolly Merkle snapshot and trims compacted entries from the in-memory log.",
           "name": "compactLog",
-          "params": [["upToIndex?", "number"]],
+          "params": [
+            [
+              "upToIndex?",
+              "number"
+            ]
+          ],
           "returns": "Effect.Effect<QuorumCompactResult, EvaluationError>",
           "body": [
             "begin",
@@ -1144,14 +2444,26 @@
                 [
                   "define",
                   "target",
-                  ["??", "upToIndex", [".", "this", "_lastApplied"]]
+                  [
+                    "??",
+                    "upToIndex",
+                    [
+                      ".",
+                      "this",
+                      "_lastApplied"
+                    ]
+                  ]
                 ],
                 [
                   "if",
                   [
                     "number/greaterThan",
                     "target",
-                    [".", "this", "_lastApplied"]
+                    [
+                      ".",
+                      "this",
+                      "_lastApplied"
+                    ]
                   ],
                   [
                     "begin",
@@ -1178,9 +2490,19 @@
                                     "Cannot compact quorum log to index "
                                   ],
                                   "target",
-                                  ["quote", " past lastApplied ("],
-                                  [".", "this", "_lastApplied"],
-                                  ["quote", ")."]
+                                  [
+                                    "quote",
+                                    " past lastApplied ("
+                                  ],
+                                  [
+                                    ".",
+                                    "this",
+                                    "_lastApplied"
+                                  ],
+                                  [
+                                    "quote",
+                                    ")."
+                                  ]
                                 ]
                               ]
                             ]
@@ -1195,7 +2517,11 @@
                   [
                     "number/lessThanOrEqualTo",
                     "target",
-                    [".", "this", "_snapshotIndex"]
+                    [
+                      ".",
+                      "this",
+                      "_snapshotIndex"
+                    ]
                   ],
                   [
                     "begin",
@@ -1204,10 +2530,22 @@
                       "root",
                       [
                         "??",
-                        [".", "this", "_snapshotRoot"],
+                        [
+                          ".",
+                          "this",
+                          "_snapshotRoot"
+                        ],
                         [
                           "yield*",
-                          [".call", [".", "this", "journal"], "merkleRoot"]
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "this",
+                              "journal"
+                            ],
+                            "merkleRoot"
+                          ]
                         ]
                       ]
                     ],
@@ -1222,12 +2560,21 @@
                             ".",
                             [
                               ".call",
-                              ["global", "Object"],
+                              [
+                                "global",
+                                "Object"
+                              ],
                               "keys",
                               [
                                 "??",
-                                [".", "this", "_snapshotBlocks"],
-                                ["object/spread"]
+                                [
+                                  ".",
+                                  "this",
+                                  "_snapshotBlocks"
+                                ],
+                                [
+                                  "object/spread"
+                                ]
                               ]
                             ],
                             "length"
@@ -1236,11 +2583,31 @@
                         [
                           "kv",
                           "snapshotIndex",
-                          [".", "this", "_snapshotIndex"]
+                          [
+                            ".",
+                            "this",
+                            "_snapshotIndex"
+                          ]
                         ],
-                        ["kv", "snapshotRoot", "root"],
-                        ["kv", "snapshotTerm", [".", "this", "_snapshotTerm"]],
-                        ["kv", "trimmedEntries", 0]
+                        [
+                          "kv",
+                          "snapshotRoot",
+                          "root"
+                        ],
+                        [
+                          "kv",
+                          "snapshotTerm",
+                          [
+                            ".",
+                            "this",
+                            "_snapshotTerm"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "trimmedEntries",
+                          0
+                        ]
                       ]
                     ]
                   ]
@@ -1250,14 +2617,34 @@
                   "snapTerm",
                   [
                     "??",
-                    [".call", "this", "termAt", "target"],
-                    [".", "this", "_term"]
+                    [
+                      ".call",
+                      "this",
+                      "termAt",
+                      "target"
+                    ],
+                    [
+                      ".",
+                      "this",
+                      "_term"
+                    ]
                   ]
                 ],
                 [
                   "define",
                   "root",
-                  ["yield*", [".call", [".", "this", "journal"], "merkleRoot"]]
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "journal"
+                      ],
+                      "merkleRoot"
+                    ]
+                  ]
                 ],
                 [
                   "define",
@@ -1267,7 +2654,15 @@
                     [
                       "collectProllyBlockHashes",
                       "root",
-                      [".", [".", "this", "journal"], "prollyBlockStore"]
+                      [
+                        ".",
+                        [
+                          ".",
+                          "this",
+                          "journal"
+                        ],
+                        "prollyBlockStore"
+                      ]
                     ]
                   ]
                 ],
@@ -1278,23 +2673,78 @@
                     "yield*",
                     [
                       ".call",
-                      [".", "this", "journal"],
+                      [
+                        ".",
+                        "this",
+                        "journal"
+                      ],
                       "getProllyBlocks",
-                      ["array/make", ["spread", "hashes"]]
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          "hashes"
+                        ]
+                      ]
                     ]
                   ]
                 ],
                 [
                   "define",
                   "trimCount",
-                  ["number/subtract", "target", [".", "this", "_snapshotIndex"]]
+                  [
+                    "number/subtract",
+                    "target",
+                    [
+                      ".",
+                      "this",
+                      "_snapshotIndex"
+                    ]
+                  ]
                 ],
-                [".call", [".", "this", "_log"], "splice", 0, "trimCount"],
-                ["set-prop!", "this", "_snapshotIndex", "target"],
-                ["set-prop!", "this", "_snapshotTerm", "snapTerm"],
-                ["set-prop!", "this", "_snapshotRoot", "root"],
-                ["set-prop!", "this", "_snapshotBlocks", "blocks"],
-                ["yield*", [".call", "this", "persistState"]],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "_log"
+                  ],
+                  "splice",
+                  0,
+                  "trimCount"
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_snapshotIndex",
+                  "target"
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_snapshotTerm",
+                  "snapTerm"
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_snapshotRoot",
+                  "root"
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_snapshotBlocks",
+                  "blocks"
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "persistState"
+                  ]
+                ],
                 [
                   "return",
                   [
@@ -1304,14 +2754,38 @@
                       "blockCount",
                       [
                         ".",
-                        [".call", ["global", "Object"], "keys", "blocks"],
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Object"
+                          ],
+                          "keys",
+                          "blocks"
+                        ],
                         "length"
                       ]
                     ],
-                    ["kv", "snapshotIndex", "target"],
-                    ["kv", "snapshotRoot", "root"],
-                    ["kv", "snapshotTerm", "snapTerm"],
-                    ["kv", "trimmedEntries", "trimCount"]
+                    [
+                      "kv",
+                      "snapshotIndex",
+                      "target"
+                    ],
+                    [
+                      "kv",
+                      "snapshotRoot",
+                      "root"
+                    ],
+                    [
+                      "kv",
+                      "snapshotTerm",
+                      "snapTerm"
+                    ],
+                    [
+                      "kv",
+                      "trimmedEntries",
+                      "trimCount"
+                    ]
                   ]
                 ]
               ]
@@ -1321,7 +2795,12 @@
         {
           "doc": "Handles an incoming Prolly-backed `InstallSnapshot` RPC from the leader.",
           "name": "handleInstallSnapshot",
-          "params": [["request", "InstallSnapshotRequest"]],
+          "params": [
+            [
+              "request",
+              "InstallSnapshotRequest"
+            ]
+          ],
           "returns": "Effect.Effect<InstallSnapshotResponse, EvaluationError>",
           "body": [
             "begin",
@@ -1338,37 +2817,92 @@
                       ".call",
                       "this",
                       "acceptLeaderTerm",
-                      [".", "request", "term"],
-                      [".", "request", "leaderId"]
+                      [
+                        ".",
+                        "request",
+                        "term"
+                      ],
+                      [
+                        ".",
+                        "request",
+                        "leaderId"
+                      ]
                     ]
                   ],
                   [
                     "begin",
-                    ["return", [".call", "this", "replicationReply", false]]
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "this",
+                        "replicationReply",
+                        false
+                      ]
+                    ]
                   ]
                 ],
                 [
                   "if",
                   [
                     "number/lessThanOrEqualTo",
-                    [".", "request", "lastIncludedIndex"],
-                    [".", "this", "_snapshotIndex"]
+                    [
+                      ".",
+                      "request",
+                      "lastIncludedIndex"
+                    ],
+                    [
+                      ".",
+                      "this",
+                      "_snapshotIndex"
+                    ]
                   ],
                   [
                     "begin",
-                    ["yield*", [".call", "this", "persistState"]],
-                    ["return", [".call", "this", "replicationReply", true]]
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "this",
+                        "persistState"
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "this",
+                        "replicationReply",
+                        true
+                      ]
+                    ]
                   ]
                 ],
                 [
                   "yield*",
                   [
                     ".call",
-                    [".", "this", "journal"],
+                    [
+                      ".",
+                      "this",
+                      "journal"
+                    ],
                     "installProllySnapshot",
-                    [".", "request", "root"],
-                    [".", "request", "blocks"],
-                    [".", "request", "lastIncludedIndex"]
+                    [
+                      ".",
+                      "request",
+                      "root"
+                    ],
+                    [
+                      ".",
+                      "request",
+                      "blocks"
+                    ],
+                    [
+                      ".",
+                      "request",
+                      "lastIncludedIndex"
+                    ]
                   ]
                 ],
                 [
@@ -1378,18 +2912,39 @@
                     ".call",
                     "this",
                     "entryAt",
-                    [".", "request", "lastIncludedIndex"]
+                    [
+                      ".",
+                      "request",
+                      "lastIncludedIndex"
+                    ]
                   ]
                 ],
                 [
                   "if",
                   [
                     "and",
-                    ["not", ["=", "matching", ["undefined"]]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "matching",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
                     [
                       "=",
-                      [".", "matching", "term"],
-                      [".", "request", "lastIncludedTerm"]
+                      [
+                        ".",
+                        "matching",
+                        "term"
+                      ],
+                      [
+                        ".",
+                        "request",
+                        "lastIncludedTerm"
+                      ]
                     ]
                   ],
                   [
@@ -1399,37 +2954,83 @@
                       "dropCount",
                       [
                         "number/subtract",
-                        [".", "request", "lastIncludedIndex"],
-                        [".", "this", "_snapshotIndex"]
+                        [
+                          ".",
+                          "request",
+                          "lastIncludedIndex"
+                        ],
+                        [
+                          ".",
+                          "this",
+                          "_snapshotIndex"
+                        ]
                       ]
                     ],
-                    [".call", [".", "this", "_log"], "splice", 0, "dropCount"]
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "_log"
+                      ],
+                      "splice",
+                      0,
+                      "dropCount"
+                    ]
                   ],
-                  ["begin", ["set-prop!", [".", "this", "_log"], "length", 0]]
+                  [
+                    "begin",
+                    [
+                      "set-prop!",
+                      [
+                        ".",
+                        "this",
+                        "_log"
+                      ],
+                      "length",
+                      0
+                    ]
+                  ]
                 ],
                 [
                   "set-prop!",
                   "this",
                   "_snapshotIndex",
-                  [".", "request", "lastIncludedIndex"]
+                  [
+                    ".",
+                    "request",
+                    "lastIncludedIndex"
+                  ]
                 ],
                 [
                   "set-prop!",
                   "this",
                   "_snapshotTerm",
-                  [".", "request", "lastIncludedTerm"]
+                  [
+                    ".",
+                    "request",
+                    "lastIncludedTerm"
+                  ]
                 ],
                 [
                   "set-prop!",
                   "this",
                   "_snapshotRoot",
-                  [".", "request", "root"]
+                  [
+                    ".",
+                    "request",
+                    "root"
+                  ]
                 ],
                 [
                   "set-prop!",
                   "this",
                   "_snapshotBlocks",
-                  [".", "request", "blocks"]
+                  [
+                    ".",
+                    "request",
+                    "blocks"
+                  ]
                 ],
                 [
                   "set-prop!",
@@ -1437,10 +3038,21 @@
                   "_commitIndex",
                   [
                     ".call",
-                    ["global", "Math"],
+                    [
+                      "global",
+                      "Math"
+                    ],
                     "max",
-                    [".", "this", "_commitIndex"],
-                    [".", "request", "lastIncludedIndex"]
+                    [
+                      ".",
+                      "this",
+                      "_commitIndex"
+                    ],
+                    [
+                      ".",
+                      "request",
+                      "lastIncludedIndex"
+                    ]
                   ]
                 ],
                 [
@@ -1449,14 +3061,40 @@
                   "_lastApplied",
                   [
                     ".call",
-                    ["global", "Math"],
+                    [
+                      "global",
+                      "Math"
+                    ],
                     "max",
-                    [".", "this", "_lastApplied"],
-                    [".", "request", "lastIncludedIndex"]
+                    [
+                      ".",
+                      "this",
+                      "_lastApplied"
+                    ],
+                    [
+                      ".",
+                      "request",
+                      "lastIncludedIndex"
+                    ]
                   ]
                 ],
-                ["yield*", [".call", "this", "persistState"]],
-                ["return", [".call", "this", "replicationReply", true]]
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "persistState"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "this",
+                    "replicationReply",
+                    true
+                  ]
+                ]
               ]
             ]
           ]
@@ -1464,7 +3102,12 @@
         {
           "doc": "Handles an incoming `AppendEntries` RPC (heartbeat or log replication).",
           "name": "handleAppendEntries",
-          "params": [["request", "AppendEntriesRequest"]],
+          "params": [
+            [
+              "request",
+              "AppendEntriesRequest"
+            ]
+          ],
           "returns": "Effect.Effect<AppendEntriesResponse, EvaluationError>",
           "body": [
             "begin",
@@ -1481,18 +3124,42 @@
                       ".call",
                       "this",
                       "acceptLeaderTerm",
-                      [".", "request", "term"],
-                      [".", "request", "leaderId"]
+                      [
+                        ".",
+                        "request",
+                        "term"
+                      ],
+                      [
+                        ".",
+                        "request",
+                        "leaderId"
+                      ]
                     ]
                   ],
                   [
                     "begin",
-                    ["return", [".call", "this", "replicationReply", false]]
+                    [
+                      "return",
+                      [
+                        ".call",
+                        "this",
+                        "replicationReply",
+                        false
+                      ]
+                    ]
                   ]
                 ],
                 [
                   "if",
-                  ["number/greaterThan", [".", "request", "prevLogIndex"], 0],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "request",
+                      "prevLogIndex"
+                    ],
+                    0
+                  ],
                   [
                     "begin",
                     [
@@ -1502,22 +3169,47 @@
                         ".call",
                         "this",
                         "termAt",
-                        [".", "request", "prevLogIndex"]
+                        [
+                          ".",
+                          "request",
+                          "prevLogIndex"
+                        ]
                       ]
                     ],
                     [
                       "if",
                       [
                         "or",
-                        ["=", "prevTerm", ["undefined"]],
+                        [
+                          "=",
+                          "prevTerm",
+                          [
+                            "undefined"
+                          ]
+                        ],
                         [
                           "not",
-                          ["=", "prevTerm", [".", "request", "prevLogTerm"]]
+                          [
+                            "=",
+                            "prevTerm",
+                            [
+                              ".",
+                              "request",
+                              "prevLogTerm"
+                            ]
+                          ]
                         ]
                       ],
                       [
                         "begin",
-                        ["yield*", [".call", "this", "persistState"]],
+                        [
+                          "yield*",
+                          [
+                            ".call",
+                            "this",
+                            "persistState"
+                          ]
+                        ],
                         [
                           "return",
                           [
@@ -1527,37 +3219,84 @@
                               "matchIndex",
                               [
                                 ".call",
-                                ["global", "Math"],
+                                [
+                                  "global",
+                                  "Math"
+                                ],
                                 "min",
-                                [".call", "this", "lastLogIndex"],
                                 [
                                   ".call",
-                                  ["global", "Math"],
+                                  "this",
+                                  "lastLogIndex"
+                                ],
+                                [
+                                  ".call",
+                                  [
+                                    "global",
+                                    "Math"
+                                  ],
                                   "max",
-                                  [".", "this", "_snapshotIndex"],
+                                  [
+                                    ".",
+                                    "this",
+                                    "_snapshotIndex"
+                                  ],
                                   [
                                     "number/subtract",
-                                    [".", "request", "prevLogIndex"],
+                                    [
+                                      ".",
+                                      "request",
+                                      "prevLogIndex"
+                                    ],
                                     1
                                   ]
                                 ]
                               ]
                             ],
-                            ["kv", "success", false],
-                            ["kv", "term", [".", "this", "_term"]]
+                            [
+                              "kv",
+                              "success",
+                              false
+                            ],
+                            [
+                              "kv",
+                              "term",
+                              [
+                                ".",
+                                "this",
+                                "_term"
+                              ]
+                            ]
                           ]
                         ]
                       ]
                     ]
                   ]
                 ],
-                [".call", "this", "mergeEntries", [".", "request", "entries"]],
+                [
+                  ".call",
+                  "this",
+                  "mergeEntries",
+                  [
+                    ".",
+                    "request",
+                    "entries"
+                  ]
+                ],
                 [
                   "if",
                   [
                     "number/greaterThan",
-                    [".", "request", "leaderCommit"],
-                    [".", "this", "_commitIndex"]
+                    [
+                      ".",
+                      "request",
+                      "leaderCommit"
+                    ],
+                    [
+                      ".",
+                      "this",
+                      "_commitIndex"
+                    ]
                   ],
                   [
                     "begin",
@@ -1567,17 +3306,50 @@
                       "_commitIndex",
                       [
                         ".call",
-                        ["global", "Math"],
+                        [
+                          "global",
+                          "Math"
+                        ],
                         "min",
-                        [".", "request", "leaderCommit"],
-                        [".call", "this", "lastLogIndex"]
+                        [
+                          ".",
+                          "request",
+                          "leaderCommit"
+                        ],
+                        [
+                          ".call",
+                          "this",
+                          "lastLogIndex"
+                        ]
                       ]
                     ]
                   ]
                 ],
-                ["yield*", [".call", "this", "persistState"]],
-                ["yield*", [".call", "this", "applyCommitted"]],
-                ["return", [".call", "this", "replicationReply", true]]
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "persistState"
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "applyCommitted"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "this",
+                    "replicationReply",
+                    true
+                  ]
+                ]
               ]
             ]
           ]
@@ -1594,29 +3366,110 @@
               [
                 "effect/gen-self",
                 "this",
-                ["assign", [".", "this", "_term"], "+=", 1],
-                ["define", "electionTerm", [".", "this", "_term"]],
-                ["set-prop!", "this", "_role", "candidate"],
-                ["set-prop!", "this", "_votedFor", [".", "this", "nodeId"]],
-                ["set-prop!", "this", "_leaderId", ["undefined"]],
-                ["yield*", [".call", "this", "persistState"]],
-                ["let", "votes", 1],
+                [
+                  "assign",
+                  [
+                    ".",
+                    "this",
+                    "_term"
+                  ],
+                  "+=",
+                  1
+                ],
+                [
+                  "define",
+                  "electionTerm",
+                  [
+                    ".",
+                    "this",
+                    "_term"
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_role",
+                  "candidate"
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_votedFor",
+                  [
+                    ".",
+                    "this",
+                    "nodeId"
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_leaderId",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "persistState"
+                  ]
+                ],
+                [
+                  "let",
+                  "votes",
+                  1
+                ],
                 [
                   "define",
                   "request",
                   [
                     "object/spread",
-                    ["kv", "candidateId", [".", "this", "nodeId"]],
-                    ["kv", "lastLogIndex", [".call", "this", "lastLogIndex"]],
-                    ["kv", "lastLogTerm", [".call", "this", "lastLogTerm"]],
-                    ["kv", "term", "electionTerm"]
+                    [
+                      "kv",
+                      "candidateId",
+                      [
+                        ".",
+                        "this",
+                        "nodeId"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "lastLogIndex",
+                      [
+                        ".call",
+                        "this",
+                        "lastLogIndex"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "lastLogTerm",
+                      [
+                        ".call",
+                        "this",
+                        "lastLogTerm"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "term",
+                      "electionTerm"
+                    ]
                   ],
                   "VoteRequest"
                 ],
                 [
                   "for-of",
                   "peerId",
-                  [".", "this", "remotePeers"],
+                  [
+                    ".",
+                    "this",
+                    "remotePeers"
+                  ],
                   [
                     "define",
                     "response",
@@ -1624,7 +3477,11 @@
                       "yield*",
                       [
                         ".call",
-                        [".", "this", "transport"],
+                        [
+                          ".",
+                          "this",
+                          "transport"
+                        ],
                         "requestVote",
                         "peerId",
                         "request"
@@ -1633,31 +3490,89 @@
                   ],
                   [
                     "if",
-                    ["=", "response", ["undefined"]],
-                    ["begin", ["continue"]]
+                    [
+                      "=",
+                      "response",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "continue"
+                      ]
+                    ]
                   ],
                   [
                     "if",
                     [
                       "number/greaterThan",
-                      [".", "response", "term"],
-                      [".", "this", "_term"]
+                      [
+                        ".",
+                        "response",
+                        "term"
+                      ],
+                      [
+                        ".",
+                        "this",
+                        "_term"
+                      ]
                     ],
                     [
                       "begin",
-                      [".call", "this", "stepDown", [".", "response", "term"]],
-                      ["yield*", [".call", "this", "persistState"]],
-                      ["return", false]
+                      [
+                        ".call",
+                        "this",
+                        "stepDown",
+                        [
+                          ".",
+                          "response",
+                          "term"
+                        ]
+                      ],
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "this",
+                          "persistState"
+                        ]
+                      ],
+                      [
+                        "return",
+                        false
+                      ]
                     ]
                   ],
                   [
                     "if",
                     [
                       "and",
-                      [".", "response", "voteGranted"],
-                      ["=", [".", "response", "term"], "electionTerm"]
+                      [
+                        ".",
+                        "response",
+                        "voteGranted"
+                      ],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "response",
+                          "term"
+                        ],
+                        "electionTerm"
+                      ]
                     ],
-                    ["begin", ["assign", "votes", "+=", 1]]
+                    [
+                      "begin",
+                      [
+                        "assign",
+                        "votes",
+                        "+=",
+                        1
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -1666,47 +3581,107 @@
                     "and",
                     [
                       "and",
-                      ["=", [".", "this", "_role"], "candidate"],
-                      ["=", [".", "this", "_term"], "electionTerm"]
+                      [
+                        "=",
+                        [
+                          ".",
+                          "this",
+                          "_role"
+                        ],
+                        "candidate"
+                      ],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "this",
+                          "_term"
+                        ],
+                        "electionTerm"
+                      ]
                     ],
                     [
                       "number/greaterThanOrEqualTo",
                       "votes",
-                      [".", "this", "quorumSize"]
+                      [
+                        ".",
+                        "this",
+                        "quorumSize"
+                      ]
                     ]
                   ],
                   [
                     "begin",
-                    ["set-prop!", "this", "_role", "leader"],
-                    ["set-prop!", "this", "_leaderId", [".", "this", "nodeId"]],
+                    [
+                      "set-prop!",
+                      "this",
+                      "_role",
+                      "leader"
+                    ],
+                    [
+                      "set-prop!",
+                      "this",
+                      "_leaderId",
+                      [
+                        ".",
+                        "this",
+                        "nodeId"
+                      ]
+                    ],
                     [
                       "define",
                       "nextIdx",
-                      ["number/add", [".call", "this", "lastLogIndex"], 1]
+                      [
+                        "number/add",
+                        [
+                          ".call",
+                          "this",
+                          "lastLogIndex"
+                        ],
+                        1
+                      ]
                     ],
                     [
                       "for-of",
                       "peerId",
-                      [".", "this", "remotePeers"],
+                      [
+                        ".",
+                        "this",
+                        "remotePeers"
+                      ],
                       [
                         ".call",
-                        [".", "this", "_nextIndex"],
+                        [
+                          ".",
+                          "this",
+                          "_nextIndex"
+                        ],
                         "set",
                         "peerId",
                         "nextIdx"
                       ],
                       [
                         ".call",
-                        [".", "this", "_matchIndex"],
+                        [
+                          ".",
+                          "this",
+                          "_matchIndex"
+                        ],
                         "set",
                         "peerId",
                         0
                       ]
                     ],
-                    ["return", true]
+                    [
+                      "return",
+                      true
+                    ]
                   ]
                 ],
-                ["return", false]
+                [
+                  "return",
+                  false
+                ]
               ]
             ]
           ]
@@ -1714,26 +3689,70 @@
         {
           "modifiers": "private",
           "name": "checkPeerTerm",
-          "params": [["term", "number"]],
+          "params": [
+            [
+              "term",
+              "number"
+            ]
+          ],
           "returns": "Effect.Effect<boolean, LogicError>",
           "body": [
             "begin",
             [
               "if",
-              ["number/lessThanOrEqualTo", "term", [".", "this", "_term"]],
-              ["begin", ["return", [".call", "Effect", "succeed", false]]]
+              [
+                "number/lessThanOrEqualTo",
+                "term",
+                [
+                  ".",
+                  "this",
+                  "_term"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    false
+                  ]
+                ]
+              ]
             ],
-            [".call", "this", "stepDown", "term"],
+            [
+              ".call",
+              "this",
+              "stepDown",
+              "term"
+            ],
             [
               "return",
-              [".call", "Effect", "as", [".call", "this", "persistState"], true]
+              [
+                ".call",
+                "Effect",
+                "as",
+                [
+                  ".call",
+                  "this",
+                  "persistState"
+                ],
+                true
+              ]
             ]
           ]
         },
         {
           "modifiers": "private",
           "name": "sendSnapshotToPeer",
-          "params": [["peerId", "string"]],
+          "params": [
+            [
+              "peerId",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<\n    | { readonly nextIdx: number; readonly status: \"retry\" }\n    | { readonly status: \"done\" | \"stop\" },\n    LogicError\n  >",
           "body": [
             "begin",
@@ -1746,11 +3765,31 @@
                   "if",
                   [
                     "or",
-                    ["=", [".", "this", "_snapshotRoot"], ["undefined"]],
                     [
                       "=",
-                      [".", [".", "this", "transport"], "installSnapshot"],
-                      ["undefined"]
+                      [
+                        ".",
+                        "this",
+                        "_snapshotRoot"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "this",
+                          "transport"
+                        ],
+                        "installSnapshot"
+                      ],
+                      [
+                        "undefined"
+                      ]
                     ]
                   ],
                   [
@@ -1759,7 +3798,15 @@
                       "return",
                       [
                         "object/spread",
-                        ["kv", "status", ["as", "stop", "const"]]
+                        [
+                          "kv",
+                          "status",
+                          [
+                            "as",
+                            "stop",
+                            "const"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -1771,7 +3818,11 @@
                     "yield*",
                     [
                       ".call",
-                      [".", "this", "transport"],
+                      [
+                        ".",
+                        "this",
+                        "transport"
+                      ],
                       "installSnapshot",
                       "peerId",
                       [
@@ -1781,23 +3832,61 @@
                           "blocks",
                           [
                             "??",
-                            [".", "this", "_snapshotBlocks"],
-                            ["object/spread"]
+                            [
+                              ".",
+                              "this",
+                              "_snapshotBlocks"
+                            ],
+                            [
+                              "object/spread"
+                            ]
                           ]
                         ],
                         [
                           "kv",
                           "lastIncludedIndex",
-                          [".", "this", "_snapshotIndex"]
+                          [
+                            ".",
+                            "this",
+                            "_snapshotIndex"
+                          ]
                         ],
                         [
                           "kv",
                           "lastIncludedTerm",
-                          [".", "this", "_snapshotTerm"]
+                          [
+                            ".",
+                            "this",
+                            "_snapshotTerm"
+                          ]
                         ],
-                        ["kv", "leaderId", [".", "this", "nodeId"]],
-                        ["kv", "root", [".", "this", "_snapshotRoot"]],
-                        ["kv", "term", [".", "this", "_term"]]
+                        [
+                          "kv",
+                          "leaderId",
+                          [
+                            ".",
+                            "this",
+                            "nodeId"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "root",
+                          [
+                            ".",
+                            "this",
+                            "_snapshotRoot"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "term",
+                          [
+                            ".",
+                            "this",
+                            "_term"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -1808,18 +3897,35 @@
                     "or",
                     [
                       "or",
-                      ["=", "response", ["undefined"]],
+                      [
+                        "=",
+                        "response",
+                        [
+                          "undefined"
+                        ]
+                      ],
                       [
                         "yield*",
                         [
                           ".call",
                           "this",
                           "checkPeerTerm",
-                          [".", "response", "term"]
+                          [
+                            ".",
+                            "response",
+                            "term"
+                          ]
                         ]
                       ]
                     ],
-                    ["not", [".", "response", "success"]]
+                    [
+                      "not",
+                      [
+                        ".",
+                        "response",
+                        "success"
+                      ]
+                    ]
                   ],
                   [
                     "begin",
@@ -1827,7 +3933,15 @@
                       "return",
                       [
                         "object/spread",
-                        ["kv", "status", ["as", "stop", "const"]]
+                        [
+                          "kv",
+                          "status",
+                          [
+                            "as",
+                            "stop",
+                            "const"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -1837,25 +3951,48 @@
                   "matched",
                   [
                     ".call",
-                    ["global", "Math"],
+                    [
+                      "global",
+                      "Math"
+                    ],
                     "max",
-                    [".", "response", "matchIndex"],
-                    [".", "this", "_snapshotIndex"]
+                    [
+                      ".",
+                      "response",
+                      "matchIndex"
+                    ],
+                    [
+                      ".",
+                      "this",
+                      "_snapshotIndex"
+                    ]
                   ]
                 ],
                 [
                   ".call",
-                  [".", "this", "_matchIndex"],
+                  [
+                    ".",
+                    "this",
+                    "_matchIndex"
+                  ],
                   "set",
                   "peerId",
                   "matched"
                 ],
                 [
                   ".call",
-                  [".", "this", "_nextIndex"],
+                  [
+                    ".",
+                    "this",
+                    "_nextIndex"
+                  ],
                   "set",
                   "peerId",
-                  ["number/add", "matched", 1]
+                  [
+                    "number/add",
+                    "matched",
+                    1
+                  ]
                 ],
                 [
                   "return",
@@ -1865,19 +4002,47 @@
                       [
                         "number/greaterThanOrEqualTo",
                         "matched",
-                        [".call", "this", "lastLogIndex"]
+                        [
+                          ".call",
+                          "this",
+                          "lastLogIndex"
+                        ]
                       ],
                       [
                         "object/spread",
-                        ["kv", "status", ["as", "done", "const"]]
+                        [
+                          "kv",
+                          "status",
+                          [
+                            "as",
+                            "done",
+                            "const"
+                          ]
+                        ]
                       ]
                     ],
                     [
                       "else",
                       [
                         "object/spread",
-                        ["kv", "nextIdx", ["number/add", "matched", 1]],
-                        ["kv", "status", ["as", "retry", "const"]]
+                        [
+                          "kv",
+                          "nextIdx",
+                          [
+                            "number/add",
+                            "matched",
+                            1
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "status",
+                          [
+                            "as",
+                            "retry",
+                            "const"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -1889,7 +4054,16 @@
         {
           "modifiers": "private",
           "name": "sendAppendToPeer",
-          "params": [["peerId", "string"], ["nextIdx", "number"]],
+          "params": [
+            [
+              "peerId",
+              "string"
+            ],
+            [
+              "nextIdx",
+              "number"
+            ]
+          ],
           "returns": "Effect.Effect<\n    | { readonly nextIdx: number; readonly status: \"retry\" }\n    | { readonly status: \"done\" | \"stop\" },\n    LogicError\n  >",
           "body": [
             "begin",
@@ -1903,29 +4077,56 @@
                   "prevLogIndex",
                   [
                     ".call",
-                    ["global", "Math"],
+                    [
+                      "global",
+                      "Math"
+                    ],
                     "max",
-                    [".", "this", "_snapshotIndex"],
-                    ["number/subtract", "nextIdx", 1]
+                    [
+                      ".",
+                      "this",
+                      "_snapshotIndex"
+                    ],
+                    [
+                      "number/subtract",
+                      "nextIdx",
+                      1
+                    ]
                   ]
                 ],
                 [
                   "define",
                   "prevLogTerm",
-                  ["??", [".call", "this", "termAt", "prevLogIndex"], 0]
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "this",
+                      "termAt",
+                      "prevLogIndex"
+                    ],
+                    0
+                  ]
                 ],
                 [
                   "define",
                   "sliceStart",
                   [
                     ".call",
-                    ["global", "Math"],
+                    [
+                      "global",
+                      "Math"
+                    ],
                     "max",
                     0,
                     [
                       "number/subtract",
                       "prevLogIndex",
-                      [".", "this", "_snapshotIndex"]
+                      [
+                        ".",
+                        "this",
+                        "_snapshotIndex"
+                      ]
                     ]
                   ]
                 ],
@@ -1936,7 +4137,11 @@
                     "yield*",
                     [
                       ".call",
-                      [".", "this", "transport"],
+                      [
+                        ".",
+                        "this",
+                        "transport"
+                      ],
                       "appendEntries",
                       "peerId",
                       [
@@ -1946,16 +4151,52 @@
                           "entries",
                           [
                             ".call",
-                            [".", "this", "_log"],
+                            [
+                              ".",
+                              "this",
+                              "_log"
+                            ],
                             "slice",
                             "sliceStart"
                           ]
                         ],
-                        ["kv", "leaderCommit", [".", "this", "_commitIndex"]],
-                        ["kv", "leaderId", [".", "this", "nodeId"]],
-                        ["kv", "prevLogIndex", "prevLogIndex"],
-                        ["kv", "prevLogTerm", "prevLogTerm"],
-                        ["kv", "term", [".", "this", "_term"]]
+                        [
+                          "kv",
+                          "leaderCommit",
+                          [
+                            ".",
+                            "this",
+                            "_commitIndex"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "leaderId",
+                          [
+                            ".",
+                            "this",
+                            "nodeId"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "prevLogIndex",
+                          "prevLogIndex"
+                        ],
+                        [
+                          "kv",
+                          "prevLogTerm",
+                          "prevLogTerm"
+                        ],
+                        [
+                          "kv",
+                          "term",
+                          [
+                            ".",
+                            "this",
+                            "_term"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -1964,14 +4205,24 @@
                   "if",
                   [
                     "or",
-                    ["=", "response", ["undefined"]],
+                    [
+                      "=",
+                      "response",
+                      [
+                        "undefined"
+                      ]
+                    ],
                     [
                       "yield*",
                       [
                         ".call",
                         "this",
                         "checkPeerTerm",
-                        [".", "response", "term"]
+                        [
+                          ".",
+                          "response",
+                          "term"
+                        ]
                       ]
                     ]
                   ],
@@ -1981,35 +4232,75 @@
                       "return",
                       [
                         "object/spread",
-                        ["kv", "status", ["as", "stop", "const"]]
+                        [
+                          "kv",
+                          "status",
+                          [
+                            "as",
+                            "stop",
+                            "const"
+                          ]
+                        ]
                       ]
                     ]
                   ]
                 ],
                 [
                   "if",
-                  [".", "response", "success"],
+                  [
+                    ".",
+                    "response",
+                    "success"
+                  ],
                   [
                     "begin",
                     [
                       ".call",
-                      [".", "this", "_matchIndex"],
+                      [
+                        ".",
+                        "this",
+                        "_matchIndex"
+                      ],
                       "set",
                       "peerId",
-                      [".", "response", "matchIndex"]
+                      [
+                        ".",
+                        "response",
+                        "matchIndex"
+                      ]
                     ],
                     [
                       ".call",
-                      [".", "this", "_nextIndex"],
+                      [
+                        ".",
+                        "this",
+                        "_nextIndex"
+                      ],
                       "set",
                       "peerId",
-                      ["number/add", [".", "response", "matchIndex"], 1]
+                      [
+                        "number/add",
+                        [
+                          ".",
+                          "response",
+                          "matchIndex"
+                        ],
+                        1
+                      ]
                     ],
                     [
                       "return",
                       [
                         "object/spread",
-                        ["kv", "status", ["as", "done", "const"]]
+                        [
+                          "kv",
+                          "status",
+                          [
+                            "as",
+                            "done",
+                            "const"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -2019,21 +4310,39 @@
                   "decremented",
                   [
                     ".call",
-                    ["global", "Math"],
+                    [
+                      "global",
+                      "Math"
+                    ],
                     "max",
                     1,
                     [
                       ".call",
-                      ["global", "Math"],
+                      [
+                        "global",
+                        "Math"
+                      ],
                       "min",
                       "prevLogIndex",
-                      ["number/add", [".", "response", "matchIndex"], 1]
+                      [
+                        "number/add",
+                        [
+                          ".",
+                          "response",
+                          "matchIndex"
+                        ],
+                        1
+                      ]
                     ]
                   ]
                 ],
                 [
                   ".call",
-                  [".", "this", "_nextIndex"],
+                  [
+                    ".",
+                    "this",
+                    "_nextIndex"
+                  ],
                   "set",
                   "peerId",
                   "decremented"
@@ -2042,8 +4351,20 @@
                   "return",
                   [
                     "object/spread",
-                    ["kv", "nextIdx", "decremented"],
-                    ["kv", "status", ["as", "retry", "const"]]
+                    [
+                      "kv",
+                      "nextIdx",
+                      "decremented"
+                    ],
+                    [
+                      "kv",
+                      "status",
+                      [
+                        "as",
+                        "retry",
+                        "const"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -2053,7 +4374,12 @@
         {
           "modifiers": "private",
           "name": "replicateToPeer",
-          "params": [["peerId", "string"]],
+          "params": [
+            [
+              "peerId",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<boolean, LogicError>",
           "body": [
             "begin",
@@ -2067,24 +4393,83 @@
                   "nextIdx",
                   [
                     "??",
-                    [".call", [".", "this", "_nextIndex"], "get", "peerId"],
-                    ["number/add", [".call", "this", "lastLogIndex"], 1]
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "_nextIndex"
+                      ],
+                      "get",
+                      "peerId"
+                    ],
+                    [
+                      "number/add",
+                      [
+                        ".call",
+                        "this",
+                        "lastLogIndex"
+                      ],
+                      1
+                    ]
                   ]
                 ],
                 [
                   "define",
                   "maxSteps",
-                  ["number/add", [".", [".", "this", "_log"], "length"], 3]
+                  [
+                    "number/add",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "_log"
+                      ],
+                      "length"
+                    ],
+                    3
+                  ]
                 ],
                 [
                   "for",
-                  ["let", "step", 0],
-                  ["number/lessThan", "step", "maxSteps"],
-                  ["assign", "step", "+=", 1],
+                  [
+                    "let",
+                    "step",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "step",
+                    "maxSteps"
+                  ],
+                  [
+                    "assign",
+                    "step",
+                    "+=",
+                    1
+                  ],
                   [
                     "if",
-                    ["not", ["=", [".", "this", "_role"], "leader"]],
-                    ["begin", ["return", false]]
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "this",
+                          "_role"
+                        ],
+                        "leader"
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "return",
+                        false
+                      ]
+                    ]
                   ],
                   [
                     "define",
@@ -2094,9 +4479,21 @@
                       [
                         "number/lessThanOrEqualTo",
                         "nextIdx",
-                        [".", "this", "_snapshotIndex"]
+                        [
+                          ".",
+                          "this",
+                          "_snapshotIndex"
+                        ]
                       ],
-                      ["number/greaterThan", [".", "this", "_snapshotIndex"], 0]
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "this",
+                          "_snapshotIndex"
+                        ],
+                        0
+                      ]
                     ]
                   ],
                   [
@@ -2108,7 +4505,12 @@
                         "needsSnap",
                         [
                           "yield*",
-                          [".call", "this", "sendSnapshotToPeer", "peerId"]
+                          [
+                            ".call",
+                            "this",
+                            "sendSnapshotToPeer",
+                            "peerId"
+                          ]
                         ]
                       ],
                       [
@@ -2128,15 +4530,48 @@
                   ],
                   [
                     "if",
-                    ["not", ["=", [".", "outcome", "status"], "retry"]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "outcome",
+                          "status"
+                        ],
+                        "retry"
+                      ]
+                    ],
                     [
                       "begin",
-                      ["return", ["=", [".", "outcome", "status"], "done"]]
+                      [
+                        "return",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "outcome",
+                            "status"
+                          ],
+                          "done"
+                        ]
+                      ]
                     ]
                   ],
-                  ["set!", "nextIdx", [".", "outcome", "nextIdx"]]
+                  [
+                    "set!",
+                    "nextIdx",
+                    [
+                      ".",
+                      "outcome",
+                      "nextIdx"
+                    ]
+                  ]
                 ],
-                ["return", false]
+                [
+                  "return",
+                  false
+                ]
               ]
             ]
           ]
@@ -2150,38 +4585,98 @@
             "begin",
             [
               "for",
-              ["let", "idx", [".call", "this", "lastLogIndex"]],
-              ["number/greaterThan", "idx", [".", "this", "_commitIndex"]],
-              ["assign", "idx", "-=", 1],
+              [
+                "let",
+                "idx",
+                [
+                  ".call",
+                  "this",
+                  "lastLogIndex"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                "idx",
+                [
+                  ".",
+                  "this",
+                  "_commitIndex"
+                ]
+              ],
+              [
+                "assign",
+                "idx",
+                "-=",
+                1
+              ],
               [
                 "if",
                 [
                   "not",
                   [
                     "=",
-                    [".call", "this", "termAt", "idx"],
-                    [".", "this", "_term"]
+                    [
+                      ".call",
+                      "this",
+                      "termAt",
+                      "idx"
+                    ],
+                    [
+                      ".",
+                      "this",
+                      "_term"
+                    ]
                   ]
                 ],
-                ["begin", ["continue"]]
+                [
+                  "begin",
+                  [
+                    "continue"
+                  ]
+                ]
               ],
-              ["let", "replicated", 1],
+              [
+                "let",
+                "replicated",
+                1
+              ],
               [
                 "for-of",
                 "peerId",
-                [".", "this", "remotePeers"],
+                [
+                  ".",
+                  "this",
+                  "remotePeers"
+                ],
                 [
                   "if",
                   [
                     "number/greaterThanOrEqualTo",
                     [
                       "??",
-                      [".call", [".", "this", "_matchIndex"], "get", "peerId"],
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "_matchIndex"
+                        ],
+                        "get",
+                        "peerId"
+                      ],
                       0
                     ],
                     "idx"
                   ],
-                  ["begin", ["assign", "replicated", "+=", 1]]
+                  [
+                    "begin",
+                    [
+                      "assign",
+                      "replicated",
+                      "+=",
+                      1
+                    ]
+                  ]
                 ]
               ],
               [
@@ -2189,12 +4684,23 @@
                 [
                   "number/greaterThanOrEqualTo",
                   "replicated",
-                  [".", "this", "quorumSize"]
+                  [
+                    ".",
+                    "this",
+                    "quorumSize"
+                  ]
                 ],
                 [
                   "begin",
-                  ["set-prop!", "this", "_commitIndex", "idx"],
-                  ["return"]
+                  [
+                    "set-prop!",
+                    "this",
+                    "_commitIndex",
+                    "idx"
+                  ],
+                  [
+                    "return"
+                  ]
                 ]
               ]
             ]
@@ -2212,24 +4718,72 @@
               [
                 "effect/gen-self",
                 "this",
-                ["let", "acks", 1],
+                [
+                  "let",
+                  "acks",
+                  1
+                ],
                 [
                   "for-of",
                   "peerId",
-                  [".", "this", "remotePeers"],
+                  [
+                    ".",
+                    "this",
+                    "remotePeers"
+                  ],
                   [
                     "define",
                     "ok",
-                    ["yield*", [".call", "this", "replicateToPeer", "peerId"]]
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "this",
+                        "replicateToPeer",
+                        "peerId"
+                      ]
+                    ]
                   ],
                   [
                     "if",
-                    ["not", ["=", [".", "this", "_role"], "leader"]],
-                    ["begin", ["return", 0]]
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "this",
+                          "_role"
+                        ],
+                        "leader"
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "return",
+                        0
+                      ]
+                    ]
                   ],
-                  ["if", "ok", ["begin", ["assign", "acks", "+=", 1]]]
+                  [
+                    "if",
+                    "ok",
+                    [
+                      "begin",
+                      [
+                        "assign",
+                        "acks",
+                        "+=",
+                        1
+                      ]
+                    ]
+                  ]
                 ],
-                ["return", "acks"]
+                [
+                  "return",
+                  "acks"
+                ]
               ]
             ]
           ]
@@ -2237,7 +4791,12 @@
         {
           "modifiers": "private",
           "name": "conflict",
-          "params": [["message", "string"]],
+          "params": [
+            [
+              "message",
+              "string"
+            ]
+          ],
           "returns": "Effect.Effect<never, ConflictError>",
           "body": [
             "begin",
@@ -2252,9 +4811,29 @@
                   "ConflictError",
                   [
                     "object/spread",
-                    ["kv", "actual", [".", "this", "_term"]],
-                    ["kv", "expected", [".", "this", "_term"]],
-                    ["kv", "message", "message"]
+                    [
+                      "kv",
+                      "actual",
+                      [
+                        ".",
+                        "this",
+                        "_term"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "expected",
+                      [
+                        ".",
+                        "this",
+                        "_term"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "message",
+                      "message"
+                    ]
                   ]
                 ]
               ]
@@ -2275,37 +4854,125 @@
                 "this",
                 [
                   "if",
-                  ["not", ["=", [".", "this", "_role"], "leader"]],
-                  ["begin", ["return", 0]]
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "this",
+                        "_role"
+                      ],
+                      "leader"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      0
+                    ]
+                  ]
                 ],
                 [
                   "define",
                   "acks",
-                  ["yield*", [".call", "this", "replicatePeers"]]
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "replicatePeers"
+                    ]
+                  ]
                 ],
-                ["if", ["=", "acks", 0], ["begin", ["return", 0]]],
-                ["define", "beforeCommit", [".", "this", "_commitIndex"]],
-                [".call", "this", "advanceLeaderCommit"],
+                [
+                  "if",
+                  [
+                    "=",
+                    "acks",
+                    0
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      0
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "beforeCommit",
+                  [
+                    ".",
+                    "this",
+                    "_commitIndex"
+                  ]
+                ],
+                [
+                  ".call",
+                  "this",
+                  "advanceLeaderCommit"
+                ],
                 [
                   "if",
                   [
                     "number/greaterThan",
-                    [".", "this", "_commitIndex"],
+                    [
+                      ".",
+                      "this",
+                      "_commitIndex"
+                    ],
                     "beforeCommit"
                   ],
-                  ["begin", ["yield*", [".call", "this", "persistState"]]]
+                  [
+                    "begin",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "this",
+                        "persistState"
+                      ]
+                    ]
+                  ]
                 ],
-                ["yield*", [".call", "this", "applyCommitted"]],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "applyCommitted"
+                  ]
+                ],
                 [
                   "if",
                   [
                     "number/greaterThan",
-                    [".", "this", "_commitIndex"],
+                    [
+                      ".",
+                      "this",
+                      "_commitIndex"
+                    ],
                     "beforeCommit"
                   ],
-                  ["begin", ["yield*", [".call", "this", "replicatePeers"]]]
+                  [
+                    "begin",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "this",
+                        "replicatePeers"
+                      ]
+                    ]
+                  ]
                 ],
-                ["return", "acks"]
+                [
+                  "return",
+                  "acks"
+                ]
               ]
             ]
           ]
@@ -2314,8 +4981,17 @@
           "doc": "Executes a linearizable quorum commit on the leader: 1. Validates leadership and pre-checks majority reachability. 2. Dry-runs `program` on a copy-on-write fork so invalid transactions fail fast without polluting the WAL and read-only expressions skip the WAL. 3. Appends to the WAL, persists state, replicates to a majority quorum, and applies cleanly.",
           "name": "commit",
           "params": [
-            ["program", "unknown"],
-            ["options", "CommitOptions", ["object/spread"]]
+            [
+              "program",
+              "unknown"
+            ],
+            [
+              "options",
+              "CommitOptions",
+              [
+                "object/spread"
+              ]
+            ]
           ],
           "returns": "Effect.Effect<QuorumCommitResult, EvaluationError>",
           "body": [
@@ -2327,47 +5003,17 @@
                 "this",
                 [
                   "if",
-                  ["not", ["=", [".", "this", "_role"], "leader"]],
                   [
-                    "begin",
+                    "not",
                     [
-                      "return",
+                      "=",
                       [
-                        "yield*",
-                        [
-                          ".call",
-                          "this",
-                          "conflict",
-                          [
-                            "template",
-                            ["quote", "Node \""],
-                            [".", "this", "nodeId"],
-                            ["quote", "\" is not the quorum leader."]
-                          ]
-                        ]
-                      ]
+                        ".",
+                        "this",
+                        "_role"
+                      ],
+                      "leader"
                     ]
-                  ]
-                ],
-                [
-                  "define",
-                  "reachable",
-                  [
-                    "or",
-                    ["=", [".", [".", "this", "remotePeers"], "length"], 0],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      ["yield*", [".call", "this", "replicatePeers"]],
-                      [".", "this", "quorumSize"]
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "or",
-                    ["not", "reachable"],
-                    ["not", ["=", [".", "this", "_role"], "leader"]]
                   ],
                   [
                     "begin",
@@ -2381,13 +5027,129 @@
                           "conflict",
                           [
                             "template",
-                            ["quote", "Quorum unreachable on node \""],
-                            [".", "this", "nodeId"],
-                            ["quote", "\" (requires "],
-                            [".", "this", "quorumSize"],
-                            ["quote", " of "],
-                            [".", [".", "this", "peers"], "length"],
-                            ["quote", ")."]
+                            [
+                              "quote",
+                              "Node \""
+                            ],
+                            [
+                              ".",
+                              "this",
+                              "nodeId"
+                            ],
+                            [
+                              "quote",
+                              "\" is not the quorum leader."
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "reachable",
+                  [
+                    "or",
+                    [
+                      "=",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "this",
+                          "remotePeers"
+                        ],
+                        "length"
+                      ],
+                      0
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "this",
+                          "replicatePeers"
+                        ]
+                      ],
+                      [
+                        ".",
+                        "this",
+                        "quorumSize"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "not",
+                      "reachable"
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "this",
+                          "_role"
+                        ],
+                        "leader"
+                      ]
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "this",
+                          "conflict",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "Quorum unreachable on node \""
+                            ],
+                            [
+                              ".",
+                              "this",
+                              "nodeId"
+                            ],
+                            [
+                              "quote",
+                              "\" (requires "
+                            ],
+                            [
+                              ".",
+                              "this",
+                              "quorumSize"
+                            ],
+                            [
+                              "quote",
+                              " of "
+                            ],
+                            [
+                              ".",
+                              [
+                                ".",
+                                "this",
+                                "peers"
+                              ],
+                              "length"
+                            ],
+                            [
+                              "quote",
+                              ")."
+                            ]
                           ]
                         ]
                       ]
@@ -2401,7 +5163,11 @@
                     "yield*",
                     [
                       ".call",
-                      [".", "this", "journal"],
+                      [
+                        ".",
+                        "this",
+                        "journal"
+                      ],
                       "fork",
                       "__quorum_preview"
                     ]
@@ -2414,7 +5180,11 @@
                     "yield*",
                     [
                       ".call",
-                      [".", "preview", "journal"],
+                      [
+                        ".",
+                        "preview",
+                        "journal"
+                      ],
                       "commit",
                       "program",
                       "options"
@@ -2423,17 +5193,51 @@
                 ],
                 [
                   "if",
-                  ["not", [".", "previewResult", "changed"]],
+                  [
+                    "not",
+                    [
+                      ".",
+                      "previewResult",
+                      "changed"
+                    ]
+                  ],
                   [
                     "begin",
                     [
                       "return",
                       [
                         "object/spread",
-                        ["...", "previewResult"],
-                        ["kv", "commitIndex", [".", "this", "_commitIndex"]],
-                        ["kv", "index", [".call", "this", "lastLogIndex"]],
-                        ["kv", "term", [".", "this", "_term"]]
+                        [
+                          "...",
+                          "previewResult"
+                        ],
+                        [
+                          "kv",
+                          "commitIndex",
+                          [
+                            ".",
+                            "this",
+                            "_commitIndex"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "index",
+                          [
+                            ".call",
+                            "this",
+                            "lastLogIndex"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "term",
+                          [
+                            ".",
+                            "this",
+                            "_term"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -2446,42 +5250,127 @@
                     [
                       "kv",
                       "index",
-                      ["number/add", [".call", "this", "lastLogIndex"], 1]
+                      [
+                        "number/add",
+                        [
+                          ".call",
+                          "this",
+                          "lastLogIndex"
+                        ],
+                        1
+                      ]
                     ],
                     [
                       "...",
                       [
                         "cond",
                         [
-                          ["=", [".", "options", "meta"], ["undefined"]],
-                          ["object/spread"]
+                          [
+                            "=",
+                            [
+                              ".",
+                              "options",
+                              "meta"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "object/spread"
+                          ]
                         ],
                         [
                           "else",
                           [
                             "object/spread",
-                            ["kv", "meta", [".", "options", "meta"]]
+                            [
+                              "kv",
+                              "meta",
+                              [
+                                ".",
+                                "options",
+                                "meta"
+                              ]
+                            ]
                           ]
                         ]
                       ]
                     ],
-                    ["kv", "program", ["encodeWire", "program"]],
-                    ["kv", "term", [".", "this", "_term"]]
+                    [
+                      "kv",
+                      "program",
+                      [
+                        "encodeWire",
+                        "program"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "term",
+                      [
+                        ".",
+                        "this",
+                        "_term"
+                      ]
+                    ]
                   ],
                   "QuorumLogEntry"
                 ],
-                [".call", [".", "this", "_log"], "push", "entry"],
-                ["yield*", [".call", "this", "persistState"]],
-                ["yield*", [".call", "this", "replicateAll"]],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "_log"
+                  ],
+                  "push",
+                  "entry"
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "persistState"
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "replicateAll"
+                  ]
+                ],
                 [
                   "if",
                   [
                     "or",
-                    ["not", ["=", [".", "this", "_role"], "leader"]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "this",
+                          "_role"
+                        ],
+                        "leader"
+                      ]
+                    ],
                     [
                       "number/lessThan",
-                      [".", "this", "_commitIndex"],
-                      [".", "entry", "index"]
+                      [
+                        ".",
+                        "this",
+                        "_commitIndex"
+                      ],
+                      [
+                        ".",
+                        "entry",
+                        "index"
+                      ]
                     ]
                   ],
                   [
@@ -2496,11 +5385,28 @@
                           "conflict",
                           [
                             "template",
-                            ["quote", "Quorum commit failed at index "],
-                            [".", "entry", "index"],
-                            ["quote", " on node \""],
-                            [".", "this", "nodeId"],
-                            ["quote", "\"."]
+                            [
+                              "quote",
+                              "Quorum commit failed at index "
+                            ],
+                            [
+                              ".",
+                              "entry",
+                              "index"
+                            ],
+                            [
+                              "quote",
+                              " on node \""
+                            ],
+                            [
+                              ".",
+                              "this",
+                              "nodeId"
+                            ],
+                            [
+                              "quote",
+                              "\"."
+                            ]
                           ]
                         ]
                       ]
@@ -2510,16 +5416,51 @@
                 [
                   "define",
                   "applied",
-                  ["??", [".", "this", "_lastCommitResult"], "previewResult"]
+                  [
+                    "??",
+                    [
+                      ".",
+                      "this",
+                      "_lastCommitResult"
+                    ],
+                    "previewResult"
+                  ]
                 ],
                 [
                   "return",
                   [
                     "object/spread",
-                    ["...", "applied"],
-                    ["kv", "commitIndex", [".", "this", "_commitIndex"]],
-                    ["kv", "index", [".", "entry", "index"]],
-                    ["kv", "term", [".", "entry", "term"]]
+                    [
+                      "...",
+                      "applied"
+                    ],
+                    [
+                      "kv",
+                      "commitIndex",
+                      [
+                        ".",
+                        "this",
+                        "_commitIndex"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "index",
+                      [
+                        ".",
+                        "entry",
+                        "index"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "term",
+                      [
+                        ".",
+                        "entry",
+                        "term"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -2536,18 +5477,29 @@
         {
           "name": "nodes",
           "modifiers": "private readonly",
-          "init": ["new", "Map<string, QuorumNode>"]
+          "init": [
+            "new",
+            "Map<string, QuorumNode>"
+          ]
         },
         {
           "name": "blocked",
           "modifiers": "private readonly",
-          "init": ["new", "Set<string>"]
+          "init": [
+            "new",
+            "Set<string>"
+          ]
         }
       ],
       "methods": [
         {
           "name": "register",
-          "params": [["node", "QuorumNode"]],
+          "params": [
+            [
+              "node",
+              "QuorumNode"
+            ]
+          ],
           "returns": "void",
           "body": [
             "begin",
@@ -2555,9 +5507,17 @@
               "stmt",
               [
                 ".call",
-                [".", "this", "nodes"],
+                [
+                  ".",
+                  "this",
+                  "nodes"
+                ],
                 "set",
-                [".", "node", "nodeId"],
+                [
+                  ".",
+                  "node",
+                  "nodeId"
+                ],
                 "node"
               ]
             ]
@@ -2565,11 +5525,28 @@
         },
         {
           "name": "get",
-          "params": [["nodeId", "string"]],
+          "params": [
+            [
+              "nodeId",
+              "string"
+            ]
+          ],
           "returns": "QuorumNode | undefined",
           "body": [
             "begin",
-            ["return", [".call", [".", "this", "nodes"], "get", "nodeId"]]
+            [
+              "return",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "nodes"
+                ],
+                "get",
+                "nodeId"
+              ]
+            ]
           ]
         },
         {
@@ -2582,7 +5559,18 @@
               "return",
               [
                 "array/make",
-                ["spread", [".call", [".", "this", "nodes"], "values"]]
+                [
+                  "spread",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "nodes"
+                    ],
+                    "values"
+                  ]
+                ]
               ]
             ]
           ]
@@ -2590,16 +5578,45 @@
         {
           "modifiers": "private",
           "name": "edgeKey",
-          "params": [["fromId", "string"], ["toId", "string"]],
+          "params": [
+            [
+              "fromId",
+              "string"
+            ],
+            [
+              "toId",
+              "string"
+            ]
+          ],
           "returns": "string",
           "body": [
             "begin",
-            ["return", ["template", "fromId", ["quote", "->"], "toId"]]
+            [
+              "return",
+              [
+                "template",
+                "fromId",
+                [
+                  "quote",
+                  "->"
+                ],
+                "toId"
+              ]
+            ]
           ]
         },
         {
           "name": "canDeliver",
-          "params": [["fromId", "string"], ["toId", "string"]],
+          "params": [
+            [
+              "fromId",
+              "string"
+            ],
+            [
+              "toId",
+              "string"
+            ]
+          ],
           "returns": "boolean",
           "body": [
             "begin",
@@ -2609,9 +5626,19 @@
                 "not",
                 [
                   ".call",
-                  [".", "this", "blocked"],
+                  [
+                    ".",
+                    "this",
+                    "blocked"
+                  ],
                   "has",
-                  [".call", "this", "edgeKey", "fromId", "toId"]
+                  [
+                    ".call",
+                    "this",
+                    "edgeKey",
+                    "fromId",
+                    "toId"
+                  ]
                 ]
               ]
             ]
@@ -2620,43 +5647,129 @@
         {
           "doc": "Partitions the cluster so nodes only communicate within their own group.",
           "name": "partition",
-          "params": [["groups", "readonly (readonly string[])[]"]],
+          "params": [
+            [
+              "groups",
+              "readonly (readonly string[])[]"
+            ]
+          ],
           "returns": "void",
           "body": [
             "begin",
-            [".call", [".", "this", "blocked"], "clear"],
-            ["define", "groupOf", ["new", "Map<string, number>"]],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "blocked"
+              ],
+              "clear"
+            ],
+            [
+              "define",
+              "groupOf",
+              [
+                "new",
+                "Map<string, number>"
+              ]
+            ],
             [
               "for",
-              ["let", "i", 0],
-              ["number/lessThan", "i", [".", "groups", "length"]],
-              ["assign", "i", "+=", 1],
+              [
+                "let",
+                "i",
+                0
+              ],
+              [
+                "number/lessThan",
+                "i",
+                [
+                  ".",
+                  "groups",
+                  "length"
+                ]
+              ],
+              [
+                "assign",
+                "i",
+                "+=",
+                1
+              ],
               [
                 "for-of",
                 "id",
-                ["??", ["index", "groups", "i"], ["array/make"]],
-                [".call", "groupOf", "set", "id", "i"]
+                [
+                  "??",
+                  [
+                    "index",
+                    "groups",
+                    "i"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  ".call",
+                  "groupOf",
+                  "set",
+                  "id",
+                  "i"
+                ]
               ]
             ],
             [
               "for-of",
               "fromId",
-              [".call", [".", "this", "nodes"], "keys"],
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "nodes"
+                ],
+                "keys"
+              ],
               [
                 "for-of",
                 "toId",
-                [".call", [".", "this", "nodes"], "keys"],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "nodes"
+                  ],
+                  "keys"
+                ],
                 [
                   "if",
                   [
                     "and",
-                    ["not", ["=", "fromId", "toId"]],
                     [
                       "not",
                       [
                         "=",
-                        [".call", "groupOf", "get", "fromId"],
-                        [".call", "groupOf", "get", "toId"]
+                        "fromId",
+                        "toId"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".call",
+                          "groupOf",
+                          "get",
+                          "fromId"
+                        ],
+                        [
+                          ".call",
+                          "groupOf",
+                          "get",
+                          "toId"
+                        ]
                       ]
                     ]
                   ],
@@ -2664,9 +5777,19 @@
                     "begin",
                     [
                       ".call",
-                      [".", "this", "blocked"],
+                      [
+                        ".",
+                        "this",
+                        "blocked"
+                      ],
                       "add",
-                      [".call", "this", "edgeKey", "fromId", "toId"]
+                      [
+                        ".call",
+                        "this",
+                        "edgeKey",
+                        "fromId",
+                        "toId"
+                      ]
                     ]
                   ]
                 ]
@@ -2677,7 +5800,12 @@
         {
           "doc": "Isolates `nodeId` from all other nodes in the cluster.",
           "name": "isolate",
-          "params": [["nodeId", "string"]],
+          "params": [
+            [
+              "nodeId",
+              "string"
+            ]
+          ],
           "returns": "void",
           "body": [
             "begin",
@@ -2688,10 +5816,34 @@
                 ".call",
                 [
                   "array/make",
-                  ["spread", [".call", [".", "this", "nodes"], "keys"]]
+                  [
+                    "spread",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "nodes"
+                      ],
+                      "keys"
+                    ]
+                  ]
                 ],
                 "filter",
-                ["lambda", ["id"], ["not", ["=", "id", "nodeId"]]]
+                [
+                  "lambda",
+                  [
+                    "id"
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "id",
+                      "nodeId"
+                    ]
+                  ]
+                ]
               ]
             ],
             [
@@ -2700,7 +5852,14 @@
                 ".call",
                 "this",
                 "partition",
-                ["array/make", ["array/make", "nodeId"], "others"]
+                [
+                  "array/make",
+                  [
+                    "array/make",
+                    "nodeId"
+                  ],
+                  "others"
+                ]
               ]
             ]
           ]
@@ -2712,13 +5871,29 @@
           "returns": "void",
           "body": [
             "begin",
-            ["stmt", [".call", [".", "this", "blocked"], "clear"]]
+            [
+              "stmt",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "blocked"
+                ],
+                "clear"
+              ]
+            ]
           ]
         },
         {
           "doc": "Returns a `QuorumTransport` bound to `senderId`.",
           "name": "transportFor",
-          "params": [["senderId", "string"]],
+          "params": [
+            [
+              "senderId",
+              "string"
+            ]
+          ],
           "returns": "QuorumTransport",
           "body": [
             "begin",
@@ -2728,8 +5903,14 @@
               [
                 "lambda",
                 [
-                  ["peerId", "string"],
-                  ["call", "(target: QuorumNode) => Effect.Effect<A, E>"]
+                  [
+                    "peerId",
+                    "string"
+                  ],
+                  [
+                    "call",
+                    "(target: QuorumNode) => Effect.Effect<A, E>"
+                  ]
                 ],
                 [
                   "effect/gen-self",
@@ -2737,24 +5918,64 @@
                   [
                     "define",
                     "target",
-                    [".call", [".", "this", "nodes"], "get", "peerId"]
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "nodes"
+                      ],
+                      "get",
+                      "peerId"
+                    ]
                   ],
                   [
                     "if",
                     [
                       "or",
-                      ["=", "target", ["undefined"]],
+                      [
+                        "=",
+                        "target",
+                        [
+                          "undefined"
+                        ]
+                      ],
                       [
                         "not",
-                        [".call", "this", "canDeliver", "senderId", "peerId"]
+                        [
+                          ".call",
+                          "this",
+                          "canDeliver",
+                          "senderId",
+                          "peerId"
+                        ]
                       ]
                     ],
-                    ["begin", ["return", ["undefined"]]]
+                    [
+                      "begin",
+                      [
+                        "return",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "define",
                     "outcome",
-                    ["yield*", [".call", "Effect", "exit", ["call", "target"]]]
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "exit",
+                        [
+                          "call",
+                          "target"
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "return",
@@ -2763,12 +5984,32 @@
                       [
                         [
                           "and",
-                          [".call", "Exit", "isSuccess", "outcome"],
-                          [".call", "this", "canDeliver", "peerId", "senderId"]
+                          [
+                            ".call",
+                            "Exit",
+                            "isSuccess",
+                            "outcome"
+                          ],
+                          [
+                            ".call",
+                            "this",
+                            "canDeliver",
+                            "peerId",
+                            "senderId"
+                          ]
                         ],
-                        [".", "outcome", "value"]
+                        [
+                          ".",
+                          "outcome",
+                          "value"
+                        ]
                       ],
-                      ["else", ["undefined"]]
+                      [
+                        "else",
+                        [
+                          "undefined"
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -2786,14 +6027,24 @@
                   "appendEntries",
                   [
                     "lambda",
-                    ["peerId", "request"],
+                    [
+                      "peerId",
+                      "request"
+                    ],
                     [
                       "deliver",
                       "peerId",
                       [
                         "lambda",
-                        ["target"],
-                        [".call", "target", "handleAppendEntries", "request"]
+                        [
+                          "target"
+                        ],
+                        [
+                          ".call",
+                          "target",
+                          "handleAppendEntries",
+                          "request"
+                        ]
                       ]
                     ]
                   ]
@@ -2803,14 +6054,24 @@
                   "installSnapshot",
                   [
                     "lambda",
-                    ["peerId", "request"],
+                    [
+                      "peerId",
+                      "request"
+                    ],
                     [
                       "deliver",
                       "peerId",
                       [
                         "lambda",
-                        ["target"],
-                        [".call", "target", "handleInstallSnapshot", "request"]
+                        [
+                          "target"
+                        ],
+                        [
+                          ".call",
+                          "target",
+                          "handleInstallSnapshot",
+                          "request"
+                        ]
                       ]
                     ]
                   ]
@@ -2820,13 +6081,18 @@
                   "requestVote",
                   [
                     "lambda",
-                    ["peerId", "request"],
+                    [
+                      "peerId",
+                      "request"
+                    ],
                     [
                       "deliver",
                       "peerId",
                       [
                         "lambda",
-                        ["target"],
+                        [
+                          "target"
+                        ],
                         [
                           ".call",
                           "target",
@@ -2849,15 +6115,31 @@
       "name": "cloneState",
       "export": false,
       "runtimeOnly": true,
-      "params": [["state", "PersistedQuorumState"]],
+      "params": [
+        [
+          "state",
+          "PersistedQuorumState"
+        ]
+      ],
       "returns": "PersistedQuorumState",
       "body": [
         "as",
         [
           ".call",
-          ["global", "JSON"],
+          [
+            "global",
+            "JSON"
+          ],
           "parse",
-          [".call", ["global", "JSON"], "stringify", "state"]
+          [
+            ".call",
+            [
+              "global",
+              "JSON"
+            ],
+            "stringify",
+            "state"
+          ]
         ],
         "PersistedQuorumState"
       ]
@@ -2866,7 +6148,16 @@
       "name": "uniquePeers",
       "export": false,
       "runtimeOnly": true,
-      "params": [["nodeId", "string"], ["peers", "readonly string[]"]],
+      "params": [
+        [
+          "nodeId",
+          "string"
+        ],
+        [
+          "peers",
+          "readonly string[]"
+        ]
+      ],
       "returns": "readonly string[]",
       "body": [
         ".call",
@@ -2874,7 +6165,18 @@
           "array/make",
           [
             "spread",
-            ["new", "Set", ["array/make", "nodeId", ["spread", "peers"]]]
+            [
+              "new",
+              "Set",
+              [
+                "array/make",
+                "nodeId",
+                [
+                  "spread",
+                  "peers"
+                ]
+              ]
+            ]
           ]
         ],
         "sort"
@@ -2888,14 +6190,31 @@
         "not",
         [
           "exists",
-          ["?n"],
+          [
+            "?n"
+          ],
           [
             "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 1],
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?n",
+              1
+            ],
             [
               "number/lessThanOrEqualTo",
-              ["number/multiply", 2, ["quorumSizeOf", "?n"]],
+              [
+                "number/multiply",
+                2,
+                [
+                  "quorumSizeOf",
+                  "?n"
+                ]
+              ],
               "?n"
             ]
           ]

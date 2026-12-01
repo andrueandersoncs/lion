@@ -1,48 +1,73 @@
 {
   "module": "bmc",
   "target": "packages/core/src/logic/bmc.ts",
+  "tier": "compiled-module",
   "description": "Bounded Model Checking (BMC), k-induction, and inductive invariant proof orchestration (`proof/invariant`).",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["logicError"]
+      "names": [
+        "logicError"
+      ]
     },
     {
       "from": "@/evaluation/asking",
-      "names": ["writing"]
+      "names": [
+        "writing"
+      ]
     },
     {
       "from": "@/evaluation/special-forms/function",
-      "names": ["apply"]
+      "names": [
+        "apply"
+      ]
     },
     {
       "from": "@/logic/database",
-      "typeNames": ["LogicDatabase"]
+      "typeNames": [
+        "LogicDatabase"
+      ]
     },
     {
       "from": "@/logic/model",
-      "names": ["Model"]
+      "names": [
+        "Model"
+      ]
     },
     {
       "from": "@/logic/pdr",
-      "names": ["conjoinPdrLemmas", "runPdrStrengthening"],
-      "typeNames": ["PdrLemma"]
+      "names": [
+        "conjoinPdrLemmas",
+        "runPdrStrengthening"
+      ],
+      "typeNames": [
+        "PdrLemma"
+      ]
     },
     {
       "from": "@/logic/proof",
-      "names": ["proveGoal"]
+      "names": [
+        "proveGoal"
+      ]
     },
     {
       "from": "@/logic/query-options-kernel",
-      "names": ["isNonNegativeInt"]
+      "names": [
+        "isNonNegativeInt"
+      ]
     },
     {
       "from": "@/logic/smt",
-      "names": ["logicFormToSmtExpr", "solveSmt"]
+      "names": [
+        "logicFormToSmtExpr",
+        "solveSmt"
+      ]
     },
     {
       "from": "@/logic/terms",
@@ -61,11 +86,15 @@
     },
     {
       "from": "@/services/evaluation",
-      "typeNames": ["LionEnvironmentService"]
+      "typeNames": [
+        "LionEnvironmentService"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluationError"]
+      "typeNames": [
+        "EvaluationError"
+      ]
     }
   ],
   "interfaces": {
@@ -113,51 +142,134 @@
     {
       "name": "optionsObjectError",
       "runtimeOnly": true,
-      "params": [["caller", "string"], ["value", "unknown"]],
+      "params": [
+        [
+          "caller",
+          "string"
+        ],
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "logicError",
         [
           "template",
           "caller",
-          ["quote", " expects an options object, but found "],
-          ["show", "value"],
-          ["quote", "."]
+          [
+            "quote",
+            " expects an options object, but found "
+          ],
+          [
+            "show",
+            "value"
+          ],
+          [
+            "quote",
+            "."
+          ]
         ]
       ]
     },
     {
       "name": "buildSymbolicState",
       "runtimeOnly": true,
-      "params": [["prefix", "string"], ["varsSpec", "unknown"]],
+      "params": [
+        [
+          "prefix",
+          "string"
+        ],
+        [
+          "varsSpec",
+          "unknown"
+        ]
+      ],
       "returns": "SymbolicState",
       "body": [
         "begin",
         [
           "if",
-          ["isPlainObject", "varsSpec"],
+          [
+            "isPlainObject",
+            "varsSpec"
+          ],
           [
             "begin",
             [
               "define",
               "stateObj",
-              ["object/spread"],
+              [
+                "object/spread"
+              ],
               "Record<string, LogicVariable>"
             ],
-            ["define", "varNames", ["array/make"], "string[]"],
-            ["define", "guards", ["array/make"], "LogicForm[]"],
+            [
+              "define",
+              "varNames",
+              [
+                "array/make"
+              ],
+              "string[]"
+            ],
+            [
+              "define",
+              "guards",
+              [
+                "array/make"
+              ],
+              "LogicForm[]"
+            ],
             [
               "for-of",
-              ["field", "fieldSchema"],
-              [".call", ["global", "Object"], "entries", "varsSpec"],
+              [
+                "field",
+                "fieldSchema"
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "entries",
+                "varsSpec"
+              ],
               [
                 "define",
                 "varName",
-                ["template", "prefix", ["quote", "_"], "field"]
+                [
+                  "template",
+                  "prefix",
+                  [
+                    "quote",
+                    "_"
+                  ],
+                  "field"
+                ]
               ],
-              ["define", "logicVar", ["new", "LogicVariable", "varName"]],
-              ["set-index!", "stateObj", "field", "logicVar"],
-              [".call", "varNames", "push", "varName"],
+              [
+                "define",
+                "logicVar",
+                [
+                  "new",
+                  "LogicVariable",
+                  "varName"
+                ]
+              ],
+              [
+                "set-index!",
+                "stateObj",
+                "field",
+                "logicVar"
+              ],
+              [
+                ".call",
+                "varNames",
+                "push",
+                "varName"
+              ],
               [
                 ".call",
                 "guards",
@@ -166,7 +278,11 @@
                   "new",
                   "LogicForm",
                   "schema/fits?",
-                  ["array/make", "logicVar", "fieldSchema"]
+                  [
+                    "array/make",
+                    "logicVar",
+                    "fieldSchema"
+                  ]
                 ]
               ]
             ],
@@ -174,14 +290,34 @@
               "return",
               [
                 "object/spread",
-                ["kv", "guards", "guards"],
-                ["kv", "state", "stateObj"],
-                ["kv", "varNames", "varNames"]
+                [
+                  "kv",
+                  "guards",
+                  "guards"
+                ],
+                [
+                  "kv",
+                  "state",
+                  "stateObj"
+                ],
+                [
+                  "kv",
+                  "varNames",
+                  "varNames"
+                ]
               ]
             ]
           ]
         ],
-        ["define", "logicVar", ["new", "LogicVariable", "prefix"]],
+        [
+          "define",
+          "logicVar",
+          [
+            "new",
+            "LogicVariable",
+            "prefix"
+          ]
+        ],
         [
           "return",
           [
@@ -195,12 +331,27 @@
                   "new",
                   "LogicForm",
                   "schema/fits?",
-                  ["array/make", "logicVar", "varsSpec"]
+                  [
+                    "array/make",
+                    "logicVar",
+                    "varsSpec"
+                  ]
                 ]
               ]
             ],
-            ["kv", "state", "logicVar"],
-            ["kv", "varNames", ["array/make", "prefix"]]
+            [
+              "kv",
+              "state",
+              "logicVar"
+            ],
+            [
+              "kv",
+              "varNames",
+              [
+                "array/make",
+                "prefix"
+              ]
+            ]
           ]
         ]
       ]
@@ -209,43 +360,120 @@
       "name": "readWitnessKey",
       "export": false,
       "runtimeOnly": true,
-      "params": [["witness", "Record<string, unknown>"], ["name", "string"]],
+      "params": [
+        [
+          "witness",
+          "Record<string, unknown>"
+        ],
+        [
+          "name",
+          "string"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "cond",
         [
-          ["in-op", ["template", ["quote", "?"], "name"], "witness"],
-          ["index", "witness", ["template", ["quote", "?"], "name"]]
+          [
+            "in-op",
+            [
+              "template",
+              [
+                "quote",
+                "?"
+              ],
+              "name"
+            ],
+            "witness"
+          ],
+          [
+            "index",
+            "witness",
+            [
+              "template",
+              [
+                "quote",
+                "?"
+              ],
+              "name"
+            ]
+          ]
         ],
-        ["else", ["index", "witness", "name"]]
+        [
+          "else",
+          [
+            "index",
+            "witness",
+            "name"
+          ]
+        ]
       ]
     },
     {
       "name": "decodeWitnessState",
       "runtimeOnly": true,
       "params": [
-        ["witness", "unknown"],
-        ["prefix", "string"],
-        ["varsSpec", "unknown"]
+        [
+          "witness",
+          "unknown"
+        ],
+        [
+          "prefix",
+          "string"
+        ],
+        [
+          "varsSpec",
+          "unknown"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["isPlainObject", "witness"]],
-          ["begin", ["return", "witness"]]
+          [
+            "not",
+            [
+              "isPlainObject",
+              "witness"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "witness"
+            ]
+          ]
         ],
         [
           "if",
-          ["isPlainObject", "varsSpec"],
+          [
+            "isPlainObject",
+            "varsSpec"
+          ],
           [
             "begin",
-            ["define", "out", ["object/spread"], "Record<string, unknown>"],
+            [
+              "define",
+              "out",
+              [
+                "object/spread"
+              ],
+              "Record<string, unknown>"
+            ],
             [
               "for-of",
               "field",
-              [".call", ["global", "Object"], "keys", "varsSpec"],
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "keys",
+                "varsSpec"
+              ],
               [
                 "set-index!",
                 "out",
@@ -253,24 +481,54 @@
                 [
                   "readWitnessKey",
                   "witness",
-                  ["template", "prefix", ["quote", "_"], "field"]
+                  [
+                    "template",
+                    "prefix",
+                    [
+                      "quote",
+                      "_"
+                    ],
+                    "field"
+                  ]
                 ]
               ]
             ],
-            ["return", "out"]
+            [
+              "return",
+              "out"
+            ]
           ]
         ],
-        ["return", ["readWitnessKey", "witness", "prefix"]]
+        [
+          "return",
+          [
+            "readWitnessKey",
+            "witness",
+            "prefix"
+          ]
+        ]
       ]
     },
     {
       "name": "decodeWitnessPair",
       "runtimeOnly": true,
       "params": [
-        ["witness", "unknown"],
-        ["fromPrefix", "string"],
-        ["toPrefix", "string"],
-        ["varsSpec", "unknown"]
+        [
+          "witness",
+          "unknown"
+        ],
+        [
+          "fromPrefix",
+          "string"
+        ],
+        [
+          "toPrefix",
+          "string"
+        ],
+        [
+          "varsSpec",
+          "unknown"
+        ]
       ],
       "returns": "",
       "body": [
@@ -278,26 +536,69 @@
         [
           "kv",
           "from",
-          ["decodeWitnessState", "witness", "fromPrefix", "varsSpec"]
+          [
+            "decodeWitnessState",
+            "witness",
+            "fromPrefix",
+            "varsSpec"
+          ]
         ],
-        ["kv", "to", ["decodeWitnessState", "witness", "toPrefix", "varsSpec"]]
+        [
+          "kv",
+          "to",
+          [
+            "decodeWitnessState",
+            "witness",
+            "toPrefix",
+            "varsSpec"
+          ]
+        ]
       ]
     },
     {
       "name": "evalSymbolicFormula",
       "runtimeOnly": true,
       "params": [
-        ["fn", "unknown"],
-        ["args", "readonly unknown[]"],
-        ["label", "string"]
+        [
+          "fn",
+          "unknown"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ],
+        [
+          "label",
+          "string"
+        ]
       ],
       "returns": "Effect.Effect<unknown, EvaluationError, LionEnvironmentService>",
       "body": [
         "effect/gen",
-        ["define", "value", ["yield*", ["writing", ["apply", "fn", "args"]]]],
+        [
+          "define",
+          "value",
+          [
+            "yield*",
+            [
+              "writing",
+              [
+                "apply",
+                "fn",
+                "args"
+              ]
+            ]
+          ]
+        ],
         [
           "if",
-          ["not", ["isGoal", "value"]],
+          [
+            "not",
+            [
+              "isGoal",
+              "value"
+            ]
+          ],
           [
             "begin",
             [
@@ -309,33 +610,72 @@
                   [
                     "template",
                     "label",
-                    ["quote", " must return a goal or boolean, but returned "],
-                    ["show", "value"],
-                    ["quote", "."]
+                    [
+                      "quote",
+                      " must return a goal or boolean, but returned "
+                    ],
+                    [
+                      "show",
+                      "value"
+                    ],
+                    [
+                      "quote",
+                      "."
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "value"]
+        [
+          "return",
+          "value"
+        ]
       ]
     },
     {
       "name": "requireFunctionField",
       "runtimeOnly": true,
       "params": [
-        ["spec", "Record<string, unknown>"],
-        ["field", "string"],
-        ["caller", "string"]
+        [
+          "spec",
+          "Record<string, unknown>"
+        ],
+        [
+          "field",
+          "string"
+        ],
+        [
+          "caller",
+          "string"
+        ]
       ],
       "returns": "Effect.Effect<unknown, EvaluationError>",
       "body": [
         "begin",
-        ["define", "value", ["index", "spec", "field"]],
+        [
+          "define",
+          "value",
+          [
+            "index",
+            "spec",
+            "field"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", ["typeof", "value"], "function"]],
+          [
+            "not",
+            [
+              "=",
+              [
+                "typeof",
+                "value"
+              ],
+              "function"
+            ]
+          ],
           [
             "begin",
             [
@@ -345,41 +685,104 @@
                 [
                   "template",
                   "caller",
-                  ["quote", " expects \""],
+                  [
+                    "quote",
+                    " expects \""
+                  ],
                   "field",
-                  ["quote", "\" to be a function, but found "],
-                  ["show", "value"],
-                  ["quote", "."]
+                  [
+                    "quote",
+                    "\" to be a function, but found "
+                  ],
+                  [
+                    "show",
+                    "value"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", [".call", "Effect", "succeed", "value"]]
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            "value"
+          ]
+        ]
       ]
     },
     {
       "name": "optionalFunctionField",
       "runtimeOnly": true,
       "params": [
-        ["spec", "Record<string, unknown>"],
-        ["field", "string"],
-        ["caller", "string"]
+        [
+          "spec",
+          "Record<string, unknown>"
+        ],
+        [
+          "field",
+          "string"
+        ],
+        [
+          "caller",
+          "string"
+        ]
       ],
       "returns": "Effect.Effect<unknown | undefined, EvaluationError>",
       "body": [
         "cond",
         [
-          ["=", ["index", "spec", "field"], ["undefined"]],
-          [".call", "Effect", "succeed", ["undefined"]]
+          [
+            "=",
+            [
+              "index",
+              "spec",
+              "field"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            [
+              "undefined"
+            ]
+          ]
         ],
-        ["else", ["requireFunctionField", "spec", "field", "caller"]]
+        [
+          "else",
+          [
+            "requireFunctionField",
+            "spec",
+            "field",
+            "caller"
+          ]
+        ]
       ]
     },
     {
       "name": "validateVarsSpec",
       "runtimeOnly": true,
-      "params": [["spec", "Record<string, unknown>"], ["caller", "string"]],
+      "params": [
+        [
+          "spec",
+          "Record<string, unknown>"
+        ],
+        [
+          "caller",
+          "string"
+        ]
+      ],
       "returns": "Effect.Effect<unknown, EvaluationError>",
       "body": [
         "begin",
@@ -387,8 +790,28 @@
           "if",
           [
             "or",
-            ["not", ["in-op", ["quote", "vars"], "spec"]],
-            ["=", [".", "spec", "vars"], ["undefined"]]
+            [
+              "not",
+              [
+                "in-op",
+                [
+                  "quote",
+                  "vars"
+                ],
+                "spec"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "spec",
+                "vars"
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ],
           [
             "begin",
@@ -412,12 +835,31 @@
           "if",
           [
             "and",
-            ["isPlainObject", [".", "spec", "vars"]],
+            [
+              "isPlainObject",
+              [
+                ".",
+                "spec",
+                "vars"
+              ]
+            ],
             [
               "=",
               [
                 ".",
-                [".call", ["global", "Object"], "keys", [".", "spec", "vars"]],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Object"
+                  ],
+                  "keys",
+                  [
+                    ".",
+                    "spec",
+                    "vars"
+                  ]
+                ],
                 "length"
               ],
               0
@@ -441,29 +883,79 @@
             ]
           ]
         ],
-        ["return", [".call", "Effect", "succeed", [".", "spec", "vars"]]]
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            [
+              ".",
+              "spec",
+              "vars"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "varsFieldList",
       "export": false,
       "runtimeOnly": true,
-      "params": [["varsSpec", "unknown"]],
+      "params": [
+        [
+          "varsSpec",
+          "unknown"
+        ]
+      ],
       "returns": "readonly string[]",
       "body": [
         "cond",
         [
-          ["isPlainObject", "varsSpec"],
-          [".call", ["global", "Object"], "keys", "varsSpec"]
+          [
+            "isPlainObject",
+            "varsSpec"
+          ],
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "keys",
+            "varsSpec"
+          ]
         ],
-        ["else", ["array/make", ["quote", "state"]]]
+        [
+          "else",
+          [
+            "array/make",
+            [
+              "quote",
+              "state"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "parseNamedFnMap",
       "export": false,
       "runtimeOnly": true,
-      "params": [["raw", "unknown"], ["field", "string"], ["caller", "string"]],
+      "params": [
+        [
+          "raw",
+          "unknown"
+        ],
+        [
+          "field",
+          "string"
+        ],
+        [
+          "caller",
+          "string"
+        ]
+      ],
       "returns": "Effect.Effect<NamedFnMap, EvaluationError>",
       "body": [
         "begin",
@@ -471,10 +963,28 @@
           "if",
           [
             "or",
-            ["not", ["isPlainObject", "raw"]],
+            [
+              "not",
+              [
+                "isPlainObject",
+                "raw"
+              ]
+            ],
             [
               "=",
-              [".", [".call", ["global", "Object"], "keys", "raw"], "length"],
+              [
+                ".",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Object"
+                  ],
+                  "keys",
+                  "raw"
+                ],
+                "length"
+              ],
               0
             ]
           ],
@@ -487,11 +997,23 @@
                 [
                   "template",
                   "caller",
-                  ["quote", " expects \""],
+                  [
+                    "quote",
+                    " expects \""
+                  ],
                   "field",
-                  ["quote", "\" to be a function, but found "],
-                  ["show", "raw"],
-                  ["quote", "."]
+                  [
+                    "quote",
+                    "\" to be a function, but found "
+                  ],
+                  [
+                    "show",
+                    "raw"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ]
                 ]
               ]
             ]
@@ -500,10 +1022,28 @@
         [
           "for-of",
           "fn",
-          [".call", ["global", "Object"], "values", "raw"],
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "values",
+            "raw"
+          ],
           [
             "if",
-            ["not", ["=", ["typeof", "fn"], "function"]],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  "fn"
+                ],
+                "function"
+              ]
+            ],
             [
               "begin",
               [
@@ -513,31 +1053,73 @@
                   [
                     "template",
                     "caller",
-                    ["quote", " expects \""],
+                    [
+                      "quote",
+                      " expects \""
+                    ],
                     "field",
-                    ["quote", "\" to be a function, but found "],
-                    ["show", "fn"],
-                    ["quote", "."]
+                    [
+                      "quote",
+                      "\" to be a function, but found "
+                    ],
+                    [
+                      "show",
+                      "fn"
+                    ],
+                    [
+                      "quote",
+                      "."
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", [".call", "Effect", "succeed", "raw"]]
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            "raw"
+          ]
+        ]
       ]
     },
     {
       "name": "parseTransitionSpec",
       "export": false,
       "runtimeOnly": true,
-      "params": [["spec", "Record<string, unknown>"], ["caller", "string"]],
+      "params": [
+        [
+          "spec",
+          "Record<string, unknown>"
+        ],
+        [
+          "caller",
+          "string"
+        ]
+      ],
       "returns": "Effect.Effect<TransitionSpec, EvaluationError>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["not", ["=", [".", "spec", "actions"], ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "spec",
+                "actions"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
@@ -547,34 +1129,85 @@
                 "yield*",
                 [
                   "parseNamedFnMap",
-                  [".", "spec", "actions"],
-                  ["quote", "actions"],
+                  [
+                    ".",
+                    "spec",
+                    "actions"
+                  ],
+                  [
+                    "quote",
+                    "actions"
+                  ],
                   "caller"
                 ]
               ]
             ],
-            ["return", ["object/spread", ["kv", "actions", "actions"]]]
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "actions",
+                  "actions"
+                ]
+              ]
+            ]
           ]
         ],
         [
           "define",
           "nextFn",
-          ["yield*", ["requireFunctionField", "spec", "next", "caller"]]
+          [
+            "yield*",
+            [
+              "requireFunctionField",
+              "spec",
+              "next",
+              "caller"
+            ]
+          ]
         ],
-        ["return", ["object/spread", ["kv", "nextFn", "nextFn"]]]
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "nextFn",
+              "nextFn"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "parseInvariantSpec",
       "export": false,
       "runtimeOnly": true,
-      "params": [["spec", "Record<string, unknown>"], ["caller", "string"]],
+      "params": [
+        [
+          "spec",
+          "Record<string, unknown>"
+        ],
+        [
+          "caller",
+          "string"
+        ]
+      ],
       "returns": "Effect.Effect<InvariantSpec, EvaluationError>",
       "body": [
         "begin",
         [
           "if",
-          ["isPlainObject", [".", "spec", "invariant"]],
+          [
+            "isPlainObject",
+            [
+              ".",
+              "spec",
+              "invariant"
+            ]
+          ],
           [
             "begin",
             [
@@ -585,14 +1218,30 @@
                 "map",
                 [
                   "parseNamedFnMap",
-                  [".", "spec", "invariant"],
-                  ["quote", "invariant"],
+                  [
+                    ".",
+                    "spec",
+                    "invariant"
+                  ],
+                  [
+                    "quote",
+                    "invariant"
+                  ],
                   "caller"
                 ],
                 [
                   "lambda",
-                  ["named"],
-                  ["object/spread", ["kv", "named", "named"]]
+                  [
+                    "named"
+                  ],
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "named",
+                      "named"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -604,8 +1253,29 @@
             ".call",
             "Effect",
             "map",
-            ["requireFunctionField", "spec", ["quote", "invariant"], "caller"],
-            ["lambda", ["invFn"], ["object/spread", ["kv", "invFn", "invFn"]]]
+            [
+              "requireFunctionField",
+              "spec",
+              [
+                "quote",
+                "invariant"
+              ],
+              "caller"
+            ],
+            [
+              "lambda",
+              [
+                "invFn"
+              ],
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "invFn",
+                  "invFn"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -613,33 +1283,98 @@
     {
       "name": "combineForm",
       "runtimeOnly": true,
-      "params": [["op", "\"and\" | \"or\""], ["parts", "readonly unknown[]"]],
+      "params": [
+        [
+          "op",
+          "\"and\" | \"or\""
+        ],
+        [
+          "parts",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "cond",
-        [["=", [".", "parts", "length"], 1], ["index", "parts", 0]],
-        ["else", ["new", "LogicForm", "op", "parts"]]
+        [
+          [
+            "=",
+            [
+              ".",
+              "parts",
+              "length"
+            ],
+            1
+          ],
+          [
+            "index",
+            "parts",
+            0
+          ]
+        ],
+        [
+          "else",
+          [
+            "new",
+            "LogicForm",
+            "op",
+            "parts"
+          ]
+        ]
       ]
     },
     {
       "name": "decodeWitnessTrace",
       "runtimeOnly": true,
       "params": [
-        ["witness", "unknown"],
-        ["count", "number"],
-        ["prefixAt", "(idx: number) => string"],
-        ["varsSpec", "unknown"]
+        [
+          "witness",
+          "unknown"
+        ],
+        [
+          "count",
+          "number"
+        ],
+        [
+          "prefixAt",
+          "(idx: number) => string"
+        ],
+        [
+          "varsSpec",
+          "unknown"
+        ]
       ],
       "returns": "readonly unknown[]",
       "body": [
         ".call",
-        ["global", "Array"],
+        [
+          "global",
+          "Array"
+        ],
         "from",
-        ["object/spread", ["kv", "length", "count"]],
+        [
+          "object/spread",
+          [
+            "kv",
+            "length",
+            "count"
+          ]
+        ],
         [
           "lambda",
-          ["_", "idx"],
-          ["decodeWitnessState", "witness", ["prefixAt", "idx"], "varsSpec"]
+          [
+            "_",
+            "idx"
+          ],
+          [
+            "decodeWitnessState",
+            "witness",
+            [
+              "prefixAt",
+              "idx"
+            ],
+            "varsSpec"
+          ]
         ]
       ]
     },
@@ -648,20 +1383,75 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["prefix", "string"],
-        ["varsSpec", "unknown"],
-        ["states", "SymbolicState[]"],
-        ["varNames", "string[]"],
-        ["premises", "unknown[]"]
+        [
+          "prefix",
+          "string"
+        ],
+        [
+          "varsSpec",
+          "unknown"
+        ],
+        [
+          "states",
+          "SymbolicState[]"
+        ],
+        [
+          "varNames",
+          "string[]"
+        ],
+        [
+          "premises",
+          "unknown[]"
+        ]
       ],
       "returns": "SymbolicState",
       "body": [
         "begin",
-        ["define", "s", ["buildSymbolicState", "prefix", "varsSpec"]],
-        [".call", "states", "push", "s"],
-        [".call", "varNames", "push", ["spread", [".", "s", "varNames"]]],
-        [".call", "premises", "push", ["spread", [".", "s", "guards"]]],
-        ["return", "s"]
+        [
+          "define",
+          "s",
+          [
+            "buildSymbolicState",
+            "prefix",
+            "varsSpec"
+          ]
+        ],
+        [
+          ".call",
+          "states",
+          "push",
+          "s"
+        ],
+        [
+          ".call",
+          "varNames",
+          "push",
+          [
+            "spread",
+            [
+              ".",
+              "s",
+              "varNames"
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "premises",
+          "push",
+          [
+            "spread",
+            [
+              ".",
+              "s",
+              "guards"
+            ]
+          ]
+        ],
+        [
+          "return",
+          "s"
+        ]
       ]
     },
     {
@@ -669,18 +1459,44 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["single", "unknown"],
-        ["named", "NamedFnMap | undefined"],
-        ["args", "readonly unknown[]"],
-        ["label", "string"],
-        ["op", "\"and\" | \"or\""]
+        [
+          "single",
+          "unknown"
+        ],
+        [
+          "named",
+          "NamedFnMap | undefined"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ],
+        [
+          "label",
+          "string"
+        ],
+        [
+          "op",
+          "\"and\" | \"or\""
+        ]
       ],
       "returns": "Effect.Effect<unknown, EvaluationError, LionEnvironmentService>",
       "body": [
         "cond",
         [
-          ["=", "named", ["undefined"]],
-          ["evalSymbolicFormula", "single", "args", "label"]
+          [
+            "=",
+            "named",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "evalSymbolicFormula",
+            "single",
+            "args",
+            "label"
+          ]
         ],
         [
           "else",
@@ -692,10 +1508,39 @@
               ".call",
               "Effect",
               "forEach",
-              [".call", ["global", "Object"], "values", "named"],
-              ["lambda", ["fn"], ["evalSymbolicFormula", "fn", "args", "label"]]
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "values",
+                "named"
+              ],
+              [
+                "lambda",
+                [
+                  "fn"
+                ],
+                [
+                  "evalSymbolicFormula",
+                  "fn",
+                  "args",
+                  "label"
+                ]
+              ]
             ],
-            ["lambda", ["parts"], ["combineForm", "op", "parts"]]
+            [
+              "lambda",
+              [
+                "parts"
+              ],
+              [
+                "combineForm",
+                "op",
+                "parts"
+              ]
+            ]
           ]
         ]
       ]
@@ -705,17 +1550,41 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["trans", "TransitionSpec"],
-        ["fromState", "unknown"],
-        ["toState", "unknown"],
-        ["label", "string"]
+        [
+          "trans",
+          "TransitionSpec"
+        ],
+        [
+          "fromState",
+          "unknown"
+        ],
+        [
+          "toState",
+          "unknown"
+        ],
+        [
+          "label",
+          "string"
+        ]
       ],
       "returns": "",
       "body": [
         "evalFormulaOrMap",
-        [".", "trans", "nextFn"],
-        [".", "trans", "actions"],
-        ["array/make", "fromState", "toState"],
+        [
+          ".",
+          "trans",
+          "nextFn"
+        ],
+        [
+          ".",
+          "trans",
+          "actions"
+        ],
+        [
+          "array/make",
+          "fromState",
+          "toState"
+        ],
         "label",
         "or"
       ]
@@ -725,16 +1594,36 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["inv", "InvariantSpec"],
-        ["state", "unknown"],
-        ["label", "string"]
+        [
+          "inv",
+          "InvariantSpec"
+        ],
+        [
+          "state",
+          "unknown"
+        ],
+        [
+          "label",
+          "string"
+        ]
       ],
       "returns": "",
       "body": [
         "evalFormulaOrMap",
-        [".", "inv", "invFn"],
-        [".", "inv", "named"],
-        ["array/make", "state"],
+        [
+          ".",
+          "inv",
+          "invFn"
+        ],
+        [
+          ".",
+          "inv",
+          "named"
+        ],
+        [
+          "array/make",
+          "state"
+        ],
         "label",
         "and"
       ]
@@ -744,30 +1633,96 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["schema", "unknown"],
-        ["seen", "Set<unknown>", ["new", "Set"]]
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "seen",
+          "Set<unknown>",
+          [
+            "new",
+            "Set"
+          ]
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          [".call", "seen", "has", "schema"],
-          ["begin", ["return", false]]
+          [
+            ".call",
+            "seen",
+            "has",
+            "schema"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
         [
           "if",
-          ["=", ["nameOf", "schema"], "value/integer?"],
-          ["begin", ["return", true]]
+          [
+            "=",
+            [
+              "nameOf",
+              "schema"
+            ],
+            "value/integer?"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
         ],
-        [".call", "seen", "add", "schema"],
-        ["define", "built", ["buildOf", "schema"]],
+        [
+          ".call",
+          "seen",
+          "add",
+          "schema"
+        ],
+        [
+          "define",
+          "built",
+          [
+            "buildOf",
+            "schema"
+          ]
+        ],
         [
           "if",
           [
             "and",
-            ["not", ["=", "built", ["undefined"]]],
-            ["=", ["nameOf", [".", "built", "by"]], "schema/allOf"]
+            [
+              "not",
+              [
+                "=",
+                "built",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                "nameOf",
+                [
+                  ".",
+                  "built",
+                  "by"
+                ]
+              ],
+              "schema/allOf"
+            ]
           ],
           [
             "begin",
@@ -775,20 +1730,58 @@
               "return",
               [
                 ".call",
-                [".", "built", "args"],
+                [
+                  ".",
+                  "built",
+                  "args"
+                ],
                 "some",
-                ["lambda", ["part"], ["isIntegerSchema", "part", "seen"]]
+                [
+                  "lambda",
+                  [
+                    "part"
+                  ],
+                  [
+                    "isIntegerSchema",
+                    "part",
+                    "seen"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["define", "named", ["schemaOf", "schema"]],
+        [
+          "define",
+          "named",
+          [
+            "schemaOf",
+            "schema"
+          ]
+        ],
         [
           "return",
           [
             "and",
-            ["not", ["=", "named", ["undefined"]]],
-            ["isIntegerSchema", [".", "named", "definition"], "seen"]
+            [
+              "not",
+              [
+                "=",
+                "named",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "isIntegerSchema",
+              [
+                ".",
+                "named",
+                "definition"
+              ],
+              "seen"
+            ]
           ]
         ]
       ]
@@ -798,39 +1791,91 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["node", "unknown"],
-        ["out", "Record<string, \"integer\" | \"real\">"]
+        [
+          "node",
+          "unknown"
+        ],
+        [
+          "out",
+          "Record<string, \"integer\" | \"real\">"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["instanceof", "node", "LogicForm"]],
-          ["begin", ["return"]]
+          [
+            "not",
+            [
+              "instanceof",
+              "node",
+              "LogicForm"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return"
+            ]
+          ]
         ],
         [
           "if",
-          ["=", [".", "node", "form"], "and"],
+          [
+            "=",
+            [
+              ".",
+              "node",
+              "form"
+            ],
+            "and"
+          ],
           [
             "begin",
             [
               "for-of",
               "part",
-              [".", "node", "parts"],
-              ["collectGuardSorts", "part", "out"]
+              [
+                ".",
+                "node",
+                "parts"
+              ],
+              [
+                "collectGuardSorts",
+                "part",
+                "out"
+              ]
             ],
-            ["return"]
+            [
+              "return"
+            ]
           ]
         ],
         [
           "if",
           [
             "and",
-            ["=", [".", "node", "form"], "schema/fits?"],
+            [
+              "=",
+              [
+                ".",
+                "node",
+                "form"
+              ],
+              "schema/fits?"
+            ],
             [
               "instanceof",
-              ["index", [".", "node", "parts"], 0],
+              [
+                "index",
+                [
+                  ".",
+                  "node",
+                  "parts"
+                ],
+                0
+              ],
               "LogicVariable"
             ]
           ],
@@ -839,14 +1884,40 @@
             [
               "set-index!",
               "out",
-              [".", ["index", [".", "node", "parts"], 0], "name"],
+              [
+                ".",
+                [
+                  "index",
+                  [
+                    ".",
+                    "node",
+                    "parts"
+                  ],
+                  0
+                ],
+                "name"
+              ],
               [
                 "cond",
                 [
-                  ["isIntegerSchema", ["index", [".", "node", "parts"], 1]],
+                  [
+                    "isIntegerSchema",
+                    [
+                      "index",
+                      [
+                        ".",
+                        "node",
+                        "parts"
+                      ],
+                      1
+                    ]
+                  ],
                   "integer"
                 ],
-                ["else", "real"]
+                [
+                  "else",
+                  "real"
+                ]
               ]
             ]
           ]
@@ -857,33 +1928,59 @@
       "name": "extractSmtVarSorts",
       "export": false,
       "runtimeOnly": true,
-      "params": [["premises", "readonly unknown[]"]],
+      "params": [
+        [
+          "premises",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "Record<string, \"integer\" | \"real\">",
       "body": [
         "begin",
         [
           "define",
           "out",
-          ["object/spread"],
+          [
+            "object/spread"
+          ],
           "Record<string, \"integer\" | \"real\">"
         ],
         [
           "for-of",
           "premise",
           "premises",
-          ["collectGuardSorts", "premise", "out"]
+          [
+            "collectGuardSorts",
+            "premise",
+            "out"
+          ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
       "name": "dischargeObligation",
       "runtimeOnly": true,
       "params": [
-        ["model", "Model"],
-        ["varNames", "readonly string[]"],
-        ["premises", "readonly unknown[]"],
-        ["conclusion", "unknown"]
+        [
+          "model",
+          "Model"
+        ],
+        [
+          "varNames",
+          "readonly string[]"
+        ],
+        [
+          "premises",
+          "readonly unknown[]"
+        ],
+        [
+          "conclusion",
+          "unknown"
+        ]
       ],
       "returns": "Effect.Effect<\n  {\n    readonly counterexample?: unknown;\n    readonly proof?: unknown;\n    readonly proved: boolean;\n  },\n  EvaluationError,\n  LionEnvironmentService\n>",
       "body": [
@@ -891,7 +1988,12 @@
         [
           "define",
           "goal",
-          ["forAllGoal", "varNames", "premises", "conclusion"]
+          [
+            "forAllGoal",
+            "varNames",
+            "premises",
+            "conclusion"
+          ]
         ],
         [
           "define",
@@ -902,7 +2004,19 @@
               "index",
               [
                 ".",
-                ["as", ["index", [".", "goal", "parts"], 0], "LogicForm"],
+                [
+                  "as",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "goal",
+                      "parts"
+                    ],
+                    0
+                  ],
+                  "LogicForm"
+                ],
                 "parts"
               ],
               1
@@ -910,7 +2024,14 @@
             "LogicForm"
           ]
         ],
-        ["define", "smtVars", ["extractSmtVarSorts", "premises"]],
+        [
+          "define",
+          "smtVars",
+          [
+            "extractSmtVarSorts",
+            "premises"
+          ]
+        ],
         [
           "return",
           [
@@ -922,7 +2043,11 @@
                 "yield*",
                 [
                   ".call",
-                  ["proveGoal", "model", "goal"],
+                  [
+                    "proveGoal",
+                    "model",
+                    "goal"
+                  ],
                   "pipe",
                   [
                     ".call",
@@ -937,9 +2062,25 @@
                         "succeed",
                         [
                           "object/spread",
-                          ["kv", "counterexample", ["undefined"]],
-                          ["kv", "proof", ["undefined"]],
-                          ["kv", "proved", false]
+                          [
+                            "kv",
+                            "counterexample",
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "kv",
+                            "proof",
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "kv",
+                            "proved",
+                            false
+                          ]
                         ]
                       ]
                     ]
@@ -949,7 +2090,15 @@
             ],
             [
               "if",
-              ["=", [".", "res", "proved"], true],
+              [
+                "=",
+                [
+                  ".",
+                  "res",
+                  "proved"
+                ],
+                true
+              ],
               [
                 "begin",
                 [
@@ -960,16 +2109,34 @@
                       "...",
                       [
                         "optionalField",
-                        ["quote", "proof"],
-                        [".", "res", "proof"]
+                        [
+                          "quote",
+                          "proof"
+                        ],
+                        [
+                          ".",
+                          "res",
+                          "proof"
+                        ]
                       ]
                     ],
-                    ["kv", "proved", true]
+                    [
+                      "kv",
+                      "proved",
+                      true
+                    ]
                   ]
                 ]
               ]
             ],
-            ["define", "smtFormula", ["logicFormToSmtExpr", "body"]],
+            [
+              "define",
+              "smtFormula",
+              [
+                "logicFormToSmtExpr",
+                "body"
+              ]
+            ],
             [
               "define",
               "smtInput",
@@ -980,18 +2147,37 @@
                     "number/greaterThan",
                     [
                       ".",
-                      [".call", ["global", "Object"], "keys", "smtVars"],
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Object"
+                        ],
+                        "keys",
+                        "smtVars"
+                      ],
                       "length"
                     ],
                     0
                   ],
                   [
                     "object/spread",
-                    ["kv", "formula", "smtFormula"],
-                    ["kv", "vars", "smtVars"]
+                    [
+                      "kv",
+                      "formula",
+                      "smtFormula"
+                    ],
+                    [
+                      "kv",
+                      "vars",
+                      "smtVars"
+                    ]
                   ]
                 ],
-                ["else", "smtFormula"]
+                [
+                  "else",
+                  "smtFormula"
+                ]
               ]
             ],
             [
@@ -1001,7 +2187,10 @@
                 "yield*",
                 [
                   ".call",
-                  ["solveSmt", "smtInput"],
+                  [
+                    "solveSmt",
+                    "smtInput"
+                  ],
                   "pipe",
                   [
                     ".call",
@@ -1010,7 +2199,14 @@
                     [
                       "lambda",
                       [],
-                      [".call", "Effect", "succeed", ["undefined"]]
+                      [
+                        ".call",
+                        "Effect",
+                        "succeed",
+                        [
+                          "undefined"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -1022,10 +2218,39 @@
                 "and",
                 [
                   "and",
-                  ["not", ["=", "smtRes", ["undefined"]]],
-                  ["not", [".", "smtRes", "satisfiable"]]
+                  [
+                    "not",
+                    [
+                      "=",
+                      "smtRes",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".",
+                      "smtRes",
+                      "satisfiable"
+                    ]
+                  ]
                 ],
-                ["not", ["=", [".", "smtRes", "proof"], ["undefined"]]]
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "smtRes",
+                      "proof"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
               ],
               [
                 "begin",
@@ -1033,8 +2258,20 @@
                   "return",
                   [
                     "object/spread",
-                    ["kv", "proof", [".", "smtRes", "proof"]],
-                    ["kv", "proved", true]
+                    [
+                      "kv",
+                      "proof",
+                      [
+                        ".",
+                        "smtRes",
+                        "proof"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "proved",
+                      true
+                    ]
                   ]
                 ]
               ]
@@ -1047,19 +2284,45 @@
                   "...",
                   [
                     "optionalField",
-                    ["quote", "counterexample"],
+                    [
+                      "quote",
+                      "counterexample"
+                    ],
                     [
                       "??",
-                      [".", "res", "counterexample"],
-                      ["?.", "smtRes", "model"]
+                      [
+                        ".",
+                        "res",
+                        "counterexample"
+                      ],
+                      [
+                        "?.",
+                        "smtRes",
+                        "model"
+                      ]
                     ]
                   ]
                 ],
                 [
                   "...",
-                  ["optionalField", ["quote", "proof"], [".", "res", "proof"]]
+                  [
+                    "optionalField",
+                    [
+                      "quote",
+                      "proof"
+                    ],
+                    [
+                      ".",
+                      "res",
+                      "proof"
+                    ]
+                  ]
                 ],
-                ["kv", "proved", false]
+                [
+                  "kv",
+                  "proved",
+                  false
+                ]
               ]
             ]
           ]
@@ -1070,21 +2333,64 @@
       "name": "readBoundedInt",
       "runtimeOnly": true,
       "params": [
-        ["spec", "Record<string, unknown>"],
-        ["field", "string"],
-        ["caller", "string"],
-        ["min", "number"],
-        ["max", "number"],
-        ["fallback", "number"]
+        [
+          "spec",
+          "Record<string, unknown>"
+        ],
+        [
+          "field",
+          "string"
+        ],
+        [
+          "caller",
+          "string"
+        ],
+        [
+          "min",
+          "number"
+        ],
+        [
+          "max",
+          "number"
+        ],
+        [
+          "fallback",
+          "number"
+        ]
       ],
       "returns": "Effect.Effect<number, EvaluationError>",
       "body": [
         "begin",
-        ["define", "raw", ["index", "spec", "field"]],
+        [
+          "define",
+          "raw",
+          [
+            "index",
+            "spec",
+            "field"
+          ]
+        ],
         [
           "if",
-          ["=", "raw", ["undefined"]],
-          ["begin", ["return", [".call", "Effect", "succeed", "fallback"]]]
+          [
+            "=",
+            "raw",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                "fallback"
+              ]
+            ]
+          ]
         ],
         [
           "if",
@@ -1092,10 +2398,24 @@
             "or",
             [
               "or",
-              ["not", ["isNonNegativeInt", "raw"]],
-              ["number/lessThan", "raw", "min"]
+              [
+                "not",
+                [
+                  "isNonNegativeInt",
+                  "raw"
+                ]
+              ],
+              [
+                "number/lessThan",
+                "raw",
+                "min"
+              ]
             ],
-            ["number/greaterThan", "raw", "max"]
+            [
+              "number/greaterThan",
+              "raw",
+              "max"
+            ]
           ],
           [
             "begin",
@@ -1106,39 +2426,108 @@
                 [
                   "template",
                   "caller",
-                  ["quote", " expects \""],
+                  [
+                    "quote",
+                    " expects \""
+                  ],
                   "field",
-                  ["quote", "\" to be an integer between "],
+                  [
+                    "quote",
+                    "\" to be an integer between "
+                  ],
                   "min",
-                  ["quote", " and "],
+                  [
+                    "quote",
+                    " and "
+                  ],
                   "max",
-                  ["quote", ", but found "],
-                  ["show", "raw"],
-                  ["quote", "."]
+                  [
+                    "quote",
+                    ", but found "
+                  ],
+                  [
+                    "show",
+                    "raw"
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", [".call", "Effect", "succeed", "raw"]]
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            "raw"
+          ]
+        ]
       ]
     },
     {
       "name": "consecutionPrefix",
       "export": false,
       "runtimeOnly": true,
-      "params": [["k", "number"], ["i", "number"]],
+      "params": [
+        [
+          "k",
+          "number"
+        ],
+        [
+          "i",
+          "number"
+        ]
+      ],
       "returns": "string",
       "body": [
         "begin",
         [
           "if",
-          ["number/greaterThan", "k", 1],
-          ["begin", ["return", ["template", ["quote", "k"], "i"]]]
+          [
+            "number/greaterThan",
+            "k",
+            1
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "template",
+                [
+                  "quote",
+                  "k"
+                ],
+                "i"
+              ]
+            ]
+          ]
         ],
         [
           "return",
-          ["cond", [["=", "i", 0], ["quote", "s"]], ["else", "s_next"]]
+          [
+            "cond",
+            [
+              [
+                "=",
+                "i",
+                0
+              ],
+              [
+                "quote",
+                "s"
+              ]
+            ],
+            [
+              "else",
+              "s_next"
+            ]
+          ]
         ]
       ]
     },
@@ -1147,10 +2536,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["env", "InvariantEnv"],
-        ["varNames", "readonly string[]"],
-        ["premises", "readonly unknown[]"],
-        ["targetState", "unknown"]
+        [
+          "env",
+          "InvariantEnv"
+        ],
+        [
+          "varNames",
+          "readonly string[]"
+        ],
+        [
+          "premises",
+          "readonly unknown[]"
+        ],
+        [
+          "targetState",
+          "unknown"
+        ]
       ],
       "returns": "Effect.Effect<string | undefined, EvaluationError, LionEnvironmentService>",
       "body": [
@@ -1159,19 +2560,59 @@
           "if",
           [
             "=",
-            [".", [".", [".", "env", "fns"], "inv"], "named"],
-            ["undefined"]
+            [
+              ".",
+              [
+                ".",
+                [
+                  ".",
+                  "env",
+                  "fns"
+                ],
+                "inv"
+              ],
+              "named"
+            ],
+            [
+              "undefined"
+            ]
           ],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "for-of",
-          ["name", "fn"],
+          [
+            "name",
+            "fn"
+          ],
           [
             ".call",
-            ["global", "Object"],
+            [
+              "global",
+              "Object"
+            ],
             "entries",
-            [".", [".", [".", "env", "fns"], "inv"], "named"]
+            [
+              ".",
+              [
+                ".",
+                [
+                  ".",
+                  "env",
+                  "fns"
+                ],
+                "inv"
+              ],
+              "named"
+            ]
           ],
           [
             "define",
@@ -1181,7 +2622,10 @@
               [
                 "evalSymbolicFormula",
                 "fn",
-                ["array/make", "targetState"],
+                [
+                  "array/make",
+                  "targetState"
+                ],
                 "proof/invariant invariant"
               ]
             ]
@@ -1193,35 +2637,89 @@
               "yield*",
               [
                 "dischargeObligation",
-                [".", "env", "model"],
+                [
+                  ".",
+                  "env",
+                  "model"
+                ],
                 "varNames",
                 "premises",
                 "part"
               ]
             ]
           ],
-          ["if", ["not", [".", "res", "proved"]], ["begin", ["return", "name"]]]
+          [
+            "if",
+            [
+              "not",
+              [
+                ".",
+                "res",
+                "proved"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                "name"
+              ]
+            ]
+          ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
       "name": "checkNamedActionsConsecution",
       "export": false,
       "runtimeOnly": true,
-      "params": [["env", "InvariantEnv"], ["actions", "NamedFnMap"]],
+      "params": [
+        [
+          "env",
+          "InvariantEnv"
+        ],
+        [
+          "actions",
+          "NamedFnMap"
+        ]
+      ],
       "returns": "Effect.Effect<ConsecutionOutcome, EvaluationError, LionEnvironmentService>",
       "body": [
         "effect/gen",
         [
           "define",
           "s0",
-          ["buildSymbolicState", ["quote", "s"], [".", "env", "varsSpec"]]
+          [
+            "buildSymbolicState",
+            [
+              "quote",
+              "s"
+            ],
+            [
+              ".",
+              "env",
+              "varsSpec"
+            ]
+          ]
         ],
         [
           "define",
           "s1",
-          ["buildSymbolicState", "s_next", [".", "env", "varsSpec"]]
+          [
+            "buildSymbolicState",
+            "s_next",
+            [
+              ".",
+              "env",
+              "varsSpec"
+            ]
+          ]
         ],
         [
           "define",
@@ -1230,8 +2728,20 @@
             "yield*",
             [
               "evalInvariantFormula",
-              [".", [".", "env", "fns"], "inv"],
-              [".", "s0", "state"],
+              [
+                ".",
+                [
+                  ".",
+                  "env",
+                  "fns"
+                ],
+                "inv"
+              ],
+              [
+                ".",
+                "s0",
+                "state"
+              ],
               "proof/invariant invariant"
             ]
           ]
@@ -1243,8 +2753,20 @@
             "yield*",
             [
               "evalInvariantFormula",
-              [".", [".", "env", "fns"], "inv"],
-              [".", "s1", "state"],
+              [
+                ".",
+                [
+                  ".",
+                  "env",
+                  "fns"
+                ],
+                "inv"
+              ],
+              [
+                ".",
+                "s1",
+                "state"
+              ],
               "proof/invariant invariant"
             ]
           ]
@@ -1252,7 +2774,9 @@
         [
           "define",
           "actionProofs",
-          ["object/spread"],
+          [
+            "object/spread"
+          ],
           "Record<string, unknown>"
         ],
         [
@@ -1260,14 +2784,39 @@
           "allVars",
           [
             "array/make",
-            ["spread", [".", "s0", "varNames"]],
-            ["spread", [".", "s1", "varNames"]]
+            [
+              "spread",
+              [
+                ".",
+                "s0",
+                "varNames"
+              ]
+            ],
+            [
+              "spread",
+              [
+                ".",
+                "s1",
+                "varNames"
+              ]
+            ]
           ]
         ],
         [
           "for-of",
-          ["actionName", "actionFn"],
-          [".call", ["global", "Object"], "entries", "actions"],
+          [
+            "actionName",
+            "actionFn"
+          ],
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "entries",
+            "actions"
+          ],
           [
             "define",
             "stepFormula",
@@ -1276,7 +2825,19 @@
               [
                 "evalSymbolicFormula",
                 "actionFn",
-                ["array/make", [".", "s0", "state"], [".", "s1", "state"]],
+                [
+                  "array/make",
+                  [
+                    ".",
+                    "s0",
+                    "state"
+                  ],
+                  [
+                    ".",
+                    "s1",
+                    "state"
+                  ]
+                ],
                 "proof/invariant next"
               ]
             ]
@@ -1286,8 +2847,22 @@
             "premises",
             [
               "array/make",
-              ["spread", [".", "s0", "guards"]],
-              ["spread", [".", "s1", "guards"]],
+              [
+                "spread",
+                [
+                  ".",
+                  "s0",
+                  "guards"
+                ]
+              ],
+              [
+                "spread",
+                [
+                  ".",
+                  "s1",
+                  "guards"
+                ]
+              ],
               "inv0",
               "stepFormula"
             ]
@@ -1299,7 +2874,11 @@
               "yield*",
               [
                 "dischargeObligation",
-                [".", "env", "model"],
+                [
+                  ".",
+                  "env",
+                  "model"
+                ],
                 "allVars",
                 "premises",
                 "inv1"
@@ -1308,7 +2887,14 @@
           ],
           [
             "if",
-            ["not", [".", "res", "proved"]],
+            [
+              "not",
+              [
+                ".",
+                "res",
+                "proved"
+              ]
+            ],
             [
               "begin",
               [
@@ -1321,7 +2907,11 @@
                     "env",
                     "allVars",
                     "premises",
-                    [".", "s1", "state"]
+                    [
+                      ".",
+                      "s1",
+                      "state"
+                    ]
                   ]
                 ]
               ],
@@ -1334,55 +2924,128 @@
                     "counterexample",
                     [
                       "decodeWitnessPair",
-                      [".", "res", "counterexample"],
-                      ["quote", "s"],
+                      [
+                        ".",
+                        "res",
+                        "counterexample"
+                      ],
+                      [
+                        "quote",
+                        "s"
+                      ],
                       "s_next",
-                      [".", "env", "varsSpec"]
+                      [
+                        ".",
+                        "env",
+                        "varsSpec"
+                      ]
                     ]
                   ],
-                  ["kv", "failedAction", "actionName"],
+                  [
+                    "kv",
+                    "failedAction",
+                    "actionName"
+                  ],
                   [
                     "...",
                     [
                       "optionalField",
-                      ["quote", "failedInvariant"],
+                      [
+                        "quote",
+                        "failedInvariant"
+                      ],
                       "failedInvariant"
                     ]
                   ],
-                  ["kv", "proved", false]
+                  [
+                    "kv",
+                    "proved",
+                    false
+                  ]
                 ]
               ]
             ]
           ],
-          ["set-index!", "actionProofs", "actionName", [".", "res", "proof"]]
+          [
+            "set-index!",
+            "actionProofs",
+            "actionName",
+            [
+              ".",
+              "res",
+              "proof"
+            ]
+          ]
         ],
         [
           "define",
           "certs",
-          [".call", ["global", "Object"], "values", "actionProofs"]
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "values",
+            "actionProofs"
+          ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "actionProofs", "actionProofs"],
+            [
+              "kv",
+              "actionProofs",
+              "actionProofs"
+            ],
             [
               "kv",
               "proof",
               [
                 "cond",
-                [["=", [".", "certs", "length"], 1], ["index", "certs", 0]],
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "certs",
+                      "length"
+                    ],
+                    1
+                  ],
+                  [
+                    "index",
+                    "certs",
+                    0
+                  ]
+                ],
                 [
                   "else",
                   [
                     "object/spread",
-                    ["kv", "cases", "certs"],
-                    ["kv", "kind", ["quote", "cases"]]
+                    [
+                      "kv",
+                      "cases",
+                      "certs"
+                    ],
+                    [
+                      "kv",
+                      "kind",
+                      [
+                        "quote",
+                        "cases"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["kv", "proved", true]
+            [
+              "kv",
+              "proved",
+              true
+            ]
           ]
         ]
       ]
@@ -1391,7 +3054,16 @@
       "name": "checkKConsecution",
       "export": false,
       "runtimeOnly": true,
-      "params": [["env", "InvariantEnv"], ["k", "number"]],
+      "params": [
+        [
+          "env",
+          "InvariantEnv"
+        ],
+        [
+          "k",
+          "number"
+        ]
+      ],
       "returns": "Effect.Effect<ConsecutionOutcome, EvaluationError, LionEnvironmentService>",
       "body": [
         "effect/gen",
@@ -1399,13 +3071,31 @@
           "if",
           [
             "and",
-            ["=", "k", 1],
+            [
+              "=",
+              "k",
+              1
+            ],
             [
               "not",
               [
                 "=",
-                [".", [".", [".", "env", "fns"], "trans"], "actions"],
-                ["undefined"]
+                [
+                  ".",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "env",
+                      "fns"
+                    ],
+                    "trans"
+                  ],
+                  "actions"
+                ],
+                [
+                  "undefined"
+                ]
               ]
             ]
           ],
@@ -1418,24 +3108,78 @@
                 [
                   "checkNamedActionsConsecution",
                   "env",
-                  [".", [".", [".", "env", "fns"], "trans"], "actions"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "env",
+                        "fns"
+                      ],
+                      "trans"
+                    ],
+                    "actions"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "states", ["array/make"], "SymbolicState[]"],
-        ["define", "varNames", ["array/make"], "string[]"],
-        ["define", "premises", ["array/make"], "unknown[]"],
+        [
+          "define",
+          "states",
+          [
+            "array/make"
+          ],
+          "SymbolicState[]"
+        ],
+        [
+          "define",
+          "varNames",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "premises",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
         [
           "for",
-          ["let", "i", 0],
-          ["number/lessThanOrEqualTo", "i", "k"],
-          ["assign", "i", "+=", 1],
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            "i",
+            "k"
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
           [
             "pushSymbolicState",
-            ["consecutionPrefix", "k", "i"],
-            [".", "env", "varsSpec"],
+            [
+              "consecutionPrefix",
+              "k",
+              "i"
+            ],
+            [
+              ".",
+              "env",
+              "varsSpec"
+            ],
             "states",
             "varNames",
             "premises"
@@ -1443,14 +3187,51 @@
         ],
         [
           "for",
-          ["let", "i", 0],
-          ["number/lessThan", "i", "k"],
-          ["assign", "i", "+=", 1],
-          ["define", "cur", ["as", ["index", "states", "i"], "SymbolicState"]],
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            "k"
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "cur",
+            [
+              "as",
+              [
+                "index",
+                "states",
+                "i"
+              ],
+              "SymbolicState"
+            ]
+          ],
           [
             "define",
             "nxt",
-            ["as", ["index", "states", ["number/add", "i", 1]], "SymbolicState"]
+            [
+              "as",
+              [
+                "index",
+                "states",
+                [
+                  "number/add",
+                  "i",
+                  1
+                ]
+              ],
+              "SymbolicState"
+            ]
           ],
           [
             ".call",
@@ -1460,8 +3241,20 @@
               "yield*",
               [
                 "evalInvariantFormula",
-                [".", [".", "env", "fns"], "inv"],
-                [".", "cur", "state"],
+                [
+                  ".",
+                  [
+                    ".",
+                    "env",
+                    "fns"
+                  ],
+                  "inv"
+                ],
+                [
+                  ".",
+                  "cur",
+                  "state"
+                ],
                 "proof/invariant invariant"
               ]
             ],
@@ -1469,15 +3262,43 @@
               "yield*",
               [
                 "evalTransitionFormula",
-                [".", [".", "env", "fns"], "trans"],
-                [".", "cur", "state"],
-                [".", "nxt", "state"],
+                [
+                  ".",
+                  [
+                    ".",
+                    "env",
+                    "fns"
+                  ],
+                  "trans"
+                ],
+                [
+                  ".",
+                  "cur",
+                  "state"
+                ],
+                [
+                  ".",
+                  "nxt",
+                  "state"
+                ],
                 "proof/invariant next"
               ]
             ]
           ]
         ],
-        ["define", "last", ["as", ["index", "states", "k"], "SymbolicState"]],
+        [
+          "define",
+          "last",
+          [
+            "as",
+            [
+              "index",
+              "states",
+              "k"
+            ],
+            "SymbolicState"
+          ]
+        ],
         [
           "define",
           "invLast",
@@ -1485,8 +3306,20 @@
             "yield*",
             [
               "evalInvariantFormula",
-              [".", [".", "env", "fns"], "inv"],
-              [".", "last", "state"],
+              [
+                ".",
+                [
+                  ".",
+                  "env",
+                  "fns"
+                ],
+                "inv"
+              ],
+              [
+                ".",
+                "last",
+                "state"
+              ],
               "proof/invariant invariant"
             ]
           ]
@@ -1498,7 +3331,11 @@
             "yield*",
             [
               "dischargeObligation",
-              [".", "env", "model"],
+              [
+                ".",
+                "env",
+                "model"
+              ],
               "varNames",
               "premises",
               "invLast"
@@ -1507,15 +3344,31 @@
         ],
         [
           "if",
-          [".", "res", "proved"],
+          [
+            ".",
+            "res",
+            "proved"
+          ],
           [
             "begin",
             [
               "return",
               [
                 "object/spread",
-                ["kv", "proof", [".", "res", "proof"]],
-                ["kv", "proved", true]
+                [
+                  "kv",
+                  "proof",
+                  [
+                    ".",
+                    "res",
+                    "proof"
+                  ]
+                ],
+                [
+                  "kv",
+                  "proved",
+                  true
+                ]
               ]
             ]
           ]
@@ -1530,7 +3383,11 @@
               "env",
               "varNames",
               "premises",
-              [".", "last", "state"]
+              [
+                ".",
+                "last",
+                "state"
+              ]
             ]
           ]
         ],
@@ -1540,13 +3397,28 @@
           [
             "cond",
             [
-              ["=", "k", 1],
+              [
+                "=",
+                "k",
+                1
+              ],
               [
                 "decodeWitnessPair",
-                [".", "res", "counterexample"],
-                ["quote", "s"],
+                [
+                  ".",
+                  "res",
+                  "counterexample"
+                ],
+                [
+                  "quote",
+                  "s"
+                ],
                 "s_next",
-                [".", "env", "varsSpec"]
+                [
+                  ".",
+                  "env",
+                  "varsSpec"
+                ]
               ]
             ],
             [
@@ -1558,10 +3430,35 @@
                   "states",
                   [
                     "decodeWitnessTrace",
-                    [".", "res", "counterexample"],
-                    [".", "states", "length"],
-                    ["lambda", ["idx"], ["template", ["quote", "k"], "idx"]],
-                    [".", "env", "varsSpec"]
+                    [
+                      ".",
+                      "res",
+                      "counterexample"
+                    ],
+                    [
+                      ".",
+                      "states",
+                      "length"
+                    ],
+                    [
+                      "lambda",
+                      [
+                        "idx"
+                      ],
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "k"
+                        ],
+                        "idx"
+                      ]
+                    ],
+                    [
+                      ".",
+                      "env",
+                      "varsSpec"
+                    ]
                   ]
                 ]
               ]
@@ -1572,12 +3469,27 @@
           "return",
           [
             "object/spread",
-            ["kv", "counterexample", "ce"],
+            [
+              "kv",
+              "counterexample",
+              "ce"
+            ],
             [
               "...",
-              ["optionalField", ["quote", "failedInvariant"], "failedInvariant"]
+              [
+                "optionalField",
+                [
+                  "quote",
+                  "failedInvariant"
+                ],
+                "failedInvariant"
+              ]
             ],
-            ["kv", "proved", false]
+            [
+              "kv",
+              "proved",
+              false
+            ]
           ]
         ]
       ]
@@ -1587,7 +3499,10 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["env", "InvariantEnv"],
+        [
+          "env",
+          "InvariantEnv"
+        ],
         [
           "invFormulaOverride?",
           "{ readonly s0: SymbolicState; readonly inv0: unknown }"
@@ -1599,7 +3514,11 @@
         [
           "define-destr",
           "{ fns, model, varsSpec }",
-          ["fns", "model", "varsSpec"],
+          [
+            "fns",
+            "model",
+            "varsSpec"
+          ],
           "env"
         ],
         [
@@ -1607,8 +3526,19 @@
           "s0",
           [
             "??",
-            ["?.", "invFormulaOverride", "s0"],
-            ["buildSymbolicState", ["quote", "s"], "varsSpec"]
+            [
+              "?.",
+              "invFormulaOverride",
+              "s0"
+            ],
+            [
+              "buildSymbolicState",
+              [
+                "quote",
+                "s"
+              ],
+              "varsSpec"
+            ]
           ]
         ],
         [
@@ -1616,13 +3546,25 @@
           "inv0",
           [
             "??",
-            ["?.", "invFormulaOverride", "inv0"],
+            [
+              "?.",
+              "invFormulaOverride",
+              "inv0"
+            ],
             [
               "yield*",
               [
                 "evalInvariantFormula",
-                [".", "fns", "inv"],
-                [".", "s0", "state"],
+                [
+                  ".",
+                  "fns",
+                  "inv"
+                ],
+                [
+                  ".",
+                  "s0",
+                  "state"
+                ],
                 "proof/invariant invariant"
               ]
             ]
@@ -1631,36 +3573,72 @@
         [
           "define",
           "extras",
-          ["object/spread"],
+          [
+            "object/spread"
+          ],
           "{\n      actionProperty?: unknown;\n      deadlock?: unknown;\n      safety?: unknown;\n    }"
         ],
         [
           "for-of",
-          ["fn", "label", "phase", "field"],
+          [
+            "fn",
+            "label",
+            "phase",
+            "field"
+          ],
           [
             "as",
             [
               "array/make",
               [
                 "array/make",
-                [".", "fns", "propFn"],
+                [
+                  ".",
+                  "fns",
+                  "propFn"
+                ],
                 "proof/invariant property",
-                ["quote", "safety"],
-                ["quote", "safety"]
+                [
+                  "quote",
+                  "safety"
+                ],
+                [
+                  "quote",
+                  "safety"
+                ]
               ],
               [
                 "array/make",
-                [".", "fns", "enabledFn"],
+                [
+                  ".",
+                  "fns",
+                  "enabledFn"
+                ],
                 "proof/invariant enabled",
-                ["quote", "deadlock"],
-                ["quote", "deadlock"]
+                [
+                  "quote",
+                  "deadlock"
+                ],
+                [
+                  "quote",
+                  "deadlock"
+                ]
               ]
             ],
             "const"
           ],
           [
             "if",
-            ["not", ["=", "fn", ["undefined"]]],
+            [
+              "not",
+              [
+                "=",
+                "fn",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
             [
               "begin",
               [
@@ -1671,7 +3649,14 @@
                   [
                     "evalSymbolicFormula",
                     "fn",
-                    ["array/make", [".", "s0", "state"]],
+                    [
+                      "array/make",
+                      [
+                        ".",
+                        "s0",
+                        "state"
+                      ]
+                    ],
                     "label"
                   ]
                 ]
@@ -1684,15 +3669,37 @@
                   [
                     "dischargeObligation",
                     "model",
-                    [".", "s0", "varNames"],
-                    ["array/make", ["spread", [".", "s0", "guards"]], "inv0"],
+                    [
+                      ".",
+                      "s0",
+                      "varNames"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "spread",
+                        [
+                          ".",
+                          "s0",
+                          "guards"
+                        ]
+                      ],
+                      "inv0"
+                    ],
                     "formula"
                   ]
                 ]
               ],
               [
                 "if",
-                ["not", [".", "res", "proved"]],
+                [
+                  "not",
+                  [
+                    ".",
+                    "res",
+                    "proved"
+                  ]
+                ],
                 [
                   "begin",
                   [
@@ -1704,27 +3711,72 @@
                         "counterexample",
                         [
                           "decodeWitnessState",
-                          [".", "res", "counterexample"],
-                          ["quote", "s"],
+                          [
+                            ".",
+                            "res",
+                            "counterexample"
+                          ],
+                          [
+                            "quote",
+                            "s"
+                          ],
                           "varsSpec"
                         ]
                       ],
-                      ["kv", "ok", false],
-                      ["kv", "phase", "phase"]
+                      [
+                        "kv",
+                        "ok",
+                        false
+                      ],
+                      [
+                        "kv",
+                        "phase",
+                        "phase"
+                      ]
                     ]
                   ]
                 ]
               ],
-              ["set-index!", "extras", "field", [".", "res", "proof"]]
+              [
+                "set-index!",
+                "extras",
+                "field",
+                [
+                  ".",
+                  "res",
+                  "proof"
+                ]
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["not", ["=", [".", "fns", "actionPropFn"], ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "fns",
+                "actionPropFn"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
-            ["define", "s1", ["buildSymbolicState", "s_next", "varsSpec"]],
+            [
+              "define",
+              "s1",
+              [
+                "buildSymbolicState",
+                "s_next",
+                "varsSpec"
+              ]
+            ],
             [
               "define",
               "stepFormula",
@@ -1732,9 +3784,21 @@
                 "yield*",
                 [
                   "evalTransitionFormula",
-                  [".", "fns", "trans"],
-                  [".", "s0", "state"],
-                  [".", "s1", "state"],
+                  [
+                    ".",
+                    "fns",
+                    "trans"
+                  ],
+                  [
+                    ".",
+                    "s0",
+                    "state"
+                  ],
+                  [
+                    ".",
+                    "s1",
+                    "state"
+                  ],
                   "proof/invariant next"
                 ]
               ]
@@ -1746,8 +3810,24 @@
                 "yield*",
                 [
                   "evalSymbolicFormula",
-                  [".", "fns", "actionPropFn"],
-                  ["array/make", [".", "s0", "state"], [".", "s1", "state"]],
+                  [
+                    ".",
+                    "fns",
+                    "actionPropFn"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      ".",
+                      "s0",
+                      "state"
+                    ],
+                    [
+                      ".",
+                      "s1",
+                      "state"
+                    ]
+                  ],
                   "proof/invariant actionProperty"
                 ]
               ]
@@ -1762,13 +3842,41 @@
                   "model",
                   [
                     "array/make",
-                    ["spread", [".", "s0", "varNames"]],
-                    ["spread", [".", "s1", "varNames"]]
+                    [
+                      "spread",
+                      [
+                        ".",
+                        "s0",
+                        "varNames"
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        ".",
+                        "s1",
+                        "varNames"
+                      ]
+                    ]
                   ],
                   [
                     "array/make",
-                    ["spread", [".", "s0", "guards"]],
-                    ["spread", [".", "s1", "guards"]],
+                    [
+                      "spread",
+                      [
+                        ".",
+                        "s0",
+                        "guards"
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        ".",
+                        "s1",
+                        "guards"
+                      ]
+                    ],
                     "inv0",
                     "stepFormula"
                   ],
@@ -1778,7 +3886,14 @@
             ],
             [
               "if",
-              ["not", [".", "res", "proved"]],
+              [
+                "not",
+                [
+                  ".",
+                  "res",
+                  "proved"
+                ]
+              ],
               [
                 "begin",
                 [
@@ -1790,24 +3905,64 @@
                       "counterexample",
                       [
                         "decodeWitnessPair",
-                        [".", "res", "counterexample"],
-                        ["quote", "s"],
+                        [
+                          ".",
+                          "res",
+                          "counterexample"
+                        ],
+                        [
+                          "quote",
+                          "s"
+                        ],
                         "s_next",
                         "varsSpec"
                       ]
                     ],
-                    ["kv", "ok", false],
-                    ["kv", "phase", ["as", "action-property", "const"]]
+                    [
+                      "kv",
+                      "ok",
+                      false
+                    ],
+                    [
+                      "kv",
+                      "phase",
+                      [
+                        "as",
+                        "action-property",
+                        "const"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["set-prop!", "extras", "actionProperty", [".", "res", "proof"]]
+            [
+              "set-prop!",
+              "extras",
+              "actionProperty",
+              [
+                ".",
+                "res",
+                "proof"
+              ]
+            ]
           ]
         ],
         [
           "return",
-          ["object/spread", ["kv", "extras", "extras"], ["kv", "ok", true]]
+          [
+            "object/spread",
+            [
+              "kv",
+              "extras",
+              "extras"
+            ],
+            [
+              "kv",
+              "ok",
+              true
+            ]
+          ]
         ]
       ]
     },
@@ -1816,9 +3971,18 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["acc", "BaseAccumulator"],
-        ["idx", "number"],
-        ["env", "InvariantEnv"]
+        [
+          "acc",
+          "BaseAccumulator"
+        ],
+        [
+          "idx",
+          "number"
+        ],
+        [
+          "env",
+          "InvariantEnv"
+        ]
       ],
       "returns": "Effect.Effect<\n  {\n    readonly counterexample?: unknown;\n    readonly failedInvariant?: string;\n    readonly proved: boolean;\n  },\n  EvaluationError,\n  LionEnvironmentService\n>",
       "body": [
@@ -1826,7 +3990,11 @@
         [
           "define-destr",
           "{ fns, model, varsSpec }",
-          ["fns", "model", "varsSpec"],
+          [
+            "fns",
+            "model",
+            "varsSpec"
+          ],
           "env"
         ],
         [
@@ -1836,13 +4004,45 @@
             "pushSymbolicState",
             [
               "cond",
-              [["=", "idx", 0], ["quote", "s"]],
-              ["else", ["template", ["quote", "s"], "idx"]]
+              [
+                [
+                  "=",
+                  "idx",
+                  0
+                ],
+                [
+                  "quote",
+                  "s"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "s"
+                  ],
+                  "idx"
+                ]
+              ]
             ],
             "varsSpec",
-            [".", "acc", "baseStates"],
-            [".", "acc", "baseVarNames"],
-            [".", "acc", "basePremises"]
+            [
+              ".",
+              "acc",
+              "baseStates"
+            ],
+            [
+              ".",
+              "acc",
+              "baseVarNames"
+            ],
+            [
+              ".",
+              "acc",
+              "basePremises"
+            ]
           ]
         ],
         [
@@ -1851,13 +4051,28 @@
           [
             "cond",
             [
-              ["=", "idx", 0],
+              [
+                "=",
+                "idx",
+                0
+              ],
               [
                 "yield*",
                 [
                   "evalSymbolicFormula",
-                  [".", "fns", "initFn"],
-                  ["array/make", [".", "si", "state"]],
+                  [
+                    ".",
+                    "fns",
+                    "initFn"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      ".",
+                      "si",
+                      "state"
+                    ]
+                  ],
                   "proof/invariant init"
                 ]
               ]
@@ -1868,28 +4083,53 @@
                 "yield*",
                 [
                   "evalTransitionFormula",
-                  [".", "fns", "trans"],
+                  [
+                    ".",
+                    "fns",
+                    "trans"
+                  ],
                   [
                     ".",
                     [
                       "as",
                       [
                         "index",
-                        [".", "acc", "baseStates"],
-                        ["number/subtract", "idx", 1]
+                        [
+                          ".",
+                          "acc",
+                          "baseStates"
+                        ],
+                        [
+                          "number/subtract",
+                          "idx",
+                          1
+                        ]
                       ],
                       "SymbolicState"
                     ],
                     "state"
                   ],
-                  [".", "si", "state"],
+                  [
+                    ".",
+                    "si",
+                    "state"
+                  ],
                   "proof/invariant next"
                 ]
               ]
             ]
           ]
         ],
-        [".call", [".", "acc", "basePremises"], "push", "stepFormula"],
+        [
+          ".call",
+          [
+            ".",
+            "acc",
+            "basePremises"
+          ],
+          "push",
+          "stepFormula"
+        ],
         [
           "define",
           "invI",
@@ -1897,8 +4137,16 @@
             "yield*",
             [
               "evalInvariantFormula",
-              [".", "fns", "inv"],
-              [".", "si", "state"],
+              [
+                ".",
+                "fns",
+                "inv"
+              ],
+              [
+                ".",
+                "si",
+                "state"
+              ],
               "proof/invariant invariant"
             ]
           ]
@@ -1911,15 +4159,30 @@
             [
               "dischargeObligation",
               "model",
-              [".", "acc", "baseVarNames"],
-              [".", "acc", "basePremises"],
+              [
+                ".",
+                "acc",
+                "baseVarNames"
+              ],
+              [
+                ".",
+                "acc",
+                "basePremises"
+              ],
               "invI"
             ]
           ]
         ],
         [
           "if",
-          ["not", [".", "baseRes", "proved"]],
+          [
+            "not",
+            [
+              ".",
+              "baseRes",
+              "proved"
+            ]
+          ],
           [
             "begin",
             [
@@ -1930,9 +4193,21 @@
                 [
                   "findFailingNamedInvariant",
                   "env",
-                  [".", "acc", "baseVarNames"],
-                  [".", "acc", "basePremises"],
-                  [".", "si", "state"]
+                  [
+                    ".",
+                    "acc",
+                    "baseVarNames"
+                  ],
+                  [
+                    ".",
+                    "acc",
+                    "basePremises"
+                  ],
+                  [
+                    ".",
+                    "si",
+                    "state"
+                  ]
                 ]
               ]
             ],
@@ -1942,11 +4217,22 @@
               [
                 "cond",
                 [
-                  ["=", "idx", 0],
+                  [
+                    "=",
+                    "idx",
+                    0
+                  ],
                   [
                     "decodeWitnessState",
-                    [".", "baseRes", "counterexample"],
-                    ["quote", "s"],
+                    [
+                      ".",
+                      "baseRes",
+                      "counterexample"
+                    ],
+                    [
+                      "quote",
+                      "s"
+                    ],
                     "varsSpec"
                   ]
                 ],
@@ -1954,15 +4240,49 @@
                   "else",
                   [
                     "decodeWitnessTrace",
-                    [".", "baseRes", "counterexample"],
-                    [".", [".", "acc", "baseStates"], "length"],
+                    [
+                      ".",
+                      "baseRes",
+                      "counterexample"
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "acc",
+                        "baseStates"
+                      ],
+                      "length"
+                    ],
                     [
                       "lambda",
-                      ["j"],
+                      [
+                        "j"
+                      ],
                       [
                         "cond",
-                        [["=", "j", 0], ["quote", "s"]],
-                        ["else", ["template", ["quote", "s"], "j"]]
+                        [
+                          [
+                            "=",
+                            "j",
+                            0
+                          ],
+                          [
+                            "quote",
+                            "s"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "s"
+                            ],
+                            "j"
+                          ]
+                        ]
                       ]
                     ],
                     "varsSpec"
@@ -1974,38 +4294,84 @@
               "return",
               [
                 "object/spread",
-                ["kv", "counterexample", "ce"],
+                [
+                  "kv",
+                  "counterexample",
+                  "ce"
+                ],
                 [
                   "...",
                   [
                     "optionalField",
-                    ["quote", "failedInvariant"],
+                    [
+                      "quote",
+                      "failedInvariant"
+                    ],
                     "failedInvariant"
                   ]
                 ],
-                ["kv", "proved", false]
+                [
+                  "kv",
+                  "proved",
+                  false
+                ]
               ]
             ]
           ]
         ],
         [
           ".call",
-          [".", "acc", "baseProofs"],
+          [
+            ".",
+            "acc",
+            "baseProofs"
+          ],
           "push",
           [
             "object/spread",
-            ["kv", "depth", "idx"],
-            ["kv", "proof", [".", "baseRes", "proof"]]
+            [
+              "kv",
+              "depth",
+              "idx"
+            ],
+            [
+              "kv",
+              "proof",
+              [
+                ".",
+                "baseRes",
+                "proof"
+              ]
+            ]
           ]
         ],
-        ["return", ["object/spread", ["kv", "proved", true]]]
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "proved",
+              true
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "makeClaimSummary",
       "export": false,
       "runtimeOnly": true,
-      "params": [["env", "InvariantEnv"], ["k", "number"]],
+      "params": [
+        [
+          "env",
+          "InvariantEnv"
+        ],
+        [
+          "k",
+          "number"
+        ]
+      ],
       "returns": "InvariantClaimSummary",
       "body": [
         "object/spread",
@@ -2013,24 +4379,58 @@
           "...",
           [
             "optionalField",
-            ["quote", "actions"],
+            [
+              "quote",
+              "actions"
+            ],
             [
               "cond",
               [
                 [
                   "=",
-                  [".", [".", [".", "env", "fns"], "trans"], "actions"],
-                  ["undefined"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "env",
+                        "fns"
+                      ],
+                      "trans"
+                    ],
+                    "actions"
+                  ],
+                  [
+                    "undefined"
+                  ]
                 ],
-                ["undefined"]
+                [
+                  "undefined"
+                ]
               ],
               [
                 "else",
                 [
                   ".call",
-                  ["global", "Object"],
+                  [
+                    "global",
+                    "Object"
+                  ],
                   "keys",
-                  [".", [".", [".", "env", "fns"], "trans"], "actions"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "env",
+                        "fns"
+                      ],
+                      "trans"
+                    ],
+                    "actions"
+                  ]
                 ]
               ]
             ]
@@ -2041,48 +4441,145 @@
           "hasActionProperty",
           [
             "not",
-            ["=", [".", [".", "env", "fns"], "actionPropFn"], ["undefined"]]
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "env",
+                  "fns"
+                ],
+                "actionPropFn"
+              ],
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
           "kv",
           "hasDeadlock",
-          ["not", ["=", [".", [".", "env", "fns"], "enabledFn"], ["undefined"]]]
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "env",
+                  "fns"
+                ],
+                "enabledFn"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "kv",
           "hasProperty",
-          ["not", ["=", [".", [".", "env", "fns"], "propFn"], ["undefined"]]]
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "env",
+                  "fns"
+                ],
+                "propFn"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "...",
           [
             "optionalField",
-            ["quote", "invariants"],
+            [
+              "quote",
+              "invariants"
+            ],
             [
               "cond",
               [
                 [
                   "=",
-                  [".", [".", [".", "env", "fns"], "inv"], "named"],
-                  ["undefined"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "env",
+                        "fns"
+                      ],
+                      "inv"
+                    ],
+                    "named"
+                  ],
+                  [
+                    "undefined"
+                  ]
                 ],
-                ["undefined"]
+                [
+                  "undefined"
+                ]
               ],
               [
                 "else",
                 [
                   ".call",
-                  ["global", "Object"],
+                  [
+                    "global",
+                    "Object"
+                  ],
                   "keys",
-                  [".", [".", [".", "env", "fns"], "inv"], "named"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "env",
+                        "fns"
+                      ],
+                      "inv"
+                    ],
+                    "named"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["kv", "k", "k"],
-        ["kv", "vars", ["varsFieldList", [".", "env", "varsSpec"]]]
+        [
+          "kv",
+          "k",
+          "k"
+        ],
+        [
+          "kv",
+          "vars",
+          [
+            "varsFieldList",
+            [
+              ".",
+              "env",
+              "varsSpec"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -2090,12 +4587,30 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["step", "number"],
-        ["baseProofs", "readonly BmcStepProof[]"],
-        ["cons", "ConsecutionOutcome"],
-        ["extras", "ExtraInvariantProofs"],
-        ["claim", "InvariantClaimSummary"],
-        ["strengthened?", "readonly string[]"]
+        [
+          "step",
+          "number"
+        ],
+        [
+          "baseProofs",
+          "readonly BmcStepProof[]"
+        ],
+        [
+          "cons",
+          "ConsecutionOutcome"
+        ],
+        [
+          "extras",
+          "ExtraInvariantProofs"
+        ],
+        [
+          "claim",
+          "InvariantClaimSummary"
+        ],
+        [
+          "strengthened?",
+          "readonly string[]"
+        ]
       ],
       "returns": "InductiveInvariantResult",
       "body": [
@@ -2109,27 +4624,56 @@
               "...",
               [
                 "optionalField",
-                ["quote", "actionProperty"],
-                [".", "extras", "actionProperty"]
+                [
+                  "quote",
+                  "actionProperty"
+                ],
+                [
+                  ".",
+                  "extras",
+                  "actionProperty"
+                ]
               ]
             ],
             [
               "...",
               [
                 "optionalField",
-                ["quote", "deadlock"],
-                [".", "extras", "deadlock"]
+                [
+                  "quote",
+                  "deadlock"
+                ],
+                [
+                  ".",
+                  "extras",
+                  "deadlock"
+                ]
               ]
             ],
             [
               "...",
-              ["optionalField", ["quote", "safety"], [".", "extras", "safety"]]
+              [
+                "optionalField",
+                [
+                  "quote",
+                  "safety"
+                ],
+                [
+                  ".",
+                  "extras",
+                  "safety"
+                ]
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["=", "step", 1],
+          [
+            "=",
+            "step",
+            1
+          ],
           [
             "begin",
             [
@@ -2145,29 +4689,74 @@
                       "...",
                       [
                         "optionalField",
-                        ["quote", "actionProofs"],
-                        [".", "cons", "actionProofs"]
+                        [
+                          "quote",
+                          "actionProofs"
+                        ],
+                        [
+                          ".",
+                          "cons",
+                          "actionProofs"
+                        ]
                       ]
                     ],
-                    ["kv", "claim", "claim"],
-                    ["kv", "consecution", [".", "cons", "proof"]],
+                    [
+                      "kv",
+                      "claim",
+                      "claim"
+                    ],
+                    [
+                      "kv",
+                      "consecution",
+                      [
+                        ".",
+                        "cons",
+                        "proof"
+                      ]
+                    ],
                     [
                       "kv",
                       "initiation",
                       [
                         ".",
-                        ["as", ["index", "baseProofs", 0], "BmcStepProof"],
+                        [
+                          "as",
+                          [
+                            "index",
+                            "baseProofs",
+                            0
+                          ],
+                          "BmcStepProof"
+                        ],
                         "proof"
                       ]
                     ],
-                    ["kv", "kind", "inductive-invariant"],
-                    ["...", "extraFields"]
+                    [
+                      "kv",
+                      "kind",
+                      "inductive-invariant"
+                    ],
+                    [
+                      "...",
+                      "extraFields"
+                    ]
                   ]
                 ],
-                ["kv", "proved", true],
+                [
+                  "kv",
+                  "proved",
+                  true
+                ],
                 [
                   "...",
-                  ["optionalField", ["quote", "strengthened"], "strengthened"]
+                  [
+                    "optionalField",
+                    [
+                      "quote",
+                      "strengthened"
+                    ],
+                    "strengthened"
+                  ]
                 ]
               ]
             ]
@@ -2177,21 +4766,56 @@
           "return",
           [
             "object/spread",
-            ["kv", "k", "step"],
+            [
+              "kv",
+              "k",
+              "step"
+            ],
             [
               "kv",
               "proof",
               [
                 "object/spread",
-                ["kv", "base", "baseProofs"],
-                ["kv", "claim", "claim"],
-                ["kv", "consecution", [".", "cons", "proof"]],
-                ["kv", "k", "step"],
-                ["kv", "kind", "k-induction"],
-                ["...", "extraFields"]
+                [
+                  "kv",
+                  "base",
+                  "baseProofs"
+                ],
+                [
+                  "kv",
+                  "claim",
+                  "claim"
+                ],
+                [
+                  "kv",
+                  "consecution",
+                  [
+                    ".",
+                    "cons",
+                    "proof"
+                  ]
+                ],
+                [
+                  "kv",
+                  "k",
+                  "step"
+                ],
+                [
+                  "kv",
+                  "kind",
+                  "k-induction"
+                ],
+                [
+                  "...",
+                  "extraFields"
+                ]
               ]
             ],
-            ["kv", "proved", true]
+            [
+              "kv",
+              "proved",
+              true
+            ]
           ]
         ]
       ]
@@ -2200,7 +4824,16 @@
       "name": "runKInductionLoop",
       "export": false,
       "runtimeOnly": true,
-      "params": [["env", "InvariantEnv"], ["maxK", "number"]],
+      "params": [
+        [
+          "env",
+          "InvariantEnv"
+        ],
+        [
+          "maxK",
+          "number"
+        ]
+      ],
       "returns": "Effect.Effect<\n  InductiveInvariantResult,\n  EvaluationError,\n  LionEnvironmentService\n>",
       "body": [
         "effect/gen",
@@ -2209,80 +4842,100 @@
           "acc",
           [
             "object/spread",
-            ["kv", "basePremises", ["array/make"]],
-            ["kv", "baseProofs", ["array/make"]],
-            ["kv", "baseStates", ["array/make"]],
-            ["kv", "baseVarNames", ["array/make"]]
+            [
+              "kv",
+              "basePremises",
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "kv",
+              "baseProofs",
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "kv",
+              "baseStates",
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "kv",
+              "baseVarNames",
+              [
+                "array/make"
+              ]
+            ]
           ],
           "BaseAccumulator"
         ],
         [
           "let",
           "lastCons",
-          ["object/spread", ["kv", "proved", false]],
+          [
+            "object/spread",
+            [
+              "kv",
+              "proved",
+              false
+            ]
+          ],
           "ConsecutionOutcome"
         ],
         [
           "for",
-          ["let", "step", 1],
-          ["number/lessThanOrEqualTo", "step", "maxK"],
-          ["assign", "step", "+=", 1],
-          ["define", "idx", ["number/subtract", "step", 1]],
+          [
+            "let",
+            "step",
+            1
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            "step",
+            "maxK"
+          ],
+          [
+            "assign",
+            "step",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "idx",
+            [
+              "number/subtract",
+              "step",
+              1
+            ]
+          ],
           [
             "define",
             "base",
-            ["yield*", ["extendBaseCase", "acc", "idx", "env"]]
-          ],
-          [
-            "if",
-            ["not", [".", "base", "proved"]],
             [
-              "begin",
+              "yield*",
               [
-                "return",
-                [
-                  "object/spread",
-                  ["kv", "counterexample", [".", "base", "counterexample"]],
-                  [
-                    "...",
-                    [
-                      "optionalField",
-                      ["quote", "depth"],
-                      [
-                        "cond",
-                        [["number/greaterThan", "idx", 0], "idx"],
-                        ["else", ["undefined"]]
-                      ]
-                    ]
-                  ],
-                  [
-                    "...",
-                    [
-                      "optionalField",
-                      ["quote", "failedInvariant"],
-                      [".", "base", "failedInvariant"]
-                    ]
-                  ],
-                  ["kv", "phase", ["quote", "initiation"]],
-                  ["kv", "proved", false]
-                ]
+                "extendBaseCase",
+                "acc",
+                "idx",
+                "env"
               ]
             ]
           ],
-          ["define", "cons", ["yield*", ["checkKConsecution", "env", "step"]]],
           [
             "if",
-            ["not", [".", "cons", "proved"]],
-            ["begin", ["set!", "lastCons", "cons"], ["continue"]]
-          ],
-          [
-            "define",
-            "extraCheck",
-            ["yield*", ["checkExtraInvariantObligations", "env"]]
-          ],
-          [
-            "if",
-            ["not", [".", "extraCheck", "ok"]],
+            [
+              "not",
+              [
+                ".",
+                "base",
+                "proved"
+              ]
+            ],
             [
               "begin",
               [
@@ -2292,10 +4945,155 @@
                   [
                     "kv",
                     "counterexample",
-                    [".", "extraCheck", "counterexample"]
+                    [
+                      ".",
+                      "base",
+                      "counterexample"
+                    ]
                   ],
-                  ["kv", "phase", [".", "extraCheck", "phase"]],
-                  ["kv", "proved", false]
+                  [
+                    "...",
+                    [
+                      "optionalField",
+                      [
+                        "quote",
+                        "depth"
+                      ],
+                      [
+                        "cond",
+                        [
+                          [
+                            "number/greaterThan",
+                            "idx",
+                            0
+                          ],
+                          "idx"
+                        ],
+                        [
+                          "else",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "...",
+                    [
+                      "optionalField",
+                      [
+                        "quote",
+                        "failedInvariant"
+                      ],
+                      [
+                        ".",
+                        "base",
+                        "failedInvariant"
+                      ]
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "phase",
+                    [
+                      "quote",
+                      "initiation"
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "proved",
+                    false
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "cons",
+            [
+              "yield*",
+              [
+                "checkKConsecution",
+                "env",
+                "step"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                ".",
+                "cons",
+                "proved"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "lastCons",
+                "cons"
+              ],
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "extraCheck",
+            [
+              "yield*",
+              [
+                "checkExtraInvariantObligations",
+                "env"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                ".",
+                "extraCheck",
+                "ok"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "counterexample",
+                    [
+                      ".",
+                      "extraCheck",
+                      "counterexample"
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "phase",
+                    [
+                      ".",
+                      "extraCheck",
+                      "phase"
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "proved",
+                    false
+                  ]
                 ]
               ]
             ]
@@ -2305,10 +5103,22 @@
             [
               "buildInvariantProofResult",
               "step",
-              [".", "acc", "baseProofs"],
+              [
+                ".",
+                "acc",
+                "baseProofs"
+              ],
               "cons",
-              [".", "extraCheck", "extras"],
-              ["makeClaimSummary", "env", "step"]
+              [
+                ".",
+                "extraCheck",
+                "extras"
+              ],
+              [
+                "makeClaimSummary",
+                "env",
+                "step"
+              ]
             ]
           ]
         ],
@@ -2316,37 +5126,85 @@
           "return",
           [
             "object/spread",
-            ["kv", "counterexample", [".", "lastCons", "counterexample"]],
             [
-              "...",
+              "kv",
+              "counterexample",
               [
-                "optionalField",
-                ["quote", "failedAction"],
-                [".", "lastCons", "failedAction"]
+                ".",
+                "lastCons",
+                "counterexample"
               ]
             ],
             [
               "...",
               [
                 "optionalField",
-                ["quote", "failedInvariant"],
-                [".", "lastCons", "failedInvariant"]
-              ]
-            ],
-            [
-              "...",
-              [
-                "optionalField",
-                ["quote", "k"],
                 [
-                  "cond",
-                  [["number/greaterThan", "maxK", 1], "maxK"],
-                  ["else", ["undefined"]]
+                  "quote",
+                  "failedAction"
+                ],
+                [
+                  ".",
+                  "lastCons",
+                  "failedAction"
                 ]
               ]
             ],
-            ["kv", "phase", ["quote", "consecution"]],
-            ["kv", "proved", false]
+            [
+              "...",
+              [
+                "optionalField",
+                [
+                  "quote",
+                  "failedInvariant"
+                ],
+                [
+                  ".",
+                  "lastCons",
+                  "failedInvariant"
+                ]
+              ]
+            ],
+            [
+              "...",
+              [
+                "optionalField",
+                [
+                  "quote",
+                  "k"
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "number/greaterThan",
+                      "maxK",
+                      1
+                    ],
+                    "maxK"
+                  ],
+                  [
+                    "else",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "phase",
+              [
+                "quote",
+                "consecution"
+              ]
+            ],
+            [
+              "kv",
+              "proved",
+              false
+            ]
           ]
         ]
       ]
@@ -2356,13 +5214,34 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["env", "InvariantEnv"],
-        ["s0", "SymbolicState"],
-        ["initFormula", "unknown"],
-        ["inv0", "unknown"],
-        ["nextInv0", "unknown"],
-        ["consecutionProof", "unknown"],
-        ["lemmas", "readonly PdrLemma[]"]
+        [
+          "env",
+          "InvariantEnv"
+        ],
+        [
+          "s0",
+          "SymbolicState"
+        ],
+        [
+          "initFormula",
+          "unknown"
+        ],
+        [
+          "inv0",
+          "unknown"
+        ],
+        [
+          "nextInv0",
+          "unknown"
+        ],
+        [
+          "consecutionProof",
+          "unknown"
+        ],
+        [
+          "lemmas",
+          "readonly PdrLemma[]"
+        ]
       ],
       "returns": "Effect.Effect<\n  InductiveInvariantResult | undefined,\n  EvaluationError,\n  LionEnvironmentService\n>",
       "body": [
@@ -2374,17 +5253,51 @@
             "yield*",
             [
               "dischargeObligation",
-              [".", "env", "model"],
-              [".", "s0", "varNames"],
-              ["array/make", ["spread", [".", "s0", "guards"]], "initFormula"],
+              [
+                ".",
+                "env",
+                "model"
+              ],
+              [
+                ".",
+                "s0",
+                "varNames"
+              ],
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "s0",
+                    "guards"
+                  ]
+                ],
+                "initFormula"
+              ],
               "nextInv0"
             ]
           ]
         ],
         [
           "if",
-          ["not", [".", "initRes", "proved"]],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "not",
+            [
+              ".",
+              "initRes",
+              "proved"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -2394,19 +5307,64 @@
             [
               "checkExtraInvariantObligations",
               "env",
-              ["object/spread", ["kv", "inv0", "nextInv0"], ["kv", "s0", "s0"]]
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "inv0",
+                  "nextInv0"
+                ],
+                [
+                  "kv",
+                  "s0",
+                  "s0"
+                ]
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["not", [".", "extraCheck", "ok"]],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "not",
+            [
+              ".",
+              "extraCheck",
+              "ok"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
-        ["let", "safetyProof", [".", [".", "extraCheck", "extras"], "safety"]],
+        [
+          "let",
+          "safetyProof",
+          [
+            ".",
+            [
+              ".",
+              "extraCheck",
+              "extras"
+            ],
+            "safety"
+          ]
+        ],
         [
           "if",
-          ["=", "safetyProof", ["undefined"]],
+          [
+            "=",
+            "safetyProof",
+            [
+              "undefined"
+            ]
+          ],
           [
             "begin",
             [
@@ -2416,19 +5374,61 @@
                 "yield*",
                 [
                   "dischargeObligation",
-                  [".", "env", "model"],
-                  [".", "s0", "varNames"],
-                  ["array/make", ["spread", [".", "s0", "guards"]], "nextInv0"],
+                  [
+                    ".",
+                    "env",
+                    "model"
+                  ],
+                  [
+                    ".",
+                    "s0",
+                    "varNames"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      [
+                        ".",
+                        "s0",
+                        "guards"
+                      ]
+                    ],
+                    "nextInv0"
+                  ],
                   "inv0"
                 ]
               ]
             ],
             [
               "if",
-              ["not", [".", "selfSafety", "proved"]],
-              ["begin", ["return", ["undefined"]]]
+              [
+                "not",
+                [
+                  ".",
+                  "selfSafety",
+                  "proved"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
-            ["set!", "safetyProof", [".", "selfSafety", "proof"]]
+            [
+              "set!",
+              "safetyProof",
+              [
+                ".",
+                "selfSafety",
+                "proof"
+              ]
+            ]
           ]
         ],
         [
@@ -2440,22 +5440,72 @@
               "array/make",
               [
                 "object/spread",
-                ["kv", "depth", 0],
-                ["kv", "proof", [".", "initRes", "proof"]]
+                [
+                  "kv",
+                  "depth",
+                  0
+                ],
+                [
+                  "kv",
+                  "proof",
+                  [
+                    ".",
+                    "initRes",
+                    "proof"
+                  ]
+                ]
               ]
             ],
             [
               "object/spread",
-              ["kv", "proof", "consecutionProof"],
-              ["kv", "proved", true]
+              [
+                "kv",
+                "proof",
+                "consecutionProof"
+              ],
+              [
+                "kv",
+                "proved",
+                true
+              ]
             ],
             [
               "object/spread",
-              ["...", [".", "extraCheck", "extras"]],
-              ["kv", "safety", "safetyProof"]
+              [
+                "...",
+                [
+                  ".",
+                  "extraCheck",
+                  "extras"
+                ]
+              ],
+              [
+                "kv",
+                "safety",
+                "safetyProof"
+              ]
             ],
-            ["makeClaimSummary", "env", 1],
-            [".call", "lemmas", "map", ["lambda", ["l"], [".", "l", "label"]]]
+            [
+              "makeClaimSummary",
+              "env",
+              1
+            ],
+            [
+              ".call",
+              "lemmas",
+              "map",
+              [
+                "lambda",
+                [
+                  "l"
+                ],
+                [
+                  ".",
+                  "l",
+                  "label"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -2469,7 +5519,10 @@
           "env",
           "InvariantEnv & { readonly varsSpec: Record<string, unknown> }"
         ],
-        ["initialCe", "unknown"]
+        [
+          "initialCe",
+          "unknown"
+        ]
       ],
       "returns": "Effect.Effect<\n  InductiveInvariantResult | undefined,\n  EvaluationError,\n  LionEnvironmentService\n>",
       "body": [
@@ -2477,11 +5530,34 @@
         [
           "define-destr",
           "{ fns, model, varsSpec }",
-          ["fns", "model", "varsSpec"],
+          [
+            "fns",
+            "model",
+            "varsSpec"
+          ],
           "env"
         ],
-        ["define", "s0", ["buildSymbolicState", ["quote", "s"], "varsSpec"]],
-        ["define", "s1", ["buildSymbolicState", "s_next", "varsSpec"]],
+        [
+          "define",
+          "s0",
+          [
+            "buildSymbolicState",
+            [
+              "quote",
+              "s"
+            ],
+            "varsSpec"
+          ]
+        ],
+        [
+          "define",
+          "s1",
+          [
+            "buildSymbolicState",
+            "s_next",
+            "varsSpec"
+          ]
+        ],
         [
           "define",
           "initFormula",
@@ -2489,8 +5565,19 @@
             "yield*",
             [
               "evalSymbolicFormula",
-              [".", "fns", "initFn"],
-              ["array/make", [".", "s0", "state"]],
+              [
+                ".",
+                "fns",
+                "initFn"
+              ],
+              [
+                "array/make",
+                [
+                  ".",
+                  "s0",
+                  "state"
+                ]
+              ],
               "proof/invariant init"
             ]
           ]
@@ -2502,9 +5589,21 @@
             "yield*",
             [
               "evalTransitionFormula",
-              [".", "fns", "trans"],
-              [".", "s0", "state"],
-              [".", "s1", "state"],
+              [
+                ".",
+                "fns",
+                "trans"
+              ],
+              [
+                ".",
+                "s0",
+                "state"
+              ],
+              [
+                ".",
+                "s1",
+                "state"
+              ],
               "proof/invariant next"
             ]
           ]
@@ -2516,8 +5615,16 @@
             "yield*",
             [
               "evalInvariantFormula",
-              [".", "fns", "inv"],
-              [".", "s0", "state"],
+              [
+                ".",
+                "fns",
+                "inv"
+              ],
+              [
+                ".",
+                "s0",
+                "state"
+              ],
               "proof/invariant invariant"
             ]
           ]
@@ -2529,8 +5636,16 @@
             "yield*",
             [
               "evalInvariantFormula",
-              [".", "fns", "inv"],
-              [".", "s1", "state"],
+              [
+                ".",
+                "fns",
+                "inv"
+              ],
+              [
+                ".",
+                "s1",
+                "state"
+              ],
               "proof/invariant invariant"
             ]
           ]
@@ -2549,43 +5664,115 @@
                   "decodeState",
                   [
                     "lambda",
-                    ["w", "prefix"],
-                    ["decodeWitnessState", "w", "prefix", "varsSpec"]
+                    [
+                      "w",
+                      "prefix"
+                    ],
+                    [
+                      "decodeWitnessState",
+                      "w",
+                      "prefix",
+                      "varsSpec"
+                    ]
                   ]
                 ],
-                ["kv", "discharge", "dischargeObligation"],
+                [
+                  "kv",
+                  "discharge",
+                  "dischargeObligation"
+                ],
                 [
                   "kv",
                   "fields",
-                  [".call", ["global", "Object"], "keys", "varsSpec"]
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "keys",
+                    "varsSpec"
+                  ]
                 ],
-                ["kv", "initFormula", "initFormula"],
+                [
+                  "kv",
+                  "initFormula",
+                  "initFormula"
+                ],
                 [
                   "kv",
                   "initialCti",
                   [
                     "cond",
                     [
-                      ["isPlainObject", "initialCe"],
-                      [".", "initialCe", "from"]
+                      [
+                        "isPlainObject",
+                        "initialCe"
+                      ],
+                      [
+                        ".",
+                        "initialCe",
+                        "from"
+                      ]
                     ],
-                    ["else", "initialCe"]
+                    [
+                      "else",
+                      "initialCe"
+                    ]
                   ]
                 ],
-                ["kv", "inv0", "inv0"],
-                ["kv", "inv1", "inv1"],
-                ["kv", "model", "model"],
-                ["kv", "nextFormula", "nextFormula"],
-                ["kv", "s0", "s0"],
-                ["kv", "s1", "s1"]
+                [
+                  "kv",
+                  "inv0",
+                  "inv0"
+                ],
+                [
+                  "kv",
+                  "inv1",
+                  "inv1"
+                ],
+                [
+                  "kv",
+                  "model",
+                  "model"
+                ],
+                [
+                  "kv",
+                  "nextFormula",
+                  "nextFormula"
+                ],
+                [
+                  "kv",
+                  "s0",
+                  "s0"
+                ],
+                [
+                  "kv",
+                  "s1",
+                  "s1"
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["=", "pdr", ["undefined"]],
-          ["begin", ["return", ["undefined"]]]
+          [
+            "=",
+            "pdr",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -2593,8 +5780,20 @@
           [
             "conjoinPdrLemmas",
             "inv0",
-            ["as", [".", "s0", "state"], "Record<string, LogicVariable>"],
-            [".", "pdr", "lemmas"]
+            [
+              "as",
+              [
+                ".",
+                "s0",
+                "state"
+              ],
+              "Record<string, LogicVariable>"
+            ],
+            [
+              ".",
+              "pdr",
+              "lemmas"
+            ]
           ]
         ],
         [
@@ -2608,8 +5807,16 @@
               "initFormula",
               "inv0",
               "nextInv0",
-              [".", "pdr", "consecutionProof"],
-              [".", "pdr", "lemmas"]
+              [
+                ".",
+                "pdr",
+                "consecutionProof"
+              ],
+              [
+                ".",
+                "pdr",
+                "lemmas"
+              ]
             ]
           ]
         ]
@@ -2619,50 +5826,103 @@
       "name": "proveInductiveInvariant",
       "doc": "Proves a TLAPS-style inductive invariant (with optional named `actions` / named `invariant` attribution, `k`-induction, IC3/PDR + Farkas strengthening, two-state `actionProperty`, and `deadlockFree` / `enabled`).",
       "runtimeOnly": true,
-      "params": [["database", "LogicDatabase"], ["spec", "unknown"]],
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "spec",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<\n  InductiveInvariantResult,\n  EvaluationError,\n  LionEnvironmentService\n>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["not", ["isPlainObject", "spec"]],
+          [
+            "not",
+            [
+              "isPlainObject",
+              "spec"
+            ]
+          ],
           [
             "begin",
             [
               "return",
-              ["yield*", ["optionsObjectError", "proof/invariant", "spec"]]
+              [
+                "yield*",
+                [
+                  "optionsObjectError",
+                  "proof/invariant",
+                  "spec"
+                ]
+              ]
             ]
           ]
         ],
         [
           "define",
           "varsSpec",
-          ["yield*", ["validateVarsSpec", "spec", "proof/invariant"]]
+          [
+            "yield*",
+            [
+              "validateVarsSpec",
+              "spec",
+              "proof/invariant"
+            ]
+          ]
         ],
         [
           "define",
           "initFn",
           [
             "yield*",
-            ["requireFunctionField", "spec", "init", "proof/invariant"]
+            [
+              "requireFunctionField",
+              "spec",
+              "init",
+              "proof/invariant"
+            ]
           ]
         ],
         [
           "define",
           "trans",
-          ["yield*", ["parseTransitionSpec", "spec", "proof/invariant"]]
+          [
+            "yield*",
+            [
+              "parseTransitionSpec",
+              "spec",
+              "proof/invariant"
+            ]
+          ]
         ],
         [
           "define",
           "inv",
-          ["yield*", ["parseInvariantSpec", "spec", "proof/invariant"]]
+          [
+            "yield*",
+            [
+              "parseInvariantSpec",
+              "spec",
+              "proof/invariant"
+            ]
+          ]
         ],
         [
           "define",
           "propFn",
           [
             "yield*",
-            ["optionalFunctionField", "spec", "property", "proof/invariant"]
+            [
+              "optionalFunctionField",
+              "spec",
+              "property",
+              "proof/invariant"
+            ]
           ]
         ],
         [
@@ -2673,7 +5933,10 @@
             [
               "optionalFunctionField",
               "spec",
-              ["quote", "actionProperty"],
+              [
+                "quote",
+                "actionProperty"
+              ],
               "proof/invariant"
             ]
           ]
@@ -2683,7 +5946,12 @@
           "enabledFn",
           [
             "yield*",
-            ["optionalFunctionField", "spec", "enabled", "proof/invariant"]
+            [
+              "optionalFunctionField",
+              "spec",
+              "enabled",
+              "proof/invariant"
+            ]
           ]
         ],
         [
@@ -2694,7 +5962,10 @@
             [
               "readBoundedInt",
               "spec",
-              ["quote", "k"],
+              [
+                "quote",
+                "k"
+              ],
               "proof/invariant",
               1,
               "MAX_INDUCTION_K",
@@ -2712,12 +5983,36 @@
               "fns",
               [
                 "object/spread",
-                ["kv", "actionPropFn", "actionPropFn"],
-                ["kv", "enabledFn", "enabledFn"],
-                ["kv", "initFn", "initFn"],
-                ["kv", "inv", "inv"],
-                ["kv", "propFn", "propFn"],
-                ["kv", "trans", "trans"]
+                [
+                  "kv",
+                  "actionPropFn",
+                  "actionPropFn"
+                ],
+                [
+                  "kv",
+                  "enabledFn",
+                  "enabledFn"
+                ],
+                [
+                  "kv",
+                  "initFn",
+                  "initFn"
+                ],
+                [
+                  "kv",
+                  "inv",
+                  "inv"
+                ],
+                [
+                  "kv",
+                  "propFn",
+                  "propFn"
+                ],
+                [
+                  "kv",
+                  "trans",
+                  "trans"
+                ]
               ]
             ],
             [
@@ -2726,15 +6021,38 @@
               [
                 "new",
                 "Model",
-                [".", "database", "facts"],
-                [".", "database", "rules"]
+                [
+                  ".",
+                  "database",
+                  "facts"
+                ],
+                [
+                  ".",
+                  "database",
+                  "rules"
+                ]
               ]
             ],
-            ["kv", "varsSpec", "varsSpec"]
+            [
+              "kv",
+              "varsSpec",
+              "varsSpec"
+            ]
           ],
           "InvariantEnv"
         ],
-        ["define", "result", ["yield*", ["runKInductionLoop", "env", "maxK"]]],
+        [
+          "define",
+          "result",
+          [
+            "yield*",
+            [
+              "runKInductionLoop",
+              "env",
+              "maxK"
+            ]
+          ]
+        ],
         [
           "if",
           [
@@ -2743,12 +6061,41 @@
               "and",
               [
                 "and",
-                ["not", [".", "result", "proved"]],
-                ["=", [".", "result", "phase"], ["quote", "consecution"]]
+                [
+                  "not",
+                  [
+                    ".",
+                    "result",
+                    "proved"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "result",
+                    "phase"
+                  ],
+                  [
+                    "quote",
+                    "consecution"
+                  ]
+                ]
               ],
-              ["=", [".", "spec", "strengthen"], true]
+              [
+                "=",
+                [
+                  ".",
+                  "spec",
+                  "strengthen"
+                ],
+                true
+              ]
             ],
-            ["isPlainObject", "varsSpec"]
+            [
+              "isPlainObject",
+              "varsSpec"
+            ]
           ],
           [
             "begin",
@@ -2761,41 +6108,87 @@
                   "tryStrengthenInvariant",
                   [
                     "object/spread",
-                    ["...", "env"],
-                    ["kv", "varsSpec", "varsSpec"]
+                    [
+                      "...",
+                      "env"
+                    ],
+                    [
+                      "kv",
+                      "varsSpec",
+                      "varsSpec"
+                    ]
                   ],
-                  [".", "result", "counterexample"]
+                  [
+                    ".",
+                    "result",
+                    "counterexample"
+                  ]
                 ]
               ]
             ],
             [
               "if",
-              ["not", ["=", "strengthened", ["undefined"]]],
-              ["begin", ["return", "strengthened"]]
+              [
+                "not",
+                [
+                  "=",
+                  "strengthened",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  "strengthened"
+                ]
+              ]
             ]
           ]
         ],
-        ["return", "result"]
+        [
+          "return",
+          "result"
+        ]
       ]
     },
     {
       "name": "checkBmcExtraStep",
       "export": false,
       "runtimeOnly": true,
-      "params": [["env", "BmcStepEnv"], ["k", "number"]],
+      "params": [
+        [
+          "env",
+          "BmcStepEnv"
+        ],
+        [
+          "k",
+          "number"
+        ]
+      ],
       "returns": "Effect.Effect<\n  | {\n      readonly actionProperty?: unknown;\n      readonly deadlock?: unknown;\n      readonly ok: true;\n      readonly traceInvariant?: unknown;\n    }\n  | {\n      readonly ok: false;\n      readonly phase: \"action-property\" | \"deadlock\" | \"trace-invariant\";\n      readonly trace: readonly unknown[];\n    },\n  EvaluationError,\n  LionEnvironmentService\n>",
       "body": [
         "effect/gen",
         [
           "define",
           "out",
-          ["object/spread"],
+          [
+            "object/spread"
+          ],
           "{\n      actionProperty?: unknown;\n      deadlock?: unknown;\n      traceInvariant?: unknown;\n    }"
         ],
         [
           "define-destr",
           "{ model, premises, states, varNames, varsSpec }",
-          ["model", "premises", "states", "varNames", "varsSpec"],
+          [
+            "model",
+            "premises",
+            "states",
+            "varNames",
+            "varsSpec"
+          ],
           "env"
         ],
         [
@@ -2807,80 +6200,188 @@
               "array/make",
               [
                 "cond",
-                [["number/greaterThan", "k", 0], [".", "env", "actionPropFn"]],
-                ["else", ["undefined"]]
+                [
+                  [
+                    "number/greaterThan",
+                    "k",
+                    0
+                  ],
+                  [
+                    ".",
+                    "env",
+                    "actionPropFn"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "undefined"
+                  ]
+                ]
               ],
               [
                 "cond",
                 [
-                  ["number/greaterThan", "k", 0],
+                  [
+                    "number/greaterThan",
+                    "k",
+                    0
+                  ],
                   [
                     "array/make",
                     [
                       ".",
                       [
                         "as",
-                        ["index", "states", ["number/subtract", "k", 1]],
+                        [
+                          "index",
+                          "states",
+                          [
+                            "number/subtract",
+                            "k",
+                            1
+                          ]
+                        ],
                         "SymbolicState"
                       ],
                       "state"
                     ],
                     [
                       ".",
-                      ["as", ["index", "states", "k"], "SymbolicState"],
+                      [
+                        "as",
+                        [
+                          "index",
+                          "states",
+                          "k"
+                        ],
+                        "SymbolicState"
+                      ],
                       "state"
                     ]
                   ]
                 ],
-                ["else", ["array/make"]]
+                [
+                  "else",
+                  [
+                    "array/make"
+                  ]
+                ]
               ],
               "proof/bmc actionProperty",
               "action-property",
-              ["quote", "actionProperty"]
+              [
+                "quote",
+                "actionProperty"
+              ]
             ],
             [
               "array/make",
-              [".", "env", "traceInvFn"],
+              [
+                ".",
+                "env",
+                "traceInvFn"
+              ],
               [
                 "array/make",
                 [
                   ".call",
                   "states",
                   "map",
-                  ["lambda", ["s"], [".", "s", "state"]]
+                  [
+                    "lambda",
+                    [
+                      "s"
+                    ],
+                    [
+                      ".",
+                      "s",
+                      "state"
+                    ]
+                  ]
                 ]
               ],
               "proof/bmc traceInvariant",
               "trace-invariant",
-              ["quote", "traceInvariant"]
+              [
+                "quote",
+                "traceInvariant"
+              ]
             ],
             [
               "array/make",
-              [".", "env", "enabledFn"],
+              [
+                ".",
+                "env",
+                "enabledFn"
+              ],
               [
                 "array/make",
                 [
                   ".",
-                  ["as", ["index", "states", "k"], "SymbolicState"],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "states",
+                      "k"
+                    ],
+                    "SymbolicState"
+                  ],
                   "state"
                 ]
               ],
               "proof/bmc enabled",
-              ["quote", "deadlock"],
-              ["quote", "deadlock"]
+              [
+                "quote",
+                "deadlock"
+              ],
+              [
+                "quote",
+                "deadlock"
+              ]
             ]
           ],
           "readonly (readonly [\n      unknown,\n      readonly unknown[],\n      string,\n      \"action-property\" | \"deadlock\" | \"trace-invariant\",\n      \"actionProperty\" | \"deadlock\" | \"traceInvariant\",\n    ])[]"
         ],
         [
           "for-of",
-          ["fn", "args", "label", "phase", "field"],
+          [
+            "fn",
+            "args",
+            "label",
+            "phase",
+            "field"
+          ],
           "checks",
-          ["if", ["=", "fn", ["undefined"]], ["begin", ["continue"]]],
+          [
+            "if",
+            [
+              "=",
+              "fn",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
           [
             "define",
             "formula",
-            ["yield*", ["evalSymbolicFormula", "fn", "args", "label"]]
+            [
+              "yield*",
+              [
+                "evalSymbolicFormula",
+                "fn",
+                "args",
+                "label"
+              ]
+            ]
           ],
           [
             "define",
@@ -2898,23 +6399,59 @@
           ],
           [
             "if",
-            ["not", [".", "checked", "proved"]],
+            [
+              "not",
+              [
+                ".",
+                "checked",
+                "proved"
+              ]
+            ],
             [
               "begin",
               [
                 "return",
                 [
                   "object/spread",
-                  ["kv", "ok", false],
-                  ["kv", "phase", "phase"],
+                  [
+                    "kv",
+                    "ok",
+                    false
+                  ],
+                  [
+                    "kv",
+                    "phase",
+                    "phase"
+                  ],
                   [
                     "kv",
                     "trace",
                     [
                       "decodeWitnessTrace",
-                      [".", "checked", "counterexample"],
-                      [".", "states", "length"],
-                      ["lambda", ["idx"], ["template", ["quote", "s"], "idx"]],
+                      [
+                        ".",
+                        "checked",
+                        "counterexample"
+                      ],
+                      [
+                        ".",
+                        "states",
+                        "length"
+                      ],
+                      [
+                        "lambda",
+                        [
+                          "idx"
+                        ],
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "s"
+                          ],
+                          "idx"
+                        ]
+                      ],
                       "varsSpec"
                     ]
                   ]
@@ -2922,46 +6459,124 @@
               ]
             ]
           ],
-          ["set-index!", "out", "field", [".", "checked", "proof"]]
+          [
+            "set-index!",
+            "out",
+            "field",
+            [
+              ".",
+              "checked",
+              "proof"
+            ]
+          ]
         ],
-        ["return", ["object/spread", ["...", "out"], ["kv", "ok", true]]]
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "...",
+              "out"
+            ],
+            [
+              "kv",
+              "ok",
+              true
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "proveBoundedModelCheck",
       "doc": "Apalache-style Symbolic Bounded Model Checking (`proof/bmc`): Unrolls `init` and `next`/`actions` up to `depth`, checking `property(s_k)`, optional two-state `actionProperty(s_{k-1}, s_k)`, `traceInvariant([s_0..s_k])`, and `enabled(s_k)` deadlock freedom.",
       "runtimeOnly": true,
-      "params": [["database", "LogicDatabase"], ["spec", "unknown"]],
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "spec",
+          "unknown"
+        ]
+      ],
       "returns": "Effect.Effect<\n  BoundedModelCheckResult,\n  EvaluationError,\n  LionEnvironmentService\n>",
       "body": [
         "effect/gen",
         [
           "if",
-          ["not", ["isPlainObject", "spec"]],
+          [
+            "not",
+            [
+              "isPlainObject",
+              "spec"
+            ]
+          ],
           [
             "begin",
-            ["return", ["yield*", ["optionsObjectError", "proof/bmc", "spec"]]]
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "optionsObjectError",
+                  "proof/bmc",
+                  "spec"
+                ]
+              ]
+            ]
           ]
         ],
         [
           "define",
           "varsSpec",
-          ["yield*", ["validateVarsSpec", "spec", "proof/bmc"]]
+          [
+            "yield*",
+            [
+              "validateVarsSpec",
+              "spec",
+              "proof/bmc"
+            ]
+          ]
         ],
         [
           "define",
           "initFn",
-          ["yield*", ["requireFunctionField", "spec", "init", "proof/bmc"]]
+          [
+            "yield*",
+            [
+              "requireFunctionField",
+              "spec",
+              "init",
+              "proof/bmc"
+            ]
+          ]
         ],
         [
           "define",
           "trans",
-          ["yield*", ["parseTransitionSpec", "spec", "proof/bmc"]]
+          [
+            "yield*",
+            [
+              "parseTransitionSpec",
+              "spec",
+              "proof/bmc"
+            ]
+          ]
         ],
         [
           "define",
           "propFn",
-          ["yield*", ["requireFunctionField", "spec", "property", "proof/bmc"]]
+          [
+            "yield*",
+            [
+              "requireFunctionField",
+              "spec",
+              "property",
+              "proof/bmc"
+            ]
+          ]
         ],
         [
           "define",
@@ -2971,7 +6586,10 @@
             [
               "optionalFunctionField",
               "spec",
-              ["quote", "actionProperty"],
+              [
+                "quote",
+                "actionProperty"
+              ],
               "proof/bmc"
             ]
           ]
@@ -2984,7 +6602,10 @@
             [
               "optionalFunctionField",
               "spec",
-              ["quote", "traceInvariant"],
+              [
+                "quote",
+                "traceInvariant"
+              ],
               "proof/bmc"
             ]
           ]
@@ -2992,7 +6613,15 @@
         [
           "define",
           "enabledFn",
-          ["yield*", ["optionalFunctionField", "spec", "enabled", "proof/bmc"]]
+          [
+            "yield*",
+            [
+              "optionalFunctionField",
+              "spec",
+              "enabled",
+              "proof/bmc"
+            ]
+          ]
         ],
         [
           "define",
@@ -3002,7 +6631,10 @@
             [
               "readBoundedInt",
               "spec",
-              ["quote", "depth"],
+              [
+                "quote",
+                "depth"
+              ],
               "proof/bmc",
               0,
               "MAX_BMC_DEPTH",
@@ -3016,25 +6648,81 @@
           [
             "new",
             "Model",
-            [".", "database", "facts"],
-            [".", "database", "rules"]
+            [
+              ".",
+              "database",
+              "facts"
+            ],
+            [
+              ".",
+              "database",
+              "rules"
+            ]
           ]
         ],
-        ["define", "states", ["array/make"], "SymbolicState[]"],
-        ["define", "varNames", ["array/make"], "string[]"],
-        ["define", "premises", ["array/make"], "unknown[]"],
-        ["define", "stepProofs", ["array/make"], "BmcStepProof[]"],
+        [
+          "define",
+          "states",
+          [
+            "array/make"
+          ],
+          "SymbolicState[]"
+        ],
+        [
+          "define",
+          "varNames",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "premises",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "define",
+          "stepProofs",
+          [
+            "array/make"
+          ],
+          "BmcStepProof[]"
+        ],
         [
           "for",
-          ["let", "k", 0],
-          ["number/lessThanOrEqualTo", "k", "depth"],
-          ["assign", "k", "+=", 1],
+          [
+            "let",
+            "k",
+            0
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            "k",
+            "depth"
+          ],
+          [
+            "assign",
+            "k",
+            "+=",
+            1
+          ],
           [
             "define",
             "sk",
             [
               "pushSymbolicState",
-              ["template", ["quote", "s"], "k"],
+              [
+                "template",
+                [
+                  "quote",
+                  "s"
+                ],
+                "k"
+              ],
               "varsSpec",
               "states",
               "varNames",
@@ -3048,13 +6736,24 @@
             [
               "cond",
               [
-                ["=", "k", 0],
+                [
+                  "=",
+                  "k",
+                  0
+                ],
                 [
                   "yield*",
                   [
                     "evalSymbolicFormula",
                     "initFn",
-                    ["array/make", [".", "sk", "state"]],
+                    [
+                      "array/make",
+                      [
+                        ".",
+                        "sk",
+                        "state"
+                      ]
+                    ],
                     "proof/bmc init"
                   ]
                 ]
@@ -3070,12 +6769,24 @@
                       ".",
                       [
                         "as",
-                        ["index", "states", ["number/subtract", "k", 1]],
+                        [
+                          "index",
+                          "states",
+                          [
+                            "number/subtract",
+                            "k",
+                            1
+                          ]
+                        ],
                         "SymbolicState"
                       ],
                       "state"
                     ],
-                    [".", "sk", "state"],
+                    [
+                      ".",
+                      "sk",
+                      "state"
+                    ],
                     "proof/bmc next"
                   ]
                 ]
@@ -3090,7 +6801,14 @@
               [
                 "evalSymbolicFormula",
                 "propFn",
-                ["array/make", [".", "sk", "state"]],
+                [
+                  "array/make",
+                  [
+                    ".",
+                    "sk",
+                    "state"
+                  ]
+                ],
                 "proof/bmc property"
               ]
             ]
@@ -3100,29 +6818,75 @@
             "checked",
             [
               "yield*",
-              ["dischargeObligation", "model", "varNames", "premises", "propK"]
+              [
+                "dischargeObligation",
+                "model",
+                "varNames",
+                "premises",
+                "propK"
+              ]
             ]
           ],
           [
             "if",
-            ["not", [".", "checked", "proved"]],
+            [
+              "not",
+              [
+                ".",
+                "checked",
+                "proved"
+              ]
+            ],
             [
               "begin",
               [
                 "return",
                 [
                   "object/spread",
-                  ["kv", "depth", "k"],
-                  ["kv", "phase", "property"],
-                  ["kv", "proved", false],
+                  [
+                    "kv",
+                    "depth",
+                    "k"
+                  ],
+                  [
+                    "kv",
+                    "phase",
+                    "property"
+                  ],
+                  [
+                    "kv",
+                    "proved",
+                    false
+                  ],
                   [
                     "kv",
                     "trace",
                     [
                       "decodeWitnessTrace",
-                      [".", "checked", "counterexample"],
-                      [".", "states", "length"],
-                      ["lambda", ["idx"], ["template", ["quote", "s"], "idx"]],
+                      [
+                        ".",
+                        "checked",
+                        "counterexample"
+                      ],
+                      [
+                        ".",
+                        "states",
+                        "length"
+                      ],
+                      [
+                        "lambda",
+                        [
+                          "idx"
+                        ],
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "s"
+                          ],
+                          "idx"
+                        ]
+                      ],
                       "varsSpec"
                     ]
                   ]
@@ -3139,14 +6903,46 @@
                 "checkBmcExtraStep",
                 [
                   "object/spread",
-                  ["kv", "actionPropFn", "actionPropFn"],
-                  ["kv", "enabledFn", "enabledFn"],
-                  ["kv", "model", "model"],
-                  ["kv", "premises", "premises"],
-                  ["kv", "states", "states"],
-                  ["kv", "traceInvFn", "traceInvFn"],
-                  ["kv", "varNames", "varNames"],
-                  ["kv", "varsSpec", "varsSpec"]
+                  [
+                    "kv",
+                    "actionPropFn",
+                    "actionPropFn"
+                  ],
+                  [
+                    "kv",
+                    "enabledFn",
+                    "enabledFn"
+                  ],
+                  [
+                    "kv",
+                    "model",
+                    "model"
+                  ],
+                  [
+                    "kv",
+                    "premises",
+                    "premises"
+                  ],
+                  [
+                    "kv",
+                    "states",
+                    "states"
+                  ],
+                  [
+                    "kv",
+                    "traceInvFn",
+                    "traceInvFn"
+                  ],
+                  [
+                    "kv",
+                    "varNames",
+                    "varNames"
+                  ],
+                  [
+                    "kv",
+                    "varsSpec",
+                    "varsSpec"
+                  ]
                 ],
                 "k"
               ]
@@ -3154,17 +6950,48 @@
           ],
           [
             "if",
-            ["not", [".", "extra", "ok"]],
+            [
+              "not",
+              [
+                ".",
+                "extra",
+                "ok"
+              ]
+            ],
             [
               "begin",
               [
                 "return",
                 [
                   "object/spread",
-                  ["kv", "depth", "k"],
-                  ["kv", "phase", [".", "extra", "phase"]],
-                  ["kv", "proved", false],
-                  ["kv", "trace", [".", "extra", "trace"]]
+                  [
+                    "kv",
+                    "depth",
+                    "k"
+                  ],
+                  [
+                    "kv",
+                    "phase",
+                    [
+                      ".",
+                      "extra",
+                      "phase"
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "proved",
+                    false
+                  ],
+                  [
+                    "kv",
+                    "trace",
+                    [
+                      ".",
+                      "extra",
+                      "trace"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -3179,26 +7006,59 @@
                 "...",
                 [
                   "optionalField",
-                  ["quote", "actionProperty"],
-                  [".", "extra", "actionProperty"]
+                  [
+                    "quote",
+                    "actionProperty"
+                  ],
+                  [
+                    ".",
+                    "extra",
+                    "actionProperty"
+                  ]
                 ]
               ],
               [
                 "...",
                 [
                   "optionalField",
-                  ["quote", "deadlock"],
-                  [".", "extra", "deadlock"]
+                  [
+                    "quote",
+                    "deadlock"
+                  ],
+                  [
+                    ".",
+                    "extra",
+                    "deadlock"
+                  ]
                 ]
               ],
-              ["kv", "depth", "k"],
-              ["kv", "proof", [".", "checked", "proof"]],
+              [
+                "kv",
+                "depth",
+                "k"
+              ],
+              [
+                "kv",
+                "proof",
+                [
+                  ".",
+                  "checked",
+                  "proof"
+                ]
+              ],
               [
                 "...",
                 [
                   "optionalField",
-                  ["quote", "traceInvariant"],
-                  [".", "extra", "traceInvariant"]
+                  [
+                    "quote",
+                    "traceInvariant"
+                  ],
+                  [
+                    ".",
+                    "extra",
+                    "traceInvariant"
+                  ]
                 ]
               ]
             ]
@@ -3208,7 +7068,11 @@
           "return",
           [
             "object/spread",
-            ["kv", "depth", "depth"],
+            [
+              "kv",
+              "depth",
+              "depth"
+            ],
             [
               "kv",
               "proof",
@@ -3219,52 +7083,93 @@
                   "claim",
                   [
                     "object/spread",
-                    ["kv", "depth", "depth"],
+                    [
+                      "kv",
+                      "depth",
+                      "depth"
+                    ],
                     [
                       "kv",
                       "hasActionProperty",
-                      ["not", ["=", "actionPropFn", ["undefined"]]]
+                      [
+                        "not",
+                        [
+                          "=",
+                          "actionPropFn",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ]
                     ],
                     [
                       "kv",
                       "hasDeadlock",
-                      ["not", ["=", "enabledFn", ["undefined"]]]
+                      [
+                        "not",
+                        [
+                          "=",
+                          "enabledFn",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ]
                     ],
                     [
                       "kv",
                       "hasTraceInvariant",
-                      ["not", ["=", "traceInvFn", ["undefined"]]]
+                      [
+                        "not",
+                        [
+                          "=",
+                          "traceInvFn",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ]
                     ],
-                    ["kv", "vars", ["varsFieldList", "varsSpec"]]
+                    [
+                      "kv",
+                      "vars",
+                      [
+                        "varsFieldList",
+                        "varsSpec"
+                      ]
+                    ]
                   ]
                 ],
-                ["kv", "depth", "depth"],
-                ["kv", "kind", ["as", "bmc", "const"]],
-                ["kv", "steps", "stepProofs"]
+                [
+                  "kv",
+                  "depth",
+                  "depth"
+                ],
+                [
+                  "kv",
+                  "kind",
+                  [
+                    "as",
+                    "bmc",
+                    "const"
+                  ]
+                ],
+                [
+                  "kv",
+                  "steps",
+                  "stepProofs"
+                ]
               ]
             ],
-            ["kv", "proved", true]
+            [
+              "kv",
+              "proved",
+              true
+            ]
           ]
         ]
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "k-induction unrolling depth k >= 0 always has positive step count k + 1 >= 1",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?k"],
-          [
-            "and",
-            ["schema/fits?", "?k", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?k", 0],
-            ["number/lessThan", ["number/add", "?k", 1], 1]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

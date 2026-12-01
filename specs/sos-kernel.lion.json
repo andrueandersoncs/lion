@@ -1,6 +1,7 @@
 {
   "module": "sos-kernel",
   "target": "packages/core/src/logic/sos-kernel.ts",
+  "tier": "verified-kernel",
   "dynamicTypes": true,
   "description": "Verified Sum-of-Squares (SOS) polynomial non-negativity proof-kernel checker.",
   "imports": [
@@ -9,7 +10,10 @@
       "lionAliases": {
         "isPlainObject": "value/object?"
       },
-      "names": ["isPlainObject", "ownGet"]
+      "names": [
+        "isPlainObject",
+        "ownGet"
+      ]
     }
   ],
   "constants": [
@@ -31,11 +35,25 @@
       "name": "isDecimalIntStr",
       "doc": "Whether a value is a valid signed ASCII decimal integer string.",
       "export": false,
-      "params": [["val", "unknown"]],
+      "params": [
+        [
+          "val",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["not", ["value/string?", "val"]], false],
+        [
+          [
+            "not",
+            [
+              "value/string?",
+              "val"
+            ]
+          ],
+          false
+        ],
         [
           "else",
           [
@@ -45,17 +63,51 @@
               "digits",
               [
                 "cond",
-                [["string/startsWith", "val", "-"], ["string/slice", "val", 1]],
-                ["else", "val"]
+                [
+                  [
+                    "string/startsWith",
+                    "val",
+                    "-"
+                  ],
+                  [
+                    "string/slice",
+                    "val",
+                    1
+                  ]
+                ],
+                [
+                  "else",
+                  "val"
+                ]
               ]
             ],
             [
               "and",
-              ["number/greaterThan", ["string/length", "digits"], 0],
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "digits"
+                ],
+                0
+              ],
               [
                 "array/every?",
-                ["string/chars", "digits"],
-                ["lambda", ["ch"], ["string/includes", "SOS_DIGITS", "ch"]]
+                [
+                  "string/chars",
+                  "digits"
+                ],
+                [
+                  "lambda",
+                  [
+                    "ch"
+                  ],
+                  [
+                    "string/includes",
+                    "SOS_DIGITS",
+                    "ch"
+                  ]
+                ]
               ]
             ]
           ]
@@ -66,7 +118,12 @@
       "name": "decimalIntSign",
       "doc": "Exact sign (-1, 0, or +1) of an arbitrary-precision ASCII decimal integer string.",
       "export": false,
-      "params": [["text", "unknown"]],
+      "params": [
+        [
+          "text",
+          "unknown"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
@@ -75,30 +132,80 @@
           "hasNonZero",
           [
             "array/some?",
-            ["string/chars", "text"],
-            ["lambda", ["ch"], ["string/includes", "SOS_NONZERO_DIGITS", "ch"]]
+            [
+              "string/chars",
+              "text"
+            ],
+            [
+              "lambda",
+              [
+                "ch"
+              ],
+              [
+                "string/includes",
+                "SOS_NONZERO_DIGITS",
+                "ch"
+              ]
+            ]
           ]
         ],
         [
           "cond",
-          [["not", "hasNonZero"], 0],
-          [["string/startsWith", "text", "-"], -1],
-          ["else", 1]
+          [
+            [
+              "not",
+              "hasNonZero"
+            ],
+            0
+          ],
+          [
+            [
+              "string/startsWith",
+              "text",
+              "-"
+            ],
+            -1
+          ],
+          [
+            "else",
+            1
+          ]
         ]
       ]
     },
     {
       "name": "parseRatTupleSign",
       "doc": "Validates an exact rational [nStr, dStr] tuple (d > 0) and returns its sign (-1, 0, +1) or null if malformed.",
-      "params": [["tuple", "unknown"]],
+      "params": [
+        [
+          "tuple",
+          "unknown"
+        ]
+      ],
       "returns": "number | null",
       "body": [
         "cond",
         [
           [
             "or",
-            ["not", ["value/array?", "tuple"]],
-            ["not", ["=", ["array/length", "tuple"], 2]]
+            [
+              "not",
+              [
+                "value/array?",
+                "tuple"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "array/length",
+                  "tuple"
+                ],
+                2
+              ]
+            ]
           ],
           null
         ],
@@ -106,8 +213,26 @@
           "else",
           [
             "begin",
-            ["define", "nStr", ["array/at", "tuple", 0, null]],
-            ["define", "dStr", ["array/at", "tuple", 1, null]],
+            [
+              "define",
+              "nStr",
+              [
+                "array/at",
+                "tuple",
+                0,
+                null
+              ]
+            ],
+            [
+              "define",
+              "dStr",
+              [
+                "array/at",
+                "tuple",
+                1,
+                null
+              ]
+            ],
             [
               "cond",
               [
@@ -115,14 +240,39 @@
                   "not",
                   [
                     "and",
-                    ["isDecimalIntStr", "nStr"],
-                    ["isDecimalIntStr", "dStr"]
+                    [
+                      "isDecimalIntStr",
+                      "nStr"
+                    ],
+                    [
+                      "isDecimalIntStr",
+                      "dStr"
+                    ]
                   ]
                 ],
                 null
               ],
-              [["not", ["=", ["decimalIntSign", "dStr"], 1]], null],
-              ["else", ["decimalIntSign", "nStr"]]
+              [
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "decimalIntSign",
+                      "dStr"
+                    ],
+                    1
+                  ]
+                ],
+                null
+              ],
+              [
+                "else",
+                [
+                  "decimalIntSign",
+                  "nStr"
+                ]
+              ]
             ]
           ]
         ]
@@ -131,14 +281,37 @@
     {
       "name": "isEvenSquareMonomial",
       "doc": "Whether a `*`-separated monomial key has degree >= 2 and every variable appears an even number of times.",
-      "params": [["key", "string"]],
+      "params": [
+        [
+          "key",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "factors", ["string/split", "key", "*"]],
+        [
+          "define",
+          "factors",
+          [
+            "string/split",
+            "key",
+            "*"
+          ]
+        ],
         [
           "cond",
-          [["number/lessThan", ["array/length", "factors"], 2], false],
+          [
+            [
+              "number/lessThan",
+              [
+                "array/length",
+                "factors"
+              ],
+              2
+            ],
+            false
+          ],
           [
             "else",
             [
@@ -152,20 +325,49 @@
                   {},
                   [
                     "lambda",
-                    ["acc", "f"],
+                    [
+                      "acc",
+                      "f"
+                    ],
                     [
                       "object/set",
                       "acc",
                       "f",
-                      ["number/add", ["object/get", "acc", "f", 0], 1]
+                      [
+                        "number/add",
+                        [
+                          "object/get",
+                          "acc",
+                          "f",
+                          0
+                        ],
+                        1
+                      ]
                     ]
                   ]
                 ]
               ],
               [
                 "array/every?",
-                ["object/values", "counts"],
-                ["lambda", ["cnt"], ["=", ["number/remainder", "cnt", 2], 0]]
+                [
+                  "object/values",
+                  "counts"
+                ],
+                [
+                  "lambda",
+                  [
+                    "cnt"
+                  ],
+                  [
+                    "=",
+                    [
+                      "number/remainder",
+                      "cnt",
+                      2
+                    ],
+                    0
+                  ]
+                ]
               ]
             ]
           ]
@@ -176,64 +378,180 @@
       "name": "sosNormOp",
       "doc": "Normalizes a polynomial comparison operator for sum-of-squares contradiction checking.",
       "nullAsUndefined": true,
-      "params": [["op", "string"]],
+      "params": [
+        [
+          "op",
+          "string"
+        ]
+      ],
       "returns": "\"<\" | \"<=\" | \"=\" | undefined",
       "body": [
         "cond",
-        [["value/equals?", "op", "<"], "<"],
-        [["value/equals?", "op", "<="], "<="],
-        [["value/equals?", "op", "="], "="],
-        [["value/equals?", "op", ">"], "<"],
-        [["value/equals?", "op", ">="], "<="],
-        ["else", null]
+        [
+          [
+            "value/equals?",
+            "op",
+            "<"
+          ],
+          "<"
+        ],
+        [
+          [
+            "value/equals?",
+            "op",
+            "<="
+          ],
+          "<="
+        ],
+        [
+          [
+            "value/equals?",
+            "op",
+            "="
+          ],
+          "="
+        ],
+        [
+          [
+            "value/equals?",
+            "op",
+            ">"
+          ],
+          "<"
+        ],
+        [
+          [
+            "value/equals?",
+            "op",
+            ">="
+          ],
+          "<="
+        ],
+        [
+          "else",
+          null
+        ]
       ]
     },
     {
       "name": "sosConstantProvesUnsat",
       "doc": "Whether a normalized SOS operator and exact constant sign (-1, 0, +1) certify algebraic impossibility.",
-      "params": [["normOp", "unknown"], ["constSign", "number"]],
+      "params": [
+        [
+          "normOp",
+          "unknown"
+        ],
+        [
+          "constSign",
+          "number"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
         [
-          ["value/equals?", "normOp", "<"],
-          ["number/greaterThanOrEqualTo", "constSign", 0]
+          [
+            "value/equals?",
+            "normOp",
+            "<"
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "constSign",
+            0
+          ]
         ],
         [
           [
             "or",
-            ["value/equals?", "normOp", "<="],
-            ["value/equals?", "normOp", "="]
+            [
+              "value/equals?",
+              "normOp",
+              "<="
+            ],
+            [
+              "value/equals?",
+              "normOp",
+              "="
+            ]
           ],
-          ["number/greaterThan", "constSign", 0]
+          [
+            "number/greaterThan",
+            "constSign",
+            0
+          ]
         ],
-        ["else", false]
+        [
+          "else",
+          false
+        ]
       ]
     },
     {
       "name": "isPositiveSquareMonomial",
       "doc": "Checks that a single SOS monomial entry has an even-square key and strictly positive rational coefficient.",
       "export": false,
-      "params": [["entry", "unknown"]],
+      "params": [
+        [
+          "entry",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["not", ["isPlainObject", "entry"]], false],
+        [
+          [
+            "not",
+            [
+              "isPlainObject",
+              "entry"
+            ]
+          ],
+          false
+        ],
         [
           "else",
           [
             "begin",
-            ["define", "mKey", ["object/get", "entry", "key", null]],
+            [
+              "define",
+              "mKey",
+              [
+                "object/get",
+                "entry",
+                "key",
+                null
+              ]
+            ],
             [
               "define",
               "coeffSign",
-              ["parseRatTupleSign", ["object/get", "entry", "coeff", null]]
+              [
+                "parseRatTupleSign",
+                [
+                  "object/get",
+                  "entry",
+                  "coeff",
+                  null
+                ]
+              ]
             ],
             [
               "and",
-              ["value/string?", "mKey"],
-              ["isEvenSquareMonomial", "mKey"],
-              ["=", "coeffSign", 1]
+              [
+                "value/string?",
+                "mKey"
+              ],
+              [
+                "isEvenSquareMonomial",
+                "mKey"
+              ],
+              [
+                "=",
+                "coeffSign",
+                1
+              ]
             ]
           ]
         ]
@@ -242,15 +560,38 @@
     {
       "name": "checkSosCertificate",
       "doc": "Trusted kernel checker for `SosCertificate` (even-power positive sum of squares).",
-      "params": [["cert", "unknown"]],
+      "params": [
+        [
+          "cert",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "cond",
-        [["not", ["isPlainObject", "cert"]], false],
         [
           [
             "not",
-            ["value/equals?", ["object/get", "cert", "kind", null], "sos"]
+            [
+              "isPlainObject",
+              "cert"
+            ]
+          ],
+          false
+        ],
+        [
+          [
+            "not",
+            [
+              "value/equals?",
+              [
+                "object/get",
+                "cert",
+                "kind",
+                null
+              ],
+              "sos"
+            ]
           ],
           false
         ],
@@ -258,20 +599,53 @@
           "else",
           [
             "begin",
-            ["define", "mons", ["object/get", "cert", "monomials", null]],
+            [
+              "define",
+              "mons",
+              [
+                "object/get",
+                "cert",
+                "monomials",
+                null
+              ]
+            ],
             [
               "define",
               "cSign",
-              ["parseRatTupleSign", ["object/get", "cert", "constant", null]]
+              [
+                "parseRatTupleSign",
+                [
+                  "object/get",
+                  "cert",
+                  "constant",
+                  null
+                ]
+              ]
             ],
             [
               "cond",
               [
                 [
                   "or",
-                  ["not", ["value/array?", "mons"]],
-                  ["=", ["array/length", "mons"], 0],
-                  ["value/null?", "cSign"]
+                  [
+                    "not",
+                    [
+                      "value/array?",
+                      "mons"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      "array/length",
+                      "mons"
+                    ],
+                    0
+                  ],
+                  [
+                    "value/null?",
+                    "cSign"
+                  ]
                 ],
                 false
               ],
@@ -281,7 +655,16 @@
                   [
                     "array/every?",
                     "mons",
-                    ["lambda", ["m"], ["isPositiveSquareMonomial", "m"]]
+                    [
+                      "lambda",
+                      [
+                        "m"
+                      ],
+                      [
+                        "isPositiveSquareMonomial",
+                        "m"
+                      ]
+                    ]
                   ]
                 ],
                 false
@@ -290,7 +673,12 @@
                 "else",
                 [
                   "sosConstantProvesUnsat",
-                  ["object/get", "cert", "op", null],
+                  [
+                    "object/get",
+                    "cert",
+                    "op",
+                    null
+                  ],
                   "cSign"
                 ]
               ]
@@ -305,24 +693,108 @@
       "name": "isEvenSquareMonomial accepts even-multiplicity squares and rejects odd-power or degree-1 monomials",
       "goal": [
         "and",
-        ["=", ["isEvenSquareMonomial", "x*x"], true],
-        ["=", ["isEvenSquareMonomial", "x*y*x*y"], true],
-        ["=", ["isEvenSquareMonomial", "a*a*a*a"], true],
-        ["=", ["isEvenSquareMonomial", "x"], false],
-        ["=", ["isEvenSquareMonomial", "x*x*x"], false],
-        ["=", ["isEvenSquareMonomial", "x*y"], false]
+        [
+          "=",
+          [
+            "isEvenSquareMonomial",
+            "x*x"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isEvenSquareMonomial",
+            "x*y*x*y"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isEvenSquareMonomial",
+            "a*a*a*a"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isEvenSquareMonomial",
+            "x"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isEvenSquareMonomial",
+            "x*x*x"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isEvenSquareMonomial",
+            "x*y"
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "sosNormOp maps all 6 comparison operators soundly",
       "goal": [
         "and",
-        ["=", ["sosNormOp", "<"], "<"],
-        ["=", ["sosNormOp", "<="], "<="],
-        ["=", ["sosNormOp", "="], "="],
-        ["=", ["sosNormOp", ">"], "<"],
-        ["=", ["sosNormOp", ">="], "<="],
-        ["=", ["sosNormOp", "!="], null]
+        [
+          "=",
+          [
+            "sosNormOp",
+            "<"
+          ],
+          "<"
+        ],
+        [
+          "=",
+          [
+            "sosNormOp",
+            "<="
+          ],
+          "<="
+        ],
+        [
+          "=",
+          [
+            "sosNormOp",
+            "="
+          ],
+          "="
+        ],
+        [
+          "=",
+          [
+            "sosNormOp",
+            ">"
+          ],
+          "<"
+        ],
+        [
+          "=",
+          [
+            "sosNormOp",
+            ">="
+          ],
+          "<="
+        ],
+        [
+          "=",
+          [
+            "sosNormOp",
+            "!="
+          ],
+          null
+        ]
       ]
     },
     {
@@ -331,41 +803,137 @@
         "not",
         [
           "exists",
-          ["?s"],
+          [
+            "?s"
+          ],
           [
             "and",
-            ["schema/fits?", "?s", "value/integer?"],
+            [
+              "schema/fits?",
+              "?s",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "and",
-                ["number/greaterThanOrEqualTo", "?s", 0],
-                ["not", ["=", ["sosConstantProvesUnsat", "<", "?s"], true]]
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?s",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "sosConstantProvesUnsat",
+                      "<",
+                      "?s"
+                    ],
+                    true
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/lessThan", "?s", 0],
-                ["not", ["=", ["sosConstantProvesUnsat", "<", "?s"], false]]
+                [
+                  "number/lessThan",
+                  "?s",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "sosConstantProvesUnsat",
+                      "<",
+                      "?s"
+                    ],
+                    false
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/greaterThan", "?s", 0],
-                ["not", ["=", ["sosConstantProvesUnsat", "<=", "?s"], true]]
+                [
+                  "number/greaterThan",
+                  "?s",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "sosConstantProvesUnsat",
+                      "<=",
+                      "?s"
+                    ],
+                    true
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/lessThanOrEqualTo", "?s", 0],
-                ["not", ["=", ["sosConstantProvesUnsat", "<=", "?s"], false]]
+                [
+                  "number/lessThanOrEqualTo",
+                  "?s",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "sosConstantProvesUnsat",
+                      "<=",
+                      "?s"
+                    ],
+                    false
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/greaterThan", "?s", 0],
-                ["not", ["=", ["sosConstantProvesUnsat", "=", "?s"], true]]
+                [
+                  "number/greaterThan",
+                  "?s",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "sosConstantProvesUnsat",
+                      "=",
+                      "?s"
+                    ],
+                    true
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/lessThanOrEqualTo", "?s", 0],
-                ["not", ["=", ["sosConstantProvesUnsat", "=", "?s"], false]]
+                [
+                  "number/lessThanOrEqualTo",
+                  "?s",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "sosConstantProvesUnsat",
+                      "=",
+                      "?s"
+                    ],
+                    false
+                  ]
+                ]
               ]
             ]
           ]
@@ -381,11 +949,26 @@
           [
             "checkSosCertificate",
             {
-              "constant": ["quote", ["0", "1"]],
+              "constant": [
+                "quote",
+                [
+                  "0",
+                  "1"
+                ]
+              ],
               "kind": "sos",
               "monomials": [
                 "array/make",
-                { "coeff": ["quote", ["1", "1"]], "key": "x*x" }
+                {
+                  "coeff": [
+                    "quote",
+                    [
+                      "1",
+                      "1"
+                    ]
+                  ],
+                  "key": "x*x"
+                }
               ],
               "op": "<"
             }
@@ -397,11 +980,26 @@
           [
             "checkSosCertificate",
             {
-              "constant": ["quote", ["1", "2"]],
+              "constant": [
+                "quote",
+                [
+                  "1",
+                  "2"
+                ]
+              ],
               "kind": "sos",
               "monomials": [
                 "array/make",
-                { "coeff": ["quote", ["3", "1"]], "key": "x*y*x*y" }
+                {
+                  "coeff": [
+                    "quote",
+                    [
+                      "3",
+                      "1"
+                    ]
+                  ],
+                  "key": "x*y*x*y"
+                }
               ],
               "op": "<="
             }
@@ -413,11 +1011,26 @@
           [
             "checkSosCertificate",
             {
-              "constant": ["quote", ["0", "1"]],
+              "constant": [
+                "quote",
+                [
+                  "0",
+                  "1"
+                ]
+              ],
               "kind": "sos",
               "monomials": [
                 "array/make",
-                { "coeff": ["quote", ["1", "1"]], "key": "x*x" }
+                {
+                  "coeff": [
+                    "quote",
+                    [
+                      "1",
+                      "1"
+                    ]
+                  ],
+                  "key": "x*x"
+                }
               ],
               "op": "<="
             }
@@ -429,11 +1042,26 @@
           [
             "checkSosCertificate",
             {
-              "constant": ["quote", ["1", "1"]],
+              "constant": [
+                "quote",
+                [
+                  "1",
+                  "1"
+                ]
+              ],
               "kind": "sos",
               "monomials": [
                 "array/make",
-                { "coeff": ["quote", ["-1", "1"]], "key": "x*x" }
+                {
+                  "coeff": [
+                    "quote",
+                    [
+                      "-1",
+                      "1"
+                    ]
+                  ],
+                  "key": "x*x"
+                }
               ],
               "op": "<"
             }
@@ -445,11 +1073,26 @@
           [
             "checkSosCertificate",
             {
-              "constant": ["quote", ["1", "1"]],
+              "constant": [
+                "quote",
+                [
+                  "1",
+                  "1"
+                ]
+              ],
               "kind": "sos",
               "monomials": [
                 "array/make",
-                { "coeff": ["quote", ["1", "1"]], "key": "x*x*x" }
+                {
+                  "coeff": [
+                    "quote",
+                    [
+                      "1",
+                      "1"
+                    ]
+                  ],
+                  "key": "x*x*x"
+                }
               ],
               "op": "<"
             }
@@ -461,11 +1104,26 @@
           [
             "checkSosCertificate",
             {
-              "constant": ["quote", ["1", "0"]],
+              "constant": [
+                "quote",
+                [
+                  "1",
+                  "0"
+                ]
+              ],
               "kind": "sos",
               "monomials": [
                 "array/make",
-                { "coeff": ["quote", ["1", "1"]], "key": "x*x" }
+                {
+                  "coeff": [
+                    "quote",
+                    [
+                      "1",
+                      "1"
+                    ]
+                  ],
+                  "key": "x*x"
+                }
               ],
               "op": "<"
             }

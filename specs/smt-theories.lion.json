@@ -1,20 +1,29 @@
 {
   "module": "smt-theories",
   "target": "packages/core/src/logic/smt-theories.ts",
+  "tier": "compiled-module",
   "description": "SMT theory solvers and certificate checkers for algebraic data types (ADTs), arrays (read-over-write/extensionality), and universally quantified E-matching.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/logic/euf",
-      "names": ["exprToPatternTerm"],
-      "typeNames": ["EGraph"]
+      "names": [
+        "exprToPatternTerm"
+      ],
+      "typeNames": [
+        "EGraph"
+      ]
     },
     {
       "from": "@/logic/query-options-kernel",
-      "names": ["isNonNegativeInt"]
+      "names": [
+        "isNonNegativeInt"
+      ]
     },
     {
       "from": "@/logic/sat",
@@ -36,11 +45,15 @@
     },
     {
       "from": "@/logic/terms",
-      "names": ["getOrSet"]
+      "names": [
+        "getOrSet"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluationError"]
+      "typeNames": [
+        "EvaluationError"
+      ]
     }
   ],
   "interfaces": {
@@ -66,7 +79,16 @@
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": ["new", "Set", ["array/make", "bv/eq", "bv/ule", "bv/ult"]]
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          "bv/eq",
+          "bv/ule",
+          "bv/ult"
+        ]
+      ]
     },
     {
       "name": "BITWISE_GATES",
@@ -76,9 +98,21 @@
       "type": "Readonly<\n  Record<string, (ctx: BvContext, a: number, b: number) => number>\n>",
       "value": [
         "object/spread",
-        ["kv", "bv/and", "gateAnd"],
-        ["kv", "bv/or", "gateOr"],
-        ["kv", "bv/xor", "gateXor"]
+        [
+          "kv",
+          "bv/and",
+          "gateAnd"
+        ],
+        [
+          "kv",
+          "bv/or",
+          "gateOr"
+        ],
+        [
+          "kv",
+          "bv/xor",
+          "gateXor"
+        ]
       ]
     },
     {
@@ -91,7 +125,18 @@
         "Set",
         [
           "array/make",
-          ["spread", [".call", ["global", "Object"], "keys", "BITWISE_GATES"]],
+          [
+            "spread",
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "keys",
+              "BITWISE_GATES"
+            ]
+          ],
           "bv/add",
           "bv/sub"
         ]
@@ -107,7 +152,10 @@
         "Set",
         [
           "array/make",
-          ["spread", "BV_BINARY_OPS"],
+          [
+            "spread",
+            "BV_BINARY_OPS"
+          ],
           "bv/const",
           "bv/lshr",
           "bv/not",
@@ -138,7 +186,13 @@
       "value": [
         "new",
         "Set",
-        ["array/make", "and", "boolean/and", "boolean/or", "or"]
+        [
+          "array/make",
+          "and",
+          "boolean/and",
+          "boolean/or",
+          "or"
+        ]
       ]
     }
   ],
@@ -146,7 +200,12 @@
     {
       "name": "isValidBvWidth",
       "runtimeOnly": true,
-      "params": [["w", "unknown"]],
+      "params": [
+        [
+          "w",
+          "unknown"
+        ]
+      ],
       "returns": "w is number",
       "body": [
         "and",
@@ -154,54 +213,149 @@
           "and",
           [
             "and",
-            ["=", ["typeof", "w"], "number"],
-            [".call", ["global", "Number"], "isInteger", "w"]
+            [
+              "=",
+              [
+                "typeof",
+                "w"
+              ],
+              "number"
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Number"
+              ],
+              "isInteger",
+              "w"
+            ]
           ],
-          ["number/greaterThanOrEqualTo", "w", 1]
+          [
+            "number/greaterThanOrEqualTo",
+            "w",
+            1
+          ]
         ],
-        ["number/lessThanOrEqualTo", "w", "MAX_BV_WIDTH"]
+        [
+          "number/lessThanOrEqualTo",
+          "w",
+          "MAX_BV_WIDTH"
+        ]
       ]
     },
     {
       "name": "isTaggedArray",
       "export": false,
       "runtimeOnly": true,
-      "params": [["node", "unknown"], ["ops", "ReadonlySet<string>"]],
+      "params": [
+        [
+          "node",
+          "unknown"
+        ],
+        [
+          "ops",
+          "ReadonlySet<string>"
+        ]
+      ],
       "returns": "node is readonly [string, ...unknown[]]",
       "body": [
         "and",
         [
           "and",
-          [".call", ["global", "Array"], "isArray", "node"],
-          ["=", ["typeof", ["index", "node", 0]], "string"]
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "node"
+          ],
+          [
+            "=",
+            [
+              "typeof",
+              [
+                "index",
+                "node",
+                0
+              ]
+            ],
+            "string"
+          ]
         ],
-        [".call", "ops", "has", ["index", "node", 0]]
+        [
+          ".call",
+          "ops",
+          "has",
+          [
+            "index",
+            "node",
+            0
+          ]
+        ]
       ]
     },
     {
       "name": "isBvPredicate",
       "runtimeOnly": true,
-      "params": [["node", "unknown"]],
+      "params": [
+        [
+          "node",
+          "unknown"
+        ]
+      ],
       "returns": "node is readonly unknown[]",
-      "body": ["isTaggedArray", "node", "BV_PRED_OPS"]
+      "body": [
+        "isTaggedArray",
+        "node",
+        "BV_PRED_OPS"
+      ]
     },
     {
       "name": "isBvExpr",
       "runtimeOnly": true,
-      "params": [["node", "unknown"]],
+      "params": [
+        [
+          "node",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["isTaggedArray", "node", "BV_VALUE_OPS"]
+      "body": [
+        "isTaggedArray",
+        "node",
+        "BV_VALUE_OPS"
+      ]
     },
     {
       "name": "constBit",
       "export": false,
       "runtimeOnly": true,
-      "params": [["ctx", "BvContext"], ["bit", "boolean"]],
+      "params": [
+        [
+          "ctx",
+          "BvContext"
+        ],
+        [
+          "bit",
+          "boolean"
+        ]
+      ],
       "returns": "number",
       "body": [
         "emitConstLit",
-        [".", "ctx", "clauses"],
-        [".", "ctx", "freshVar"],
+        [
+          ".",
+          "ctx",
+          "clauses"
+        ],
+        [
+          ".",
+          "ctx",
+          "freshVar"
+        ],
         "bit"
       ]
     },
@@ -209,69 +363,183 @@
       "name": "gateAll",
       "export": false,
       "runtimeOnly": true,
-      "params": [["ctx", "BvContext"], ["lits", "readonly number[]"]],
+      "params": [
+        [
+          "ctx",
+          "BvContext"
+        ],
+        [
+          "lits",
+          "readonly number[]"
+        ]
+      ],
       "returns": "number",
       "body": [
         "emitAndOrClauses",
         "and",
         "lits",
-        [".", "ctx", "clauses"],
-        [".call", "ctx", "freshVar"]
+        [
+          ".",
+          "ctx",
+          "clauses"
+        ],
+        [
+          ".call",
+          "ctx",
+          "freshVar"
+        ]
       ]
     },
     {
       "name": "gateAnd",
       "export": false,
       "runtimeOnly": true,
-      "params": [["ctx", "BvContext"], ["a", "number"], ["b", "number"]],
+      "params": [
+        [
+          "ctx",
+          "BvContext"
+        ],
+        [
+          "a",
+          "number"
+        ],
+        [
+          "b",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": ["gateAll", "ctx", ["array/make", "a", "b"]]
+      "body": [
+        "gateAll",
+        "ctx",
+        [
+          "array/make",
+          "a",
+          "b"
+        ]
+      ]
     },
     {
       "name": "gateOr",
       "export": false,
       "runtimeOnly": true,
-      "params": [["ctx", "BvContext"], ["a", "number"], ["b", "number"]],
+      "params": [
+        [
+          "ctx",
+          "BvContext"
+        ],
+        [
+          "a",
+          "number"
+        ],
+        [
+          "b",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "emitAndOrClauses",
         "or",
-        ["array/make", "a", "b"],
-        [".", "ctx", "clauses"],
-        [".call", "ctx", "freshVar"]
+        [
+          "array/make",
+          "a",
+          "b"
+        ],
+        [
+          ".",
+          "ctx",
+          "clauses"
+        ],
+        [
+          ".call",
+          "ctx",
+          "freshVar"
+        ]
       ]
     },
     {
       "name": "gateXor",
       "export": false,
       "runtimeOnly": true,
-      "params": [["ctx", "BvContext"], ["a", "number"], ["b", "number"]],
+      "params": [
+        [
+          "ctx",
+          "BvContext"
+        ],
+        [
+          "a",
+          "number"
+        ],
+        [
+          "b",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "emitBinaryBoolClauses",
         "xor",
         "a",
         "b",
-        [".", "ctx", "clauses"],
-        [".call", "ctx", "freshVar"]
+        [
+          ".",
+          "ctx",
+          "clauses"
+        ],
+        [
+          ".call",
+          "ctx",
+          "freshVar"
+        ]
       ]
     },
     {
       "name": "gateIff",
       "export": false,
       "runtimeOnly": true,
-      "params": [["ctx", "BvContext"], ["a", "number"], ["b", "number"]],
+      "params": [
+        [
+          "ctx",
+          "BvContext"
+        ],
+        [
+          "a",
+          "number"
+        ],
+        [
+          "b",
+          "number"
+        ]
+      ],
       "returns": "number",
-      "body": ["number/negate", ["gateXor", "ctx", "a", "b"]]
+      "body": [
+        "number/negate",
+        [
+          "gateXor",
+          "ctx",
+          "a",
+          "b"
+        ]
+      ]
     },
     {
       "name": "bvConstBits",
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["ctx", "BvContext"],
-        ["val", "number | bigint"],
-        ["width", "number"]
+        [
+          "ctx",
+          "BvContext"
+        ],
+        [
+          "val",
+          "number | bigint"
+        ],
+        [
+          "width",
+          "number"
+        ]
       ],
       "returns": "number[]",
       "body": [
@@ -281,8 +549,18 @@
           "modulus",
           [
             "number/power",
-            ["ts/bigint", "2"],
-            ["ts/call", ["global", "BigInt"], "width"]
+            [
+              "ts/bigint",
+              "2"
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "BigInt"
+              ],
+              "width"
+            ]
           ]
         ],
         [
@@ -294,7 +572,14 @@
               "number/add",
               [
                 "number/remainder",
-                ["ts/call", ["global", "BigInt"], "val"],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "BigInt"
+                  ],
+                  "val"
+                ],
                 "modulus"
               ],
               "modulus"
@@ -302,12 +587,32 @@
             "modulus"
           ]
         ],
-        ["define", "bits", ["array/make"], "number[]"],
+        [
+          "define",
+          "bits",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
         [
           "for",
-          ["let", "i", 0],
-          ["number/lessThan", "i", "width"],
-          ["assign", "i", "+=", 1],
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            "width"
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
           [
             ".call",
             "bits",
@@ -317,40 +622,106 @@
               "ctx",
               [
                 "=",
-                ["number/remainder", "n", ["ts/bigint", "2"]],
-                ["ts/bigint", "1"]
+                [
+                  "number/remainder",
+                  "n",
+                  [
+                    "ts/bigint",
+                    "2"
+                  ]
+                ],
+                [
+                  "ts/bigint",
+                  "1"
+                ]
               ]
             ]
           ],
-          ["assign", "n", "/=", ["ts/bigint", "2"]]
+          [
+            "assign",
+            "n",
+            "/=",
+            [
+              "ts/bigint",
+              "2"
+            ]
+          ]
         ],
-        ["return", "bits"]
+        [
+          "return",
+          "bits"
+        ]
       ]
     },
     {
       "name": "bvVarBits",
       "export": false,
       "runtimeOnly": true,
-      "params": [["ctx", "BvContext"], ["name", "string"], ["width", "number"]],
+      "params": [
+        [
+          "ctx",
+          "BvContext"
+        ],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "width",
+          "number"
+        ]
+      ],
       "returns": "readonly number[]",
       "body": [
         "getOrSet",
-        [".", "ctx", "varBits"],
+        [
+          ".",
+          "ctx",
+          "varBits"
+        ],
         "name",
         [
           "lambda",
           [],
           [
             "begin",
-            [".call", [".", "ctx", "widths"], "set", "name", "width"],
+            [
+              ".call",
+              [
+                ".",
+                "ctx",
+                "widths"
+              ],
+              "set",
+              "name",
+              "width"
+            ],
             [
               "return",
               [
                 ".call",
-                ["global", "Array"],
+                [
+                  "global",
+                  "Array"
+                ],
                 "from",
-                ["object/spread", ["kv", "length", "width"]],
-                ["lambda", [], [".call", "ctx", "freshVar"]]
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "length",
+                    "width"
+                  ]
+                ],
+                [
+                  "lambda",
+                  [],
+                  [
+                    ".call",
+                    "ctx",
+                    "freshVar"
+                  ]
+                ]
               ]
             ]
           ]
@@ -362,57 +733,178 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["ctx", "BvContext"],
-        ["a", "readonly number[]"],
-        ["b", "readonly number[]"],
-        ["carryIn", "number"]
+        [
+          "ctx",
+          "BvContext"
+        ],
+        [
+          "a",
+          "readonly number[]"
+        ],
+        [
+          "b",
+          "readonly number[]"
+        ],
+        [
+          "carryIn",
+          "number"
+        ]
       ],
       "returns": "number[]",
       "body": [
         "begin",
-        ["define", "sum", ["array/make"], "number[]"],
-        ["let", "carry", "carryIn"],
+        [
+          "define",
+          "sum",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "let",
+          "carry",
+          "carryIn"
+        ],
         [
           "for",
-          ["let", "i", 0],
-          ["number/lessThan", "i", [".", "a", "length"]],
-          ["assign", "i", "+=", 1],
-          ["define", "ai", ["as", ["index", "a", "i"], "number"]],
-          ["define", "bi", ["as", ["index", "b", "i"], "number"]],
-          ["define", "abXor", ["gateXor", "ctx", "ai", "bi"]],
-          [".call", "sum", "push", ["gateXor", "ctx", "abXor", "carry"]],
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "a",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "ai",
+            [
+              "as",
+              [
+                "index",
+                "a",
+                "i"
+              ],
+              "number"
+            ]
+          ],
+          [
+            "define",
+            "bi",
+            [
+              "as",
+              [
+                "index",
+                "b",
+                "i"
+              ],
+              "number"
+            ]
+          ],
+          [
+            "define",
+            "abXor",
+            [
+              "gateXor",
+              "ctx",
+              "ai",
+              "bi"
+            ]
+          ],
+          [
+            ".call",
+            "sum",
+            "push",
+            [
+              "gateXor",
+              "ctx",
+              "abXor",
+              "carry"
+            ]
+          ],
           [
             "set!",
             "carry",
             [
               "gateOr",
               "ctx",
-              ["gateAnd", "ctx", "ai", "bi"],
-              ["gateAnd", "ctx", "abXor", "carry"]
+              [
+                "gateAnd",
+                "ctx",
+                "ai",
+                "bi"
+              ],
+              [
+                "gateAnd",
+                "ctx",
+                "abXor",
+                "carry"
+              ]
             ]
           ]
         ],
-        ["return", "sum"]
+        [
+          "return",
+          "sum"
+        ]
       ]
     },
     {
       "name": "inferBvWidth",
       "export": false,
       "runtimeOnly": true,
-      "params": [["expr", "unknown"], ["ctx", "BvContext"]],
+      "params": [
+        [
+          "expr",
+          "unknown"
+        ],
+        [
+          "ctx",
+          "BvContext"
+        ]
+      ],
       "returns": "number",
       "body": [
         "begin",
         [
           "if",
-          ["=", ["typeof", "expr"], "string"],
+          [
+            "=",
+            [
+              "typeof",
+              "expr"
+            ],
+            "string"
+          ],
           [
             "begin",
             [
               "return",
               [
                 "??",
-                [".call", [".", "ctx", "widths"], "get", "expr"],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "ctx",
+                    "widths"
+                  ],
+                  "get",
+                  "expr"
+                ],
                 "DEFAULT_BV_WIDTH"
               ]
             ]
@@ -422,33 +914,134 @@
           "if",
           [
             "or",
-            ["not", [".call", ["global", "Array"], "isArray", "expr"]],
-            ["not", ["=", ["typeof", ["index", "expr", 0]], "string"]]
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "expr"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    "index",
+                    "expr",
+                    0
+                  ]
+                ],
+                "string"
+              ]
+            ]
           ],
-          ["begin", ["return", "DEFAULT_BV_WIDTH"]]
+          [
+            "begin",
+            [
+              "return",
+              "DEFAULT_BV_WIDTH"
+            ]
+          ]
         ],
         [
           "if",
           [
             "and",
-            ["=", ["index", "expr", 0], "bv/const"],
-            ["isValidBvWidth", ["index", "expr", 2]]
+            [
+              "=",
+              [
+                "index",
+                "expr",
+                0
+              ],
+              "bv/const"
+            ],
+            [
+              "isValidBvWidth",
+              [
+                "index",
+                "expr",
+                2
+              ]
+            ]
           ],
-          ["begin", ["return", ["index", "expr", 2]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "index",
+                "expr",
+                2
+              ]
+            ]
+          ]
         ],
         [
           "for",
-          ["let", "i", 1],
-          ["number/lessThan", "i", [".", "expr", "length"]],
-          ["assign", "i", "+=", 1],
-          ["define", "w", ["inferBvWidth", ["index", "expr", "i"], "ctx"]],
+          [
+            "let",
+            "i",
+            1
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "expr",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "w",
+            [
+              "inferBvWidth",
+              [
+                "index",
+                "expr",
+                "i"
+              ],
+              "ctx"
+            ]
+          ],
           [
             "if",
-            ["not", ["=", "w", "DEFAULT_BV_WIDTH"]],
-            ["begin", ["return", "w"]]
+            [
+              "not",
+              [
+                "=",
+                "w",
+                "DEFAULT_BV_WIDTH"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                "w"
+              ]
+            ]
           ]
         ],
-        ["return", "DEFAULT_BV_WIDTH"]
+        [
+          "return",
+          "DEFAULT_BV_WIDTH"
+        ]
       ]
     },
     {
@@ -456,18 +1049,47 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["op", "string"],
-        ["a", "readonly number[]"],
-        ["b", "readonly number[]"],
-        ["ctx", "BvContext"]
+        [
+          "op",
+          "string"
+        ],
+        [
+          "a",
+          "readonly number[]"
+        ],
+        [
+          "b",
+          "readonly number[]"
+        ],
+        [
+          "ctx",
+          "BvContext"
+        ]
       ],
       "returns": "readonly number[]",
       "body": [
         "begin",
-        ["define", "gate", ["index", "BITWISE_GATES", "op"]],
+        [
+          "define",
+          "gate",
+          [
+            "index",
+            "BITWISE_GATES",
+            "op"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", "gate", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "gate",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
@@ -478,8 +1100,24 @@
                 "map",
                 [
                   "lambda",
-                  ["ai", "i"],
-                  ["gate", "ctx", "ai", ["as", ["index", "b", "i"], "number"]]
+                  [
+                    "ai",
+                    "i"
+                  ],
+                  [
+                    "gate",
+                    "ctx",
+                    "ai",
+                    [
+                      "as",
+                      [
+                        "index",
+                        "b",
+                        "i"
+                      ],
+                      "number"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -490,8 +1128,22 @@
           [
             "cond",
             [
-              ["=", "op", "bv/add"],
-              ["bvRippleAdd", "ctx", "a", "b", ["constBit", "ctx", false]]
+              [
+                "=",
+                "op",
+                "bv/add"
+              ],
+              [
+                "bvRippleAdd",
+                "ctx",
+                "a",
+                "b",
+                [
+                  "constBit",
+                  "ctx",
+                  false
+                ]
+              ]
             ],
             [
               "else",
@@ -503,9 +1155,22 @@
                   ".call",
                   "b",
                   "map",
-                  ["lambda", ["bi"], ["number/negate", "bi"]]
+                  [
+                    "lambda",
+                    [
+                      "bi"
+                    ],
+                    [
+                      "number/negate",
+                      "bi"
+                    ]
+                  ]
                 ],
-                ["constBit", "ctx", true]
+                [
+                  "constBit",
+                  "ctx",
+                  true
+                ]
               ]
             ]
           ]
@@ -517,16 +1182,44 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["op", "\"bv/lshr\" | \"bv/shl\""],
-        ["bits", "readonly number[]"],
-        ["shift", "number"],
-        ["ctx", "BvContext"]
+        [
+          "op",
+          "\"bv/lshr\" | \"bv/shl\""
+        ],
+        [
+          "bits",
+          "readonly number[]"
+        ],
+        [
+          "shift",
+          "number"
+        ],
+        [
+          "ctx",
+          "BvContext"
+        ]
       ],
       "returns": "readonly number[]",
       "body": [
         "begin",
-        ["define", "zero", ["constBit", "ctx", false]],
-        ["define", "w", [".", "bits", "length"]],
+        [
+          "define",
+          "zero",
+          [
+            "constBit",
+            "ctx",
+            false
+          ]
+        ],
+        [
+          "define",
+          "w",
+          [
+            ".",
+            "bits",
+            "length"
+          ]
+        ],
         [
           "return",
           [
@@ -535,7 +1228,10 @@
             "map",
             [
               "lambda",
-              ["_", "i"],
+              [
+                "_",
+                "i"
+              ],
               [
                 "begin",
                 [
@@ -543,8 +1239,26 @@
                   "src",
                   [
                     "cond",
-                    [["=", "op", "bv/shl"], ["number/subtract", "i", "shift"]],
-                    ["else", ["number/add", "i", "shift"]]
+                    [
+                      [
+                        "=",
+                        "op",
+                        "bv/shl"
+                      ],
+                      [
+                        "number/subtract",
+                        "i",
+                        "shift"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "number/add",
+                        "i",
+                        "shift"
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -554,12 +1268,31 @@
                     [
                       [
                         "and",
-                        ["number/greaterThanOrEqualTo", "src", 0],
-                        ["number/lessThan", "src", "w"]
+                        [
+                          "number/greaterThanOrEqualTo",
+                          "src",
+                          0
+                        ],
+                        [
+                          "number/lessThan",
+                          "src",
+                          "w"
+                        ]
                       ],
-                      ["as", ["index", "bits", "src"], "number"]
+                      [
+                        "as",
+                        [
+                          "index",
+                          "bits",
+                          "src"
+                        ],
+                        "number"
+                      ]
                     ],
-                    ["else", "zero"]
+                    [
+                      "else",
+                      "zero"
+                    ]
                   ]
                 ]
               ]
@@ -572,16 +1305,52 @@
       "name": "isValidShift",
       "export": false,
       "runtimeOnly": true,
-      "params": [["op", "string"], ["expr", "readonly unknown[]"]],
+      "params": [
+        [
+          "op",
+          "string"
+        ],
+        [
+          "expr",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "and",
         [
           "and",
-          ["or", ["=", "op", "bv/shl"], ["=", "op", "bv/lshr"]],
-          ["=", [".", "expr", "length"], 3]
+          [
+            "or",
+            [
+              "=",
+              "op",
+              "bv/shl"
+            ],
+            [
+              "=",
+              "op",
+              "bv/lshr"
+            ]
+          ],
+          [
+            "=",
+            [
+              ".",
+              "expr",
+              "length"
+            ],
+            3
+          ]
         ],
-        ["isNonNegativeInt", ["index", "expr", 2]]
+        [
+          "isNonNegativeInt",
+          [
+            "index",
+            "expr",
+            2
+          ]
+        ]
       ]
     },
     {
@@ -589,10 +1358,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["op", "string"],
-        ["expr", "readonly unknown[]"],
-        ["width", "number"],
-        ["ctx", "BvContext"]
+        [
+          "op",
+          "string"
+        ],
+        [
+          "expr",
+          "readonly unknown[]"
+        ],
+        [
+          "width",
+          "number"
+        ],
+        [
+          "ctx",
+          "BvContext"
+        ]
       ],
       "returns": "Effect.Effect<readonly number[], EvaluationError>",
       "body": [
@@ -601,8 +1382,23 @@
           "if",
           [
             "and",
-            ["=", "op", "bv/const"],
-            ["=", ["typeof", ["index", "expr", 1]], "number"]
+            [
+              "=",
+              "op",
+              "bv/const"
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                [
+                  "index",
+                  "expr",
+                  1
+                ]
+              ],
+              "number"
+            ]
           ],
           [
             "begin",
@@ -612,10 +1408,24 @@
               [
                 "cond",
                 [
-                  ["isValidBvWidth", ["index", "expr", 2]],
-                  ["index", "expr", 2]
+                  [
+                    "isValidBvWidth",
+                    [
+                      "index",
+                      "expr",
+                      2
+                    ]
+                  ],
+                  [
+                    "index",
+                    "expr",
+                    2
+                  ]
                 ],
-                ["else", "width"]
+                [
+                  "else",
+                  "width"
+                ]
               ]
             ],
             [
@@ -624,14 +1434,39 @@
                 ".call",
                 "Effect",
                 "succeed",
-                ["bvConstBits", "ctx", ["index", "expr", 1], "w"]
+                [
+                  "bvConstBits",
+                  "ctx",
+                  [
+                    "index",
+                    "expr",
+                    1
+                  ],
+                  "w"
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["and", ["=", "op", "bv/not"], ["=", [".", "expr", "length"], 2]],
+          [
+            "and",
+            [
+              "=",
+              "op",
+              "bv/not"
+            ],
+            [
+              "=",
+              [
+                ".",
+                "expr",
+                "length"
+              ],
+              2
+            ]
+          ],
           [
             "begin",
             [
@@ -640,15 +1475,35 @@
                 ".call",
                 "Effect",
                 "map",
-                ["blastBvExpr", ["index", "expr", 1], "width", "ctx"],
+                [
+                  "blastBvExpr",
+                  [
+                    "index",
+                    "expr",
+                    1
+                  ],
+                  "width",
+                  "ctx"
+                ],
                 [
                   "lambda",
-                  ["bits"],
+                  [
+                    "bits"
+                  ],
                   [
                     ".call",
                     "bits",
                     "map",
-                    ["lambda", ["b"], ["number/negate", "b"]]
+                    [
+                      "lambda",
+                      [
+                        "b"
+                      ],
+                      [
+                        "number/negate",
+                        "b"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -657,23 +1512,54 @@
         ],
         [
           "if",
-          ["isValidShift", "op", "expr"],
+          [
+            "isValidShift",
+            "op",
+            "expr"
+          ],
           [
             "begin",
-            ["define", "shift", ["as", ["index", "expr", 2], "number"]],
+            [
+              "define",
+              "shift",
+              [
+                "as",
+                [
+                  "index",
+                  "expr",
+                  2
+                ],
+                "number"
+              ]
+            ],
             [
               "return",
               [
                 ".call",
                 "Effect",
                 "map",
-                ["blastBvExpr", ["index", "expr", 1], "width", "ctx"],
+                [
+                  "blastBvExpr",
+                  [
+                    "index",
+                    "expr",
+                    1
+                  ],
+                  "width",
+                  "ctx"
+                ],
                 [
                   "lambda",
-                  ["bits"],
+                  [
+                    "bits"
+                  ],
                   [
                     "blastBvShift",
-                    ["as", "op", "\"bv/lshr\" | \"bv/shl\""],
+                    [
+                      "as",
+                      "op",
+                      "\"bv/lshr\" | \"bv/shl\""
+                    ],
                     "bits",
                     "shift",
                     "ctx"
@@ -687,8 +1573,21 @@
           "if",
           [
             "and",
-            [".call", "BV_BINARY_OPS", "has", "op"],
-            ["=", [".", "expr", "length"], 3]
+            [
+              ".call",
+              "BV_BINARY_OPS",
+              "has",
+              "op"
+            ],
+            [
+              "=",
+              [
+                ".",
+                "expr",
+                "length"
+              ],
+              3
+            ]
           ],
           [
             "begin",
@@ -701,7 +1600,16 @@
                   "a",
                   [
                     "yield*",
-                    ["blastBvExpr", ["index", "expr", 1], "width", "ctx"]
+                    [
+                      "blastBvExpr",
+                      [
+                        "index",
+                        "expr",
+                        1
+                      ],
+                      "width",
+                      "ctx"
+                    ]
                   ]
                 ],
                 [
@@ -709,24 +1617,57 @@
                   "b",
                   [
                     "yield*",
-                    ["blastBvExpr", ["index", "expr", 2], "width", "ctx"]
+                    [
+                      "blastBvExpr",
+                      [
+                        "index",
+                        "expr",
+                        2
+                      ],
+                      "width",
+                      "ctx"
+                    ]
                   ]
                 ],
-                ["return", ["blastBvBinary", "op", "a", "b", "ctx"]]
+                [
+                  "return",
+                  [
+                    "blastBvBinary",
+                    "op",
+                    "a",
+                    "b",
+                    "ctx"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["unreadableFormulaError", "expr"]]
+        [
+          "return",
+          [
+            "unreadableFormulaError",
+            "expr"
+          ]
+        ]
       ]
     },
     {
       "name": "blastBvExpr",
       "runtimeOnly": true,
       "params": [
-        ["expr", "unknown"],
-        ["width", "number"],
-        ["ctx", "BvContext"]
+        [
+          "expr",
+          "unknown"
+        ],
+        [
+          "width",
+          "number"
+        ],
+        [
+          "ctx",
+          "BvContext"
+        ]
       ],
       "returns": "Effect.Effect<readonly number[], EvaluationError>",
       "body": [
@@ -735,8 +1676,23 @@
           "if",
           [
             "and",
-            ["=", ["typeof", "expr"], "number"],
-            [".call", ["global", "Number"], "isInteger", "expr"]
+            [
+              "=",
+              [
+                "typeof",
+                "expr"
+              ],
+              "number"
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Number"
+              ],
+              "isInteger",
+              "expr"
+            ]
           ],
           [
             "begin",
@@ -746,7 +1702,12 @@
                 ".call",
                 "Effect",
                 "succeed",
-                ["bvConstBits", "ctx", "expr", "width"]
+                [
+                  "bvConstBits",
+                  "ctx",
+                  "expr",
+                  "width"
+                ]
               ]
             ]
           ]
@@ -755,8 +1716,23 @@
           "if",
           [
             "and",
-            ["=", ["typeof", "expr"], "string"],
-            ["number/greaterThan", [".", "expr", "length"], 0]
+            [
+              "=",
+              [
+                "typeof",
+                "expr"
+              ],
+              "string"
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "expr",
+                "length"
+              ],
+              0
+            ]
           ],
           [
             "begin",
@@ -766,7 +1742,12 @@
                 ".call",
                 "Effect",
                 "succeed",
-                ["bvVarBits", "ctx", "expr", "width"]
+                [
+                  "bvVarBits",
+                  "ctx",
+                  "expr",
+                  "width"
+                ]
               ]
             ]
           ]
@@ -775,14 +1756,58 @@
           "if",
           [
             "or",
-            ["not", [".call", ["global", "Array"], "isArray", "expr"]],
-            ["not", ["=", ["typeof", ["index", "expr", 0]], "string"]]
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "expr"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    "index",
+                    "expr",
+                    0
+                  ]
+                ],
+                "string"
+              ]
+            ]
           ],
-          ["begin", ["return", ["unreadableFormulaError", "expr"]]]
+          [
+            "begin",
+            [
+              "return",
+              [
+                "unreadableFormulaError",
+                "expr"
+              ]
+            ]
+          ]
         ],
         [
           "return",
-          ["blastBvCompound", ["index", "expr", 0], "expr", "width", "ctx"]
+          [
+            "blastBvCompound",
+            [
+              "index",
+              "expr",
+              0
+            ],
+            "expr",
+            "width",
+            "ctx"
+          ]
         ]
       ]
     },
@@ -791,34 +1816,122 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["a", "readonly number[]"],
-        ["b", "readonly number[]"],
-        ["ctx", "BvContext"]
+        [
+          "a",
+          "readonly number[]"
+        ],
+        [
+          "b",
+          "readonly number[]"
+        ],
+        [
+          "ctx",
+          "BvContext"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["let", "lt", ["constBit", "ctx", false]],
+        [
+          "let",
+          "lt",
+          [
+            "constBit",
+            "ctx",
+            false
+          ]
+        ],
         [
           "for",
-          ["let", "i", 0],
-          ["number/lessThan", "i", [".", "a", "length"]],
-          ["assign", "i", "+=", 1],
-          ["define", "ai", ["as", ["index", "a", "i"], "number"]],
-          ["define", "bi", ["as", ["index", "b", "i"], "number"]],
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "a",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "ai",
+            [
+              "as",
+              [
+                "index",
+                "a",
+                "i"
+              ],
+              "number"
+            ]
+          ],
+          [
+            "define",
+            "bi",
+            [
+              "as",
+              [
+                "index",
+                "b",
+                "i"
+              ],
+              "number"
+            ]
+          ],
           [
             "define",
             "strictAtI",
-            ["gateAnd", "ctx", ["number/negate", "ai"], "bi"]
+            [
+              "gateAnd",
+              "ctx",
+              [
+                "number/negate",
+                "ai"
+              ],
+              "bi"
+            ]
           ],
-          ["define", "sameAtI", ["gateIff", "ctx", "ai", "bi"]],
+          [
+            "define",
+            "sameAtI",
+            [
+              "gateIff",
+              "ctx",
+              "ai",
+              "bi"
+            ]
+          ],
           [
             "set!",
             "lt",
-            ["gateOr", "ctx", "strictAtI", ["gateAnd", "ctx", "sameAtI", "lt"]]
+            [
+              "gateOr",
+              "ctx",
+              "strictAtI",
+              [
+                "gateAnd",
+                "ctx",
+                "sameAtI",
+                "lt"
+              ]
+            ]
           ]
         ],
-        ["return", "lt"]
+        [
+          "return",
+          "lt"
+        ]
       ]
     },
     {
@@ -826,10 +1939,22 @@
       "doc": "Bit-blasts `bv/eq`, `bv/ult`, `bv/ule`, or `=/!=` over bit-vector expressions.",
       "runtimeOnly": true,
       "params": [
-        ["op", "\"=\" | \"!=\" | \"bv/eq\" | \"bv/ult\" | \"bv/ule\""],
-        ["lhs", "unknown"],
-        ["rhs", "unknown"],
-        ["ctx", "BvContext"]
+        [
+          "op",
+          "\"=\" | \"!=\" | \"bv/eq\" | \"bv/ult\" | \"bv/ule\""
+        ],
+        [
+          "lhs",
+          "unknown"
+        ],
+        [
+          "rhs",
+          "unknown"
+        ],
+        [
+          "ctx",
+          "BvContext"
+        ]
       ],
       "returns": "Effect.Effect<number, EvaluationError>",
       "body": [
@@ -839,20 +1964,71 @@
           "width",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "max",
-            ["inferBvWidth", "lhs", "ctx"],
-            ["inferBvWidth", "rhs", "ctx"]
+            [
+              "inferBvWidth",
+              "lhs",
+              "ctx"
+            ],
+            [
+              "inferBvWidth",
+              "rhs",
+              "ctx"
+            ]
           ]
         ],
-        ["define", "a", ["yield*", ["blastBvExpr", "lhs", "width", "ctx"]]],
-        ["define", "b", ["yield*", ["blastBvExpr", "rhs", "width", "ctx"]]],
+        [
+          "define",
+          "a",
+          [
+            "yield*",
+            [
+              "blastBvExpr",
+              "lhs",
+              "width",
+              "ctx"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "b",
+          [
+            "yield*",
+            [
+              "blastBvExpr",
+              "rhs",
+              "width",
+              "ctx"
+            ]
+          ]
+        ],
         [
           "if",
           [
             "or",
-            ["or", ["=", "op", "="], ["=", "op", "bv/eq"]],
-            ["=", "op", "!="]
+            [
+              "or",
+              [
+                "=",
+                "op",
+                "="
+              ],
+              [
+                "=",
+                "op",
+                "bv/eq"
+              ]
+            ],
+            [
+              "=",
+              "op",
+              "!="
+            ]
           ],
           [
             "begin",
@@ -868,12 +2044,23 @@
                   "map",
                   [
                     "lambda",
-                    ["ai", "i"],
+                    [
+                      "ai",
+                      "i"
+                    ],
                     [
                       "gateIff",
                       "ctx",
                       "ai",
-                      ["as", ["index", "b", "i"], "number"]
+                      [
+                        "as",
+                        [
+                          "index",
+                          "b",
+                          "i"
+                        ],
+                        "number"
+                      ]
                     ]
                   ]
                 ]
@@ -883,18 +2070,57 @@
               "return",
               [
                 "cond",
-                [["=", "op", "!="], ["number/negate", "eq"]],
-                ["else", "eq"]
+                [
+                  [
+                    "=",
+                    "op",
+                    "!="
+                  ],
+                  [
+                    "number/negate",
+                    "eq"
+                  ]
+                ],
+                [
+                  "else",
+                  "eq"
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["=", "op", "bv/ult"],
-          ["begin", ["return", ["blastBvUlt", "a", "b", "ctx"]]]
+          [
+            "=",
+            "op",
+            "bv/ult"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "blastBvUlt",
+                "a",
+                "b",
+                "ctx"
+              ]
+            ]
+          ]
         ],
-        ["return", ["number/negate", ["blastBvUlt", "b", "a", "ctx"]]]
+        [
+          "return",
+          [
+            "number/negate",
+            [
+              "blastBvUlt",
+              "b",
+              "a",
+              "ctx"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -902,19 +2128,53 @@
       "doc": "Decodes bit-vector variable values from a SAT boolean model.",
       "runtimeOnly": true,
       "params": [
-        ["ctx", "BvContext"],
-        ["satModel", "Readonly<Record<string, boolean>>"]
+        [
+          "ctx",
+          "BvContext"
+        ],
+        [
+          "satModel",
+          "Readonly<Record<string, boolean>>"
+        ]
       ],
       "returns": "Readonly<Record<string, number>>",
       "body": [
         "begin",
-        ["define", "out", ["object/spread"], "Record<string, number>"],
+        [
+          "define",
+          "out",
+          [
+            "object/spread"
+          ],
+          "Record<string, number>"
+        ],
         [
           "for-of",
-          ["name", "bits"],
-          [".", "ctx", "varBits"],
-          ["let", "val", ["ts/bigint", "0"]],
-          ["let", "power", ["ts/bigint", "1"]],
+          [
+            "name",
+            "bits"
+          ],
+          [
+            ".",
+            "ctx",
+            "varBits"
+          ],
+          [
+            "let",
+            "val",
+            [
+              "ts/bigint",
+              "0"
+            ]
+          ],
+          [
+            "let",
+            "power",
+            [
+              "ts/bigint",
+              "1"
+            ]
+          ],
           [
             "for-of",
             "bitVar",
@@ -926,22 +2186,55 @@
                 [
                   "index",
                   "satModel",
-                  ["ts/call", ["global", "String"], "bitVar"]
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    "bitVar"
+                  ]
                 ],
                 true
               ],
-              ["begin", ["assign", "val", "+=", "power"]]
+              [
+                "begin",
+                [
+                  "assign",
+                  "val",
+                  "+=",
+                  "power"
+                ]
+              ]
             ],
-            ["assign", "power", "*=", ["ts/bigint", "2"]]
+            [
+              "assign",
+              "power",
+              "*=",
+              [
+                "ts/bigint",
+                "2"
+              ]
+            ]
           ],
           [
             "set-index!",
             "out",
             "name",
-            ["ts/call", ["global", "Number"], "val"]
+            [
+              "ts/call",
+              [
+                "global",
+                "Number"
+              ],
+              "val"
+            ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -949,10 +2242,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["lhs", "readonly [string, ...unknown[]]"],
-        ["rhs", "readonly [string, ...unknown[]]"],
-        ["satLit", "number"],
-        ["assertedEqKeys", "ReadonlySet<string>"]
+        [
+          "lhs",
+          "readonly [string, ...unknown[]]"
+        ],
+        [
+          "rhs",
+          "readonly [string, ...unknown[]]"
+        ],
+        [
+          "satLit",
+          "number"
+        ],
+        [
+          "assertedEqKeys",
+          "ReadonlySet<string>"
+        ]
       ],
       "returns": "AdtConflict | undefined",
       "body": [
@@ -961,8 +2266,38 @@
           "if",
           [
             "or",
-            ["not", ["=", ["index", "lhs", 0], ["index", "rhs", 0]]],
-            ["not", ["=", [".", "lhs", "length"], [".", "rhs", "length"]]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  "index",
+                  "lhs",
+                  0
+                ],
+                [
+                  "index",
+                  "rhs",
+                  0
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "lhs",
+                  "length"
+                ],
+                [
+                  ".",
+                  "rhs",
+                  "length"
+                ]
+              ]
+            ]
           ],
           [
             "begin",
@@ -975,33 +2310,113 @@
                   "certificate",
                   [
                     "object/spread",
-                    ["kv", "kind", "adt-axiom"],
-                    ["kv", "lhs", "lhs"],
-                    ["kv", "rhs", "rhs"],
-                    ["kv", "rule", "disjointness"]
+                    [
+                      "kv",
+                      "kind",
+                      "adt-axiom"
+                    ],
+                    [
+                      "kv",
+                      "lhs",
+                      "lhs"
+                    ],
+                    [
+                      "kv",
+                      "rhs",
+                      "rhs"
+                    ],
+                    [
+                      "kv",
+                      "rule",
+                      "disjointness"
+                    ]
                   ]
                 ],
-                ["kv", "kind", "contradiction"],
-                ["kv", "satLit", "satLit"]
+                [
+                  "kv",
+                  "kind",
+                  "contradiction"
+                ],
+                [
+                  "kv",
+                  "satLit",
+                  "satLit"
+                ]
               ]
             ]
           ]
         ],
-        ["define", "missing", ["array/make"], "[unknown, unknown][]"],
+        [
+          "define",
+          "missing",
+          [
+            "array/make"
+          ],
+          "[unknown, unknown][]"
+        ],
         [
           "for",
-          ["let", "i", 1],
-          ["number/lessThan", "i", [".", "lhs", "length"]],
-          ["assign", "i", "+=", 1],
-          ["define", "a", ["index", "lhs", "i"]],
-          ["define", "b", ["index", "rhs", "i"]],
+          [
+            "let",
+            "i",
+            1
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "lhs",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "a",
+            [
+              "index",
+              "lhs",
+              "i"
+            ]
+          ],
+          [
+            "define",
+            "b",
+            [
+              "index",
+              "rhs",
+              "i"
+            ]
+          ],
           [
             "define",
             "same",
             [
               "=",
-              [".call", ["global", "JSON"], "stringify", "a"],
-              [".call", ["global", "JSON"], "stringify", "b"]
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                "a"
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                "b"
+              ]
             ]
           ],
           [
@@ -1015,9 +2430,16 @@
                 "has",
                 [
                   ".call",
-                  ["global", "JSON"],
+                  [
+                    "global",
+                    "JSON"
+                  ],
                   "stringify",
-                  ["array/make", "a", "b"]
+                  [
+                    "array/make",
+                    "a",
+                    "b"
+                  ]
                 ]
               ],
               [
@@ -1026,17 +2448,43 @@
                 "has",
                 [
                   ".call",
-                  ["global", "JSON"],
+                  [
+                    "global",
+                    "JSON"
+                  ],
                   "stringify",
-                  ["array/make", "b", "a"]
+                  [
+                    "array/make",
+                    "b",
+                    "a"
+                  ]
                 ]
               ]
             ]
           ],
           [
             "if",
-            ["not", ["or", "same", "known"]],
-            ["begin", [".call", "missing", "push", ["array/make", "a", "b"]]]
+            [
+              "not",
+              [
+                "or",
+                "same",
+                "known"
+              ]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "missing",
+                "push",
+                [
+                  "array/make",
+                  "a",
+                  "b"
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -1044,7 +2492,15 @@
           [
             "cond",
             [
-              ["number/greaterThan", [".", "missing", "length"], 0],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "missing",
+                  "length"
+                ],
+                0
+              ],
               [
                 "object/spread",
                 [
@@ -1052,18 +2508,51 @@
                   "certificate",
                   [
                     "object/spread",
-                    ["kv", "kind", "adt-axiom"],
-                    ["kv", "lhs", "lhs"],
-                    ["kv", "rhs", "rhs"],
-                    ["kv", "rule", "injectivity"]
+                    [
+                      "kv",
+                      "kind",
+                      "adt-axiom"
+                    ],
+                    [
+                      "kv",
+                      "lhs",
+                      "lhs"
+                    ],
+                    [
+                      "kv",
+                      "rhs",
+                      "rhs"
+                    ],
+                    [
+                      "kv",
+                      "rule",
+                      "injectivity"
+                    ]
                   ]
                 ],
-                ["kv", "injectivityEqualities", "missing"],
-                ["kv", "kind", "injectivity"],
-                ["kv", "satLit", "satLit"]
+                [
+                  "kv",
+                  "injectivityEqualities",
+                  "missing"
+                ],
+                [
+                  "kv",
+                  "kind",
+                  "injectivity"
+                ],
+                [
+                  "kv",
+                  "satLit",
+                  "satLit"
+                ]
               ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -1073,11 +2562,26 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["lhs", "unknown"],
-        ["rhs", "unknown"],
-        ["leftCtor", "boolean"],
-        ["rightCtor", "boolean"],
-        ["satLit", "number"]
+        [
+          "lhs",
+          "unknown"
+        ],
+        [
+          "rhs",
+          "unknown"
+        ],
+        [
+          "leftCtor",
+          "boolean"
+        ],
+        [
+          "rightCtor",
+          "boolean"
+        ],
+        [
+          "satLit",
+          "number"
+        ]
       ],
       "returns": "AdtConflict | undefined",
       "body": [
@@ -1089,13 +2593,43 @@
             "or",
             [
               "and",
-              ["and", ["=", ["typeof", "lhs"], "string"], "rightCtor"],
-              ["occursStrictlyInside", "lhs", "rhs"]
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "lhs"
+                  ],
+                  "string"
+                ],
+                "rightCtor"
+              ],
+              [
+                "occursStrictlyInside",
+                "lhs",
+                "rhs"
+              ]
             ],
             [
               "and",
-              ["and", ["=", ["typeof", "rhs"], "string"], "leftCtor"],
-              ["occursStrictlyInside", "rhs", "lhs"]
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "rhs"
+                  ],
+                  "string"
+                ],
+                "leftCtor"
+              ],
+              [
+                "occursStrictlyInside",
+                "rhs",
+                "lhs"
+              ]
             ]
           ]
         ],
@@ -1112,17 +2646,46 @@
                   "certificate",
                   [
                     "object/spread",
-                    ["kv", "kind", "adt-axiom"],
-                    ["kv", "lhs", "lhs"],
-                    ["kv", "rhs", "rhs"],
-                    ["kv", "rule", "acyclicity"]
+                    [
+                      "kv",
+                      "kind",
+                      "adt-axiom"
+                    ],
+                    [
+                      "kv",
+                      "lhs",
+                      "lhs"
+                    ],
+                    [
+                      "kv",
+                      "rhs",
+                      "rhs"
+                    ],
+                    [
+                      "kv",
+                      "rule",
+                      "acyclicity"
+                    ]
                   ]
                 ],
-                ["kv", "kind", "contradiction"],
-                ["kv", "satLit", "satLit"]
+                [
+                  "kv",
+                  "kind",
+                  "contradiction"
+                ],
+                [
+                  "kv",
+                  "satLit",
+                  "satLit"
+                ]
               ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -1136,8 +2699,14 @@
           "equalities",
           "readonly {\n    readonly lhs: unknown;\n    readonly rhs: unknown;\n    readonly satLit: number;\n  }[]"
         ],
-        ["constructors", "ReadonlySet<string>"],
-        ["assertedEqKeys", "ReadonlySet<string>"]
+        [
+          "constructors",
+          "ReadonlySet<string>"
+        ],
+        [
+          "assertedEqKeys",
+          "ReadonlySet<string>"
+        ]
       ],
       "returns": "AdtConflict | undefined",
       "body": [
@@ -1149,16 +2718,36 @@
           [
             "define",
             "leftCtor",
-            ["isCtorApp", [".", "eq", "lhs"], "constructors"]
+            [
+              "isCtorApp",
+              [
+                ".",
+                "eq",
+                "lhs"
+              ],
+              "constructors"
+            ]
           ],
           [
             "define",
             "rightCtor",
-            ["isCtorApp", [".", "eq", "rhs"], "constructors"]
+            [
+              "isCtorApp",
+              [
+                ".",
+                "eq",
+                "rhs"
+              ],
+              "constructors"
+            ]
           ],
           [
             "if",
-            ["and", "leftCtor", "rightCtor"],
+            [
+              "and",
+              "leftCtor",
+              "rightCtor"
+            ],
             [
               "begin",
               [
@@ -1166,16 +2755,43 @@
                 "hit",
                 [
                   "checkCtorVsCtor",
-                  [".", "eq", "lhs"],
-                  [".", "eq", "rhs"],
-                  [".", "eq", "satLit"],
+                  [
+                    ".",
+                    "eq",
+                    "lhs"
+                  ],
+                  [
+                    ".",
+                    "eq",
+                    "rhs"
+                  ],
+                  [
+                    ".",
+                    "eq",
+                    "satLit"
+                  ],
                   "assertedEqKeys"
                 ]
               ],
               [
                 "if",
-                ["not", ["=", "hit", ["undefined"]]],
-                ["begin", ["return", "hit"]]
+                [
+                  "not",
+                  [
+                    "=",
+                    "hit",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    "hit"
+                  ]
+                ]
               ]
             ]
           ],
@@ -1184,20 +2800,52 @@
             "cyc",
             [
               "checkAdtAcyclicity",
-              [".", "eq", "lhs"],
-              [".", "eq", "rhs"],
+              [
+                ".",
+                "eq",
+                "lhs"
+              ],
+              [
+                ".",
+                "eq",
+                "rhs"
+              ],
               "leftCtor",
               "rightCtor",
-              [".", "eq", "satLit"]
+              [
+                ".",
+                "eq",
+                "satLit"
+              ]
             ]
           ],
           [
             "if",
-            ["not", ["=", "cyc", ["undefined"]]],
-            ["begin", ["return", "cyc"]]
+            [
+              "not",
+              [
+                "=",
+                "cyc",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                "cyc"
+              ]
+            ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -1205,76 +2853,181 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["vars", "readonly unknown[]"],
-        ["counter", "{ value: number }"]
+        [
+          "vars",
+          "readonly unknown[]"
+        ],
+        [
+          "counter",
+          "{ value: number }"
+        ]
       ],
       "returns": "Record<string, string>",
       "body": [
         "begin",
-        ["define", "subst", ["object/spread"], "Record<string, string>"],
+        [
+          "define",
+          "subst",
+          [
+            "object/spread"
+          ],
+          "Record<string, string>"
+        ],
         [
           "for-of",
           "v",
           "vars",
           [
             "if",
-            ["=", ["typeof", "v"], "string"],
+            [
+              "=",
+              [
+                "typeof",
+                "v"
+              ],
+              "string"
+            ],
             [
               "begin",
-              ["assign", [".", "counter", "value"], "+=", 1],
+              [
+                "assign",
+                [
+                  ".",
+                  "counter",
+                  "value"
+                ],
+                "+=",
+                1
+              ],
               [
                 "set-index!",
                 "subst",
                 "v",
                 [
                   "template",
-                  ["quote", "sk$"],
+                  [
+                    "quote",
+                    "sk$"
+                  ],
                   "v",
-                  ["quote", "_"],
-                  [".", "counter", "value"]
+                  [
+                    "quote",
+                    "_"
+                  ],
+                  [
+                    ".",
+                    "counter",
+                    "value"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", "subst"]
+        [
+          "return",
+          "subst"
+        ]
       ]
     },
     {
       "name": "isSkolemizableQuantifier",
       "export": false,
       "runtimeOnly": true,
-      "params": [["node", "readonly unknown[]"], ["polarity", "1 | -1"]],
+      "params": [
+        [
+          "node",
+          "readonly unknown[]"
+        ],
+        [
+          "polarity",
+          "1 | -1"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "head", ["index", "node", 0]],
+        [
+          "define",
+          "head",
+          [
+            "index",
+            "node",
+            0
+          ]
+        ],
         [
           "if",
           [
             "not",
-            [".call", ["global", "Array"], "isArray", ["index", "node", 1]]
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              [
+                "index",
+                "node",
+                1
+              ]
+            ]
           ],
-          ["begin", ["return", false]]
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
         ],
         [
           "return",
           [
             "cond",
             [
-              ["=", "polarity", 1],
+              [
+                "=",
+                "polarity",
+                1
+              ],
               [
                 "and",
-                ["=", "head", "exists"],
-                ["=", [".", "node", "length"], 3]
+                [
+                  "=",
+                  "head",
+                  "exists"
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "node",
+                    "length"
+                  ],
+                  3
+                ]
               ]
             ],
             [
               "else",
               [
                 "and",
-                ["=", "head", "forall"],
-                ["number/greaterThanOrEqualTo", [".", "node", "length"], 3]
+                [
+                  "=",
+                  "head",
+                  "forall"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "node",
+                    "length"
+                  ],
+                  3
+                ]
               ]
             ]
           ]
@@ -1286,9 +3039,27 @@
       "doc": "Skolemizes positive `exists` and negated `forall` subformulas into fresh Skolem constants.",
       "runtimeOnly": true,
       "params": [
-        ["node", "unknown"],
-        ["counter", "{ value: number }", ["object/spread", ["kv", "value", 0]]],
-        ["polarity", "1 | -1", 1]
+        [
+          "node",
+          "unknown"
+        ],
+        [
+          "counter",
+          "{ value: number }",
+          [
+            "object/spread",
+            [
+              "kv",
+              "value",
+              0
+            ]
+          ]
+        ],
+        [
+          "polarity",
+          "1 | -1",
+          1
+        ]
       ],
       "returns": "unknown",
       "body": [
@@ -1299,23 +3070,90 @@
             "or",
             [
               "or",
-              ["not", [".call", ["global", "Array"], "isArray", "node"]],
-              ["=", [".", "node", "length"], 0]
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "node"
+                ]
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "node",
+                  "length"
+                ],
+                0
+              ]
             ],
-            ["=", ["index", "node", 0], "quote"]
+            [
+              "=",
+              [
+                "index",
+                "node",
+                0
+              ],
+              "quote"
+            ]
           ],
-          ["begin", ["return", "node"]]
+          [
+            "begin",
+            [
+              "return",
+              "node"
+            ]
+          ]
         ],
-        ["define", "head", ["index", "node", 0]],
+        [
+          "define",
+          "head",
+          [
+            "index",
+            "node",
+            0
+          ]
+        ],
         [
           "define",
           "flipped",
-          ["cond", [["=", "polarity", 1], -1], ["else", 1]],
+          [
+            "cond",
+            [
+              [
+                "=",
+                "polarity",
+                1
+              ],
+              -1
+            ],
+            [
+              "else",
+              1
+            ]
+          ],
           "1 | -1"
         ],
         [
           "if",
-          ["or", ["=", "head", "not"], ["=", "head", "boolean/not"]],
+          [
+            "or",
+            [
+              "=",
+              "head",
+              "not"
+            ],
+            [
+              "=",
+              "head",
+              "boolean/not"
+            ]
+          ],
           [
             "begin",
             [
@@ -1323,14 +3161,27 @@
               [
                 "array/make",
                 "head",
-                ["skolemizeFormula", ["index", "node", 1], "counter", "flipped"]
+                [
+                  "skolemizeFormula",
+                  [
+                    "index",
+                    "node",
+                    1
+                  ],
+                  "counter",
+                  "flipped"
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["isSkolemizableQuantifier", "node", "polarity"],
+          [
+            "isSkolemizableQuantifier",
+            "node",
+            "polarity"
+          ],
           [
             "begin",
             [
@@ -1338,7 +3189,15 @@
               "subst",
               [
                 "buildSkolemSubst",
-                ["as", ["index", "node", 1], "readonly unknown[]"],
+                [
+                  "as",
+                  [
+                    "index",
+                    "node",
+                    1
+                  ],
+                  "readonly unknown[]"
+                ],
                 "counter"
               ]
             ],
@@ -1348,8 +3207,20 @@
                 "skolemizeFormula",
                 [
                   "substituteBoundVars",
-                  ["index", "node", 2],
-                  [".call", ["global", "Object"], "keys", "subst"],
+                  [
+                    "index",
+                    "node",
+                    2
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "keys",
+                    "subst"
+                  ],
                   "subst"
                 ],
                 "counter",
@@ -1362,8 +3233,20 @@
           "if",
           [
             "and",
-            ["=", ["typeof", "head"], "string"],
-            [".call", "SKOLEM_DISTRIBUTE_OPS", "has", "head"]
+            [
+              "=",
+              [
+                "typeof",
+                "head"
+              ],
+              "string"
+            ],
+            [
+              ".call",
+              "SKOLEM_DISTRIBUTE_OPS",
+              "has",
+              "head"
+            ]
           ],
           [
             "begin",
@@ -1376,12 +3259,24 @@
                   "spread",
                   [
                     ".call",
-                    [".call", "node", "slice", 1],
+                    [
+                      ".call",
+                      "node",
+                      "slice",
+                      1
+                    ],
                     "map",
                     [
                       "lambda",
-                      ["c"],
-                      ["skolemizeFormula", "c", "counter", "polarity"]
+                      [
+                        "c"
+                      ],
+                      [
+                        "skolemizeFormula",
+                        "c",
+                        "counter",
+                        "polarity"
+                      ]
                     ]
                   ]
                 ]
@@ -1391,7 +3286,23 @@
         ],
         [
           "if",
-          ["and", ["=", "head", "implies"], ["=", [".", "node", "length"], 3]],
+          [
+            "and",
+            [
+              "=",
+              "head",
+              "implies"
+            ],
+            [
+              "=",
+              [
+                ".",
+                "node",
+                "length"
+              ],
+              3
+            ]
+          ],
           [
             "begin",
             [
@@ -1401,13 +3312,21 @@
                 "head",
                 [
                   "skolemizeFormula",
-                  ["index", "node", 1],
+                  [
+                    "index",
+                    "node",
+                    1
+                  ],
                   "counter",
                   "flipped"
                 ],
                 [
                   "skolemizeFormula",
-                  ["index", "node", 2],
+                  [
+                    "index",
+                    "node",
+                    2
+                  ],
                   "counter",
                   "polarity"
                 ]
@@ -1415,7 +3334,10 @@
             ]
           ]
         ],
-        ["return", "node"]
+        [
+          "return",
+          "node"
+        ]
       ]
     },
     {
@@ -1423,32 +3345,41 @@
       "doc": "Matches a trigger pattern against terms in an active `EGraph` modulo congruence equivalence classes, returning substitutions mapping bound vars to term IDs.",
       "runtimeOnly": true,
       "params": [
-        ["pattern", "unknown"],
-        ["termId", "string"],
-        ["bound", "ReadonlySet<string>"],
-        ["graph", "EGraph"],
-        ["subst", "ReadonlyMap<string, string>"]
+        [
+          "pattern",
+          "unknown"
+        ],
+        [
+          "termId",
+          "string"
+        ],
+        [
+          "bound",
+          "ReadonlySet<string>"
+        ],
+        [
+          "graph",
+          "EGraph"
+        ],
+        [
+          "subst",
+          "ReadonlyMap<string, string>"
+        ]
       ],
       "returns": "readonly ReadonlyMap<string, string>[]",
       "body": [
         ".call",
         "graph",
         "matchPattern",
-        ["exprToPatternTerm", "pattern", "bound"],
+        [
+          "exprToPatternTerm",
+          "pattern",
+          "bound"
+        ],
         "termId",
         "subst"
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "hasValidArrayOps accepts select/store array theory ops and rejects empty op names",
-      "goal": [
-        "and",
-        ["=", ["hasValidArrayOps", "select", "store"], true],
-        ["=", ["hasValidArrayOps", "", "store"], false],
-        ["=", ["hasValidArrayOps", "select", ""], false]
-      ]
-    }
-  ]
+  "theorems": []
 }

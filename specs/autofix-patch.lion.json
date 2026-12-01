@@ -1,6 +1,7 @@
 {
   "module": "autofix-patch",
   "target": "packages/core/src/analysis/autofix-patch.ts",
+  "tier": "verified-kernel",
   "description": "Verified pure immutable RFC 6902 JSON Pointer & JSON Patch engine for Lion autofix.",
   "imports": [
     {
@@ -8,7 +9,9 @@
       "lionAliases": {
         "isPlainObject": "value/object?"
       },
-      "names": ["isPlainObject"]
+      "names": [
+        "isPlainObject"
+      ]
     }
   ],
   "interfaces": {
@@ -18,22 +21,51 @@
     {
       "name": "decodePointer",
       "doc": "Decodes an RFC 6902 JSON Pointer into unescaped path segments (~1 -> /, then ~0 -> ~).",
-      "params": [["pointer", "string"]],
+      "params": [
+        [
+          "pointer",
+          "string"
+        ]
+      ],
       "returns": "readonly string[]",
       "body": [
         "cond",
-        [["value/equals?", "pointer", ""], ["array/make"]],
+        [
+          [
+            "value/equals?",
+            "pointer",
+            ""
+          ],
+          [
+            "array/make"
+          ]
+        ],
         [
           "else",
           [
             "array/map",
-            ["array/slice", ["string/split", "pointer", "/"], 1],
+            [
+              "array/slice",
+              [
+                "string/split",
+                "pointer",
+                "/"
+              ],
+              1
+            ],
             [
               "lambda",
-              ["segment"],
+              [
+                "segment"
+              ],
               [
                 "string/replaceAll",
-                ["string/replaceAll", "segment", "~1", "/"],
+                [
+                  "string/replaceAll",
+                  "segment",
+                  "~1",
+                  "/"
+                ],
                 "~0",
                 "~"
               ]
@@ -46,26 +78,63 @@
       "name": "valueAtPointer",
       "doc": "Reads the JSON value at an RFC 6902 pointer, or undefined if missing.",
       "nullAsUndefined": true,
-      "params": [["root", "unknown"], ["pointer", "string"]],
+      "params": [
+        [
+          "root",
+          "unknown"
+        ],
+        [
+          "pointer",
+          "string"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "array/reduce",
-        ["decodePointer", "pointer"],
+        [
+          "decodePointer",
+          "pointer"
+        ],
         "root",
         [
           "lambda",
-          ["current", "key"],
+          [
+            "current",
+            "key"
+          ],
           [
             "cond",
             [
-              ["value/array?", "current"],
-              ["array/at", "current", ["number/fromString", "key"], null]
+              [
+                "value/array?",
+                "current"
+              ],
+              [
+                "array/at",
+                "current",
+                [
+                  "number/fromString",
+                  "key"
+                ],
+                null
+              ]
             ],
             [
-              ["isPlainObject", "current"],
-              ["object/get", "current", "key", null]
+              [
+                "isPlainObject",
+                "current"
+              ],
+              [
+                "object/get",
+                "current",
+                "key",
+                null
+              ]
             ],
-            ["else", null]
+            [
+              "else",
+              null
+            ]
           ]
         ]
       ]
@@ -75,11 +144,26 @@
       "doc": "Immutably applies an RFC 6902 patch operation inside an array.",
       "export": false,
       "params": [
-        ["items", "readonly unknown[]"],
-        ["head", "string"],
-        ["tail", "readonly string[]"],
-        ["op", "\"add\" | \"remove\" | \"replace\""],
-        ["val", "unknown"]
+        [
+          "items",
+          "readonly unknown[]"
+        ],
+        [
+          "head",
+          "string"
+        ],
+        [
+          "tail",
+          "readonly string[]"
+        ],
+        [
+          "op",
+          "\"add\" | \"remove\" | \"replace\""
+        ],
+        [
+          "val",
+          "unknown"
+        ]
       ],
       "returns": "unknown[]",
       "body": [
@@ -89,15 +173,47 @@
           "index",
           [
             "cond",
-            [["value/equals?", "head", "-"], ["array/length", "items"]],
-            ["else", ["number/fromString", "head"]]
+            [
+              [
+                "value/equals?",
+                "head",
+                "-"
+              ],
+              [
+                "array/length",
+                "items"
+              ]
+            ],
+            [
+              "else",
+              [
+                "number/fromString",
+                "head"
+              ]
+            ]
           ]
         ],
-        ["define", "prefix", ["array/slice", "items", 0, "index"]],
+        [
+          "define",
+          "prefix",
+          [
+            "array/slice",
+            "items",
+            0,
+            "index"
+          ]
+        ],
         [
           "cond",
           [
-            ["number/greaterThan", ["array/length", "tail"], 0],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "tail"
+              ],
+              0
+            ],
             [
               "array/concat",
               "prefix",
@@ -105,30 +221,65 @@
                 "array/make",
                 [
                   "setAtPointer",
-                  ["array/at", "items", "index"],
+                  [
+                    "array/at",
+                    "items",
+                    "index"
+                  ],
                   "tail",
                   "op",
                   "val"
                 ]
               ],
-              ["array/slice", "items", ["number/add", "index", 1]]
+              [
+                "array/slice",
+                "items",
+                [
+                  "number/add",
+                  "index",
+                  1
+                ]
+              ]
             ]
           ],
           [
-            ["value/equals?", "op", "remove"],
+            [
+              "value/equals?",
+              "op",
+              "remove"
+            ],
             [
               "array/concat",
               "prefix",
-              ["array/slice", "items", ["number/add", "index", 1]]
+              [
+                "array/slice",
+                "items",
+                [
+                  "number/add",
+                  "index",
+                  1
+                ]
+              ]
             ]
           ],
           [
-            ["value/equals?", "op", "add"],
+            [
+              "value/equals?",
+              "op",
+              "add"
+            ],
             [
               "array/concat",
               "prefix",
-              ["array/make", "val"],
-              ["array/slice", "items", "index"]
+              [
+                "array/make",
+                "val"
+              ],
+              [
+                "array/slice",
+                "items",
+                "index"
+              ]
             ]
           ],
           [
@@ -136,8 +287,19 @@
             [
               "array/concat",
               "prefix",
-              ["array/make", "val"],
-              ["array/slice", "items", ["number/add", "index", 1]]
+              [
+                "array/make",
+                "val"
+              ],
+              [
+                "array/slice",
+                "items",
+                [
+                  "number/add",
+                  "index",
+                  1
+                ]
+              ]
             ]
           ]
         ]
@@ -148,26 +310,77 @@
       "doc": "Immutably applies an RFC 6902 patch operation inside a record.",
       "export": false,
       "params": [
-        ["obj", "Record<string, unknown>"],
-        ["head", "string"],
-        ["tail", "readonly string[]"],
-        ["op", "\"add\" | \"remove\" | \"replace\""],
-        ["val", "unknown"]
+        [
+          "obj",
+          "Record<string, unknown>"
+        ],
+        [
+          "head",
+          "string"
+        ],
+        [
+          "tail",
+          "readonly string[]"
+        ],
+        [
+          "op",
+          "\"add\" | \"remove\" | \"replace\""
+        ],
+        [
+          "val",
+          "unknown"
+        ]
       ],
       "returns": "Record<string, unknown>",
       "body": [
         "cond",
         [
-          ["number/greaterThan", ["array/length", "tail"], 0],
+          [
+            "number/greaterThan",
+            [
+              "array/length",
+              "tail"
+            ],
+            0
+          ],
           [
             "object/set",
             "obj",
             "head",
-            ["setAtPointer", ["object/get", "obj", "head"], "tail", "op", "val"]
+            [
+              "setAtPointer",
+              [
+                "object/get",
+                "obj",
+                "head"
+              ],
+              "tail",
+              "op",
+              "val"
+            ]
           ]
         ],
-        [["value/equals?", "op", "remove"], ["object/remove", "obj", "head"]],
-        ["else", ["object/set", "obj", "head", "val"]]
+        [
+          [
+            "value/equals?",
+            "op",
+            "remove"
+          ],
+          [
+            "object/remove",
+            "obj",
+            "head"
+          ]
+        ],
+        [
+          "else",
+          [
+            "object/set",
+            "obj",
+            "head",
+            "val"
+          ]
+        ]
       ]
     },
     {
@@ -176,35 +389,107 @@
       "export": false,
       "nullAsUndefined": true,
       "params": [
-        ["root", "unknown"],
-        ["segments", "readonly string[]"],
-        ["op", "\"add\" | \"remove\" | \"replace\""],
-        ["val", "unknown"]
+        [
+          "root",
+          "unknown"
+        ],
+        [
+          "segments",
+          "readonly string[]"
+        ],
+        [
+          "op",
+          "\"add\" | \"remove\" | \"replace\""
+        ],
+        [
+          "val",
+          "unknown"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "cond",
         [
-          ["=", ["array/length", "segments"], 0],
-          ["cond", [["value/equals?", "op", "remove"], null], ["else", "val"]]
+          [
+            "=",
+            [
+              "array/length",
+              "segments"
+            ],
+            0
+          ],
+          [
+            "cond",
+            [
+              [
+                "value/equals?",
+                "op",
+                "remove"
+              ],
+              null
+            ],
+            [
+              "else",
+              "val"
+            ]
+          ]
         ],
         [
           "else",
           [
             "begin",
-            ["define", "segHead", ["array/at", "segments", 0, ""]],
-            ["define", "segTail", ["array/tail", "segments"]],
+            [
+              "define",
+              "segHead",
+              [
+                "array/at",
+                "segments",
+                0,
+                ""
+              ]
+            ],
+            [
+              "define",
+              "segTail",
+              [
+                "array/tail",
+                "segments"
+              ]
+            ],
             [
               "cond",
               [
-                ["value/array?", "root"],
-                ["updateArrayAt", "root", "segHead", "segTail", "op", "val"]
+                [
+                  "value/array?",
+                  "root"
+                ],
+                [
+                  "updateArrayAt",
+                  "root",
+                  "segHead",
+                  "segTail",
+                  "op",
+                  "val"
+                ]
               ],
               [
-                ["isPlainObject", "root"],
-                ["updateRecordAt", "root", "segHead", "segTail", "op", "val"]
+                [
+                  "isPlainObject",
+                  "root"
+                ],
+                [
+                  "updateRecordAt",
+                  "root",
+                  "segHead",
+                  "segTail",
+                  "op",
+                  "val"
+                ]
               ],
-              ["else", "root"]
+              [
+                "else",
+                "root"
+              ]
             ]
           ]
         ]
@@ -214,7 +499,16 @@
       "name": "applyJsonPatches",
       "doc": "Pure immutable RFC 6902 patch applier for Lion JSON programs.",
       "nullAsUndefined": true,
-      "params": [["program", "unknown"], ["patches", "readonly JsonPatchOp[]"]],
+      "params": [
+        [
+          "program",
+          "unknown"
+        ],
+        [
+          "patches",
+          "readonly JsonPatchOp[]"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "array/reduce",
@@ -222,13 +516,32 @@
         "program",
         [
           "lambda",
-          ["current", "patch"],
+          [
+            "current",
+            "patch"
+          ],
           [
             "setAtPointer",
             "current",
-            ["decodePointer", ["object/get", "patch", "path"]],
-            ["object/get", "patch", "op"],
-            ["object/get", "patch", "value", null]
+            [
+              "decodePointer",
+              [
+                "object/get",
+                "patch",
+                "path"
+              ]
+            ],
+            [
+              "object/get",
+              "patch",
+              "op"
+            ],
+            [
+              "object/get",
+              "patch",
+              "value",
+              null
+            ]
           ]
         ]
       ]
@@ -239,12 +552,40 @@
       "name": "decodePointer obeys RFC 6902 escaping order (~1 -> /, ~0 -> ~, and ~01 -> ~1 not /)",
       "goal": [
         "and",
-        ["=", ["decodePointer", ""], ["array/make"]],
-        ["=", ["decodePointer", "/a/0"], ["array/make", "a", "0"]],
         [
           "=",
-          ["decodePointer", "/a~1b/~0c/~01"],
-          ["array/make", "a/b", "~c", "~1"]
+          [
+            "decodePointer",
+            ""
+          ],
+          [
+            "array/make"
+          ]
+        ],
+        [
+          "=",
+          [
+            "decodePointer",
+            "/a/0"
+          ],
+          [
+            "array/make",
+            "a",
+            "0"
+          ]
+        ],
+        [
+          "=",
+          [
+            "decodePointer",
+            "/a~1b/~0c/~01"
+          ],
+          [
+            "array/make",
+            "a/b",
+            "~c",
+            "~1"
+          ]
         ]
       ]
     },
@@ -254,16 +595,32 @@
         "not",
         [
           "exists",
-          ["?x"],
+          [
+            "?x"
+          ],
           [
             "and",
-            ["schema/fits?", "?x", "value/integer?"],
+            [
+              "schema/fits?",
+              "?x",
+              "value/integer?"
+            ],
             [
               "not",
               [
                 "=",
-                ["applyJsonPatches", { "k": "?x" }, ["array/make"]],
-                { "k": "?x" }
+                [
+                  "applyJsonPatches",
+                  {
+                    "k": "?x"
+                  },
+                  [
+                    "array/make"
+                  ]
+                ],
+                {
+                  "k": "?x"
+                }
               ]
             ]
           ]
@@ -276,11 +633,22 @@
         "not",
         [
           "exists",
-          ["?a", "?b"],
+          [
+            "?a",
+            "?b"
+          ],
           [
             "and",
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?b", "value/integer?"],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?b",
+              "value/integer?"
+            ],
             [
               "not",
               [
@@ -289,10 +657,20 @@
                   "valueAtPointer",
                   [
                     "applyJsonPatches",
-                    { "nested": ["array/make", "?a", 0] },
+                    {
+                      "nested": [
+                        "array/make",
+                        "?a",
+                        0
+                      ]
+                    },
                     [
                       "array/make",
-                      { "op": "replace", "path": "/nested/0", "value": "?b" }
+                      {
+                        "op": "replace",
+                        "path": "/nested/0",
+                        "value": "?b"
+                      }
                     ]
                   ],
                   "/nested/0"
@@ -310,25 +688,49 @@
         "not",
         [
           "exists",
-          ["?x", "?y"],
+          [
+            "?x",
+            "?y"
+          ],
           [
             "and",
-            ["schema/fits?", "?x", "value/integer?"],
-            ["schema/fits?", "?y", "value/integer?"],
+            [
+              "schema/fits?",
+              "?x",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?y",
+              "value/integer?"
+            ],
             [
               "not",
               [
                 "=",
                 [
                   "applyJsonPatches",
-                  ["array/make", "?x"],
                   [
                     "array/make",
-                    { "op": "add", "path": "/0", "value": "?y" },
-                    { "op": "remove", "path": "/0" }
+                    "?x"
+                  ],
+                  [
+                    "array/make",
+                    {
+                      "op": "add",
+                      "path": "/0",
+                      "value": "?y"
+                    },
+                    {
+                      "op": "remove",
+                      "path": "/0"
+                    }
                   ]
                 ],
-                ["array/make", "?x"]
+                [
+                  "array/make",
+                  "?x"
+                ]
               ]
             ]
           ]

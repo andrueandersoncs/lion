@@ -1,16 +1,29 @@
 {
   "module": "quorum-core",
   "target": "packages/core/src/logic/quorum-core.ts",
+  "tier": "verified-kernel",
   "description": "Verified Raft quorum majority arithmetic, log freshness total preorder, and vote safety guard.",
   "functions": [
     {
       "name": "quorumSizeOf",
       "doc": "Strict majority quorum size floor(clusterSize / 2) + 1 for a Raft cluster.",
-      "params": [["clusterSize", "number"]],
+      "params": [
+        [
+          "clusterSize",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "number/add",
-        ["number/floor", ["number/divide", "clusterSize", 2]],
+        [
+          "number/floor",
+          [
+            "number/divide",
+            "clusterSize",
+            2
+          ]
+        ],
         1
       ]
     },
@@ -18,19 +31,43 @@
       "name": "isLogAtLeastAsUpToDate",
       "doc": "Raft Section 5.4.1 log up-to-date lexicographic comparison (candidate >= local).",
       "params": [
-        ["candidateTerm", "number"],
-        ["candidateIndex", "number"],
-        ["localTerm", "number"],
-        ["localIndex", "number"]
+        [
+          "candidateTerm",
+          "number"
+        ],
+        [
+          "candidateIndex",
+          "number"
+        ],
+        [
+          "localTerm",
+          "number"
+        ],
+        [
+          "localIndex",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "or",
-        ["number/greaterThan", "candidateTerm", "localTerm"],
+        [
+          "number/greaterThan",
+          "candidateTerm",
+          "localTerm"
+        ],
         [
           "and",
-          ["value/equals?", "candidateTerm", "localTerm"],
-          ["number/greaterThanOrEqualTo", "candidateIndex", "localIndex"]
+          [
+            "value/equals?",
+            "candidateTerm",
+            "localTerm"
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "candidateIndex",
+            "localIndex"
+          ]
         ]
       ]
     },
@@ -38,25 +75,65 @@
       "name": "canGrantVote",
       "doc": "Pure Raft RequestVote grant predicate enforcing term monotonicity, single-vote-per-term, and log freshness.",
       "params": [
-        ["currentTerm", "number"],
-        ["votedFor", "string | undefined"],
-        ["reqTerm", "number"],
-        ["candidateId", "string"],
-        ["candidateTerm", "number"],
-        ["candidateIndex", "number"],
-        ["localTerm", "number"],
-        ["localIndex", "number"]
+        [
+          "currentTerm",
+          "number"
+        ],
+        [
+          "votedFor",
+          "string | undefined"
+        ],
+        [
+          "reqTerm",
+          "number"
+        ],
+        [
+          "candidateId",
+          "string"
+        ],
+        [
+          "candidateTerm",
+          "number"
+        ],
+        [
+          "candidateIndex",
+          "number"
+        ],
+        [
+          "localTerm",
+          "number"
+        ],
+        [
+          "localIndex",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "nullAsUndefined": true,
       "body": [
         "and",
-        ["number/greaterThanOrEqualTo", "reqTerm", "currentTerm"],
+        [
+          "number/greaterThanOrEqualTo",
+          "reqTerm",
+          "currentTerm"
+        ],
         [
           "or",
-          ["number/greaterThan", "reqTerm", "currentTerm"],
-          ["value/equals?", "votedFor", null],
-          ["value/equals?", "votedFor", "candidateId"]
+          [
+            "number/greaterThan",
+            "reqTerm",
+            "currentTerm"
+          ],
+          [
+            "value/equals?",
+            "votedFor",
+            null
+          ],
+          [
+            "value/equals?",
+            "votedFor",
+            "candidateId"
+          ]
         ],
         [
           "isLogAtLeastAsUpToDate",
@@ -75,14 +152,31 @@
         "not",
         [
           "exists",
-          ["?n"],
+          [
+            "?n"
+          ],
           [
             "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 1],
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?n",
+              1
+            ],
             [
               "number/lessThanOrEqualTo",
-              ["number/multiply", 2, ["quorumSizeOf", "?n"]],
+              [
+                "number/multiply",
+                2,
+                [
+                  "quorumSizeOf",
+                  "?n"
+                ]
+              ],
               "?n"
             ]
           ]
@@ -95,15 +189,39 @@
         "not",
         [
           "exists",
-          ["?n"],
+          [
+            "?n"
+          ],
           [
             "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 1],
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?n",
+              1
+            ],
             [
               "or",
-              ["number/lessThan", ["quorumSizeOf", "?n"], 1],
-              ["number/greaterThan", ["quorumSizeOf", "?n"], "?n"]
+              [
+                "number/lessThan",
+                [
+                  "quorumSizeOf",
+                  "?n"
+                ],
+                1
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "quorumSizeOf",
+                  "?n"
+                ],
+                "?n"
+              ]
             ]
           ]
         ]
@@ -115,12 +233,32 @@
         "not",
         [
           "exists",
-          ["?t", "?i"],
+          [
+            "?t",
+            "?i"
+          ],
           [
             "and",
-            ["schema/fits?", "?t", "value/integer?"],
-            ["schema/fits?", "?i", "value/integer?"],
-            ["not", ["isLogAtLeastAsUpToDate", "?t", "?i", "?t", "?i"]]
+            [
+              "schema/fits?",
+              "?t",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?i",
+              "value/integer?"
+            ],
+            [
+              "not",
+              [
+                "isLogAtLeastAsUpToDate",
+                "?t",
+                "?i",
+                "?t",
+                "?i"
+              ]
+            ]
           ]
         ]
       ]
@@ -131,18 +269,70 @@
         "not",
         [
           "exists",
-          ["?t1", "?i1", "?t2", "?i2", "?t3", "?i3"],
+          [
+            "?t1",
+            "?i1",
+            "?t2",
+            "?i2",
+            "?t3",
+            "?i3"
+          ],
           [
             "and",
-            ["schema/fits?", "?t1", "value/integer?"],
-            ["schema/fits?", "?i1", "value/integer?"],
-            ["schema/fits?", "?t2", "value/integer?"],
-            ["schema/fits?", "?i2", "value/integer?"],
-            ["schema/fits?", "?t3", "value/integer?"],
-            ["schema/fits?", "?i3", "value/integer?"],
-            ["isLogAtLeastAsUpToDate", "?t1", "?i1", "?t2", "?i2"],
-            ["isLogAtLeastAsUpToDate", "?t2", "?i2", "?t3", "?i3"],
-            ["not", ["isLogAtLeastAsUpToDate", "?t1", "?i1", "?t3", "?i3"]]
+            [
+              "schema/fits?",
+              "?t1",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?i1",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?t2",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?i2",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?t3",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?i3",
+              "value/integer?"
+            ],
+            [
+              "isLogAtLeastAsUpToDate",
+              "?t1",
+              "?i1",
+              "?t2",
+              "?i2"
+            ],
+            [
+              "isLogAtLeastAsUpToDate",
+              "?t2",
+              "?i2",
+              "?t3",
+              "?i3"
+            ],
+            [
+              "not",
+              [
+                "isLogAtLeastAsUpToDate",
+                "?t1",
+                "?i1",
+                "?t3",
+                "?i3"
+              ]
+            ]
           ]
         ]
       ]
@@ -153,16 +343,51 @@
         "not",
         [
           "exists",
-          ["?cur", "?req", "?ct", "?ci", "?lt", "?li"],
+          [
+            "?cur",
+            "?req",
+            "?ct",
+            "?ci",
+            "?lt",
+            "?li"
+          ],
           [
             "and",
-            ["schema/fits?", "?cur", "value/integer?"],
-            ["schema/fits?", "?req", "value/integer?"],
-            ["schema/fits?", "?ct", "value/integer?"],
-            ["schema/fits?", "?ci", "value/integer?"],
-            ["schema/fits?", "?lt", "value/integer?"],
-            ["schema/fits?", "?li", "value/integer?"],
-            ["number/lessThan", "?req", "?cur"],
+            [
+              "schema/fits?",
+              "?cur",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?req",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?ct",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?ci",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?lt",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?li",
+              "value/integer?"
+            ],
+            [
+              "number/lessThan",
+              "?req",
+              "?cur"
+            ],
             [
               "canGrantVote",
               "?cur",
@@ -184,14 +409,40 @@
         "not",
         [
           "exists",
-          ["?term", "?ct", "?ci", "?lt", "?li"],
+          [
+            "?term",
+            "?ct",
+            "?ci",
+            "?lt",
+            "?li"
+          ],
           [
             "and",
-            ["schema/fits?", "?term", "value/integer?"],
-            ["schema/fits?", "?ct", "value/integer?"],
-            ["schema/fits?", "?ci", "value/integer?"],
-            ["schema/fits?", "?lt", "value/integer?"],
-            ["schema/fits?", "?li", "value/integer?"],
+            [
+              "schema/fits?",
+              "?term",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?ct",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?ci",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?lt",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?li",
+              "value/integer?"
+            ],
             [
               "canGrantVote",
               "?term",

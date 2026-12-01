@@ -1,11 +1,14 @@
 {
   "module": "mod-func",
   "target": "packages/core/src/modules/func.ts",
+  "tier": "compiled-module",
   "description": "Lion standard library `function/*` composition, application, and higher-order utilities.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
@@ -22,16 +25,27 @@
     },
     {
       "from": "@/evaluation/special-forms/function",
-      "names": ["apply", "call"]
+      "names": [
+        "apply",
+        "call"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["builtBy", "logicFunction"],
-      "typeNames": ["LionFunction"]
+      "names": [
+        "builtBy",
+        "logicFunction"
+      ],
+      "typeNames": [
+        "LionFunction"
+      ]
     },
     {
       "from": "@/modules/lib/continuations",
-      "names": ["reset", "shift"]
+      "names": [
+        "reset",
+        "shift"
+      ]
     }
   ],
   "constants": [
@@ -43,16 +57,52 @@
       "type": "LionFunction",
       "value": [
         "takes",
-        ["atLeast", 3],
+        [
+          "atLeast",
+          3
+        ],
         [
           "lambda",
-          [["fn", "unknown"], ["obj", "unknown"], ["...args", "unknown[]"]],
+          [
+            [
+              "fn",
+              "unknown"
+            ],
+            [
+              "obj",
+              "unknown"
+            ],
+            [
+              "...args",
+              "unknown[]"
+            ]
+          ],
           [
             "begin",
-            ["define", "last", [".call", "args", "at", -1]],
+            [
+              "define",
+              "last",
+              [
+                ".call",
+                "args",
+                "at",
+                -1
+              ]
+            ],
             [
               "if",
-              ["not", [".call", ["global", "Array"], "isArray", "last"]],
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "last"
+                ]
+              ],
               [
                 "begin",
                 [
@@ -64,7 +114,15 @@
                     [
                       "wrongArgument",
                       "applying",
-                      ["number/add", [".", "args", "length"], 1],
+                      [
+                        "number/add",
+                        [
+                          ".",
+                          "args",
+                          "length"
+                        ],
+                        1
+                      ],
                       "a list",
                       "last"
                     ]
@@ -88,13 +146,29 @@
                       "result",
                       [
                         ".call",
-                        ["as", "fn", "(...given: unknown[]) => unknown"],
+                        [
+                          "as",
+                          "fn",
+                          "(...given: unknown[]) => unknown"
+                        ],
                         "apply",
                         "obj",
                         [
                           "array/make",
-                          ["spread", [".call", "args", "slice", 0, -1]],
-                          ["spread", "last"]
+                          [
+                            "spread",
+                            [
+                              ".call",
+                              "args",
+                              "slice",
+                              0,
+                              -1
+                            ]
+                          ],
+                          [
+                            "spread",
+                            "last"
+                          ]
                         ]
                       ]
                     ],
@@ -103,10 +177,27 @@
                       [
                         "cond",
                         [
-                          [".call", "Effect", "isEffect", "result"],
-                          ["as", "result", "Effect.Effect<unknown, unknown>"]
+                          [
+                            ".call",
+                            "Effect",
+                            "isEffect",
+                            "result"
+                          ],
+                          [
+                            "as",
+                            "result",
+                            "Effect.Effect<unknown, unknown>"
+                          ]
                         ],
-                        ["else", [".call", "Effect", "succeed", "result"]]
+                        [
+                          "else",
+                          [
+                            ".call",
+                            "Effect",
+                            "succeed",
+                            "result"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -126,10 +217,22 @@
         "logicFunction",
         [
           "takes",
-          ["atLeast", 1],
+          [
+            "atLeast",
+            1
+          ],
           [
             "lambda",
-            [["fn", "unknown"], ["...args", "unknown[]"]],
+            [
+              [
+                "fn",
+                "unknown"
+              ],
+              [
+                "...args",
+                "unknown[]"
+              ]
+            ],
             [
               "begin",
               [
@@ -141,19 +244,48 @@
                     "logicFunction",
                     [
                       "lambda",
-                      [["...more", "unknown[]"]],
+                      [
+                        [
+                          "...more",
+                          "unknown[]"
+                        ]
+                      ],
                       [
                         "apply",
                         "fn",
-                        ["array/make", ["spread", "args"], ["spread", "more"]]
+                        [
+                          "array/make",
+                          [
+                            "spread",
+                            "args"
+                          ],
+                          [
+                            "spread",
+                            "more"
+                          ]
+                        ]
                       ]
                     ]
                   ],
                   "partial",
-                  ["array/make", "fn", ["spread", "args"]]
+                  [
+                    "array/make",
+                    "fn",
+                    [
+                      "spread",
+                      "args"
+                    ]
+                  ]
                 ]
               ],
-              ["define", "count", ["countOf", "fn"]],
+              [
+                "define",
+                "count",
+                [
+                  "countOf",
+                  "fn"
+                ]
+              ],
               [
                 "return",
                 [
@@ -162,7 +294,16 @@
                   "succeed",
                   [
                     "cond",
-                    [["=", "count", ["undefined"]], "made"],
+                    [
+                      [
+                        "=",
+                        "count",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      "made"
+                    ],
                     [
                       "else",
                       [
@@ -172,24 +313,46 @@
                           "array/make",
                           [
                             ".call",
-                            ["global", "Math"],
+                            [
+                              "global",
+                              "Math"
+                            ],
                             "max",
                             0,
                             [
                               "number/subtract",
-                              ["index", "count", 0],
-                              [".", "args", "length"]
+                              [
+                                "index",
+                                "count",
+                                0
+                              ],
+                              [
+                                ".",
+                                "args",
+                                "length"
+                              ]
                             ]
                           ],
                           [
                             ".call",
-                            ["global", "Math"],
+                            [
+                              "global",
+                              "Math"
+                            ],
                             "max",
                             0,
                             [
                               "number/subtract",
-                              ["index", "count", 1],
-                              [".", "args", "length"]
+                              [
+                                "index",
+                                "count",
+                                1
+                              ],
+                              [
+                                ".",
+                                "args",
+                                "length"
+                              ]
                             ]
                           ]
                         ]
@@ -208,30 +371,66 @@
       "runtimeOnly": true,
       "value": [
         "object/spread",
-        ["kv", "symbol", ["ts/call", ["global", "Symbol"], "func"]],
+        [
+          "kv",
+          "symbol",
+          [
+            "ts/call",
+            [
+              "global",
+              "Symbol"
+            ],
+            "func"
+          ]
+        ],
         [
           "kv",
           "bind",
           [
             "takes",
-            ["atLeast", 2],
+            [
+              "atLeast",
+              2
+            ],
             [
               "lambda",
               [
-                ["fn", "(...args: unknown[]) => unknown"],
-                ["obj", "unknown"],
-                ["...args", "unknown[]"]
+                [
+                  "fn",
+                  "(...args: unknown[]) => unknown"
+                ],
+                [
+                  "obj",
+                  "unknown"
+                ],
+                [
+                  "...args",
+                  "unknown[]"
+                ]
               ],
               [
                 ".call",
                 "Effect",
                 "succeed",
-                [".call", "fn", "bind", "obj", ["spread", "args"]]
+                [
+                  ".call",
+                  "fn",
+                  "bind",
+                  "obj",
+                  [
+                    "spread",
+                    "args"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["kv", "apply", "applying"],
+        [
+          "kv",
+          "apply",
+          "applying"
+        ],
         [
           "kv",
           "callback",
@@ -240,18 +439,38 @@
             1,
             [
               "lambda",
-              [["fn", "unknown"]],
+              [
+                [
+                  "fn",
+                  "unknown"
+                ]
+              ],
               [
                 ".call",
                 "Effect",
                 "map",
-                ["ts/call-t", [".", "Effect", "context"], "never"],
+                [
+                  "ts/call-t",
+                  [
+                    ".",
+                    "Effect",
+                    "context"
+                  ],
+                  "never"
+                ],
                 [
                   "lambda",
-                  ["context"],
+                  [
+                    "context"
+                  ],
                   [
                     "lambda",
-                    [["...given", "unknown[]"]],
+                    [
+                      [
+                        "...given",
+                        "unknown[]"
+                      ]
+                    ],
                     [
                       "begin",
                       [
@@ -259,14 +478,31 @@
                         "most",
                         [
                           "??",
-                          ["ts/opt-index", ["countOf", "fn"], 1],
-                          [".", "given", "length"]
+                          [
+                            "ts/opt-index",
+                            [
+                              "countOf",
+                              "fn"
+                            ],
+                            1
+                          ],
+                          [
+                            ".",
+                            "given",
+                            "length"
+                          ]
                         ]
                       ],
                       [
                         "define",
                         "args",
-                        [".call", "given", "slice", 0, "most"]
+                        [
+                          ".call",
+                          "given",
+                          "slice",
+                          0,
+                          "most"
+                        ]
                       ],
                       [
                         "define",
@@ -274,10 +510,26 @@
                         [
                           "cond",
                           [
-                            ["=", ["typeof", "fn"], "function"],
-                            ["fn", ["spread", "args"]]
+                            [
+                              "=",
+                              [
+                                "typeof",
+                                "fn"
+                              ],
+                              "function"
+                            ],
+                            [
+                              "fn",
+                              [
+                                "spread",
+                                "args"
+                              ]
+                            ]
                           ],
-                          ["else", "fn"]
+                          [
+                            "else",
+                            "fn"
+                          ]
                         ]
                       ],
                       [
@@ -285,7 +537,12 @@
                         [
                           "cond",
                           [
-                            [".call", "Effect", "isEffect", "called"],
+                            [
+                              ".call",
+                              "Effect",
+                              "isEffect",
+                              "called"
+                            ],
                             [
                               ".call",
                               [
@@ -296,28 +553,43 @@
                                   ".call",
                                   "Effect",
                                   "provideContext",
-                                  ["as", "called", "Effect.Effect<unknown>"],
+                                  [
+                                    "as",
+                                    "called",
+                                    "Effect.Effect<unknown>"
+                                  ],
                                   "context"
                                 ]
                               ],
                               "catch",
                               [
                                 "lambda",
-                                ["error"],
+                                [
+                                  "error"
+                                ],
                                 [
                                   "begin",
                                   [
                                     ".call",
-                                    ["global", "console"],
+                                    [
+                                      "global",
+                                      "console"
+                                    ],
                                     "error",
                                     "error"
                                   ],
-                                  ["throw", "error"]
+                                  [
+                                    "throw",
+                                    "error"
+                                  ]
                                 ]
                               ]
                             ]
                           ],
-                          ["else", "called"]
+                          [
+                            "else",
+                            "called"
+                          ]
                         ]
                       ]
                     ]
@@ -327,7 +599,11 @@
             ]
           ]
         ],
-        ["kv", "partial", "partial"],
+        [
+          "kv",
+          "partial",
+          "partial"
+        ],
         [
           "kv",
           "catch",
@@ -336,24 +612,61 @@
             2,
             [
               "lambda",
-              [["thunk", "unknown"], ["handler", "unknown"]],
+              [
+                [
+                  "thunk",
+                  "unknown"
+                ],
+                [
+                  "handler",
+                  "unknown"
+                ]
+              ],
               [
                 ".call",
                 "Effect",
                 "catchIf",
-                ["call", "thunk"],
+                [
+                  "call",
+                  "thunk"
+                ],
                 "isCatchable",
                 [
                   "lambda",
-                  ["error"],
-                  ["call", "handler", ["failureRecord", "error"]]
+                  [
+                    "error"
+                  ],
+                  [
+                    "call",
+                    "handler",
+                    [
+                      "failureRecord",
+                      "error"
+                    ]
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["kv", "reset", ["takes", 1, "reset"]],
-        ["kv", "shift", ["takes", 1, "shift"]],
+        [
+          "kv",
+          "reset",
+          [
+            "takes",
+            1,
+            "reset"
+          ]
+        ],
+        [
+          "kv",
+          "shift",
+          [
+            "takes",
+            1,
+            "shift"
+          ]
+        ],
         [
           "kv",
           "raise",
@@ -362,8 +675,21 @@
             1,
             [
               "lambda",
-              [["value", "unknown"]],
-              [".call", "Effect", "fail", ["raised", "value"]]
+              [
+                [
+                  "value",
+                  "unknown"
+                ]
+              ],
+              [
+                ".call",
+                "Effect",
+                "fail",
+                [
+                  "raised",
+                  "value"
+                ]
+              ]
             ]
           ]
         ]
@@ -371,21 +697,5 @@
     }
   ],
   "functions": [],
-  "theorems": [
-    {
-      "name": "function predicate negation is an involution",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?b"],
-          [
-            "and",
-            ["schema/fits?", "?b", "value/boolean?"],
-            ["not", ["=", ["boolean/not", ["boolean/not", "?b"]], "?b"]]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

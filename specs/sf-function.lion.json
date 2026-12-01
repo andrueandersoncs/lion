@@ -1,44 +1,76 @@
 {
   "module": "sf-function",
   "target": "packages/core/src/evaluation/special-forms/function.ts",
+  "tier": "compiled-module",
   "description": "Lion function invocation, tail-call trampolining, and contract enforcement.",
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["InvalidFunctionCallError", "logicError", "WaitingError"]
+      "names": [
+        "InvalidFunctionCallError",
+        "logicError",
+        "WaitingError"
+      ]
     },
     {
       "from": "@/evaluation/asking",
-      "names": ["answer", "isWriting"]
+      "names": [
+        "answer",
+        "isWriting"
+      ]
     },
     {
       "from": "@/evaluation/base-forms/primitive",
-      "names": ["compileHead"]
+      "names": [
+        "compileHead"
+      ]
     },
     {
       "from": "@/evaluation/compiled",
-      "names": ["andThen", "Pending", "returned", "runAll", "toEffect"],
-      "typeNames": ["Compiled"]
+      "names": [
+        "andThen",
+        "Pending",
+        "returned",
+        "runAll",
+        "toEffect"
+      ],
+      "typeNames": [
+        "Compiled"
+      ]
     },
     {
       "from": "@/evaluation/environment",
-      "typeNames": ["Environment", "Scope"]
+      "typeNames": [
+        "Environment",
+        "Scope"
+      ]
     },
     {
       "from": "@/evaluation/evaluate.ts",
-      "names": ["compile", "compileAll"]
+      "names": [
+        "compile",
+        "compileAll"
+      ]
     },
     {
       "from": "@/evaluation/special-forms/lambda",
-      "names": ["enter", "lambdaOf", "suspendArguments"]
+      "names": [
+        "enter",
+        "lambdaOf",
+        "suspendArguments"
+      ]
     },
     {
       "from": "@/logic/strata",
-      "names": ["mentioned"]
+      "names": [
+        "mentioned"
+      ]
     },
     {
       "from": "@/logic/terms",
@@ -56,15 +88,22 @@
         "show",
         "termVariables"
       ],
-      "typeNames": ["LionFunction"]
+      "typeNames": [
+        "LionFunction"
+      ]
     },
     {
       "from": "@/schemas/evaluation",
-      "typeNames": ["FunctionCallFormSchema"]
+      "typeNames": [
+        "FunctionCallFormSchema"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluateResult", "EvaluationError"]
+      "typeNames": [
+        "EvaluateResult",
+        "EvaluationError"
+      ]
     }
   ],
   "functions": [
@@ -73,12 +112,28 @@
       "doc": "An argument that may keep a function from running right away.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["arg", "unknown"]],
+      "params": [
+        [
+          "arg",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "or",
-        ["=", ["typeof", "arg"], "function"],
-        ["instanceof", "arg", "LogicValue"]
+        [
+          "=",
+          [
+            "typeof",
+            "arg"
+          ],
+          "function"
+        ],
+        [
+          "instanceof",
+          "arg",
+          "LogicValue"
+        ]
       ]
     },
     {
@@ -86,21 +141,64 @@
       "doc": "True for an argument a goal can hold as it is: a logic value, or data.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["arg", "unknown"]],
+      "params": [
+        [
+          "arg",
+          "unknown"
+        ]
+      ],
       "returns": "",
-      "body": ["or", ["instanceof", "arg", "LogicValue"], ["isData", "arg"]]
+      "body": [
+        "or",
+        [
+          "instanceof",
+          "arg",
+          "LogicValue"
+        ],
+        [
+          "isData",
+          "arg"
+        ]
+      ]
     },
     {
       "name": "isLive",
       "doc": "True for an argument that mentions a logic variable or a relation.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["arg", "unknown"]],
+      "params": [
+        [
+          "arg",
+          "unknown"
+        ]
+      ],
       "returns": "",
       "body": [
         "or",
-        ["number/greaterThan", [".", ["termVariables", "arg"], "length"], 0],
-        ["number/greaterThan", [".", ["mentioned", "arg"], "length"], 0]
+        [
+          "number/greaterThan",
+          [
+            ".",
+            [
+              "termVariables",
+              "arg"
+            ],
+            "length"
+          ],
+          0
+        ],
+        [
+          "number/greaterThan",
+          [
+            ".",
+            [
+              "mentioned",
+              "arg"
+            ],
+            "length"
+          ],
+          0
+        ]
       ]
     },
     {
@@ -108,25 +206,57 @@
       "doc": "True for an argument that asks a question before it has a value: a find, a `cond`, `match`, or record that waits, or a call on one of those or on a goal.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["arg", "unknown"]],
+      "params": [
+        [
+          "arg",
+          "unknown"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
-        ["isForm", "arg", "find"],
+        [
+          "isForm",
+          "arg",
+          "find"
+        ],
         [
           "and",
-          ["instanceof", "arg", "DeferredCall"],
+          [
+            "instanceof",
+            "arg",
+            "DeferredCall"
+          ],
           [
             "or",
-            ["isWaitingForm", "arg"],
+            [
+              "isWaitingForm",
+              "arg"
+            ],
             [
               ".call",
-              [".", "arg", "parts"],
+              [
+                ".",
+                "arg",
+                "parts"
+              ],
               "some",
               [
                 "lambda",
-                ["part"],
-                ["or", ["isQuestion", "part"], ["asks", "part"]]
+                [
+                  "part"
+                ],
+                [
+                  "or",
+                  [
+                    "isQuestion",
+                    "part"
+                  ],
+                  [
+                    "asks",
+                    "part"
+                  ]
+                ]
               ]
             ]
           ]
@@ -137,14 +267,30 @@
       "name": "later",
       "doc": "The call that runs later. It holds the function as well as its arguments closed: a function that another one built can hold lambdas too.",
       "export": false,
-      "localNames": ["closed", "rest", "callee"],
+      "localNames": [
+        "closed",
+        "rest",
+        "callee"
+      ],
       "runtimeOnly": true,
       "params": [
-        ["[closed, ...rest]", "readonly unknown[]"],
-        ["callee", "unknown"]
+        [
+          "[closed, ...rest]",
+          "readonly unknown[]"
+        ],
+        [
+          "callee",
+          "unknown"
+        ]
       ],
       "returns": "",
-      "body": ["new", "DeferredCall", "closed", "callee", "rest"]
+      "body": [
+        "new",
+        "DeferredCall",
+        "closed",
+        "callee",
+        "rest"
+      ]
     },
     {
       "name": "waiting",
@@ -152,17 +298,46 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["fn", "unknown"],
-        ["args", "readonly unknown[]"],
-        ["callee", "unknown"]
+        [
+          "fn",
+          "unknown"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ],
+        [
+          "callee",
+          "unknown"
+        ]
       ],
       "returns": "",
       "body": [
         ".call",
         "Effect",
         "map",
-        ["suspendArguments", ["array/make", "fn", ["spread", "args"]]],
-        ["lambda", ["closed"], ["later", "closed", "callee"]]
+        [
+          "suspendArguments",
+          [
+            "array/make",
+            "fn",
+            [
+              "spread",
+              "args"
+            ]
+          ]
+        ],
+        [
+          "lambda",
+          [
+            "closed"
+          ],
+          [
+            "later",
+            "closed",
+            "callee"
+          ]
+        ]
       ]
     },
     {
@@ -171,10 +346,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["fn", "unknown"],
-        ["args", "readonly unknown[]"],
-        ["environment", "Environment | undefined"],
-        ["depth?", "number"]
+        [
+          "fn",
+          "unknown"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ],
+        [
+          "environment",
+          "Environment | undefined"
+        ],
+        [
+          "depth?",
+          "number"
+        ]
       ],
       "returns": "",
       "body": [
@@ -184,8 +371,25 @@
           "lambda",
           [
             "cond",
-            [["=", "depth", ["undefined"]], ["undefined"]],
-            ["else", ["lambdaOf", "fn"]]
+            [
+              [
+                "=",
+                "depth",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "lambdaOf",
+                "fn"
+              ]
+            ]
           ]
         ],
         [
@@ -193,10 +397,27 @@
           [
             "cond",
             [
-              ["=", "lambda", ["undefined"]],
+              [
+                "=",
+                "lambda",
+                [
+                  "undefined"
+                ]
+              ],
               [
                 "returned",
-                ["ts/call", ["as", "fn", "LionFunction"], ["spread", "args"]],
+                [
+                  "ts/call",
+                  [
+                    "as",
+                    "fn",
+                    "LionFunction"
+                  ],
+                  [
+                    "spread",
+                    "args"
+                  ]
+                ],
                 "environment"
               ]
             ],
@@ -206,8 +427,16 @@
                 "enter",
                 "lambda",
                 "args",
-                ["as", "depth", "number"],
-                ["?.", "environment", "meter"]
+                [
+                  "as",
+                  "depth",
+                  "number"
+                ],
+                [
+                  "?.",
+                  "environment",
+                  "meter"
+                ]
               ]
             ]
           ]
@@ -219,18 +448,43 @@
       "doc": "Calls a function with arguments that are already evaluated. Relations, aggregates, algorithms, and lambdas take every argument as it is, so a lambda's body runs right away and can build goals. One kind of argument is the exception for a lambda: an argument that asks a question has to be answered first, as it is in plain code, so that call waits. Any other function needs values, so the call waits, and becomes a term that runs later, when - an argument waits for a logic variable, - a rule, query, or find is being written, since what it holds runs when it does, or - the function calls back into Lion and gets a value that is not known yet. Otherwise the questions among the arguments are asked, and the function runs on their answers. Compiled code calls with the scope it runs in and how deep it is, and a Lion function's body then runs in direct style. Host code calls without them, and gets a Lion function's body as an Effect that runs it.",
       "runtimeOnly": true,
       "params": [
-        ["fn", "unknown"],
-        ["args", "readonly unknown[]"],
-        ["callee", "unknown"],
-        ["environment", "Environment | undefined"],
-        ["depth", "number | undefined"]
+        [
+          "fn",
+          "unknown"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ],
+        [
+          "callee",
+          "unknown"
+        ],
+        [
+          "environment",
+          "Environment | undefined"
+        ],
+        [
+          "depth",
+          "number | undefined"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["=", ["typeof", "fn"], "function"]],
+          [
+            "not",
+            [
+              "=",
+              [
+                "typeof",
+                "fn"
+              ],
+              "function"
+            ]
+          ],
           [
             "begin",
             [
@@ -240,15 +494,32 @@
                 "Pending",
                 [
                   "cond",
-                  [["isWaiting", "fn"], ["waiting", "fn", "args", "callee"]],
+                  [
+                    [
+                      "isWaiting",
+                      "fn"
+                    ],
+                    [
+                      "waiting",
+                      "fn",
+                      "args",
+                      "callee"
+                    ]
+                  ],
                   [
                     "else",
                     [
                       "logicError",
                       [
                         "template",
-                        ["show", "fn"],
-                        ["quote", " is not a function, so it cannot be called."]
+                        [
+                          "show",
+                          "fn"
+                        ],
+                        [
+                          "quote",
+                          " is not a function, so it cannot be called."
+                        ]
                       ]
                     ]
                   ]
@@ -259,21 +530,50 @@
         ],
         [
           "if",
-          ["isLogicFunction", "fn"],
+          [
+            "isLogicFunction",
+            "fn"
+          ],
           [
             "begin",
             [
               "if",
               [
                 "and",
-                [".call", "args", "some", "asks"],
-                ["not", ["=", ["lambdaInfo", "fn"], ["undefined"]]]
+                [
+                  ".call",
+                  "args",
+                  "some",
+                  "asks"
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "lambdaInfo",
+                      "fn"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
               ],
               [
                 "begin",
                 [
                   "return",
-                  ["new", "Pending", ["waiting", "fn", "args", "callee"]]
+                  [
+                    "new",
+                    "Pending",
+                    [
+                      "waiting",
+                      "fn",
+                      "args",
+                      "callee"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -284,10 +584,30 @@
                 [
                   [
                     "or",
-                    ["=", ["relationOf", "fn"], ["undefined"]],
-                    [".call", "args", "every", "isHeld"]
+                    [
+                      "=",
+                      [
+                        "relationOf",
+                        "fn"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "args",
+                      "every",
+                      "isHeld"
+                    ]
                   ],
-                  ["ran", "fn", "args", "environment", "depth"]
+                  [
+                    "ran",
+                    "fn",
+                    "args",
+                    "environment",
+                    "depth"
+                  ]
                 ],
                 [
                   "else",
@@ -298,11 +618,24 @@
                       ".call",
                       "Effect",
                       "flatMap",
-                      ["suspendArguments", "args"],
+                      [
+                        "suspendArguments",
+                        "args"
+                      ],
                       [
                         "lambda",
-                        ["closed"],
-                        ["toEffect", ["ran", "fn", "closed", "environment"]]
+                        [
+                          "closed"
+                        ],
+                        [
+                          "toEffect",
+                          [
+                            "ran",
+                            "fn",
+                            "closed",
+                            "environment"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -313,16 +646,37 @@
         ],
         [
           "if",
-          ["not", [".call", "args", "some", "isSpecial"]],
+          [
+            "not",
+            [
+              ".call",
+              "args",
+              "some",
+              "isSpecial"
+            ]
+          ],
           [
             "begin",
-            ["define", "result", ["ran", "fn", "args", "environment"]],
+            [
+              "define",
+              "result",
+              [
+                "ran",
+                "fn",
+                "args",
+                "environment"
+              ]
+            ],
             [
               "return",
               [
                 "cond",
                 [
-                  ["instanceof", "result", "Pending"],
+                  [
+                    "instanceof",
+                    "result",
+                    "Pending"
+                  ],
                   [
                     "new",
                     "Pending",
@@ -330,10 +684,16 @@
                       ".call",
                       "Effect",
                       "catch",
-                      [".", "result", "effect"],
+                      [
+                        ".",
+                        "result",
+                        "effect"
+                      ],
                       [
                         "lambda",
-                        ["error"],
+                        [
+                          "error"
+                        ],
                         [
                           ".call",
                           "Effect",
@@ -341,11 +701,29 @@
                           "isWriting",
                           [
                             "lambda",
-                            ["writing"],
+                            [
+                              "writing"
+                            ],
                             [
                               "cond",
-                              ["writing", ["waiting", "fn", "args", "callee"]],
-                              ["else", [".call", "Effect", "fail", "error"]]
+                              [
+                                "writing",
+                                [
+                                  "waiting",
+                                  "fn",
+                                  "args",
+                                  "callee"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  ".call",
+                                  "Effect",
+                                  "fail",
+                                  "error"
+                                ]
+                              ]
                             ]
                           ]
                         ]
@@ -353,20 +731,53 @@
                     ]
                   ]
                 ],
-                ["else", "result"]
+                [
+                  "else",
+                  "result"
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          [".call", "args", "some", "isWaiting"],
+          [
+            ".call",
+            "args",
+            "some",
+            "isWaiting"
+          ],
           [
             "begin",
-            ["return", ["new", "Pending", ["waiting", "fn", "args", "callee"]]]
+            [
+              "return",
+              [
+                "new",
+                "Pending",
+                [
+                  "waiting",
+                  "fn",
+                  "args",
+                  "callee"
+                ]
+              ]
+            ]
           ]
         ],
-        ["define", "wait", ["lambda", [], ["waiting", "fn", "args", "callee"]]],
+        [
+          "define",
+          "wait",
+          [
+            "lambda",
+            [],
+            [
+              "waiting",
+              "fn",
+              "args",
+              "callee"
+            ]
+          ]
+        ],
         [
           "return",
           [
@@ -376,13 +787,28 @@
               "effect/gen",
               [
                 "if",
-                ["not", ["yield*", "isWriting"]],
+                [
+                  "not",
+                  [
+                    "yield*",
+                    "isWriting"
+                  ]
+                ],
                 [
                   "begin",
                   [
                     "define",
                     "values",
-                    ["yield*", [".call", "Effect", "forEach", "args", "answer"]]
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "forEach",
+                        "args",
+                        "answer"
+                      ]
+                    ]
                   ],
                   [
                     "return",
@@ -390,13 +816,24 @@
                       "yield*",
                       [
                         ".call",
-                        ["toEffect", ["ran", "fn", "values", "environment"]],
+                        [
+                          "toEffect",
+                          [
+                            "ran",
+                            "fn",
+                            "values",
+                            "environment"
+                          ]
+                        ],
                         "pipe",
                         [
                           ".call",
                           "Effect",
                           "catchTag",
-                          ["quote", "WaitingError"],
+                          [
+                            "quote",
+                            "WaitingError"
+                          ],
                           "wait"
                         ]
                       ]
@@ -409,7 +846,17 @@
                 "closed",
                 [
                   "yield*",
-                  ["suspendArguments", ["array/make", "fn", ["spread", "args"]]]
+                  [
+                    "suspendArguments",
+                    [
+                      "array/make",
+                      "fn",
+                      [
+                        "spread",
+                        "args"
+                      ]
+                    ]
+                  ]
                 ]
               ],
               [
@@ -419,11 +866,20 @@
                   [
                     [
                       ".call",
-                      [".call", "closed", "slice", 1],
+                      [
+                        ".call",
+                        "closed",
+                        "slice",
+                        1
+                      ],
                       "some",
                       "isLive"
                     ],
-                    ["later", "closed", "callee"]
+                    [
+                      "later",
+                      "closed",
+                      "callee"
+                    ]
                   ],
                   [
                     "else",
@@ -431,9 +887,22 @@
                       "yield*",
                       [
                         ".call",
-                        ["toEffect", ["ran", "fn", "args", "environment"]],
+                        [
+                          "toEffect",
+                          [
+                            "ran",
+                            "fn",
+                            "args",
+                            "environment"
+                          ]
+                        ],
                         "pipe",
-                        [".call", "Effect", "catch", "wait"]
+                        [
+                          ".call",
+                          "Effect",
+                          "catch",
+                          "wait"
+                        ]
                       ]
                     ]
                   ]
@@ -449,14 +918,34 @@
       "doc": "Calls a function with arguments that are already evaluated, as host code does: see `applyIn`.",
       "runtimeOnly": true,
       "params": [
-        ["fn", "unknown"],
-        ["args", "readonly unknown[]"],
-        ["callee?", "unknown"]
+        [
+          "fn",
+          "unknown"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ],
+        [
+          "callee?",
+          "unknown"
+        ]
       ],
       "returns": "EvaluateResult",
       "body": [
         "toEffect",
-        ["applyIn", "fn", "args", "callee", ["undefined"], ["undefined"]]
+        [
+          "applyIn",
+          "fn",
+          "args",
+          "callee",
+          [
+            "undefined"
+          ],
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -464,20 +953,52 @@
       "doc": "The value of what a Lion function returned to host code. A question is asked. A value that is not known yet fails with a WaitingError, and the call the host function is part of waits instead.",
       "export": false,
       "runtimeOnly": true,
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "EvaluateResult",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["instanceof", "value", "LogicValue"]],
-          ["begin", ["return", [".call", "Effect", "succeed", "value"]]]
+          [
+            "not",
+            [
+              "instanceof",
+              "value",
+              "LogicValue"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                "value"
+              ]
+            ]
+          ]
         ],
         [
           "return",
           [
             "cond",
-            [["isQuestion", "value"], ["answer", "value"]],
+            [
+              [
+                "isQuestion",
+                "value"
+              ],
+              [
+                "answer",
+                "value"
+              ]
+            ],
             [
               "else",
               [
@@ -487,7 +1008,14 @@
                 [
                   "new",
                   "WaitingError",
-                  ["object/spread", ["kv", "value", "value"]]
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "value",
+                      "value"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -499,11 +1027,30 @@
       "name": "call",
       "doc": "Calls a Lion function from host code, and gives its value. What the function needs to run is the caller's to provide.",
       "runtimeOnly": true,
-      "params": [["fn", "unknown"], ["...args", "readonly unknown[]"]],
+      "params": [
+        [
+          "fn",
+          "unknown"
+        ],
+        [
+          "...args",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "",
       "body": [
         "as",
-        [".call", "Effect", "flatMap", ["apply", "fn", "args"], "known"],
+        [
+          ".call",
+          "Effect",
+          "flatMap",
+          [
+            "apply",
+            "fn",
+            "args"
+          ],
+          "known"
+        ],
         "Effect.Effect<\n    unknown,\n    EvaluationError\n  >"
       ]
     },
@@ -512,29 +1059,70 @@
       "doc": "Evaluates the function and its arguments, then calls it.",
       "runtimeOnly": true,
       "params": [
-        ["expression", "typeof FunctionCallFormSchema.Type"],
-        ["scope", "Scope | undefined"]
+        [
+          "expression",
+          "typeof FunctionCallFormSchema.Type"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
       ],
       "returns": "Compiled",
       "body": [
         "begin",
-        ["define", "callee", ["index", "expression", 0]],
+        [
+          "define",
+          "callee",
+          [
+            "index",
+            "expression",
+            0
+          ]
+        ],
         [
           "define",
           "head",
           [
             "cond",
             [
-              ["=", ["typeof", "callee"], "string"],
-              ["compileHead", "callee", "scope"]
+              [
+                "=",
+                [
+                  "typeof",
+                  "callee"
+                ],
+                "string"
+              ],
+              [
+                "compileHead",
+                "callee",
+                "scope"
+              ]
             ],
-            ["else", ["compile", "callee", "scope"]]
+            [
+              "else",
+              [
+                "compile",
+                "callee",
+                "scope"
+              ]
+            ]
           ]
         ],
         [
           "define",
           "rest",
-          ["compileAll", [".call", "expression", "slice", 1], "scope"]
+          [
+            "compileAll",
+            [
+              ".call",
+              "expression",
+              "slice",
+              1
+            ],
+            "scope"
+          ]
         ],
         [
           "define",
@@ -542,23 +1130,49 @@
           [
             "lambda",
             [
-              ["fn", "unknown"],
-              ["args", "unknown"],
-              ["environment", "Environment"],
-              ["depth", "number"]
+              [
+                "fn",
+                "unknown"
+              ],
+              [
+                "args",
+                "unknown"
+              ],
+              [
+                "environment",
+                "Environment"
+              ],
+              [
+                "depth",
+                "number"
+              ]
             ],
             [
               "cond",
               [
                 [
                   "or",
-                  ["=", ["typeof", "fn"], "function"],
-                  ["isWaiting", "fn"]
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "fn"
+                    ],
+                    "function"
+                  ],
+                  [
+                    "isWaiting",
+                    "fn"
+                  ]
                 ],
                 [
                   "applyIn",
                   "fn",
-                  ["as", "args", "readonly unknown[]"],
+                  [
+                    "as",
+                    "args",
+                    "readonly unknown[]"
+                  ],
                   "callee",
                   "environment",
                   "depth"
@@ -576,7 +1190,14 @@
                     [
                       "new",
                       "InvalidFunctionCallError",
-                      ["object/spread", ["kv", "expression", "expression"]]
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "expression",
+                          "expression"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -588,29 +1209,70 @@
           "return",
           [
             "lambda",
-            ["environment", "depth"],
+            [
+              "environment",
+              "depth"
+            ],
             [
               "begin",
               [
                 "define",
                 "exceeded",
-                ["ts/opt-mcall", [".", "environment", "meter"], "tick"]
+                [
+                  "ts/opt-mcall",
+                  [
+                    ".",
+                    "environment",
+                    "meter"
+                  ],
+                  "tick"
+                ]
               ],
               [
                 "if",
-                ["not", ["=", "exceeded", ["undefined"]]],
+                [
+                  "not",
+                  [
+                    "=",
+                    "exceeded",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
                 [
                   "begin",
                   [
                     "return",
-                    ["new", "Pending", [".call", "Effect", "fail", "exceeded"]]
+                    [
+                      "new",
+                      "Pending",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        "exceeded"
+                      ]
+                    ]
                   ]
                 ]
               ],
-              ["define", "fn", ["head", "environment", "depth"]],
+              [
+                "define",
+                "fn",
+                [
+                  "head",
+                  "environment",
+                  "depth"
+                ]
+              ],
               [
                 "if",
-                ["instanceof", "fn", "Pending"],
+                [
+                  "instanceof",
+                  "fn",
+                  "Pending"
+                ],
                 [
                   "begin",
                   [
@@ -621,15 +1283,32 @@
                       "depth",
                       [
                         "lambda",
-                        ["made", "now"],
+                        [
+                          "made",
+                          "now"
+                        ],
                         [
                           "andThen",
-                          ["runAll", "rest", "environment", "now"],
+                          [
+                            "runAll",
+                            "rest",
+                            "environment",
+                            "now"
+                          ],
                           "now",
                           [
                             "lambda",
-                            ["args", "at"],
-                            ["callWith", "made", "args", "environment", "at"]
+                            [
+                              "args",
+                              "at"
+                            ],
+                            [
+                              "callWith",
+                              "made",
+                              "args",
+                              "environment",
+                              "at"
+                            ]
                           ]
                         ]
                       ]
@@ -637,25 +1316,56 @@
                   ]
                 ]
               ],
-              ["define", "args", ["runAll", "rest", "environment", "depth"]],
+              [
+                "define",
+                "args",
+                [
+                  "runAll",
+                  "rest",
+                  "environment",
+                  "depth"
+                ]
+              ],
               [
                 "return",
                 [
                   "cond",
                   [
-                    ["instanceof", "args", "Pending"],
+                    [
+                      "instanceof",
+                      "args",
+                      "Pending"
+                    ],
                     [
                       "andThen",
                       "args",
                       "depth",
                       [
                         "lambda",
-                        ["made", "now"],
-                        ["callWith", "fn", "made", "environment", "now"]
+                        [
+                          "made",
+                          "now"
+                        ],
+                        [
+                          "callWith",
+                          "fn",
+                          "made",
+                          "environment",
+                          "now"
+                        ]
                       ]
                     ]
                   ],
-                  ["else", ["callWith", "fn", "args", "environment", "depth"]]
+                  [
+                    "else",
+                    [
+                      "callWith",
+                      "fn",
+                      "args",
+                      "environment",
+                      "depth"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -664,22 +1374,5 @@
       ]
     }
   ],
-  "theorems": [
-    {
-      "name": "function call argument count is non-negative",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?n"],
-          [
-            "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["number/add", "?n", 1], 1]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

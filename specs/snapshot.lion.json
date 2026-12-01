@@ -1,19 +1,49 @@
 {
   "module": "snapshot",
   "target": "packages/core/src/logic/snapshot.ts",
+  "tier": "compiled-module",
   "description": "Snapshots write a logic database out as a Lion program (`relation`, `schema`, `define`, `rule`, `fact`, `invariant`) that rebuilds it.",
   "imports": [
-    { "from": "effect", "names": ["Effect"] },
-    { "from": "@/errors/evaluation", "names": ["LogicError", "errorMessage"] },
-    { "from": "@/evaluation/evaluate", "names": ["run"] },
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": [
+        "LogicError",
+        "errorMessage"
+      ]
+    },
+    {
+      "from": "@/evaluation/evaluate",
+      "names": [
+        "run"
+      ]
+    },
     {
       "from": "@/logic/database",
-      "names": ["LogicDatabase", "relationDeclarationForm", "writtenRules"]
+      "names": [
+        "LogicDatabase",
+        "relationDeclarationForm",
+        "writtenRules"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["Unwritable", "quoted", "schemaOf", "show", "write"],
-      "typeNames": ["RelationInfo", "Writer"]
+      "names": [
+        "Unwritable",
+        "quoted",
+        "schemaOf",
+        "show",
+        "write"
+      ],
+      "typeNames": [
+        "RelationInfo",
+        "Writer"
+      ]
     }
   ],
   "interfaces": {
@@ -25,26 +55,63 @@
       "doc": "Combines ordered declaration forms, optional batched facts, and invariants into a single `begin` snapshot program.",
       "export": false,
       "params": [
-        ["headerForms", "readonly unknown[]"],
-        ["facts", "readonly unknown[]"],
-        ["invariants", "readonly unknown[]"]
+        [
+          "headerForms",
+          "readonly unknown[]"
+        ],
+        [
+          "facts",
+          "readonly unknown[]"
+        ],
+        [
+          "invariants",
+          "readonly unknown[]"
+        ]
       ],
       "returns": "unknown[]",
       "body": [
         "cond",
         [
-          ["number/greaterThan", ["array/length", "facts"], 0],
+          [
+            "number/greaterThan",
+            [
+              "array/length",
+              "facts"
+            ],
+            0
+          ],
           [
             "array/concat",
-            ["array/make", "begin"],
+            [
+              "array/make",
+              "begin"
+            ],
             "headerForms",
-            ["array/make", ["array/concat", ["array/make", "fact"], "facts"]],
+            [
+              "array/make",
+              [
+                "array/concat",
+                [
+                  "array/make",
+                  "fact"
+                ],
+                "facts"
+              ]
+            ],
             "invariants"
           ]
         ],
         [
           "else",
-          ["array/concat", ["array/make", "begin"], "headerForms", "invariants"]
+          [
+            "array/concat",
+            [
+              "array/make",
+              "begin"
+            ],
+            "headerForms",
+            "invariants"
+          ]
         ]
       ]
     },
@@ -53,9 +120,19 @@
       "doc": "Builds a `Writer` that quotes strings bound by the database or host environment and rejects unwritable values.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["options", "SnapshotOptions", {}],
-        ["onOpaque?", "(item: unknown, callee?: unknown) => never"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "options",
+          "SnapshotOptions",
+          {}
+        ],
+        [
+          "onOpaque?",
+          "(item: unknown, callee?: unknown) => never"
+        ]
       ],
       "returns": "Writer",
       "body": [
@@ -63,7 +140,19 @@
         [
           "define",
           "isBound",
-          ["??", [".", "options", "isBound"], ["lambda", [], false]]
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "isBound"
+            ],
+            [
+              "lambda",
+              [],
+              false
+            ]
+          ]
         ],
         [
           "return",
@@ -72,13 +161,42 @@
               "quoted",
               [
                 "lambda",
-                ["text"],
+                [
+                  "text"
+                ],
                 [
                   "or",
-                  ["map/has?", [".", "database", "relations"], "text"],
-                  ["map/has?", [".", "database", "schemas"], "text"],
-                  ["map/has?", [".", "database", "definitions"], "text"],
-                  ["isBound", "text"]
+                  [
+                    "map/has?",
+                    [
+                      ".",
+                      "database",
+                      "relations"
+                    ],
+                    "text"
+                  ],
+                  [
+                    "map/has?",
+                    [
+                      ".",
+                      "database",
+                      "schemas"
+                    ],
+                    "text"
+                  ],
+                  [
+                    "map/has?",
+                    [
+                      ".",
+                      "database",
+                      "definitions"
+                    ],
+                    "text"
+                  ],
+                  [
+                    "isBound",
+                    "text"
+                  ]
                 ]
               ]
             ],
@@ -87,7 +205,10 @@
               "onOpaque",
               [
                 "lambda",
-                ["item", "callee"],
+                [
+                  "item",
+                  "callee"
+                ],
                 [
                   "begin",
                   [
@@ -98,14 +219,38 @@
                       [
                         "cond",
                         [
-                          ["=", ["typeof", "item"], "function"],
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              "item"
+                            ],
+                            "function"
+                          ],
                           [
                             "template",
-                            ["show", ["??", "callee", "item"]],
+                            [
+                              "show",
+                              [
+                                "??",
+                                "callee",
+                                "item"
+                              ]
+                            ],
                             " is a function a snapshot cannot write. It can write the functions the environment names, and lambdas"
                           ]
                         ],
-                        ["else", ["template", ["show", "item"], " is not data"]]
+                        [
+                          "else",
+                          [
+                            "template",
+                            [
+                              "show",
+                              "item"
+                            ],
+                            " is not data"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -121,8 +266,14 @@
       "doc": "The `relation` form that declares a relation again: its key, merge, and metadata.",
       "runtimeOnly": true,
       "params": [
-        ["relation", "RelationInfo"],
-        ["goal", "(item: unknown) => unknown"]
+        [
+          "relation",
+          "RelationInfo"
+        ],
+        [
+          "goal",
+          "(item: unknown) => unknown"
+        ]
       ],
       "returns": "unknown[]",
       "body": [
@@ -130,8 +281,25 @@
         "relation",
         [
           "lambda",
-          ["kind"],
-          ["goal", ["??", [".", "kind", "closed"], [".", "kind", "fn"]]]
+          [
+            "kind"
+          ],
+          [
+            "goal",
+            [
+              "??",
+              [
+                ".",
+                "kind",
+                "closed"
+              ],
+              [
+                ".",
+                "kind",
+                "fn"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -140,39 +308,92 @@
       "doc": "A `schema` form for each mutually recursive schema group in declaration order.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["goal", "(item: unknown) => unknown"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "goal",
+          "(item: unknown) => unknown"
+        ]
       ],
       "returns": "{ readonly form: unknown[]; readonly group: readonly string[] }[]",
       "body": [
         "begin",
-        ["define", "written", ["set/new", "string"]],
+        [
+          "define",
+          "written",
+          [
+            "set/new",
+            "string"
+          ]
+        ],
         [
           "define",
           "forms",
-          ["array/make"],
+          [
+            "array/make"
+          ],
           "{ readonly form: unknown[]; readonly group: readonly string[] }[]"
         ],
         [
           "for-of",
           "sch",
-          [".call", [".", "database", "schemas"], "values"],
+          [
+            ".call",
+            [
+              ".",
+              "database",
+              "schemas"
+            ],
+            "values"
+          ],
           [
             "define",
             "group",
-            ["??", ["?.", ["schemaOf", "sch"], "group"], ["array/make"]]
+            [
+              "??",
+              [
+                "?.",
+                [
+                  "schemaOf",
+                  "sch"
+                ],
+                "group"
+              ],
+              [
+                "array/make"
+              ]
+            ]
           ],
           [
             "if",
             [
               "and",
-              ["number/greaterThan", ["array/length", "group"], 0],
+              [
+                "number/greaterThan",
+                [
+                  "array/length",
+                  "group"
+                ],
+                0
+              ],
               [
                 "not",
                 [
                   "array/some?",
                   "group",
-                  ["lambda", ["name"], ["set/has?", "written", "name"]]
+                  [
+                    "lambda",
+                    [
+                      "name"
+                    ],
+                    [
+                      "set/has?",
+                      "written",
+                      "name"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -190,10 +411,16 @@
                       "group",
                       [
                         "lambda",
-                        ["name"],
+                        [
+                          "name"
+                        ],
                         [
                           "begin",
-                          ["set/add!", "written", "name"],
+                          [
+                            "set/add!",
+                            "written",
+                            "name"
+                          ],
                           [
                             "return",
                             [
@@ -207,7 +434,11 @@
                                     "schemaOf",
                                     [
                                       "map/get",
-                                      [".", "database", "schemas"],
+                                      [
+                                        ".",
+                                        "database",
+                                        "schemas"
+                                      ],
                                       "name"
                                     ]
                                   ],
@@ -226,20 +457,32 @@
             ]
           ]
         ],
-        ["return", "forms"]
+        [
+          "return",
+          "forms"
+        ]
       ]
     },
     {
       "name": "hasCustomMerge",
       "doc": "True when a relation declares at least one custom function merge.",
       "runtimeOnly": true,
-      "params": [["relation", "RelationInfo"]],
+      "params": [
+        [
+          "relation",
+          "RelationInfo"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "??",
         [
           "?.",
-          [".", "relation", "merge"],
+          [
+            ".",
+            "relation",
+            "merge"
+          ],
           "some((entry) => typeof entry[1] !== \"string\")"
         ],
         false
@@ -250,8 +493,14 @@
       "doc": "Structured snapshot forms shared by `saveDatabase` and Prolly checkpoints.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["goal", "(item: unknown) => unknown"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "goal",
+          "(item: unknown) => unknown"
+        ]
       ],
       "returns": "{ readonly definitions: readonly { readonly form: readonly [\"define\", string, unknown, { readonly persist: true }]; readonly name: string }[]; readonly invariants: readonly (readonly [\"invariant\", unknown, { readonly assert: \"none\" | \"some\" }])[]; readonly relations: readonly { readonly custom: boolean; readonly form: unknown[]; readonly name: string }[]; readonly rules: unknown[][]; readonly schemas: { readonly form: unknown[]; readonly group: readonly string[] }[] }",
       "body": [
@@ -261,32 +510,88 @@
           "relations",
           [
             "array/map",
-            ["map/values", [".", "database", "relations"]],
+            [
+              "map/values",
+              [
+                ".",
+                "database",
+                "relations"
+              ]
+            ],
             [
               "lambda",
-              ["relation"],
+              [
+                "relation"
+              ],
               {
-                "custom": ["hasCustomMerge", "relation"],
-                "form": ["relationForm", "relation", "goal"],
-                "name": [".", "relation", "name"]
+                "custom": [
+                  "hasCustomMerge",
+                  "relation"
+                ],
+                "form": [
+                  "relationForm",
+                  "relation",
+                  "goal"
+                ],
+                "name": [
+                  ".",
+                  "relation",
+                  "name"
+                ]
               }
             ]
           ]
         ],
-        ["define", "schemas", ["schemaGroupForms", "database", "goal"]],
+        [
+          "define",
+          "schemas",
+          [
+            "schemaGroupForms",
+            "database",
+            "goal"
+          ]
+        ],
         [
           "define",
           "definitions",
           [
             "array/map",
-            ["array/make", ["spread", [".", "database", "definitions"]]],
+            [
+              "array/make",
+              [
+                "spread",
+                [
+                  ".",
+                  "database",
+                  "definitions"
+                ]
+              ]
+            ],
             [
               "lambda",
-              ["pair"],
+              [
+                "pair"
+              ],
               [
                 "begin",
-                ["define", "name", ["index", "pair", 0]],
-                ["define", "entry", ["index", "pair", 1]],
+                [
+                  "define",
+                  "name",
+                  [
+                    "index",
+                    "pair",
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "entry",
+                  [
+                    "index",
+                    "pair",
+                    1
+                  ]
+                ],
                 [
                   "return",
                   {
@@ -296,8 +601,17 @@
                         "array/make",
                         "define",
                         "name",
-                        ["goal", [".", "entry", "definition"]],
-                        { "persist": true }
+                        [
+                          "goal",
+                          [
+                            ".",
+                            "entry",
+                            "definition"
+                          ]
+                        ],
+                        {
+                          "persist": true
+                        }
                       ],
                       "const"
                     ],
@@ -308,25 +622,66 @@
             ]
           ]
         ],
-        ["define", "seen", ["set/new", "unknown"]],
-        ["define", "rules", ["array/make"], "unknown[][]"],
+        [
+          "define",
+          "seen",
+          [
+            "set/new",
+            "unknown"
+          ]
+        ],
+        [
+          "define",
+          "rules",
+          [
+            "array/make"
+          ],
+          "unknown[][]"
+        ],
         [
           "for-of",
           "r",
-          ["writtenRules", [".", "database", "rules"]],
+          [
+            "writtenRules",
+            [
+              ".",
+              "database",
+              "rules"
+            ]
+          ],
           [
             "if",
             [
               "not",
               [
                 "or",
-                ["set/has?", "seen", [".", "r", "source"]],
-                [".", "r", "given"]
+                [
+                  "set/has?",
+                  "seen",
+                  [
+                    ".",
+                    "r",
+                    "source"
+                  ]
+                ],
+                [
+                  ".",
+                  "r",
+                  "given"
+                ]
               ]
             ],
             [
               "begin",
-              ["set/add!", "seen", [".", "r", "source"]],
+              [
+                "set/add!",
+                "seen",
+                [
+                  ".",
+                  "r",
+                  "source"
+                ]
+              ],
               [
                 "array/push!",
                 "rules",
@@ -337,7 +692,17 @@
                     "spread",
                     [
                       "array/map",
-                      ["??", [".", "r", "definition"], ["array/make"]],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "r",
+                          "definition"
+                        ],
+                        [
+                          "array/make"
+                        ]
+                      ],
                       "goal"
                     ]
                   ]
@@ -351,17 +716,36 @@
           "invariants",
           [
             "array/map",
-            [".", "database", "invariants"],
+            [
+              ".",
+              "database",
+              "invariants"
+            ],
             [
               "lambda",
-              ["inv"],
+              [
+                "inv"
+              ],
               [
                 "as",
                 [
                   "array/make",
                   "invariant",
-                  ["goal", [".", "inv", "goal"]],
-                  { "assert": [".", "inv", "assert"] }
+                  [
+                    "goal",
+                    [
+                      ".",
+                      "inv",
+                      "goal"
+                    ]
+                  ],
+                  {
+                    "assert": [
+                      ".",
+                      "inv",
+                      "assert"
+                    ]
+                  }
                 ],
                 "const"
               ]
@@ -385,8 +769,15 @@
       "doc": "Writes a database as a Lion program that rebuilds it.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["options", "SnapshotOptions", {}]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "options",
+          "SnapshotOptions",
+          {}
+        ]
       ],
       "returns": "Effect.Effect<unknown[], LogicError>",
       "body": [
@@ -396,13 +787,42 @@
           [],
           [
             "begin",
-            ["define", "written", ["snapshotWriter", "database", "options"]],
+            [
+              "define",
+              "written",
+              [
+                "snapshotWriter",
+                "database",
+                "options"
+              ]
+            ],
             [
               "define",
               "goal",
-              ["lambda", [["item", "unknown"]], ["write", "item", "written"]]
+              [
+                "lambda",
+                [
+                  [
+                    "item",
+                    "unknown"
+                  ]
+                ],
+                [
+                  "write",
+                  "item",
+                  "written"
+                ]
+              ]
             ],
-            ["define", "parts", ["databaseSnapshotParts", "database", "goal"]],
+            [
+              "define",
+              "parts",
+              [
+                "databaseSnapshotParts",
+                "database",
+                "goal"
+              ]
+            ],
             [
               "define",
               "headerForms",
@@ -414,26 +834,81 @@
                     "array/map",
                     [
                       "array/filter",
-                      [".", "parts", "relations"],
-                      ["lambda", ["r"], ["not", [".", "r", "custom"]]]
+                      [
+                        ".",
+                        "parts",
+                        "relations"
+                      ],
+                      [
+                        "lambda",
+                        [
+                          "r"
+                        ],
+                        [
+                          "not",
+                          [
+                            ".",
+                            "r",
+                            "custom"
+                          ]
+                        ]
+                      ]
                     ],
-                    ["lambda", ["r"], [".", "r", "form"]]
+                    [
+                      "lambda",
+                      [
+                        "r"
+                      ],
+                      [
+                        ".",
+                        "r",
+                        "form"
+                      ]
+                    ]
                   ]
                 ],
                 [
                   "spread",
                   [
                     "array/map",
-                    [".", "parts", "schemas"],
-                    ["lambda", ["s"], [".", "s", "form"]]
+                    [
+                      ".",
+                      "parts",
+                      "schemas"
+                    ],
+                    [
+                      "lambda",
+                      [
+                        "s"
+                      ],
+                      [
+                        ".",
+                        "s",
+                        "form"
+                      ]
+                    ]
                   ]
                 ],
                 [
                   "spread",
                   [
                     "array/map",
-                    [".", "parts", "definitions"],
-                    ["lambda", ["d"], [".", "d", "form"]]
+                    [
+                      ".",
+                      "parts",
+                      "definitions"
+                    ],
+                    [
+                      "lambda",
+                      [
+                        "d"
+                      ],
+                      [
+                        ".",
+                        "d",
+                        "form"
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -442,32 +917,88 @@
                     "array/map",
                     [
                       "array/filter",
-                      [".", "parts", "relations"],
-                      ["lambda", ["r"], [".", "r", "custom"]]
+                      [
+                        ".",
+                        "parts",
+                        "relations"
+                      ],
+                      [
+                        "lambda",
+                        [
+                          "r"
+                        ],
+                        [
+                          ".",
+                          "r",
+                          "custom"
+                        ]
+                      ]
                     ],
-                    ["lambda", ["r"], [".", "r", "form"]]
+                    [
+                      "lambda",
+                      [
+                        "r"
+                      ],
+                      [
+                        ".",
+                        "r",
+                        "form"
+                      ]
+                    ]
                   ]
                 ],
-                ["spread", [".", "parts", "rules"]]
+                [
+                  "spread",
+                  [
+                    ".",
+                    "parts",
+                    "rules"
+                  ]
+                ]
               ],
               "unknown[]"
             ],
-            ["define", "facts", ["array/make"], "unknown[]"],
+            [
+              "define",
+              "facts",
+              [
+                "array/make"
+              ],
+              "unknown[]"
+            ],
             [
               "for-of",
-              ["name", "rows"],
-              [".", "database", "facts"],
+              [
+                "name",
+                "rows"
+              ],
+              [
+                ".",
+                "database",
+                "facts"
+              ],
               [
                 "for-of",
                 "tuple",
-                [".call", "rows", "values"],
+                [
+                  ".call",
+                  "rows",
+                  "values"
+                ],
                 [
                   "array/push!",
                   "facts",
                   [
                     "array/make",
                     "name",
-                    ["spread", ["array/map", "tuple", "goal"]]
+                    [
+                      "spread",
+                      [
+                        "array/map",
+                        "tuple",
+                        "goal"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -478,14 +1009,20 @@
                 "assembleSnapshotProgram",
                 "headerForms",
                 "facts",
-                [".", "parts", "invariants"]
+                [
+                  ".",
+                  "parts",
+                  "invariants"
+                ]
               ]
             ]
           ]
         ],
         [
           "lambda",
-          ["error"],
+          [
+            "error"
+          ],
           [
             "new",
             "LogicError",
@@ -493,7 +1030,10 @@
               "message": [
                 "template",
                 "Cannot snapshot the database: ",
-                ["errorMessage", "error"],
+                [
+                  "errorMessage",
+                  "error"
+                ],
                 "."
               ]
             }
@@ -506,19 +1046,43 @@
       "doc": "Evaluates a snapshot, or any Lion program, into a new database.",
       "runtimeOnly": true,
       "params": [
-        ["program", "unknown"],
-        ["environment", "Record<string, unknown>"]
+        [
+          "program",
+          "unknown"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ]
       ],
       "returns": "ReturnType<typeof run> extends Effect.Effect<unknown, infer E, infer R> ? Effect.Effect<LogicDatabase, E, R> : never",
       "body": [
         "begin",
-        ["define", "database", ["new", "LogicDatabase"]],
+        [
+          "define",
+          "database",
+          [
+            "new",
+            "LogicDatabase"
+          ]
+        ],
         [
           "return",
           [
             "effect/map",
-            ["run", "program", "environment", { "database": "database" }],
-            ["lambda", [], "database"]
+            [
+              "run",
+              "program",
+              "environment",
+              {
+                "database": "database"
+              }
+            ],
+            [
+              "lambda",
+              [],
+              "database"
+            ]
           ]
         ]
       ]
@@ -533,25 +1097,53 @@
           "=",
           [
             "assembleSnapshotProgram",
-            ["array/make", "r1"],
-            ["array/make"],
-            ["array/make", "inv1"]
-          ],
-          ["array/make", "begin", "r1", "inv1"]
-        ],
-        [
-          "=",
-          [
-            "assembleSnapshotProgram",
-            ["array/make", "r1"],
-            ["array/make", "f1", "f2"],
-            ["array/make", "inv1"]
+            [
+              "array/make",
+              "r1"
+            ],
+            [
+              "array/make"
+            ],
+            [
+              "array/make",
+              "inv1"
+            ]
           ],
           [
             "array/make",
             "begin",
             "r1",
-            ["array/make", "fact", "f1", "f2"],
+            "inv1"
+          ]
+        ],
+        [
+          "=",
+          [
+            "assembleSnapshotProgram",
+            [
+              "array/make",
+              "r1"
+            ],
+            [
+              "array/make",
+              "f1",
+              "f2"
+            ],
+            [
+              "array/make",
+              "inv1"
+            ]
+          ],
+          [
+            "array/make",
+            "begin",
+            "r1",
+            [
+              "array/make",
+              "fact",
+              "f1",
+              "f2"
+            ],
             "inv1"
           ]
         ]
