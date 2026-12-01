@@ -6,6 +6,12 @@
  * the browser. Works in Node, Bun, and browser environments alike.
  */
 
+export interface PublicArtifactVerificationBadge {
+  readonly passed: boolean;
+  readonly skillLabel?: string;
+  readonly violationCount: number;
+}
+
 export interface PublicArtifactOptions {
   /** Optional CSS stylesheet content to inline into `<style>`. */
   readonly css?: string;
@@ -25,6 +31,8 @@ export interface PublicArtifactOptions {
   readonly theme?: "dark" | "light";
   /** Document `<title>` shown in browser tabs and link previews. */
   readonly title: string;
+  /** Optional formal UI/UX verification summary emitted into the page footer. */
+  readonly verification?: PublicArtifactVerificationBadge;
 }
 
 const escapeHtml = (text: string): string =>
@@ -131,7 +139,39 @@ body {
   padding: 0.3rem 0.65rem;
   font-size: 0.78rem;
 }
+.lion-artifact-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--lion-ui-ok-border, #10b981);
+  color: var(--lion-ui-ok, #34d399);
+}
+.lion-artifact-verified.is-failed {
+  border-color: var(--lion-ui-error-border, #f43f5e);
+  color: var(--lion-ui-error, #fda4af);
+}
 `;
+
+const renderVerificationTag = (
+  verification: PublicArtifactVerificationBadge | undefined
+): string => {
+  if (!verification) {
+    return "";
+  }
+  const suffix = verification.skillLabel
+    ? ` (${escapeHtml(verification.skillLabel)})`
+    : "";
+  const label = verification.passed
+    ? `Verified UI/UX${suffix}`
+    : `UI/UX Issues: ${verification.violationCount}`;
+  const stateClass = verification.passed ? "" : " is-failed";
+  const flag = verification.passed ? "true" : "false";
+  return `<span class="lion-artifact-verified${stateClass}" data-lion-ui-verified="${flag}">${label}</span>`;
+};
 
 /** Builds a complete, shareable public HTML page driven by a Lion UI program. */
 export const buildPublicArtifactHtml = (
@@ -155,6 +195,8 @@ export const buildPublicArtifactHtml = (
     </nav>`
       : "";
 
+  const verificationTag = renderVerificationTag(options.verification);
+
   return `<!doctype html>
 <html lang="en" data-lion-theme="${theme}">
 <head>
@@ -177,6 +219,7 @@ export const buildPublicArtifactHtml = (
     </details>
     <footer class="lion-artifact-footer">
       <span>Generated &amp; executed live in-browser by <strong>Lion</strong> (Graph-as-Code + Declarative UI)</span>
+      ${verificationTag}
       <button id="lion-artifact-copy" class="lion-artifact-copy" type="button">Copy Lion JSON</button>
     </footer>
   </main>

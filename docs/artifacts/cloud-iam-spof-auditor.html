@@ -37,9 +37,21 @@
   --lion-ui-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.055),
     0 10px 28px -18px rgba(0, 0, 0, 0.8);
-  --lion-ui-radius: 12px;
-  --lion-ui-radius-sm: 7px;
-  --lion-ui-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --lion-ui-radius-outer: 12px;
+  --lion-ui-radius-inner: 7px;
+  --lion-ui-radius: var(--lion-ui-radius-outer);
+  --lion-ui-radius-sm: var(--lion-ui-radius-inner);
+  --lion-ui-line-height-body: 1.5;
+  --lion-ui-line-height-heading: 1.2;
+  --lion-ui-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --lion-ui-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --lion-ui-motion-ms: 180ms;
+  --lion-ui-motion-modal-ms: 220ms;
+  --lion-ui-touch-min: 44px;
+  --lion-ui-z-base: 0;
+  --lion-ui-z-sticky: 100;
+  --lion-ui-z-dropdown: 200;
+  --lion-ui-z-dialog: 300;
   --lion-ui-font-display:
     "Instrument Serif", "Newsreader", Georgia, "Iowan Old Style", serif;
   --lion-ui-font-sans:
@@ -49,9 +61,9 @@
 
 [data-lion-theme="light"] {
   --lion-ui-bg: #faf8f4;
-  --lion-ui-surface: #ffffff;
+  --lion-ui-surface: #fdfcf9;
   --lion-ui-surface-inset: #f3efe8;
-  --lion-ui-surface-elevated: #ffffff;
+  --lion-ui-surface-elevated: #fdfcf9;
   --lion-ui-border: rgba(28, 25, 23, 0.1);
   --lion-ui-border-strong: rgba(28, 25, 23, 0.2);
   --lion-ui-dot: rgba(28, 25, 23, 0.09);
@@ -59,7 +71,7 @@
   --lion-ui-fg-subtle: #292524;
   --lion-ui-muted: #57534e;
   --lion-ui-muted-strong: #78716c;
-  --lion-ui-accent: #c2650c;
+  --lion-ui-accent: #b45309;
   --lion-ui-accent-bright: #9a4a06;
   --lion-ui-ok: #047857;
   --lion-ui-ok-border: #059669;
@@ -424,7 +436,7 @@
   height: 22px;
   background: var(--lion-ui-border-strong);
   border-radius: 100px;
-  transition: background-color 0.15s;
+  transition: background-color var(--lion-ui-motion-ms) var(--lion-ui-ease);
 }
 
 .lion-ui-toggle-track::after {
@@ -436,7 +448,7 @@
   content: "";
   background: var(--lion-ui-fg);
   border-radius: 50%;
-  transition: transform 0.15s;
+  transition: transform var(--lion-ui-motion-ms) var(--lion-ui-ease);
 }
 
 .lion-ui-toggle-input:checked + .lion-ui-toggle-track {
@@ -464,11 +476,23 @@
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--lion-ui-border-strong);
   border-radius: var(--lion-ui-radius-sm);
-  transition: background-color 0.15s;
+  transition:
+    background-color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    transform var(--lion-ui-motion-ms) var(--lion-ui-ease);
 }
 
 .lion-ui-button:hover {
   background: rgba(255, 255, 255, 0.12);
+}
+
+.lion-ui-button:active {
+  transform: scale(0.98);
+}
+
+.lion-ui-button:focus-visible,
+.lion-ui-dialog-close:focus-visible {
+  outline: 2px solid var(--lion-ui-accent);
+  outline-offset: 2px;
 }
 
 .lion-ui-table-wrap {
@@ -1444,6 +1468,124 @@ button.lion-ui-list-row:hover {
   background: var(--lion-ui-error-border);
 }
 
+/* Defensive layout, touch-target, z-index, dialog, nav, form & island contracts */
+.lion-ui-stack,
+.lion-ui-row,
+.lion-ui-grid,
+.lion-ui-card,
+.lion-ui-form,
+.lion-ui-nav {
+  min-width: 0;
+}
+
+.lion-ui-text,
+.lion-ui-heading,
+.lion-ui-card-title,
+.lion-ui-button {
+  overflow-wrap: anywhere;
+}
+
+.lion-ui-nav {
+  z-index: var(--lion-ui-z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.lion-ui-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.lion-ui-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--lion-ui-z-dialog);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.lion-ui-dialog-backdrop.is-closed {
+  display: none;
+}
+
+.lion-ui-dialog {
+  width: min(100%, 32rem);
+  max-height: calc(100vh - 2rem);
+  padding: 1.25rem;
+  overflow: auto;
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+}
+
+.lion-ui-dialog-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.85rem;
+}
+
+.lion-ui-dialog-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+.lion-ui-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--lion-ui-touch-min);
+  min-height: var(--lion-ui-touch-min);
+  font-size: 1.2rem;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lion-ui-island {
+  position: relative;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px dashed var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lion-ui-button,
+  .lion-ui-toggle-track,
+  .lion-ui-toggle-track::after,
+  .lion-ui-graph-edge-group,
+  .lion-ui-graph-node,
+  .lion-ui-table tbody tr.is-clickable,
+  .lion-ui-progress-fill,
+  .lion-ui-dialog {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .lion-ui-button:active {
+    transform: none;
+  }
+}
+
 
 * { box-sizing: border-box; }
 body {
@@ -1535,6 +1677,21 @@ body {
   border-radius: 6px;
   padding: 0.3rem 0.65rem;
   font-size: 0.78rem;
+}
+.lion-artifact-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--lion-ui-ok-border, #10b981);
+  color: var(--lion-ui-ok, #34d399);
+}
+.lion-artifact-verified.is-failed {
+  border-color: var(--lion-ui-error-border, #f43f5e);
+  color: var(--lion-ui-error, #fda4af);
 }
 </style>
 </head>
@@ -2702,6 +2859,7 @@ body {
     </details>
     <footer class="lion-artifact-footer">
       <span>Generated &amp; executed live in-browser by <strong>Lion</strong> (Graph-as-Code + Declarative UI)</span>
+      <span class="lion-artifact-verified" data-lion-ui-verified="true">Verified UI/UX (unified-craft)</span>
       <button id="lion-artifact-copy" class="lion-artifact-copy" type="button">Copy Lion JSON</button>
     </footer>
   </main>

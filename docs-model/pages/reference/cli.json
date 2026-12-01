@@ -331,7 +331,7 @@
       [
         "quote",
         {
-          "html": "<p>Packages any Lion JSON UI program into a standalone, shareable public HTML artifact that evaluates Datalog queries, counterfactual <code>assuming</code> branches, and formal <code>proof/*</code> certificates live in the browser. Omit <code>--runtime-src</code> to inline the full browser runtime for a 100% single-file offline HTML page, or pass <code>--runtime-src</code> to share a hosted runtime script across multiple pages.</p>\n\n<h2 id=\"cli-worker\"><code>lion worker</code></h2>"
+          "html": "<p>Packages any Lion JSON UI program into a standalone, shareable public HTML artifact that evaluates Datalog queries, counterfactual <code>assuming</code> branches, and formal <code>proof/*</code> certificates live in the browser. Omit <code>--runtime-src</code> to inline the full browser runtime for a 100% single-file offline HTML page, or pass <code>--runtime-src</code> to share a hosted runtime script across multiple pages.</p>\n\n<h2 id=\"cli-ui\"><code>lion ui &lt;verify|compile|calibrate&gt;</code></h2>\n<p>Formally verifies a JSON <code>UiUxSpec</code> across Lion Datalog a11y/token/IA rules, symbolic SMT responsive geometry, and TLA+ interaction flow invariants/liveness (<code>lion ui verify</code>), proof-gates compilation into zero-runtime React TSX + CSS or standalone HTML (<code>lion ui compile --target react|html|lion-artifact</code>), and checks multi-skill SMT consistency and example calibration (<code>lion ui calibrate</code>).</p>\n\n<h2 id=\"cli-worker\"><code>lion worker</code></h2>"
         }
       ]
     ]

@@ -1,0 +1,39 @@
+{
+  "title": "Formal UI/UX verification, skill calibration, proof-gated React/HTML compilation, and generic browser physics oracle",
+  "context": "Teams building product UIs face two chronic gaps: accessibility, responsive layout, token discipline, and interaction-flow invariants are checked ad-hoc through brittle hand-written Playwright scripts, and hand-authored React/CSS drifts from formal specifications. At the same time, subjective aesthetic craft cannot be mathematically proven from axioms alone and must never be conflated with formal proof certificates.",
+  "decision": "Extend @lionlang/ui with a unified pure-JSON UiUxSpec IR verified across two strictly separated layers: (1) a Hard Formal Layer inside Lion's Datalog, SMT (proof/smt), optimization (proof/optimize), inductive invariant (proof/invariant), BMC (proof/bmc), and TLA+ liveness (proof/liveness) proof kernel checked by proof/valid? and optionally sealed in an Ed25519 ProofEnvelope; and (2) an explicitly separated Soft Empirical Layer powered by @lionlang/typesafe-ai with why provenance and proof/sensitivity that never overrides hard pass/fail. Provide composable skill packs unifying anthropics/frontend-design, emilkowalski/skills, nextlevelbuilder/ui-ux-pro-max, and pbakaus/impeccable (motion durations/curves/no-scale-zero/GPU-only/reduced-motion, tinted neutrals, concentric nested radii, AI-slop detection, dual-theme contrast, emoji-icon ban, placeholder-only input detection, and stratified-Datalog stale-waiver governance) with SMT consistency proving and good/bad example calibration (@lionlang/ui/skills), proof-gated compilers targeting both zero-runtime React TSX+CSS and standalone static or Lion-runtime HTML (@lionlang/ui/compile), a Lion-driven fuzz generator and generic browser physics/trace oracle using proof/trace (@lionlang/ui/oracle), four new closed-algebra UI primitives (ui/dialog, ui/nav, ui/form, ui/island), invariant-guarded runtime sessions, and lion ui verify|compile|calibrate CLI commands.",
+  "consequences": "Spec-to-code drift is eliminated for verified UIs by generating both React TSX+CSS and HTML directly from the proof-checked IR while shrinking browser verification to one generic Lion-driven physics oracle instead of manually authored Playwright suites. Unverified custom widgets must be explicitly declared via ui/island and surfaced in verification manifests. Subjective heuristics remain honest, auditable, and isolated from formal proof certificates.",
+  "alternatives": [
+    {
+      "option": "Verify hand-written React/CSS post-hoc via manually authored Playwright test suites",
+      "rejected": "Preserves spec-to-code drift, scales linearly in manual test maintenance per screen, and cannot symbolically prove responsive geometry or unbounded interaction invariants across all states and viewports."
+    },
+    {
+      "option": "Fold subjective LLM aesthetic scores into the formal verification pass/fail verdict",
+      "rejected": "Blurs the soundness boundary between kernel-verified mathematical proofs and heuristic perceptual judgments."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Extend @lionlang/ui with a unified pure-JSON UiUxSpec IR verified across two strictly separated layers: (1) a Hard Formal Layer inside Lion's Datalog, SMT (proof/smt), optimization (proof/optimize), inductive invariant (proof/invariant), BMC (proof/bmc), and TLA+ liveness (proof/liveness) proof kernel checked by proof/valid? and optionally sealed in an Ed25519 ProofEnvelope; and (2) an explicitly separated Soft Empirical Layer powered by @lionlang/typesafe-ai with why provenance and proof/sensitivity that never overrides hard pass/fail.",
+      "says": {
+        "decision": "ui-ux-formal-verification-architecture",
+        "chose": "two-layer-proof-gated-ir",
+        "over": [
+          "post-hoc-manual-playwright",
+          "blended-heuristic-proof-verdict"
+        ],
+        "area": "packages",
+        "because": "separating kernel-checked formal proofs from empirical perceptual rubrics and compiling React/HTML directly from the verified IR eliminates spec-to-code drift while keeping the soundness boundary explicit"
+      }
+    },
+    {
+      "quote": "Provide composable skill packs unifying anthropics/frontend-design, emilkowalski/skills, nextlevelbuilder/ui-ux-pro-max, and pbakaus/impeccable (motion durations/curves/no-scale-zero/GPU-only/reduced-motion, tinted neutrals, concentric nested radii, AI-slop detection, dual-theme contrast, emoji-icon ban, placeholder-only input detection, and stratified-Datalog stale-waiver governance) with SMT consistency proving and good/bad example calibration (@lionlang/ui/skills), proof-gated compilers targeting both zero-runtime React TSX+CSS and standalone static or Lion-runtime HTML (@lionlang/ui/compile), a Lion-driven fuzz generator and generic browser physics/trace oracle using proof/trace (@lionlang/ui/oracle), four new closed-algebra UI primitives (ui/dialog, ui/nav, ui/form, ui/island), invariant-guarded runtime sessions, and lion ui verify|compile|calibrate CLI commands.",
+      "says": {
+        "feature": "ui-ux-formal-verification",
+        "kind": "capability",
+        "present": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,4330 @@
+<!doctype html>
+<html lang="en" data-lion-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formally Verified UI/UX Proof Studio (Lion)</title>
+  <meta name="description" content="Live interactive UI/UX proof studio combining Datalog accessibility/craft rules, unbounded viewport SMT layout proofs, TLA+ modal safety, and skill-consistency checking.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>/*
+ * Default themeable stylesheet for `@lionlang/ui/dom`.
+ *
+ * Customize any visual token by overriding `--lion-ui-*` custom properties on
+ * `:root` or your mount container, switch to the built-in light preset with
+ * `data-lion-theme="light"`, or skip this stylesheet entirely and pass
+ * `classes` to `renderUi()`.
+ */
+:root {
+  --lion-ui-bg: #0b0c10;
+  --lion-ui-surface: rgba(255, 255, 255, 0.028);
+  --lion-ui-surface-inset: #0e1017;
+  --lion-ui-surface-elevated: #14161f;
+  --lion-ui-border: rgba(255, 255, 255, 0.085);
+  --lion-ui-border-strong: rgba(255, 255, 255, 0.16);
+  --lion-ui-dot: rgba(255, 255, 255, 0.075);
+  --lion-ui-fg: #f8f7f4;
+  --lion-ui-fg-subtle: #e4e2dc;
+  --lion-ui-muted: #9e9ca6;
+  --lion-ui-muted-strong: #73717d;
+  --lion-ui-accent: #f59e0b;
+  --lion-ui-accent-bright: #fbbf24;
+  --lion-ui-ok: #34d399;
+  --lion-ui-ok-border: #10b981;
+  --lion-ui-error: #fda4af;
+  --lion-ui-error-border: #f43f5e;
+  --lion-ui-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.055),
+    0 10px 28px -18px rgba(0, 0, 0, 0.8);
+  --lion-ui-radius-outer: 12px;
+  --lion-ui-radius-inner: 7px;
+  --lion-ui-radius: var(--lion-ui-radius-outer);
+  --lion-ui-radius-sm: var(--lion-ui-radius-inner);
+  --lion-ui-line-height-body: 1.5;
+  --lion-ui-line-height-heading: 1.2;
+  --lion-ui-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --lion-ui-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --lion-ui-motion-ms: 180ms;
+  --lion-ui-motion-modal-ms: 220ms;
+  --lion-ui-touch-min: 44px;
+  --lion-ui-z-base: 0;
+  --lion-ui-z-sticky: 100;
+  --lion-ui-z-dropdown: 200;
+  --lion-ui-z-dialog: 300;
+  --lion-ui-font-display:
+    "Instrument Serif", "Newsreader", Georgia, "Iowan Old Style", serif;
+  --lion-ui-font-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --lion-ui-font-mono: "JetBrains Mono", "Fira Code", monospace;
+}
+
+[data-lion-theme="light"] {
+  --lion-ui-bg: #faf8f4;
+  --lion-ui-surface: #fdfcf9;
+  --lion-ui-surface-inset: #f3efe8;
+  --lion-ui-surface-elevated: #fdfcf9;
+  --lion-ui-border: rgba(28, 25, 23, 0.1);
+  --lion-ui-border-strong: rgba(28, 25, 23, 0.2);
+  --lion-ui-dot: rgba(28, 25, 23, 0.09);
+  --lion-ui-fg: #1c1917;
+  --lion-ui-fg-subtle: #292524;
+  --lion-ui-muted: #57534e;
+  --lion-ui-muted-strong: #78716c;
+  --lion-ui-accent: #b45309;
+  --lion-ui-accent-bright: #9a4a06;
+  --lion-ui-ok: #047857;
+  --lion-ui-ok-border: #059669;
+  --lion-ui-error: #be123c;
+  --lion-ui-error-border: #e11d48;
+  --lion-ui-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 8px 24px -16px rgba(28, 25, 23, 0.16);
+}
+
+.lion-ui-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.lion-ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.lion-ui-row.align-center {
+  align-items: center;
+}
+
+.lion-ui-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-cols, 2), minmax(0, 1fr));
+}
+
+.gap-sm {
+  gap: 0.55rem;
+}
+
+.gap-md {
+  gap: 0.9rem;
+}
+
+.gap-lg {
+  gap: 1.25rem;
+}
+
+.lion-ui-card {
+  padding: 1.15rem 1.25rem;
+  font-family: var(--lion-ui-font-sans);
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+}
+
+.lion-ui-card-head {
+  margin-bottom: 1rem;
+}
+
+.lion-ui-card-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-card-subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-text.is-muted {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 100px;
+}
+
+.lion-ui-badge.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.lion-ui-badge.is-warn {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.lion-ui-badge.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.lion-ui-metric {
+  position: relative;
+  display: flex;
+  flex: 1 1 130px;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.95rem 1.1rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border);
+  border-top: 2px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+  transition:
+    transform 0.2s var(--lion-ui-ease),
+    border-color 0.2s var(--lion-ui-ease);
+}
+.lion-ui-metric:hover {
+  border-color: var(--lion-ui-border-strong);
+  transform: translateY(-1px);
+}
+.lion-ui-metric.is-ok {
+  border-top-color: var(--lion-ui-ok-border);
+}
+.lion-ui-metric.is-accent,
+.lion-ui-metric.is-warn {
+  border-top-color: var(--lion-ui-accent);
+}
+.lion-ui-metric.is-error {
+  border-top-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-metric-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-metric-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-metric.is-ok .lion-ui-metric-value {
+  color: var(--lion-ui-ok);
+}
+
+.lion-ui-metric.is-warn .lion-ui-metric-value {
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-metric.is-error .lion-ui-metric-value {
+  color: var(--lion-ui-error);
+}
+
+.lion-ui-metric-delta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  color: var(--lion-ui-muted-strong);
+}
+
+.lion-ui-alert {
+  padding: 0.8rem 1rem;
+  font-size: 0.86rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-left: 3px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+}
+
+.lion-ui-alert.is-ok {
+  background: rgba(34, 197, 94, 0.08);
+  border-left-color: var(--lion-ui-ok-border);
+}
+
+.lion-ui-alert.is-warn {
+  background: rgba(245, 158, 11, 0.09);
+  border-left-color: var(--lion-ui-accent);
+}
+
+.lion-ui-alert.is-error {
+  background: rgba(239, 68, 68, 0.09);
+  border-left-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-alert-title {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.86rem;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-alert-body {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+}
+
+.lion-ui-field-label {
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-field-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+/* Custom accessible dropdown (no native OS white popup) */
+.lion-ui-select-root {
+  position: relative;
+}
+
+.lion-ui-select-trigger {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  cursor: pointer;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.lion-ui-select-trigger:hover {
+  border-color: var(--lion-ui-muted);
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-trigger {
+  border-color: var(--lion-ui-accent);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-select-chevron {
+  flex-shrink: 0;
+  color: var(--lion-ui-muted);
+  transition: transform 0.15s;
+}
+
+.lion-ui-select-root.is-open .lion-ui-select-chevron {
+  transform: rotate(180deg);
+}
+
+.lion-ui-select-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.3rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 8px;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75);
+}
+
+.lion-ui-select-menu[hidden] {
+  display: none;
+}
+
+.lion-ui-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+  color: var(--lion-ui-fg-subtle);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+
+.lion-ui-select-option:hover {
+  color: var(--lion-ui-fg);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-select-option.is-selected {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.lion-ui-select-check {
+  font-size: 0.78rem;
+  color: var(--lion-ui-accent-bright);
+}
+
+.lion-ui-slider {
+  width: 100%;
+  accent-color: var(--lion-ui-accent);
+  cursor: pointer;
+}
+
+.lion-ui-toggle {
+  display: inline-flex;
+  gap: 0.65rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.lion-ui-toggle-input {
+  position: absolute;
+  opacity: 0;
+}
+
+.lion-ui-toggle-track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  background: var(--lion-ui-border-strong);
+  border-radius: 100px;
+  transition: background-color var(--lion-ui-motion-ms) var(--lion-ui-ease);
+}
+
+.lion-ui-toggle-track::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  content: "";
+  background: var(--lion-ui-fg);
+  border-radius: 50%;
+  transition: transform var(--lion-ui-motion-ms) var(--lion-ui-ease);
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track {
+  background: var(--lion-ui-accent);
+}
+
+.lion-ui-toggle-input:checked + .lion-ui-toggle-track::after {
+  transform: translateX(16px);
+}
+
+.lion-ui-toggle-label {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-button {
+  align-self: flex-start;
+  padding: 0.5rem 0.9rem;
+  font-family: var(--lion-ui-font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition:
+    background-color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    transform var(--lion-ui-motion-ms) var(--lion-ui-ease);
+}
+
+.lion-ui-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.lion-ui-button:active {
+  transform: scale(0.98);
+}
+
+.lion-ui-button:focus-visible,
+.lion-ui-dialog-close:focus-visible {
+  outline: 2px solid var(--lion-ui-accent);
+  outline-offset: 2px;
+}
+
+.lion-ui-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-table {
+  width: 100%;
+  font-size: 0.82rem;
+  border-collapse: collapse;
+}
+
+.lion-ui-table th {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-table td {
+  padding: 0.5rem 0.75rem;
+  color: var(--lion-ui-fg-subtle);
+  border-top: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why {
+  padding: 0.75rem 0.9rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-why-title {
+  margin-bottom: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.lion-ui-why-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.lion-ui-why-tag {
+  padding: 0.08rem 0.45rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+.lion-ui-why-tag.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-why-tag.is-accent {
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.lion-ui-why-tag.is-error {
+  color: var(--lion-ui-error);
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-why-tag.is-muted {
+  color: var(--lion-ui-muted);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lion-ui-why-atom {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.76rem;
+  color: var(--lion-ui-fg-subtle);
+  word-break: break-word;
+}
+
+.lion-ui-why-children,
+.lion-ui-why-but {
+  padding-left: 0.9rem;
+  margin-top: 0.45rem;
+  border-left: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-why-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  color: var(--lion-ui-error);
+  text-transform: uppercase;
+}
+
+.lion-ui-proof {
+  padding: 1.15rem 1.25rem;
+  background: linear-gradient(
+    160deg,
+    var(--lion-ui-surface-elevated),
+    var(--lion-ui-surface-inset)
+  );
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+}
+
+.lion-ui-proof-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lion-ui-proof-title {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-proof-bounds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.65rem;
+}
+
+.lion-ui-proof-stat {
+  padding: 0.25rem 0.6rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.8rem;
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-stat.is-ok {
+  color: var(--lion-ui-ok);
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.lion-ui-proof-stat.is-muted {
+  color: var(--lion-ui-muted);
+  background: var(--lion-ui-surface);
+  border-color: var(--lion-ui-border);
+}
+
+.lion-ui-proof-model {
+  padding: 0.65rem 0.8rem;
+  margin-top: 0.7rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-left: 2px solid var(--lion-ui-ok-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-model.is-error {
+  border-left-color: var(--lion-ui-error-border);
+}
+
+.lion-ui-proof-model-label {
+  margin-bottom: 0.45rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.lion-ui-proof-model.is-error .lion-ui-proof-model-label {
+  color: var(--lion-ui-error);
+}
+
+.lion-ui-proof-kvs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.lion-ui-proof-kv {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: baseline;
+  padding: 0.18rem 0.5rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.76rem;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 5px;
+}
+
+.lion-ui-proof-k {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-proof-eq {
+  color: var(--lion-ui-muted-strong);
+}
+
+.lion-ui-proof-v {
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-proof-lemmas {
+  padding: 0.55rem 0.75rem;
+  margin-top: 0.7rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-proof-lemmas-summary {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+  color: var(--lion-ui-fg-subtle);
+  cursor: pointer;
+  user-select: none;
+}
+
+.lion-ui-proof-lemma-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.5rem;
+  margin-top: 0.55rem;
+  border-top: 1px solid var(--lion-ui-border);
+}
+
+.lion-ui-proof-lemma {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+}
+
+.lion-ui-proof-lemma-kind {
+  padding: 0.12rem 0.42rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--lion-ui-accent-bright);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  border-radius: 4px;
+}
+
+.lion-ui-proof-lemma-text {
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-proof-note {
+  margin-top: 0.55rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-proof-note.is-error {
+  color: var(--lion-ui-error);
+}
+
+/* Deliverable components: chart, timeline, diff, source */
+.lion-ui-chart,
+.lion-ui-timeline,
+.lion-ui-diff,
+.lion-ui-source {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lion-ui-chart-title,
+.lion-ui-timeline-title,
+.lion-ui-diff-title,
+.lion-ui-source-header {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-chart-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lion-ui-chart-row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 1fr) 3fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.lion-ui-chart-track {
+  height: 0.55rem;
+  overflow: hidden;
+  background: var(--lion-ui-track, rgba(148, 163, 184, 0.25));
+  border-radius: 999px;
+}
+
+.lion-ui-chart-fill {
+  height: 100%;
+  background: var(--lion-ui-accent, #2563eb);
+  border-radius: 999px;
+}
+
+.lion-ui-timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0 0 0 0.85rem;
+  margin: 0;
+  list-style: none;
+  border-left: 2px solid var(--lion-ui-border, rgba(148, 163, 184, 0.35));
+}
+
+.lion-ui-timeline-time {
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted, #64748b);
+}
+
+.lion-ui-timeline-heading {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.lion-ui-timeline-detail {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+}
+
+.lion-ui-diff-line {
+  padding: 0.2rem 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  border-radius: 0.25rem;
+}
+
+.lion-ui-diff-line.is-added {
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.lion-ui-diff-line.is-removed {
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.lion-ui-source {
+  padding: 0.65rem 0.85rem;
+  margin: 0;
+  background: var(--lion-ui-surface-subtle, rgba(148, 163, 184, 0.08));
+  border-left: 3px solid var(--lion-ui-accent, #2563eb);
+  border-radius: 0.35rem;
+}
+
+.lion-ui-source-body {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.lion-ui-source-quote {
+  padding: 0 0.15rem;
+  color: inherit;
+  background: rgba(250, 204, 21, 0.35);
+  border-radius: 0.2rem;
+}
+
+/* --- Rich UI primitives (hero, split, tabs, accordion, kv, list, link, graph, textarea, checkbox) --- */
+@keyframes lion-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes lion-dash-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+.lion-ui-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.35rem 0 1.45rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--lion-ui-border);
+  border-radius: 0;
+}
+.lion-ui-hero-eyebrow {
+  display: inline-flex;
+  gap: 0.48rem;
+  align-items: center;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-accent-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.lion-ui-hero-eyebrow::before {
+  width: 6px;
+  height: 6px;
+  content: "";
+  background: var(--lion-ui-accent);
+  border-radius: 999px;
+  box-shadow: 0 0 10px var(--lion-ui-accent);
+  animation: lion-pulse-dot 2.6s ease-in-out infinite;
+}
+.lion-ui-hero-title {
+  margin: 0;
+  font-family: var(--lion-ui-font-display);
+  font-size: clamp(2.15rem, 3.3vw, 2.85rem);
+  font-weight: 400;
+  line-height: 1.06;
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.015em;
+}
+.lion-ui-hero-subtitle {
+  max-width: 64ch;
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-badges,
+.lion-ui-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
+
+.lion-ui-split {
+  display: grid;
+  grid-template-columns: var(--ui-split, 1fr 1fr);
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .lion-ui-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lion-ui-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.lion-ui-tabs-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-self: flex-start;
+  padding: 0.28rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 10px;
+}
+.lion-ui-tab {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  transition:
+    color 0.16s var(--lion-ui-ease),
+    background-color 0.16s var(--lion-ui-ease),
+    border-color 0.16s var(--lion-ui-ease);
+}
+.lion-ui-tab:hover {
+  color: var(--lion-ui-fg);
+}
+.lion-ui-tab.is-active {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.45);
+}
+.lion-ui-tab-badge {
+  padding: 0.05rem 0.4rem;
+  font-size: 0.72rem;
+  color: var(--lion-ui-fg-subtle);
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+
+.lion-ui-accordion {
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+}
+.lion-ui-accordion-summary {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lion-ui-accordion-subtitle {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-accordion-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.lion-ui-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.lion-ui-kv-title,
+.lion-ui-list-title,
+.lion-ui-graph-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-kv-cols, 2), minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+.lion-ui-kv-item {
+  padding: 0.6rem 0.75rem;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+.lion-ui-kv-label {
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-kv-value {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-kv-value.is-mono {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.82rem;
+}
+
+.lion-ui-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.lion-ui-list-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.lion-ui-list-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  font: inherit;
+  color: var(--lion-ui-fg);
+  text-align: left;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+button.lion-ui-list-row {
+  cursor: pointer;
+}
+button.lion-ui-list-row:hover {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+}
+.lion-ui-list-row.is-selected {
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-accent);
+}
+.lion-ui-list-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.lion-ui-list-heading {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.lion-ui-list-sub {
+  font-size: 0.78rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-list-side {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.lion-ui-list-meta {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-link {
+  font-size: 0.88rem;
+  color: var(--lion-ui-accent-bright);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lion-ui-graph {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.05rem 1.15rem 0.9rem;
+  background-color: var(--lion-ui-surface-inset);
+  background-image: radial-gradient(var(--lion-ui-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: inset 0 2px 16px -8px rgba(0, 0, 0, 0.55);
+}
+.lion-ui-graph-svg {
+  width: 100%;
+  height: auto;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge {
+  opacity: 0.85;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.lion-ui-graph-edge.is-arc {
+  stroke-dasharray: 5 4;
+  animation: lion-dash-flow 1.1s linear infinite;
+}
+.lion-ui-graph-edge.is-ok {
+  color: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-edge.is-accent {
+  color: var(--lion-ui-accent);
+}
+.lion-ui-graph-edge.is-warn {
+  color: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-edge.is-error {
+  color: var(--lion-ui-error-border);
+}
+.lion-ui-graph-arrow-fill {
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-arrow-fill.is-ok {
+  fill: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-arrow-fill.is-accent {
+  fill: var(--lion-ui-accent);
+}
+.lion-ui-graph-arrow-fill.is-warn {
+  fill: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-arrow-fill.is-error {
+  fill: var(--lion-ui-error-border);
+}
+.lion-ui-graph-edge-pill {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border);
+  stroke-width: 1;
+}
+.lion-ui-graph-edge-pill.is-warn {
+  stroke: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-graph-edge-label {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10.5px;
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-edge-label.is-warn {
+  font-weight: 600;
+  fill: var(--lion-ui-warn-fg, #fbbf24);
+}
+.lion-ui-graph-node[role="button"] {
+  cursor: pointer;
+}
+.lion-ui-graph-rect {
+  fill: var(--lion-ui-surface-elevated);
+  stroke: var(--lion-ui-border-strong);
+  stroke-width: 1.5;
+  transition:
+    stroke-width 0.12s ease,
+    filter 0.12s ease;
+}
+.lion-ui-graph-node.is-ok .lion-ui-graph-rect {
+  stroke: var(--lion-ui-ok-border);
+}
+.lion-ui-graph-node.is-accent .lion-ui-graph-rect {
+  stroke: var(--lion-ui-accent);
+}
+.lion-ui-graph-node.is-selected .lion-ui-graph-rect {
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.35));
+  stroke: var(--lion-ui-accent);
+  stroke-width: 2.8;
+}
+.lion-ui-graph-node.is-error .lion-ui-graph-rect {
+  stroke: var(--lion-ui-error-border);
+}
+.lion-ui-graph-node[role="button"]:hover .lion-ui-graph-rect {
+  filter: brightness(1.12);
+}
+.lion-ui-graph-label {
+  font-family: var(--lion-ui-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--lion-ui-fg);
+}
+.lion-ui-graph-sub {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10px;
+  fill: var(--lion-ui-muted);
+}
+.lion-ui-graph-dot {
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-dot.is-ok {
+  fill: var(--lion-ui-ok);
+}
+.lion-ui-graph-dot.is-accent,
+.lion-ui-graph-dot.is-warn {
+  fill: var(--lion-ui-accent);
+}
+.lion-ui-graph-dot.is-error {
+  fill: var(--lion-ui-error-border);
+}
+
+.lion-ui-textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.84rem;
+  color: var(--lion-ui-fg);
+  resize: vertical;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-checkbox {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+}
+.lion-ui-checkbox-input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--lion-ui-accent);
+}
+
+/* Visual hierarchy, relational highlighting, and cognitive readability */
+.lion-ui-metric-value,
+.lion-ui-table td {
+  font-variant-numeric: tabular-nums;
+}
+.lion-ui-metric-caption {
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-hero-subtitle,
+.lion-ui-section-subtitle,
+.lion-ui-card-subtitle {
+  max-width: 66ch;
+  line-height: 1.5;
+}
+
+.lion-ui-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--lion-ui-border);
+}
+.lion-ui-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.lion-ui-section-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.lion-ui-section-title-group {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+.lion-ui-section-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 1.45rem;
+  padding: 0 0.4rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lion-ui-accent);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  border-radius: 999px;
+}
+.lion-ui-section-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.01em;
+}
+.lion-ui-section-subtitle {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lion-ui-graph-edge-group {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-edge-group.is-dimmed {
+  opacity: 0.22;
+}
+.lion-ui-graph-edge.is-related {
+  opacity: 1;
+  stroke-width: 2.4;
+}
+.lion-ui-graph-node {
+  transition: opacity 0.18s ease;
+}
+.lion-ui-graph-node.is-dimmed {
+  opacity: 0.42;
+}
+.lion-ui-graph-node.is-neighbor .lion-ui-graph-rect {
+  stroke-width: 2;
+}
+.lion-ui-graph-hint {
+  padding-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--lion-ui-muted);
+  border-top: 1px dashed var(--lion-ui-border);
+}
+
+.lion-ui-table-title {
+  padding: 0.65rem 0.85rem 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lion-ui-table tbody tr.is-clickable {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.lion-ui-table tbody tr.is-clickable:hover {
+  background: rgba(245, 158, 11, 0.07);
+}
+.lion-ui-table tbody tr.is-selected {
+  background: rgba(245, 158, 11, 0.14);
+}
+.lion-ui-table tbody tr.is-selected td:first-child {
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--lion-ui-accent);
+}
+
+.lion-ui-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.lion-ui-progress-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+.lion-ui-progress-label {
+  font-weight: 500;
+  color: var(--lion-ui-muted-strong);
+}
+.lion-ui-progress-value {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lion-ui-fg);
+}
+.lion-ui-progress-track {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  background: var(--lion-ui-border);
+  border-radius: 999px;
+}
+.lion-ui-progress-fill {
+  height: 100%;
+  background: var(--lion-ui-accent);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+.lion-ui-progress.is-ok .lion-ui-progress-fill {
+  background: var(--lion-ui-ok-border);
+}
+.lion-ui-progress.is-warn .lion-ui-progress-fill {
+  background: var(--lion-ui-warn-border, #f59e0b);
+}
+.lion-ui-progress.is-error .lion-ui-progress-fill {
+  background: var(--lion-ui-error-border);
+}
+
+/* Defensive layout, touch-target, z-index, dialog, nav, form & island contracts */
+.lion-ui-stack,
+.lion-ui-row,
+.lion-ui-grid,
+.lion-ui-card,
+.lion-ui-form,
+.lion-ui-nav {
+  min-width: 0;
+}
+
+.lion-ui-text,
+.lion-ui-heading,
+.lion-ui-card-title,
+.lion-ui-button {
+  overflow-wrap: anywhere;
+}
+
+.lion-ui-nav {
+  z-index: var(--lion-ui-z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.lion-ui-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.lion-ui-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--lion-ui-z-dialog);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.lion-ui-dialog-backdrop.is-closed {
+  display: none;
+}
+
+.lion-ui-dialog {
+  width: min(100%, 32rem);
+  max-height: calc(100vh - 2rem);
+  padding: 1.25rem;
+  overflow: auto;
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius);
+  box-shadow: var(--lion-ui-shadow);
+}
+
+.lion-ui-dialog-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.85rem;
+}
+
+.lion-ui-dialog-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+.lion-ui-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--lion-ui-touch-min);
+  min-height: var(--lion-ui-touch-min);
+  font-size: 1.2rem;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lion-ui-island {
+  position: relative;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px dashed var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lion-ui-button,
+  .lion-ui-toggle-track,
+  .lion-ui-toggle-track::after,
+  .lion-ui-graph-edge-group,
+  .lion-ui-graph-node,
+  .lion-ui-table tbody tr.is-clickable,
+  .lion-ui-progress-fill,
+  .lion-ui-dialog {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .lion-ui-button:active {
+    transform: none;
+  }
+}
+
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--lion-ui-bg, #0b0c10);
+  background-image: radial-gradient(
+    ellipse 78% 36% at 50% -6%,
+    rgba(245, 158, 11, 0.13),
+    transparent 70%
+  );
+  color: var(--lion-ui-fg, #f8f7f4);
+  font-family: var(--lion-ui-font-sans, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+[data-lion-theme="light"] body {
+  background-image: radial-gradient(
+    ellipse 78% 36% at 50% -6%,
+    rgba(194, 101, 12, 0.08),
+    transparent 70%
+  );
+}
+.lion-artifact-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.lion-artifact-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-nav a {
+  color: var(--lion-ui-muted, #a1a1aa);
+  text-decoration: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--lion-ui-border, #27272a);
+}
+.lion-artifact-nav a:hover {
+  color: var(--lion-ui-fg, #fafafa);
+  border-color: var(--lion-ui-border-strong, #3f3f46);
+}
+.lion-artifact-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--lion-ui-border, #27272a);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-source {
+  margin-top: 0.5rem;
+  border: 1px solid var(--lion-ui-border, #27272a);
+  border-radius: var(--lion-ui-radius, 10px);
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface, rgba(255,255,255,0.025));
+}
+.lion-artifact-source summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.lion-artifact-source pre {
+  margin: 0.75rem 0 0;
+  max-height: 360px;
+  overflow: auto;
+  font-family: var(--lion-ui-font-mono, monospace);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lion-artifact-copy {
+  cursor: pointer;
+  border: 1px solid var(--lion-ui-border-strong, #3f3f46);
+  background: transparent;
+  color: var(--lion-ui-fg, #fafafa);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+}
+.lion-artifact-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--lion-ui-ok-border, #10b981);
+  color: var(--lion-ui-ok, #34d399);
+}
+.lion-artifact-verified.is-failed {
+  border-color: var(--lion-ui-error-border, #f43f5e);
+  color: var(--lion-ui-error, #fda4af);
+}
+</style>
+</head>
+<body>
+  <main class="lion-artifact-shell">
+    <nav class="lion-artifact-nav">
+      <a href="../playground.html">&larr; All Lion Artifacts</a>
+      <a href="../playground.html#preset=verified-ui-ux-studio">Open in Live Studio &rarr;</a>
+    </nav>
+    <div id="lion-artifact-root" data-lion-theme="dark">Loading Lion artifact…</div>
+    <details class="lion-artifact-source">
+      <summary>Inspect Lion Program Source (JSON)</summary>
+      <pre>[
+  &quot;begin&quot;,
+  [
+    &quot;relation&quot;,
+    &quot;ctrl&quot;,
+    [
+      &quot;k&quot;,
+      &quot;v&quot;
+    ],
+    {
+      &quot;key&quot;: [
+        &quot;k&quot;
+      ]
+    }
+  ],
+  [
+    &quot;fact&quot;,
+    [
+      &quot;ctrl&quot;,
+      [
+        &quot;quote&quot;,
+        &quot;allow_double_modal&quot;
+      ],
+      false
+    ],
+    [
+      &quot;ctrl&quot;,
+      [
+        &quot;quote&quot;,
+        &quot;fair_close&quot;
+      ],
+      true
+    ],
+    [
+      &quot;ctrl&quot;,
+      [
+        &quot;quote&quot;,
+        &quot;padding_px&quot;
+      ],
+      16
+    ],
+    [
+      &quot;ctrl&quot;,
+      [
+        &quot;quote&quot;,
+        &quot;gap_px&quot;
+      ],
+      16
+    ],
+    [
+      &quot;ctrl&quot;,
+      [
+        &quot;quote&quot;,
+        &quot;min_col_px&quot;
+      ],
+      240
+    ],
+    [
+      &quot;ctrl&quot;,
+      [
+        &quot;quote&quot;,
+        &quot;breakpoint_px&quot;
+      ],
+      540
+    ],
+    [
+      &quot;ctrl&quot;,
+      [
+        &quot;quote&quot;,
+        &quot;touch_px&quot;
+      ],
+      44
+    ],
+    [
+      &quot;ctrl&quot;,
+      [
+        &quot;quote&quot;,
+        &quot;primary_ctas&quot;
+      ],
+      1
+    ]
+  ],
+  [
+    &quot;relation&quot;,
+    &quot;ux_rule_check&quot;,
+    [
+      &quot;rule&quot;,
+      &quot;node&quot;,
+      &quot;msg&quot;
+    ]
+  ],
+  [
+    &quot;rule&quot;,
+    [
+      &quot;ux_rule_check&quot;,
+      &quot;tokens/touch-target-too-small&quot;,
+      &quot;minTouchTarget&quot;,
+      &quot;Touch target size falls below WCAG 44px minimum.&quot;
+    ],
+    [
+      &quot;ctrl&quot;,
+      [
+        &quot;quote&quot;,
+        &quot;touch_px&quot;
+      ],
+      &quot;?t&quot;
+    ],
+    [
+      &quot;number/lessThan&quot;,
+      &quot;?t&quot;,
+      44
+    ]
+  ],
+  [
+    &quot;rule&quot;,
+    [
+      &quot;ux_rule_check&quot;,
+      &quot;ia/too-many-primary-ctas&quot;,
+      &quot;settings-view&quot;,
+      &quot;View exceeds Nielsen budget of at most 1 primary CTA.&quot;
+    ],
+    [
+      &quot;ctrl&quot;,
+      [
+        &quot;quote&quot;,
+        &quot;primary_ctas&quot;
+      ],
+      &quot;?c&quot;
+    ],
+    [
+      &quot;number/greaterThan&quot;,
+      &quot;?c&quot;,
+      1
+    ]
+  ],
+  [
+    &quot;define&quot;,
+    &quot;view&quot;,
+    [
+      &quot;lambda&quot;,
+      [],
+      [
+        &quot;begin&quot;,
+        [
+          &quot;define&quot;,
+          &quot;allow_double&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;allow_double_modal&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;fair_close&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;fair_close&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;pad&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;padding_px&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;gap&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;gap_px&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;min_col&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;min_col_px&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;bp&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;breakpoint_px&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;touch_px&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;touch_px&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;primary_ctas&quot;,
+          [
+            &quot;array/head&quot;,
+            [
+              &quot;find&quot;,
+              &quot;?v&quot;,
+              [
+                &quot;ctrl&quot;,
+                [
+                  &quot;quote&quot;,
+                  &quot;primary_ctas&quot;
+                ],
+                &quot;?v&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;pad2&quot;,
+          [
+            &quot;number/multiply&quot;,
+            2,
+            &quot;pad&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;need2col&quot;,
+          [
+            &quot;number/add&quot;,
+            &quot;pad2&quot;,
+            [
+              &quot;number/add&quot;,
+              &quot;gap&quot;,
+              [
+                &quot;number/multiply&quot;,
+                2,
+                &quot;min_col&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;layout_smt&quot;,
+          [
+            &quot;proof/smt&quot;,
+            {
+              &quot;formula&quot;: [
+                &quot;array/make&quot;,
+                &quot;and&quot;,
+                [
+                  &quot;quote&quot;,
+                  [
+                    &quot;&gt;=&quot;,
+                    &quot;w&quot;,
+                    320
+                  ]
+                ],
+                [
+                  &quot;quote&quot;,
+                  [
+                    &quot;&lt;=&quot;,
+                    &quot;w&quot;,
+                    2560
+                  ]
+                ],
+                [
+                  &quot;array/make&quot;,
+                  &quot;or&quot;,
+                  [
+                    &quot;array/make&quot;,
+                    &quot;and&quot;,
+                    [
+                      &quot;quote&quot;,
+                      [
+                        &quot;&gt;=&quot;,
+                        &quot;w&quot;,
+                        320
+                      ]
+                    ],
+                    [
+                      &quot;array/make&quot;,
+                      &quot;&lt;=&quot;,
+                      &quot;w&quot;,
+                      &quot;bp&quot;
+                    ],
+                    [
+                      &quot;array/make&quot;,
+                      &quot;&lt;&quot;,
+                      [
+                        &quot;array/make&quot;,
+                        &quot;-&quot;,
+                        &quot;w&quot;,
+                        &quot;pad2&quot;
+                      ],
+                      &quot;min_col&quot;
+                    ]
+                  ],
+                  [
+                    &quot;array/make&quot;,
+                    &quot;and&quot;,
+                    [
+                      &quot;array/make&quot;,
+                      &quot;&gt;=&quot;,
+                      &quot;w&quot;,
+                      &quot;bp&quot;
+                    ],
+                    [
+                      &quot;quote&quot;,
+                      [
+                        &quot;&lt;=&quot;,
+                        &quot;w&quot;,
+                        2560
+                      ]
+                    ],
+                    [
+                      &quot;array/make&quot;,
+                      &quot;&lt;&quot;,
+                      [
+                        &quot;array/make&quot;,
+                        &quot;-&quot;,
+                        [
+                          &quot;array/make&quot;,
+                          &quot;-&quot;,
+                          &quot;w&quot;,
+                          &quot;pad2&quot;
+                        ],
+                        &quot;gap&quot;
+                      ],
+                      [
+                        &quot;number/multiply&quot;,
+                        2,
+                        &quot;min_col&quot;
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              &quot;sorts&quot;: [
+                &quot;quote&quot;,
+                {
+                  &quot;w&quot;: &quot;real&quot;
+                }
+              ]
+            }
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;layout_ok&quot;,
+          [
+            &quot;boolean/equals?&quot;,
+            [
+              &quot;object/get&quot;,
+              &quot;layout_smt&quot;,
+              &quot;satisfiable&quot;
+            ],
+            false
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;opt_bp&quot;,
+          [
+            &quot;proof/optimize&quot;,
+            &quot;min&quot;,
+            &quot;?bp&quot;,
+            [
+              &quot;and&quot;,
+              [
+                &quot;schema/fits?&quot;,
+                &quot;?bp&quot;,
+                &quot;value/integer?&quot;
+              ],
+              [
+                &quot;number/greaterThanOrEqualTo&quot;,
+                &quot;?bp&quot;,
+                320
+              ],
+              [
+                &quot;number/lessThanOrEqualTo&quot;,
+                &quot;?bp&quot;,
+                2560
+              ],
+              [
+                &quot;number/greaterThanOrEqualTo&quot;,
+                &quot;?bp&quot;,
+                &quot;need2col&quot;
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;opt_bp_val&quot;,
+          [
+            &quot;object/get&quot;,
+            &quot;opt_bp&quot;,
+            &quot;optimal&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;open_action&quot;,
+          [
+            &quot;cond&quot;,
+            [
+              &quot;allow_double&quot;,
+              [
+                &quot;lambda&quot;,
+                [
+                  &quot;s&quot;,
+                  &quot;s2&quot;
+                ],
+                [
+                  &quot;and&quot;,
+                  [
+                    &quot;number/greaterThanOrEqualTo&quot;,
+                    [
+                      &quot;object/get&quot;,
+                      &quot;s&quot;,
+                      &quot;modalOpen&quot;
+                    ],
+                    0
+                  ],
+                  [
+                    &quot;number/lessThanOrEqualTo&quot;,
+                    [
+                      &quot;object/get&quot;,
+                      &quot;s&quot;,
+                      &quot;modalOpen&quot;
+                    ],
+                    1
+                  ],
+                  [
+                    &quot;=&quot;,
+                    [
+                      &quot;object/get&quot;,
+                      &quot;s2&quot;,
+                      &quot;modalOpen&quot;
+                    ],
+                    [
+                      &quot;number/add&quot;,
+                      [
+                        &quot;object/get&quot;,
+                        &quot;s&quot;,
+                        &quot;modalOpen&quot;
+                      ],
+                      1
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              &quot;else&quot;,
+              [
+                &quot;lambda&quot;,
+                [
+                  &quot;s&quot;,
+                  &quot;s2&quot;
+                ],
+                [
+                  &quot;and&quot;,
+                  [
+                    &quot;=&quot;,
+                    [
+                      &quot;object/get&quot;,
+                      &quot;s&quot;,
+                      &quot;modalOpen&quot;
+                    ],
+                    0
+                  ],
+                  [
+                    &quot;=&quot;,
+                    [
+                      &quot;object/get&quot;,
+                      &quot;s2&quot;,
+                      &quot;modalOpen&quot;
+                    ],
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;flow_inv&quot;,
+          [
+            &quot;proof/invariant&quot;,
+            {
+              &quot;actions&quot;: {
+                &quot;closeModal&quot;: [
+                  &quot;lambda&quot;,
+                  [
+                    &quot;s&quot;,
+                    &quot;s2&quot;
+                  ],
+                  [
+                    &quot;and&quot;,
+                    [
+                      &quot;=&quot;,
+                      [
+                        &quot;object/get&quot;,
+                        &quot;s&quot;,
+                        &quot;modalOpen&quot;
+                      ],
+                      1
+                    ],
+                    [
+                      &quot;=&quot;,
+                      [
+                        &quot;object/get&quot;,
+                        &quot;s2&quot;,
+                        &quot;modalOpen&quot;
+                      ],
+                      0
+                    ]
+                  ]
+                ],
+                &quot;openConfirm&quot;: &quot;open_action&quot;
+              },
+              &quot;init&quot;: [
+                &quot;lambda&quot;,
+                [
+                  &quot;s&quot;
+                ],
+                [
+                  &quot;=&quot;,
+                  [
+                    &quot;object/get&quot;,
+                    &quot;s&quot;,
+                    &quot;modalOpen&quot;
+                  ],
+                  0
+                ]
+              ],
+              &quot;invariant&quot;: {
+                &quot;atMostOneModal&quot;: [
+                  &quot;lambda&quot;,
+                  [
+                    &quot;s&quot;
+                  ],
+                  [
+                    &quot;and&quot;,
+                    [
+                      &quot;number/greaterThanOrEqualTo&quot;,
+                      [
+                        &quot;object/get&quot;,
+                        &quot;s&quot;,
+                        &quot;modalOpen&quot;
+                      ],
+                      0
+                    ],
+                    [
+                      &quot;number/lessThanOrEqualTo&quot;,
+                      [
+                        &quot;object/get&quot;,
+                        &quot;s&quot;,
+                        &quot;modalOpen&quot;
+                      ],
+                      1
+                    ]
+                  ]
+                ]
+              },
+              &quot;vars&quot;: {
+                &quot;modalOpen&quot;: &quot;value/integer?&quot;
+              }
+            }
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;flow_inv_ok&quot;,
+          [
+            &quot;object/get&quot;,
+            &quot;flow_inv&quot;,
+            &quot;proved&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;liveness_step&quot;,
+          [
+            &quot;lambda&quot;,
+            [
+              &quot;s&quot;,
+              &quot;act&quot;
+            ],
+            [
+              &quot;cond&quot;,
+              [
+                [
+                  &quot;and&quot;,
+                  [
+                    &quot;=&quot;,
+                    &quot;act&quot;,
+                    &quot;openConfirm&quot;
+                  ],
+                  [
+                    &quot;=&quot;,
+                    &quot;s&quot;,
+                    0
+                  ]
+                ],
+                1
+              ],
+              [
+                [
+                  &quot;and&quot;,
+                  [
+                    &quot;=&quot;,
+                    &quot;act&quot;,
+                    &quot;closeModal&quot;
+                  ],
+                  [
+                    &quot;=&quot;,
+                    &quot;s&quot;,
+                    1
+                  ]
+                ],
+                0
+              ],
+              [
+                [
+                  &quot;and&quot;,
+                  [
+                    &quot;=&quot;,
+                    &quot;act&quot;,
+                    &quot;idle&quot;
+                  ],
+                  [
+                    &quot;=&quot;,
+                    &quot;s&quot;,
+                    1
+                  ]
+                ],
+                1
+              ],
+              [
+                &quot;else&quot;,
+                null
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;flow_live&quot;,
+          [
+            &quot;cond&quot;,
+            [
+              &quot;fair_close&quot;,
+              [
+                &quot;proof/liveness&quot;,
+                {
+                  &quot;actions&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      &quot;openConfirm&quot;,
+                      &quot;closeModal&quot;,
+                      &quot;idle&quot;
+                    ]
+                  ],
+                  &quot;init&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      0
+                    ]
+                  ],
+                  &quot;p&quot;: 1,
+                  &quot;q&quot;: 0,
+                  &quot;step&quot;: &quot;liveness_step&quot;,
+                  &quot;wf&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      &quot;closeModal&quot;
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              &quot;else&quot;,
+              [
+                &quot;proof/liveness&quot;,
+                {
+                  &quot;actions&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      &quot;openConfirm&quot;,
+                      &quot;closeModal&quot;,
+                      &quot;idle&quot;
+                    ]
+                  ],
+                  &quot;init&quot;: [
+                    &quot;quote&quot;,
+                    [
+                      0
+                    ]
+                  ],
+                  &quot;p&quot;: 1,
+                  &quot;q&quot;: 0,
+                  &quot;step&quot;: &quot;liveness_step&quot;
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;flow_live_ok&quot;,
+          [
+            &quot;object/get&quot;,
+            &quot;flow_live&quot;,
+            &quot;proved&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;violations&quot;,
+          [
+            &quot;find&quot;,
+            [
+              &quot;array/make&quot;,
+              &quot;?r&quot;,
+              &quot;?n&quot;,
+              &quot;?m&quot;
+            ],
+            [
+              &quot;ux_rule_check&quot;,
+              &quot;?r&quot;,
+              &quot;?n&quot;,
+              &quot;?m&quot;
+            ]
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;violation_count&quot;,
+          [
+            &quot;array/length&quot;,
+            &quot;violations&quot;
+          ]
+        ],
+        [
+          &quot;define&quot;,
+          &quot;gate_open&quot;,
+          [
+            &quot;boolean/and&quot;,
+            &quot;layout_ok&quot;,
+            [
+              &quot;boolean/and&quot;,
+              &quot;flow_inv_ok&quot;,
+              [
+                &quot;boolean/and&quot;,
+                &quot;flow_live_ok&quot;,
+                [
+                  &quot;number/equals?&quot;,
+                  &quot;violation_count&quot;,
+                  0
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          &quot;ui/stack&quot;,
+          {
+            &quot;gap&quot;: &quot;lg&quot;
+          },
+          [
+            &quot;ui/hero&quot;,
+            {
+              &quot;eyebrow&quot;: &quot;LION FORMAL UI/UX VERIFICATION · PROOF-GATED CODEGEN&quot;,
+              &quot;subtitle&quot;: &quot;Toggle real UX defects (stale-closure double modals, unfair dialog traps, responsive overflow, undersized touch targets, CTA bloat) and watch Lion&#39;s SMT solver, inductive prover, TLA+ liveness engine, and Datalog rules gate React/HTML compilation live.&quot;,
+              &quot;title&quot;: &quot;Verified UI/UX Proof Studio&quot;
+            }
+          ],
+          [
+            &quot;ui/grid&quot;,
+            {
+              &quot;columns&quot;: 4,
+              &quot;gap&quot;: &quot;md&quot;
+            },
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;hint&quot;: &quot;React / HTML compiler gate&quot;,
+                &quot;label&quot;: &quot;Build Gate&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;gate_open&quot;,
+                    &quot;ok&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;error&quot;
+                  ]
+                ],
+                &quot;value&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;gate_open&quot;,
+                    &quot;CERTIFIED&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;BLOCKED&quot;
+                  ]
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;hint&quot;: &quot;Over all widths w in [320, 2560]&quot;,
+                &quot;label&quot;: &quot;Symbolic Layout SMT&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;layout_ok&quot;,
+                    &quot;ok&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;error&quot;
+                  ]
+                ],
+                &quot;value&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    &quot;layout_ok&quot;,
+                    &quot;UNSAT (Safe)&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;Counterexample&quot;
+                  ]
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;hint&quot;: &quot;proof/optimize duality minimum&quot;,
+                &quot;label&quot;: &quot;Optimal 2-Col Breakpoint&quot;,
+                &quot;tone&quot;: &quot;accent&quot;,
+                &quot;value&quot;: [
+                  &quot;string/concat&quot;,
+                  [
+                    &quot;number/toString&quot;,
+                    &quot;opt_bp_val&quot;
+                  ],
+                  &quot;px&quot;
+                ]
+              }
+            ],
+            [
+              &quot;ui/metric&quot;,
+              {
+                &quot;hint&quot;: &quot;WCAG + Nielsen Datalog rules&quot;,
+                &quot;label&quot;: &quot;Datalog Violations&quot;,
+                &quot;tone&quot;: [
+                  &quot;cond&quot;,
+                  [
+                    [
+                      &quot;number/equals?&quot;,
+                      &quot;violation_count&quot;,
+                      0
+                    ],
+                    &quot;ok&quot;
+                  ],
+                  [
+                    &quot;else&quot;,
+                    &quot;error&quot;
+                  ]
+                ],
+                &quot;value&quot;: &quot;violation_count&quot;
+              }
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;index&quot;: &quot;01&quot;,
+              &quot;title&quot;: &quot;Interactive Fault Injection &amp; Constraint Controls&quot;
+            },
+            [
+              &quot;ui/grid&quot;,
+              {
+                &quot;columns&quot;: 2,
+                &quot;gap&quot;: &quot;md&quot;
+              },
+              [
+                &quot;ui/card&quot;,
+                {
+                  &quot;title&quot;: &quot;Interaction Flow &amp; Liveness Controls&quot;
+                },
+                [
+                  &quot;ui/stack&quot;,
+                  {
+                    &quot;gap&quot;: &quot;md&quot;
+                  },
+                  [
+                    &quot;ui/toggle&quot;,
+                    {
+                      &quot;checked&quot;: &quot;allow_double&quot;,
+                      &quot;key&quot;: &quot;allow_double_modal&quot;,
+                      &quot;label&quot;: &quot;Inject stale-closure bug (allow 2 simultaneous modals)&quot;,
+                      &quot;onChange&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          &quot;fact&quot;,
+                          [
+                            &quot;ctrl&quot;,
+                            [
+                              &quot;quote&quot;,
+                              &quot;allow_double_modal&quot;
+                            ],
+                            &quot;value&quot;
+                          ]
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    &quot;ui/toggle&quot;,
+                    {
+                      &quot;checked&quot;: &quot;fair_close&quot;,
+                      &quot;key&quot;: &quot;fair_close&quot;,
+                      &quot;label&quot;: &quot;Enforce Weak Fairness on dialog dismissal (WF(closeModal))&quot;,
+                      &quot;onChange&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          &quot;fact&quot;,
+                          [
+                            &quot;ctrl&quot;,
+                            [
+                              &quot;quote&quot;,
+                              &quot;fair_close&quot;
+                            ],
+                            &quot;value&quot;
+                          ]
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    &quot;ui/slider&quot;,
+                    {
+                      &quot;key&quot;: &quot;touch_px&quot;,
+                      &quot;label&quot;: &quot;Minimum Touch Target (px)&quot;,
+                      &quot;max&quot;: 64,
+                      &quot;min&quot;: 24,
+                      &quot;onChange&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          &quot;fact&quot;,
+                          [
+                            &quot;ctrl&quot;,
+                            [
+                              &quot;quote&quot;,
+                              &quot;touch_px&quot;
+                            ],
+                            &quot;value&quot;
+                          ]
+                        ]
+                      ],
+                      &quot;step&quot;: 4,
+                      &quot;value&quot;: &quot;touch_px&quot;
+                    }
+                  ],
+                  [
+                    &quot;ui/slider&quot;,
+                    {
+                      &quot;key&quot;: &quot;primary_ctas&quot;,
+                      &quot;label&quot;: &quot;Primary CTAs on View&quot;,
+                      &quot;max&quot;: 4,
+                      &quot;min&quot;: 1,
+                      &quot;onChange&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          &quot;fact&quot;,
+                          [
+                            &quot;ctrl&quot;,
+                            [
+                              &quot;quote&quot;,
+                              &quot;primary_ctas&quot;
+                            ],
+                            &quot;value&quot;
+                          ]
+                        ]
+                      ],
+                      &quot;step&quot;: 1,
+                      &quot;value&quot;: &quot;primary_ctas&quot;
+                    }
+                  ]
+                ]
+              ],
+              [
+                &quot;ui/card&quot;,
+                {
+                  &quot;title&quot;: &quot;Symbolic Responsive Geometry (w in [320, 2560])&quot;
+                },
+                [
+                  &quot;ui/stack&quot;,
+                  {
+                    &quot;gap&quot;: &quot;md&quot;
+                  },
+                  [
+                    &quot;ui/slider&quot;,
+                    {
+                      &quot;key&quot;: &quot;breakpoint_px&quot;,
+                      &quot;label&quot;: &quot;2-Column Breakpoint (px)&quot;,
+                      &quot;max&quot;: 900,
+                      &quot;min&quot;: 360,
+                      &quot;onChange&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          &quot;fact&quot;,
+                          [
+                            &quot;ctrl&quot;,
+                            [
+                              &quot;quote&quot;,
+                              &quot;breakpoint_px&quot;
+                            ],
+                            &quot;value&quot;
+                          ]
+                        ]
+                      ],
+                      &quot;step&quot;: 10,
+                      &quot;value&quot;: &quot;breakpoint_px&quot;
+                    }
+                  ],
+                  [
+                    &quot;ui/slider&quot;,
+                    {
+                      &quot;key&quot;: &quot;padding_px&quot;,
+                      &quot;label&quot;: &quot;Horizontal Padding (px)&quot;,
+                      &quot;max&quot;: 48,
+                      &quot;min&quot;: 8,
+                      &quot;onChange&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          &quot;fact&quot;,
+                          [
+                            &quot;ctrl&quot;,
+                            [
+                              &quot;quote&quot;,
+                              &quot;padding_px&quot;
+                            ],
+                            &quot;value&quot;
+                          ]
+                        ]
+                      ],
+                      &quot;step&quot;: 4,
+                      &quot;value&quot;: &quot;padding_px&quot;
+                    }
+                  ],
+                  [
+                    &quot;ui/slider&quot;,
+                    {
+                      &quot;key&quot;: &quot;gap_px&quot;,
+                      &quot;label&quot;: &quot;Grid Gap (px)&quot;,
+                      &quot;max&quot;: 48,
+                      &quot;min&quot;: 8,
+                      &quot;onChange&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          &quot;fact&quot;,
+                          [
+                            &quot;ctrl&quot;,
+                            [
+                              &quot;quote&quot;,
+                              &quot;gap_px&quot;
+                            ],
+                            &quot;value&quot;
+                          ]
+                        ]
+                      ],
+                      &quot;step&quot;: 4,
+                      &quot;value&quot;: &quot;gap_px&quot;
+                    }
+                  ],
+                  [
+                    &quot;ui/slider&quot;,
+                    {
+                      &quot;key&quot;: &quot;min_col_px&quot;,
+                      &quot;label&quot;: &quot;Minimum Column Width (px)&quot;,
+                      &quot;max&quot;: 320,
+                      &quot;min&quot;: 180,
+                      &quot;onChange&quot;: [
+                        &quot;quote&quot;,
+                        [
+                          &quot;fact&quot;,
+                          [
+                            &quot;ctrl&quot;,
+                            [
+                              &quot;quote&quot;,
+                              &quot;min_col_px&quot;
+                            ],
+                            &quot;value&quot;
+                          ]
+                        ]
+                      ],
+                      &quot;step&quot;: 10,
+                      &quot;value&quot;: &quot;min_col_px&quot;
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            &quot;ui/section&quot;,
+            {
+              &quot;index&quot;: &quot;02&quot;,
+              &quot;title&quot;: &quot;Live Kernel-Checked Proof Certificates&quot;
+            },
+            [
+              &quot;ui/grid&quot;,
+              {
+                &quot;columns&quot;: 2,
+                &quot;gap&quot;: &quot;md&quot;
+              },
+              [
+                &quot;ui/proof&quot;,
+                {
+                  &quot;title&quot;: &quot;Flow Safety: atMostOneModal (proof/invariant)&quot;
+                },
+                &quot;flow_inv&quot;
+              ],
+              [
+                &quot;ui/proof&quot;,
+                {
+                  &quot;title&quot;: &quot;Flow Liveness: modalOpen ~&gt; modalClosed (proof/liveness)&quot;
+                },
+                &quot;flow_live&quot;
+              ],
+              [
+                &quot;ui/proof&quot;,
+                {
+                  &quot;title&quot;: &quot;Responsive Geometry over [320, 2560] (proof/smt)&quot;
+                },
+                &quot;layout_smt&quot;
+              ],
+              [
+                &quot;ui/proof&quot;,
+                {
+                  &quot;title&quot;: &quot;Optimal Safe Breakpoint Synthesis (proof/optimize)&quot;
+                },
+                &quot;opt_bp&quot;
+              ]
+            ]
+          ],
+          [
+            &quot;cond&quot;,
+            [
+              [
+                &quot;number/greaterThan&quot;,
+                &quot;violation_count&quot;,
+                0
+              ],
+              [
+                &quot;ui/section&quot;,
+                {
+                  &quot;index&quot;: &quot;03&quot;,
+                  &quot;title&quot;: &quot;Active Datalog Violations &amp; Why Provenance&quot;
+                },
+                [
+                  &quot;ui/table&quot;,
+                  {
+                    &quot;columns&quot;: [
+                      &quot;quote&quot;,
+                      [
+                        &quot;Rule&quot;,
+                        &quot;Target&quot;,
+                        &quot;Message&quot;
+                      ]
+                    ],
+                    &quot;rows&quot;: &quot;violations&quot;
+                  }
+                ]
+              ]
+            ],
+            [
+              [
+                &quot;boolean/not&quot;,
+                &quot;gate_open&quot;
+              ],
+              [
+                &quot;ui/alert&quot;,
+                {
+                  &quot;title&quot;: &quot;Formal proof obligation failed — codegen gate BLOCKED&quot;,
+                  &quot;tone&quot;: &quot;error&quot;
+                },
+                &quot;One or more symbolic proofs (Flow Safety, Flow Liveness, or Responsive Layout SMT) returned a counterexample above. React and HTML compilation is blocked until every hard proof certifies.&quot;
+              ]
+            ],
+            [
+              &quot;else&quot;,
+              [
+                &quot;ui/alert&quot;,
+                {
+                  &quot;title&quot;: &quot;All hard UI/UX proofs certified — codegen gate OPEN&quot;,
+                  &quot;tone&quot;: &quot;ok&quot;
+                },
+                &quot;Every Datalog accessibility/IA rule, symbolic SMT responsive bound, inductive modal-safety invariant, and TLA+ liveness certificate checked out under Lion&#39;s proof kernel.&quot;
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      &quot;persist&quot;: true
+    }
+  ],
+  [
+    &quot;view&quot;
+  ]
+]</pre>
+    </details>
+    <footer class="lion-artifact-footer">
+      <span>Generated &amp; executed live in-browser by <strong>Lion</strong> (Graph-as-Code + Declarative UI)</span>
+      <span class="lion-artifact-verified" data-lion-ui-verified="true">Verified UI/UX (unified-craft)</span>
+      <button id="lion-artifact-copy" class="lion-artifact-copy" type="button">Copy Lion JSON</button>
+    </footer>
+  </main>
+  <script id="lion-artifact-program" type="application/json">[
+  "begin",
+  [
+    "relation",
+    "ctrl",
+    [
+      "k",
+      "v"
+    ],
+    {
+      "key": [
+        "k"
+      ]
+    }
+  ],
+  [
+    "fact",
+    [
+      "ctrl",
+      [
+        "quote",
+        "allow_double_modal"
+      ],
+      false
+    ],
+    [
+      "ctrl",
+      [
+        "quote",
+        "fair_close"
+      ],
+      true
+    ],
+    [
+      "ctrl",
+      [
+        "quote",
+        "padding_px"
+      ],
+      16
+    ],
+    [
+      "ctrl",
+      [
+        "quote",
+        "gap_px"
+      ],
+      16
+    ],
+    [
+      "ctrl",
+      [
+        "quote",
+        "min_col_px"
+      ],
+      240
+    ],
+    [
+      "ctrl",
+      [
+        "quote",
+        "breakpoint_px"
+      ],
+      540
+    ],
+    [
+      "ctrl",
+      [
+        "quote",
+        "touch_px"
+      ],
+      44
+    ],
+    [
+      "ctrl",
+      [
+        "quote",
+        "primary_ctas"
+      ],
+      1
+    ]
+  ],
+  [
+    "relation",
+    "ux_rule_check",
+    [
+      "rule",
+      "node",
+      "msg"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "ux_rule_check",
+      "tokens/touch-target-too-small",
+      "minTouchTarget",
+      "Touch target size falls below WCAG 44px minimum."
+    ],
+    [
+      "ctrl",
+      [
+        "quote",
+        "touch_px"
+      ],
+      "?t"
+    ],
+    [
+      "number/lessThan",
+      "?t",
+      44
+    ]
+  ],
+  [
+    "rule",
+    [
+      "ux_rule_check",
+      "ia/too-many-primary-ctas",
+      "settings-view",
+      "View exceeds Nielsen budget of at most 1 primary CTA."
+    ],
+    [
+      "ctrl",
+      [
+        "quote",
+        "primary_ctas"
+      ],
+      "?c"
+    ],
+    [
+      "number/greaterThan",
+      "?c",
+      1
+    ]
+  ],
+  [
+    "define",
+    "view",
+    [
+      "lambda",
+      [],
+      [
+        "begin",
+        [
+          "define",
+          "allow_double",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "allow_double_modal"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "fair_close",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "fair_close"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "pad",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "padding_px"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "gap",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "gap_px"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "min_col",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "min_col_px"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "bp",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "breakpoint_px"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "touch_px",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "touch_px"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "primary_ctas",
+          [
+            "array/head",
+            [
+              "find",
+              "?v",
+              [
+                "ctrl",
+                [
+                  "quote",
+                  "primary_ctas"
+                ],
+                "?v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "pad2",
+          [
+            "number/multiply",
+            2,
+            "pad"
+          ]
+        ],
+        [
+          "define",
+          "need2col",
+          [
+            "number/add",
+            "pad2",
+            [
+              "number/add",
+              "gap",
+              [
+                "number/multiply",
+                2,
+                "min_col"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "layout_smt",
+          [
+            "proof/smt",
+            {
+              "formula": [
+                "array/make",
+                "and",
+                [
+                  "quote",
+                  [
+                    "\u003e=",
+                    "w",
+                    320
+                  ]
+                ],
+                [
+                  "quote",
+                  [
+                    "\u003c=",
+                    "w",
+                    2560
+                  ]
+                ],
+                [
+                  "array/make",
+                  "or",
+                  [
+                    "array/make",
+                    "and",
+                    [
+                      "quote",
+                      [
+                        "\u003e=",
+                        "w",
+                        320
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      "\u003c=",
+                      "w",
+                      "bp"
+                    ],
+                    [
+                      "array/make",
+                      "\u003c",
+                      [
+                        "array/make",
+                        "-",
+                        "w",
+                        "pad2"
+                      ],
+                      "min_col"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    "and",
+                    [
+                      "array/make",
+                      "\u003e=",
+                      "w",
+                      "bp"
+                    ],
+                    [
+                      "quote",
+                      [
+                        "\u003c=",
+                        "w",
+                        2560
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      "\u003c",
+                      [
+                        "array/make",
+                        "-",
+                        [
+                          "array/make",
+                          "-",
+                          "w",
+                          "pad2"
+                        ],
+                        "gap"
+                      ],
+                      [
+                        "number/multiply",
+                        2,
+                        "min_col"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "sorts": [
+                "quote",
+                {
+                  "w": "real"
+                }
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "layout_ok",
+          [
+            "boolean/equals?",
+            [
+              "object/get",
+              "layout_smt",
+              "satisfiable"
+            ],
+            false
+          ]
+        ],
+        [
+          "define",
+          "opt_bp",
+          [
+            "proof/optimize",
+            "min",
+            "?bp",
+            [
+              "and",
+              [
+                "schema/fits?",
+                "?bp",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?bp",
+                320
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?bp",
+                2560
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?bp",
+                "need2col"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "opt_bp_val",
+          [
+            "object/get",
+            "opt_bp",
+            "optimal"
+          ]
+        ],
+        [
+          "define",
+          "open_action",
+          [
+            "cond",
+            [
+              "allow_double",
+              [
+                "lambda",
+                [
+                  "s",
+                  "s2"
+                ],
+                [
+                  "and",
+                  [
+                    "number/greaterThanOrEqualTo",
+                    [
+                      "object/get",
+                      "s",
+                      "modalOpen"
+                    ],
+                    0
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    [
+                      "object/get",
+                      "s",
+                      "modalOpen"
+                    ],
+                    1
+                  ],
+                  [
+                    "=",
+                    [
+                      "object/get",
+                      "s2",
+                      "modalOpen"
+                    ],
+                    [
+                      "number/add",
+                      [
+                        "object/get",
+                        "s",
+                        "modalOpen"
+                      ],
+                      1
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "lambda",
+                [
+                  "s",
+                  "s2"
+                ],
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      "object/get",
+                      "s",
+                      "modalOpen"
+                    ],
+                    0
+                  ],
+                  [
+                    "=",
+                    [
+                      "object/get",
+                      "s2",
+                      "modalOpen"
+                    ],
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "flow_inv",
+          [
+            "proof/invariant",
+            {
+              "actions": {
+                "closeModal": [
+                  "lambda",
+                  [
+                    "s",
+                    "s2"
+                  ],
+                  [
+                    "and",
+                    [
+                      "=",
+                      [
+                        "object/get",
+                        "s",
+                        "modalOpen"
+                      ],
+                      1
+                    ],
+                    [
+                      "=",
+                      [
+                        "object/get",
+                        "s2",
+                        "modalOpen"
+                      ],
+                      0
+                    ]
+                  ]
+                ],
+                "openConfirm": "open_action"
+              },
+              "init": [
+                "lambda",
+                [
+                  "s"
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s",
+                    "modalOpen"
+                  ],
+                  0
+                ]
+              ],
+              "invariant": {
+                "atMostOneModal": [
+                  "lambda",
+                  [
+                    "s"
+                  ],
+                  [
+                    "and",
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        "object/get",
+                        "s",
+                        "modalOpen"
+                      ],
+                      0
+                    ],
+                    [
+                      "number/lessThanOrEqualTo",
+                      [
+                        "object/get",
+                        "s",
+                        "modalOpen"
+                      ],
+                      1
+                    ]
+                  ]
+                ]
+              },
+              "vars": {
+                "modalOpen": "value/integer?"
+              }
+            }
+          ]
+        ],
+        [
+          "define",
+          "flow_inv_ok",
+          [
+            "object/get",
+            "flow_inv",
+            "proved"
+          ]
+        ],
+        [
+          "define",
+          "liveness_step",
+          [
+            "lambda",
+            [
+              "s",
+              "act"
+            ],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  [
+                    "=",
+                    "act",
+                    "openConfirm"
+                  ],
+                  [
+                    "=",
+                    "s",
+                    0
+                  ]
+                ],
+                1
+              ],
+              [
+                [
+                  "and",
+                  [
+                    "=",
+                    "act",
+                    "closeModal"
+                  ],
+                  [
+                    "=",
+                    "s",
+                    1
+                  ]
+                ],
+                0
+              ],
+              [
+                [
+                  "and",
+                  [
+                    "=",
+                    "act",
+                    "idle"
+                  ],
+                  [
+                    "=",
+                    "s",
+                    1
+                  ]
+                ],
+                1
+              ],
+              [
+                "else",
+                null
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "flow_live",
+          [
+            "cond",
+            [
+              "fair_close",
+              [
+                "proof/liveness",
+                {
+                  "actions": [
+                    "quote",
+                    [
+                      "openConfirm",
+                      "closeModal",
+                      "idle"
+                    ]
+                  ],
+                  "init": [
+                    "quote",
+                    [
+                      0
+                    ]
+                  ],
+                  "p": 1,
+                  "q": 0,
+                  "step": "liveness_step",
+                  "wf": [
+                    "quote",
+                    [
+                      "closeModal"
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              "else",
+              [
+                "proof/liveness",
+                {
+                  "actions": [
+                    "quote",
+                    [
+                      "openConfirm",
+                      "closeModal",
+                      "idle"
+                    ]
+                  ],
+                  "init": [
+                    "quote",
+                    [
+                      0
+                    ]
+                  ],
+                  "p": 1,
+                  "q": 0,
+                  "step": "liveness_step"
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "flow_live_ok",
+          [
+            "object/get",
+            "flow_live",
+            "proved"
+          ]
+        ],
+        [
+          "define",
+          "violations",
+          [
+            "find",
+            [
+              "array/make",
+              "?r",
+              "?n",
+              "?m"
+            ],
+            [
+              "ux_rule_check",
+              "?r",
+              "?n",
+              "?m"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "violation_count",
+          [
+            "array/length",
+            "violations"
+          ]
+        ],
+        [
+          "define",
+          "gate_open",
+          [
+            "boolean/and",
+            "layout_ok",
+            [
+              "boolean/and",
+              "flow_inv_ok",
+              [
+                "boolean/and",
+                "flow_live_ok",
+                [
+                  "number/equals?",
+                  "violation_count",
+                  0
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "ui/stack",
+          {
+            "gap": "lg"
+          },
+          [
+            "ui/hero",
+            {
+              "eyebrow": "LION FORMAL UI/UX VERIFICATION · PROOF-GATED CODEGEN",
+              "subtitle": "Toggle real UX defects (stale-closure double modals, unfair dialog traps, responsive overflow, undersized touch targets, CTA bloat) and watch Lion's SMT solver, inductive prover, TLA+ liveness engine, and Datalog rules gate React/HTML compilation live.",
+              "title": "Verified UI/UX Proof Studio"
+            }
+          ],
+          [
+            "ui/grid",
+            {
+              "columns": 4,
+              "gap": "md"
+            },
+            [
+              "ui/metric",
+              {
+                "hint": "React / HTML compiler gate",
+                "label": "Build Gate",
+                "tone": [
+                  "cond",
+                  [
+                    "gate_open",
+                    "ok"
+                  ],
+                  [
+                    "else",
+                    "error"
+                  ]
+                ],
+                "value": [
+                  "cond",
+                  [
+                    "gate_open",
+                    "CERTIFIED"
+                  ],
+                  [
+                    "else",
+                    "BLOCKED"
+                  ]
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "hint": "Over all widths w in [320, 2560]",
+                "label": "Symbolic Layout SMT",
+                "tone": [
+                  "cond",
+                  [
+                    "layout_ok",
+                    "ok"
+                  ],
+                  [
+                    "else",
+                    "error"
+                  ]
+                ],
+                "value": [
+                  "cond",
+                  [
+                    "layout_ok",
+                    "UNSAT (Safe)"
+                  ],
+                  [
+                    "else",
+                    "Counterexample"
+                  ]
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "hint": "proof/optimize duality minimum",
+                "label": "Optimal 2-Col Breakpoint",
+                "tone": "accent",
+                "value": [
+                  "string/concat",
+                  [
+                    "number/toString",
+                    "opt_bp_val"
+                  ],
+                  "px"
+                ]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "hint": "WCAG + Nielsen Datalog rules",
+                "label": "Datalog Violations",
+                "tone": [
+                  "cond",
+                  [
+                    [
+                      "number/equals?",
+                      "violation_count",
+                      0
+                    ],
+                    "ok"
+                  ],
+                  [
+                    "else",
+                    "error"
+                  ]
+                ],
+                "value": "violation_count"
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "index": "01",
+              "title": "Interactive Fault Injection & Constraint Controls"
+            },
+            [
+              "ui/grid",
+              {
+                "columns": 2,
+                "gap": "md"
+              },
+              [
+                "ui/card",
+                {
+                  "title": "Interaction Flow & Liveness Controls"
+                },
+                [
+                  "ui/stack",
+                  {
+                    "gap": "md"
+                  },
+                  [
+                    "ui/toggle",
+                    {
+                      "checked": "allow_double",
+                      "key": "allow_double_modal",
+                      "label": "Inject stale-closure bug (allow 2 simultaneous modals)",
+                      "onChange": [
+                        "quote",
+                        [
+                          "fact",
+                          [
+                            "ctrl",
+                            [
+                              "quote",
+                              "allow_double_modal"
+                            ],
+                            "value"
+                          ]
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/toggle",
+                    {
+                      "checked": "fair_close",
+                      "key": "fair_close",
+                      "label": "Enforce Weak Fairness on dialog dismissal (WF(closeModal))",
+                      "onChange": [
+                        "quote",
+                        [
+                          "fact",
+                          [
+                            "ctrl",
+                            [
+                              "quote",
+                              "fair_close"
+                            ],
+                            "value"
+                          ]
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/slider",
+                    {
+                      "key": "touch_px",
+                      "label": "Minimum Touch Target (px)",
+                      "max": 64,
+                      "min": 24,
+                      "onChange": [
+                        "quote",
+                        [
+                          "fact",
+                          [
+                            "ctrl",
+                            [
+                              "quote",
+                              "touch_px"
+                            ],
+                            "value"
+                          ]
+                        ]
+                      ],
+                      "step": 4,
+                      "value": "touch_px"
+                    }
+                  ],
+                  [
+                    "ui/slider",
+                    {
+                      "key": "primary_ctas",
+                      "label": "Primary CTAs on View",
+                      "max": 4,
+                      "min": 1,
+                      "onChange": [
+                        "quote",
+                        [
+                          "fact",
+                          [
+                            "ctrl",
+                            [
+                              "quote",
+                              "primary_ctas"
+                            ],
+                            "value"
+                          ]
+                        ]
+                      ],
+                      "step": 1,
+                      "value": "primary_ctas"
+                    }
+                  ]
+                ]
+              ],
+              [
+                "ui/card",
+                {
+                  "title": "Symbolic Responsive Geometry (w in [320, 2560])"
+                },
+                [
+                  "ui/stack",
+                  {
+                    "gap": "md"
+                  },
+                  [
+                    "ui/slider",
+                    {
+                      "key": "breakpoint_px",
+                      "label": "2-Column Breakpoint (px)",
+                      "max": 900,
+                      "min": 360,
+                      "onChange": [
+                        "quote",
+                        [
+                          "fact",
+                          [
+                            "ctrl",
+                            [
+                              "quote",
+                              "breakpoint_px"
+                            ],
+                            "value"
+                          ]
+                        ]
+                      ],
+                      "step": 10,
+                      "value": "breakpoint_px"
+                    }
+                  ],
+                  [
+                    "ui/slider",
+                    {
+                      "key": "padding_px",
+                      "label": "Horizontal Padding (px)",
+                      "max": 48,
+                      "min": 8,
+                      "onChange": [
+                        "quote",
+                        [
+                          "fact",
+                          [
+                            "ctrl",
+                            [
+                              "quote",
+                              "padding_px"
+                            ],
+                            "value"
+                          ]
+                        ]
+                      ],
+                      "step": 4,
+                      "value": "padding_px"
+                    }
+                  ],
+                  [
+                    "ui/slider",
+                    {
+                      "key": "gap_px",
+                      "label": "Grid Gap (px)",
+                      "max": 48,
+                      "min": 8,
+                      "onChange": [
+                        "quote",
+                        [
+                          "fact",
+                          [
+                            "ctrl",
+                            [
+                              "quote",
+                              "gap_px"
+                            ],
+                            "value"
+                          ]
+                        ]
+                      ],
+                      "step": 4,
+                      "value": "gap_px"
+                    }
+                  ],
+                  [
+                    "ui/slider",
+                    {
+                      "key": "min_col_px",
+                      "label": "Minimum Column Width (px)",
+                      "max": 320,
+                      "min": 180,
+                      "onChange": [
+                        "quote",
+                        [
+                          "fact",
+                          [
+                            "ctrl",
+                            [
+                              "quote",
+                              "min_col_px"
+                            ],
+                            "value"
+                          ]
+                        ]
+                      ],
+                      "step": 10,
+                      "value": "min_col_px"
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "index": "02",
+              "title": "Live Kernel-Checked Proof Certificates"
+            },
+            [
+              "ui/grid",
+              {
+                "columns": 2,
+                "gap": "md"
+              },
+              [
+                "ui/proof",
+                {
+                  "title": "Flow Safety: atMostOneModal (proof/invariant)"
+                },
+                "flow_inv"
+              ],
+              [
+                "ui/proof",
+                {
+                  "title": "Flow Liveness: modalOpen ~\u003e modalClosed (proof/liveness)"
+                },
+                "flow_live"
+              ],
+              [
+                "ui/proof",
+                {
+                  "title": "Responsive Geometry over [320, 2560] (proof/smt)"
+                },
+                "layout_smt"
+              ],
+              [
+                "ui/proof",
+                {
+                  "title": "Optimal Safe Breakpoint Synthesis (proof/optimize)"
+                },
+                "opt_bp"
+              ]
+            ]
+          ],
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "violation_count",
+                0
+              ],
+              [
+                "ui/section",
+                {
+                  "index": "03",
+                  "title": "Active Datalog Violations & Why Provenance"
+                },
+                [
+                  "ui/table",
+                  {
+                    "columns": [
+                      "quote",
+                      [
+                        "Rule",
+                        "Target",
+                        "Message"
+                      ]
+                    ],
+                    "rows": "violations"
+                  }
+                ]
+              ]
+            ],
+            [
+              [
+                "boolean/not",
+                "gate_open"
+              ],
+              [
+                "ui/alert",
+                {
+                  "title": "Formal proof obligation failed — codegen gate BLOCKED",
+                  "tone": "error"
+                },
+                "One or more symbolic proofs (Flow Safety, Flow Liveness, or Responsive Layout SMT) returned a counterexample above. React and HTML compilation is blocked until every hard proof certifies."
+              ]
+            ],
+            [
+              "else",
+              [
+                "ui/alert",
+                {
+                  "title": "All hard UI/UX proofs certified — codegen gate OPEN",
+                  "tone": "ok"
+                },
+                "Every Datalog accessibility/IA rule, symbolic SMT responsive bound, inductive modal-safety invariant, and TLA+ liveness certificate checked out under Lion's proof kernel."
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      "persist": true
+    }
+  ],
+  [
+    "view"
+  ]
+]</script>
+  <script type="module" src="../lion-artifact-runtime.js"></script>
+</body>
+</html>

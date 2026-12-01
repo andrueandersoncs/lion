@@ -7,6 +7,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildPublicArtifactHtml } from "@lionlang/ui/artifact";
+import { verifyUiProgram } from "@lionlang/ui/verify";
+import { Effect } from "effect";
 
 const REPOSITORY = join(import.meta.dirname, "../..");
 const DOCS_DIR = join(REPOSITORY, "docs");
@@ -98,6 +100,18 @@ const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
     slug: "cloud-cost-sla-optimizer.html",
     summary: "Duality-certified mixed-integer SLA cost optimization",
     title: "SLA-Verified Cloud Cost Optimizer (Lion proof/optimize)",
+  },
+  {
+    category: "UI/UX Formal Proof",
+    description:
+      "Live interactive UI/UX proof studio combining Datalog accessibility/craft rules, unbounded viewport SMT layout proofs, TLA+ modal safety, and skill-consistency checking.",
+    exampleFile: "verified-ui-ux-studio.json",
+    group: "flagship",
+    id: "verified-ui-ux-studio",
+    shortTitle: "Verified UI/UX Studio",
+    slug: "verified-ui-ux-studio.html",
+    summary: "Unified Datalog craft + unbounded SMT layout + TLA+ modal proofs",
+    title: "Formally Verified UI/UX Proof Studio (Lion)",
   },
   {
     category: "Graph-as-Code",
@@ -546,12 +560,12 @@ const buildPlaygroundHtml = (
     <aside class="pg-gallery" aria-label="Lion Graph-as-Code Artifact Gallery">
       ${(
         [
-          ["flagship", "Lion-Only Proofs", "6 Apps"],
-          ["blueprints", "Graph-as-Code", "6 Apps"],
-          ["demos", "Protocol & Ontology", "2 Apps"],
+          ["flagship", "Lion-Only Proofs"],
+          ["blueprints", "Graph-as-Code"],
+          ["demos", "Protocol & Ontology"],
         ] as const
       )
-        .map(([groupKey, heading, countLabel]) => {
+        .map(([groupKey, heading]) => {
           const dots = [
             "#f59e0b",
             "#fb7185",
@@ -563,6 +577,7 @@ const buildPlaygroundHtml = (
             "#818cf8",
           ];
           const groupItems = presets.filter((p) => p.group === groupKey);
+          const countLabel = `${groupItems.length} ${groupItems.length === 1 ? "App" : "Apps"}`;
           return `<div class="pg-gallery-heading" style="margin-top:${groupKey === "flagship" ? "0" : "0.85rem"}"><span>${heading}</span><span>${countLabel}</span></div>
       ${groupItems
         .map((p, idx) => {
@@ -773,20 +788,71 @@ const presets = ARTIFACT_SPECS.map((spec) => ({
   ),
 }));
 
-const outputs: { readonly content: string; readonly path: string }[] = [
-  ...presets.map((preset) => ({
-    content: buildPublicArtifactHtml({
-      css: uiCss,
-      description: preset.description,
-      galleryHref: "../playground.html",
-      program: preset.program,
-      runtimeScriptUrl: "../lion-artifact-runtime.js",
-      studioHref: `../playground.html#preset=${preset.id}`,
-      theme: "dark",
+// Automatically interpret and formally verify every generated Lion UI artifact
+// against Lion's unified craft Datalog rules before emitting HTML.
+const verifications = new Map<
+  string,
+  { readonly passed: boolean; readonly violationCount: number }
+>();
+let verificationFailures = 0;
+
+for (const preset of presets) {
+  const { verification } = await Effect.runPromise(
+    verifyUiProgram(preset.program, {
+      id: preset.id,
       title: preset.title,
-    }),
-    path: join(ARTIFACTS_DIR, preset.slug),
-  })),
+    })
+  );
+  verifications.set(preset.id, {
+    passed: verification.hardPassed,
+    violationCount: verification.violations.length,
+  });
+  if (!verification.hardPassed) {
+    verificationFailures += 1;
+    console.error(
+      `UI/UX verification failed for artifact "${preset.id}" (${verification.violations.length} violation(s)):`
+    );
+    for (const violation of verification.violations) {
+      console.error(
+        `  - [${violation.rule}] ${violation.nodeId}: ${violation.message}`
+      );
+    }
+  }
+}
+
+if (verificationFailures > 0) {
+  console.error(
+    `${verificationFailures} artifact(s) failed formal UI/UX verification.`
+  );
+  process.exit(1);
+}
+
+const outputs: { readonly content: string; readonly path: string }[] = [
+  ...presets.map((preset) => {
+    const summary = verifications.get(preset.id);
+    return {
+      content: buildPublicArtifactHtml({
+        css: uiCss,
+        description: preset.description,
+        galleryHref: "../playground.html",
+        program: preset.program,
+        runtimeScriptUrl: "../lion-artifact-runtime.js",
+        studioHref: `../playground.html#preset=${preset.id}`,
+        theme: "dark",
+        title: preset.title,
+        ...(summary
+          ? {
+              verification: {
+                passed: summary.passed,
+                skillLabel: "unified-craft",
+                violationCount: summary.violationCount,
+              },
+            }
+          : {}),
+      }),
+      path: join(ARTIFACTS_DIR, preset.slug),
+    };
+  }),
   {
     content: buildPlaygroundHtml(uiCss, presets),
     path: join(DOCS_DIR, "playground.html"),

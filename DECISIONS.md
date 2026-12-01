@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 272 questions have been decided, 142 records explain them, and of what the records assert, 711 hold when Lion is run, 0 are broken, 441 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 273 questions have been decided, 143 records explain them, and of what the records assert, 711 hold when Lion is run, 0 are broken, 443 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -278,6 +278,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-01 | [`self-hosted-compiler-v4-full-core-generation`](#self-hosted-compiler-v4-full-core-generation) | `generate-98-percent-of-core-from-verified-lion-specs-via-compiler-v4` | [Self-hosted Lion compiler v4.0 and 98.33% verified Lion-to-TypeScript generation of @lionlang/core](#self-hosted-compiler-v4-full-core-generation) |
 | 2026-12-01 | [`honest-spec-verification-tiers`](#honest-spec-verification-tiers) | `explicit-tiers-with-policy-ratchet` | [Fast verified pipeline: drop lint on generated TS, reify plans in Lion, tier specs honestly, and close verification gaps](#fast-verified-pipeline) |
 | 2026-12-01 | [`plans-as-executable-lion-records`](#plans-as-executable-lion-records) | `reify-plans-in-history-notes-with-probes` | [Fast verified pipeline: drop lint on generated TS, reify plans in Lion, tier specs honestly, and close verification gaps](#fast-verified-pipeline) |
+| 2026-12-01 | [`ui-ux-formal-verification-architecture`](#ui-ux-formal-verification-architecture) | `two-layer-proof-gated-ir` | [Formal UI/UX verification, skill calibration, proof-gated React/HTML compilation, and generic browser physics oracle](#ui-ux-formal-verification) |
 
 <a id="program-representation"></a>
 
@@ -6473,3 +6474,33 @@ Now: `explicit-tiers-with-policy-ratchet`.
 Now: `reify-plans-in-history-notes-with-probes`.
 
 - 2026-12-01 `plans-as-executable-lion-records`: `reify-plans-in-history-notes-with-probes` over `ad-hoc-markdown-plans`: "Reify multi-step session plans as executable Lion decision notes (`history/notes/<topic>.json`) checked by `bun run history plan <topic>` (`packages/history/src/plan.ts` + `plan-rules.json`) and documented in `AGENTS.md` and `guidelines/recording-changes.md`." (`fast-verified-pipeline.json`)
+
+<a id="ui-ux-formal-verification-architecture"></a>
+
+## ui-ux-formal-verification-architecture
+
+Now: `two-layer-proof-gated-ir`.
+
+- 2026-12-01 `ui-ux-formal-verification-architecture`: `two-layer-proof-gated-ir` over `post-hoc-manual-playwright`, `blended-heuristic-proof-verdict`: "Extend @lionlang/ui with a unified pure-JSON UiUxSpec IR verified across two strictly separated layers: (1) a Hard Formal Layer inside Lion's Datalog, SMT (proof/smt), optimization (proof/optimize), inductive invariant (proof/invariant), BMC (proof/bmc), and TLA+ liveness (proof/liveness) proof kernel checked by proof/valid? and optionally sealed in an Ed25519 ProofEnvelope; and (2) an explicitly separated Soft Empirical Layer powered by @lionlang/typesafe-ai with why provenance and proof/sensitivity that never overrides hard pass/fail." (`ui-ux-formal-verification.json`)
+
+<a id="ui-ux-formal-verification"></a>
+
+### Formal UI/UX verification, skill calibration, proof-gated React/HTML compilation, and generic browser physics oracle
+
+Recorded 2026-12-01 in `history/notes/ui-ux-formal-verification.json`.
+
+**Context.** Teams building product UIs face two chronic gaps: accessibility, responsive layout, token discipline, and interaction-flow invariants are checked ad-hoc through brittle hand-written Playwright scripts, and hand-authored React/CSS drifts from formal specifications. At the same time, subjective aesthetic craft cannot be mathematically proven from axioms alone and must never be conflated with formal proof certificates.
+
+**Decision.** Extend @lionlang/ui with a unified pure-JSON UiUxSpec IR verified across two strictly separated layers: (1) a Hard Formal Layer inside Lion's Datalog, SMT (proof/smt), optimization (proof/optimize), inductive invariant (proof/invariant), BMC (proof/bmc), and TLA+ liveness (proof/liveness) proof kernel checked by proof/valid? and optionally sealed in an Ed25519 ProofEnvelope; and (2) an explicitly separated Soft Empirical Layer powered by @lionlang/typesafe-ai with why provenance and proof/sensitivity that never overrides hard pass/fail. Provide composable skill packs unifying anthropics/frontend-design, emilkowalski/skills, nextlevelbuilder/ui-ux-pro-max, and pbakaus/impeccable (motion durations/curves/no-scale-zero/GPU-only/reduced-motion, tinted neutrals, concentric nested radii, AI-slop detection, dual-theme contrast, emoji-icon ban, placeholder-only input detection, and stratified-Datalog stale-waiver governance) with SMT consistency proving and good/bad example calibration (@lionlang/ui/skills), proof-gated compilers targeting both zero-runtime React TSX+CSS and standalone static or Lion-runtime HTML (@lionlang/ui/compile), a Lion-driven fuzz generator and generic browser physics/trace oracle using proof/trace (@lionlang/ui/oracle), four new closed-algebra UI primitives (ui/dialog, ui/nav, ui/form, ui/island), invariant-guarded runtime sessions, and lion ui verify|compile|calibrate CLI commands.
+
+**Consequences.** Spec-to-code drift is eliminated for verified UIs by generating both React TSX+CSS and HTML directly from the proof-checked IR while shrinking browser verification to one generic Lion-driven physics oracle instead of manually authored Playwright suites. Unverified custom widgets must be explicitly declared via ui/island and surfaced in verification manifests. Subjective heuristics remain honest, auditable, and isolated from formal proof certificates.
+
+**Alternatives considered.**
+
+- Verify hand-written React/CSS post-hoc via manually authored Playwright test suites. Preserves spec-to-code drift, scales linearly in manual test maintenance per screen, and cannot symbolically prove responsive geometry or unbounded interaction invariants across all states and viewports.
+- Fold subjective LLM aesthetic scores into the formal verification pass/fail verdict. Blurs the soundness boundary between kernel-verified mathematical proofs and heuristic perceptual judgments.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ui-ux-formal-verification-architecture`: `two-layer-proof-gated-ir`. "Extend @lionlang/ui with a unified pure-JSON UiUxSpec IR verified across two strictly separated layers: (1) a Hard Formal Layer inside Lion's Datalog, SMT (proof/smt), optimization (proof/optimize), inductive invariant (proof/invariant), BMC (proof/bmc), and TLA+ liveness (proof/liveness) proof kernel checked by proof/valid? and optionally sealed in an Ed25519 ProofEnvelope; and (2) an explicitly separated Soft Empirical Layer powered by @lionlang/typesafe-ai with why provenance and proof/sensitivity that never overrides hard pass/fail."
+- Stated, not checked by running Lion: `ui-ux-formal-verification` exists. "Provide composable skill packs unifying anthropics/frontend-design, emilkowalski/skills, nextlevelbuilder/ui-ux-pro-max, and pbakaus/impeccable (motion durations/curves/no-scale-zero/GPU-only/reduced-motion, tinted neutrals, concentric nested radii, AI-slop detection, dual-theme contrast, emoji-icon ban, placeholder-only input detection, and stratified-Datalog stale-waiver governance) with SMT consistency proving and good/bad example calibration (@lionlang/ui/skills), proof-gated compilers targeting both zero-runtime React TSX+CSS and standalone static or Lion-runtime HTML (@lionlang/ui/compile), a Lion-driven fuzz generator and generic browser physics/trace oracle using proof/trace (@lionlang/ui/oracle), four new closed-algebra UI primitives (ui/dialog, ui/nav, ui/form, ui/island), invariant-guarded runtime sessions, and lion ui verify|compile|calibrate CLI commands."

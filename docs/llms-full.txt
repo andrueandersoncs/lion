@@ -113,6 +113,7 @@ npx skills add andrueandersoncs/lion
 - [Add your own functions and algorithms](https://lionlang.dev/docs.html#extend-with-host-code): Give Lion programs your own values and functions, use them inside logic rules, and add graph-style algorithms.
 - [Call JavaScript objects and methods](https://lionlang.dev/docs.html#call-host-objects): Read properties, call methods, construct classes, and pass Lion functions to JavaScript callbacks.
 - [Ask AI models with TypeSafe](https://lionlang.dev/docs.html#ask-ai-models): Turn natural language into typed judgments inside a Lion program with the TypeSafe AI and Jev bindings.
+- [Formally verify UI/UX and proof-gate React and HTML compilation](https://lionlang.dev/docs.html#verify-ui-ux): Verify accessibility, WCAG contrast, responsive geometry over [320, 2560], and interaction state-machine safety and liveness in Lion, compose and calibrate UI/UX skills, proof-gate React TSX+CSS and HTML codegen, and drive a generic browser physics oracle with zero manual Playwright tests.
 
 ### Reference
 
@@ -151,13 +152,13 @@ These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are fou
 
 - **Tutorials**: 4 (Learning-oriented)
 
-- **How-to guides**: 27 (Task-oriented)
+- **How-to guides**: 28 (Task-oriented)
 
 - **Reference**: 10 (Information-oriented)
 
 - **Explanation**: 6 (Understanding-oriented)
 
-- **Live examples**: 314 (Verified on every build)
+- **Live examples**: 315 (Verified on every build)
 
 > **Self-hosted in Lion**: Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build.
 
@@ -7037,6 +7038,78 @@ In the graph editor (`lion repl`), the **Jev** button loads a starter System One
 
 ---
 
+## Formally verify UI/UX and proof-gate React and HTML compilation
+
+URL: https://lionlang.dev/docs.html#verify-ui-ux
+Section: How-to guides (How-to guide)
+
+> Verify accessibility, WCAG contrast, responsive geometry over [320, 2560], and interaction state-machine safety and liveness in Lion, compose and calibrate UI/UX skills, proof-gate React TSX+CSS and HTML codegen, and drive a generic browser physics oracle with zero manual Playwright tests.
+
+`@lionlang/ui` is **interpreted directly by Lion** — you do not need a compile step to run or verify a Lion UI. Every rendered `UiNode` tree, live `createUiSession()`, and generated public artifact in `docs/artifacts/*.html` inherits the unified craft stylesheet (`@lionlang/ui/styles.css`) and can be verified directly inside Lion's Datalog proof kernel, while optional `UiUxSpec` files and compilers support pre-code unbounded SMT/TLA+ proofs and external React/static export:
+
+- `@lionlang/ui` & `@lionlang/ui/verify`: verifies live interpreted `UiNode` trees and Lion programs directly (`verifyUiTree`, `verifyUiProgram`, and automatic `createUiSession({ verify: "report" | "strict" })`) using Lion Datalog rules for WCAG 2.1 contrast, accessible names, heading hierarchy, token discipline, and unified design-craft rules (with `why` provenance). For abstract pre-code specs (`UiUxSpec`), also proves responsive geometry across every viewport width via `proof/smt`, synthesizes optimal breakpoints via `proof/optimize`, proves modal/flow safety and liveness via `proof/invariant`, `proof/bmc`, and `proof/liveness`, reports explicit `ui/island` unverified boundaries, and seals verdicts in Ed25519 `ProofEnvelope`s. Soft rubrics run in a separate empirical layer via `@lionlang/typesafe-ai` with `proof/sensitivity`.
+- `@lionlang/ui/skills`: composes reusable skill packs — including unified encodings of **Anthropic frontend-design** (`anthropic-frontend-design`), **Emil Kowalski design engineering & motion** (`emil-design-eng`), **UI/UX Pro Max** (`ui-ux-pro-max`), **Impeccable** (`impeccable`), and the SMT-consistent super-skill `unified-craft` alongside `wcag-aa`, `wcag-aaa`, `nielsen-heuristics`, and `responsive-layout` — formally proves multi-skill satisfiability via `proof/smt`, detects stale rule waivers via stratified Datalog negation, and calibrates against labeled good and bad UI examples.
+- `@lionlang/ui/compile` (optional export): proof-gated compilers for shipping a verified `UiUxSpec` outside Lion as zero-runtime React TSX + CSS (`compileToReact`) or standalone static/runtime HTML (`compileToHtml`).
+- `@lionlang/ui/oracle`: Lion-driven boundary viewport, i18n/RTL stress string, and flow trace generator paired with a single generic browser physics collector verified via Lion Datalog and `proof/trace` — eliminating hand-written Playwright tests.
+
+### Live symbolic responsive layout & optimal breakpoint proof
+
+This Lion program proves with `proof/smt` that a 2-column responsive grid (padding 16px, gap 16px, min column 240px, breakpoint 540px) has zero overflow for *every* viewport width `w` in `[320, 2560]`, and synthesizes the mathematically smallest valid breakpoint with `proof/optimize`:
+
+**Example: Symbolic responsive layout SMT proof and optimal breakpoint synthesis**
+
+```json
+["begin",
+  ["define", "smt_res", ["proof/smt", {
+    "formula": ["quote", ["and", [">=", "w", 320], ["<=", "w", 2560],
+      ["or",
+        ["and", [">=", "w", 320], ["<=", "w", 540], ["<", ["-", "w", 32], 240]],
+        ["and", [">=", "w", 540], ["<=", "w", 2560], ["<", ["-", ["-", "w", 32], 16], 480]]]]],
+    "sorts": ["quote", {"w": "real"}]
+  }]],
+  ["define", "opt_bp", ["proof/optimize", "min", "?bp",
+    ["and", ["schema/fits?", "?bp", "value/integer?"],
+      ["number/greaterThanOrEqualTo", "?bp", 320],
+      ["number/lessThanOrEqualTo", "?bp", 2560],
+      ["number/greaterThanOrEqualTo", "?bp", 528]]]],
+  {"layoutSafeForAllWidths": ["boolean/equals?", ["object/get", "smt_res", "satisfiable"], false],
+   "smtKernelValid": ["proof/valid?", ["object/get", "smt_res", "proof"]],
+   "optimalBreakpoint": ["object/get", "opt_bp", "optimal"],
+   "optKernelValid": ["proof/valid?", "opt_bp"]}]
+```
+
+Result:
+
+```json
+{
+  "layoutSafeForAllWidths": true,
+  "smtKernelValid": true,
+  "optimalBreakpoint": 528,
+  "optKernelValid": true
+}
+```
+
+- **Modal Exclusivity Inductive Proof (atMostOneModal)**: verified
+
+### Verify, calibrate, and compile from the CLI
+
+```shell
+# Directly verify ANY interpreted Lion UI program (no separate UiUxSpec or compile step)
+lion ui verify packages/examples/verified-ui-ux-studio.json
+
+# Formally verify an abstract UiUxSpec with built-in unified craft skills and sign an Ed25519 envelope
+lion ui verify spec.json --skill unified-craft --sign
+
+# Optional export: proof-gate compile a UiUxSpec into zero-Lion-runtime React TSX + CSS or standalone HTML
+lion ui compile spec.json --target react --out-dir ./generated --skill unified-craft
+lion ui compile spec.json --target html --out-dir ./dist --skill unified-craft
+
+# Check SMT consistency of composed skills and calibrate against labeled good & bad UI examples
+lion ui calibrate calibration-suite.json
+```
+
+---
+
 ## Evaluation rules
 
 URL: https://lionlang.dev/docs.html#evaluation-rules
@@ -10692,6 +10765,10 @@ lion artifact <file> [--out <path.html>] [--title <text>] [--description <text>]
 ```
 
 Packages any Lion JSON UI program into a standalone, shareable public HTML artifact that evaluates Datalog queries, counterfactual `assuming` branches, and formal `proof/*` certificates live in the browser. Omit `--runtime-src` to inline the full browser runtime for a 100% single-file offline HTML page, or pass `--runtime-src` to share a hosted runtime script across multiple pages.
+
+### `lion ui `
+
+Formally verifies a JSON `UiUxSpec` across Lion Datalog a11y/token/IA rules, symbolic SMT responsive geometry, and TLA+ interaction flow invariants/liveness (`lion ui verify`), proof-gates compilation into zero-runtime React TSX + CSS or standalone HTML (`lion ui compile --target react|html|lion-artifact`), and checks multi-skill SMT consistency and example calibration (`lion ui calibrate`).
 
 ### `lion worker`
 

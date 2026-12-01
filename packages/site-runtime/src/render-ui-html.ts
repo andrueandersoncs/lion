@@ -224,6 +224,10 @@ export const renderUiNodeToHtml = (node: UiNode): string => {
     case "section":
     case "card":
     case "hero":
+    case "nav":
+    case "form":
+    case "dialog":
+    case "island":
     case "alert":
       return renderContainerHtml(node.$ui, node.props, node.children);
     default:

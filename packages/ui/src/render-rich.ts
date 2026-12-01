@@ -1110,3 +1110,169 @@ export const renderCheckbox: RichRenderer = (node, ctx, existing) => {
   }
   return wrap;
 };
+
+export const renderNav: RichRenderer = (node, ctx, existing) => {
+  const key = keyOf(node);
+  const reused = matchesExisting(existing, "nav", key);
+  const nav = reused ? existing : makeEl(ctx.doc, "nav");
+  nav.dataset.uiKind = "nav";
+  nav.dataset.uiKey = key;
+  nav.className = nodeClass(ctx, "nav", "lion-ui-nav", node);
+  const label = str(node.props.label ?? node.props.ariaLabel, "Navigation");
+  nav.setAttribute("aria-label", label);
+  const depth = num(node.props.depth, 1);
+  nav.dataset.navDepth = String(depth);
+  ctx.patchChildren(nav, node.children);
+  return nav;
+};
+
+export const renderForm: RichRenderer = (node, ctx, existing) => {
+  const key = keyOf(node);
+  const reused = matchesExisting(existing, "form", key);
+  const form = reused ? existing : makeEl(ctx.doc, "form");
+  form.dataset.uiKind = "form";
+  form.dataset.uiKey = key;
+  form.className = nodeClass(ctx, "form", "lion-ui-form", node);
+  const label = str(
+    node.props.label ?? node.props.title ?? node.props.ariaLabel
+  );
+  if (label) {
+    form.setAttribute("aria-label", label);
+  }
+  const action = node.props.onSubmit ?? node.props.submitAction;
+  ACTION_STORE.set(form, action);
+  if (!WIRED_CONTROLS.has(form)) {
+    WIRED_CONTROLS.add(form);
+    const target = form;
+    target.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const bound = ACTION_STORE.get(target);
+      if (bound !== undefined) {
+        ctx.onAction?.(bound, true);
+      }
+    });
+  }
+  ctx.patchChildren(form, node.children);
+  return form;
+};
+
+export const renderDialog: RichRenderer = (node, ctx, existing) => {
+  const key = keyOf(node);
+  const open = node.props.open !== false;
+  const reused = matchesExisting(existing, "dialog", key);
+  const backdrop = reused ? existing : makeEl(ctx.doc, "div");
+  backdrop.dataset.uiKind = "dialog";
+  backdrop.dataset.uiKey = key;
+  backdrop.dataset.open = open ? "true" : "false";
+  backdrop.className = nodeClass(
+    ctx,
+    "dialog",
+    "lion-ui-dialog-backdrop",
+    node,
+    open ? "is-open" : "is-closed"
+  );
+  backdrop.hidden = !open;
+
+  let panel = backdrop.querySelector<HTMLElement>("[role='dialog']");
+  if (!panel) {
+    panel = makeEl(ctx.doc, "div", "lion-ui-dialog");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.tabIndex = -1;
+    backdrop.append(panel);
+  }
+
+  const titleText = str(node.props.title ?? node.props.label);
+  const titleId = `lion-dialog-title-${key || "modal"}`;
+  if (titleText) {
+    panel.setAttribute("aria-labelledby", titleId);
+  } else {
+    panel.removeAttribute("aria-labelledby");
+  }
+
+  let head = panel.querySelector<HTMLElement>("[data-dialog-head]");
+  if (!head) {
+    head = makeEl(ctx.doc, "div", "lion-ui-dialog-head");
+    head.dataset.dialogHead = "";
+    panel.append(head);
+  }
+  let heading = head.querySelector<HTMLElement>("[data-dialog-title]");
+  if (!heading) {
+    heading = makeEl(ctx.doc, "h2", "lion-ui-dialog-title");
+    heading.dataset.dialogTitle = "";
+    head.append(heading);
+  }
+  heading.id = titleId;
+  heading.textContent = titleText;
+
+  const closeAction = node.props.onClose ?? node.props.closeAction;
+  let closeBtn = head.querySelector<HTMLButtonElement>("[data-dialog-close]");
+  if (closeAction !== undefined) {
+    if (!closeBtn) {
+      closeBtn = makeEl(
+        ctx.doc,
+        "button",
+        "lion-ui-dialog-close"
+      ) as HTMLButtonElement;
+      closeBtn.type = "button";
+      closeBtn.dataset.dialogClose = "";
+      closeBtn.setAttribute(
+        "aria-label",
+        str(node.props.closeLabel, "Close dialog")
+      );
+      closeBtn.textContent = "×";
+      head.append(closeBtn);
+    }
+    ACTION_STORE.set(closeBtn, closeAction);
+    if (!WIRED_CONTROLS.has(closeBtn)) {
+      WIRED_CONTROLS.add(closeBtn);
+      const target = closeBtn;
+      target.addEventListener("click", () => {
+        const bound = ACTION_STORE.get(target);
+        if (bound !== undefined) {
+          ctx.onAction?.(bound, false);
+        }
+      });
+    }
+  } else if (closeBtn) {
+    closeBtn.remove();
+  }
+
+  ACTION_STORE.set(panel, closeAction);
+  if (!WIRED_CONTROLS.has(panel)) {
+    WIRED_CONTROLS.add(panel);
+    const target = panel;
+    target.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        const bound = ACTION_STORE.get(target);
+        if (bound !== undefined) {
+          event.preventDefault();
+          ctx.onAction?.(bound, false);
+        }
+      }
+    });
+  }
+
+  let body = panel.querySelector<HTMLElement>("[data-dialog-body]");
+  if (!body) {
+    body = makeEl(ctx.doc, "div", "lion-ui-dialog-body");
+    body.dataset.dialogBody = "";
+    panel.append(body);
+  }
+  ctx.patchChildren(body, node.children);
+  return backdrop;
+};
+
+export const renderIsland: RichRenderer = (node, ctx, existing) => {
+  const key = keyOf(node);
+  const reused = matchesExisting(existing, "island", key);
+  const wrap = reused ? existing : makeEl(ctx.doc, "div");
+  wrap.dataset.uiKind = "island";
+  wrap.dataset.uiKey = key;
+  wrap.dataset.unverified = "true";
+  wrap.className = nodeClass(ctx, "island", "lion-ui-island", node);
+  const reason = str(node.props.reason, "Unverified custom UI island");
+  wrap.dataset.unverifiedReason = reason;
+  ctx.patchChildren(wrap, node.children);
+  return wrap;
+};

@@ -113,6 +113,7 @@ npx skills add andrueandersoncs/lion
 - [Add your own functions and algorithms](https://lionlang.dev/docs.html#extend-with-host-code): Give Lion programs your own values and functions, use them inside logic rules, and add graph-style algorithms.
 - [Call JavaScript objects and methods](https://lionlang.dev/docs.html#call-host-objects): Read properties, call methods, construct classes, and pass Lion functions to JavaScript callbacks.
 - [Ask AI models with TypeSafe](https://lionlang.dev/docs.html#ask-ai-models): Turn natural language into typed judgments inside a Lion program with the TypeSafe AI and Jev bindings.
+- [Formally verify UI/UX and proof-gate React and HTML compilation](https://lionlang.dev/docs.html#verify-ui-ux): Verify accessibility, WCAG contrast, responsive geometry over [320, 2560], and interaction state-machine safety and liveness in Lion, compose and calibrate UI/UX skills, proof-gate React TSX+CSS and HTML codegen, and drive a generic browser physics oracle with zero manual Playwright tests.
 
 ### Reference
 
