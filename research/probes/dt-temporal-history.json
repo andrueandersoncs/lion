@@ -1,0 +1,21 @@
+[
+  "begin",
+  ["relation", "pokemon_type", ["pokemon", "type"]],
+  ["fact", ["pokemon_type", "clefairy", "Normal"]],
+  ["retract", ["pokemon_type", "clefairy", "Normal"]],
+  ["fact", ["pokemon_type", "clefairy", "Fairy"]],
+  {
+    "current_types": ["find", "?t", ["pokemon_type", "clefairy", "?t"]],
+    "speculative_assuming_keeps_db_unchanged": [
+      "assuming",
+      ["fact", ["pokemon_type", "clefairy", "Dragon"]],
+      ["find", "?t", ["pokemon_type", "clefairy", "?t"]]
+    ],
+    "after_assuming_still_current": [
+      "find",
+      "?t",
+      ["pokemon_type", "clefairy", "?t"]
+    ],
+    "why_current_type": ["why", ["pokemon_type", "clefairy", "Fairy"]]
+  }
+]

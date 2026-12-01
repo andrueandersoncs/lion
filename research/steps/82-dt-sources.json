@@ -1,0 +1,2633 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "dt-datomic-filters"
+   ],
+   [
+    "quote",
+    "https://docs.datomic.com/reference/filters.html"
+   ],
+   [
+    "quote",
+    "Datomic Database Filters (as-of, since, history, filter)"
+   ],
+   [
+    "quote",
+    "Datomic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datomic-pull"
+   ],
+   [
+    "quote",
+    "https://docs.datomic.com/query/query-pull.html"
+   ],
+   [
+    "quote",
+    "Datomic Pull API Reference"
+   ],
+   [
+    "quote",
+    "Datomic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datomic-indexes"
+   ],
+   [
+    "quote",
+    "https://docs.datomic.com/indexes/index-model.html"
+   ],
+   [
+    "quote",
+    "Datomic Index Model (EAVT, AEVT, AVET, VAET)"
+   ],
+   [
+    "quote",
+    "Datomic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datomic-bg-indexing"
+   ],
+   [
+    "quote",
+    "https://docs.datomic.com/indexes/background-indexing.html"
+   ],
+   [
+    "quote",
+    "Datomic Background Indexing"
+   ],
+   [
+    "quote",
+    "Datomic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datomic-tx-model"
+   ],
+   [
+    "quote",
+    "https://docs.datomic.com/transactions/model.html"
+   ],
+   [
+    "quote",
+    "Datomic Transaction Model"
+   ],
+   [
+    "quote",
+    "Datomic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datomic-tx-data"
+   ],
+   [
+    "quote",
+    "https://docs.datomic.com/transactions/transaction-data-reference.html"
+   ],
+   [
+    "quote",
+    "Datomic Transaction Data Reference"
+   ],
+   [
+    "quote",
+    "Datomic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datomic-tx-processing"
+   ],
+   [
+    "quote",
+    "https://docs.datomic.com/transactions/transaction-processing.html"
+   ],
+   [
+    "quote",
+    "Datomic Processing Transactions"
+   ],
+   [
+    "quote",
+    "Datomic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datomic-tx-fns"
+   ],
+   [
+    "quote",
+    "https://docs.datomic.com/transactions/transaction-functions.html"
+   ],
+   [
+    "quote",
+    "Datomic Transaction Functions"
+   ],
+   [
+    "quote",
+    "Datomic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datomic-log"
+   ],
+   [
+    "quote",
+    "https://docs.datomic.com/reference/log.html"
+   ],
+   [
+    "quote",
+    "Datomic Log API Reference"
+   ],
+   [
+    "quote",
+    "Datomic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datomic-query"
+   ],
+   [
+    "quote",
+    "https://docs.datomic.com/query/query-data-reference.html"
+   ],
+   [
+    "quote",
+    "Datomic Query Data Reference"
+   ],
+   [
+    "quote",
+    "Datomic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datomic-query-stats"
+   ],
+   [
+    "quote",
+    "https://docs.datomic.com/reference/query-stats.html"
+   ],
+   [
+    "quote",
+    "Datomic Query Stats Reference"
+   ],
+   [
+    "quote",
+    "Datomic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datomic-schema"
+   ],
+   [
+    "quote",
+    "https://docs.datomic.com/schema/schema-reference.html"
+   ],
+   [
+    "quote",
+    "Datomic Schema Data Reference"
+   ],
+   [
+    "quote",
+    "Datomic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datomic-excision"
+   ],
+   [
+    "quote",
+    "https://docs.datomic.com/operation/excision.html"
+   ],
+   [
+    "quote",
+    "Datomic Excision Reference"
+   ],
+   [
+    "quote",
+    "Datomic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-trydatomic-index"
+   ],
+   [
+    "quote",
+    "https://trydatomic.org/"
+   ],
+   [
+    "quote",
+    "Try Datomic — Interactive Datomic Datalog Guide"
+   ],
+   [
+    "quote",
+    "Try Datomic"
+   ],
+   [
+    "quote",
+    "secondary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-trydatomic-pull"
+   ],
+   [
+    "quote",
+    "https://trydatomic.org/pull"
+   ],
+   [
+    "quote",
+    "Try Datomic — Pull Expressions"
+   ],
+   [
+    "quote",
+    "Try Datomic"
+   ],
+   [
+    "quote",
+    "secondary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-trydatomic-timetravel"
+   ],
+   [
+    "quote",
+    "https://trydatomic.org/time-travel"
+   ],
+   [
+    "quote",
+    "Try Datomic — Time Travel"
+   ],
+   [
+    "quote",
+    "Try Datomic"
+   ],
+   [
+    "quote",
+    "secondary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datascript-readme"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/tonsky/datascript/master/README.md"
+   ],
+   [
+    "quote",
+    "DataScript README"
+   ],
+   [
+    "quote",
+    "DataScript"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datalevin-readme"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/juji-io/datalevin/master/README.md"
+   ],
+   [
+    "quote",
+    "Datalevin README"
+   ],
+   [
+    "quote",
+    "Datalevin"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-xtdb-intro"
+   ],
+   [
+    "quote",
+    "https://docs.xtdb.com/intro/what-is-xtdb.html"
+   ],
+   [
+    "quote",
+    "What is XTDB? — Bitemporal Dynamic Relational Database"
+   ],
+   [
+    "quote",
+    "XTDB"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s1"
+   ],
+   [
+    "quote",
+    "dt-datomic-pull"
+   ],
+   [
+    "quote",
+    "Pull is a declarative way to make hierarchical (and possibly nested) selections of information about entities. Pull applies a pattern to a collection of entities, building a map for each entity."
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative nested graph projection (pull) preserving entities missing optional attributes",
+     "by": "declarative hierarchical pull projection over entity references",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s1"
+   ],
+   [
+    "quote",
+    "Pull overview"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s2"
+   ],
+   [
+    "quote",
+    "dt-datomic-pull"
+   ],
+   [
+    "quote",
+    "Patterns support forward and\nreverse attribute navigation,\nwildcarding ,\nnesting ,\nrecursion ,\nnaming control ,\ntransformation ,\ndefaults , and\nlimits on the results returned."
+   ],
+   [
+    "quote",
+    {
+     "covers": "forward and reverse foreign-key traversal with per-field aliases, defaults, and limits",
+     "by": "declarative hierarchical pull projection over entity references",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s2"
+   ],
+   [
+    "quote",
+    "Pull overview"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s3"
+   ],
+   [
+    "quote",
+    "dt-datomic-pull"
+   ],
+   [
+    "quote",
+    "If a recursive subselect encounters an entity that it has already seen,\nit will not apply the pattern, instead returning only the :db/id of\nthe entity. Thus recursive select is safe in the presence of cycles."
+   ],
+   [
+    "quote",
+    {
+     "covers": "cycle-safe bounded and unbounded recursive entity projection",
+     "by": "declarative hierarchical pull projection over entity references",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s3"
+   ],
+   [
+    "quote",
+    "Recursion Limits"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s4"
+   ],
+   [
+    "quote",
+    "dt-datomic-pull"
+   ],
+   [
+    "quote",
+    "Pull is a declarative way to make hierarchical (and possibly nested)\nselections of information about entities."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "declarative hierarchical pull projection over entity references",
+     "in": "Datomic"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s4"
+   ],
+   [
+    "quote",
+    "Pull overview"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s5"
+   ],
+   [
+    "quote",
+    "dt-trydatomic-pull"
+   ],
+   [
+    "quote",
+    "Pull instead keeps every entity, whether or not it has the attribute, with the key simply absent when there is nothing to pull."
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative nested graph projection (pull) preserving entities missing optional attributes",
+     "by": "declarative hierarchical pull projection over entity references",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s5"
+   ],
+   [
+    "quote",
+    "Pull keeps entities that a join would drop"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s6"
+   ],
+   [
+    "quote",
+    "dt-trydatomic-pull"
+   ],
+   [
+    "quote",
+    "Put an underscore in front of the attribute name to follow a reference backwards."
+   ],
+   [
+    "quote",
+    {
+     "covers": "forward and reverse foreign-key traversal with per-field aliases, defaults, and limits",
+     "by": "declarative hierarchical pull projection over entity references",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s6"
+   ],
+   [
+    "quote",
+    "Reverse lookups"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s7"
+   ],
+   [
+    "quote",
+    "dt-trydatomic-pull"
+   ],
+   [
+    "quote",
+    "Use ... instead of a pattern to follow the same reference again and again, for as long as there is something to follow."
+   ],
+   [
+    "quote",
+    {
+     "covers": "cycle-safe bounded and unbounded recursive entity projection",
+     "by": "declarative hierarchical pull projection over entity references",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s7"
+   ],
+   [
+    "quote",
+    "Recursion"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s8"
+   ],
+   [
+    "quote",
+    "dt-datascript-readme"
+   ],
+   [
+    "quote",
+    "* Pull API (thx [David Thomas Hume](https://github.com/dthume))"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "declarative hierarchical pull projection over entity references",
+     "in": "DataScript"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s8"
+   ],
+   [
+    "quote",
+    "Project status"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s9"
+   ],
+   [
+    "quote",
+    "dt-datalevin-readme"
+   ],
+   [
+    "quote",
+    "(d/q '[:find (pull ?e [*])"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "declarative hierarchical pull projection over entity references",
+     "in": "Datalevin"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s9"
+   ],
+   [
+    "quote",
+    "Quick Examples — Use as a Datalog store"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s10"
+   ],
+   [
+    "quote",
+    "dt-datomic-tx-data"
+   ],
+   [
+    "quote",
+    "When the transactor processes a transaction, it creates a transaction\nentity to represent it. By default, this entity has one attribute,\n:db/txInstant , whose value is the instant that the transaction was\nprocessed. In addition, every datom in a transaction refers to the\ntransaction entity through its :tx ."
+   ],
+   [
+    "quote",
+    {
+     "covers": "reified transaction entities with queryable provenance metadata and txInstant",
+     "by": "reified transactions and queryable time-ordered transaction log",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s10"
+   ],
+   [
+    "quote",
+    "Reified Transactions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s11"
+   ],
+   [
+    "quote",
+    "dt-datomic-tx-model"
+   ],
+   [
+    "quote",
+    "Each datom is associated with a transaction and its monotonic\ntimestamp 't'."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fact-level transaction stamping and assertion/retraction history",
+     "by": "reified transactions and queryable time-ordered transaction log",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s11"
+   ],
+   [
+    "quote",
+    "Why Do Things This Way?"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s12"
+   ],
+   [
+    "quote",
+    "dt-datomic-log"
+   ],
+   [
+    "quote",
+    "tx-data is the efficient way to get transaction data given t or\ntx. A common scenario is to use tx-data in combination with\ntx-ids , to return the datoms associated with a range in time."
+   ],
+   [
+    "quote",
+    {
+     "covers": "time-ordered transaction log queries (tx-range and tx-data) inside Datalog",
+     "by": "reified transactions and queryable time-ordered transaction log",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s12"
+   ],
+   [
+    "quote",
+    "Log in Query: tx-ids and tx-data"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s13"
+   ],
+   [
+    "quote",
+    "dt-datomic-tx-processing"
+   ],
+   [
+    "quote",
+    "The tx-data of a transaction report contains the set of\ndatoms created by a transaction (both assertions and retractions). The\ntx-data can be used as an input source for a query."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "reified transactions and queryable time-ordered transaction log",
+     "in": "Datomic"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s13"
+   ],
+   [
+    "quote",
+    "Monitoring Transactions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s14"
+   ],
+   [
+    "quote",
+    "dt-trydatomic-timetravel"
+   ],
+   [
+    "quote",
+    "Every fact is stamped with the transaction that added or retracted it, and a transaction is an entity like any other."
+   ],
+   [
+    "quote",
+    {
+     "covers": "reified transaction entities with queryable provenance metadata and txInstant",
+     "by": "reified transactions and queryable time-ordered transaction log",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s14"
+   ],
+   [
+    "quote",
+    "Time Travel"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s15"
+   ],
+   [
+    "quote",
+    "dt-trydatomic-timetravel"
+   ],
+   [
+    "quote",
+    "The real-world release date is valid time , and Datomic has no built-in attribute for it, so we kept it ourselves, as an attribute of the transaction:"
+   ],
+   [
+    "quote",
+    {
+     "covers": "distinguishing transaction time from domain valid time",
+     "by": "reified transactions and queryable time-ordered transaction log",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s15"
+   ],
+   [
+    "quote",
+    "Transactions are entities"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s16"
+   ],
+   [
+    "quote",
+    "dt-datascript-readme"
+   ],
+   [
+    "quote",
+    "This is unlike Datomic which keeps history of all changes, thus grows monotonically."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bounded storage growth without unbounded history retention",
+     "by": "reified transactions and queryable time-ordered transaction log",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s16"
+   ],
+   [
+    "quote",
+    "Differences from Datomic"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s17"
+   ],
+   [
+    "quote",
+    "dt-xtdb-intro"
+   ],
+   [
+    "quote",
+    "This system-maintained time-versioning allows application queries to easily access the correct state of the entire application history “as-at” any given moment, and to trivially audit all changes to the database."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "reified transactions and queryable time-ordered transaction log",
+     "in": "XTDB"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s17"
+   ],
+   [
+    "quote",
+    "Bitemporal versioning made easy"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s18"
+   ],
+   [
+    "quote",
+    "dt-datomic-filters"
+   ],
+   [
+    "quote",
+    "Datomic databases can be filtered with the time-based predicates as-of\nand since . In addition, you can get an unfiltered view of all history via history ."
+   ],
+   [
+    "quote",
+    {
+     "covers": "first-class as-of, since, and history temporal views inside Datalog queries",
+     "by": "lazy temporal database views (as-of, since, history) and multi-db queries",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s18"
+   ],
+   [
+    "quote",
+    "Database Filters"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s19"
+   ],
+   [
+    "quote",
+    "dt-datomic-filters"
+   ],
+   [
+    "quote",
+    "In the query, this can take the form of passing two different filters of\nthe same db as separate inputs:"
+   ],
+   [
+    "quote",
+    {
+     "covers": "joining multiple database values or historical revisions in one Datalog query",
+     "by": "lazy temporal database views (as-of, since, history) and multi-db queries",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s19"
+   ],
+   [
+    "quote",
+    "since"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s20"
+   ],
+   [
+    "quote",
+    "dt-datomic-filters"
+   ],
+   [
+    "quote",
+    "The original database value returned from connection does no\nfiltering. It sees only the present, without having to filter the\npast. So queries about \"now\" are as efficient as possible–they do not\nconsider history and pay no penalty for history, no matter how much\nhistory is stored in the system."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero-overhead present-time queries that ignore historical datoms by default",
+     "by": "lazy temporal database views (as-of, since, history) and multi-db queries",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s20"
+   ],
+   [
+    "quote",
+    "The Present Pays No Penalty"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s21"
+   ],
+   [
+    "quote",
+    "dt-datomic-filters"
+   ],
+   [
+    "quote",
+    "An as-of filter returns a database \"as of\" at a particular point in time,\nignoring any transactions after that point."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "lazy temporal database views (as-of, since, history) and multi-db queries",
+     "in": "Datomic"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s21"
+   ],
+   [
+    "quote",
+    "as-of"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s22"
+   ],
+   [
+    "quote",
+    "dt-datomic-filters"
+   ],
+   [
+    "quote",
+    "with plus as-of lets you see a speculative db with recent\ndatoms filtered out, but it does not let you branch the past."
+   ],
+   [
+    "quote",
+    {
+     "covers": "branching historical timelines with as-of",
+     "by": "lazy temporal database views (as-of, since, history) and multi-db queries",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s22"
+   ],
+   [
+    "quote",
+    "as-of Is Not a Branch"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s23"
+   ],
+   [
+    "quote",
+    "dt-datomic-filters"
+   ],
+   [
+    "quote",
+    "Answering the\nsame question via as-of and since would require a filtering scan of\nthe entire database."
+   ],
+   [
+    "quote",
+    {
+     "covers": "avoiding full-database scans on unindexed time-only since/history queries",
+     "by": "lazy temporal database views (as-of, since, history) and multi-db queries",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s23"
+   ],
+   [
+    "quote",
+    "Filter or Log?"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s24"
+   ],
+   [
+    "quote",
+    "dt-trydatomic-timetravel"
+   ],
+   [
+    "quote",
+    "as-of is the database as it was after a transaction."
+   ],
+   [
+    "quote",
+    {
+     "covers": "first-class as-of, since, and history temporal views inside Datalog queries",
+     "by": "lazy temporal database views (as-of, since, history) and multi-db queries",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s24"
+   ],
+   [
+    "quote",
+    "as-of"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s25"
+   ],
+   [
+    "quote",
+    "dt-datascript-readme"
+   ],
+   [
+    "quote",
+    "* Query over multiple DB/collections"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "lazy temporal database views (as-of, since, history) and multi-db queries",
+     "in": "DataScript"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s25"
+   ],
+   [
+    "quote",
+    "Query engine features"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s26"
+   ],
+   [
+    "quote",
+    "dt-xtdb-intro"
+   ],
+   [
+    "quote",
+    "However queries are assumed to query ‘now’ unless otherwise specified."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero-overhead present-time queries that ignore historical datoms by default",
+     "by": "lazy temporal database views (as-of, since, history) and multi-db queries",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s26"
+   ],
+   [
+    "quote",
+    "Bitemporal versioning made easy"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s27"
+   ],
+   [
+    "quote",
+    "dt-xtdb-intro"
+   ],
+   [
+    "quote",
+    "All data is time-versioned automatically."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "lazy temporal database views (as-of, since, history) and multi-db queries",
+     "in": "XTDB"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s27"
+   ],
+   [
+    "quote",
+    "Bitemporal versioning made easy"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s28"
+   ],
+   [
+    "quote",
+    "dt-datomic-query"
+   ],
+   [
+    "quote",
+    "The predicates = , != , <= , < , > , and >= are special, in\nthat they take direct advantage of Datomic's AVET index. This makes\nthem much more efficient than equivalent formulations using ordinary\npredicates."
+   ],
+   [
+    "quote",
+    {
+     "covers": "ordered range indexes (AVET) pushing comparison predicates (<, <=, >, >=) into index seeks",
+     "by": "ordered value-sorted range indexes (AVET) with comparison predicate pushdown",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s28"
+   ],
+   [
+    "quote",
+    "Range Predicates"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s29"
+   ],
+   [
+    "quote",
+    "dt-datomic-indexes"
+   ],
+   [
+    "quote",
+    "The AVET index provides efficient access to particular\ncombinations of attribute and value."
+   ],
+   [
+    "quote",
+    {
+     "covers": "sublinear selective range scans without scanning all rows of a relation",
+     "by": "ordered value-sorted range indexes (AVET) with comparison predicate pushdown",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s29"
+   ],
+   [
+    "quote",
+    "AVET"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s30"
+   ],
+   [
+    "quote",
+    "dt-datomic-bg-indexing"
+   ],
+   [
+    "quote",
+    "Datomic adapts\neach index job to the data to reduce the number of segments that must be\nrewritten, so that index job times are sublinear in total database size."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "ordered value-sorted range indexes (AVET) with comparison predicate pushdown",
+     "in": "Datomic"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s30"
+   ],
+   [
+    "quote",
+    "The Job"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s31"
+   ],
+   [
+    "quote",
+    "dt-datomic-indexes"
+   ],
+   [
+    "quote",
+    "The AVET index is more expensive to maintain than other indexes, and\nas such it is the only index that is not enabled by default for Pro."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero write-path maintenance overhead on range-indexed columns",
+     "by": "ordered value-sorted range indexes (AVET) with comparison predicate pushdown",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s31"
+   ],
+   [
+    "quote",
+    "AVET"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s32"
+   ],
+   [
+    "quote",
+    "dt-datascript-readme"
+   ],
+   [
+    "quote",
+    "* EAVT, AEVT and AVET indexes"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "ordered value-sorted range indexes (AVET) with comparison predicate pushdown",
+     "in": "DataScript"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s32"
+   ],
+   [
+    "quote",
+    "Project status"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s33"
+   ],
+   [
+    "quote",
+    "dt-datalevin-readme"
+   ],
+   [
+    "quote",
+    ";; However, attributes requiring special handling need to be defined in schema,\n;; e.g. range query, many cardinality, uniqueness, reference type, etc."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "ordered value-sorted range indexes (AVET) with comparison predicate pushdown",
+     "in": "Datalevin"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s33"
+   ],
+   [
+    "quote",
+    "Quick Examples — Use as a Datalog store"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s34"
+   ],
+   [
+    "quote",
+    "dt-datomic-query-stats"
+   ],
+   [
+    "quote",
+    "When you request query-stats, Datomic monitors your query as it runs, returning a map with the following:\nClause ordering\nCount of rows flowing in and out of each clause\nBoundness of variables in and out of each clause\nPredicates used in each clause\nPossible optimizations (expansions and warnings)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "per-clause query execution stats (schedule, rows-in, rows-out, binds-in, binds-out, expansion)",
+     "by": "per-clause query-stats instrumentation and unbound-variable diagnostics",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s34"
+   ],
+   [
+    "quote",
+    "Approach"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s35"
+   ],
+   [
+    "quote",
+    "dt-datomic-query-stats"
+   ],
+   [
+    "quote",
+    "Present when none of the vars needed for the clause were bound. This will almost always cause poor performance."
+   ],
+   [
+    "quote",
+    {
+     "covers": "automatic detection of unbound-variable clauses and full-scan patterns in Datalog queries",
+     "by": "per-clause query-stats instrumentation and unbound-variable diagnostics",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s35"
+   ],
+   [
+    "quote",
+    ":warnings — :unbound-vars"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s36"
+   ],
+   [
+    "quote",
+    "dt-datomic-query-stats"
+   ],
+   [
+    "quote",
+    "To request query-stats, add a :query-stats key to your query map."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "per-clause query-stats instrumentation and unbound-variable diagnostics",
+     "in": "Datomic"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s36"
+   ],
+   [
+    "quote",
+    "Approach"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s37"
+   ],
+   [
+    "quote",
+    "dt-datomic-query-stats"
+   ],
+   [
+    "quote",
+    "Requesting query-stats adds some overhead to query processing and should be used outside of production code."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero runtime overhead when query-stats profiling is enabled",
+     "by": "per-clause query-stats instrumentation and unbound-variable diagnostics",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s37"
+   ],
+   [
+    "quote",
+    "Approach"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s38"
+   ],
+   [
+    "quote",
+    "dt-trydatomic-timetravel"
+   ],
+   [
+    "quote",
+    "Datomic refuses any pattern that would scan every fact in the database, in history or otherwise."
+   ],
+   [
+    "quote",
+    {
+     "covers": "automatic detection of unbound-variable clauses and full-scan patterns in Datalog queries",
+     "by": "per-clause query-stats instrumentation and unbound-variable diagnostics",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s38"
+   ],
+   [
+    "quote",
+    "history"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s39"
+   ],
+   [
+    "quote",
+    "dt-datomic-filters"
+   ],
+   [
+    "quote",
+    "A filter view allows you to produce values of the database filtered\nby your own domain-specific predicates. A filter can be used to\ne.g. remove datoms that are incorrect, not applicable at a point in\ntime, or not available for security reasons."
+   ],
+   [
+    "quote",
+    {
+     "covers": "reusable predicate-filtered database views for row-level access control and error quarantine",
+     "by": "composable predicate-filtered database views",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s39"
+   ],
+   [
+    "quote",
+    "filter — Filtering Errors"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s40"
+   ],
+   [
+    "quote",
+    "dt-datomic-filters"
+   ],
+   [
+    "quote",
+    "Queries using this filter can focus on finding data of interest,\nwithout worrying about the cross-cutting concern of how trusted the\ndata is."
+   ],
+   [
+    "quote",
+    {
+     "covers": "filtering visible facts by transaction provenance attributes without mutating queries",
+     "by": "composable predicate-filtered database views",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s40"
+   ],
+   [
+    "quote",
+    "Filtering on Transaction Attributes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s41"
+   ],
+   [
+    "quote",
+    "dt-datomic-filters"
+   ],
+   [
+    "quote",
+    "Filters take a database value and return a new database value that\nexposes only datoms that satisfy a predicate."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "composable predicate-filtered database views",
+     "in": "Datomic"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s41"
+   ],
+   [
+    "quote",
+    "Database Filters"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s42"
+   ],
+   [
+    "quote",
+    "dt-datomic-filters"
+   ],
+   [
+    "quote",
+    "Since filtering is not free, it makes\nsense to filter only the parts of the query that need filtering."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero per-row predicate evaluation overhead on filtered database views",
+     "by": "composable predicate-filtered database views",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s42"
+   ],
+   [
+    "quote",
+    "Joining Different Filters of the Same Database"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s43"
+   ],
+   [
+    "quote",
+    "dt-datascript-readme"
+   ],
+   [
+    "quote",
+    "* Filtered databases via `filter`"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "composable predicate-filtered database views",
+     "in": "DataScript"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s43"
+   ],
+   [
+    "quote",
+    "Project status"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s44"
+   ],
+   [
+    "quote",
+    "dt-datomic-excision"
+   ],
+   [
+    "quote",
+    "The resulting index (and all future indexes) will no longer\ncontain the datoms implied by the excision predicate(s). Furthermore,\nthose same datoms will be removed from the transaction log."
+   ],
+   [
+    "quote",
+    {
+     "covers": "targeted physical erasure of sensitive entities or retention-expired facts from WAL and checkpoints",
+     "by": "audit-preserving physical excision across indexes and transaction log",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s44"
+   ],
+   [
+    "quote",
+    "How it Works"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s45"
+   ],
+   [
+    "quote",
+    "dt-datomic-excision"
+   ],
+   [
+    "quote",
+    "Note that the excise attributes themselves are protected from\nexcision, so there is no way to 'erase your tracks'. Every excision\ncreates a permanent record."
+   ],
+   [
+    "quote",
+    {
+     "covers": "un-excisable audit trail recording that an excision occurred without retaining erased values",
+     "by": "audit-preserving physical excision across indexes and transaction log",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s45"
+   ],
+   [
+    "quote",
+    "Tracking Excisions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s46"
+   ],
+   [
+    "quote",
+    "dt-datomic-excision"
+   ],
+   [
+    "quote",
+    "Thus excision strikes a delicate balance between forgetting and\nremembering that you forgot."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "audit-preserving physical excision across indexes and transaction log",
+     "in": "Datomic"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s46"
+   ],
+   [
+    "quote",
+    "Tracking Excisions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s47"
+   ],
+   [
+    "quote",
+    "dt-datomic-bg-indexing"
+   ],
+   [
+    "quote",
+    "Excision targets datoms matching some predicate, and indexing must then remove such datoms regardless of which tier or segment they live in . This defeats Datomic’s indexing optimizations and is (almost by definition) potentially linear in the size of the database."
+   ],
+   [
+    "quote",
+    {
+     "covers": "sublinear background indexing time during physical excision",
+     "by": "audit-preserving physical excision across indexes and transaction log",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s47"
+   ],
+   [
+    "quote",
+    "When Sublinear Isn't"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s48"
+   ],
+   [
+    "quote",
+    "dt-datomic-tx-model"
+   ],
+   [
+    "quote",
+    "Even d/transact is built upon the pure\nfunction d/with , which\ntakes a database value and a set of information (held to be true at a\npoint in time), and returns a new database value that includes, via\naccretion, that new information."
+   ],
+   [
+    "quote",
+    {
+     "covers": "speculative counterfactual evaluation of fact assertions and retractions without mutating the database",
+     "by": "speculative non-mutating transaction evaluation (d/with / assuming)",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s48"
+   ],
+   [
+    "quote",
+    "d/with and d/transact"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s49"
+   ],
+   [
+    "quote",
+    "dt-datomic-tx-fns"
+   ],
+   [
+    "quote",
+    "Transaction functions support the operation of d/with , which is also a\npure function [db-before, tx-data] -> tx-data ."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "speculative non-mutating transaction evaluation (d/with / assuming)",
+     "in": "Datomic"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s49"
+   ],
+   [
+    "quote",
+    "Transaction Function Semantics"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s50"
+   ],
+   [
+    "quote",
+    "dt-datascript-readme"
+   ],
+   [
+    "quote",
+    "* Use regular JS arrays and objects to pass data to `transact` and `db_with`"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "speculative non-mutating transaction evaluation (d/with / assuming)",
+     "in": "DataScript"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s50"
+   ],
+   [
+    "quote",
+    "Transactions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s51"
+   ],
+   [
+    "quote",
+    "sc-datomic-arch"
+   ],
+   [
+    "quote",
+    "A Datomic database is a single universal relation of facts called datom s."
+   ],
+   [
+    "quote",
+    {
+     "covers": "open-schema entity-attribute-value modeling",
+     "by": "single universal EAVT triple store",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s51"
+   ],
+   [
+    "quote",
+    "Information Model"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s52"
+   ],
+   [
+    "quote",
+    "sc-datomic-arch"
+   ],
+   [
+    "quote",
+    "No structural “types”: Datomic’s universal schema means that all entities have the same universal type. While this is very flexible, it provides no declarative mechanism (e.g. tables) for structural requirements such as “a person must have a name”."
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative structural table schemas enforced automatically on every row",
+     "by": "single universal EAVT triple store",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s52"
+   ],
+   [
+    "quote",
+    "Tradeoffs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s53"
+   ],
+   [
+    "quote",
+    "dt-datomic-schema"
+   ],
+   [
+    "quote",
+    "By default, Datomic maintains all historical values of an attribute.\nTo disable this, set :db/noHistory to true. The purpose of\n:db/noHistory is to conserve storage, not to make\nsemantic guarantees about removing information."
+   ],
+   [
+    "quote",
+    {
+     "defines": "per-attribute noHistory retention opt-out"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s53"
+   ],
+   [
+    "quote",
+    ":db/noHistory"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s54"
+   ],
+   [
+    "quote",
+    "dt-trydatomic-index"
+   ],
+   [
+    "quote",
+    "Every example runs against a real database of all 151 original Pokemon."
+   ],
+   [
+    "quote",
+    {
+     "defines": "interactive browser Datalog tutorial over a real domain dataset"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s54"
+   ],
+   [
+    "quote",
+    "Learn Datomic Datalog"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-s55"
+   ],
+   [
+    "quote",
+    "dt-datalevin-readme"
+   ],
+   [
+    "quote",
+    ";; However, attributes requiring special handling need to be defined in schema,\n;; e.g. range query, many cardinality, uniqueness, reference type, etc."
+   ],
+   [
+    "quote",
+    {
+     "covers": "ordered range indexes (AVET) pushing comparison predicates (<, <=, >, >=) into index seeks",
+     "by": "ordered value-sorted range indexes (AVET) with comparison predicate pushdown",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-s55"
+   ],
+   [
+    "quote",
+    "Quick Examples — Use as a Datalog store"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-filters"
+   ],
+   [
+    "quote",
+    "dt-lead-temporal-tx"
+   ],
+   55
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-filters"
+   ],
+   [
+    "quote",
+    "dt-lead-pull-query"
+   ],
+   55
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-pull"
+   ],
+   [
+    "quote",
+    "dt-lead-pull-query"
+   ],
+   56
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-indexes"
+   ],
+   [
+    "quote",
+    "dt-lead-pull-query"
+   ],
+   57
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-bg-indexing"
+   ],
+   [
+    "quote",
+    "dt-lead-pull-query"
+   ],
+   58
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-bg-indexing"
+   ],
+   [
+    "quote",
+    "dt-lead-temporal-tx"
+   ],
+   58
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-tx-model"
+   ],
+   [
+    "quote",
+    "dt-lead-temporal-tx"
+   ],
+   59
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-tx-data"
+   ],
+   [
+    "quote",
+    "dt-lead-temporal-tx"
+   ],
+   60
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-tx-processing"
+   ],
+   [
+    "quote",
+    "dt-lead-temporal-tx"
+   ],
+   61
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-tx-fns"
+   ],
+   [
+    "quote",
+    "dt-lead-temporal-tx"
+   ],
+   62
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-log"
+   ],
+   [
+    "quote",
+    "dt-lead-temporal-tx"
+   ],
+   63
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-query"
+   ],
+   [
+    "quote",
+    "dt-lead-pull-query"
+   ],
+   64
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-query-stats"
+   ],
+   [
+    "quote",
+    "dt-lead-pull-query"
+   ],
+   65
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-schema"
+   ],
+   [
+    "quote",
+    "dt-lead-temporal-tx"
+   ],
+   66
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datomic-excision"
+   ],
+   [
+    "quote",
+    "dt-lead-temporal-tx"
+   ],
+   67
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-trydatomic-index"
+   ],
+   [
+    "quote",
+    "dt-lead-pull-query"
+   ],
+   68
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-trydatomic-pull"
+   ],
+   [
+    "quote",
+    "dt-lead-pull-query"
+   ],
+   69
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-trydatomic-timetravel"
+   ],
+   [
+    "quote",
+    "dt-lead-temporal-tx"
+   ],
+   70
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datascript-readme"
+   ],
+   [
+    "quote",
+    "dt-lead-pull-query"
+   ],
+   71
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datascript-readme"
+   ],
+   [
+    "quote",
+    "dt-lead-temporal-tx"
+   ],
+   71
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datalevin-readme"
+   ],
+   [
+    "quote",
+    "dt-lead-pull-query"
+   ],
+   72
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-xtdb-intro"
+   ],
+   [
+    "quote",
+    "dt-lead-temporal-tx"
+   ],
+   73
+  ]
+ ],
+ "recorded"
+]

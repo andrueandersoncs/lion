@@ -1,0 +1,243 @@
+⌘K
+Home ›
+Support
+Forum
+Knowledgebase
+Overview
+Setup
+Pro Setup
+Cloud Setup
+AWS Account Setup
+Cloud Setup
+Local Setup
+Accessing
+Peer Library
+Client Library
+Tutorials
+Peer Tutorial
+Run a transactor
+Connect to a database
+Transact Schema
+Transact Data
+Query the Data
+See Historic Data
+Client Tutorial
+Client API
+Assertion
+Read
+Accumulate
+Read Revisited
+Retract
+History
+APIs
+Peer API Clojuredoc
+Peer API Javadoc
+Client API Clojuredoc
+Client API
+Datomic Local API
+Index Pull
+Index APIs
+(r)seek-datoms
+Log API
+REST API
+io-stats
+query-stats
+tx-stats
+Error Handling
+Operation
+Pro
+Storage Services
+Read Only Connections
+Transactor Reference
+Datomic Deployment
+Capacity Planning
+Monitoring and Performance
+High Availability
+Backup and Restore
+Memory and caching
+Configuring Logging
+System Properties
+Running on AWS
+Valcache
+AWS Access Control
+Excision
+Peer Server
+Pro Client Getting Started
+Language Support
+Peer Mem-db Tutorial
+Moving to Cloud
+Cloud
+Cloud Architecture
+Start a System
+Growing Your System
+Storage Template
+Compute Templates
+Access Control
+CLI Tools
+Customizing API Gateways
+VPC Access
+High Availability (HA)
+How To
+Monitoring Cloud
+Cloud Troubleshooting
+Upgrading
+Deleting
+Splitting Stacks
+Access Gateway (Legacy)
+Local
+Reference
+Schema
+Schema Reference
+Changing Schema
+Data Modeling
+Identity and Uniqueness
+Transactions
+Transaction Model
+Transaction Data
+Processing Transactions
+Transaction Functions
+ACID
+Client Synchronization
+Partitions
+Reducing Latency with Transaction Hints
+Query and Pull
+Executing Queries
+Query Reference
+Pull
+Indexes
+Index Model
+Background Indexing
+Programming with Data and EDN
+Time in Datomic
+Entities
+Best Practices
+Data Model
+Datomic Cloud Ions
+Ions Overview
+Ions Reference
+Ions Tutorial Introduction
+Setup
+Develop at the REPL
+Push and Deploy
+Entry Points
+Conclusion
+Authentication with Cognito
+Monitoring Ions
+Analytics
+Analytics Concepts
+Pro Configuration
+Cloud Configuration
+SQL CLI
+Metaschema
+Troubleshooting
+Metabase
+R
+Python
+Jupyter
+Superset
+JDBC
+Other Tools
+Connecting Pro
+Connecting Cloud (Legacy)
+Tech Notes
+Comparison with Updating Transactions
+Composing Transactions by Example
+Hosting Private Maven
+Querying Byte Array
+Write a Problem Report
+Turning Off Unused Resources
+Reserved Instances
+Lambda Provisioned Concurrency
+Outer Joins
+Enabling CORS in Lambda Proxy
+Override Settings
+Resources
+Examples
+Datomic Pro Console
+Day of Datomic
+Videos
+Legacy Resources
+Legacy Storage
+Legacy Access
+Legacy License Installation
+Migrate To Roles
+Clients and Peers (Legacy)
+Releases
+Datomic Pro
+Pro Releases
+Pro Change Log
+Pro Release Notices
+Datomic Cloud
+Cloud Releases
+Cloud Change Log
+Datomic Local Change Log
+Glossary
+Apache License 2.0
+«
+Processing Transactions
+After a transaction data structure is built, you must submit it to the
+transactor for processing. The transactor queues transactions and
+processes them serially.
+Submitting Transactions
+Once a transaction data structure is built, you submit it to the
+transactor by calling transact or transact-async .
+In the Peer API, both functions return a Clojure future that will eventually
+contain the transaction's result.
+In the Client API, datomic.client.api/transact will block until a
+transaction result is returned, while datomic.client.api.async/transact
+will return a core.async channel that will eventually contain the
+transaction's result.
+Transaction Timeouts
+When a transaction times out, the peer does not know whether the
+transaction succeeded, and will need to query a recent value of the
+database to discover what happened.
+Monitoring Transactions
+Peers can monitor all transactions being processed by the system's
+transactor. In the Peer API, tx-report-queue
+returns a queue of transaction notifications.
+The queue delivers a report for every transaction submitted while a
+peer is connected to the database, even those submitted by other
+peers.
+Reports are records with the following keys:
+Keys of a transaction report
+key
+usage
+:db-before
+database value before the transaction
+:db-after
+database value after the transaction
+:tx-data
+datoms produced by the transaction
+:tempids
+argument to resolve-tempid
+It is the responsibility of your application to empty the
+queue. When you are done monitoring the queue, remove it by
+calling remove-tx-report-queue
+otherwise it will continue to accumulate transaction reports and consume memory.
+This example shows how to connect to the notification queue, and
+retrieve a transaction report from it:
+( let [tx-report-q (d/tx-report-queue conn)
+tx ( .poll tx-report-q)]
+(d/remove-tx-report-queue conn)
+tx)
+The tx-data of a transaction report contains the set of
+datoms created by a transaction (both assertions and retractions). The
+tx-data can be used as an input source for a query. The query below
+uses the tx-data and the database value after the transaction
+was applied to show each datom of the transaction.
+[ :find ?e ?aname ?v ?added
+:in $ [[?e ?a ?v _ ?added]]
+:where
+[?e ?a ?v _ ?added]
+[?a :db/ident ?aname]]
+The query expects the db-after and tx-data values of a transaction
+report as its two input sources, in that order.
+Check Query for more information on using sets of tuples as input
+sources in queries.
+Support
+Forum
+Knowledgebase
+Copyright © Cognitect, Inc
+Datomic® and the Datomic logo are registered trademarks of Cognitect, Inc
+Privacy Policy
+Build 2295da38

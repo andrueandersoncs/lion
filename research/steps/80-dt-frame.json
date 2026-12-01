@@ -1,0 +1,316 @@
+[
+  "begin",
+  [
+    "fact",
+    ["concern", ["quote", "distinguishing transaction time from domain valid time"]],
+    ["concern", ["quote", "bounded storage growth without unbounded history retention"]],
+    ["concern", ["quote", "branching historical timelines with as-of"]],
+    ["concern", ["quote", "avoiding full-database scans on unindexed time-only since/history queries"]],
+    ["concern", ["quote", "zero write-path maintenance overhead on range-indexed columns"]],
+    ["concern", ["quote", "zero runtime overhead when query-stats profiling is enabled"]],
+    ["concern", ["quote", "zero per-row predicate evaluation overhead on filtered database views"]],
+    ["concern", ["quote", "sublinear background indexing time during physical excision"]],
+    ["concern", ["quote", "declarative structural table schemas enforced automatically on every row"]],
+
+    [
+      "candidate",
+      "declarative-pull-api",
+      [
+        "quote",
+        "Add a declarative hierarchical pull projection form over Lion relations and declared/inferred foreign keys: project nested JSON graphs with forward and reverse reference traversal, per-field aliases, defaults, limits, and cycle-safe bounded/unbounded recursion without dropping entities missing optional attributes"
+      ]
+    ],
+    ["weighed_in", "declarative-pull-api", "datomic"],
+    ["uses", "declarative-pull-api", ["quote", "declarative hierarchical pull projection over entity references"]],
+    [
+      "offers",
+      "declarative-pull-api",
+      ["quote", "declarative nested graph projection (pull) preserving entities missing optional attributes"]
+    ],
+    [
+      "offers",
+      "declarative-pull-api",
+      ["quote", "forward and reverse foreign-key traversal with per-field aliases, defaults, and limits"]
+    ],
+    [
+      "offers",
+      "declarative-pull-api",
+      ["quote", "cycle-safe bounded and unbounded recursive entity projection"]
+    ],
+
+    [
+      "candidate",
+      "reified-tx-and-log",
+      [
+        "quote",
+        "Reify committed transactions as first-class queryable Lion entities (tx id, txInstant, and JournalEntry.meta provenance), stamp every asserted and retracted fact with its transaction and polarity, and expose a time-ordered transaction log API (tx-range and tx-data) inside Datalog"
+      ]
+    ],
+    ["weighed_in", "reified-tx-and-log", "datomic"],
+    ["uses", "reified-tx-and-log", ["quote", "reified transactions and queryable time-ordered transaction log"]],
+    [
+      "offers",
+      "reified-tx-and-log",
+      ["quote", "reified transaction entities with queryable provenance metadata and txInstant"]
+    ],
+    [
+      "offers",
+      "reified-tx-and-log",
+      ["quote", "fact-level transaction stamping and assertion/retraction history"]
+    ],
+    [
+      "offers",
+      "reified-tx-and-log",
+      ["quote", "time-ordered transaction log queries (tx-range and tx-data) inside Datalog"]
+    ],
+
+    [
+      "candidate",
+      "temporal-multidb-views",
+      [
+        "quote",
+        "Add first-class lazy temporal database views (as-of, since, history) and multi-database inputs inside Lion Datalog queries so unmodified queries can inspect any past revision or join and diff multiple points in time with zero overhead on present-time queries"
+      ]
+    ],
+    ["weighed_in", "temporal-multidb-views", "datomic"],
+    ["uses", "temporal-multidb-views", ["quote", "lazy temporal database views (as-of, since, history) and multi-db queries"]],
+    [
+      "on",
+      "temporal-multidb-views",
+      ["quote", "fact-level transaction stamping and assertion/retraction history"]
+    ],
+    [
+      "offers",
+      "temporal-multidb-views",
+      ["quote", "first-class as-of, since, and history temporal views inside Datalog queries"]
+    ],
+    [
+      "offers",
+      "temporal-multidb-views",
+      ["quote", "joining multiple database values or historical revisions in one Datalog query"]
+    ],
+    [
+      "offers",
+      "temporal-multidb-views",
+      ["quote", "zero-overhead present-time queries that ignore historical datoms by default"]
+    ],
+
+    [
+      "candidate",
+      "ordered-range-indexes",
+      [
+        "quote",
+        "Add opt-in ordered value-sorted column indexes (AVET-style B-tree / sorted runs) to TupleSet and push comparison predicates (<, <=, >, >=) into index range seeks so selective range queries run sublinearly instead of scanning all rows"
+      ]
+    ],
+    ["weighed_in", "ordered-range-indexes", "datomic"],
+    ["uses", "ordered-range-indexes", ["quote", "ordered value-sorted range indexes (AVET) with comparison predicate pushdown"]],
+    [
+      "offers",
+      "ordered-range-indexes",
+      ["quote", "ordered range indexes (AVET) pushing comparison predicates (<, <=, >, >=) into index seeks"]
+    ],
+    [
+      "offers",
+      "ordered-range-indexes",
+      ["quote", "sublinear selective range scans without scanning all rows of a relation"]
+    ],
+
+    [
+      "candidate",
+      "query-stats-profiler",
+      [
+        "quote",
+        "Add opt-in per-clause query-stats instrumentation ({stats: true}) returning execution schedule, rows-in, rows-out, binds-in, binds-out, top join-expansion hotspots, and unbound-variable / full-scan warnings"
+      ]
+    ],
+    ["weighed_in", "query-stats-profiler", "datomic"],
+    ["uses", "query-stats-profiler", ["quote", "per-clause query-stats instrumentation and unbound-variable diagnostics"]],
+    [
+      "offers",
+      "query-stats-profiler",
+      ["quote", "per-clause query execution stats (schedule, rows-in, rows-out, binds-in, binds-out, expansion)"]
+    ],
+    [
+      "offers",
+      "query-stats-profiler",
+      ["quote", "automatic detection of unbound-variable clauses and full-scan patterns in Datalog queries"]
+    ],
+
+    [
+      "candidate",
+      "predicate-filtered-views",
+      [
+        "quote",
+        "Add composable predicate-filtered database views (filter) so unmodified queries can enforce row-level security, quarantine erroneous transactions, or filter by transaction provenance metadata—including joining filtered and unfiltered views in one query"
+      ]
+    ],
+    ["weighed_in", "predicate-filtered-views", "datomic"],
+    ["uses", "predicate-filtered-views", ["quote", "composable predicate-filtered database views"]],
+    [
+      "offers",
+      "predicate-filtered-views",
+      ["quote", "reusable predicate-filtered database views for row-level access control and error quarantine"]
+    ],
+    [
+      "offers",
+      "predicate-filtered-views",
+      ["quote", "filtering visible facts by transaction provenance attributes without mutating queries"]
+    ],
+
+    [
+      "candidate",
+      "audit-preserving-excision",
+      [
+        "quote",
+        "Add audit-preserving physical excision (excise) for GDPR right-to-be-forgotten and retention windows: scrub targeted entity/attribute history across WAL entries and Prolly checkpoints during compaction while retaining an un-excisable audit marker"
+      ]
+    ],
+    ["weighed_in", "audit-preserving-excision", "datomic"],
+    ["uses", "audit-preserving-excision", ["quote", "audit-preserving physical excision across indexes and transaction log"]],
+    [
+      "on",
+      "audit-preserving-excision",
+      ["quote", "fact-level transaction stamping and assertion/retraction history"]
+    ],
+    [
+      "offers",
+      "audit-preserving-excision",
+      ["quote", "targeted physical erasure of sensitive entities or retention-expired facts from WAL and checkpoints"]
+    ],
+    [
+      "offers",
+      "audit-preserving-excision",
+      ["quote", "un-excisable audit trail recording that an excision occurred without retaining erased values"]
+    ],
+
+    [
+      "candidate",
+      "speculative-counterfactual-db",
+      [
+        "quote",
+        "Evaluate speculative assertions and retractions purely against a database value without mutating live state (Datomic d/with)"
+      ]
+    ],
+    ["weighed_in", "speculative-counterfactual-db", "datomic"],
+    ["uses", "speculative-counterfactual-db", ["quote", "speculative non-mutating transaction evaluation (d/with / assuming)"]],
+    [
+      "offers",
+      "speculative-counterfactual-db",
+      ["quote", "speculative counterfactual evaluation of fact assertions and retractions without mutating the database"]
+    ],
+
+    [
+      "candidate",
+      "universal-eavt-datom-model",
+      [
+        "quote",
+        "Adopt a universal schema-free EAVT triple store for open-schema entity-attribute-value facts instead of fixed-arity typed relations"
+      ]
+    ],
+    ["weighed_in", "universal-eavt-datom-model", "datomic"],
+    ["uses", "universal-eavt-datom-model", ["quote", "single universal EAVT triple store"]],
+    [
+      "offers",
+      "universal-eavt-datom-model",
+      ["quote", "open-schema entity-attribute-value modeling"]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "assumption",
+      "dt-range-uses-index",
+      ["quote", "Lion's TupleSet indexes comparison range predicates (<, <=, >, >=) in sublinear time without scanning all rows"]
+    ],
+    [
+      "assumption",
+      "dt-journal-meta-queryable",
+      ["quote", "Lion exposes JournalEntry.meta and transaction timestamps as a queryable system relation inside Datalog"]
+    ],
+    [
+      "assumption",
+      "dt-query-has-clause-stats",
+      ["quote", "Lion's query or explainPlan already reports per-clause row counts, bound variables, and join-expansion hotspots like Datomic query-stats"]
+    ],
+    [
+      "assumption",
+      "dt-retract-compact-erases-wal",
+      ["quote", "Retracting a PII fact and calling compact() physically removes the erased value from Lion's transaction journal"]
+    ],
+    [
+      "assumption",
+      "dt-assuming-covers-speculative-tx",
+      ["quote", "Lion already supports non-mutating speculative counterfactual evaluation (like Datomic d/with) and expressing EAVT datoms alongside structural schemas"]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "expects",
+      "dt-range-uses-index",
+      ["quote", { "lion has": "ordered range indexes (AVET) pushing comparison predicates (<, <=, >, >=) into index seeks" }],
+      true
+    ],
+    [
+      "expects",
+      "dt-journal-meta-queryable",
+      ["quote", { "lion has": "reified transaction entities with queryable provenance metadata and txInstant" }],
+      true
+    ],
+    [
+      "expects",
+      "dt-query-has-clause-stats",
+      ["quote", { "lion has": "per-clause query execution stats (schedule, rows-in, rows-out, binds-in, binds-out, expansion)" }],
+      true
+    ],
+    [
+      "expects",
+      "dt-retract-compact-erases-wal",
+      ["quote", { "lion has": "targeted physical erasure of sensitive entities or retention-expired facts from WAL and checkpoints" }],
+      true
+    ],
+    [
+      "expects",
+      "dt-assuming-covers-speculative-tx",
+      ["quote", { "lion has": "speculative counterfactual evaluation of fact assertions and retractions without mutating the database" }],
+      true
+    ]
+  ],
+  [
+    "fact",
+    [
+      "lead",
+      "dt-lead-temporal-tx",
+      ["quote", "Document Datomic's temporal views (as-of, since, history), reified transactions, log API, and excision across Datomic and independent temporal Datalog systems"],
+      3
+    ],
+    [
+      "pursues",
+      "dt-lead-temporal-tx",
+      ["quote", { "covers": "first-class as-of, since, and history temporal views inside Datalog queries" }]
+    ],
+    [
+      "pursues",
+      "dt-lead-temporal-tx",
+      ["quote", { "covers": "reified transaction entities with queryable provenance metadata and txInstant" }]
+    ],
+    [
+      "lead",
+      "dt-lead-pull-query",
+      ["quote", "Document Datomic's Pull API, ordered AVET range indexes, query-stats profiling, and predicate-filtered DB views across Datomic, DataScript, Datalevin, and Try Datomic"],
+      3
+    ],
+    [
+      "pursues",
+      "dt-lead-pull-query",
+      ["quote", { "covers": "declarative nested graph projection (pull) preserving entities missing optional attributes" }]
+    ],
+    [
+      "pursues",
+      "dt-lead-pull-query",
+      ["quote", { "covers": "ordered range indexes (AVET) pushing comparison predicates (<, <=, >, >=) into index seeks" }]
+    ]
+  ],
+  "framed"
+]

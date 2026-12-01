@@ -1,0 +1,886 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "file://research/probes/run.mjs"
+   ],
+   [
+    "quote",
+    "Lion language probes for Datomic temporal views, query-stats, pull, EAVT, and filter views at 6130872"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-datomic-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "file://research/probes/datomic/run.mjs"
+   ],
+   [
+    "quote",
+    "Lion host benchmark and API probe for range indexes, journal metadata, SWMR ReadReplica, explainPlan, and WAL retention at 6130872"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l1"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "\"current_types\": [\n    \"Fairy\"\n  ],\n  \"speculative_assuming_keeps_db_unchanged\": [\n    \"Dragon\",\n    \"Fairy\"\n  ],\n  \"after_assuming_still_current\": [\n    \"Fairy\"\n  ]"
+   ],
+   [
+    "quote",
+    {
+     "lion": "speculative counterfactual evaluation of fact assertions and retractions without mutating the database",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l1"
+   ],
+   [
+    "quote",
+    "program dt-temporal-history.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l2"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "\"why_current_type\": {\n    \"fact\": [\n      \"pokemon_type\",\n      \"clefairy\",\n      \"Fairy\"\n    ],\n    \"given\": true\n  }"
+   ],
+   [
+    "quote",
+    {
+     "lion": "fact-level transaction stamping and assertion/retraction history",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l2"
+   ],
+   [
+    "quote",
+    "program dt-temporal-history.json: retract erases Normal and why returns only the current base fact without tx id or history"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l3"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "Unknown query option \"asOf\". Query options are \"order\", \"limit\", \"offset\", \"assert\"."
+   ],
+   [
+    "quote",
+    {
+     "lion": "first-class as-of, since, and history temporal views inside Datalog queries",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l3"
+   ],
+   [
+    "quote",
+    "program dt-asof-option.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l4"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "Unknown query option \"asOf\". Query options are \"order\", \"limit\", \"offset\", \"assert\"."
+   ],
+   [
+    "quote",
+    {
+     "lion": "joining multiple database values or historical revisions in one Datalog query",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l4"
+   ],
+   [
+    "quote",
+    "program dt-asof-option.json: Lion queries evaluate against a single implicit current LogicDatabase"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l5"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "Unknown query option \"asOf\". Query options are \"order\", \"limit\", \"offset\", \"assert\"."
+   ],
+   [
+    "quote",
+    {
+     "lion": "zero-overhead present-time queries that ignore historical datoms by default",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l5"
+   ],
+   [
+    "quote",
+    "program dt-asof-option.json: no temporal history store exists inside LogicDatabase to filter or skip"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l6"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "Unknown query option \"stats\". Query options are \"order\", \"limit\", \"offset\", \"assert\"."
+   ],
+   [
+    "quote",
+    {
+     "lion": "per-clause query execution stats (schedule, rows-in, rows-out, binds-in, binds-out, expansion)",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l6"
+   ],
+   [
+    "quote",
+    "program dt-query-stats-option.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l7"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "Unknown query option \"stats\". Query options are \"order\", \"limit\", \"offset\", \"assert\"."
+   ],
+   [
+    "quote",
+    {
+     "lion": "automatic detection of unbound-variable clauses and full-scan patterns in Datalog queries",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l7"
+   ],
+   [
+    "quote",
+    "program dt-query-stats-option.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l8"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "\"all_pokemon_count\": 4,\n  \"inner_join_with_optional_category_drops_non_matching\": [\n    {\n      \"name\": \"Articuno\",\n      \"category\": \"Legendary\"\n    }\n  ]"
+   ],
+   [
+    "quote",
+    {
+     "lion": "declarative nested graph projection (pull) preserving entities missing optional attributes",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l8"
+   ],
+   [
+    "quote",
+    "program dt-pull-projection.json: joining optional category drops 3 of 4 Pokemon"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l9"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "\"manual_nested_subquery_for_single_hop_children\": ["
+   ],
+   [
+    "quote",
+    {
+     "lion": "forward and reverse foreign-key traversal with per-field aliases, defaults, and limits",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l9"
+   ],
+   [
+    "quote",
+    "program dt-pull-projection.json: nesting requires writing explicit inner find joins rather than FK-driven pull patterns"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l10"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "\"manual_nested_subquery_for_single_hop_children\": ["
+   ],
+   [
+    "quote",
+    {
+     "lion": "cycle-safe bounded and unbounded recursive entity projection",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l10"
+   ],
+   [
+    "quote",
+    "program dt-pull-projection.json: manual find templates only expand a fixed static nesting depth"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l11"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "\"eavt_history_query_in_lion\": [\n    {\n      \"type\": \"Normal\",\n      \"tx\": 1006,\n      \"added\": false\n    },"
+   ],
+   [
+    "quote",
+    {
+     "lion": "open-schema entity-attribute-value modeling",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l11"
+   ],
+   [
+    "quote",
+    "program dt-eavt-and-schemas.json: n-ary Lion relations already express EAVT datoms natively"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l12"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "\"missing_required_field_rejected_by_schema\": true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "declarative structural table schemas enforced automatically on every row",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l12"
+   ],
+   [
+    "quote",
+    "program dt-eavt-and-schemas.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l13"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "\"assuming_retract_where_hides_password_hash\": ["
+   ],
+   [
+    "quote",
+    {
+     "lion": "reusable predicate-filtered database views for row-level access control and error quarantine",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l13"
+   ],
+   [
+    "quote",
+    "program dt-filter-views.json: assuming+retract simulates one-shot single-DB retraction but provides no reusable composable filtered DB value"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l14"
+   ],
+   [
+    "quote",
+    "lion-probes-dt-2026-12-01"
+   ],
+   [
+    "quote",
+    "\"assuming_retract_where_hides_password_hash\": ["
+   ],
+   [
+    "quote",
+    {
+     "lion": "filtering visible facts by transaction provenance attributes without mutating queries",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l14"
+   ],
+   [
+    "quote",
+    "program dt-filter-views.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l15"
+   ],
+   [
+    "quote",
+    "lion-datomic-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "N=20000: point_lookup=0.1 ms (1 row), range_gt=14.43 ms (1 row), range_over_point=144.3x"
+   ],
+   [
+    "quote",
+    {
+     "lion measured": "range_gt at N=20000 (1 matching row)",
+     "ms": 14.43
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l15"
+   ],
+   [
+    "quote",
+    "range query vs equality point lookup"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l16"
+   ],
+   [
+    "quote",
+    "lion-datomic-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "N=20000: point_lookup=0.1 ms (1 row), range_gt=14.43 ms (1 row), range_over_point=144.3x"
+   ],
+   [
+    "quote",
+    {
+     "lion measured": "point_lookup at N=20000 (1 matching row)",
+     "ms": 0.1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l16"
+   ],
+   [
+    "quote",
+    "range query vs equality point lookup"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l17"
+   ],
+   [
+    "quote",
+    "lion-datomic-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "range_gt growth power (log-log slope over N=1000..20000): 0.79"
+   ],
+   [
+    "quote",
+    {
+     "lion grows": "range_gt over N=1000..20000",
+     "power": 0.79
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l17"
+   ],
+   [
+    "quote",
+    "range query vs equality point lookup"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l18"
+   ],
+   [
+    "quote",
+    "lion-datomic-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "N=20000: point_lookup=0.1 ms (1 row), range_gt=14.43 ms (1 row), range_over_point=144.3x"
+   ],
+   [
+    "quote",
+    {
+     "lion": "ordered range indexes (AVET) pushing comparison predicates (<, <=, >, >=) into index seeks",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l18"
+   ],
+   [
+    "quote",
+    "range query vs equality point lookup"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l19"
+   ],
+   [
+    "quote",
+    "lion-datomic-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "range_gt growth power (log-log slope over N=1000..20000): 0.79"
+   ],
+   [
+    "quote",
+    {
+     "lion": "sublinear selective range scans without scanning all rows of a relation",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l19"
+   ],
+   [
+    "quote",
+    "range query vs equality point lookup"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l20"
+   ],
+   [
+    "quote",
+    "lion-datomic-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "Live database relations visible to Datalog: [\"pokemon_type\",\"user_pii\"] (system tx/journal relation exposed: false)"
+   ],
+   [
+    "quote",
+    {
+     "lion": "reified transaction entities with queryable provenance metadata and txInstant",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l20"
+   ],
+   [
+    "quote",
+    "journal time-travel, reified tx metadata, SWMR read replica, and excision check"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l21"
+   ],
+   [
+    "quote",
+    "lion-datomic-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "Live database relations visible to Datalog: [\"pokemon_type\",\"user_pii\"] (system tx/journal relation exposed: false)"
+   ],
+   [
+    "quote",
+    {
+     "lion": "time-ordered transaction log queries (tx-range and tx-data) inside Datalog",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l21"
+   ],
+   [
+    "quote",
+    "journal time-travel, reified tx metadata, SWMR read replica, and excision check"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l22"
+   ],
+   [
+    "quote",
+    "lion-datomic-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "After retract + compact(): live user_pii rows=0, retracted PII still present in WAL readRange(0)=true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "targeted physical erasure of sensitive entities or retention-expired facts from WAL and checkpoints",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l22"
+   ],
+   [
+    "quote",
+    "journal time-travel, reified tx metadata, SWMR read replica, and excision check"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l23"
+   ],
+   [
+    "quote",
+    "lion-datomic-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "After retract + compact(): live user_pii rows=0, retracted PII still present in WAL readRange(0)=true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "un-excisable audit trail recording that an excision occurred without retaining erased values",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l23"
+   ],
+   [
+    "quote",
+    "journal time-travel, reified tx metadata, SWMR read replica, and excision check"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l24"
+   ],
+   [
+    "quote",
+    "lion-datomic-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "Per-clause query-stats (sched/rows-in/rows-out/binds-in/expansion/unbound-vars) present: false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "per-clause query execution stats (schedule, rows-in, rows-out, binds-in, binds-out, expansion)",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l24"
+   ],
+   [
+    "quote",
+    "explainPlan and profileRun inspection vs Datomic query-stats"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-l25"
+   ],
+   [
+    "quote",
+    "lion-datomic-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "SWMR ReadReplica before sync: [\"Normal\"]; sync applied=1 (rev 1->2); after sync: [\"Fairy\"]"
+   ],
+   [
+    "quote",
+    {
+     "counted": "ReadReplica incremental sync applied entries",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-l25"
+   ],
+   [
+    "quote",
+    "journal time-travel, reified tx metadata, SWMR read replica, and excision check"
+   ]
+  ]
+ ],
+ "recorded"
+]

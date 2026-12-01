@@ -1,0 +1,58 @@
+[
+  "begin",
+  ["relation", "pokemon", ["id", "name", "speed"], { "key": "id" }],
+  [
+    "relation",
+    "category",
+    ["pokemon_id", "label"],
+    { "key": "pokemon_id", "references": { "pokemon_id": ["pokemon", "id"] } }
+  ],
+  [
+    "relation",
+    "evolves_to",
+    ["from_id", "to_id"],
+    {
+      "references": {
+        "from_id": ["pokemon", "id"],
+        "to_id": ["pokemon", "id"]
+      }
+    }
+  ],
+  [
+    "fact",
+    ["pokemon", "p1", "Charmander", 65],
+    ["pokemon", "p2", "Charmeleon", 80],
+    ["pokemon", "p3", "Charizard", 100],
+    ["pokemon", "p4", "Articuno", 85],
+    ["category", "p4", "Legendary"],
+    ["evolves_to", "p1", "p2"],
+    ["evolves_to", "p2", "p3"]
+  ],
+  {
+    "all_pokemon_count": [
+      "aggregate/count",
+      ["find", "?id", ["pokemon", "?id", "?_", "?_"]]
+    ],
+    "inner_join_with_optional_category_drops_non_matching": [
+      "find",
+      { "name": "?name", "category": "?cat" },
+      ["and", ["pokemon", "?id", "?name", "?_"], ["category", "?id", "?cat"]]
+    ],
+    "manual_nested_subquery_for_single_hop_children": [
+      "find",
+      {
+        "name": "?name",
+        "next": [
+          "find",
+          "?next_name",
+          [
+            "and",
+            ["evolves_to", "?id", "?next_id"],
+            ["pokemon", "?next_id", "?next_name", "?_"]
+          ]
+        ]
+      },
+      ["pokemon", "?id", "?name", "?_"]
+    ]
+  }
+]
