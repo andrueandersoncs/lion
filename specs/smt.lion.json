@@ -36,6 +36,9 @@
         "checkCongruenceCertificate",
         "EGraph",
         "exprToPatternTerm"
+      ],
+      "typeNames": [
+        "CongruenceCertificate"
       ]
     },
     {
@@ -154,7 +157,7 @@
     "ArrayExtCertificate": "{\n  readonly kind: \"array-ext\";\n  readonly lhs: unknown;\n  readonly readOp: \"object/get\" | \"select\";\n  readonly rhs: unknown;\n  readonly witness: string;\n}",
     "DpllTLemma": "{\n  readonly certificate: unknown;\n  readonly clause: readonly number[];\n}",
     "DpllTCertificate": "{\n  readonly atoms?: Readonly<Record<string, readonly [CmpOp, unknown, unknown]>>;\n  readonly axioms?: readonly {\n    readonly body: unknown;\n    readonly vars: readonly string[];\n  }[];\n  readonly formula?: unknown;\n  readonly kind: \"dpll-t\";\n  readonly lemmas: readonly DpllTLemma[];\n  readonly rup: RupCertificate;\n}",
-    "SmtResult": "{\n  readonly model?: Readonly<Record<string, unknown>>;\n  readonly proof?: DpllTCertificate;\n  readonly proved?: boolean;\n  readonly reason?: \"decision-limit\" | \"round-limit\" | \"uncertified\";\n  readonly satisfiable: boolean;\n  readonly unknown?: boolean;\n}",
+    "SmtResult": "{\n  readonly model?: Readonly<Record<string, unknown>>;\n  readonly proof?: DpllTCertificate;\n  readonly proved?: boolean;\n  readonly reason?: \"decision-limit\" | \"incomplete-theory\" | \"quantifiers\" | \"round-limit\" | \"uncertified\";\n  readonly satisfiable: boolean;\n  readonly unknown?: boolean;\n}",
     "private:TheoryAtom": "{\n  readonly id: number;\n  readonly lhs: unknown;\n  readonly op: CmpOp;\n  readonly rhs: unknown;\n}",
     "private:SmtEncodeContext": "extends BoolEncodeContext {\n  readonly atomByKey: Map<string, number>;\n  readonly atomsByVar: Map<number, TheoryAtom>;\n  readonly boolVars: Map<string, number>;\n  readonly bv: BvContext;\n}",
     "private:ArrayWriteTerm": "{\n  readonly array: unknown;\n  readonly index: unknown;\n  readonly readOp: \"object/get\" | \"select\";\n  readonly term: readonly unknown[];\n  readonly value: unknown;\n  readonly writeOp: \"object/set\" | \"store\";\n}",
@@ -184,7 +187,7 @@
       "name": "MAX_FORALL_INSTANCES",
       "export": false,
       "runtimeOnly": true,
-      "value": 32
+      "value": 256
     },
     {
       "name": "CMP_OP_MAP",
@@ -525,6 +528,32 @@
                           "node",
                           2
                         ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "isPredicateAtom",
+                  "head",
+                  "node"
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    [
+                      ".call",
+                      "Effect",
+                      "succeed",
+                      [
+                        "internAtom",
+                        "ctx",
+                        "=",
+                        "node",
+                        true
                       ]
                     ]
                   ]
@@ -940,6 +969,157 @@
             ],
             "has",
             "expr"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isPredicateAtom",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "head",
+          "string"
+        ],
+        [
+          "node",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "number/greaterThanOrEqualTo",
+          [
+            ".",
+            "node",
+            "length"
+          ],
+          2
+        ],
+        [
+          "and",
+          [
+            "not",
+            [
+              "=",
+              "head",
+              "quote"
+            ]
+          ],
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "head",
+                "forall"
+              ]
+            ],
+            [
+              "and",
+              [
+                "not",
+                [
+                  "=",
+                  "head",
+                  "exists"
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "ARITH_OPS",
+                    "has",
+                    "head"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "isBvExpr",
+                    "node"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "exprHasArith",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "expr",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "or",
+          [
+            "=",
+            [
+              "typeof",
+              "expr"
+            ],
+            "number"
+          ],
+          [
+            "=",
+            [
+              "typeof",
+              "expr"
+            ],
+            "bigint"
+          ]
+        ],
+        [
+          "and",
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "expr"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "typeof",
+                [
+                  "index",
+                  "expr",
+                  0
+                ]
+              ],
+              "string"
+            ],
+            [
+              ".call",
+              "ARITH_OPS",
+              "has",
+              [
+                "index",
+                "expr",
+                0
+              ]
+            ]
           ]
         ]
       ]
@@ -3882,6 +4062,53 @@
       "body": [
         "begin",
         [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              [
+                ".",
+                "linearEntries",
+                "length"
+              ],
+              0
+            ],
+            [
+              "number/lessThan",
+              [
+                ".",
+                "sharedVars",
+                "length"
+              ],
+              2
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "equalities",
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "kv",
+                  "lits",
+                  [
+                    "array/make"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "define",
           "linearConstraints",
           [
@@ -4108,6 +4335,182 @@
       ]
     },
     {
+      "name": "minimalEufConflictLits",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "cert",
+          "CongruenceCertificate | undefined"
+        ],
+        [
+          "eqLitByPair",
+          "ReadonlyMap<string, number>"
+        ],
+        [
+          "sharedLits",
+          "readonly number[]"
+        ],
+        [
+          "extraLit",
+          "number | undefined",
+          [
+            "undefined"
+          ]
+        ]
+      ],
+      "returns": "number[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "used",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "extraLit",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "used",
+              "push",
+              "extraLit"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "cert",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "used",
+              "push",
+              [
+                "spread",
+                "sharedLits"
+              ]
+            ],
+            [
+              "return",
+              [
+                "negateUniqueLits",
+                "used"
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "step",
+          [
+            ".",
+            "cert",
+            "steps"
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "step",
+                "kind"
+              ],
+              "given"
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "lit",
+                [
+                  ".call",
+                  "eqLitByPair",
+                  "get",
+                  [
+                    "pairKey",
+                    [
+                      ".",
+                      "step",
+                      "left"
+                    ],
+                    [
+                      ".",
+                      "step",
+                      "right"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    "lit",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "used",
+                    "push",
+                    "lit"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "used",
+                    "push",
+                    [
+                      "spread",
+                      "sharedLits"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "negateUniqueLits",
+            "used"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "checkEufAndNelsonOppen",
       "export": false,
       "runtimeOnly": true,
@@ -4195,10 +4598,10 @@
         ],
         [
           "define",
-          "assertedEqPairs",
+          "eqLitByPair",
           [
             "new",
-            "Set<string>"
+            "Map<string, number>"
           ]
         ],
         [
@@ -4208,14 +4611,6 @@
             "array/make"
           ],
           "{\n    readonly a: string;\n    readonly b: string;\n    readonly satLit: number;\n  }[]"
-        ],
-        [
-          "define",
-          "eqLits",
-          [
-            "array/make"
-          ],
-          "number[]"
         ],
         [
           "for-of",
@@ -4300,18 +4695,13 @@
               ],
               [
                 ".call",
-                "assertedEqPairs",
-                "add",
+                "eqLitByPair",
+                "set",
                 [
                   "pairKey",
                   "a",
                   "b"
-                ]
-              ],
-              [
-                ".call",
-                "eqLits",
-                "push",
+                ],
                 [
                   ".",
                   "item",
@@ -4476,26 +4866,18 @@
                     "kv",
                     "clause",
                     [
-                      "negateUniqueLits",
+                      "minimalEufConflictLits",
+                      "cert",
+                      "eqLitByPair",
                       [
-                        "array/make",
-                        [
-                          "spread",
-                          "eqLits"
-                        ],
-                        [
-                          "spread",
-                          [
-                            ".",
-                            "shared",
-                            "lits"
-                          ]
-                        ],
-                        [
-                          ".",
-                          "d",
-                          "satLit"
-                        ]
+                        ".",
+                        "shared",
+                        "lits"
+                      ],
+                      [
+                        ".",
+                        "d",
+                        "satLit"
                       ]
                     ]
                   ]
@@ -4536,21 +4918,13 @@
                   "kv",
                   "clause",
                   [
-                    "negateUniqueLits",
+                    "minimalEufConflictLits",
+                    "cert",
+                    "eqLitByPair",
                     [
-                      "array/make",
-                      [
-                        "spread",
-                        "eqLits"
-                      ],
-                      [
-                        "spread",
-                        [
-                          ".",
-                          "shared",
-                          "lits"
-                        ]
-                      ]
+                      ".",
+                      "shared",
+                      "lits"
                     ]
                   ]
                 ]
@@ -4617,8 +4991,12 @@
                     [
                       "spread",
                       [
-                        "negateUniqueLits",
-                        "eqLits"
+                        "minimalEufConflictLits",
+                        "cert",
+                        "eqLitByPair",
+                        [
+                          "array/make"
+                        ]
                       ]
                     ],
                     [
@@ -4650,7 +5028,7 @@
               ],
               [
                 ".call",
-                "assertedEqPairs",
+                "eqLitByPair",
                 "has",
                 [
                   "pairKey",
@@ -4659,6 +5037,59 @@
                 ]
               ]
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isArithRelation",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "effOp",
+          "CmpOp"
+        ],
+        [
+          "lhs",
+          "unknown"
+        ],
+        [
+          "rhs",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "and",
+          [
+            "not",
+            [
+              "=",
+              "effOp",
+              "="
+            ]
+          ],
+          [
+            "not",
+            [
+              "=",
+              "effOp",
+              "!="
+            ]
+          ]
+        ],
+        [
+          "or",
+          [
+            "exprHasArith",
+            "lhs"
+          ],
+          [
+            "exprHasArith",
+            "rhs"
           ]
         ]
       ]
@@ -4673,7 +5104,7 @@
           "readonly AssertedLiteral[]"
         ]
       ],
-      "returns": "| { readonly conflict: DpllTLemma; readonly ok: false }\n  | {\n      readonly arithExprs: Map<string, unknown>;\n      readonly arithVars: Set<string>;\n      readonly eufLits: AssertedLiteral[];\n      readonly linearEntries: LinearEntry[];\n      readonly ok: true;\n    }",
+      "returns": "| { readonly conflict: DpllTLemma; readonly ok: false }\n  | {\n      readonly arithExprs: Map<string, unknown>;\n      readonly arithVars: Set<string>;\n      readonly eufLits: AssertedLiteral[];\n      readonly hasAnyArith: boolean;\n      readonly hasSkippedNonlinear: boolean;\n      readonly linearEntries: LinearEntry[];\n      readonly nelsonOppenVars: Set<string>;\n      readonly ok: true;\n    }",
       "body": [
         "begin",
         [
@@ -4707,6 +5138,24 @@
             "array/make"
           ],
           "AssertedLiteral[]"
+        ],
+        [
+          "define",
+          "nelsonOppenVars",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "let",
+          "hasAnyArith",
+          false
+        ],
+        [
+          "let",
+          "hasSkippedNonlinear",
+          false
         ],
         [
           "for-of",
@@ -4951,6 +5400,60 @@
                     ]
                   ]
                 ]
+              ],
+              [
+                "if",
+                [
+                  "isArithRelation",
+                  [
+                    ".",
+                    "item",
+                    "effOp"
+                  ],
+                  "lhs",
+                  "rhs"
+                ],
+                [
+                  "begin",
+                  [
+                    "assign",
+                    "hasAnyArith",
+                    "=",
+                    true
+                  ],
+                  [
+                    "for-of",
+                    "v",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "c",
+                          "linear"
+                        ],
+                        "coefficients"
+                      ],
+                      "keys"
+                    ],
+                    [
+                      ".call",
+                      "nelsonOppenVars",
+                      "add",
+                      "v"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "assign",
+                "hasSkippedNonlinear",
+                "=",
+                true
               ]
             ]
           ]
@@ -4976,8 +5479,23 @@
             ],
             [
               "kv",
+              "hasAnyArith",
+              "hasAnyArith"
+            ],
+            [
+              "kv",
+              "hasSkippedNonlinear",
+              "hasSkippedNonlinear"
+            ],
+            [
+              "kv",
               "linearEntries",
               "linearEntries"
+            ],
+            [
+              "kv",
+              "nelsonOppenVars",
+              "nelsonOppenVars"
             ],
             [
               "kv",
@@ -5608,7 +6126,7 @@
           "DpllTState"
         ]
       ],
-      "returns": "| { readonly conflict: DpllTLemma; readonly ok: false }\n  | {\n      readonly eufLits: readonly AssertedLiteral[];\n      readonly model: Readonly<Record<string, unknown>>;\n      readonly ok: true;\n    }",
+      "returns": "| { readonly conflict: DpllTLemma; readonly ok: false }\n  | {\n      readonly eufLits: readonly AssertedLiteral[];\n      readonly hasSkippedNonlinear: boolean;\n      readonly model: Readonly<Record<string, unknown>>;\n      readonly ok: true;\n    }",
       "body": [
         "begin",
         [
@@ -5639,12 +6157,15 @@
         ],
         [
           "define-destr",
-          "{ arithExprs, arithVars, eufLits, linearEntries }",
+          "{ arithExprs, arithVars, eufLits, hasAnyArith, hasSkippedNonlinear, linearEntries, nelsonOppenVars }",
           [
             "arithExprs",
             "arithVars",
             "eufLits",
-            "linearEntries"
+            "hasAnyArith",
+            "hasSkippedNonlinear",
+            "linearEntries",
+            "nelsonOppenVars"
           ],
           "collected"
         ],
@@ -5758,13 +6279,17 @@
             "cond",
             [
               [
-                "number/greaterThan",
+                "and",
+                "hasAnyArith",
                 [
-                  ".",
-                  "linearConstraints",
-                  "length"
-                ],
-                0
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "linearConstraints",
+                    "length"
+                  ],
+                  0
+                ]
               ],
               [
                 "solve",
@@ -5883,7 +6408,7 @@
               "eufLits",
               "linearEntries",
               "sorts",
-              "arithVars",
+              "nelsonOppenVars",
               "arithExprs",
               [
                 ".",
@@ -5963,6 +6488,11 @@
               "kv",
               "eufLits",
               "eufLits"
+            ],
+            [
+              "kv",
+              "hasSkippedNonlinear",
+              "hasSkippedNonlinear"
             ],
             [
               "kv",
@@ -7225,7 +7755,971 @@
         ],
         [
           "return",
-          "triggers"
+          [
+            "pruneSubTriggers",
+            "triggers",
+            "bound"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectTriggerVars",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "expr",
+          "unknown"
+        ],
+        [
+          "bound",
+          "ReadonlySet<string>"
+        ]
+      ],
+      "returns": "Set<string>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "vars",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "walkSmtExpr",
+          "expr",
+          [
+            "lambda",
+            [
+              "node"
+            ],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "node"
+                    ],
+                    "string"
+                  ],
+                  [
+                    ".call",
+                    "bound",
+                    "has",
+                    "node"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "vars",
+                    "add",
+                    "node"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "vars"
+        ]
+      ]
+    },
+    {
+      "name": "isProperSubterm",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "needleKey",
+          "string"
+        ],
+        [
+          "haystack",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "haystack"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "for",
+          [
+            "let",
+            "i",
+            1
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "haystack",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "child",
+            [
+              "index",
+              "haystack",
+              "i"
+            ]
+          ],
+          [
+            "if",
+            [
+              "or",
+              [
+                "=",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  "child"
+                ],
+                "needleKey"
+              ],
+              [
+                "isProperSubterm",
+                "needleKey",
+                "child"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "isVarSuperset",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "sup",
+          "ReadonlySet<string>"
+        ],
+        [
+          "sub",
+          "ReadonlySet<string>"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "v",
+          "sub",
+          [
+            "if",
+            [
+              "not",
+              [
+                ".call",
+                "sup",
+                "has",
+                "v"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                false
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "pruneSubTriggers",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "triggers",
+          "readonly unknown[]"
+        ],
+        [
+          "bound",
+          "ReadonlySet<string>"
+        ]
+      ],
+      "returns": "readonly unknown[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "unique",
+          [
+            "new",
+            "Map<string, { readonly expr: unknown; readonly key: string; readonly vars: Set<string> }>"
+          ]
+        ],
+        [
+          "for-of",
+          "t",
+          "triggers",
+          [
+            "define",
+            "key",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "stringify",
+              "t"
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                ".call",
+                "unique",
+                "has",
+                "key"
+              ]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "unique",
+                "set",
+                "key",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "expr",
+                    "t"
+                  ],
+                  [
+                    "kv",
+                    "key",
+                    "key"
+                  ],
+                  [
+                    "kv",
+                    "vars",
+                    [
+                      "collectTriggerVars",
+                      "t",
+                      "bound"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "items",
+          [
+            "array/make",
+            [
+              "spread",
+              [
+                ".call",
+                "unique",
+                "values"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              "items",
+              "filter",
+              [
+                "lambda",
+                [
+                  "item"
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "items",
+                    "some",
+                    [
+                      "lambda",
+                      [
+                        "other"
+                      ],
+                      [
+                        "and",
+                        [
+                          "not",
+                          [
+                            "=",
+                            [
+                              ".",
+                              "other",
+                              "key"
+                            ],
+                            [
+                              ".",
+                              "item",
+                              "key"
+                            ]
+                          ]
+                        ],
+                        [
+                          "and",
+                          [
+                            "isVarSuperset",
+                            [
+                              ".",
+                              "other",
+                              "vars"
+                            ],
+                            [
+                              ".",
+                              "item",
+                              "vars"
+                            ]
+                          ],
+                          [
+                            "isProperSubterm",
+                            [
+                              ".",
+                              "item",
+                              "key"
+                            ],
+                            [
+                              ".",
+                              "other",
+                              "expr"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "map",
+            [
+              "lambda",
+              [
+                "item"
+              ],
+              [
+                ".",
+                "item",
+                "expr"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "selectMultiTriggerCover",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "triggers",
+          "readonly unknown[]"
+        ],
+        [
+          "bound",
+          "ReadonlySet<string>"
+        ]
+      ],
+      "returns": "readonly unknown[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "covered",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "cover",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "define",
+          "entries",
+          [
+            ".call",
+            "triggers",
+            "map",
+            [
+              "lambda",
+              [
+                "expr"
+              ],
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "expr",
+                  "expr"
+                ],
+                [
+                  "kv",
+                  "vars",
+                  [
+                    "collectTriggerVars",
+                    "expr",
+                    "bound"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "while",
+          [
+            "and",
+            [
+              "number/lessThan",
+              [
+                ".",
+                "covered",
+                "size"
+              ],
+              [
+                ".",
+                "bound",
+                "size"
+              ]
+            ],
+            [
+              "number/lessThan",
+              [
+                ".",
+                "cover",
+                "length"
+              ],
+              3
+            ]
+          ],
+          [
+            "let",
+            "best",
+            [
+              "undefined"
+            ],
+            "{ readonly expr: unknown; readonly vars: Set<string> } | undefined"
+          ],
+          [
+            "let",
+            "bestScore",
+            0
+          ],
+          [
+            "for-of",
+            "entry",
+            "entries",
+            [
+              "let",
+              "fresh",
+              0
+            ],
+            [
+              "let",
+              "shared",
+              0
+            ],
+            [
+              "for-of",
+              "v",
+              [
+                ".",
+                "entry",
+                "vars"
+              ],
+              [
+                "if",
+                [
+                  ".call",
+                  "covered",
+                  "has",
+                  "v"
+                ],
+                [
+                  "begin",
+                  [
+                    "assign",
+                    "shared",
+                    "+=",
+                    1
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "assign",
+                    "fresh",
+                    "+=",
+                    1
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "score",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "fresh",
+                    0
+                  ],
+                  0
+                ],
+                [
+                  "else",
+                  [
+                    "number/add",
+                    [
+                      "number/multiply",
+                      "fresh",
+                      10
+                    ],
+                    "shared"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                "score",
+                "bestScore"
+              ],
+              [
+                "begin",
+                [
+                  "assign",
+                  "bestScore",
+                  "=",
+                  "score"
+                ],
+                [
+                  "assign",
+                  "best",
+                  "=",
+                  "entry"
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "best",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "break"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "cover",
+            "push",
+            [
+              ".",
+              "best",
+              "expr"
+            ]
+          ],
+          [
+            "for-of",
+            "v",
+            [
+              ".",
+              "best",
+              "vars"
+            ],
+            [
+              ".call",
+              "covered",
+              "add",
+              "v"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "covered",
+                  "size"
+                ],
+                [
+                  ".",
+                  "bound",
+                  "size"
+                ]
+              ],
+              "cover"
+            ],
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "matchMultiTriggerCover",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "cover",
+          "readonly unknown[]"
+        ],
+        [
+          "bound",
+          "ReadonlySet<string>"
+        ],
+        [
+          "roots",
+          "readonly string[]"
+        ],
+        [
+          "graph",
+          "EGraph"
+        ]
+      ],
+      "returns": "readonly ReadonlyMap<string, string>[]",
+      "body": [
+        "begin",
+        [
+          "let",
+          "current",
+          [
+            "array/make",
+            [
+              "new",
+              "Map<string, string>"
+            ]
+          ],
+          "readonly ReadonlyMap<string, string>[]"
+        ],
+        [
+          "for-of",
+          "trig",
+          "cover",
+          [
+            "define",
+            "pattern",
+            [
+              "exprToPatternTerm",
+              "trig",
+              "bound"
+            ]
+          ],
+          [
+            "define",
+            "next",
+            [
+              "array/make"
+            ],
+            "ReadonlyMap<string, string>[]"
+          ],
+          [
+            "for-of",
+            "subst",
+            "current",
+            [
+              "for-of",
+              "root",
+              "roots",
+              [
+                ".call",
+                "next",
+                "push",
+                [
+                  "spread",
+                  [
+                    ".call",
+                    "graph",
+                    "matchPattern",
+                    "pattern",
+                    "root",
+                    "subst"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "next",
+                    "length"
+                  ],
+                  "MAX_FORALL_INSTANCES"
+                ],
+                [
+                  "begin",
+                  [
+                    "break"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "next",
+                  "length"
+                ],
+                "MAX_FORALL_INSTANCES"
+              ],
+              [
+                "begin",
+                [
+                  "break"
+                ]
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "current",
+            "=",
+            "next"
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "current",
+                "length"
+              ],
+              0
+            ],
+            [
+              "begin",
+              [
+                "break"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "current"
+        ]
+      ]
+    },
+    {
+      "name": "cartesianSubsts",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "vars",
+          "readonly string[]"
+        ],
+        [
+          "terms",
+          "readonly unknown[]"
+        ],
+        [
+          "limit",
+          "number"
+        ]
+      ],
+      "returns": "Record<string, unknown>[]",
+      "body": [
+        "begin",
+        [
+          "let",
+          "acc",
+          [
+            "array/make",
+            [
+              "object/spread"
+            ]
+          ],
+          "Record<string, unknown>[]"
+        ],
+        [
+          "for-of",
+          "v",
+          "vars",
+          [
+            "define",
+            "next",
+            [
+              "array/make"
+            ],
+            "Record<string, unknown>[]"
+          ],
+          [
+            "for-of",
+            "s",
+            "acc",
+            [
+              "for-of",
+              "t",
+              "terms",
+              [
+                ".call",
+                "next",
+                "push",
+                [
+                  "object/spread",
+                  [
+                    "...",
+                    "s"
+                  ],
+                  [
+                    "computed",
+                    "v",
+                    "t"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "next",
+                    "length"
+                  ],
+                  "limit"
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    "next"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "acc",
+            "=",
+            "next"
+          ]
+        ],
+        [
+          "return",
+          "acc"
         ]
       ]
     },
@@ -7578,6 +9072,82 @@
           ]
         ],
         [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "groundTerms",
+              "length"
+            ],
+            0
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "groundTerms",
+              "push",
+              "dom$0"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "groundConstants",
+          [
+            ".call",
+            "groundTerms",
+            "filter",
+            [
+              "lambda",
+              [
+                "t"
+              ],
+              [
+                "or",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "t"
+                  ],
+                  "string"
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "t"
+                  ],
+                  "number"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "groundConstants",
+              "length"
+            ],
+            0
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "groundConstants",
+              "push",
+              "dom$0"
+            ]
+          ]
+        ],
+        [
           "define",
           "graph",
           [
@@ -7673,15 +9243,20 @@
             [
               "and",
               [
-                "and",
+                "=",
+                [
+                  ".",
+                  "instances",
+                  "length"
+                ],
+                "before"
+              ],
+              [
+                "or",
                 [
                   "=",
-                  [
-                    ".",
-                    "instances",
-                    "length"
-                  ],
-                  "before"
+                  "groundFormula",
+                  true
                 ],
                 [
                   "=",
@@ -7704,63 +9279,24 @@
                   ],
                   0
                 ]
-              ],
-              [
-                "=",
-                [
-                  ".",
-                  [
-                    ".",
-                    "axiom",
-                    "vars"
-                  ],
-                  "length"
-                ],
-                1
               ]
             ],
             [
               "begin",
-              [
-                "define",
-                "v",
-                [
-                  "as",
-                  [
-                    "index",
-                    [
-                      ".",
-                      "axiom",
-                      "vars"
-                    ],
-                    0
-                  ],
-                  "string"
-                ]
-              ],
               [
                 "yield*",
                 [
                   "emitAxiomSubsts",
                   "axiom",
                   [
-                    ".call",
-                    "groundTerms",
-                    "map",
+                    "cartesianSubsts",
                     [
-                      "lambda",
-                      [
-                        "term"
-                      ],
-                      [
-                        "object/spread",
-                        [
-                          "computed",
-                          "v",
-                          "term"
-                        ]
-                      ]
-                    ]
+                      ".",
+                      "axiom",
+                      "vars"
+                    ],
+                    "groundConstants",
+                    32
                   ],
                   "state",
                   "instances"
@@ -8082,12 +9618,54 @@
           ]
         ],
         [
-          "for-of",
-          "trigger",
+          "define",
+          "triggers",
           [
             "triggersForAxiom",
             "axiom",
             "bound"
+          ]
+        ],
+        [
+          "let",
+          "hasSingleCover",
+          false
+        ],
+        [
+          "for-of",
+          "trigger",
+          "triggers",
+          [
+            "if",
+            [
+              "number/lessThan",
+              [
+                ".",
+                [
+                  "collectTriggerVars",
+                  "trigger",
+                  "bound"
+                ],
+                "size"
+              ],
+              [
+                ".",
+                "bound",
+                "size"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "hasSingleCover",
+            "=",
+            true
           ],
           [
             "define",
@@ -8156,6 +9734,86 @@
                 ],
                 "state",
                 "added"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              "hasSingleCover"
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".",
+                  "axiom",
+                  "vars"
+                ],
+                "length"
+              ],
+              1
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "cover",
+              [
+                "selectMultiTriggerCover",
+                "triggers",
+                "bound"
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "cover",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "multiMatches",
+                  [
+                    "matchMultiTriggerCover",
+                    "cover",
+                    "bound",
+                    "roots",
+                    "graph"
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    "emitAxiomSubsts",
+                    "axiom",
+                    [
+                      "materializeSubsts",
+                      "multiMatches",
+                      [
+                        ".",
+                        "axiom",
+                        "vars"
+                      ],
+                      "exprById"
+                    ],
+                    "state",
+                    "added"
+                  ]
+                ]
               ]
             ]
           ]
@@ -8598,7 +10256,7 @@
       "params": [
         [
           "reason",
-          "\"decision-limit\" | \"round-limit\" | \"uncertified\""
+          "\"decision-limit\" | \"incomplete-theory\" | \"quantifiers\" | \"round-limit\" | \"uncertified\""
         ]
       ],
       "returns": "SmtResult",
@@ -9300,6 +10958,50 @@
               "begin",
               [
                 "continue"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              ".",
+              "checked",
+              "hasSkippedNonlinear"
+            ],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "unknownSmtResult",
+                  "incomplete-theory"
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".",
+                  "state",
+                  "axioms"
+                ],
+                "length"
+              ],
+              0
+            ],
+            [
+              "begin",
+              [
+                "return",
+                [
+                  "unknownSmtResult",
+                  "quantifiers"
+                ]
               ]
             ]
           ],

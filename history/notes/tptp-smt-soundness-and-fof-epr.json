@@ -1,0 +1,123 @@
+{
+  "title": "TPTP-driven SMT soundness, FOF/EPR quantifier engine, chase proof verification, and TPTP capability suite",
+  "context": "Evaluating Lion against the TPTP automated theorem proving benchmark suite uncovered three soundness and correctness bugs alongside key first-order gaps: (1) `proof/smt` returns false `satisfiable: true` instead of `unknown: true` whenever `forall` axioms remain unrefuted or non-SOS nonlinear arithmetic atoms (such as `x * y > 0`) are skipped; (2) E-matching extracts redundant sub-triggers (like `f(x)` inside `f(f(x)) = x`) and feeds pure EUF terms into quadratic `O(n^2)` linear solver calls in `shareArithEqualitiesToEuf`, causing >30s hangs on simple cyclic axioms; (3) the hardened `proof/valid?` kernel requires `sameValue(a, b)` on `{ same: [a, b] }` chase nodes, rejecting Lion's own existential key-merge proofs; and (4) `proof/smt` lacks direct uninterpreted predicates (`[\"P\", \"a\"]`), functional Skolemization (`forall x. exists y. P(x, y)` -> `P(x, sk(x))`), multi-trigger E-matching, and automatic EPR finite-Herbrand grounding, and Lion has no TPTP benchmark suite in `packages/metrics/suites/`.",
+  "decision": "Fix SMT soundness and E-matching performance in `specs/smt.lion.json` so `proof/smt` returns `{ satisfiable: false, proved: false, unknown: true }` with `reason: \"quantifiers\"` or `\"incomplete-theory\"` whenever unrefuted `forall` axioms or dropped non-SOS nonlinear constraints remain, prunes redundant sub-triggers in `triggersForAxiom`, and restricts `shareArithEqualitiesToEuf` to variables that participate in non-trivial arithmetic constraints. Fix `specs/proof.lion.json` so `proof/valid?` accepts `{ same: [a, b] }` nodes when `sameValue(a, b)` or when at least one side is a well-formed existential unknown `[\"some\", \"?var\", goal]` while still rejecting forged equalities between distinct concrete values. Extend `proof/smt` in `specs/smt.lion.json` and `specs/smt-theories.lion.json` with direct uninterpreted predicate atoms (`[\"P\", \"a\"]`), NNF + functional Skolemization under `forall`, non-empty domain seeding, multi-trigger E-matching, and automatic finite-Herbrand EPR grounding (with raised instantiation budget). Add property-based tests and a permanent `packages/metrics/suites/tptp/` capability suite covering CNF, EPR (`PUZ001+1`), FOF (`SYN387+1` and Horn transitivity), TFA/SWV, and KRS existential chase, and document the new capabilities in `docs-model/`.",
+  "consequences": "`proof/smt` never returns a bogus `satisfiable: true` model on quantified or non-SOS nonlinear formulas, terminates in milliseconds on cyclic involutions like `forall x. f(f(x)) = x`, solves classic TPTP FOF/EPR benchmarks (`SYN387+1` Drinker's Paradox, `PUZ001+1` Aunt Agatha, multi-variable Horn transitivity) with kernel-verified `dpll-t` proofs, verifies existential chase proofs in `proof/valid?`, and tracks TPTP coverage continuously in `bun run capability`.",
+  "alternatives": [
+    {
+      "option": "Build a separate Vampire/E-style saturation and superposition theorem prover inside `@lionlang/core`",
+      "rejected": "A standalone superposition engine with term indexing, KBO/LPO orderings, and clause subsumption would add massive isolated complexity that does not reinforce Lion's unified Datalog + DPLL(T) + E-graph architecture."
+    },
+    {
+      "option": "Accept any `{ same: [a, b] }` pair unconditionally in `proof/valid?`",
+      "rejected": "Allowing arbitrary concrete pairs like `{ same: [1, 2] }` would reopen a kernel forgery hole; accepting either identical values or well-formed existential unknowns preserves soundness for concrete values while restoring verification for chase key-merges."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Fix SMT soundness and E-matching performance in `specs/smt.lion.json` so `proof/smt` returns `{ satisfiable: false, proved: false, unknown: true }` with `reason: \"quantifiers\"` or `\"incomplete-theory\"` whenever unrefuted `forall` axioms or dropped non-SOS nonlinear constraints remain, prunes redundant sub-triggers in `triggersForAxiom`, and restricts `shareArithEqualitiesToEuf` to variables that participate in non-trivial arithmetic constraints.",
+      "says": {
+        "decision": "smt-sound-unknown-and-ematch-pruning",
+        "chose": "sound-unknown-with-pruned-triggers-and-guarded-nelson-oppen",
+        "over": ["optimistic-sat-on-incomplete-theories"],
+        "area": "logic",
+        "because": "an SMT solver must never return a false SAT model when quantifiers or nonlinear constraints were not decided, and pruning sub-triggers plus guarding Nelson-Oppen prevents cyclic E-matching hangs"
+      }
+    },
+    {
+      "quote": "Fix `specs/proof.lion.json` so `proof/valid?` accepts `{ same: [a, b] }` nodes when `sameValue(a, b)` or when at least one side is a well-formed existential unknown `[\"some\", \"?var\", goal]` while still rejecting forged equalities between distinct concrete values.",
+      "says": {
+        "decision": "chase-same-premise-verification",
+        "chose": "allow-well-formed-existential-unknown-same-pairs",
+        "over": [
+          "unconditional-same-acceptance",
+          "reflexive-only-same-rejection"
+        ],
+        "area": "logic",
+        "because": "key and equality rules legitimately bind existential unknowns to concrete values in `why` derivations, while concrete-to-concrete mismatches remain rejected by the kernel"
+      }
+    },
+    {
+      "quote": "Extend `proof/smt` in `specs/smt.lion.json` and `specs/smt-theories.lion.json` with direct uninterpreted predicate atoms (`[\"P\", \"a\"]`), NNF + functional Skolemization under `forall`, non-empty domain seeding, multi-trigger E-matching, and automatic finite-Herbrand EPR grounding (with raised instantiation budget).",
+      "says": {
+        "decision": "smt-fof-epr-quantifier-engine",
+        "chose": "predicates-functional-skolem-multitrigger-epr-in-dpllt",
+        "over": ["separate-superposition-prover"],
+        "area": "logic",
+        "because": "extending Lion's existing DPLL(T) and E-graph engine covers TPTP EPR, TFA, and light FOF with kernel-verified certificates without fragmenting the architecture"
+      }
+    },
+    {
+      "quote": "Fix SMT soundness and E-matching performance in `specs/smt.lion.json` so `proof/smt` returns `{ satisfiable: false, proved: false, unknown: true }` with `reason: \"quantifiers\"` or `\"incomplete-theory\"` whenever unrefuted `forall` axioms or dropped non-SOS nonlinear constraints remain, prunes redundant sub-triggers in `triggersForAxiom`, and restricts `shareArithEqualitiesToEuf` to variables that participate in non-trivial arithmetic constraints.",
+      "says": {
+        "rule": "smt-never-false-sat-on-incomplete-theories",
+        "holds": true,
+        "statement": "`proof/smt` returns `unknown: true` instead of `satisfiable: true` whenever unrefuted `forall` axioms or unhandled nonlinear arithmetic constraints remain, and bounds cyclic E-matching without quadratic Nelson-Oppen stalls",
+        "area": "logic",
+        "predicts": [
+          {
+            "behavior": "smt-sound-unknown-on-incomplete",
+            "is": "unknown"
+          },
+          {
+            "behavior": "smt-ematch-subtrigger-pruning",
+            "is": "pruned"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Fix `specs/proof.lion.json` so `proof/valid?` accepts `{ same: [a, b] }` nodes when `sameValue(a, b)` or when at least one side is a well-formed existential unknown `[\"some\", \"?var\", goal]` while still rejecting forged equalities between distinct concrete values.",
+      "says": {
+        "rule": "proof-valid-verifies-chase-existential-same",
+        "holds": true,
+        "statement": "`proof/valid?` verifies Datalog existential chase proofs whose `same` premise binds a well-formed `some` unknown while rejecting forged concrete inequalities",
+        "area": "logic",
+        "predicts": [
+          {
+            "behavior": "proof-valid-chase-same-justification",
+            "is": "verified"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Extend `proof/smt` in `specs/smt.lion.json` and `specs/smt-theories.lion.json` with direct uninterpreted predicate atoms (`[\"P\", \"a\"]`), NNF + functional Skolemization under `forall`, non-empty domain seeding, multi-trigger E-matching, and automatic finite-Herbrand EPR grounding (with raised instantiation budget).",
+      "says": {
+        "rule": "smt-supports-fof-predicates-skolem-multitrigger-epr",
+        "holds": true,
+        "statement": "`proof/smt` accepts direct uninterpreted predicates, Skolemizes nested `forall`/`exists` with functional Skolem terms, and proves multi-trigger Horn and EPR problems with kernel-checked certificates",
+        "area": "logic",
+        "predicts": [
+          {
+            "behavior": "smt-uninterpreted-predicates",
+            "is": "supported"
+          },
+          {
+            "behavior": "smt-functional-skolemization",
+            "is": "supported"
+          },
+          {
+            "behavior": "smt-multi-trigger-and-epr",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Add property-based tests and a permanent `packages/metrics/suites/tptp/` capability suite covering CNF, EPR (`PUZ001+1`), FOF (`SYN387+1` and Horn transitivity), TFA/SWV, and KRS existential chase, and document the new capabilities in `docs-model/`.",
+      "says": {
+        "rule": "tptp-suite-tracked-in-capability",
+        "holds": true,
+        "statement": "Lion tracks TPTP benchmark tasks in `packages/metrics/suites/tptp/` across CNF, EPR, FOF, TFA/SWV, and KRS divisions",
+        "area": "logic",
+        "predicts": [
+          {
+            "behavior": "tptp-capability-suite",
+            "is": "present"
+          }
+        ]
+      }
+    }
+  ]
+}

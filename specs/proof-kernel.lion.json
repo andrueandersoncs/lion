@@ -633,9 +633,136 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "isExistentialUnknown",
+      "doc": "Whether a value is a well-formed chase existential unknown term `[\"some\", \"?var\", goal]`.",
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "value/array?",
+          "value"
+        ],
+        [
+          "=",
+          [
+            "array/length",
+            "value"
+          ],
+          3
+        ],
+        [
+          "value/equals?",
+          [
+            "array/at",
+            "value",
+            0
+          ],
+          "some"
+        ],
+        [
+          "value/string?",
+          [
+            "array/at",
+            "value",
+            1
+          ]
+        ],
+        [
+          "string/startsWith",
+          [
+            "array/at",
+            "value",
+            1
+          ],
+          "?"
+        ],
+        [
+          "value/array?",
+          [
+            "array/at",
+            "value",
+            2
+          ]
+        ]
+      ]
     }
   ],
   "theorems": [
+    {
+      "name": "isExistentialUnknown accepts well-formed some unknowns and rejects concrete values or malformed arrays",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isExistentialUnknown",
+            [
+              "quote",
+              [
+                "some",
+                "?m",
+                [
+                  "mother",
+                  "alice",
+                  "?m"
+                ]
+              ]
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isExistentialUnknown",
+            "carol"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isExistentialUnknown",
+            [
+              "quote",
+              [
+                "some",
+                "m",
+                [
+                  "mother",
+                  "alice",
+                  "m"
+                ]
+              ]
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isExistentialUnknown",
+            [
+              "quote",
+              [
+                "some",
+                "?m",
+                "not-a-goal"
+              ]
+            ]
+          ],
+          false
+        ]
+      ]
+    },
     {
       "name": "isAbsentProofRecord rejects forged { check: true } and { check: true, proved: true } and bare { absent }",
       "goal": [

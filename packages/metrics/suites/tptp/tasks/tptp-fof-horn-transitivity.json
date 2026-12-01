@@ -1,0 +1,17 @@
+{
+  "id": "tptp-fof-horn-transitivity",
+  "pillar": "proofs",
+  "statement": "Define a function of a binary relation name rel that proves via proof/smt that transitivity forall x,y,z. (rel(x,y) & rel(y,z)) -> rel(x,z) together with rel(a,b), rel(b,c), rel(c,d) entails rel(a,d), returning {proved, valid} where valid is verified by proof/valid?.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["proveTrans"],
+    [
+      "and",
+      ["=", ["proveTrans", "R"], { "proved": true, "valid": true }],
+      ["=", ["proveTrans", "Reach"], { "proved": true, "valid": true }]
+    ]
+  ],
+  "tags": ["proofs", "tptp", "fof", "horn", "multi-trigger"],
+  "origin": "TPTP FOF Horn multi-variable transitivity via multi-trigger E-matching"
+}

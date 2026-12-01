@@ -9,7 +9,7 @@
 import { Effect } from "effect";
 import { checksProof, refuteCases } from "@/logic/certificate";
 import { checkAdtAtomBinding, checkArrayAtomBinding, checkAxiomMembership, clauseKey, isFalseConstantConstraint, isValidDpllTLemmaShape } from "@/logic/dpll-t-kernel";
-import { appTermId, checkCongruenceCertificate, EGraph, exprToPatternTerm } from "@/logic/euf";
+import { appTermId, checkCongruenceCertificate, type CongruenceCertificate, EGraph, exprToPatternTerm } from "@/logic/euf";
 import { type NumberSym, numberSym, polyAdd, polyMul, polySub } from "@/logic/polynomial";
 import { evaluateCmp } from "@/logic/polynomial-ops";
 import { type BoolEncodeContext, type BoolEncodeHooks, checkRupCertificate, encodeBoolFormula, freshSatVar, type RupCertificate, solveSat } from "@/logic/sat";
@@ -81,7 +81,7 @@ export interface SmtResult {
   readonly model?: Readonly<Record<string, unknown>>;
   readonly proof?: DpllTCertificate;
   readonly proved?: boolean;
-  readonly reason?: "decision-limit" | "round-limit" | "uncertified";
+  readonly reason?: "decision-limit" | "incomplete-theory" | "quantifiers" | "round-limit" | "uncertified";
   readonly satisfiable: boolean;
   readonly unknown?: boolean;
 }
@@ -149,7 +149,7 @@ const MAX_DPLLT_ROUNDS = 128;
 
 const MAX_ARRAY_AXIOMS = 64;
 
-const MAX_FORALL_INSTANCES = 32;
+const MAX_FORALL_INSTANCES = 256;
 
 const isQuotedLiteral = (expr: unknown): boolean =>
   (Array.isArray(expr) && (expr.length === 2)) && (expr[0] === "quote");
@@ -172,6 +172,12 @@ const internAtom = (ctx: SmtEncodeContext, op: CmpOp, lhs: unknown, rhs: unknown
 
 const usesBvOperand = (expr: unknown, ctx: SmtEncodeContext): boolean =>
   isBvExpr(expr) || (((typeof expr) === "string") && ctx.bv.widths.has(expr));
+
+const isPredicateAtom = (head: string, node: readonly unknown[]): boolean =>
+  (node.length >= 2) && ((head !== "quote") && ((head !== "forall") && ((head !== "exists") && (!(ARITH_OPS.has(head)) && !(isBvExpr(node))))));
+
+const exprHasArith = (expr: unknown): boolean =>
+  (((typeof expr) === "number") || ((typeof expr) === "bigint")) || (Array.isArray(expr) && (((typeof expr[0]) === "string") && ARITH_OPS.has(expr[0])));
 
 const encodeSmtNode = (node: unknown, ctx: SmtEncodeContext): Effect.Effect<number, EvaluationError> =>
   encodeBoolFormula(node, ctx, SMT_ENCODE_HOOKS);
@@ -433,6 +439,9 @@ const shareArithEqualitiesToEuf = (linearEntries: readonly LinearEntry[], sorts:
   readonly equalities: (readonly [string, string])[];
   readonly lits: number[];
 } => {
+  if ((linearEntries.length === 0) || (sharedVars.length < 2)) {
+    return { "equalities": [], "lits": [] };
+  }
   const linearConstraints = linearEntries.map(((e) => e.constraint));
   const equalities: (readonly [string, string])[] = [];
   const lits: number[] = [];
@@ -450,6 +459,28 @@ const shareArithEqualitiesToEuf = (linearEntries: readonly LinearEntry[], sorts:
   return { equalities, lits };
 };
 
+const minimalEufConflictLits = (cert: CongruenceCertificate | undefined, eqLitByPair: ReadonlyMap<string, number>, sharedLits: readonly number[], extraLit: number | undefined = undefined): number[] => {
+  const used: number[] = [];
+  if (extraLit !== undefined) {
+    used.push(extraLit);
+  }
+  if (cert === undefined) {
+    used.push(...(sharedLits));
+    return negateUniqueLits(used);
+  }
+  for (const step of cert.steps) {
+    if (step.kind === "given") {
+      const lit = eqLitByPair.get(pairKey(step.left, step.right));
+      if (lit !== undefined) {
+        used.push(lit);
+      } else {
+        used.push(...(sharedLits));
+      }
+    }
+  }
+  return negateUniqueLits(used);
+};
+
 const checkEufAndNelsonOppen = (eufLits: readonly AssertedLiteral[], linearEntries: readonly LinearEntry[], sorts: ReadonlyMap<string, Sort>, arithVars: ReadonlySet<string>, arithExprs: ReadonlyMap<string, unknown>, ctx: SmtEncodeContext): DpllTLemma | undefined => {
   if (eufLits.length === 0) {
     return undefined;
@@ -458,13 +489,12 @@ const checkEufAndNelsonOppen = (eufLits: readonly AssertedLiteral[], linearEntri
   const seenTerms = new Set<string>();
   const literalIds = new Set<string>();
   const eufEqualities: (readonly [string, string])[] = [];
-  const assertedEqPairs = new Set<string>();
+  const eqLitByPair = new Map<string, number>();
   const disequalities: {
     readonly a: string;
     readonly b: string;
     readonly satLit: number;
   }[] = [];
-  const eqLits: number[] = [];
   for (const expr of arithExprs.values()) {
     registerEufTerm(graph, expr, seenTerms, literalIds);
   }
@@ -473,8 +503,7 @@ const checkEufAndNelsonOppen = (eufLits: readonly AssertedLiteral[], linearEntri
     const b = registerEufTerm(graph, item.atom.rhs, seenTerms, literalIds);
     if (item.effOp === "=") {
       eufEqualities.push([a, b]);
-      assertedEqPairs.add(pairKey(a, b));
-      eqLits.push(item.satLit);
+      eqLitByPair.set(pairKey(a, b), item.satLit);
     } else if (item.effOp === "!=") {
       disequalities.push({ a, b, "satLit": item.satLit });
     }
@@ -485,28 +514,37 @@ const checkEufAndNelsonOppen = (eufLits: readonly AssertedLiteral[], linearEntri
   for (const d of disequalities) {
     const cert = graph.refute(allEqualities, [[d.a, d.b]]);
     if (cert !== undefined) {
-      return { "certificate": cert, "clause": negateUniqueLits([...(eqLits), ...(shared.lits), d.satLit]) };
+      return { "certificate": cert, "clause": minimalEufConflictLits(cert, eqLitByPair, shared.lits, d.satLit) };
     }
   }
-  const literalHit = findPairwiseEufRefutation(graph, allEqualities, [...(literalIds)], ((_u, _v, cert) => ({ "certificate": cert, "clause": negateUniqueLits([...(eqLits), ...(shared.lits)]) })));
+  const literalHit = findPairwiseEufRefutation(graph, allEqualities, [...(literalIds)], ((_u, _v, cert) => ({ "certificate": cert, "clause": minimalEufConflictLits(cert, eqLitByPair, shared.lits) })));
   if (literalHit !== undefined) {
     return literalHit;
   }
-  return findPairwiseEufRefutation(graph, eufEqualities, [...(arithExprs.keys())], ((u, v, cert) => ({ "certificate": cert, "clause": [...(negateUniqueLits(eqLits)), internAtom(ctx, "=", arithExprs.get(u), arithExprs.get(v))] })), ((u, v) => assertedEqPairs.has(pairKey(u, v))));
+  return findPairwiseEufRefutation(graph, eufEqualities, [...(arithExprs.keys())], ((u, v, cert) => ({ "certificate": cert, "clause": [...(minimalEufConflictLits(cert, eqLitByPair, [])), internAtom(ctx, "=", arithExprs.get(u), arithExprs.get(v))] })), ((u, v) => eqLitByPair.has(pairKey(u, v))));
 };
+
+const isArithRelation = (effOp: CmpOp, lhs: unknown, rhs: unknown): boolean =>
+  ((effOp !== "=") && (effOp !== "!=")) || (exprHasArith(lhs) || exprHasArith(rhs));
 
 const collectArithAndEuf = (asserted: readonly AssertedLiteral[]): | { readonly conflict: DpllTLemma; readonly ok: false }
   | {
       readonly arithExprs: Map<string, unknown>;
       readonly arithVars: Set<string>;
       readonly eufLits: AssertedLiteral[];
+      readonly hasAnyArith: boolean;
+      readonly hasSkippedNonlinear: boolean;
       readonly linearEntries: LinearEntry[];
+      readonly nelsonOppenVars: Set<string>;
       readonly ok: true;
     } => {
   const arithVars = new Set<string>();
   const arithExprs = new Map<string, unknown>();
   const linearEntries: LinearEntry[] = [];
   const eufLits: AssertedLiteral[] = [];
+  const nelsonOppenVars = new Set<string>();
+  let hasAnyArith = false;
+  let hasSkippedNonlinear = false;
   for (const item of asserted) {
     const { lhs, rhs } = item.atom;
     if ((item.effOp === "=") || (item.effOp === "!=")) {
@@ -528,9 +566,17 @@ const collectArithAndEuf = (asserted: readonly AssertedLiteral[]): | { readonly 
     const c = polyToConstraint(diff, item.effOp);
     if (c !== undefined) {
       linearEntries.push({ "constraint": c, "satLit": item.satLit });
+      if (isArithRelation(item.effOp, lhs, rhs)) {
+        hasAnyArith = true;
+        for (const v of c.linear.coefficients.keys()) {
+          nelsonOppenVars.add(v);
+        }
+      }
+    } else {
+      hasSkippedNonlinear = true;
     }
   }
-  return { arithExprs, arithVars, eufLits, linearEntries, "ok": true };
+  return { arithExprs, arithVars, eufLits, hasAnyArith, hasSkippedNonlinear, linearEntries, nelsonOppenVars, "ok": true };
 };
 
 const checkAdtTheory = (eufLits: readonly AssertedLiteral[], constructors: ReadonlySet<string>, ctx: SmtEncodeContext): DpllTLemma | undefined => {
@@ -588,6 +634,7 @@ const checkArrayExtensionality = (eufLits: readonly AssertedLiteral[], state: Dp
 const checkTheoryConjunction = (asserted: readonly AssertedLiteral[], state: DpllTState): | { readonly conflict: DpllTLemma; readonly ok: false }
   | {
       readonly eufLits: readonly AssertedLiteral[];
+      readonly hasSkippedNonlinear: boolean;
       readonly model: Readonly<Record<string, unknown>>;
       readonly ok: true;
     } => {
@@ -595,7 +642,7 @@ const checkTheoryConjunction = (asserted: readonly AssertedLiteral[], state: Dpl
   if (!(collected.ok)) {
     return collected;
   }
-  const { arithExprs, arithVars, eufLits, linearEntries } = collected;
+  const { arithExprs, arithVars, eufLits, hasAnyArith, hasSkippedNonlinear, linearEntries, nelsonOppenVars } = collected;
   const adtConflict = checkAdtTheory(eufLits, state.constructors, state.ctx);
   if (adtConflict !== undefined) {
     return { "conflict": adtConflict, "ok": false };
@@ -605,13 +652,13 @@ const checkTheoryConjunction = (asserted: readonly AssertedLiteral[], state: Dpl
     sorts.set(name, (state.varSorts.get(name) ?? "integer"));
   }
   const linearConstraints = linearEntries.map(((e) => e.constraint));
-  const arithSolution = linearConstraints.length > 0 ? solve(linearConstraints, sorts) : new Map();
+  const arithSolution = hasAnyArith && (linearConstraints.length > 0) ? solve(linearConstraints, sorts) : new Map();
   if (arithSolution === undefined) {
     const core = shrinkLinearCore(linearEntries, sorts);
     const cert = certifyUnsatLinear(core.map(((e) => e.constraint)), sorts);
     return { "conflict": { "certificate": cert, "clause": core.map(((e) => -(e.satLit))) }, "ok": false };
   }
-  const conflict = checkEufAndNelsonOppen(eufLits, linearEntries, sorts, arithVars, arithExprs, state.ctx) ?? checkArrayExtensionality(eufLits, state);
+  const conflict = checkEufAndNelsonOppen(eufLits, linearEntries, sorts, nelsonOppenVars, arithExprs, state.ctx) ?? checkArrayExtensionality(eufLits, state);
   if (conflict !== undefined) {
     return { conflict, "ok": false };
   }
@@ -619,7 +666,7 @@ const checkTheoryConjunction = (asserted: readonly AssertedLiteral[], state: Dpl
   for (const [name, rat] of arithSolution) {
     model[name] = toNumber(rat);
   }
-  return { eufLits, model, "ok": true };
+  return { eufLits, hasSkippedNonlinear, model, "ok": true };
 };
 
 const parseBvWidthSpec = (spec: string): number | undefined => {
@@ -735,7 +782,127 @@ const triggersForAxiom = (axiom: ForallAxiom, bound: ReadonlySet<string>): reado
   }
   return undefined;
 }));
-  return triggers;
+  return pruneSubTriggers(triggers, bound);
+};
+
+const collectTriggerVars = (expr: unknown, bound: ReadonlySet<string>): Set<string> => {
+  const vars = new Set<string>();
+  walkSmtExpr(expr, ((node) => {
+  if (((typeof node) === "string") && bound.has(node)) {
+    vars.add(node);
+  }
+  return undefined;
+}));
+  return vars;
+};
+
+const isProperSubterm = (needleKey: string, haystack: unknown): boolean => {
+  if (!(Array.isArray(haystack))) {
+    return false;
+  }
+  for (let i = 1; i < haystack.length; i += 1) {
+    const child = haystack[i];
+    if ((JSON.stringify(child) === needleKey) || isProperSubterm(needleKey, child)) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const isVarSuperset = (sup: ReadonlySet<string>, sub: ReadonlySet<string>): boolean => {
+  for (const v of sub) {
+    if (!(sup.has(v))) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const pruneSubTriggers = (triggers: readonly unknown[], bound: ReadonlySet<string>): readonly unknown[] => {
+  const unique = new Map<string, { readonly expr: unknown; readonly key: string; readonly vars: Set<string> }>();
+  for (const t of triggers) {
+    const key = JSON.stringify(t);
+    if (!(unique.has(key))) {
+      unique.set(key, { "expr": t, key, "vars": collectTriggerVars(t, bound) });
+    }
+  }
+  const items = [...(unique.values())];
+  return (items.filter(((item) => !(items.some(((other) => (other.key !== item.key) && (isVarSuperset(other.vars, item.vars) && isProperSubterm(item.key, other.expr)))))))).map(((item) => item.expr));
+};
+
+const selectMultiTriggerCover = (triggers: readonly unknown[], bound: ReadonlySet<string>): readonly unknown[] => {
+  const covered = new Set<string>();
+  const cover: unknown[] = [];
+  const entries = triggers.map(((expr) => ({ expr, "vars": collectTriggerVars(expr, bound) })));
+  while ((covered.size < bound.size) && (cover.length < 3)) {
+    let best: { readonly expr: unknown; readonly vars: Set<string> } | undefined = undefined;
+    let bestScore = 0;
+    for (const entry of entries) {
+      let fresh = 0;
+      let shared = 0;
+      for (const v of entry.vars) {
+        if (covered.has(v)) {
+          shared += 1;
+        } else {
+          fresh += 1;
+        }
+      }
+      const score = fresh === 0 ? 0 : ((fresh * 10) + shared);
+      if (score > bestScore) {
+        bestScore = score;
+        best = entry;
+      }
+    }
+    if (best === undefined) {
+      break;
+    }
+    cover.push(best.expr);
+    for (const v of best.vars) {
+      covered.add(v);
+    }
+  }
+  return covered.size === bound.size ? cover : [];
+};
+
+const matchMultiTriggerCover = (cover: readonly unknown[], bound: ReadonlySet<string>, roots: readonly string[], graph: EGraph): readonly ReadonlyMap<string, string>[] => {
+  let current: readonly ReadonlyMap<string, string>[] = [new Map<string, string>()];
+  for (const trig of cover) {
+    const pattern = exprToPatternTerm(trig, bound);
+    const next: ReadonlyMap<string, string>[] = [];
+    for (const subst of current) {
+      for (const root of roots) {
+        next.push(...(graph.matchPattern(pattern, root, subst)));
+        if (next.length >= MAX_FORALL_INSTANCES) {
+          break;
+        }
+      }
+      if (next.length >= MAX_FORALL_INSTANCES) {
+        break;
+      }
+    }
+    current = next;
+    if (current.length === 0) {
+      break;
+    }
+  }
+  return current;
+};
+
+const cartesianSubsts = (vars: readonly string[], terms: readonly unknown[], limit: number): Record<string, unknown>[] => {
+  let acc: Record<string, unknown>[] = [{  }];
+  for (const v of vars) {
+    const next: Record<string, unknown>[] = [];
+    for (const s of acc) {
+      for (const t of terms) {
+        next.push({ ...(s), [v]: t });
+        if (next.length >= limit) {
+          return next;
+        }
+      }
+    }
+    acc = next;
+  }
+  return acc;
 };
 
 const emitForallInstance = (axiom: ForallAxiom, subst: Readonly<Record<string, unknown>>, state: DpllTState): Effect.Effect<unknown | undefined, EvaluationError> =>
@@ -774,6 +941,13 @@ const instantiateForallAxioms = (groundFormula: unknown, state: DpllTState): Eff
   const termMap = new Map<string, unknown>();
   collectGroundTerms(groundFormula, termMap);
   const groundTerms = [...(termMap.values())];
+  if (groundTerms.length === 0) {
+    groundTerms.push("dom$0");
+  }
+  const groundConstants = groundTerms.filter(((t) => ((typeof t) === "string") || ((typeof t) === "number")));
+  if (groundConstants.length === 0) {
+    groundConstants.push("dom$0");
+  }
   const graph = new EGraph();
   const seen = new Set<string>();
   const lits = new Set<string>();
@@ -786,9 +960,8 @@ const instantiateForallAxioms = (groundFormula: unknown, state: DpllTState): Eff
   for (const axiom of state.axioms) {
     const before = instances.length;
     yield* ematchSingleAxiom(axiom, roots, graph, exprById, state, instances);
-    if (((instances.length === before) && ((triggersForAxiom(axiom, new Set(axiom.vars))).length === 0)) && (axiom.vars.length === 1)) {
-      const v = axiom.vars[0] as string;
-      yield* emitAxiomSubsts(axiom, groundTerms.map(((term) => ({ [v]: term }))), state, instances);
+    if ((instances.length === before) && ((groundFormula === true) || ((triggersForAxiom(axiom, new Set(axiom.vars))).length === 0))) {
+      yield* emitAxiomSubsts(axiom, cartesianSubsts(axiom.vars, groundConstants, 32), state, instances);
     }
   }
   return instances;
@@ -829,7 +1002,13 @@ const materializeSubsts = (matches: readonly ReadonlyMap<string, string>[], vars
 const ematchSingleAxiom = (axiom: ForallAxiom, roots: readonly string[], graph: EGraph, exprById: ReadonlyMap<string, unknown>, state: DpllTState, added: unknown[]): Effect.Effect<void, EvaluationError> =>
   Effect.gen(function* () {
   const bound = new Set(axiom.vars);
-  for (const trigger of triggersForAxiom(axiom, bound)) {
+  const triggers = triggersForAxiom(axiom, bound);
+  let hasSingleCover = false;
+  for (const trigger of triggers) {
+    if ((collectTriggerVars(trigger, bound)).size < bound.size) {
+      continue;
+    }
+    hasSingleCover = true;
     const pattern = exprToPatternTerm(trigger, bound);
     for (const root of roots) {
       if (state.seenInstances.size >= MAX_FORALL_INSTANCES) {
@@ -837,6 +1016,13 @@ const ematchSingleAxiom = (axiom: ForallAxiom, roots: readonly string[], graph: 
       }
       const matches = graph.matchPattern(pattern, root, new Map());
       yield* emitAxiomSubsts(axiom, materializeSubsts(matches, axiom.vars, exprById), state, added);
+    }
+  }
+  if (!(hasSingleCover) && (axiom.vars.length > 1)) {
+    const cover = selectMultiTriggerCover(triggers, bound);
+    if (cover.length > 0) {
+      const multiMatches = matchMultiTriggerCover(cover, bound, roots, graph);
+      yield* emitAxiomSubsts(axiom, materializeSubsts(multiMatches, axiom.vars, exprById), state, added);
     }
   }
 });
@@ -892,7 +1078,7 @@ const parseSmtInput = (input: unknown): {
   return { axioms, bvWidths, constructors, formula, rawFormula, varSorts };
 };
 
-const unknownSmtResult = (reason: "decision-limit" | "round-limit" | "uncertified"): SmtResult =>
+const unknownSmtResult = (reason: "decision-limit" | "incomplete-theory" | "quantifiers" | "round-limit" | "uncertified"): SmtResult =>
   ({ "proved": false, reason, "satisfiable": false, "unknown": true });
 
 const buildUnsatSmtResult = (state: DpllTState, rup: RupCertificate): SmtResult =>
@@ -934,6 +1120,12 @@ const runDpllTLoop = (state: DpllTState): Effect.Effect<SmtResult, EvaluationErr
     }
     if (yield* ematchAxiomsModuloEGraph(checked.eufLits, state)) {
       continue;
+    }
+    if (checked.hasSkippedNonlinear) {
+      return unknownSmtResult("incomplete-theory");
+    }
+    if (state.axioms.length > 0) {
+      return unknownSmtResult("quantifiers");
     }
     return { "model": buildSatSmtModel(state, checked.model, satModel), "satisfiable": true };
   }
@@ -1066,6 +1258,9 @@ const SMT_ENCODE_HOOKS: BoolEncodeHooks<SmtEncodeContext> = { "allowBooleanPrefi
       return blastBvPredicate(cmp, node[1], node[2], ctx.bv);
     }
     return Effect.succeed(internAtom(ctx, cmp, node[1], node[2]));
+  }
+  if (isPredicateAtom(head, node)) {
+    return Effect.succeed(internAtom(ctx, "=", node, true));
   }
   return undefined;
 } };

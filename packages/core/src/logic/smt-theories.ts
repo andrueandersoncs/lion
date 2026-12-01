@@ -262,12 +262,13 @@ export const checkAdtEqualities = (equalities: readonly {
   return undefined;
 };
 
-const buildSkolemSubst = (vars: readonly unknown[], counter: { value: number }): Record<string, string> => {
-  const subst: Record<string, string> = {  };
+const buildSkolemSubst = (vars: readonly unknown[], counter: { value: number }, universalScope: readonly string[]): Record<string, unknown> => {
+  const subst: Record<string, unknown> = {  };
   for (const v of vars) {
     if ((typeof v) === "string") {
       counter.value += 1;
-      subst[v] = `sk$${v}_${counter.value}`;
+      const skName = `sk$${v}_${counter.value}`;
+      subst[v] = universalScope.length === 0 ? skName : [skName, ...(universalScope)];
     }
   }
   return subst;
@@ -281,25 +282,56 @@ const isSkolemizableQuantifier = (node: readonly unknown[], polarity: 1 | -1): b
   return polarity === 1 ? ((head === "exists") && (node.length === 3)) : ((head === "forall") && (node.length >= 3));
 };
 
-/** Skolemizes positive `exists` and negated `forall` subformulas into fresh Skolem constants. */
-export const skolemizeFormula = (node: unknown, counter: { value: number } = { "value": 0 }, polarity: 1 | -1 = 1): unknown => {
+const isUniversalQuantifier = (node: readonly unknown[], polarity: 1 | -1): boolean => {
+  const head = node[0];
+  if (!(Array.isArray(node[1]))) {
+    return false;
+  }
+  return polarity === 1 ? ((head === "forall") && (node.length >= 3)) : ((head === "exists") && (node.length === 3));
+};
+
+const skolemizeNot = (head: unknown, inner: unknown, counter: { value: number }, polarity: 1 | -1, universalScope: readonly string[]): unknown => {
+  if ((polarity === 1) && (Array.isArray(inner) && Array.isArray(inner[1]))) {
+    if ((inner[0] === "exists") && (inner.length === 3)) {
+      return skolemizeFormula(["forall", inner[1], ["not", inner[2]]], counter, 1, universalScope);
+    }
+    if ((inner[0] === "forall") && (inner.length >= 3)) {
+      return skolemizeFormula(["exists", inner[1], ["not", inner[2]]], counter, 1, universalScope);
+    }
+  }
+  const flipped: 1 | -1 = polarity === 1 ? -1 : 1;
+  return [head, skolemizeFormula(inner, counter, flipped, universalScope)];
+};
+
+const skolemizeUniversal = (node: readonly unknown[], counter: { value: number }, polarity: 1 | -1, universalScope: readonly string[]): unknown => {
+  const boundVars: string[] = ((node[1] as readonly unknown[])).filter(((v) => (typeof v) === "string"));
+  const nextScope = [...(universalScope), ...(boundVars)];
+  const body = skolemizeFormula(node[2], counter, polarity, nextScope);
+  return node.length === 4 ? [node[0], node[1], body, node[3]] : [node[0], node[1], body];
+};
+
+/** Skolemizes positive `exists` and negated `forall` subformulas into fresh Skolem constants or Skolem functions over enclosing universal variables. */
+export const skolemizeFormula = (node: unknown, counter: { value: number } = { "value": 0 }, polarity: 1 | -1 = 1, universalScope: readonly string[] = []): unknown => {
   if ((!(Array.isArray(node)) || (node.length === 0)) || (node[0] === "quote")) {
     return node;
   }
   const head = node[0];
-  const flipped: 1 | -1 = polarity === 1 ? -1 : 1;
   if ((head === "not") || (head === "boolean/not")) {
-    return [head, skolemizeFormula(node[1], counter, flipped)];
+    return skolemizeNot(head, node[1], counter, polarity, universalScope);
   }
   if (isSkolemizableQuantifier(node, polarity)) {
-    const subst = buildSkolemSubst((node[1] as readonly unknown[]), counter);
-    return skolemizeFormula(substituteBoundVars(node[2], Object.keys(subst), subst), counter, polarity);
+    const subst = buildSkolemSubst((node[1] as readonly unknown[]), counter, universalScope);
+    return skolemizeFormula(substituteBoundVars(node[2], Object.keys(subst), subst), counter, polarity, universalScope);
+  }
+  if (isUniversalQuantifier(node, polarity)) {
+    return skolemizeUniversal(node, counter, polarity, universalScope);
   }
   if (((typeof head) === "string") && SKOLEM_DISTRIBUTE_OPS.has(head)) {
-    return [head, ...((node.slice(1)).map(((c) => skolemizeFormula(c, counter, polarity))))];
+    return [head, ...((node.slice(1)).map(((c) => skolemizeFormula(c, counter, polarity, universalScope))))];
   }
   if ((head === "implies") && (node.length === 3)) {
-    return [head, skolemizeFormula(node[1], counter, flipped), skolemizeFormula(node[2], counter, polarity)];
+    const flipped: 1 | -1 = polarity === 1 ? -1 : 1;
+    return [head, skolemizeFormula(node[1], counter, flipped, universalScope), skolemizeFormula(node[2], counter, polarity, universalScope)];
   }
   return node;
 };

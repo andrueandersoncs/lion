@@ -1,0 +1,138 @@
+[
+  "lambda",
+  ["v", "b", "c"],
+  [
+    "begin",
+    [
+      "define",
+      "formula",
+      [
+        "array/make",
+        "and",
+        ["array/make", "lives", "v"],
+        ["array/make", "lives", "b"],
+        ["array/make", "lives", "c"],
+        ["array/make", "!=", "v", "b"],
+        ["array/make", "!=", "v", "c"],
+        ["array/make", "!=", "b", "c"],
+        [
+          "array/make",
+          "exists",
+          ["quote", ["x"]],
+          [
+            "array/make",
+            "and",
+            ["quote", ["lives", "x"]],
+            ["array/make", "killed", "x", "v"]
+          ]
+        ],
+        [
+          "array/make",
+          "forall",
+          ["quote", ["x"]],
+          [
+            "array/make",
+            "implies",
+            ["quote", ["lives", "x"]],
+            [
+              "array/make",
+              "or",
+              ["array/make", "=", "x", "v"],
+              ["array/make", "=", "x", "b"],
+              ["array/make", "=", "x", "c"]
+            ]
+          ]
+        ],
+        [
+          "quote",
+          [
+            "forall",
+            ["x", "y"],
+            [
+              "implies",
+              ["killed", "x", "y"],
+              ["and", ["hates", "x", "y"], ["not", ["richer", "x", "y"]]]
+            ]
+          ]
+        ],
+        [
+          "array/make",
+          "forall",
+          ["quote", ["x"]],
+          [
+            "array/make",
+            "implies",
+            ["array/make", "hates", "v", "x"],
+            ["array/make", "not", ["array/make", "hates", "c", "x"]]
+          ]
+        ],
+        [
+          "array/make",
+          "forall",
+          ["quote", ["x"]],
+          [
+            "array/make",
+            "implies",
+            [
+              "array/make",
+              "and",
+              ["quote", ["lives", "x"]],
+              ["array/make", "!=", "x", "b"]
+            ],
+            ["array/make", "hates", "v", "x"]
+          ]
+        ],
+        ["array/make", "not", ["array/make", "hates", "v", "b"]],
+        [
+          "array/make",
+          "forall",
+          ["quote", ["x"]],
+          [
+            "array/make",
+            "implies",
+            [
+              "array/make",
+              "and",
+              ["quote", ["lives", "x"]],
+              ["array/make", "not", ["array/make", "richer", "x", "v"]]
+            ],
+            ["array/make", "hates", "b", "x"]
+          ]
+        ],
+        [
+          "array/make",
+          "forall",
+          ["quote", ["x"]],
+          [
+            "array/make",
+            "implies",
+            ["array/make", "hates", "v", "x"],
+            ["array/make", "hates", "b", "x"]
+          ]
+        ],
+        [
+          "quote",
+          [
+            "forall",
+            ["x"],
+            [
+              "implies",
+              ["lives", "x"],
+              [
+                "exists",
+                ["y"],
+                ["and", ["lives", "y"], ["not", ["hates", "x", "y"]]]
+              ]
+            ]
+          ]
+        ],
+        ["array/make", "not", ["array/make", "killed", "v", "v"]]
+      ]
+    ],
+    ["define", "res", ["proof/smt", "formula"]],
+    {
+      "proved": ["object/get", "res", "proved"],
+      "valid": ["proof/valid?", ["object/get", "res", "proof"]]
+    }
+  ]
+]

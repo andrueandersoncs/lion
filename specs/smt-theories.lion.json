@@ -2860,9 +2860,13 @@
         [
           "counter",
           "{ value: number }"
+        ],
+        [
+          "universalScope",
+          "readonly string[]"
         ]
       ],
-      "returns": "Record<string, string>",
+      "returns": "Record<string, unknown>",
       "body": [
         "begin",
         [
@@ -2871,7 +2875,7 @@
           [
             "object/spread"
           ],
-          "Record<string, string>"
+          "Record<string, unknown>"
         ],
         [
           "for-of",
@@ -2900,9 +2904,8 @@
                 1
               ],
               [
-                "set-index!",
-                "subst",
-                "v",
+                "define",
+                "skName",
                 [
                   "template",
                   [
@@ -2918,6 +2921,37 @@
                     ".",
                     "counter",
                     "value"
+                  ]
+                ]
+              ],
+              [
+                "set-index!",
+                "subst",
+                "v",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        ".",
+                        "universalScope",
+                        "length"
+                      ],
+                      0
+                    ],
+                    "skName"
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/make",
+                      "skName",
+                      [
+                        "spread",
+                        "universalScope"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -3035,8 +3069,466 @@
       ]
     },
     {
+      "name": "isUniversalQuantifier",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "node",
+          "readonly unknown[]"
+        ],
+        [
+          "polarity",
+          "1 | -1"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "head",
+          [
+            "index",
+            "node",
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              [
+                "index",
+                "node",
+                1
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "polarity",
+                1
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  "head",
+                  "forall"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "node",
+                    "length"
+                  ],
+                  3
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "and",
+                [
+                  "=",
+                  "head",
+                  "exists"
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "node",
+                    "length"
+                  ],
+                  3
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "skolemizeNot",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "head",
+          "unknown"
+        ],
+        [
+          "inner",
+          "unknown"
+        ],
+        [
+          "counter",
+          "{ value: number }"
+        ],
+        [
+          "polarity",
+          "1 | -1"
+        ],
+        [
+          "universalScope",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "polarity",
+              1
+            ],
+            [
+              "and",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "inner"
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                [
+                  "index",
+                  "inner",
+                  1
+                ]
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "index",
+                    "inner",
+                    0
+                  ],
+                  "exists"
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "inner",
+                    "length"
+                  ],
+                  3
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "skolemizeFormula",
+                    [
+                      "array/make",
+                      "forall",
+                      [
+                        "index",
+                        "inner",
+                        1
+                      ],
+                      [
+                        "array/make",
+                        "not",
+                        [
+                          "index",
+                          "inner",
+                          2
+                        ]
+                      ]
+                    ],
+                    "counter",
+                    1,
+                    "universalScope"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "index",
+                    "inner",
+                    0
+                  ],
+                  "forall"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "inner",
+                    "length"
+                  ],
+                  3
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "skolemizeFormula",
+                    [
+                      "array/make",
+                      "exists",
+                      [
+                        "index",
+                        "inner",
+                        1
+                      ],
+                      [
+                        "array/make",
+                        "not",
+                        [
+                          "index",
+                          "inner",
+                          2
+                        ]
+                      ]
+                    ],
+                    "counter",
+                    1,
+                    "universalScope"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "flipped",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "polarity",
+                1
+              ],
+              -1
+            ],
+            [
+              "else",
+              1
+            ]
+          ],
+          "1 | -1"
+        ],
+        [
+          "return",
+          [
+            "array/make",
+            "head",
+            [
+              "skolemizeFormula",
+              "inner",
+              "counter",
+              "flipped",
+              "universalScope"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "skolemizeUniversal",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "node",
+          "readonly unknown[]"
+        ],
+        [
+          "counter",
+          "{ value: number }"
+        ],
+        [
+          "polarity",
+          "1 | -1"
+        ],
+        [
+          "universalScope",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "define",
+          "boundVars",
+          [
+            ".call",
+            [
+              "as",
+              [
+                "index",
+                "node",
+                1
+              ],
+              "readonly unknown[]"
+            ],
+            "filter",
+            [
+              "lambda",
+              [
+                "v"
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "v"
+                ],
+                "string"
+              ]
+            ]
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "nextScope",
+          [
+            "array/make",
+            [
+              "spread",
+              "universalScope"
+            ],
+            [
+              "spread",
+              "boundVars"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "body",
+          [
+            "skolemizeFormula",
+            [
+              "index",
+              "node",
+              2
+            ],
+            "counter",
+            "polarity",
+            "nextScope"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "node",
+                  "length"
+                ],
+                4
+              ],
+              [
+                "array/make",
+                [
+                  "index",
+                  "node",
+                  0
+                ],
+                [
+                  "index",
+                  "node",
+                  1
+                ],
+                "body",
+                [
+                  "index",
+                  "node",
+                  3
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make",
+                [
+                  "index",
+                  "node",
+                  0
+                ],
+                [
+                  "index",
+                  "node",
+                  1
+                ],
+                "body"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "skolemizeFormula",
-      "doc": "Skolemizes positive `exists` and negated `forall` subformulas into fresh Skolem constants.",
+      "doc": "Skolemizes positive `exists` and negated `forall` subformulas into fresh Skolem constants or Skolem functions over enclosing universal variables.",
       "runtimeOnly": true,
       "params": [
         [
@@ -3059,6 +3551,13 @@
           "polarity",
           "1 | -1",
           1
+        ],
+        [
+          "universalScope",
+          "readonly string[]",
+          [
+            "array/make"
+          ]
         ]
       ],
       "returns": "unknown",
@@ -3120,26 +3619,6 @@
           ]
         ],
         [
-          "define",
-          "flipped",
-          [
-            "cond",
-            [
-              [
-                "=",
-                "polarity",
-                1
-              ],
-              -1
-            ],
-            [
-              "else",
-              1
-            ]
-          ],
-          "1 | -1"
-        ],
-        [
           "if",
           [
             "or",
@@ -3159,18 +3638,16 @@
             [
               "return",
               [
-                "array/make",
+                "skolemizeNot",
                 "head",
                 [
-                  "skolemizeFormula",
-                  [
-                    "index",
-                    "node",
-                    1
-                  ],
-                  "counter",
-                  "flipped"
-                ]
+                  "index",
+                  "node",
+                  1
+                ],
+                "counter",
+                "polarity",
+                "universalScope"
               ]
             ]
           ]
@@ -3198,7 +3675,8 @@
                   ],
                   "readonly unknown[]"
                 ],
-                "counter"
+                "counter",
+                "universalScope"
               ]
             ],
             [
@@ -3224,7 +3702,29 @@
                   "subst"
                 ],
                 "counter",
-                "polarity"
+                "polarity",
+                "universalScope"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "isUniversalQuantifier",
+            "node",
+            "polarity"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "skolemizeUniversal",
+                "node",
+                "counter",
+                "polarity",
+                "universalScope"
               ]
             ]
           ]
@@ -3275,7 +3775,8 @@
                         "skolemizeFormula",
                         "c",
                         "counter",
-                        "polarity"
+                        "polarity",
+                        "universalScope"
                       ]
                     ]
                   ]
@@ -3306,6 +3807,26 @@
           [
             "begin",
             [
+              "define",
+              "flipped",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "polarity",
+                    1
+                  ],
+                  -1
+                ],
+                [
+                  "else",
+                  1
+                ]
+              ],
+              "1 | -1"
+            ],
+            [
               "return",
               [
                 "array/make",
@@ -3318,7 +3839,8 @@
                     1
                   ],
                   "counter",
-                  "flipped"
+                  "flipped",
+                  "universalScope"
                 ],
                 [
                   "skolemizeFormula",
@@ -3328,7 +3850,8 @@
                     2
                   ],
                   "counter",
-                  "polarity"
+                  "polarity",
+                  "universalScope"
                 ]
               ]
             ]

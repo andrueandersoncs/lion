@@ -23,7 +23,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     >
-    <link rel="stylesheet" href="styles.css?v=5972eafe2a">
+    <link rel="stylesheet" href="styles.css?v=e256b5a86d">
     <link rel="alternate" type="text/markdown" href="llms.txt" title="Lion for LLMs and agents">
     <link
       rel="icon"
@@ -33,9 +33,9 @@
     "use strict";
     document.documentElement.classList.add("js");
     </script>
-    <script type="module" src="script.js?v=5972eafe2a"></script>
-    <script type="module" src="playground.js?v=5972eafe2a"></script>
-    <script type="module" src="docs.js?v=5972eafe2a"></script>
+    <script type="module" src="script.js?v=e256b5a86d"></script>
+    <script type="module" src="playground.js?v=e256b5a86d"></script>
+    <script type="module" src="docs.js?v=e256b5a86d"></script>
   </head>
   <body class="docs-page">
     <!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->
@@ -11067,7 +11067,7 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <dt><code>proof/sat</code></dt>
   <dd>CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP clause learning over DIMACS CNF or propositional formulas, returning a satisfying model, a kernel-verifiable RUP/LRAT UNSAT proof, or <code>unknown</code> on decision limit.</dd>
   <dt><code>proof/smt</code></dt>
-  <dd>Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, EUF congruence closure, McCarthy arrays with extensionality, bit-vectors, ADTs, Skolemization, and iterative E-graph <code>forall</code> E-matching with claim-bound <code>dpll-t</code> certificates.</dd>
+  <dd>Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, minimal-core EUF congruence closure with uninterpreted predicates, McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, and multi-trigger E-graph <code>forall</code> E-matching with claim-bound <code>dpll-t</code> certificates (returning sound <code>unknown</code> whenever quantifiers or non-SoS nonlinear constraints remain open).</dd>
   <dt><code>proof/calc</code></dt>
   <dd>Lean-style structured equational and inequality reasoning chains (<code>=</code>, <code>&lt;=</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&gt;</code>), verifying every step via SMT or <code>proof/simp</code> and emitting a kernel-verifiable <code>calc</code> certificate.</dd>
   <dt><code>proof/trace</code></dt>
@@ -12660,7 +12660,7 @@ for (const { pointer, value, meaning } of flattenAnalysis(
 <ul>
 <li><strong>Linear &amp; mixed-integer arithmetic</strong> (<code>proof/prove</code>, <code>proof/bounds</code>, <code>proof/optimize</code>): Farkas linear combinations, Chvátal-Gomory integer rounding, and Omega dichotomy split trees checked with exact rational arithmetic.</li>
 <li><strong>Boolean &amp; bit-vector SAT</strong> (<code>proof/sat</code>, <code>proof/smt</code>): 1-UIP CDCL with two-watched-literals, VSIDS, and Luby restarts emits RUP/LRAT-hinted certificates checked by linear-time reverse unit propagation.</li>
-<li><strong>Combined theories</strong> (<code>proof/smt</code>): Lazy DPLL(T) binds theory lemmas (LIA/LRA, polynomial sum-of-squares, EUF congruence with verified rewrite replay, McCarthy arrays with extensionality, bit-vectors, ADTs, and E-graph-modulo <code>forall</code> E-matching) to an explicit atom table and axiom list.</li>
+<li><strong>Combined theories</strong> (<code>proof/smt</code>): Lazy DPLL(T) binds theory lemmas (LIA/LRA, polynomial sum-of-squares, minimal-core EUF congruence with uninterpreted predicates and verified rewrite replay, McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, and multi-trigger E-graph-modulo <code>forall</code> E-matching) to an explicit atom table and axiom list, and returns sound <code>unknown</code> whenever unrefuted quantifiers or non-SoS nonlinear constraints remain.</li>
 <li><strong>Temporal &amp; state-machine proofs</strong> (<code>proof/invariant</code>, <code>proof/bmc</code>, <code>proof/liveness</code>, <code>proof/refines</code>, <code>proof/trace</code>): Inductive invariants, <code>k</code>-induction, IC3/PDR-strengthened invariants, symbolic ranking variants, symbolic/finite stuttering refinement, and Generalized Büchi LTL each emit structured certificates that bind their phases together and reject tampered claims.</li>
 </ul>
 

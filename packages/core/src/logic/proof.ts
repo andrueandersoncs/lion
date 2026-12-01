@@ -20,7 +20,7 @@ import { verifyBmcCertificate as verifyBmcKernel, verifyInductiveInvariantCertif
 import { checkLtlCertificate } from "@/logic/ltl";
 import { certificateOf, each, exampleOf, type LogicEffect, Model, NO_VARS, stepFormulas, term as evalTerm, type Vars } from "@/logic/model";
 import { type NumberSym, numberSym, polyIntegral } from "@/logic/polynomial";
-import { isAbsentProofRecord, isRuleHeader, verifyCasesProof, verifyInductionProof as verifyInductionKernel, verifyLemmaProof, verifyTrivialProof } from "@/logic/proof-kernel";
+import { isAbsentProofRecord, isExistentialUnknown, isRuleHeader, verifyCasesProof, verifyInductionProof as verifyInductionKernel, verifyLemmaProof, verifyTrivialProof } from "@/logic/proof-kernel";
 import { checkRupCertificate } from "@/logic/sat";
 import { checkRewriteCertificate } from "@/logic/simp";
 import { checkArrayAxiomCertificate, checkArrayExtCertificate, checkDpllTCertificate, checkForallInstCertificate, checkSosCertificate } from "@/logic/smt";
@@ -30,7 +30,7 @@ import { cloneContext, type Context, fitsOf, formulaOf, noEvalContext, refuteLin
 import { checkSymbolicLivenessCertificate } from "@/logic/symbolic-temporal";
 import { and, ANY_REST_SCHEMA, atom as atomFormula, type Cases, cleanVar, concrete, equal, FALSE, fieldsWithRest, type Formula, itemsOf as symListItems, leavesOf, not, one, or, product, type Sym, TRUE } from "@/logic/symbols";
 import { checkLivenessCertificate, checkRefinementCertificate } from "@/logic/temporal";
-import { Atom, buildOf, compareValues, DeferredCall, forAllGoal, isForm, isListTerm, isPlainObject, LogicForm, LogicValue, LogicVariable, nameFunctions, nameOf, optionalField, pushMap, recordKeys, type RelationInfo, relationOf, replaceTerm, replaceVariables, sameValue, show, valueKey } from "@/logic/terms";
+import { Atom, buildOf, compareValues, DeferredCall, forAllGoal, isForm, isListTerm, isPlainObject, LogicForm, LogicValue, LogicVariable, nameFunctions, nameOf, optionalField, pushMap, recordKeys, type RelationInfo, relationOf, replaceTerm, replaceVariables, sameValue, show, Unknown, valueKey } from "@/logic/terms";
 import { checkTraceCertificate } from "@/logic/trace";
 import { module as valueModule } from "@/modules/value";
 import { add, compare, fromRational, isNumber, multiply, negate, ONE, type Rational, toRational, ZERO } from "@/numbers/exact";
@@ -135,6 +135,15 @@ const verifyAbsentNode = (node: Record<string, unknown>): boolean => {
 const isPrimitive = (v: unknown): boolean =>
   ((((v === null) || ((typeof v) === "boolean")) || ((typeof v) === "number")) || ((typeof v) === "string")) || isNumber(v);
 
+const isValidSamePremise = (pair: unknown): boolean => {
+  if (!(Array.isArray(pair)) || (pair.length !== 2)) {
+    return false;
+  }
+  const a = pair[0];
+  const b = pair[1];
+  return sameValue(a, b) || (((a instanceof Unknown) || (b instanceof Unknown)) || (isExistentialUnknown(a) || isExistentialUnknown(b)));
+};
+
 /** Checks a `why` premise node (fact, check, same, absent, or nested derivation). */
 const verifyWhyPremise = (node: unknown): boolean => {
   if (!(isRecord(node))) {
@@ -150,7 +159,7 @@ const verifyWhyPremise = (node: unknown): boolean => {
     return true;
   }
   if ("same" in node) {
-    return (Array.isArray(node.same) && (node.same.length === 2)) && sameValue(node.same[0], node.same[1]);
+    return isValidSamePremise(node.same);
   }
   if ("absent" in node) {
     return verifyAbsentNode(node);

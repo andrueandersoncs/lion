@@ -1,0 +1,25 @@
+{
+  "id": "tptp-epr-puz001-agatha",
+  "pillar": "proofs",
+  "statement": "Define a function of three distinct resident names (victim, butler, charles) that proves TPTP PUZ001+1 (Dreadbury Mansion / Who killed Aunt Agatha?) in quantified first-order logic via proof/smt and returns {proved, valid} where valid is checked by proof/valid?.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["solveAgatha"],
+    [
+      "and",
+      [
+        "=",
+        ["solveAgatha", "agatha", "butler", "charles"],
+        { "proved": true, "valid": true }
+      ],
+      [
+        "=",
+        ["solveAgatha", "aunt", "steward", "nephew"],
+        { "proved": true, "valid": true }
+      ]
+    ]
+  ],
+  "tags": ["proofs", "tptp", "epr", "fof", "puz001"],
+  "origin": "TPTP PUZ001+1 Dreadbury Mansion (quantified FOF/EPR)"
+}

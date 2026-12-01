@@ -3,6 +3,7 @@
  * Verified structural proof-kernel checkers for trivial, lemma, cases, induction, rule-header, and absent proof records.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isExistentialUnknown accepts well-formed some unknowns and rejects concrete values or malformed arrays (proved: true, proof/valid?: true)
  * - [prove] isAbsentProofRecord rejects forged { check: true } and { check: true, proved: true } and bare { absent } (proved: true, proof/valid?: true)
  * - [prove] verifyTrivialProof accepts exact { kind: trivial, value: true } and rejects false or extra-key objects (proved: true, proof/valid?: true)
  * - [prove] verifyLemmaProof requires non-empty claim and valid subproofs (proved: true, proof/valid?: true)
@@ -73,3 +74,7 @@ export const verifyInductionProof = (rec: Record<string, unknown>, verifySub: (s
 /** Accepts only single-key `{ same: [a, b] }` or justified `{ absent, certificate|induction|because }` records; rejects forged `{ check: true }`. */
 export const isAbsentProofRecord = (rec: Record<string, unknown>): boolean =>
   (Object.hasOwn(rec, "same") && ((Object.keys(rec)).length === 1)) || (Object.hasOwn(rec, "absent") && (Object.hasOwn(rec, "certificate") || Object.hasOwn(rec, "induction") || Object.hasOwn(rec, "because")));
+
+/** Whether a value is a well-formed chase existential unknown term `["some", "?var", goal]`. */
+export const isExistentialUnknown = (value: unknown): boolean =>
+  Array.isArray(value) && ((value).length === 3) && ((value).at(0) === "some") && (typeof ((value).at(1)) === "string") && ((value).at(1)).startsWith("?") && Array.isArray((value).at(2));

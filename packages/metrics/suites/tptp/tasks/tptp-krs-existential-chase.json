@@ -1,0 +1,17 @@
+{
+  "id": "tptp-krs-existential-chase",
+  "pillar": "proofs",
+  "statement": "Define a function of a concrete mother name m that declares a keyed mother(c, m) relation, an existential rule (every person has a mother), and a twin sharing rule, asserts alice and bob are twins with bob's mother m, proves mother(alice, m) with proof/prove, and returns {proved, valid} where valid is verified by proof/valid?.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["proveChase"],
+    [
+      "and",
+      ["=", ["proveChase", "carol"], { "proved": true, "valid": true }],
+      ["=", ["proveChase", "diana"], { "proved": true, "valid": true }]
+    ]
+  ],
+  "tags": ["proofs", "tptp", "krs", "existential", "chase"],
+  "origin": "TPTP KRS/CSR existential Horn TGD + functional key chase verification"
+}

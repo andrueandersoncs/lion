@@ -124,6 +124,7 @@
       "fromSpec": "specs/proof-kernel.lion.json",
       "names": [
         "isAbsentProofRecord",
+        "isExistentialUnknown",
         "isRuleHeader",
         "verifyCasesProof",
         "verifyInductionProof as verifyInductionKernel",
@@ -262,6 +263,7 @@
         "replaceVariables",
         "sameValue",
         "show",
+        "Unknown",
         "valueKey"
       ],
       "typeNames": [
@@ -965,6 +967,114 @@
       ]
     },
     {
+      "name": "isValidSamePremise",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "pair",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "pair"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "pair",
+                  "length"
+                ],
+                2
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "define",
+          "a",
+          [
+            "index",
+            "pair",
+            0
+          ]
+        ],
+        [
+          "define",
+          "b",
+          [
+            "index",
+            "pair",
+            1
+          ]
+        ],
+        [
+          "return",
+          [
+            "or",
+            [
+              "sameValue",
+              "a",
+              "b"
+            ],
+            [
+              "or",
+              [
+                "or",
+                [
+                  "instanceof",
+                  "a",
+                  "Unknown"
+                ],
+                [
+                  "instanceof",
+                  "b",
+                  "Unknown"
+                ]
+              ],
+              [
+                "or",
+                [
+                  "isExistentialUnknown",
+                  "a"
+                ],
+                [
+                  "isExistentialUnknown",
+                  "b"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "verifyWhyPremise",
       "doc": "Checks a `why` premise node (fact, check, same, absent, or nested derivation).",
       "export": false,
@@ -1152,56 +1262,11 @@
             [
               "return",
               [
-                "and",
+                "isValidSamePremise",
                 [
-                  "and",
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "Array"
-                    ],
-                    "isArray",
-                    [
-                      ".",
-                      "node",
-                      "same"
-                    ]
-                  ],
-                  [
-                    "=",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "node",
-                        "same"
-                      ],
-                      "length"
-                    ],
-                    2
-                  ]
-                ],
-                [
-                  "sameValue",
-                  [
-                    "index",
-                    [
-                      ".",
-                      "node",
-                      "same"
-                    ],
-                    0
-                  ],
-                  [
-                    "index",
-                    [
-                      ".",
-                      "node",
-                      "same"
-                    ],
-                    1
-                  ]
+                  ".",
+                  "node",
+                  "same"
                 ]
               ]
             ]

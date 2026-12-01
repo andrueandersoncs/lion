@@ -10167,7 +10167,7 @@ CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP claus
 
 #### `proof/smt`
 
-Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, EUF congruence closure, McCarthy arrays with extensionality, bit-vectors, ADTs, Skolemization, and iterative E-graph forall E-matching with claim-bound dpll-t certificates.
+Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, minimal-core EUF congruence closure with uninterpreted predicates, McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, and multi-trigger E-graph forall E-matching with claim-bound dpll-t certificates (returning sound unknown whenever quantifiers or non-SoS nonlinear constraints remain open).
 
 #### `proof/calc`
 
@@ -11761,7 +11761,7 @@ Because every Lion program and value is valid JSON, a proof certificate is an or
 
 - **Linear & mixed-integer arithmetic** (`proof/prove`, `proof/bounds`, `proof/optimize`): Farkas linear combinations, Chvátal-Gomory integer rounding, and Omega dichotomy split trees checked with exact rational arithmetic.
 - **Boolean & bit-vector SAT** (`proof/sat`, `proof/smt`): 1-UIP CDCL with two-watched-literals, VSIDS, and Luby restarts emits RUP/LRAT-hinted certificates checked by linear-time reverse unit propagation.
-- **Combined theories** (`proof/smt`): Lazy DPLL(T) binds theory lemmas (LIA/LRA, polynomial sum-of-squares, EUF congruence with verified rewrite replay, McCarthy arrays with extensionality, bit-vectors, ADTs, and E-graph-modulo `forall` E-matching) to an explicit atom table and axiom list.
+- **Combined theories** (`proof/smt`): Lazy DPLL(T) binds theory lemmas (LIA/LRA, polynomial sum-of-squares, minimal-core EUF congruence with uninterpreted predicates and verified rewrite replay, McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, and multi-trigger E-graph-modulo `forall` E-matching) to an explicit atom table and axiom list, and returns sound `unknown` whenever unrefuted quantifiers or non-SoS nonlinear constraints remain.
 - **Temporal & state-machine proofs** (`proof/invariant`, `proof/bmc`, `proof/liveness`, `proof/refines`, `proof/trace`): Inductive invariants, `k`-induction, IC3/PDR-strengthened invariants, symbolic ranking variants, symbolic/finite stuttering refinement, and Generalized Büchi LTL each emit structured certificates that bind their phases together and reject tampered claims.
 
 ### Why symmetry is restricted to safety

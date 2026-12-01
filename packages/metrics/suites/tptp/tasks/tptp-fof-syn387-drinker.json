@@ -1,0 +1,17 @@
+{
+  "id": "tptp-fof-syn387-drinker",
+  "pillar": "proofs",
+  "statement": "Define a function of a unary predicate name pred that proves TPTP SYN387+1 (Pelletier 18 / Drinker's Paradox: exists y. forall x. (pred(y) -> pred(x))) by refuting its negation via proof/smt and returns {proved, valid} where valid is checked by proof/valid?.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["proveDrinker"],
+    [
+      "and",
+      ["=", ["proveDrinker", "Drinks"], { "proved": true, "valid": true }],
+      ["=", ["proveDrinker", "F"], { "proved": true, "valid": true }]
+    ]
+  ],
+  "tags": ["proofs", "tptp", "fof", "skolemization", "syn387"],
+  "origin": "TPTP SYN387+1 / Pelletier 18 Drinker's Paradox (quantifier alternation)"
+}

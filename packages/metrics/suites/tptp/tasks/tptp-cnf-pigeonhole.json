@@ -1,0 +1,17 @@
+{
+  "id": "tptp-cnf-pigeonhole",
+  "pillar": "proofs",
+  "statement": "Define a function of hole count h that builds the Pigeonhole Principle CNF PHP(h+1, h) (each of h+1 pigeons in at least one of h holes, no two pigeons in the same hole), proves it unsatisfiable with proof/sat, and returns {proved, valid} where valid is checked by proof/valid?.",
+  "inputs": {},
+  "check": [
+    "lambda",
+    ["solvePhp"],
+    [
+      "and",
+      ["=", ["solvePhp", 3], { "proved": true, "valid": true }],
+      ["=", ["solvePhp", 4], { "proved": true, "valid": true }]
+    ]
+  ],
+  "tags": ["proofs", "tptp", "cnf", "sat"],
+  "origin": "TPTP SYN/MSC propositional CNF Pigeonhole Principle PHP(h+1, h)"
+}

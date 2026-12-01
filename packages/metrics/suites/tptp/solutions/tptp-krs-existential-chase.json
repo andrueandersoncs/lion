@@ -1,0 +1,25 @@
+[
+  "lambda",
+  ["m"],
+  [
+    "begin",
+    ["relation", "person", ["p"]],
+    ["relation", "mother", ["c", "mom"], { "key": ["c"] }],
+    ["relation", "twin", ["a", "b"]],
+    ["rule", ["exists", ["?mom"], ["mother", "?p", "?mom"]], ["person", "?p"]],
+    [
+      "rule",
+      ["mother", "?b", "?mom"],
+      ["and", ["twin", "?a", "?b"], ["mother", "?a", "?mom"]]
+    ],
+    ["fact", ["person", "alice"]],
+    ["fact", ["person", "bob"]],
+    ["fact", ["twin", "alice", "bob"]],
+    ["fact", ["mother", "bob", "m"]],
+    ["define", "res", ["proof/prove", ["mother", "alice", "m"]]],
+    {
+      "proved": ["object/get", "res", "proved"],
+      "valid": ["proof/valid?", "res"]
+    }
+  ]
+]

@@ -1,0 +1,42 @@
+[
+  "lambda",
+  ["rel"],
+  [
+    "begin",
+    [
+      "define",
+      "res",
+      [
+        "proof/smt",
+        [
+          "array/make",
+          "and",
+          [
+            "array/make",
+            "forall",
+            ["quote", ["x", "y", "z"]],
+            [
+              "array/make",
+              "implies",
+              [
+                "array/make",
+                "and",
+                ["array/make", "rel", "x", "y"],
+                ["array/make", "rel", "y", "z"]
+              ],
+              ["array/make", "rel", "x", "z"]
+            ]
+          ],
+          ["array/make", "rel", "a", "b"],
+          ["array/make", "rel", "b", "c"],
+          ["array/make", "rel", "c", "d"],
+          ["array/make", "not", ["array/make", "rel", "a", "d"]]
+        ]
+      ]
+    ],
+    {
+      "proved": ["object/get", "res", "proved"],
+      "valid": ["proof/valid?", ["object/get", "res", "proof"]]
+    }
+  ]
+]

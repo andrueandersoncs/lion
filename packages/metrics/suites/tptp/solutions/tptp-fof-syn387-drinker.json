@@ -1,0 +1,38 @@
+[
+  "lambda",
+  ["pred"],
+  [
+    "begin",
+    [
+      "define",
+      "res",
+      [
+        "proof/smt",
+        [
+          "array/make",
+          "not",
+          [
+            "array/make",
+            "exists",
+            ["quote", ["y"]],
+            [
+              "array/make",
+              "forall",
+              ["quote", ["x"]],
+              [
+                "array/make",
+                "implies",
+                ["array/make", "pred", "y"],
+                ["array/make", "pred", "x"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      "proved": ["object/get", "res", "proved"],
+      "valid": ["proof/valid?", ["object/get", "res", "proof"]]
+    }
+  ]
+]

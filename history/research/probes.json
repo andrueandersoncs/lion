@@ -23955,5 +23955,375 @@
         ["else", ["quote", "broken"]]
       ]
     ]
+  },
+  {
+    "case": "smt-sound-unknown-on-incomplete",
+    "area": "logic",
+    "program": [
+      "begin",
+      [
+        "define",
+        "nra",
+        [
+          "proof/smt",
+          {
+            "formula": [
+              "quote",
+              ["and", [">", ["*", "x", "y"], 0], ["<", "x", 0], [">=", "y", 0]]
+            ],
+            "vars": { "x": "real", "y": "real" }
+          }
+        ]
+      ],
+      [
+        "define",
+        "grp",
+        [
+          "proof/smt",
+          [
+            "quote",
+            [
+              "and",
+              ["forall", ["x"], ["=", ["mul", "e", "x"], "x"]],
+              ["forall", ["x"], ["=", ["mul", "x", "x"], "e"]],
+              ["!=", ["mul", "a", "b"], ["mul", "b", "a"]]
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["object/get", "nra", "satisfiable"], false],
+            ["=", ["object/get", "nra", "unknown"], true],
+            ["=", ["object/get", "grp", "satisfiable"], false],
+            ["=", ["object/get", "grp", "unknown"], true]
+          ],
+          ["quote", "unknown"]
+        ],
+        ["else", ["quote", "false-sat"]]
+      ]
+    ]
+  },
+  {
+    "case": "smt-ematch-subtrigger-pruning",
+    "area": "logic",
+    "program": [
+      "cond",
+      [
+        [
+          "not",
+          [
+            "string/includes",
+            ["repo/read", "packages/core/src/logic/smt.ts"],
+            "pruneSubTriggers"
+          ]
+        ],
+        ["quote", "unpruned"]
+      ],
+      [
+        "else",
+        [
+          "begin",
+          [
+            "define",
+            "r",
+            [
+              "proof/smt",
+              [
+                "quote",
+                [
+                  "and",
+                  ["forall", ["x"], ["=", ["f", ["f", "x"]], "x"]],
+                  ["!=", ["f", "a"], "a"]
+                ]
+              ]
+            ]
+          ],
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["=", ["object/get", "r", "satisfiable"], false],
+                ["=", ["object/get", "r", "unknown"], true]
+              ],
+              ["quote", "pruned"]
+            ],
+            ["else", ["quote", "broken"]]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "proof-valid-chase-same-justification",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["relation", "person", ["p"]],
+      ["relation", "mother", ["c", "m"], { "key": ["c"] }],
+      ["relation", "twin", ["a", "b"]],
+      ["rule", ["exists", ["?m"], ["mother", "?p", "?m"]], ["person", "?p"]],
+      [
+        "rule",
+        ["mother", "?b", "?m"],
+        ["and", ["twin", "?a", "?b"], ["mother", "?a", "?m"]]
+      ],
+      ["fact", ["person", "alice"]],
+      ["fact", ["person", "bob"]],
+      ["fact", ["twin", "alice", "bob"]],
+      ["fact", ["mother", "bob", "carol"]],
+      ["define", "r", ["proof/prove", ["mother", "alice", "carol"]]],
+      ["define", "forged", ["proof/valid?", ["quote", { "same": [1, 2] }]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["object/get", "r", "proved"], true],
+            ["=", ["proof/valid?", "r"], true],
+            ["=", "forged", false]
+          ],
+          ["quote", "verified"]
+        ],
+        ["else", ["quote", "rejected"]]
+      ]
+    ]
+  },
+  {
+    "case": "smt-uninterpreted-predicates",
+    "area": "logic",
+    "program": [
+      "begin",
+      [
+        "define",
+        "r1",
+        ["proof/smt", ["quote", ["and", ["P", "a"], ["not", ["P", "a"]]]]]
+      ],
+      [
+        "define",
+        "r2",
+        [
+          "proof/smt",
+          ["quote", ["and", ["=", "x", "y"], ["P", "x"], ["not", ["P", "y"]]]]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["object/get", "r1", "proved"], true],
+            ["=", ["proof/valid?", ["object/get", "r1", "proof"]], true],
+            ["=", ["object/get", "r2", "proved"], true],
+            ["=", ["proof/valid?", ["object/get", "r2", "proof"]], true]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "unsupported"]]
+      ]
+    ]
+  },
+  {
+    "case": "smt-functional-skolemization",
+    "area": "logic",
+    "program": [
+      "begin",
+      [
+        "define",
+        "drinker",
+        [
+          "proof/smt",
+          [
+            "quote",
+            [
+              "forall",
+              ["y"],
+              ["exists", ["x"], ["and", ["F", "y"], ["not", ["F", "x"]]]]
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["object/get", "drinker", "proved"], true],
+            ["=", ["proof/valid?", ["object/get", "drinker", "proof"]], true]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "unsupported"]]
+      ]
+    ]
+  },
+  {
+    "case": "smt-multi-trigger-and-epr",
+    "area": "logic",
+    "program": [
+      "begin",
+      [
+        "define",
+        "trans",
+        [
+          "proof/smt",
+          [
+            "quote",
+            [
+              "and",
+              [
+                "forall",
+                ["x", "y", "z"],
+                [
+                  "implies",
+                  ["and", ["R", "x", "y"], ["R", "y", "z"]],
+                  ["R", "x", "z"]
+                ]
+              ],
+              ["R", "a", "b"],
+              ["R", "b", "c"],
+              ["not", ["R", "a", "c"]]
+            ]
+          ]
+        ]
+      ],
+      [
+        "define",
+        "agatha",
+        [
+          "proof/smt",
+          [
+            "quote",
+            [
+              "and",
+              ["lives", "agatha"],
+              ["lives", "butler"],
+              ["lives", "charles"],
+              ["!=", "agatha", "butler"],
+              ["!=", "agatha", "charles"],
+              ["!=", "butler", "charles"],
+              [
+                "exists",
+                ["x"],
+                ["and", ["lives", "x"], ["killed", "x", "agatha"]]
+              ],
+              [
+                "forall",
+                ["x"],
+                [
+                  "implies",
+                  ["lives", "x"],
+                  [
+                    "or",
+                    ["=", "x", "agatha"],
+                    ["=", "x", "butler"],
+                    ["=", "x", "charles"]
+                  ]
+                ]
+              ],
+              [
+                "forall",
+                ["x", "y"],
+                [
+                  "implies",
+                  ["killed", "x", "y"],
+                  ["and", ["hates", "x", "y"], ["not", ["richer", "x", "y"]]]
+                ]
+              ],
+              [
+                "forall",
+                ["x"],
+                [
+                  "implies",
+                  ["hates", "agatha", "x"],
+                  ["not", ["hates", "charles", "x"]]
+                ]
+              ],
+              [
+                "forall",
+                ["x"],
+                [
+                  "implies",
+                  ["and", ["lives", "x"], ["!=", "x", "butler"]],
+                  ["hates", "agatha", "x"]
+                ]
+              ],
+              ["not", ["hates", "agatha", "butler"]],
+              [
+                "forall",
+                ["x"],
+                [
+                  "implies",
+                  ["and", ["lives", "x"], ["not", ["richer", "x", "agatha"]]],
+                  ["hates", "butler", "x"]
+                ]
+              ],
+              [
+                "forall",
+                ["x"],
+                ["implies", ["hates", "agatha", "x"], ["hates", "butler", "x"]]
+              ],
+              [
+                "forall",
+                ["x"],
+                [
+                  "implies",
+                  ["lives", "x"],
+                  [
+                    "exists",
+                    ["y"],
+                    ["and", ["lives", "y"], ["not", ["hates", "x", "y"]]]
+                  ]
+                ]
+              ],
+              ["not", ["killed", "agatha", "agatha"]]
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["object/get", "trans", "proved"], true],
+            ["=", ["proof/valid?", ["object/get", "trans", "proof"]], true],
+            ["=", ["object/get", "agatha", "proved"], true],
+            ["=", ["proof/valid?", ["object/get", "agatha", "proof"]], true]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "unsupported"]]
+      ]
+    ]
+  },
+  {
+    "case": "tptp-capability-suite",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["define", "tasks", ["repo/files", "packages/metrics/suites/tptp/tasks"]],
+      [
+        "define",
+        "sols",
+        ["repo/files", "packages/metrics/suites/tptp/solutions"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["array/length", "tasks"], 5],
+            ["=", ["array/length", "tasks"], ["array/length", "sols"]]
+          ],
+          ["quote", "present"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
   }
 ]

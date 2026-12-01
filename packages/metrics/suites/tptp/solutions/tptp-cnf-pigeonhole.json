@@ -1,0 +1,107 @@
+[
+  "lambda",
+  ["h"],
+  [
+    "begin",
+    ["define", "pigeons", ["number/add", "h", 1]],
+    [
+      "define",
+      "varId",
+      [
+        "lambda",
+        ["p", "hole"],
+        ["number/add", ["number/add", ["number/multiply", "p", "h"], "hole"], 1]
+      ]
+    ],
+    [
+      "define",
+      "range",
+      [
+        "lambda",
+        ["n"],
+        [
+          "begin",
+          [
+            "define",
+            "go",
+            [
+              "lambda",
+              ["i", "acc"],
+              [
+                "cond",
+                [["number/greaterThanOrEqualTo", "i", "n"], "acc"],
+                [
+                  "else",
+                  [
+                    "go",
+                    ["number/add", "i", 1],
+                    ["array/concat", "acc", ["array/make", "i"]]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          ["go", 0, ["quote", []]]
+        ]
+      ]
+    ],
+    ["define", "ps", ["range", "pigeons"]],
+    ["define", "hs", ["range", "h"]],
+    [
+      "define",
+      "atLeastOne",
+      [
+        "array/map",
+        "ps",
+        [
+          "lambda",
+          ["p"],
+          ["array/map", "hs", ["lambda", ["hole"], ["varId", "p", "hole"]]]
+        ]
+      ]
+    ],
+    [
+      "define",
+      "atMostOne",
+      [
+        "array/flat-map",
+        "hs",
+        [
+          "lambda",
+          ["hole"],
+          [
+            "array/flat-map",
+            "ps",
+            [
+              "lambda",
+              ["p1"],
+              [
+                "array/map",
+                [
+                  "array/filter",
+                  "ps",
+                  ["lambda", ["p2"], ["number/greaterThan", "p2", "p1"]]
+                ],
+                [
+                  "lambda",
+                  ["p2"],
+                  [
+                    "array/make",
+                    ["number/subtract", 0, ["varId", "p1", "hole"]],
+                    ["number/subtract", 0, ["varId", "p2", "hole"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    ["define", "clauses", ["array/concat", "atLeastOne", "atMostOne"]],
+    ["define", "res", ["proof/sat", "clauses"]],
+    {
+      "proved": ["object/get", "res", "proved"],
+      "valid": ["proof/valid?", ["object/get", "res", "proof"]]
+    }
+  ]
+]
