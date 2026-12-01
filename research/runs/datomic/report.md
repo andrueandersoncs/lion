@@ -1,34 +1,37 @@
-# What Can Lion Learn and Adopt from Datomic?
+# What Can Lion Learn and Adopt from Datomic and DataScript?
 
-Run `datomic`, 2026-12-01, steps `80-dt-frame` to `82-dt-sources`. The interactive explorer page is `explorer.html` beside this file; build it with `build-explorer.mjs` as `research/README.md` says.
+Run `datomic`, 2026-12-01, steps `80-dt-frame` to `84-dt-datascript`. The interactive explorer page is `explorer.html` beside this file; build it with `build-explorer.mjs` as `research/README.md` says.
 
 ## Executive Verdict
 
-**Yes — Lion can adopt 7 concrete, high-leverage mechanisms from Datomic without giving up Lion's stronger relational, incremental, or formal-verification foundations.**
+**Yes — Lion can adopt 9 concrete, high-leverage mechanisms from Datomic and DataScript without giving up Lion's stronger relational, incremental, or formal-verification foundations.**
 
-Lion *already* matches or surpasses Datomic on several of Datomic's signature selling points:
+Lion *already* matches or surpasses Datomic and DataScript on several of their signature selling points:
 - **SWMR read replicas & immutable segment caching (`ReadReplica`, `ObjectStoreJournalStore`, `Prolly`):** Already built in `@lionlang/core` (verified live by `lion-datomic-probe-2026-12-01`: `ReadReplica.sync()` incrementally applies committed WAL deltas locally with zero writer contention) — plus Lion supports true copy-on-write branching (`ForkedJournalStore`), which Datomic explicitly cannot do (*"`as-of` is not a branch"*).
-- **Speculative pure-function counterfactuals (`assuming` vs. `d/with`):** Already built into Lion's core language (verified by `dt-temporal-history.json` and `dt-filter-views.json`) — and Lion's `assuming` works *inline* inside Datalog rules, `find`, queries, and `proof/*`, whereas Datomic's `d/with` is a host-level API call.
+- **Speculative pure-function counterfactuals (`assuming` vs. `d/with`):** Already built into Lion's core language (verified by `dt-temporal-history.json` and `dt-filter-views.json`) — and Lion's `assuming` works *inline* inside Datalog rules, `find`, queries, and `proof/*`, whereas Datomic/DataScript's `d/with` is a host-level API call.
 - **Open-schema EAVT expressibility *with* structural schemas:** Verified by `dt-eavt-and-schemas.json` — Lion's n-ary relations natively express Datomic's 5-column EAVT datoms (`["relation", "datom", ["e", "a", "v", "tx", "added"]]`) *while also* enforcing structural `schema` invariants automatically on every row (something Datomic's universal EAVT model explicitly trades away).
-- **Query optimization, incremental view maintenance, and formal verification:** Lion already has worst-case optimal Generic Join, DBSP-style incremental maintenance (`weights.ts`), exact arbitrary-precision numbers, and kernel-verified SMT/PDR proofs (`proof/*`), none of which exist in Datomic.
+- **Querying plain in-memory JSON collections directly:** Verified by `dt-datascript-collections.json` — Lion's `in` already reproduces DataScript's README query over plain arrays/records without inserting database facts.
+- **Query optimization, incremental view maintenance, and formal verification:** Lion already has worst-case optimal Generic Join (avoiding DataScript's clause-by-clause `(R1 × R2)` cartesian hash-join blowups documented in `dt-datascript-internals`), DBSP-style incremental maintenance (`weights.ts`), exact arbitrary-precision numbers, and kernel-verified SMT/PDR proofs (`proof/*`).
 
-Where Datomic *does* genuinely pull ahead of Lion today — verified empirically by six Lion probes (`lion-probes-dt-2026-12-01`) and one host benchmark/API probe (`lion-datomic-probe-2026-12-01`) at commit `6130872` — is in **ergonomic graph projection (`pull`), first-class temporal/provenance queryability (reified transactions, log API, `as-of`/`since`/`history` multi-DB joins), ordered range indexes (`AVET`), per-clause `query-stats`, composable predicate-filtered DB views (`filter`), and GDPR-grade excision**.
+Where Datomic and DataScript genuinely pull ahead of Lion today — verified empirically by seven Lion language probes and two host benchmark/API probes (`lion-probes-dt-2026-12-01`, `lion-datomic-probe-2026-12-01`, `lion-datascript-probe-2026-12-01`, `lion-probes-ds-2026-12-01`) — is in **ergonomic graph projection (`pull` with an explicit-stack state machine), first-class temporal/provenance queryability (reified transactions, log API, `as-of`/`since`/`history` multi-DB joins), zero-read lazy demand-paged persistent B+ tree storage (`BTSet` / `IStorage`), ordered range indexes (`AVET`), structured `TxReport` deltas + relation-scoped `listen!`, per-clause `query-stats`, protocol-driven predicate-filtered DB views (`filter`), and GDPR-grade excision**.
 
 ---
 
 ## Derived Rankings & Two-Stage Roadmap
 
-The research model weighs **9 Datomic mechanisms** against **19 external sources** (13 Datomic official reference chapters, 3 `trydatomic.org` guides, plus DataScript, Datalevin, and XTDB as independent system precedents) and **2 primary Lion probe runs** (25 Lion claims + 55 external claims; 0 unquoted numbers, 0 unanswered claims, 0 unsettled assumptions, 0 disputes).
+The research model weighs **12 Datomic and DataScript mechanisms** against **23 external sources** (13 Datomic official reference chapters, 5 DataScript docs & internals deep dives, 3 `trydatomic.org` guides, Datalevin, and XTDB) and **4 primary Lion probe runs** (35 Lion claims + 75 external claims; 0 unquoted numbers, 0 unanswered claims, 0 unsettled assumptions, 0 disputes).
 
 ### Stage 1 — Start Now (No Unmet Prerequisites)
 
 | Stage 1 Rank | Candidate | Gains | Independent Publishers | Verdict | Precedents | Key Caveat |
 |---:|---|---:|---:|---|---|---|
-| **1** | **Declarative hierarchical Pull projection** (`declarative-pull-api`) | 3 | 4 | `worth adopting` | Datomic, DataScript, Datalevin (+ Try Datomic) | None blocking (builds directly on Lion's existing `references` FK metadata) |
+| **1** | **Declarative hierarchical Pull projection** (`declarative-pull-api`) | 3 | 4 | `worth adopting` | Datomic, DataScript, Datalevin (+ Try Datomic) | Use DataScript's explicit-stack state machine so unbounded `...` recursion never overflows the JS call stack |
 | **2** | **Reified transactions & queryable log** (`reified-tx-and-log`) | 3 | 3 | `worth adopting` | Datomic, XTDB (+ Try Datomic) | Transaction time (`txInstant`) is not domain valid time; unbounded history grows storage monotonically without `:db/noHistory` or excision |
-| **3** | **Ordered range indexes (AVET) & pushdown** (`ordered-range-indexes`) | 2 | 3 | `worth adopting` | Datomic, DataScript, Datalevin | Range-indexed columns add write-path maintenance overhead (make opt-in per column or background-merged) |
-| **4 (tie)** | **Composable predicate-filtered DB views** (`predicate-filtered-views`) | 2 | 2 | `worth adopting` | Datomic, DataScript | Per-row filter predicates are not free; filter only the query inputs that need filtering |
-| **4 (tie)** | **Opt-in per-clause `query-stats` profiler** (`query-stats-profiler`) | 2 | 2 | `worth adopting` | Datomic (+ Try Datomic) | Runtime instrumentation adds query overhead; keep opt-in outside hot production paths |
+| **3** | **Zero-read lazy demand-paged persistent B+ tree storage (`BTSet` / `IStorage`)** (`lazy-demand-paged-btree`) | 3 | 2 | `worth adopting` | DataScript, Datomic | Storage GC of unreferenced old tree nodes can be slow (`dt-datascript-storage`); DataScript's lazy `IStorage` is JVM-only while Lion's `Prolly` + `ObjectStore` already runs in JS/TS |
+| **4** | **Ordered range indexes (`AVET`) & pushdown** (`ordered-range-indexes`) | 2 | 3 | `worth adopting` | Datomic, DataScript, Datalevin | Range-indexed columns add write-path maintenance overhead (make opt-in per column or background-merged) |
+| **5 (tie)** | **Composable predicate-filtered DB views** (`predicate-filtered-views`) | 2 | 2 | `worth adopting` | Datomic, DataScript | Per-row filter predicates are not free; filter only the query inputs that need filtering |
+| **5 (tie)** | **Opt-in per-clause `query-stats` profiler** (`query-stats-profiler`) | 2 | 2 | `worth adopting` | Datomic (+ Try Datomic) | Runtime instrumentation adds query overhead; keep opt-in outside hot production paths |
+| **5 (tie)** | **Structured `TxReport` deltas & `listen!` subscriptions** (`tx-report-delta-listeners`) | 2 | 2 | `worth adopting` | DataScript, Datomic | Keep delta capture lightweight by piggybacking on `weights.ts` base-fact `net()` changes |
 
 ### Stage 2 — Builds on `reified-tx-and-log`
 
@@ -43,6 +46,7 @@ The research model weighs **9 Datomic mechanisms** against **19 external sources
 |---|---|---|
 | **Speculative counterfactual DB evaluation (`d/with`)** (`speculative-counterfactual-db`) | `Lion does this already` | Lion's `assuming` already evaluates speculative assertions/retractions/rules without mutating live state (`dt-temporal-history.json`) and composes inside Datalog rules, `find`, and `proof/*`. |
 | **Universal schema-free EAVT triple store** (`universal-eavt-datom-model`) | `Lion does this already` *(with schema caveat)* | Lion's n-ary relations already express open-schema EAVT datoms natively (`dt-eavt-and-schemas.json`) **without** sacrificing Lion's automatic structural `schema` enforcement, which Datomic's universal EAVT model explicitly lacks (`sc-datomic-arch`). |
+| **Direct Datalog querying over plain in-memory JSON collections** (`query-plain-collections`) | `Lion does this already` | Lion's `in` already queries plain arrays and records directly alongside predicates without asserting database facts (`dt-datascript-collections.json`). |
 
 ---
 
@@ -50,29 +54,39 @@ The research model weighs **9 Datomic mechanisms** against **19 external sources
 
 ### 1. Declarative Hierarchical `pull` Projection (`declarative-pull-api` — Stage 1, Rank #1)
 
-- **What Datomic & Try Datomic do (`dt-datomic-pull`, `dt-trydatomic-pull`, `dt-datascript-readme`, `dt-datalevin-readme`):**
+- **What Datomic, DataScript & Try Datomic do (`dt-datomic-pull`, `dt-trydatomic-pull`, `dt-datascript-internals`, `dt-datalevin-readme`):**
   - `(pull ?e [:pokemon/name (:pokemon/category :default :none) {:evolution/next ...} {:evolution/_next [:pokemon/name]}])` projects normalized facts directly into nested JSON/EDN trees.
   - Preserves entities missing optional attributes (whereas an inner join silently drops 3 of 4 rows in `dt-pull-projection.json`), supports forward & reverse reference traversal (`_attr`), `:as` renaming, `:default` fallbacks, `:limit` caps, and **cycle-safe bounded/unbounded recursion (`...` or depth `N`)**.
-  - Decouples *matching entities* (`:where`) from *shaping the returned tree* (`pattern` parameter).
-- **What Lion has today (`dt-pull-projection.json`):**
-  - Lion ALREADY supports declared foreign keys (`{"references": {"pokemon_id": ["pokemon", "id"]}}` on `relation`) and data-confirmed FK discovery (`discoverForeignKeys` in `packages/core/src/logic/ontology.ts`)!
-  - Lion's `find` templates can manually nest one hop (`["find", {"name": "?name", "next": ["find", ...]}, ...]`), but cannot express arbitrary-depth cycle-safe recursion, automatic reverse FK traversal, `:default`, `:limit`, or wildcard attribute expansion without verbose hand-written outer-join boilerplate.
-- **How to adopt in Lion:** Add a `["pull", relation, keyExpr, pattern]` special form / `find` projection powered by Lion's declared `references` (and `key`) metadata — reusing Lion's existing JSON syntax (`{"as": ..., "default": ..., "limit": ..., "depth": ...}` and `"reverse"` traversal along `references`) so it works identically in plain code, `find`, `query`, and MCP tools.
+  - **Open-source implementation blueprint from DataScript (`dt-datascript-internals`):** Implement recursive pull as an **explicit-stack state machine** rather than JS call-stack recursion so arbitrary-depth `...` graph projections never hit stack overflow.
+- **How to adopt in Lion:** Add a `["pull", relation, keyExpr, pattern]` special form / `find` projection powered by Lion's existing `references` FK metadata (`packages/core/src/logic/ontology.ts`) and `key` declarations.
 
 ### 2. Reified Transactions & Queryable Log (`reified-tx-and-log` — Stage 1, Rank #2)
 
 - **What Datomic & XTDB do (`dt-datomic-tx-model`, `dt-datomic-tx-data`, `dt-datomic-log`, `dt-trydatomic-timetravel`, `dt-xtdb-intro`):**
-  - Every transaction is a first-class entity stamped with `:db/txInstant` and arbitrary user provenance metadata (`"datomic.tx"` — actor, source URL, confidence score, import batch, valid-time release date).
-  - Every fact carries its asserting/retracting `tx` and polarity (`added: true/false`), and the time-ordered log (`tx-range`, `tx-ids`, `tx-data`) is directly queryable inside Datalog for O(changed transactions) audit queries.
+  - Every transaction is a first-class entity stamped with `:db/txInstant` and arbitrary user provenance metadata (`"datomic.tx"`), every fact links to its asserting/retracting `tx` and polarity (`added: true/false`), and the time-ordered log (`tx-range`, `tx-ids`, `tx-data`) is queryable inside Datalog.
 - **What Lion has today (`lion-datomic-probe-2026-12-01`):**
-  - `JournalEntry` already captures `revision`, `timestampMs`, and `meta?: Record<string, unknown>`, **but none of it is visible to Lion Datalog**: `Live database relations visible to Datalog: ["pokemon_type","user_pii"] (system tx/journal relation exposed: false)`.
-  - `retract` erases prior base facts from `LogicDatabase`, and `why` returns only `{"fact": [...], "given": true}` with no `tx` ID or timestamp (`dt-temporal-history.json`).
-- **How to adopt in Lion:** Expose virtual/system relations backed by `JournaledDatabase` (e.g., `tx(id, instant, meta)` and `tx/delta(tx, relation, tuple, added)`) plus an opt-in per-relation `history: false` (Datomic's `:db/noHistory`) for high-churn relations that do not need unbounded retention. Preserve the crucial distinction documented by Try Datomic: `txInstant` is *transaction time* (when Lion recorded the fact), while *valid time* remains domain-modeled (or optionally bitemporal as in XTDB).
+  - `JournalEntry` already stores `revision`, `timestampMs`, and `meta`, **but none of it is visible to Datalog** (`system tx/journal relation exposed: false`), and `why` returns only `{"fact": [...], "given": true}` with no `tx` ID or history (`dt-temporal-history.json`).
+- **How to adopt in Lion:** Expose virtual system relations (`tx(id, instant, meta)` and `tx/delta(tx, relation, tuple, added)`) backed by `JournaledDatabase`, plus opt-in per-relation `history: false` (`:db/noHistory`) for high-churn relations.
 
-### 3. Ordered Range Indexes (`AVET`) & Predicate Pushdown (`ordered-range-indexes` — Stage 1, Rank #3)
+### 3. Zero-Read Lazy Demand-Paged Persistent B+ Tree Storage (`lazy-demand-paged-btree` — Stage 1, Rank #3, from `tonsky/datascript`)
+
+- **What DataScript's open-source internals reveal (`dt-datascript-storage`, `dt-datascript-internals`):**
+  - **Zero-read lazy restore:** `d/restore(storage)` performs **0 reads** on open; a point lookup faults only `~2 + log_512(N)` = 3–6 B-tree blocks on demand.
+  - **Contiguous-array persistent B+ tree (`BTSet`):** Wide branching factor (`64`–`512`) over contiguous JS arrays gives **~3× faster range scans** than Red-Black binary trees AND O(log N) structural sharing so `d/store` only visits dirty nodes (`addr == null`) while cold subtrees unload under memory pressure (`:soft`/`:weak`/LRU).
+- **Measured Gap in Lion (`lion-datascript-probe-2026-12-01` at `N = 5,000`):**
+
+| Operation (`N = 5,000` facts, height 3 Prolly tree) | Lion Today (`prolly.ts` + `journal.ts`) | DataScript `IStorage` / `BTSet` |
+|---|---:|---:|
+| Initial `compact()` / `d/store` | `13.32 ms`, **159** `put` calls | Writes all initial tree nodes |
+| Second `compact()` after **1** new fact | `6.37 ms`, **3** `put` calls *(dedups chunks, but re-encodes all 5,003 facts in RAM)* | Only walks & writes `O(log N)` dirty path (`addr == null`) |
+| `openJournal()` BEFORE running any query | **`22.35 ms`, 159 / 159 `blockStore.get` calls (100% eager load!)** | **0 reads** on `d/restore`; 3–6 reads on first point lookup |
+
+- **Why:** `loadDatabaseFromProlly` (`packages/core/src/logic/prolly.ts`) eagerly calls `readProllyEntries(root, store)` to hydrate the entire database on open, and `snapshotDatabaseToProlly` re-encodes every fact in `database.facts` from scratch instead of mutating a persistent B+ tree.
+- **How to adopt in Lion:** Attach per-relation lazy Prolly/B+ tree roots on `openJournal` (reusing Lion's existing `CachedBlockStore` + `RelationSpine`!), and back live `TupleSet` ordered indexes with a persistent array-backed B+ tree (`BTSet`) so range scans, O(1) CoW `fork()`/`assuming`, and dirty-path incremental `compact()` all unify under one data structure.
+
+### 4. Ordered Range Indexes (`AVET`) & Predicate Pushdown (`ordered-range-indexes` — Stage 1, Rank #4)
 
 - **Measured Gap in Lion (`lion-datomic-probe-2026-12-01`):**
-  - Querying 1 matching row from `item(id, price)` via equality (`["item", "?id", N-1]`) vs. selective range (`["and", ["item", "?id", "?p"], ["number/greaterThan", "?p", N-2]]`):
 
 | Facts (`N`) | Equality Point Lookup (`TupleSet` hash) | Selective Range `>` (1 matching row) | Range / Point Slowdown |
 |---:|---:|---:|---:|
@@ -80,62 +94,57 @@ The research model weighs **9 Datomic mechanisms** against **19 external sources
 | 5,000 | 0.15 ms | 4.39 ms | **29.27×** |
 | 20,000 | **0.10 ms** | **14.43 ms** | **144.3×** (growth power **0.79**) |
 
-- **Why:** `TupleSet` in `packages/core/src/logic/model.ts` maintains only hash-map equality buckets (`Map<string, Tuple[]>`). Comparison predicates (`number/lessThan`, `number/greaterThan`, `string/lessThan`, `time/before`, etc.) cannot seek an index and scan every row of the relation.
-- **How to adopt in Lion:** Add opt-in sorted column indexes (`{"index": ["price"]}` or automatic ordered B-tree/sorted-array index on columns filtered by range operators) in `TupleSet` + pushdown of `<`, `<=`, `>`, `>=` bounds in `model.ts` — respecting Datomic Pro's caveat that AVET is more expensive to maintain on write, so opt-in or lazy-on-first-range-query materialization avoids penalizing write-heavy relations.
+- **Why:** `TupleSet` in `packages/core/src/logic/model.ts` builds only hash-map equality buckets (`Map<string, Tuple[]>`). Pushing `<`, `<=`, `>`, `>=` into an opt-in array-backed persistent B+ tree (`BTSet`) closes both this 144.3× range gap and `lazy-demand-paged-btree`'s persistent index need simultaneously.
 
-### 4. Composable Predicate-Filtered Database Views (`predicate-filtered-views` — Stage 1, Rank #4 tie)
+### 5. Composable Predicate-Filtered Views (`predicate-filtered-views` — Stage 1, Rank #5 tie)
 
-- **What Datomic & DataScript do (`dt-datomic-filters`, `dt-datascript-readme`):**
-  - `d/filter(db, pred)` produces a reusable, non-mutating filtered database value for row-level security (hiding `:user/passwordHash`), quarantining erroneous transaction IDs, or filtering by transaction provenance (`:source/confidence > 90`), and allows joining `$plain` and `$filtered` in a single query so filtering overhead is paid only where needed.
-- **What Lion has today (`dt-filter-views.json`):**
-  - `DatabasePermissions` controls only coarse relation-level write permissions (`readOnly`, `writableRelations`).
-  - `assuming` + `retract ... {"where": ...}` can hide rows for a single expression (`dt-filter-views.json`), but clones/retracts rather than exposing a reusable filtered DB value that composes with multi-DB queries and unmodified rules.
-- **How to adopt in Lion:** Add a read-only predicate view wrapper over `LogicDatabase` (or `JournalView.filter(predicate)`) that composes cleanly with `ReadReplica` and multi-DB query inputs while keeping unfiltered queries at zero overhead.
+- **DataScript's clean architecture trick (`dt-datascript-internals`):** Filtered databases require almost zero engine duplication when the query evaluator talks to narrow storage protocols (`IDB`, `ISearch`, `IIndexAccess`) rather than concrete `Map<string, TupleSet>` fields. Wrapping a read-only `LogicDatabase` / `ReadReplica` behind a minimal `RelationView` interface gives reusable row-level security, bad-tx quarantine, and provenance-filtered views joinable with an unfiltered DB (`$plain` + `$filtered`).
 
-### 5. Opt-In Per-Clause `query-stats` Profiler (`query-stats-profiler` — Stage 1, Rank #4 tie)
+### 6. Opt-In Per-Clause `query-stats` Profiler (`query-stats-profiler` — Stage 1, Rank #5 tie)
 
-- **What Datomic does (`dt-datomic-query-stats`, `dt-trydatomic-timetravel`):**
-  - `:query-stats true` returns per-phase clause schedule (`:sched`), `:rows-in`, `:rows-out`, `:binds-in`, `:binds-out`, top-3 `:expansion` hotspots, and `:warnings` (`:unbound-vars` when a clause enters with zero bound variables), plus full-scan protection on unbounded history queries.
-- **What Lion has today (`dt-query-stats-option.json`, `lion-datomic-probe-2026-12-01`):**
-  - `query` options are strictly `["order", "limit", "offset", "assert"]`; passing `{"stats": true}` fails with `Unknown query option "stats"`.
-  - `explainPlan` / `profileRun` (`packages/core/src/evaluation/profile.ts`) return only DB-level keys (`["invariants","relations","revision","rules","schemas","strata","totalBaseFacts","totalDerivedRows"]`) and aggregate `["durationMs","steps","totalFacts"]` — zero per-clause visibility.
-- **How to adopt in Lion:** Add opt-in `{"stats": true}` (or `profileQuery`) instrumenting Generic Join / clause evaluation in `packages/core/src/logic/model.ts` to emit per-clause `rowsIn`, `rowsOut`, `bindsIn`, `bindsOut`, top expansion hotspots, and `unboundVars` warnings — zero overhead when disabled.
+- `query` currently rejects `{"stats": true}` (`dt-query-stats-option.json`) and `explainPlan`/`profileRun` expose only DB-level keys (`lion-datomic-probe-2026-12-01`). Add opt-in `{"stats": true}` instrumenting `model.ts` clause/Generic-Join steps to report `sched`, `rowsIn`, `rowsOut`, `bindsIn`, `bindsOut`, top expansion hotspots, and `unboundVars` warnings with zero cost when disabled.
 
-### 6. Stage 2: First-Class Temporal Views (`as-of`, `since`, `history`) & Multi-DB Queries (`temporal-multidb-views`)
+### 7. Structured `TxReport` Deltas & `listen!` Subscriptions (`tx-report-delta-listeners` — Stage 1, Rank #5 tie, from `tonsky/datascript`)
 
-- **Depends on:** `reified-tx-and-log` (`fact-level transaction stamping and assertion/retraction history`).
-- **What Datomic, XTDB & Try Datomic do (`dt-datomic-filters`, `dt-trydatomic-timetravel`, `dt-xtdb-intro`, `dt-datascript-readme`):**
-  - Lazy `as-of(t)`, `since(t)`, and `history` views let unmodified Datalog queries inspect past states, and multi-DB inputs (`:in $ $then`) let a **single query** join or `not`-diff two revisions (`[$ ?e :stat/attack ?now] [$then ?e :stat/attack ?before] [(< ?before ?now)]`) — while keeping present-time queries strictly zero-overhead (*"The Present Pays No Penalty"*).
-- **What Lion has today (`dt-asof-option.json`, `lion-datomic-probe-2026-12-01`):**
-  - Host TypeScript `JournaledDatabase.checkout(1)` replays from checkpoint + journal into an isolated `LogicDatabase`, but inside Lion programs `query` rejects `{"asOf": 1}` and there is no way to query `history`/`since` or join two revisions in one query.
-- **How to adopt in Lion:** Keep Lion's hot current-state `TupleSet` untouched (preserving zero penalty for "now" queries), maintain an append-only fact-history index `(relation, tuple, tx, added)` alongside the journal, and add scoped temporal/multi-DB forms (e.g., `["as-of", tx, goal]`, `["since", tx, goal]`, `["history", goal]`) that generalize Lion's existing `was` unary goal operator!
+- **Measured Gap in Lion (`lion-datascript-probe-2026-12-01`):**
+  - `CommitResult` exposes only `["changed","entry","metrics","revision","value"]` — no structured `TxReport` (`dbBefore`, `dbAfter`, `txData` of asserted/retracted facts).
+  - `watchQuery` (`packages/core/src/logic/watch.ts`) re-executes every watcher's entire `ask()` callback on EVERY mutation: watching `item` triggered **3 `ask()` calls** (`1` initial + `2` after commits to a completely unrelated `audit` relation) while emitting `0` notifications.
+- **How to adopt in Lion:** Surface `weights.ts` / `FactChange.net()` directly on `CommitResult.txData` (`{ added, retracted, touchedRelations }`) and add relation-scoped `listen!` subscribers + touched-relation filtering in `tellWatchers` so unrelated writes skip re-evaluation in O(1).
 
-### 7. Stage 2: Audit-Preserving Physical Excision (`audit-preserving-excision`)
+### 8. Stage 2: First-Class Temporal Views (`temporal-multidb-views`) & Audit-Preserving Excision (`audit-preserving-excision`)
 
-- **Depends on:** `reified-tx-and-log`.
-- **Measured Gap in Lion (`lion-datomic-probe-2026-12-01`):** Retracting `["user_pii", "u42", "alice@example.com"]` and calling `jdb.compact()` drops the live row (`live user_pii rows=0`) **but leaves `"alice@example.com"` permanently readable in `store.readRange(0)` (`retracted PII still present in WAL readRange(0)=true`)**.
-- **What Datomic does (`dt-datomic-excision`, `dt-datomic-bg-indexing`):**
-  - Physically scrubs matching datoms from both indexes and the transaction log during background compaction while keeping an **un-excisable audit marker** (*"forgetting and remembering that you forgot"*).
-- **Caveat (and why it is optional/background-only):** Single-origin precedent (Datomic Pro only); Datomic explicitly warns excision defeats sublinear indexing (O(N) compaction scan) and left it out of Datomic Cloud. In Lion, implement it strictly as an explicit offline/background `JournaledDatabase.excise(predicate)` compaction pass that rewrites Prolly checkpoints + WAL segments and appends a protected `excision` audit record — never on the synchronous write path.
+- Both build on `reified-tx-and-log`:
+  - **`temporal-multidb-views`:** Generalize Lion's `was` operator to `["as-of", tx, goal]`, `["since", tx, goal]`, and `["history", goal]` + multi-DB joins, while keeping present-time queries zero-overhead (*"The Present Pays No Penalty"*).
+  - **`audit-preserving-excision`:** `lion-datomic-probe-2026-12-01` proved retracting PII + `compact()` leaves `"alice@example.com"` readable in `store.readRange(0)`. Add an explicit offline/background `JournaledDatabase.excise(predicate)` compaction pass that scrubs targeted WAL + Prolly records while keeping an un-excisable audit marker (never on the synchronous write path, respecting Datomic Cloud's linear-reindexing caveat).
+
+---
+
+## What NOT to Copy from DataScript or Datomic
+
+1. **DataScript's clause-by-clause cartesian hash-join engine (`dt-datascript-internals`):** DataScript resolves disconnected clauses by computing `(R1 × R2) hash-join R3` and has no incremental view maintenance. Lion's Generic Join + `weights.ts` is strictly superior.
+2. **Datomic's universal schema-free EAVT triple store as a replacement for n-ary relations (`sc-datomic-arch`):** Trades away automatic structural table schemas (`schema`), whereas Lion already supports both n-ary typed relations and open EAVT relations side by side.
+3. **Synchronous/hot-path excision (`dt-datomic-bg-indexing`):** Linear in total DB size; keep strictly offline/background.
 
 ---
 
 ## What to Learn from `trydatomic.org` (Developer Experience)
 
-Beyond core database internals, `trydatomic.org` (`dt-trydatomic-index`, `dt-trydatomic-pull`, `dt-trydatomic-timetravel`) demonstrates a remarkably effective pedagogy for Datalog adoption: **15 short, progressive browser chapters all querying one coherent, richly linked real dataset (all 151 original Pokemon across game generations)** — moving from 2-clause pattern matching through negation, aggregation, `pull`, recursive rules, and finally cross-generation `as-of` / `since` / `history` time-travel diffs in the same runnable editor. Lion already ships `@lionlang/site-runtime` and a browser worker; adopting a single recurring, multi-generation interactive tutorial dataset on Lion's website (progressing through Datalog, `assuming`, `why`, `pull`, time-travel, and `proof/*`) would dramatically lower Lion's learning curve.
+`trydatomic.org` (`dt-trydatomic-index`, `dt-trydatomic-pull`, `dt-trydatomic-timetravel`) teaches Datalog in 15 progressive browser chapters all querying **one richly linked multi-generation dataset (all 151 original Pokemon)** — progressing from 2-clause queries through `pull`, recursive rules, and cross-generation time-travel diffs. Reusing a single recurring interactive dataset in Lion's docs (`@lionlang/site-runtime`) across Datalog, `assuming`, `why`, `pull`, time-travel, and `proof/*` would dramatically accelerate adoption.
 
 ---
 
 ## Epistemic Audit & Beliefs Tested
 
-Every figure and verdict above is derived by Lion rules in `research/model.json` (`steps/80-dt-frame.json`–`82-dt-sources.json`):
+Every figure and verdict above is derived by Lion rules in `research/model.json` (`steps/80-dt-frame.json`–`84-dt-datascript.json`):
 
-- **Assumptions overturned by Lion probes (4 of 5):**
-  1. `dt-range-uses-index` (**VIOLATED** by `dt-l18`): Lion's `TupleSet` does *not* index range predicates; `range_gt` took `14.43 ms` (`144.3×` slower than `0.10 ms` point lookup, growth power `0.79`) at `N = 20,000`.
-  2. `dt-journal-meta-queryable` (**VIOLATED** by `dt-l20`): `JournalEntry.meta` and transaction timestamps are invisible to Lion Datalog (`system tx/journal relation exposed: false`).
-  3. `dt-query-has-clause-stats` (**VIOLATED** by `dt-l6`, `dt-l24`): Neither `query` nor `explainPlan`/`profileRun` exposes per-clause `rows-in`, `rows-out`, `binds-in`, `binds-out`, expansion hotspots, or `:unbound-vars` warnings.
+- **Assumptions overturned by Lion probes (6 of 7):**
+  1. `dt-range-uses-index` (**VIOLATED** by `dt-l18`): `range_gt` took `14.43 ms` (`144.3×` slower than `0.10 ms` point lookup, slope `0.79`) at `N = 20,000`.
+  2. `dt-journal-meta-queryable` (**VIOLATED** by `dt-l20`): `JournalEntry.meta` and tx timestamps are invisible to Lion Datalog (`system tx/journal relation exposed: false`).
+  3. `dt-query-has-clause-stats` (**VIOLATED** by `dt-l6`, `dt-l24`): Neither `query` nor `explainPlan`/`profileRun` exposes per-clause row counts, bound variables, or expansion hotspots.
   4. `dt-retract-compact-erases-wal` (**VIOLATED** by `dt-l22`): Retracting PII and calling `compact()` leaves the retracted value readable in WAL history (`readRange(0)`).
-- **Assumptions confirmed by Lion probes (1 of 5):**
-  5. `dt-assuming-covers-speculative-tx` (**CONFIRMED**): Lion's `assuming` already provides pure speculative counterfactuals, and Lion's n-ary relations already express EAVT datoms alongside enforced structural schemas.
-- **Integrity checks:** `unquoted`: `[]`, `unanswered`: `[]`, `disputed`: `[]`, `unjudged`: `[]`, `unsettled`: `[]`; both leads (`dt-lead-temporal-tx` and `dt-lead-pull-query`) are `done` (corroborated by 2+ independent publishers).
-- **Single-origin limit:** `audit-preserving-excision` rests on Datomic alone (1 publisher); all other 6 adoptable mechanisms have 2–4 independent publishers across Datomic, DataScript, Datalevin, XTDB, and Try Datomic.
+  5. `dt-prolly-restore-is-lazy` (**VIOLATED** by `dt-dsl1`): `openJournal()` eagerly executes **159 / 159 `blockStore.get()` reads** (`22.35 ms`) at `N = 5,000` before any query runs, vs. 0 reads in DataScript `d/restore`.
+  6. `dt-watch-skips-unrelated-writes` (**VIOLATED** by `dt-dsl5`): `CommitResult` lacks `txData`/`dbBefore`/`dbAfter`, and `watchQuery` re-ran `ask()` (`1 → 3` calls) across 2 commits to an unrelated `audit` relation.
+- **Assumptions confirmed by Lion probes (1 of 7):**
+  7. `dt-assuming-covers-speculative-tx` (**CONFIRMED**): Lion's `assuming` already provides pure speculative counterfactuals, and Lion's n-ary relations express EAVT datoms alongside structural schemas.
+- **Integrity checks:** `unquoted: []`, `unanswered: []`, `disputed: []`, `unjudged: []`, `unsettled: []`; all 3 leads (`dt-lead-temporal-tx`, `dt-lead-pull-query`, `dt-lead-datascript-internals`) are `done`.
+- **Single-origin limit:** `audit-preserving-excision` rests on Datomic alone (1 publisher); all other 8 adoptable mechanisms have 2–4 independent publishers across Datomic, DataScript, Datalevin, XTDB, and Try Datomic.
