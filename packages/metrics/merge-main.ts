@@ -19,6 +19,7 @@ import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
   resolveGitDir,
+  syncVitestCacheWithLockfile,
 } from "./src/merge-driver.ts";
 import {
   classifyPostMergeDirtyFiles,
@@ -224,6 +225,18 @@ const runPreCommitRegenSteps = (
     console.log(step.message);
     if (!runChecked(REPOSITORY, "bun", step.args)) {
       return false;
+    }
+  }
+  if (plan.needsInstall) {
+    const cacheSync = syncVitestCacheWithLockfile(
+      REPOSITORY,
+      resolveGitDir(REPOSITORY),
+      true
+    );
+    if (cacheSync.cleared.length > 0) {
+      console.log(
+        `Cleared ${cacheSync.cleared.length} stale Vitest/Vite cache(s) after dependency update.`
+      );
     }
   }
   return true;
