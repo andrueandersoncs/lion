@@ -7,7 +7,12 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { regenActionsFor, resolveGitDir } from "./merge-driver.ts";
+import {
+  cleanGitEnv,
+  gitEnvForCwd,
+  regenActionsFor,
+  resolveGitDir,
+} from "./merge-driver.ts";
 import { classifyConflicts } from "./regen.ts";
 
 export interface WorktreeEntry {
@@ -320,20 +325,11 @@ export const isTransientMainBlocker = (blocker: MergeBlocker): boolean =>
   blocker.code === "main-in-progress-op" ||
   blocker.code === "main-index-locked";
 
-const cleanGitEnv = (): NodeJS.ProcessEnv => {
-  const env: NodeJS.ProcessEnv = { ...process.env };
-  env.GIT_DIR = undefined;
-  env.GIT_WORK_TREE = undefined;
-  env.GIT_INDEX_FILE = undefined;
-  env.GIT_COMMON_DIR = undefined;
-  return env;
-};
-
 const runGit = (cwd: string, args: readonly string[]): string | undefined => {
   const res = spawnSync("git", args, {
     cwd,
     encoding: "utf8",
-    env: cleanGitEnv(),
+    env: gitEnvForCwd(cwd),
   });
   return res.status === 0 ? res.stdout.trim() : undefined;
 };

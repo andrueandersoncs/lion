@@ -30,7 +30,9 @@ import {
   findRuntimeFilesMissingDocs,
   formatParallelProgress,
   formatReachMapStatus,
+  PRECOMMIT_DOCS_CHECK,
   planPackageRuns,
+  preVerifiedChecksForTree,
   runWithConcurrency,
   selectAffectedConcurrency,
   selectRefreshTargets,
@@ -1976,5 +1978,23 @@ describe("knownFilesForMap preserves incremental --map --only scope", () => {
         }
       }),
     { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "preVerifiedChecksForTree marks build-docs.ts --check cached iff LION_DOCS_CHECKED_TREE matches a valid tree hash",
+    {
+      envTree: element(["", "unknown", "abc1234", "def5678"]),
+      tree: element(["", "unknown", "abc1234", "def5678"]),
+    },
+    ({ envTree, tree }) => {
+      const checks = preVerifiedChecksForTree(tree, {
+        ...(envTree === "" ? {} : { LION_DOCS_CHECKED_TREE: envTree }),
+      });
+      const expected =
+        tree !== "" && tree !== "unknown" && envTree === tree
+          ? [PRECOMMIT_DOCS_CHECK]
+          : [];
+      expect([...checks]).toStrictEqual(expected);
+    }
   );
 });

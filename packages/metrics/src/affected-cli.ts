@@ -701,13 +701,44 @@ const runPickedCommand = async (input: {
     : { check, ...extractFailureHighlights(ran.output) };
 };
 
+/** Exact `affected --run` check identifier for `packages/site-runtime` docs verification. */
+export const PRECOMMIT_DOCS_CHECK =
+  "packages/site-runtime: sh -c bun run build-docs.ts --check";
+
+/**
+ * Returns checks already verified on the exact same staged `tree` earlier in
+ * `.husky/pre-commit` (e.g. `docs --check` via `LION_DOCS_CHECKED_TREE`) so
+ * `affected --run` does not execute the identical check twice.
+ */
+export const preVerifiedChecksForTree = (
+  tree: string,
+  env: Readonly<Record<string, string | undefined>> = process.env
+): ReadonlySet<string> => {
+  const passed = new Set<string>();
+  if (
+    tree.length > 0 &&
+    tree !== "unknown" &&
+    env.LION_DOCS_CHECKED_TREE === tree
+  ) {
+    passed.add(PRECOMMIT_DOCS_CHECK);
+  }
+  return passed;
+};
+
 /** Runs picked packages concurrently (bounded), reusing clean-tree passing telemetry unless `noCache`. */
 const runPicked = async (tests: readonly Reached[], noCache = false) => {
   const tree = git("write-tree")[0] ?? "unknown";
-  const cachedPasses =
-    !noCache && tree !== "unknown" && isCleanAgainstIndex()
-      ? readPassedChecksForTree(tree)
-      : new Set<string>();
+  const cachedPasses = new Set<string>();
+  if (!noCache && tree !== "unknown") {
+    if (isCleanAgainstIndex()) {
+      for (const check of readPassedChecksForTree(tree)) {
+        cachedPasses.add(check);
+      }
+    }
+    for (const check of preVerifiedChecksForTree(tree)) {
+      cachedPasses.add(check);
+    }
+  }
   const plans = planPackageRuns(tests);
   const totalCommands = plans.reduce(
     (sum, plan) => sum + plan.commands.length,
