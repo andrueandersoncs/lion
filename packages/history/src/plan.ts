@@ -1084,30 +1084,45 @@ const FRICTION_STATUSES = new Set(["open", "promoted", "wontfix"]);
 const isSafeRelativePath = (ref: string): boolean =>
   ref.length > 0 && !ref.startsWith("/") && !ref.split("/").includes("..");
 
-const readPolicyViolationKinds = (repository: string): Set<string> => {
-  const kinds = new Set<string>();
-  const policyPath = join(repository, "policy/repo-invariants.json");
-  if (!existsSync(policyPath)) {
-    return kinds;
+const collectPolicyFiles = (repository: string): string[] => {
+  const files: string[] = [];
+  const legacyPath = join(repository, "policy/repo-invariants.json");
+  if (existsSync(legacyPath)) {
+    files.push(legacyPath);
   }
-  try {
-    const program = JSON.parse(readFileSync(policyPath, "utf8")) as unknown;
-    if (!Array.isArray(program)) {
-      return kinds;
-    }
-    for (const stmt of program.slice(1)) {
-      if (
-        Array.isArray(stmt) &&
-        stmt[0] === "rule" &&
-        Array.isArray(stmt[1]) &&
-        stmt[1][0] === "policy_violation" &&
-        typeof stmt[1][1] === "string"
-      ) {
-        kinds.add(stmt[1][1]);
+  const dirPath = join(repository, "policy/invariants");
+  if (existsSync(dirPath)) {
+    for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith(".json")) {
+        files.push(join(dirPath, entry.name));
       }
     }
-  } catch {
-    return kinds;
+  }
+  return files;
+};
+
+const readPolicyViolationKinds = (repository: string): Set<string> => {
+  const kinds = new Set<string>();
+  for (const policyPath of collectPolicyFiles(repository)) {
+    try {
+      const program = JSON.parse(readFileSync(policyPath, "utf8")) as unknown;
+      if (!Array.isArray(program)) {
+        continue;
+      }
+      for (const stmt of program.slice(1)) {
+        if (
+          Array.isArray(stmt) &&
+          stmt[0] === "rule" &&
+          Array.isArray(stmt[1]) &&
+          stmt[1][0] === "policy_violation" &&
+          typeof stmt[1][1] === "string"
+        ) {
+          kinds.add(stmt[1][1]);
+        }
+      }
+    } catch {
+      // Skip malformed or unreadable policy files while scanning kinds.
+    }
   }
   return kinds;
 };

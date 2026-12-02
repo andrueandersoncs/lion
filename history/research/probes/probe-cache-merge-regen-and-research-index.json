@@ -81,10 +81,19 @@
     "program": [
       "begin",
       ["define", "attrs", ["repo/read", ".gitattributes"]],
+      ["define", "drv", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
       ["define", "lib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
       [
         "and",
-        ["string/includes", "attrs", "research/README.md merge=union"],
+        [
+          "or",
+          ["string/includes", "attrs", "research/README.md merge=union"],
+          [
+            "and",
+            ["string/includes", "attrs", "research/README.md merge=lion-generated"],
+            ["string/includes", "drv", "mergeResearchReadmeMarkdown"]
+          ]
+        ],
         ["string/includes", "lib", "findMissingResearchReadmeRuns"]
       ]
     ]
@@ -95,6 +104,7 @@
     "program": [
       "begin",
       ["define", "attrs", ["repo/read", ".gitattributes"]],
+      ["define", "drv", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
       ["define", "readme", ["repo/read", "research/README.md"]],
       ["define", "reports", ["repo/files", "research/runs/*/report.md"]],
       [
@@ -124,7 +134,15 @@
         [
           [
             "and",
-            ["string/includes", "attrs", "research/README.md merge=union"],
+            [
+              "or",
+              ["string/includes", "attrs", "research/README.md merge=union"],
+              [
+                "and",
+                ["string/includes", "attrs", "research/README.md merge=lion-generated"],
+                ["string/includes", "drv", "mergeResearchReadmeMarkdown"]
+              ]
+            ],
             "allListed"
           ],
           "complete"

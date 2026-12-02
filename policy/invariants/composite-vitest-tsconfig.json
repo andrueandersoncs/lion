@@ -1,0 +1,32 @@
+[
+  "begin",
+  [
+    "relation",
+    "workspace_vitest_tsconfig",
+    ["pkg", "dir", "missing_shared_include"],
+    {
+      "certified": true,
+      "description": "Whether a composite workspace tsconfig.json covers vitest.config.ts without including ../../vitest.shared.ts",
+      "key": ["pkg"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "composite-tsconfig-missing-vitest-shared",
+      "add \"../../vitest.shared.ts\" to \"include\" in {detail} (or exclude \"vitest.config.ts\") to prevent TS6307"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "composite-tsconfig-missing-vitest-shared",
+      "?pkg",
+      "?detail"
+    ],
+    ["workspace_vitest_tsconfig", "?pkg", "?dir", true],
+    ["=", "?detail", ["string/concat", "?dir", "/tsconfig.json"]]
+  ]
+]
