@@ -77,7 +77,8 @@ export const gitEnvForCwd = (
 ): NodeJS.ProcessEnv =>
   resolve(cwd) === resolve(repoRoot) ? env : cleanGitEnv(env);
 
-const HISTORY_OUTPUT_SET = new Set<string>(HISTORY_OUTPUT_FILES);
+const isHistoryOutputPath = (path: string): boolean =>
+  (HISTORY_OUTPUT_FILES as readonly string[]).includes(path);
 
 /** Resolves the git directory for `repoRoot` (handles linked worktrees). */
 export const resolveGitDir = (
@@ -188,14 +189,14 @@ export interface RegenActions {
 }
 
 const isDocGeneratedPath = (path: string): boolean =>
-  !HISTORY_OUTPUT_SET.has(path) &&
+  !isHistoryOutputPath(path) &&
   (STATIC_GENERATED_FILES.has(path) ||
     GENERATED_PREFIXES.some((prefix) => path.startsWith(prefix)));
 
 /** Classifies which regenerator(s) need to run for the auto-merged generated paths. */
 export const regenActionsFor = (paths: readonly string[]): RegenActions => ({
   docs: paths.some(isDocGeneratedPath),
-  history: paths.some((path) => HISTORY_OUTPUT_SET.has(path)),
+  history: paths.some(isHistoryOutputPath),
 });
 
 type FrictionLessonAtom = readonly [string, string, ...unknown[]];
