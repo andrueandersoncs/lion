@@ -8,7 +8,7 @@ import { isException } from "../grid.ts";
 import { EXPRESSIONS, KNOWN, POSITIONS } from "../grid-cases.ts";
 import { FULL_OPTIONS, gridOf, isKnown, value, world } from "./grid-shared.ts";
 
-describe("the interop grid (meta properties)", () => {
+describe.concurrent("the interop grid (meta properties)", () => {
   it.effect.prop(
     "skips exactly the places that take a goal, for expressions that are not one",
     { facts: world },

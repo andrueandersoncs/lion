@@ -9,11 +9,12 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { WORKING_TREE } from "../git.ts";
 import {
-  ask,
+  askCached,
   claimsOf,
   type Notes,
   REPOSITORY,
   readSources,
+  SHIPPED_CLAIMS_QUERY,
 } from "../record.ts";
 
 const git = (...args: string[]) =>
@@ -88,13 +89,12 @@ const releases = sources.entries
     return { at, path: entry.path, reached };
   });
 
-/** What the rules say shipped each claim, asked once. */
+/** What the rules say shipped each claim, asked once (reusing content-addressed cache). */
 const shipped = Effect.runPromise(
-  ask(sources, [
-    "find",
-    ["array/make", "?c", "?r"],
-    ["and", ["names", "?c", "?_"], ["shipped_in", "?c", "?r"]],
-  ]) as Effect.Effect<[string, string][], unknown>
+  askCached(REPOSITORY, sources, SHIPPED_CLAIMS_QUERY) as Effect.Effect<
+    [string, string][],
+    unknown
+  >
 );
 
 describe("the repository's record", () => {

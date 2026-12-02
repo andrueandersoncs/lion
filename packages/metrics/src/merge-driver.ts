@@ -22,6 +22,7 @@ import { join, resolve } from "node:path";
 import {
   GENERATED_PREFIXES,
   HISTORY_OUTPUT_FILES,
+  mergeFrictionJson,
   STATIC_GENERATED_FILES,
 } from "./regen.ts";
 
@@ -151,79 +152,11 @@ export const regenActionsFor = (paths: readonly string[]): RegenActions => ({
   history: paths.some((path) => HISTORY_OUTPUT_SET.has(path)),
 });
 
-type FrictionLessonAtom = readonly [string, string, ...unknown[]];
-
-const parseFrictionLessons = (
-  raw: string
-): readonly FrictionLessonAtom[] | undefined => {
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (
-      !Array.isArray(parsed) ||
-      parsed.length !== 2 ||
-      parsed[0] !== "begin" ||
-      !Array.isArray(parsed[1]) ||
-      parsed[1][0] !== "fact"
-    ) {
-      return undefined;
-    }
-    const atoms: FrictionLessonAtom[] = [];
-    const seen = new Set<string>();
-    for (let i = 1; i < parsed[1].length; i += 1) {
-      const atom = parsed[1][i];
-      if (
-        !Array.isArray(atom) ||
-        atom.length < 2 ||
-        atom[0] !== "friction_lesson" ||
-        typeof atom[1] !== "string" ||
-        seen.has(atom[1])
-      ) {
-        return undefined;
-      }
-      seen.add(atom[1]);
-      atoms.push(atom as unknown as FrictionLessonAtom);
-    }
-    return atoms;
-  } catch {
-    return undefined;
-  }
-};
-
-type LessonMergeOutcome =
-  | { readonly atom?: FrictionLessonAtom | undefined; readonly ok: true }
-  | { readonly ok: false };
-
-const resolveLessonEntry = (
-  baseSerialized: string | undefined,
-  ours: FrictionLessonAtom | undefined,
-  theirs: FrictionLessonAtom | undefined,
-  preferOursOnConflict = false
-): LessonMergeOutcome => {
-  const oursSerialized = ours === undefined ? undefined : JSON.stringify(ours);
-  const theirsSerialized =
-    theirs === undefined ? undefined : JSON.stringify(theirs);
-  if (
-    oursSerialized === theirsSerialized ||
-    theirsSerialized === baseSerialized
-  ) {
-    return { atom: ours, ok: true };
-  }
-  if (oursSerialized === baseSerialized) {
-    return { atom: theirs, ok: true };
-  }
-  if (preferOursOnConflict) {
-    return { atom: ours ?? theirs, ok: true };
-  }
-  return { ok: false };
-};
-
 /**
- * Pure 3-way semantic union merge for `policy/friction.json`, keyed by
- * `friction_lesson` id. Concurrent additions and non-overlapping edits or
- * deletions merge cleanly in deterministic order (`ours` order followed by new
- * `theirs` additions). Returns `undefined` when both sides diverge on the same
- * lesson id (unless `preferOursOnConflict` is enabled) or when any input is
- * malformed so git emits conflict markers.
+ * Pure 3-way semantic union merge for `policy/friction.json`, delegating to the
+ * single canonical `mergeFrictionJson` implementation in `regen.ts`. Returns
+ * `undefined` on true same-id divergence (unless `preferOursOnConflict` is
+ * enabled) or malformed JSON so git emits conflict markers.
  */
 export const mergeFrictionLessonsJson = (
   baseText: string,
@@ -231,44 +164,8 @@ export const mergeFrictionLessonsJson = (
   theirsText: string,
   options?: { readonly preferOursOnConflict?: boolean }
 ): string | undefined => {
-  const base = parseFrictionLessons(baseText);
-  const ours = parseFrictionLessons(oursText);
-  const theirs = parseFrictionLessons(theirsText);
-  if (base === undefined || ours === undefined || theirs === undefined) {
-    return undefined;
-  }
-
-  const baseMap = new Map<string, string>(
-    base.map((atom) => [atom[1], JSON.stringify(atom)])
-  );
-  const oursMap = new Map<string, FrictionLessonAtom>(
-    ours.map((atom) => [atom[1], atom])
-  );
-  const theirsMap = new Map<string, FrictionLessonAtom>(
-    theirs.map((atom) => [atom[1], atom])
-  );
-  const orderedIds = [
-    ...new Set([...ours, ...theirs, ...base].map((a) => a[1])),
-  ];
-
-  const merged: FrictionLessonAtom[] = [];
-  const preferOurs = options?.preferOursOnConflict === true;
-  for (const id of orderedIds) {
-    const resolved = resolveLessonEntry(
-      baseMap.get(id),
-      oursMap.get(id),
-      theirsMap.get(id),
-      preferOurs
-    );
-    if (!resolved.ok) {
-      return undefined;
-    }
-    if (resolved.atom !== undefined) {
-      merged.push(resolved.atom);
-    }
-  }
-
-  return `${JSON.stringify(["begin", ["fact", ...merged]], null, 2)}\n`;
+  const result = mergeFrictionJson(baseText, oursText, theirsText, options);
+  return result.ok ? result.merged : undefined;
 };
 
 /**

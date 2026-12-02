@@ -1,0 +1,140 @@
+{
+  "title": "Class-level DevEx invariants: artifact manifest, frozen legacy friction ledger, history query cache, straggler detection, reach isolation, and symptom clustering",
+  "context": "Auditing the 38 promoted friction lessons in `policy/friction.json` and `policy/friction/` showed that recurring one-off fixes fall into repeating structural classes: (1) monolithic append-only ledgers and duplicated generated-artifact lists causing repeated merge conflicts and three parallel copies of 3-way friction merging across `merge-driver.ts` and `regen.ts`; (2) serial test stragglers (`grid-meta.test.ts` at 463s) and redundant uncached model evaluation (`repository.test.ts` re-running `ask(sources, ...)` for ~150s right after `history write`/`history check` already evaluated the same model); and (3) silent reach-map blast-radius regressions (unmapped core tests running on unrelated commits) and repeated symptom-patching of the same files without an automated clustering signal.",
+  "decision": "Solve each repeating class structurally. First, declare generated outputs and `.gitattributes` merge strategies once in `policy/generated-artifacts.json` (loaded by `packages/metrics/src/regen.ts`), deduplicate `packages/metrics/src/merge-driver.ts` onto `regen.ts`'s single canonical `mergeFrictionJson`, freeze legacy `policy/friction.json` via `legacy-friction-append` (`legacy_friction_ceiling = 37`) while enforcing `.gitattributes` coverage via `missing-gitattributes-driver` in `policy/repo-invariants.json`, and update `docs-model/repo/agents.json` so all new friction entries go into `policy/friction/<topic>.json`. Second, add a content-addressed query cache (`historyQueryFingerprint`, `readQueryCache`, `writeQueryCache`) in `packages/history/src/cache.ts` and `askCached`/`SHIPPED_CLAIMS_QUERY` in `packages/history/src/record.ts`, warmed during `history write`/`history check` and used by `packages/history/src/tests/repository.test.ts`, and enable `describe.concurrent` in `packages/metrics/src/tests/grid-meta.test.ts` alongside generalized `findTestStragglers` and `findUnmappedDiskTests` diagnostics in `packages/metrics/src/reach.ts` and `packages/metrics/src/affected-cli.ts` (`--stragglers` / `--status`). Third, enforce reach-map package/grid isolation (`findReachIsolationViolations` -> `reach-isolation-violation`) and friction symptom-clustering ceilings (`friction-symptom-cluster`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts`, with actionable `formatPolicyHint` messages and per-file friction lessons in `policy/friction/class-level-devex-invariants.json`.",
+  "consequences": "New friction lessons cannot be appended to monolithic `policy/friction.json` and generated-artifact merge drivers stay synchronized with one manifest; `packages/metrics/src/merge-driver.ts` and `regen.ts` share a single 3-way friction merge engine; `repository.test.ts` reuses the exact content-addressed query result warmed by `history write`/`check` (respecting `LION_HISTORY_NO_CACHE=1`); `grid-meta.test.ts` runs its two independent properties concurrently while `affected --stragglers` / `--status` surfaces every straggler and unmapped test across the workspace; and `bun run policy` automatically catches cross-package reach leaks and repeated symptom clustering on any surface.",
+  "alternatives": [
+    {
+      "option": "Delete legacy `policy/friction.json` outright and move all 37 historical entries immediately",
+      "rejected": "Existing historical probes and tests reference `policy/friction.json` for past commits. Freezing `policy/friction.json` at its current ceiling (`legacy_friction_ceiling = 37`) prevents every future append conflict while preserving full backwards compatibility with historical probes."
+    },
+    {
+      "option": "Split `grid-meta.test.ts` manually into `grid-meta-1.test.ts` and `grid-meta-2.test.ts` without runner-level straggler detection",
+      "rejected": "Manual file sharding fixes only one file and guarantees another slow file will accumulate unnoticed later. Using `describe.concurrent` plus automated `findTestStragglers` / `findUnmappedDiskTests` surfaces every bottleneck systematically."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "First, declare generated outputs and `.gitattributes` merge strategies once in `policy/generated-artifacts.json` (loaded by `packages/metrics/src/regen.ts`), deduplicate `packages/metrics/src/merge-driver.ts` onto `regen.ts`'s single canonical `mergeFrictionJson`, freeze legacy `policy/friction.json` via `legacy-friction-append` (`legacy_friction_ceiling = 37`) while enforcing `.gitattributes` coverage via `missing-gitattributes-driver` in `policy/repo-invariants.json`, and update `docs-model/repo/agents.json` so all new friction entries go into `policy/friction/<topic>.json`.",
+      "says": {
+        "decision": "unified-generated-artifact-manifest-and-frozen-legacy-friction",
+        "chose": "manifest-driven-regen-single-friction-merger-and-frozen-legacy-ledger",
+        "over": ["scattered-generated-lists-duplicate-mergers-and-unbounded-legacy-friction-appends"],
+        "area": "metrics",
+        "because": "one manifest keeps regen and .gitattributes synchronized and freezing legacy policy/friction.json stops append conflicts structurally"
+      }
+    },
+    {
+      "quote": "Second, add a content-addressed query cache (`historyQueryFingerprint`, `readQueryCache`, `writeQueryCache`) in `packages/history/src/cache.ts` and `askCached`/`SHIPPED_CLAIMS_QUERY` in `packages/history/src/record.ts`, warmed during `history write`/`history check` and used by `packages/history/src/tests/repository.test.ts`, and enable `describe.concurrent` in `packages/metrics/src/tests/grid-meta.test.ts` alongside generalized `findTestStragglers` and `findUnmappedDiskTests` diagnostics in `packages/metrics/src/reach.ts` and `packages/metrics/src/affected-cli.ts` (`--stragglers` / `--status`).",
+      "says": {
+        "decision": "history-query-cache-and-systematic-straggler-detection",
+        "chose": "content-addressed-history-query-cache-concurrent-grid-meta-and-straggler-analyzer",
+        "over": ["uncached-150s-repository-test-and-ad-hoc-manual-test-file-sharding"],
+        "area": "metrics",
+        "because": "memoizing exact model queries and surfacing all test stragglers and unmapped tests systematically fixes the class instead of individual files"
+      }
+    },
+    {
+      "quote": "Third, enforce reach-map package/grid isolation (`findReachIsolationViolations` -> `reach-isolation-violation`) and friction symptom-clustering ceilings (`friction-symptom-cluster`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts`, with actionable `formatPolicyHint` messages and per-file friction lessons in `policy/friction/class-level-devex-invariants.json`.",
+      "says": {
+        "decision": "reach-isolation-and-friction-symptom-clustering-policy",
+        "chose": "declarative-policy-invariants-for-reach-isolation-and-surface-clustering",
+        "over": ["manual-fanout-audits-and-unbounded-symptom-patches-on-same-surface"],
+        "area": "metrics",
+        "because": "encoding package isolation and surface-clustering ceilings in policy/repo-invariants.json catches fanout regressions and repeating symptom patches automatically"
+      }
+    },
+    {
+      "quote": "First, declare generated outputs and `.gitattributes` merge strategies once in `policy/generated-artifacts.json` (loaded by `packages/metrics/src/regen.ts`), deduplicate `packages/metrics/src/merge-driver.ts` onto `regen.ts`'s single canonical `mergeFrictionJson`, freeze legacy `policy/friction.json` via `legacy-friction-append` (`legacy_friction_ceiling = 37`) while enforcing `.gitattributes` coverage via `missing-gitattributes-driver` in `policy/repo-invariants.json`, and update `docs-model/repo/agents.json` so all new friction entries go into `policy/friction/<topic>.json`.",
+      "says": {
+        "rule": "artifact-manifest-and-frozen-legacy-friction-enforced",
+        "holds": true,
+        "statement": "`policy/generated-artifacts.json` drives `regen.ts`, `merge-driver.ts` delegates to `mergeFrictionJson`, and `policy/repo-invariants.json` enforces `legacy-friction-append` and `missing-gitattributes-driver`",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "generated-artifact-manifest-and-frozen-legacy-friction",
+            "is": "enforced"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Second, add a content-addressed query cache (`historyQueryFingerprint`, `readQueryCache`, `writeQueryCache`) in `packages/history/src/cache.ts` and `askCached`/`SHIPPED_CLAIMS_QUERY` in `packages/history/src/record.ts`, warmed during `history write`/`history check` and used by `packages/history/src/tests/repository.test.ts`, and enable `describe.concurrent` in `packages/metrics/src/tests/grid-meta.test.ts` alongside generalized `findTestStragglers` and `findUnmappedDiskTests` diagnostics in `packages/metrics/src/reach.ts` and `packages/metrics/src/affected-cli.ts` (`--stragglers` / `--status`).",
+      "says": {
+        "rule": "history-query-cache-accelerates-repository-verification",
+        "holds": true,
+        "statement": "`packages/history/src/cache.ts` provides content-addressed query caching warmed by `history write`/`check` and consumed by `repository.test.ts` via `askCached`",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-content-addressed-query-cache",
+            "is": "cached"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Second, add a content-addressed query cache (`historyQueryFingerprint`, `readQueryCache`, `writeQueryCache`) in `packages/history/src/cache.ts` and `askCached`/`SHIPPED_CLAIMS_QUERY` in `packages/history/src/record.ts`, warmed during `history write`/`history check` and used by `packages/history/src/tests/repository.test.ts`, and enable `describe.concurrent` in `packages/metrics/src/tests/grid-meta.test.ts` alongside generalized `findTestStragglers` and `findUnmappedDiskTests` diagnostics in `packages/metrics/src/reach.ts` and `packages/metrics/src/affected-cli.ts` (`--stragglers` / `--status`).",
+      "says": {
+        "rule": "straggler-analysis-and-grid-meta-concurrency-enabled",
+        "holds": true,
+        "statement": "`reach.ts` exports `findTestStragglers` and `findUnmappedDiskTests`, `affected-cli.ts` surfaces them, and `grid-meta.test.ts` uses `describe.concurrent`",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "test-straggler-analysis-and-grid-meta-concurrency",
+            "is": "enabled"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Third, enforce reach-map package/grid isolation (`findReachIsolationViolations` -> `reach-isolation-violation`) and friction symptom-clustering ceilings (`friction-symptom-cluster`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts`, with actionable `formatPolicyHint` messages and per-file friction lessons in `policy/friction/class-level-devex-invariants.json`.",
+      "says": {
+        "rule": "reach-isolation-and-symptom-clustering-enforced-in-policy",
+        "holds": true,
+        "statement": "`policy/repo-invariants.json` and `packages/metrics/src/policy.ts` enforce `reach-isolation-violation` and `friction-symptom-cluster` with actionable hints",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "reach-isolation-and-symptom-cluster-policy",
+            "is": "enforced"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "First, declare generated outputs and `.gitattributes` merge strategies once in `policy/generated-artifacts.json` (loaded by `packages/metrics/src/regen.ts`), deduplicate `packages/metrics/src/merge-driver.ts` onto `regen.ts`'s single canonical `mergeFrictionJson`, freeze legacy `policy/friction.json` via `legacy-friction-append` (`legacy_friction_ceiling = 37`) while enforcing `.gitattributes` coverage via `missing-gitattributes-driver` in `policy/repo-invariants.json`, and update `docs-model/repo/agents.json` so all new friction entries go into `policy/friction/<topic>.json`.",
+      "says": {
+        "behavior": "generated-artifact-manifest-and-frozen-legacy-friction",
+        "is": "enforced",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Second, add a content-addressed query cache (`historyQueryFingerprint`, `readQueryCache`, `writeQueryCache`) in `packages/history/src/cache.ts` and `askCached`/`SHIPPED_CLAIMS_QUERY` in `packages/history/src/record.ts`, warmed during `history write`/`history check` and used by `packages/history/src/tests/repository.test.ts`, and enable `describe.concurrent` in `packages/metrics/src/tests/grid-meta.test.ts` alongside generalized `findTestStragglers` and `findUnmappedDiskTests` diagnostics in `packages/metrics/src/reach.ts` and `packages/metrics/src/affected-cli.ts` (`--stragglers` / `--status`).",
+      "says": {
+        "behavior": "history-content-addressed-query-cache",
+        "is": "cached",
+        "area": "record"
+      }
+    },
+    {
+      "quote": "Second, add a content-addressed query cache (`historyQueryFingerprint`, `readQueryCache`, `writeQueryCache`) in `packages/history/src/cache.ts` and `askCached`/`SHIPPED_CLAIMS_QUERY` in `packages/history/src/record.ts`, warmed during `history write`/`history check` and used by `packages/history/src/tests/repository.test.ts`, and enable `describe.concurrent` in `packages/metrics/src/tests/grid-meta.test.ts` alongside generalized `findTestStragglers` and `findUnmappedDiskTests` diagnostics in `packages/metrics/src/reach.ts` and `packages/metrics/src/affected-cli.ts` (`--stragglers` / `--status`).",
+      "says": {
+        "behavior": "test-straggler-analysis-and-grid-meta-concurrency",
+        "is": "enabled",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Third, enforce reach-map package/grid isolation (`findReachIsolationViolations` -> `reach-isolation-violation`) and friction symptom-clustering ceilings (`friction-symptom-cluster`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts`, with actionable `formatPolicyHint` messages and per-file friction lessons in `policy/friction/class-level-devex-invariants.json`.",
+      "says": {
+        "behavior": "reach-isolation-and-symptom-cluster-policy",
+        "is": "enforced",
+        "area": "metrics"
+      }
+    }
+  ]
+}

@@ -14,6 +14,15 @@ import { measureSource } from "./code.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
 import { mutated } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
+import {
+  findReachIsolationViolations,
+  type ReachIsolationViolation,
+  readRawMap,
+} from "./reach.ts";
+import {
+  GENERATED_ARTIFACTS_MANIFEST_FILE,
+  readGeneratedArtifactsManifest,
+} from "./regen.ts";
 import type { Source } from "./sources.ts";
 import { messagesIn } from "./vocabulary.ts";
 
@@ -105,6 +114,16 @@ export interface FrictionLessonFact {
   readonly surface: string;
 }
 
+export interface FrictionSurfaceCountFact {
+  readonly count: number;
+  readonly surface: string;
+}
+
+export interface ArtifactDriverFact {
+  readonly driver: string;
+  readonly pattern: string;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -122,10 +141,15 @@ export interface RepoFacts {
   readonly duplicateFrictionLessons?: readonly string[];
   readonly fileImports: readonly FileImportFact[];
   readonly frictionLessons?: readonly FrictionLessonFact[];
+  readonly frictionSurfaceCounts?: readonly FrictionSurfaceCountFact[];
+  readonly gitattributesDrivers?: readonly ArtifactDriverFact[];
   readonly httpRoutes?: readonly string[];
+  readonly legacyFrictionCount?: number;
   readonly lockfileWorkspaceDeps?: readonly WorkspaceDepRangeFact[];
+  readonly manifestArtifacts?: readonly ArtifactDriverFact[];
   readonly mcpTools?: readonly string[];
   readonly mutationCatalog?: MutationCatalogFact;
+  readonly reachIsolationViolations?: readonly ReachIsolationViolation[];
   readonly readMessages?: readonly string[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly specModules?: readonly SpecModuleFact[];
@@ -1066,18 +1090,88 @@ export const mergeFrictionLessonSources = (
   return { duplicates, lessons };
 };
 
+const GITATTRIBUTES_WHITESPACE_RE = /\s+/;
+const GITATTRIBUTES_MERGE_RE = /^merge=(.+)$/;
+
+/** Parses `<pattern> ... merge=<driver>` entries from a `.gitattributes` file. */
+export const parseGitattributesDrivers = (
+  text: string
+): readonly ArtifactDriverFact[] => {
+  const drivers = new Map<string, string>();
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    if (line.length === 0 || line.startsWith("#")) {
+      continue;
+    }
+    const tokens = line.split(GITATTRIBUTES_WHITESPACE_RE);
+    const pattern = tokens[0];
+    if (pattern === undefined || pattern.length === 0) {
+      continue;
+    }
+    for (const attr of tokens.slice(1)) {
+      const match = GITATTRIBUTES_MERGE_RE.exec(attr);
+      if (match?.[1] !== undefined) {
+        drivers.set(pattern, match[1]);
+      }
+    }
+  }
+  return [...drivers.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([pattern, driver]) => ({ driver, pattern }));
+};
+
+/** Counts how many friction lessons target each `surface`, sorted by surface name. */
+export const countFrictionSurfaces = (
+  lessons: readonly Pick<FrictionLessonFact, "surface">[]
+): readonly FrictionSurfaceCountFact[] => {
+  const counts = new Map<string, number>();
+  for (const lesson of lessons) {
+    counts.set(lesson.surface, (counts.get(lesson.surface) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([surface, count]) => ({ count, surface }));
+};
+
+const collectArtifactDriverData = (
+  repoRoot: string
+): {
+  readonly gitattributesDrivers: readonly ArtifactDriverFact[];
+  readonly manifestArtifacts: readonly ArtifactDriverFact[];
+} => {
+  const manifestPath = join(repoRoot, GENERATED_ARTIFACTS_MANIFEST_FILE);
+  const manifestArtifacts = existsSync(manifestPath)
+    ? readGeneratedArtifactsManifest(repoRoot).gitattributes.map(
+        ({ driver, pattern }) => ({ driver, pattern })
+      )
+    : [];
+  const gitattributesPath = join(repoRoot, ".gitattributes");
+  const gitattributesDrivers = existsSync(gitattributesPath)
+    ? parseGitattributesDrivers(readFileSync(gitattributesPath, "utf8"))
+    : [];
+  return { gitattributesDrivers, manifestArtifacts };
+};
+
 const collectFrictionLedgerData = (repoRoot: string) => {
   const ledgerFiles = collectFrictionLedgerFiles(repoRoot);
   if (ledgerFiles.length === 0) {
     return {
       duplicateFrictionLessons: [],
       frictionLessons: [],
+      frictionSurfaceCounts: [],
+      legacyFrictionCount: 0,
       verifiedGates: [],
     };
   }
-  const sources = ledgerFiles.map((filePath) =>
-    readFrictionLessons(readJsonFile<unknown>(filePath))
-  );
+  const legacyPath = join(repoRoot, "policy/friction.json");
+  let legacyFrictionCount = 0;
+  const sources = ledgerFiles.map((filePath) => {
+    const parsed = readFrictionLessons(readJsonFile<unknown>(filePath));
+    if (filePath === legacyPath) {
+      legacyFrictionCount = parsed.length;
+    }
+    return parsed;
+  });
   const { duplicates, lessons } = mergeFrictionLessonSources(sources);
   const policyKinds = collectPolicyViolationKinds(repoRoot);
   const probeIds = collectHistoryProbeIds(repoRoot);
@@ -1090,6 +1184,8 @@ const collectFrictionLedgerData = (repoRoot: string) => {
   return {
     duplicateFrictionLessons: duplicates,
     frictionLessons: lessons,
+    frictionSurfaceCounts: countFrictionSurfaces(lessons),
+    legacyFrictionCount,
     verifiedGates: [...verifiedSet].sort(),
   };
 };
@@ -1104,6 +1200,10 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const mutationCatalog = collectMutationCatalog(repoRoot);
   const lockData = collectLockfileSyncData(repoRoot);
   const frictionData = collectFrictionLedgerData(repoRoot);
+  const artifactData = collectArtifactDriverData(repoRoot);
+  const rawReachMap = readRawMap();
+  const reachIsolationViolations =
+    rawReachMap === undefined ? [] : findReachIsolationViolations(rawReachMap);
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -1125,10 +1225,15 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     duplicateFrictionLessons: frictionData.duplicateFrictionLessons,
     fileImports: srcData.fileImports,
     frictionLessons: frictionData.frictionLessons,
+    frictionSurfaceCounts: frictionData.frictionSurfaceCounts,
+    gitattributesDrivers: artifactData.gitattributesDrivers,
     httpRoutes: docsData.httpRoutes,
+    legacyFrictionCount: frictionData.legacyFrictionCount,
     lockfileWorkspaceDeps: lockData.lockfileWorkspaceDeps,
+    manifestArtifacts: artifactData.manifestArtifacts,
     mcpTools: docsData.mcpTools,
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
+    reachIsolationViolations,
     readMessages: collectReadMessages(repoRoot),
     sourceFiles: srcData.sourceFiles,
     specModules: specData.specModules,
@@ -1192,6 +1297,21 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   }
   pushUnary(atoms, "verified_gate", facts.verifiedGates);
   pushUnary(atoms, "duplicate_friction_lesson", facts.duplicateFrictionLessons);
+  if (facts.legacyFrictionCount !== undefined) {
+    atoms.push(["legacy_friction_count", facts.legacyFrictionCount]);
+  }
+  for (const entry of facts.frictionSurfaceCounts ?? []) {
+    atoms.push(["friction_surface_count", q(entry.surface), entry.count]);
+  }
+  for (const entry of facts.manifestArtifacts ?? []) {
+    atoms.push(["manifest_artifact", q(entry.pattern), q(entry.driver)]);
+  }
+  for (const entry of facts.gitattributesDrivers ?? []) {
+    atoms.push(["gitattributes_driver", q(entry.pattern), q(entry.driver)]);
+  }
+  for (const entry of facts.reachIsolationViolations ?? []) {
+    atoms.push(["reach_isolation_violation", q(entry.test), q(entry.reached)]);
+  }
 };
 
 const pushGuaranteeAtoms = (atoms: unknown[], facts: RepoFacts): void => {
@@ -1567,6 +1687,18 @@ export const formatPolicyHint = (
   }
   if (violation.kind === "duplicate-friction-lesson") {
     return `deduplicate friction_lesson id "${violation.subject}" across policy/friction.json and policy/friction/*.json`;
+  }
+  if (violation.kind === "legacy-friction-append") {
+    return "move new friction_lesson entries into policy/friction/<topic>.json instead of appending to frozen legacy policy/friction.json";
+  }
+  if (violation.kind === "friction-symptom-cluster") {
+    return `surface "${violation.subject}" hit its friction cluster ceiling (${violation.detail}): address the repeating root-cause class instead of adding another symptom patch`;
+  }
+  if (violation.kind === "missing-gitattributes-driver") {
+    return `add "${violation.subject}" (${violation.detail}) to .gitattributes or update policy/generated-artifacts.json`;
+  }
+  if (violation.kind === "reach-isolation-violation") {
+    return `decouple test "${violation.subject}" from reaching "${violation.detail}" (then refresh with \`bun run affected --map --only ${violation.subject}\`)`;
   }
   if (violation.kind === "guarantee-limit-drift") {
     return "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`";

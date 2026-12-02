@@ -1,41 +1,51 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 /** Append-only Lion friction ledger auto-merged by `friction_lesson` id. */
 export const FRICTION_LEDGER_FILE = "policy/friction.json";
 
+/** Declarative manifest of generated files and `.gitattributes` merge strategies. */
+export const GENERATED_ARTIFACTS_MANIFEST_FILE =
+  "policy/generated-artifacts.json";
+
+export interface GitattributesArtifactEntry {
+  readonly driver: string;
+  readonly kind: string;
+  readonly pattern: string;
+}
+
+export interface GeneratedArtifactsManifest {
+  readonly gitattributes: readonly GitattributesArtifactEntry[];
+  readonly historyOutputs: readonly string[];
+  readonly prefixes: readonly string[];
+  readonly staticFiles: readonly string[];
+}
+
+const DEFAULT_REPO_ROOT = resolve(import.meta.dirname, "../../..");
+
+/** Loads the declarative generated-artifacts manifest from `policy/generated-artifacts.json`. */
+export const readGeneratedArtifactsManifest = (
+  root: string = DEFAULT_REPO_ROOT
+): GeneratedArtifactsManifest =>
+  JSON.parse(
+    readFileSync(join(root, GENERATED_ARTIFACTS_MANIFEST_FILE), "utf8")
+  ) as GeneratedArtifactsManifest;
+
+const DEFAULT_MANIFEST = readGeneratedArtifactsManifest(DEFAULT_REPO_ROOT);
+
 /** History-generated pages rewritten by `bun run history write`. */
-export const HISTORY_OUTPUT_FILES = [
-  "CHANGELOG.md",
-  "DECISIONS.md",
-  "docs/changelog.html",
-] as const;
+export const HISTORY_OUTPUT_FILES: readonly string[] =
+  DEFAULT_MANIFEST.historyOutputs;
 
 /** Generated doc, build, and project-record files rebuilt deterministically by `bun run regen`. */
-export const STATIC_GENERATED_FILES: ReadonlySet<string> = new Set([
-  "AGENTS.md",
-  "CHANGELOG.md",
-  "CLAUDE.md",
-  "DECISIONS.md",
-  "README.md",
-  "docs/changelog.html",
-  "docs/docs.html",
-  "docs/index.html",
-  "docs/lion-artifact-runtime.js",
-  "docs/lion-worker.js",
-  "docs/llms-full.txt",
-  "docs/llms.txt",
-  "docs/playground.html",
-  "packages/core/README.md",
-]);
+export const STATIC_GENERATED_FILES: ReadonlySet<string> = new Set(
+  DEFAULT_MANIFEST.staticFiles
+);
 
 /** Directory prefixes whose files are fully generated from `docs-model/` or artifacts. */
-export const GENERATED_PREFIXES: readonly string[] = [
-  "docs/artifacts/",
-  "guidelines/",
-];
+export const GENERATED_PREFIXES: readonly string[] = DEFAULT_MANIFEST.prefixes;
 
 /** Collects every generated target declared in `specs/*.lion.json` plus static generated outputs. */
 export const generatedPathsOf = (root: string): ReadonlySet<string> => {
@@ -156,15 +166,18 @@ const parseFrictionRows = (
       return undefined;
     }
     const rows: FrictionRow[] = [];
+    const seen = new Set<string>();
     for (const entry of parsed[1].slice(1)) {
       if (
         !Array.isArray(entry) ||
-        entry.length < 7 ||
+        entry.length < 2 ||
         entry[0] !== "friction_lesson" ||
-        typeof entry[1] !== "string"
+        typeof entry[1] !== "string" ||
+        seen.has(entry[1])
       ) {
         return undefined;
       }
+      seen.add(entry[1]);
       rows.push(entry as unknown as FrictionRow);
     }
     return rows;
@@ -200,9 +213,10 @@ const indexFrictionRows = (
 const mergeSingleFrictionId = (
   b: { readonly key: string; readonly row: FrictionRow } | undefined,
   o: { readonly key: string; readonly row: FrictionRow } | undefined,
-  t: { readonly key: string; readonly row: FrictionRow } | undefined
+  t: { readonly key: string; readonly row: FrictionRow } | undefined,
+  preferOursOnConflict = false
 ): { readonly conflict: boolean; readonly row?: FrictionRow } => {
-  if (o?.key === t?.key) {
+  if (o?.key === t?.key || t?.key === b?.key) {
     return o === undefined
       ? { conflict: false }
       : { conflict: false, row: o.row };
@@ -212,10 +226,11 @@ const mergeSingleFrictionId = (
       ? { conflict: false }
       : { conflict: false, row: t.row };
   }
-  if (t?.key === b?.key) {
-    return o === undefined
+  if (preferOursOnConflict) {
+    const chosen = o ?? t;
+    return chosen === undefined
       ? { conflict: false }
-      : { conflict: false, row: o.row };
+      : { conflict: false, row: chosen.row };
   }
   return { conflict: true };
 };
@@ -224,12 +239,14 @@ const mergeSingleFrictionId = (
  * Pure 3-way union-merger for `policy/friction.json`, keyed by
  * `friction_lesson` `id`. Preserves order and cleanly merges disjoint additions,
  * updates, or deletions across branches; fails safely with conflicting `id`s if
- * both sides modified the same `id` to different values.
+ * both sides modified the same `id` to different values (unless
+ * `preferOursOnConflict` is enabled).
  */
 export const mergeFrictionJson = (
   baseText: string | undefined,
   oursText: string,
-  theirsText: string
+  theirsText: string,
+  options?: { readonly preferOursOnConflict?: boolean }
 ): FrictionMergeResult => {
   const baseRows = baseText === undefined ? [] : parseFrictionRows(baseText);
   const oursRows = parseFrictionRows(oursText);
@@ -248,14 +265,16 @@ export const mergeFrictionJson = (
   const base = indexFrictionRows(baseRows);
   const ours = indexFrictionRows(oursRows);
   const theirs = indexFrictionRows(theirsRows);
-  const allIds = [...new Set([...base.order, ...ours.order, ...theirs.order])];
+  const allIds = [...new Set([...ours.order, ...theirs.order, ...base.order])];
   const mergedRows: FrictionRow[] = [];
   const conflicts: string[] = [];
+  const preferOurs = options?.preferOursOnConflict === true;
   for (const id of allIds) {
     const decision = mergeSingleFrictionId(
       base.byId.get(id),
       ours.byId.get(id),
-      theirs.byId.get(id)
+      theirs.byId.get(id),
+      preferOurs
     );
     if (decision.conflict) {
       conflicts.push(id);

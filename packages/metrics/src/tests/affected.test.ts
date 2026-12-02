@@ -29,6 +29,7 @@ import {
   extractFailureHighlights,
   findRuntimeFilesMissingDocs,
   formatParallelProgress,
+  formatReachMapHealth,
   formatReachMapStatus,
   planPackageRuns,
   runWithConcurrency,
@@ -41,6 +42,9 @@ import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
 import {
   type CommandInvocation,
+  findReachIsolationViolations,
+  findTestStragglers,
+  findUnmappedDiskTests,
   knownFilesForMap,
   loadScaledTimeout,
   mergeReachMap,
@@ -2075,5 +2079,140 @@ describe("knownFilesForMap preserves incremental --map --only scope", () => {
         }
       }),
     { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "findTestStragglers flags non-command tests breaching duration or package-share budgets sorted slowest-first",
+    {
+      fastSec: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 20 })),
+      slowSec: Schema.Int.check(Schema.isBetween({ minimum: 5, maximum: 220 })),
+    },
+    ({ fastSec, slowSec }) => {
+      const slowTest = "packages/metrics/src/tests/slow.test.ts";
+      const fastTest = "packages/metrics/src/tests/fast.test.ts";
+      const cmdTest = "packages/metrics: bun run policy";
+      const map: Pick<ReachMap, "tests"> = {
+        tests: [
+          {
+            package: "packages/metrics",
+            packages: [],
+            reaches: [],
+            repository: false,
+            seconds: fastSec,
+            test: fastTest,
+          },
+          {
+            package: "packages/metrics",
+            packages: [],
+            reaches: [],
+            repository: false,
+            seconds: slowSec,
+            test: slowTest,
+          },
+          {
+            package: "packages/metrics",
+            packages: [],
+            reaches: [],
+            repository: true,
+            seconds: 999,
+            test: cmdTest,
+          },
+        ],
+      };
+      const stragglers = findTestStragglers(map, {
+        maxPackageShare: 0.6,
+        maxSeconds: 100,
+        minPackageSecondsForShare: 30,
+      });
+      expect(stragglers.some((s) => s.test === cmdTest)).toBe(false);
+      const total = fastSec + slowSec;
+      const slowFlagged =
+        slowSec >= 100 || (total >= 30 && slowSec / total >= 0.6);
+      expect(stragglers.some((s) => s.test === slowTest)).toBe(slowFlagged);
+      for (let i = 1; i < stragglers.length; i += 1) {
+        const prev = stragglers[i - 1];
+        const curr = stragglers[i];
+        expect(prev).toBeDefined();
+        expect(curr).toBeDefined();
+        if (prev !== undefined && curr !== undefined) {
+          expect(prev.seconds).toBeGreaterThanOrEqual(curr.seconds);
+        }
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "findUnmappedDiskTests and findReachIsolationViolations detect unmapped tests and forbidden cross-package reaches",
+    {
+      coreLeaks: boolean,
+      gridLeaks: boolean,
+      unmappedName: word,
+    },
+    ({ coreLeaks, gridLeaks, unmappedName }) => {
+      const coreTest = "packages/core/src/tests/pure.test.ts";
+      const gridTest = "packages/metrics/src/tests/grid-meta.test.ts";
+      const unmappedTest = `packages/core/src/tests/${unmappedName}.test.ts`;
+      const raw: Pick<ReachMap, "tests"> = {
+        tests: [
+          {
+            package: "packages/core",
+            packages: [],
+            reaches: coreLeaks
+              ? ["packages/core/src/a.ts", "packages/metrics/src/policy.ts"]
+              : ["packages/core/src/a.ts"],
+            repository: false,
+            seconds: 1,
+            test: coreTest,
+          },
+          {
+            package: "packages/metrics",
+            packages: [],
+            reaches: gridLeaks
+              ? [
+                  "packages/metrics/src/grid.ts",
+                  "packages/metrics/src/reach.ts",
+                ]
+              : ["packages/metrics/src/grid.ts"],
+            repository: false,
+            seconds: 1,
+            test: gridTest,
+          },
+        ],
+      };
+      const unmapped = findUnmappedDiskTests(raw, [
+        coreTest,
+        gridTest,
+        unmappedTest,
+      ]);
+      expect(unmapped).toEqual([unmappedTest]);
+
+      const violations = findReachIsolationViolations(raw);
+      expect(
+        violations.some(
+          (v) =>
+            v.test === coreTest &&
+            v.reached === "packages/metrics/src/policy.ts"
+        )
+      ).toBe(coreLeaks);
+      expect(
+        violations.some(
+          (v) =>
+            v.test === gridTest && v.reached === "packages/metrics/src/reach.ts"
+        )
+      ).toBe(gridLeaks);
+
+      const health = formatReachMapHealth(raw, [
+        coreTest,
+        gridTest,
+        unmappedTest,
+      ]);
+      expect(
+        health.some((line) =>
+          line.includes(`bun run affected --map --only ${unmappedTest}`)
+        )
+      ).toBe(true);
+    },
+    { arbitrary: { runs: 25 } }
   );
 });

@@ -1,0 +1,47 @@
+{
+  "historyOutputs": [
+    "CHANGELOG.md",
+    "DECISIONS.md",
+    "docs/changelog.html"
+  ],
+  "staticFiles": [
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "CLAUDE.md",
+    "DECISIONS.md",
+    "README.md",
+    "docs/changelog.html",
+    "docs/docs.html",
+    "docs/index.html",
+    "docs/lion-artifact-runtime.js",
+    "docs/lion-worker.js",
+    "docs/llms-full.txt",
+    "docs/llms.txt",
+    "docs/playground.html",
+    "packages/core/README.md"
+  ],
+  "prefixes": [
+    "docs/artifacts/",
+    "guidelines/"
+  ],
+  "gitattributes": [
+    { "pattern": "CHANGELOG.md", "driver": "lion-generated", "kind": "history" },
+    { "pattern": "DECISIONS.md", "driver": "lion-generated", "kind": "history" },
+    { "pattern": "docs/changelog.html", "driver": "lion-generated", "kind": "history" },
+    { "pattern": "AGENTS.md", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "CLAUDE.md", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "README.md", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "packages/core/README.md", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "guidelines/*.md", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "docs/index.html", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "docs/docs.html", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "docs/llms.txt", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "docs/llms-full.txt", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "docs/playground.html", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "docs/artifacts/*.html", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "docs/lion-worker.js", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "docs/lion-artifact-runtime.js", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "research/README.md", "driver": "union", "kind": "ledger" },
+    { "pattern": "policy/friction.json", "driver": "lion-generated", "kind": "ledger" }
+  ]
+}

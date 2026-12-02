@@ -505,6 +505,82 @@
     }
   ],
   [
+    "relation",
+    "legacy_friction_count",
+    ["count"],
+    {
+      "certified": true,
+      "description": "Number of friction_lesson facts remaining in frozen legacy policy/friction.json"
+    }
+  ],
+  [
+    "relation",
+    "legacy_friction_ceiling",
+    ["max_count"],
+    {
+      "certified": true,
+      "description": "Monotonic upper bound freezing legacy policy/friction.json against new appends"
+    }
+  ],
+  [
+    "relation",
+    "friction_surface_count",
+    ["surface", "count"],
+    {
+      "certified": true,
+      "description": "Total number of friction_lesson facts targeting a given surface across all ledgers",
+      "key": ["surface"]
+    }
+  ],
+  [
+    "relation",
+    "friction_cluster_default_ceiling",
+    ["max_count"],
+    {
+      "certified": true,
+      "description": "Default maximum friction lessons targeting the same surface before requiring a class-level fix"
+    }
+  ],
+  [
+    "relation",
+    "friction_surface_ceiling",
+    ["surface", "max_count"],
+    {
+      "certified": true,
+      "description": "Explicit grandfathered ceiling for a specific friction lesson surface",
+      "key": ["surface"]
+    }
+  ],
+  [
+    "relation",
+    "manifest_artifact",
+    ["pattern", "driver"],
+    {
+      "certified": true,
+      "description": "Generated artifact or managed ledger declared in policy/generated-artifacts.json",
+      "key": ["pattern"]
+    }
+  ],
+  [
+    "relation",
+    "gitattributes_driver",
+    ["pattern", "driver"],
+    {
+      "certified": true,
+      "description": "Merge driver mapping declared in .gitattributes",
+      "key": ["pattern"]
+    }
+  ],
+  [
+    "relation",
+    "reach_isolation_violation",
+    ["test", "reached"],
+    {
+      "certified": true,
+      "description": "Cross-package or grid blast-radius leak found in the reach map"
+    }
+  ],
+  [
     "fact",
     ["forbidden_io_target", "fs"],
     ["forbidden_io_target", "http"],
@@ -580,7 +656,10 @@
     ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
     ["complexity_ceiling", 14],
     ["spec_coverage_floor", 37, 379, 110],
-    ["mutation_stale_ceiling", 111]
+    ["mutation_stale_ceiling", 111],
+    ["legacy_friction_ceiling", 37],
+    ["friction_cluster_default_ceiling", 3],
+    ["friction_surface_ceiling", "packages/history/src/plan.ts", 4]
   ],
   ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
   [
@@ -1074,5 +1153,98 @@
       "defined in multiple friction ledger files"
     ],
     ["duplicate_friction_lesson", "?id"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "legacy-friction-append",
+      "policy/friction.json",
+      "?detail"
+    ],
+    ["legacy_friction_count", "?count"],
+    ["legacy_friction_ceiling", "?max"],
+    ["number/greaterThan", "?count", "?max"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?count"],
+        " > ",
+        ["number/toString", "?max"]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "friction-symptom-cluster",
+      "?surface",
+      "?detail"
+    ],
+    ["friction_surface_count", "?surface", "?count"],
+    ["friction_surface_ceiling", "?surface", "?max"],
+    ["number/greaterThan", "?count", "?max"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?count"],
+        " lessons > ceiling ",
+        ["number/toString", "?max"]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "friction-symptom-cluster",
+      "?surface",
+      "?detail"
+    ],
+    ["friction_surface_count", "?surface", "?count"],
+    ["not", ["friction_surface_ceiling", "?surface", "?_"]],
+    ["friction_cluster_default_ceiling", "?max"],
+    ["number/greaterThan", "?count", "?max"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?count"],
+        " lessons > default ceiling ",
+        ["number/toString", "?max"]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "missing-gitattributes-driver",
+      "?pattern",
+      "?detail"
+    ],
+    ["manifest_artifact", "?pattern", "?driver"],
+    ["not", ["gitattributes_driver", "?pattern", "?driver"]],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "expected merge=",
+        "?driver",
+        " in .gitattributes"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "reach-isolation-violation", "?test", "?reached"],
+    ["reach_isolation_violation", "?test", "?reached"]
   ]
 ]

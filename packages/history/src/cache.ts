@@ -35,7 +35,9 @@ const SKIPPED_DIRS = new Set([".cache", ".claude", ".git", "node_modules"]);
 const CORE_SRC = "packages/core/src";
 const CORE_DIST = "packages/core/dist";
 const CLI_DIST = "packages/cli/dist";
+const HISTORY_SRC = "packages/history/src";
 const RUNTIME_INPUTS = [CORE_SRC, CORE_DIST, CLI_DIST] as const;
+const QUERY_CODE_INPUTS = [CORE_SRC, CORE_DIST, HISTORY_SRC] as const;
 const HAS_GLOB = /[*?]/;
 const LEADING_DOT_SLASH = /^\.\//;
 const HISTORY_GENERATED_PAGES = new Set([
@@ -333,6 +335,7 @@ export const historyFingerprint = (
     runGit(repository, [
       "diff",
       "--cached",
+      "--diff-filter=R",
       "-M100%",
       "--name-status",
       "HEAD",
@@ -427,3 +430,71 @@ export const checkCachedPages = (
       return !existsSync(file) || readFileSync(file, "utf8") !== expected;
     })
     .map(([name]) => name);
+
+export interface CachedQueryEntry {
+  readonly fingerprint: string;
+  readonly value: unknown;
+}
+
+interface QueryCacheFile {
+  readonly entries: Record<string, CachedQueryEntry>;
+  readonly version: number;
+}
+
+/**
+ * Computes a content-addressed fingerprint for a pure Lion record query
+ * (`ask(sources, expression)`), combining the git/working-tree history
+ * fingerprint, `@lionlang/core` + `@lionlang/history` source/build hashes, and
+ * the canonical serialized query AST. Returns `undefined` outside git or when
+ * caching is disabled.
+ */
+export const historyQueryFingerprint = (
+  repository: string,
+  query: unknown,
+  folder: string = RESEARCH
+): string | undefined => {
+  const base = historyFingerprint(repository, folder);
+  if (base === undefined) {
+    return undefined;
+  }
+  const memo = new Map<string, string>();
+  const hash = createHash("sha256");
+  hash.update(`v${CACHE_VERSION}\n`);
+  hash.update(`BASE=${base}\n`);
+  for (const rel of QUERY_CODE_INPUTS) {
+    hash.update(`${rel}=${hashRepositoryPath(repository, rel, memo)}\n`);
+  }
+  hash.update(`QUERY=${JSON.stringify(query)}\n`);
+  return hash.digest("hex");
+};
+
+export const readQueryCache = (
+  repository: string,
+  folder: string = RESEARCH
+): Record<string, CachedQueryEntry> => {
+  const file = join(cacheDirOf(repository, folder), "queries.json");
+  if (!existsSync(file)) {
+    return {};
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8")) as QueryCacheFile;
+    return parsed.version === CACHE_VERSION &&
+      typeof parsed.entries === "object" &&
+      parsed.entries !== null
+      ? parsed.entries
+      : {};
+  } catch {
+    return {};
+  }
+};
+
+export const writeQueryCache = (
+  repository: string,
+  entries: Record<string, CachedQueryEntry>,
+  folder: string = RESEARCH
+): void => {
+  const dir = cacheDirOf(repository, folder);
+  mkdirSync(dir, { recursive: true });
+  const payload: QueryCacheFile = { entries, version: CACHE_VERSION };
+  writeFileSync(join(dir, "queries.json"), `${JSON.stringify(payload)}\n`);
+};

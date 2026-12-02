@@ -4,6 +4,7 @@
  * system where a path leads: a table says, for each path a probe can ask
  * for, which file of the repository it is, if any.
  */
+import { execFileSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -17,6 +18,12 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
+import {
+  historyFingerprint,
+  historyQueryFingerprint,
+  readQueryCache,
+  writeQueryCache,
+} from "../cache.ts";
 import {
   mergeProbeSets,
   observe,
@@ -35,6 +42,9 @@ import {
   normalizeProbeSource,
   repositoryFunctions,
 } from "../repo.ts";
+
+const QUERY_LABEL_RE = /^[a-z]{2,8}$/;
+const QUERY_ROW_RE = /^[a-z]{2,6}$/;
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -696,5 +706,103 @@ describe("the observations of a build", () => {
         expect(missTokens.is).toBe("false");
       }),
     { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "historyQueryFingerprint changes with query AST and readQueryCache/writeQueryCache roundtrips entries",
+    {
+      labelA: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(QUERY_LABEL_RE))
+      ),
+      labelB: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(QUERY_LABEL_RE))
+      ),
+      rows: Arbitrary.array(
+        Arbitrary.all([
+          Arbitrary.schema(Schema.String.check(Schema.isPattern(QUERY_ROW_RE))),
+          Arbitrary.schema(Schema.String.check(Schema.isPattern(QUERY_ROW_RE))),
+        ]),
+        { maxLength: 4 }
+      ),
+    },
+    ({ labelA, labelB, rows }) => {
+      const repoRoot = join(import.meta.dirname, "../../../..");
+      const q1 = ["find", "?x", [labelA, "?x"]];
+      const q2 = ["find", "?x", [`${labelB}-other`, "?x"]];
+      const fp1 = historyQueryFingerprint(repoRoot, q1);
+      const fp1Repeat = historyQueryFingerprint(repoRoot, q1);
+      const fp2 = historyQueryFingerprint(repoRoot, q2);
+      expect(fp1).toBeDefined();
+      expect(fp1).toBe(fp1Repeat);
+      expect(fp1).not.toBe(fp2);
+
+      const scratch = mkdtempSync(join(tmpdir(), "lion-history-qcache-"));
+      try {
+        const key = JSON.stringify(q1);
+        writeQueryCache(
+          scratch,
+          { [key]: { fingerprint: fp1 ?? "fp", value: rows } },
+          "history/research"
+        );
+        const loaded = readQueryCache(scratch, "history/research");
+        expect(loaded[key]).toEqual({ fingerprint: fp1 ?? "fp", value: rows });
+      } finally {
+        rmSync(scratch, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "historyFingerprint is invariant to staging identical additions/edits (preserving warm cache on git add) while changing on staged renames",
+    {
+      noteName: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(QUERY_LABEL_RE))
+      ),
+      renamedTo: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(QUERY_LABEL_RE))
+      ),
+    },
+    ({ noteName, renamedTo }) => {
+      const repo = mkdtempSync(join(tmpdir(), "lion-history-fp-"));
+      const cleanEnv = { ...process.env };
+      for (const key of Object.keys(cleanEnv)) {
+        if (key.startsWith("GIT_")) {
+          delete cleanEnv[key];
+        }
+      }
+      const git = (...args: string[]) =>
+        execFileSync("git", args, {
+          cwd: repo,
+          encoding: "utf8",
+          env: cleanEnv,
+        });
+      try {
+        git("init", "-q", "-b", "main");
+        git("config", "user.email", "test@example.com");
+        git("config", "user.name", "Test");
+        git("config", "commit.gpgsign", "false");
+        mkdirSync(join(repo, "history/notes"), { recursive: true });
+        writeFileSync(join(repo, "history/notes/base.json"), '{"claims":[]}\n');
+        git("add", "-A");
+        git("commit", "-q", "-m", "base");
+
+        const addedPath = `history/notes/new-${noteName}.json`;
+        writeFileSync(join(repo, addedPath), '{"claims":[]}\n');
+        const beforeStage = historyFingerprint(repo);
+        git("add", addedPath);
+        const afterStage = historyFingerprint(repo);
+        expect(beforeStage).toBeDefined();
+        expect(afterStage).toBe(beforeStage);
+
+        const targetPath = `history/notes/moved-${renamedTo}.json`;
+        git("mv", "history/notes/base.json", targetPath);
+        const afterRename = historyFingerprint(repo);
+        expect(afterRename).not.toBe(afterStage);
+      } finally {
+        rmSync(repo, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 8 } }
   );
 });

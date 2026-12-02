@@ -16,15 +16,24 @@ import { Cause, Effect, Exit } from "effect";
 import {
   checkCachedPages,
   historyFingerprint,
+  historyQueryFingerprint,
   isHistoryCacheDisabled,
+  readQueryCache,
   readReportCache,
+  writeQueryCache,
   writeReportCache,
 } from "./src/cache.ts";
 import { buildModel, savedModel } from "./src/model.ts";
 import { checkModel, pagesOf, reportTextsOf, writePages } from "./src/pages.ts";
 import { checkPlan, checkUnclaimedCommits } from "./src/plan.ts";
 import { mergeProbesFromRef } from "./src/probes.ts";
-import { REPOSITORY } from "./src/record.ts";
+import {
+  claimsOf,
+  type Notes,
+  REPOSITORY,
+  readEntries,
+  SHIPPED_CLAIMS_QUERY,
+} from "./src/record.ts";
 import { RESEARCH } from "./src/research.ts";
 
 const USAGE =
@@ -40,6 +49,47 @@ const expressionOf = (argument: string): unknown =>
   JSON.parse(
     existsSync(argument) ? readFileSync(argument, "utf8") : argument
   ) as unknown;
+
+/**
+ * Warms the content-addressed query cache for `SHIPPED_CLAIMS_QUERY` directly
+ * from an already-built model database when no commit-naming claim was filtered
+ * out as `unsaid` (guaranteeing exact equivalence with `ask(sources, query)`).
+ */
+const warmShippedClaimsCache = (built: {
+  readonly database: Parameters<typeof pagesOf>[0];
+  readonly unsaid: readonly string[];
+}) =>
+  Effect.gen(function* () {
+    const fingerprint = historyQueryFingerprint(
+      REPOSITORY,
+      SHIPPED_CLAIMS_QUERY
+    );
+    if (fingerprint === undefined) {
+      return;
+    }
+    const unsaidSet = new Set(built.unsaid);
+    const unsaidHasCommits =
+      unsaidSet.size > 0 &&
+      readEntries(REPOSITORY).some(
+        (entry) =>
+          entry.path.startsWith("history/notes/") &&
+          claimsOf(entry.path, entry.data as Notes).some(
+            (claim) =>
+              unsaidSet.has(claim.id) &&
+              claim.commits !== undefined &&
+              claim.commits.length > 0
+          )
+      );
+    if (unsaidHasCommits) {
+      return;
+    }
+    const value = yield* run(SHIPPED_CLAIMS_QUERY as never, stdlib, {
+      database: built.database,
+    });
+    const entries = readQueryCache(REPOSITORY);
+    entries[JSON.stringify(SHIPPED_CLAIMS_QUERY)] = { fingerprint, value };
+    writeQueryCache(REPOSITORY, entries);
+  });
 
 const COMMANDS: Record<
   string,
@@ -89,6 +139,7 @@ const COMMANDS: Record<
         report.ok &&
         built.problems.length === 0
       ) {
+        yield* warmShippedClaimsCache(built);
         const { checkText, writeText } = reportTextsOf(report);
         writeReportCache(REPOSITORY, {
           checkText,
@@ -150,6 +201,7 @@ const COMMANDS: Record<
       const written = writePages(pages, REPOSITORY);
       const report = yield* checkModel(built, REPOSITORY, pages);
       if (fingerprint !== undefined && report.ok) {
+        yield* warmShippedClaimsCache(built);
         const { checkText, writeText } = reportTextsOf(report);
         writeReportCache(REPOSITORY, {
           checkText,

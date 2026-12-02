@@ -10,12 +10,14 @@ import { load } from "../lion.ts";
 import {
   collectFrictionLedgerFiles,
   collectRepoFacts,
+  countFrictionSurfaces,
   diffRepoPolicy,
   evaluateRepoPolicy,
   type FrictionLessonFact,
   formatPolicyHint,
   loadPolicyProgram,
   mergeFrictionLessonSources,
+  parseGitattributesDrivers,
   parseJsonWithTrailingCommas,
   type RepoFacts,
   readPolicyThresholds,
@@ -795,6 +797,132 @@ describe("declarative Lion repo policy gate", () => {
         } else {
           expect(hit).toBeUndefined();
           expect(report.ok).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
+    "enforces frozen legacy policy/friction.json ceiling (legacy-friction-append) and actionable hints",
+    {
+      count: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 45 })),
+    },
+    ({ count }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, {
+          ...emptyFacts(),
+          legacyFrictionCount: count,
+        });
+        const hit = report.violations.find(
+          (v) => v.kind === "legacy-friction-append"
+        );
+        if (count > 37) {
+          expect(hit).toBeDefined();
+          if (hit !== undefined) {
+            expect(hit.proofValid).toBe(true);
+            expect(formatPolicyHint(hit)).toContain(
+              "policy/friction/<topic>.json"
+            );
+          }
+        } else {
+          expect(hit).toBeUndefined();
+        }
+      }),
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
+    "enforces friction-symptom-cluster ceilings per surface with kernel-verified why proofs",
+    {
+      count: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 6 })),
+      isPlanSurface: Schema.Boolean,
+      surfaceName: identArb,
+    },
+    ({ count, isPlanSurface, surfaceName }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const surface = isPlanSurface
+          ? "packages/history/src/plan.ts"
+          : `packages/metrics/src/${surfaceName}.ts`;
+        const lessons: FrictionLessonFact[] = Array.from(
+          { length: count },
+          (_, i) => ({
+            category: "metrics",
+            gateRef: `probe:g-${i}`,
+            id: `l-${i}`,
+            source: "agent",
+            status: "open",
+            surface,
+          })
+        );
+        const counts = countFrictionSurfaces(lessons);
+        expect(counts).toEqual([{ count, surface }]);
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, {
+          ...emptyFacts(),
+          frictionSurfaceCounts: counts,
+        });
+        const hit = report.violations.find(
+          (v) => v.kind === "friction-symptom-cluster" && v.subject === surface
+        );
+        const ceiling = isPlanSurface ? 4 : 3;
+        if (count > ceiling) {
+          expect(hit).toBeDefined();
+          if (hit !== undefined) {
+            expect(hit.proofValid).toBe(true);
+            expect(formatPolicyHint(hit)).toContain("root-cause class");
+          }
+        } else {
+          expect(hit).toBeUndefined();
+        }
+      }),
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
+    "enforces missing-gitattributes-driver and reach-isolation-violation with verified proofs",
+    {
+      hasDriver: Schema.Boolean,
+      hasReachLeak: Schema.Boolean,
+      name: identArb,
+    },
+    ({ hasDriver, hasReachLeak, name }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const pattern = `docs/${name}.html`;
+        const gitattrText = hasDriver
+          ? `# comment\n${pattern} merge=lion-generated\n`
+          : "# empty\n";
+        const parsed = parseGitattributesDrivers(gitattrText);
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, {
+          ...emptyFacts(),
+          gitattributesDrivers: parsed,
+          manifestArtifacts: [{ driver: "lion-generated", pattern }],
+          reachIsolationViolations: hasReachLeak
+            ? [
+                {
+                  reached: `packages/metrics/src/${name}.ts`,
+                  test: "packages/core/src/tests/sample.test.ts",
+                },
+              ]
+            : [],
+        });
+        const driverHit = report.violations.find(
+          (v) =>
+            v.kind === "missing-gitattributes-driver" && v.subject === pattern
+        );
+        const reachHit = report.violations.find(
+          (v) => v.kind === "reach-isolation-violation"
+        );
+        expect(driverHit !== undefined).toBe(!hasDriver);
+        if (driverHit !== undefined) {
+          expect(driverHit.proofValid).toBe(true);
+          expect(formatPolicyHint(driverHit)).toContain(".gitattributes");
+        }
+        expect(reachHit !== undefined).toBe(hasReachLeak);
+        if (reachHit !== undefined) {
+          expect(reachHit.proofValid).toBe(true);
+          expect(formatPolicyHint(reachHit)).toContain("affected --map --only");
         }
       }),
     { arbitrary: { runs: 20 } }
