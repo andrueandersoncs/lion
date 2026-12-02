@@ -1,0 +1,14 @@
+[
+  "begin",
+  ["schema", "Positive", ["schema/allOf", "value/integer?", ["lambda", ["n"], ["number/greaterThan", "n", 0]]]],
+  ["define", "badCallee", ["lambda", [["x", "Positive"]], ["number/subtract", "x", 10], "Positive"]],
+  ["define", "caller", ["lambda", ["v"], ["badCallee", "v"]]],
+  ["define", "callerErr", ["func/catch", ["lambda", [], ["caller", -5]], ["lambda", ["e"], "e"]]],
+  ["define", "calleeErr", ["func/catch", ["lambda", [], ["caller", 3]], ["lambda", ["e"], "e"]]],
+  ["relation", "epoch", ["k", "n"], {"key": "k"}],
+  ["fact", ["epoch", "node-1", 5]],
+  ["invariant", ["and", ["was", ["epoch", "?k", "?old"]], ["epoch", "?k", "?new"], ["number/lessThan", "?new", "?old"]], {"assert": "none"}],
+  ["fact", ["epoch", "node-1", 7]],
+  ["define", "epochErr", ["func/catch", ["lambda", [], ["fact", ["epoch", "node-1", 4]]], ["lambda", ["e"], "e"]]],
+  {"callerErr": "callerErr", "calleeErr": "calleeErr", "epochErr": "epochErr"}
+]

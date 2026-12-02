@@ -5,11 +5,15 @@ import {
   computeSharedVitestConfig,
   MAX_LOAD_SCALE,
 } from "../../../../vitest.shared.ts";
+import { runMergeMain } from "../../merge-main.ts";
 import {
   classifyPostMergeDirtyFiles,
   evaluateMergeReadiness,
   findMainWorktree,
   type InProgressGitOp,
+  isTransientMainBlocker,
+  type MergeBlockerCode,
+  parseMergeMainArgs,
   parsePorcelainPath,
   parseWorktreeList,
   type WorktreeGitState,
@@ -220,5 +224,64 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       });
     },
     { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "classifies only main-in-progress-op and main-index-locked as transient waitable blockers",
+    {
+      code: Arbitrary.schema(
+        Schema.Literals<readonly MergeBlockerCode[]>([
+          "current-dirty",
+          "current-in-progress-op",
+          "current-index-locked",
+          "detached-head",
+          "main-dirty",
+          "main-in-progress-op",
+          "main-index-locked",
+          "main-worktree-missing",
+          "on-main-branch",
+        ])
+      ),
+    },
+    ({ code }) => {
+      const transient = isTransientMainBlocker({ code, detail: code });
+      expect(transient).toBe(
+        code === "main-in-progress-op" || code === "main-index-locked"
+      );
+      expect(typeof runMergeMain).toBe("function");
+    }
+  );
+
+  it.prop(
+    "parseMergeMainArgs parses --check, --dry-run, and --wait [seconds] cleanly",
+    {
+      checkFlag: Arbitrary.schema(
+        Schema.Literals(["", "--check", "--dry-run"])
+      ),
+      equalsStyle: bool,
+      seconds: int(-10, 600),
+      withWait: bool,
+    },
+    ({ checkFlag, equalsStyle, seconds, withWait }) => {
+      const argv: string[] = [];
+      if (checkFlag.length > 0) {
+        argv.push(checkFlag);
+      }
+      if (withWait) {
+        if (equalsStyle) {
+          argv.push(`--wait=${seconds}`);
+        } else {
+          argv.push("--wait", String(seconds));
+        }
+      }
+      const parsed = parseMergeMainArgs(argv);
+      expect(parsed.checkOnly).toBe(checkFlag.length > 0);
+      expect(parsed.waitSeconds).toBe(
+        withWait && seconds > 0 ? Math.floor(seconds) : 0
+      );
+      if (!withWait) {
+        expect(parseMergeMainArgs(["--wait"]).waitSeconds).toBe(120);
+      }
+    }
   );
 });

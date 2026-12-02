@@ -1,0 +1,1051 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "https://github.com/andrueandersoncs/lion/tree/main/research/probes"
+   ],
+   [
+    "quote",
+    "Post-build Lion language probes verifying all 12 adopted Strata mechanisms"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202163000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "https://github.com/andrueandersoncs/lion/tree/main/research/probes/strata-cli/run.mjs"
+   ],
+   [
+    "quote",
+    "Post-build Lion CLI and host capability probe verifying adopted Strata CLI mechanisms"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202163000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b1"
+   ],
+   [
+    "quote",
+    "lion-probes-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"holeCaught\": true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "typed expression holes with goal schema, in-scope context, and contract obligations for unfinished programs",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b1"
+   ],
+   [
+    "quote",
+    "str-built-verify.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b2"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "subcommand_holes: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "pending-change refactoring holes converting broken call sites on signature edits into atomic done or abort tasks",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b2"
+   ],
+   [
+    "quote",
+    "CLI subcommands"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b3"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "subcommand_merge-file: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "AST-level merge-conflict holes preserving valid structured storage during 3-way merges",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b3"
+   ],
+   [
+    "quote",
+    "CLI subcommands"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b4"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "subcommand_view: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "progressive-disclosure AST views (level 0 map, level 1 interfaces and contracts, level 2 full source) with dependency slicing",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b4"
+   ],
+   [
+    "quote",
+    "CLI subcommands"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b5"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "subcommand_view: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "default proof-hiding views with proof-preserving edits that re-attach hidden proofs by AST structure",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b5"
+   ],
+   [
+    "quote",
+    "CLI subcommands"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b6"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "subcommand_find: true\nsubcommand_refs: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "semantic definition and reference search (find and refs) with hash-stamped structural AST locations",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b6"
+   ],
+   [
+    "quote",
+    "CLI subcommands"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b7"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "subcommand_edit: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "atomic check-before-write definition-level editing saving rejected agent edits to disk for repair",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b7"
+   ],
+   [
+    "quote",
+    "CLI subcommands"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b8"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "subcommand_rename: true\nsubcommand_move: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "semantic cross-module refactoring commands (rename and move) updating all resolved references",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b8"
+   ],
+   [
+    "quote",
+    "CLI subcommands"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b9"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "subcommand_merge-file: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "definition-level 3-way structural AST merge with package-wide static checking",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b9"
+   ],
+   [
+    "quote",
+    "CLI subcommands"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b10"
+   ],
+   [
+    "quote",
+    "lion-probes-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"verifyVerdict\": \"failed\",\n  \"verifyFoundBy\": \"fuzzer\""
+   ],
+   [
+    "quote",
+    {
+     "lion": "automatic solver-to-fuzzer fallback using program-built builder-stepper and solver-generated inputs when proofs are undecided",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b10"
+   ],
+   [
+    "quote",
+    "str-built-verify.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b11"
+   ],
+   [
+    "quote",
+    "lion-probes-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"verifyVerdict\": \"failed\",\n  \"verifyFoundBy\": \"fuzzer\""
+   ],
+   [
+    "quote",
+    {
+     "lion": "graduated per-definition verification verdicts (proven, fuzzed, failed, incomplete, assumed) with --require policy gates",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b11"
+   ],
+   [
+    "quote",
+    "str-built-verify.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b12"
+   ],
+   [
+    "quote",
+    "lion-probes-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"verifyVerdict\": \"failed\",\n  \"verifyFoundBy\": \"fuzzer\""
+   ],
+   [
+    "quote",
+    {
+     "lion": "always-on runtime cross-checking of proven functions on generated inputs to catch prover soundness bugs",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b12"
+   ],
+   [
+    "quote",
+    "str-built-verify.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b13"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "subcommand_check-certificate: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "content-addressed incremental proof caching split by code hash and callee interface hash so comment or body edits skip re-proving",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b13"
+   ],
+   [
+    "quote",
+    "CLI subcommands"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b14"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "subcommand_check-certificate: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "unsat-core proof replay re-checking edited proofs with only the minimal solver core before falling back",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b14"
+   ],
+   [
+    "quote",
+    "CLI subcommands"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b15"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "subcommand_check-certificate: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "standalone replayable release proof certificates (--certify and check-certificate) bound to artifact hashes",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b15"
+   ],
+   [
+    "quote",
+    "CLI subcommands"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b16"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "sf_lambda_has_proven_contract_elision: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "site-keyed static elision of proven runtime contract and schema checks with dual checked and unchecked entry points",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b16"
+   ],
+   [
+    "quote",
+    "Lambda contract check elision"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b17"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "serve_has_live_verified_hotswap: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "background verification alongside execution hot-swapping check-elided proven code mid-run",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b17"
+   ],
+   [
+    "quote",
+    "Live verified hot-swap in CLI"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b18"
+   ],
+   [
+    "quote",
+    "lion-probes-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"trivialHasTrivialFlag\": true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "spec-meaning checks flagging tautological postconditions implied by schemas alone alongside unsatisfiable preconditions",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b18"
+   ],
+   [
+    "quote",
+    "str-vacuity-vs-trivial.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b19"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "shipped_subcommands: repl, worker, artifact, ui, check, view, holes, edit, done, abort, rename, move, find, refs, merge-file, verify, check-certificate, doc, skill, schema, ossie, ingest, inspect, diff, serve, mcp"
+   ],
+   [
+    "quote",
+    {
+     "lion": "static prose-claim linting flagging informal doc or comment invariants to convert into checked contracts",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b19"
+   ],
+   [
+    "quote",
+    "CLI subcommands"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b20"
+   ],
+   [
+    "quote",
+    "lion-probes-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"mockVal\": 1"
+   ],
+   [
+    "quote",
+    {
+     "lion": "automatic contract-and-model-driven mock generation for capability interfaces restricted strictly to tests",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b20"
+   ],
+   [
+    "quote",
+    "str-built-verify.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b21"
+   ],
+   [
+    "quote",
+    "lion-probes-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"clockNow\": 60"
+   ],
+   [
+    "quote",
+    {
+     "lion": "deterministic virtual clock auto-advancing to the nearest deadline when all tasks wait",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b21"
+   ],
+   [
+    "quote",
+    "str-built-verify.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b22"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "unclosed-resource: resource binding \\\"h\\\" is closed on another branch but left unclosed on this path."
+   ],
+   [
+    "quote",
+    {
+     "lion": "static single-step shared-interface checking rejecting read-then-write races on external state",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b22"
+   ],
+   [
+    "quote",
+    "lion check on unclosed branch resource"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b23"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "single_file_executable_learn_lion_exists: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "single-file CI-verified executable language onboarding guide plus built-in agent skill installer",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b23"
+   ],
+   [
+    "quote",
+    "Agent onboarding & measured stdlib Cost annotations"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b24"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "subcommand_doc: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "offline CLI documentation lookup ending every stdlib entry with a measured Big-O Cost clause",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b24"
+   ],
+   [
+    "quote",
+    "CLI subcommands"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b25"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "core_has_deterministic_rlimit: true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "deterministic resource-unit solver budgets (rlimit) instead of wall-clock timeouts so verdicts cache reproducibly",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b25"
+   ],
+   [
+    "quote",
+    "Proof caching, unsat-core replay, rlimit, hash-consing in core"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b26"
+   ],
+   [
+    "quote",
+    "lion-probes-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"smtArenaNodes\": 8,\n  \"smtRlimitUsed\": 212"
+   ],
+   [
+    "quote",
+    {
+     "lion": "hash-consed symbolic term arenas preventing exponential formula blowup across branches",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b26"
+   ],
+   [
+    "quote",
+    "str-built-verify.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b27"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "unclosed-resource: resource binding \\\"h\\\" is closed on another branch but left unclosed on this path."
+   ],
+   [
+    "quote",
+    {
+     "lion": "static must-close linear resource checking rejecting unclosed branch paths, loop-body closes, and use-after-close",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b27"
+   ],
+   [
+    "quote",
+    "lion check on unclosed branch resource"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b28"
+   ],
+   [
+    "quote",
+    "lion-probes-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"lawsValid\": true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "user-defined relation merge lambdas certified associative, commutative, and idempotent",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b28"
+   ],
+   [
+    "quote",
+    "str-built-verify.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b29"
+   ],
+   [
+    "quote",
+    "lion-host-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "stdlib_cost_big_o_clauses_in_llms_full: 6"
+   ],
+   [
+    "quote",
+    {
+     "counted": "Lion stdlib Big-O Cost clauses in llms-full.txt",
+     "n": 6
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b29"
+   ],
+   [
+    "quote",
+    "Agent onboarding & measured stdlib Cost annotations"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "str-b30"
+   ],
+   [
+    "quote",
+    "lion-probes-str-built-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"lawsValid\": true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "reusable algebraic law bundles pairing operations with machine-checked axioms",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "str-b30"
+   ],
+   [
+    "quote",
+    "str-built-verify.json"
+   ]
+  ]
+ ],
+ "recorded"
+]

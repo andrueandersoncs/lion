@@ -234,6 +234,14 @@
             ]
           ],
           [
+            "string/includes",
+            "sharedSrc",
+            [
+              "quote",
+              "BASE_VITEST_TIMEOUT_MS = 120_000"
+            ]
+          ],
+          [
             "and",
             [
               "string/includes",

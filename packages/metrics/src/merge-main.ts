@@ -213,6 +213,53 @@ export const evaluateMergeReadiness = (input: {
   return { blockers, ready: blockers.length === 0 };
 };
 
+/**
+ * True when a readiness blocker is transient contention on the `main` worktree
+ * (`MERGE_HEAD`/rebase or `index.lock` held by a concurrent session) that
+ * `--wait` can safely poll until clear, rather than a permanent local blocker.
+ */
+export const isTransientMainBlocker = (blocker: MergeBlocker): boolean =>
+  blocker.code === "main-in-progress-op" ||
+  blocker.code === "main-index-locked";
+
+export interface MergeMainCliOptions {
+  readonly checkOnly: boolean;
+  readonly waitSeconds: number;
+}
+
+const DEFAULT_WAIT_SECONDS = 120;
+
+const parseWaitValue = (raw: string | undefined): number => {
+  if (raw === undefined || raw.startsWith("--")) {
+    return DEFAULT_WAIT_SECONDS;
+  }
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+};
+
+/** Parses `bun run merge-main` CLI flags (`--check`, `--dry-run`, `--wait [seconds]`). */
+export const parseMergeMainArgs = (
+  argv: readonly string[]
+): MergeMainCliOptions => {
+  let checkOnly = false;
+  let waitSeconds = 0;
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i] ?? "";
+    if (arg === "--check" || arg === "--dry-run") {
+      checkOnly = true;
+    } else if (arg === "--wait") {
+      const next = argv[i + 1];
+      waitSeconds = parseWaitValue(next);
+      if (next !== undefined && !next.startsWith("--")) {
+        i += 1;
+      }
+    } else if (arg.startsWith("--wait=")) {
+      waitSeconds = parseWaitValue(arg.slice("--wait=".length));
+    }
+  }
+  return { checkOnly, waitSeconds };
+};
+
 const runGit = (cwd: string, args: readonly string[]): string | undefined => {
   const res = spawnSync("git", args, { cwd, encoding: "utf8" });
   return res.status === 0 ? res.stdout.trim() : undefined;

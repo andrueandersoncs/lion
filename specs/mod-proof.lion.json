@@ -94,6 +94,14 @@
       ]
     },
     {
+      "from": "@/logic/verify",
+      "fromSpec": "specs/verify.lion.json",
+      "names": [
+        "proveLaws",
+        "verifyFunction"
+      ]
+    },
+    {
       "from": "@/modules/lib/shared",
       "names": [
         "over"
@@ -656,6 +664,24 @@
               "ExplanationRecord"
             ],
             "extractExplanationAssumptions"
+          ]
+        ],
+        [
+          "kv",
+          "laws",
+          [
+            "withDb",
+            "proveLaws",
+            "an algebraic law specification object"
+          ]
+        ],
+        [
+          "kv",
+          "verify",
+          [
+            "withDb",
+            "verifyFunction",
+            "a graduated verification specification object"
           ]
         ]
       ]
