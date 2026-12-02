@@ -18,6 +18,7 @@ import {
 } from "../../../../vitest.shared.ts";
 import { runMergeMain } from "../../merge-main.ts";
 import {
+  classifyPostMergeDirtyFiles,
   DEFAULT_MERGE_RETRIES,
   decideFastForwardRetry,
   detectInProgressOp,
@@ -30,6 +31,7 @@ import {
   type MergeBlockerCode,
   type MergeConflictKind,
   parseMergeMainArgs,
+  parsePorcelainPath,
   parseWorktreeList,
   planPreCommitMergeRegen,
   type WorktreeGitState,
@@ -212,6 +214,36 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       }
     },
     { arbitrary: { runs: 100 } }
+  );
+
+  it.prop(
+    "classifyPostMergeDirtyFiles separates generated-only porcelain lines from handwritten paths",
+    {
+      genFlag: bool,
+      handFlag: bool,
+      name: branchName,
+      statusPrefix: Arbitrary.schema(
+        Schema.Literals([" M ", "M  ", "MM ", "?? ", "A  "])
+      ),
+    },
+    ({ genFlag, handFlag, name, statusPrefix }) => {
+      const genPath = "CHANGELOG.md";
+      const handPath = `packages/metrics/src/${name}.ts`;
+      const generatedPaths = new Set([genPath, "DECISIONS.md", "AGENTS.md"]);
+      const lines: string[] = [];
+      if (genFlag) {
+        lines.push(`${statusPrefix}${genPath}`);
+      }
+      if (handFlag) {
+        lines.push(`${statusPrefix}${handPath}`);
+      }
+      expect(parsePorcelainPath(`R  old.ts -> ${handPath}`)).toBe(handPath);
+      expect(classifyPostMergeDirtyFiles(lines, generatedPaths)).toEqual({
+        generated: genFlag ? [genPath] : [],
+        handwritten: handFlag ? [handPath] : [],
+      });
+    },
+    { arbitrary: { runs: 50 } }
   );
 
   it.prop(

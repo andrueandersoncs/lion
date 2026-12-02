@@ -73,6 +73,9 @@ bun run docs
 # Regenerate extracted specs, builds, docs, and project history in one shot (pass --resolve-generated during merges)
 bun run regen
 
+# Worktree-safe sync with main, generated-conflict regen, and ff-only merge into main (--check for dry-run)
+bun run merge-main
+
 # Verify specs/*.lion.json and regenerate or check generated TS (core + self-hosted compiler)
 bun run extract --changed
 bun run extract --check
