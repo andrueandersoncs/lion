@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 307 questions have been decided, 156 records explain them, and of what the records assert, 797 hold when Lion is run, 0 are broken, 478 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 308 questions have been decided, 157 records explain them, and of what the records assert, 799 hold when Lion is run, 0 are broken, 479 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -313,6 +313,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`ui-universal-overflow-containment-and-oracle-gate`](#ui-universal-overflow-containment-and-oracle-gate) | `universal-css-containment-plus-datalog-stylesheet-proof-glyph-oracle-and-all-apps-gate` | [Eliminate all UI text and container overflows permanently with universal CSS containment, static Datalog stylesheet proofs, universal text-glyph browser oracle, and an all-apps CI browser gate](#ui-universal-overflow-containment-and-oracle-gate) |
 | 2026-12-02 | [`reach-trace-timeout-scaling`](#reach-trace-timeout-scaling) | `scale-timeouts-only-under-v8-reach-tracing` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
 | 2026-12-02 | [`regen-history-convergence-pass`](#regen-history-convergence-pass) | `conditional-single-convergence-retry-when-history-outputs-changed` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
+| 2026-12-02 | [`biome-exclude-json-files`](#biome-exclude-json-files) | `exclude-all-json-files-from-biome-and-pre-commit-ultracite` | [Exclude .json files from Ultracite and Biome analysis](#biome-exclude-json-files) |
 
 <a id="program-representation"></a>
 
@@ -7192,3 +7193,33 @@ Recorded 2026-12-02 in `history/notes/trace-timeout-scaling-and-regen-convergenc
 Now: `conditional-single-convergence-retry-when-history-outputs-changed`.
 
 - 2026-12-02 `regen-history-convergence-pass`: `conditional-single-convergence-retry-when-history-outputs-changed` over `unconditional-double-history-write`: "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`." (`trace-timeout-scaling-and-regen-convergence.json`)
+
+<a id="biome-exclude-json-files"></a>
+
+## biome-exclude-json-files
+
+Now: `exclude-all-json-files-from-biome-and-pre-commit-ultracite`.
+
+- 2026-12-02 `biome-exclude-json-files`: `exclude-all-json-files-from-biome-and-pre-commit-ultracite` over `raise-biome-max-size-for-json`: "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`." (`biome-exclude-json-files.json`)
+
+<a id="biome-exclude-json-files"></a>
+
+### Exclude .json files from Ultracite and Biome analysis
+
+Recorded 2026-12-02 in `history/notes/biome-exclude-json-files.json`.
+
+**Context.** Lion programs, specs (`specs/*.lion.json`), docs models (`docs-model/**`), research models (`research/**`), and the project record (`history/research/probes.json`, now >1 MiB) are all `.json` files. Running Ultracite/Biome over `.json` files added unnecessary lint/formatting noise (including Biome's `1.0 MiB` `files.maxSize` warnings on `probes.json`) and slowed staged formatting without catching TypeScript issues.
+
+**Decision.** Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`.
+
+**Consequences.** `bun run check`, `bun run fix`, and `.husky/pre-commit` skip all `.json` files cleanly with zero `files.maxSize` warnings and faster formatting, while keeping TypeScript, TSX, CSS, HTML, JS, and Markdown checks intact.
+
+**Alternatives considered.**
+
+- Raise `files.maxSize` in `biome.jsonc` to keep linting `.json` files. Lion's `.json` files are declarative Lion programs, specs, and project-record data validated by Lion's own tooling rather than Biome; excluding `.json` cleanly avoids both size limits and unwanted JSON reformatting.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `biome-exclude-json-files`: `exclude-all-json-files-from-biome-and-pre-commit-ultracite`. "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`."
+- Holds when Lion is run: rule `json-files-not-analyzed-by-biome` holds. "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`."
+- Holds when Lion is run: `biome-json-excluded` is `excluded`. "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`."

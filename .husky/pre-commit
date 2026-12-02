@@ -30,17 +30,18 @@ else
   bunx turbo test --concurrency=1 || exit 1
 fi
 
-# Format only staged handwritten files with Ultracite (generated TS is excluded in biome.jsonc).
-if [ -z "$STAGED_FILES" ]; then
-  echo "No staged files to format"
+# Format only staged non-JSON handwritten files with Ultracite (generated TS and .json are excluded in biome.jsonc).
+FORMAT_FILES=$(printf '%s\n' "$STAGED_FILES" | grep -vE '\.json$' || true)
+if [ -z "$FORMAT_FILES" ]; then
+  echo "No non-JSON staged files to format"
   exit 0
 fi
 
 # shellcheck disable=SC2086
-bunx ultracite fix $STAGED_FILES
+bunx ultracite fix $FORMAT_FILES
 FORMAT_EXIT_CODE=$?
 
-echo "$STAGED_FILES" | while IFS= read -r file; do
+echo "$FORMAT_FILES" | while IFS= read -r file; do
   if [ -f "$file" ]; then
     git add "$file"
   fi
