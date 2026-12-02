@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { evaluatePlan } from "../plan.ts";
+import { evaluatePlan, formatSaysSchemaHint } from "../plan.ts";
 import type { Probe } from "../probes.ts";
 import type { Notes } from "../record.ts";
 
@@ -210,7 +210,41 @@ describe("plan evaluation in Lion", () => {
 
         expect(report.schemaErrors.length === 0).toBe(expectedValid);
         expect(report.complete).toBe(expectedValid);
+        if (!validAreas.has(claimArea)) {
+          expect(
+            report.schemaErrors.some((e) => e.includes("expected shape:"))
+          ).toBe(true);
+        }
+        if (!validKinds.has(featureKind)) {
+          expect(
+            report.schemaErrors.some((e) => e.includes("valid FeatureKind:"))
+          ).toBe(true);
+        }
+        if (!validAreas.has(probeArea)) {
+          expect(
+            report.schemaErrors.some((e) => e.includes("valid Area:"))
+          ).toBe(true);
+        }
       }),
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "formatSaysSchemaHint emits the matching minimal valid JSON shape for every Says claim kind",
+    {
+      kind: Arbitrary.schema(
+        Schema.Literals(["rule", "behavior", "feature", "decision", "measured"])
+      ),
+    },
+    ({ kind }) => {
+      const hint = formatSaysSchemaHint({ [kind]: "example" });
+      expect(hint).toContain("expected shape:");
+      expect(hint).toContain(`"${kind}"`);
+      if (kind === "rule") {
+        expect(hint).toContain('"holds": true');
+        expect(hint).toContain('"predicts"');
+      }
+    },
+    { arbitrary: { runs: 15 } }
   );
 });

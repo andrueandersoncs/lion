@@ -76,6 +76,54 @@ const quoted = (value: unknown) => ["quote", value];
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+const frameEnumValues = (schemaName: "Area" | "FeatureKind"): string[] => {
+  for (const form of frameSchemaForms()) {
+    if (!Array.isArray(form) || form[0] !== "schema") {
+      continue;
+    }
+    for (let i = 1; i + 1 < form.length; i += 2) {
+      if (form[i] === schemaName && Array.isArray(form[i + 1])) {
+        const union = form[i + 1] as unknown[];
+        return union
+          .slice(1)
+          .filter(
+            (item): item is ["quote", string] =>
+              Array.isArray(item) &&
+              item[0] === "quote" &&
+              typeof item[1] === "string"
+          )
+          .map((item) => item[1]);
+      }
+    }
+  }
+  return [];
+};
+
+/**
+ * Formats an actionable minimal valid JSON shape hint from `01-frame.src.json`
+ * for a plan claim `says` object that failed `Says` schema validation.
+ */
+export const formatSaysSchemaHint = (says: unknown): string => {
+  if (isRecord(says)) {
+    if ("rule" in says) {
+      return 'expected shape: {"rule": "<word>", "holds": true, "statement": "<text>", "area": "<Area>", "predicts": [{"behavior": "<word>", "is": "<word>"}]}';
+    }
+    if ("behavior" in says) {
+      return 'expected shape: {"behavior": "<word>", "is": "<word>", "area": "<Area>"}';
+    }
+    if ("feature" in says) {
+      return 'expected shape: {"feature": "<word>", "kind": "<FeatureKind>", "present": true}';
+    }
+    if ("decision" in says) {
+      return 'expected shape: {"decision": "<word>", "chose": "<word>", "area": "<Area>", "over": ["<word>"], "because": "<text>"}';
+    }
+    if ("measured" in says) {
+      return 'expected shape: {"measured": "<word>", "after": 0, "area": "<Area>", "before": 0}';
+    }
+  }
+  return 'expected shape: one of {"rule", "holds", "statement", "area"} | {"behavior", "is", "area"} | {"feature", "kind", "present"} | {"decision", "chose", "area"} | {"measured", "after", "area"}';
+};
+
 /** Extracts all expected behavior/feature assertions from a plan note's claims. */
 export const extractAssertions = (notes: Notes): readonly PlanAssertion[] => {
   const seen = new Set<string>();
@@ -222,20 +270,22 @@ const checkClaimsAndProbesSchema = (
       if (!fits) {
         const says = notes.claims[idx]?.says;
         errors.push(
-          `claim #${idx + 1} does not fit Says schema (check area/kind/fields against 01-frame.src.json): ${JSON.stringify(says)}`
+          `claim #${idx + 1} does not fit Says schema (${formatSaysSchemaHint(says)}): ${JSON.stringify(says)}`
         );
       }
     }
+    const allowedKinds = frameEnumValues("FeatureKind");
+    const allowedAreas = frameEnumValues("Area");
     for (const [idx, fits] of checked.probes.entries()) {
       if (!fits) {
         const probe = probes[idx];
         if (probe && "feature" in probe) {
           errors.push(
-            `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (must fit FeatureKind in 01-frame.src.json)`
+            `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (valid FeatureKind: ${allowedKinds.join(", ")})`
           );
         } else if (probe) {
           errors.push(
-            `behavior probe "${probe.case}" has invalid area "${probe.area}" (must fit Area in 01-frame.src.json)`
+            `behavior probe "${probe.case}" has invalid area "${probe.area}" (valid Area: ${allowedAreas.join(", ")})`
           );
         }
       }

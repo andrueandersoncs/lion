@@ -1451,3 +1451,22 @@ export const readPolicyThresholds = (
     },
   };
 };
+
+/**
+ * Returns an actionable copy-paste remediation hint for common policy violations
+ * (such as unmapped `@lionlang/core` error messages or unbacked friction gates).
+ */
+export const formatPolicyHint = (
+  violation: Pick<PolicyViolation, "detail" | "kind" | "subject">
+): string | undefined => {
+  if (violation.kind === "unread-message-rule") {
+    return `add ["reads", ["quote", ${JSON.stringify(violation.subject)}], ["quote", "<rule-name>"]] to packages/metrics/src/message-rules.json`;
+  }
+  if (violation.kind === "unbacked-friction-gate") {
+    return `ensure gate "${violation.detail}" exists as a file path, "policy:<kind>" invariant, or "probe:<case>" probe (or set status to "open")`;
+  }
+  if (violation.kind === "guarantee-limit-drift") {
+    return "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`";
+  }
+  return undefined;
+};

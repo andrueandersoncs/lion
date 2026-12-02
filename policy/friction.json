@@ -67,6 +67,42 @@
     ],
     [
       "friction_lesson",
+      "extract-spec-syntax-traps-and-stage-parity",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/extract-ts.ts",
+      "probe:extract-preemit-spec-lint-and-stage-parity"
+    ],
+    [
+      "friction_lesson",
+      "check-quotes-single-entry-cache-slowdown",
+      "agent",
+      "skills",
+      "promoted",
+      "skills/lion-research/scripts/check-quotes.mjs",
+      "probe:check-quotes-map-source-and-index-cache"
+    ],
+    [
+      "friction_lesson",
+      "history-plan-opaque-schema-errors",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/plan.ts",
+      "probe:history-plan-schema-mismatch-hints"
+    ],
+    [
+      "friction_lesson",
+      "policy-unread-message-missing-snippet",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/policy.ts",
+      "probe:policy-unread-message-snippet-hint"
+    ],
+    [
+      "friction_lesson",
       "history-probe-cache-stale-dist-errors",
       "agent",
       "record",
@@ -100,6 +136,15 @@
       "promoted",
       "packages/metrics/merge-generated.ts",
       "probe:post-merge-ff-sentinel-guard"
+    ],
+    [
+      "friction_lesson",
+      "only-trace-new-file-fanout",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/reach.ts",
+      "probe:reach-map-known-files-preserves-only-scope"
     ]
   ]
 ]
