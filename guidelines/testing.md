@@ -31,6 +31,7 @@ A property-based test states something that holds for every input a generator pr
 - Run git in a test's own folder with the environment `ownEnvironment()` gives, from `packages/history/src/git.ts` or the lion-reasoning skill's `scripts/lib.mjs`. A git hook names its repository in variables such as `GIT_DIR` and `GIT_INDEX_FILE`, so a `git init` or `git commit` that inherits them, when the commit hook runs the tests, writes to the repository being committed instead: one such test once set `core.bare` and a test identity in the repository's config.
 - Keep a domain's generators in a module next to its tests and reuse them across files, as `packages/core/src/logic/tests/programs.ts` does for logic programs. A generator can carry its own model: `packages/core/src/logic/tests/shapes.ts` generates a schema as a description that is written out as Lion and read by a plain TypeScript model of what fits it.
 - When a property rarely reaches its interesting cases, raise its runs with the fourth argument, `{ arbitrary: { runs: 300 } }`. A failure prints a `Replay` token; pass it back as `{ arbitrary: { replay } }` to reproduce that exact run.
+- When a property test evaluates against static Lion rule or schema programs (such as `history/core.json`, `docs-model/schema.json`, or research rules), preload those static steps once into a base `LogicDatabase` and clone per iteration with `copyOf(baseDb, [], true)` instead of instantiating `new LogicDatabase()` and recompiling static rules on every run.
 
 ```typescript
 import { describe, expect, it } from "@effect/vitest";
