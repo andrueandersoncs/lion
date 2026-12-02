@@ -35,6 +35,9 @@ export const MERGED_SENTINEL_NAME = "lion-generated-merged";
 export const FRICTION_LEDGER_PATH = "policy/friction.json";
 export const FRICTION_LEDGER_PREFIX = "policy/friction/";
 export const MESSAGE_RULES_PATH = "packages/metrics/src/message-rules.json";
+export const POLICY_INVARIANTS_PATH = "policy/repo-invariants.json";
+export const AFFECTED_RULES_PATH = "packages/metrics/src/affected.json";
+export const HISTORY_CORE_PATH = "history/core.json";
 
 /** True for `packages/metrics/src/message-rules.json`. */
 export const isMessageRulesPath = (repoPath: string): boolean =>
@@ -479,9 +482,387 @@ export interface SemanticMergeRule {
   readonly preferOursInGeneratedFallback?: boolean | undefined;
 }
 
+export interface LionProgramMergeOptions {
+  readonly factKeyOf?: (atom: unknown) => string | undefined;
+  readonly label?: string | undefined;
+  readonly preferOursOnConflict?: boolean | undefined;
+  readonly singletonFactRelations?: ReadonlySet<string> | undefined;
+}
+
+type ProgramSection = "define" | "invariant" | "relation" | "rule" | "schema";
+
+interface ParsedLionProgram {
+  readonly factBlocks: readonly {
+    readonly atoms: readonly unknown[];
+    readonly group: string;
+  }[];
+  readonly keyIndices: ReadonlyMap<string, readonly number[]>;
+  readonly nonFacts: readonly {
+    readonly form: unknown;
+    readonly key: string;
+    readonly section: ProgramSection;
+  }[];
+  readonly trailing: { readonly present: boolean; readonly value?: unknown };
+}
+
+const PROGRAM_SECTION_HEADS = new Set<string>([
+  "define",
+  "invariant",
+  "relation",
+  "rule",
+  "schema",
+]);
+
+const extractRelationKeyIndices = (
+  form: readonly unknown[]
+):
+  | { readonly indices: readonly number[]; readonly name: string }
+  | undefined => {
+  if (
+    form[0] !== "relation" ||
+    typeof form[1] !== "string" ||
+    !Array.isArray(form[2]) ||
+    typeof form[3] !== "object" ||
+    form[3] === null
+  ) {
+    return undefined;
+  }
+  const meta = form[3] as { readonly key?: unknown };
+  if (!Array.isArray(meta.key) || meta.key.length === 0) {
+    return undefined;
+  }
+  const cols = form[2] as readonly unknown[];
+  const indices: number[] = [];
+  for (const col of meta.key) {
+    const idx = cols.indexOf(col);
+    if (idx < 0) {
+      return undefined;
+    }
+    indices.push(idx);
+  }
+  return { indices, name: form[1] };
+};
+
+const nonFactKeyOf = (
+  section: ProgramSection,
+  form: readonly unknown[]
+): string => {
+  if (
+    (section === "define" || section === "relation" || section === "schema") &&
+    typeof form[1] === "string"
+  ) {
+    return `${section}:${form[1]}`;
+  }
+  return `${section}:${JSON.stringify(form)}`;
+};
+
+const parseLionProgram = (text: string): ParsedLionProgram | undefined => {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (!Array.isArray(parsed) || parsed[0] !== "begin" || parsed.length < 2) {
+      return undefined;
+    }
+    const factBlocks: {
+      readonly atoms: readonly unknown[];
+      readonly group: string;
+    }[] = [];
+    const keyIndices = new Map<string, readonly number[]>();
+    const nonFacts: {
+      readonly form: unknown;
+      readonly key: string;
+      readonly section: ProgramSection;
+    }[] = [];
+    let trailing: { readonly present: boolean; readonly value?: unknown } = {
+      present: false,
+    };
+
+    for (let i = 1; i < parsed.length; i += 1) {
+      const form = parsed[i];
+      if (!Array.isArray(form)) {
+        if (i !== parsed.length - 1) {
+          return undefined;
+        }
+        trailing = { present: true, value: form };
+        continue;
+      }
+      const head = form[0];
+      if (head === "fact") {
+        const atoms = form.slice(1);
+        const firstAtom = atoms[0];
+        const group =
+          Array.isArray(firstAtom) && typeof firstAtom[0] === "string"
+            ? firstAtom[0]
+            : `block-${factBlocks.length}`;
+        factBlocks.push({ atoms, group });
+        continue;
+      }
+      if (typeof head !== "string" || !PROGRAM_SECTION_HEADS.has(head)) {
+        return undefined;
+      }
+      const section = head as ProgramSection;
+      const relKey = extractRelationKeyIndices(form);
+      if (relKey !== undefined) {
+        keyIndices.set(relKey.name, relKey.indices);
+      }
+      nonFacts.push({ form, key: nonFactKeyOf(section, form), section });
+    }
+    return { factBlocks, keyIndices, nonFacts, trailing };
+  } catch {
+    return undefined;
+  }
+};
+
+const deriveProgramFactKey = (
+  atom: unknown,
+  keyIndices: ReadonlyMap<string, readonly number[]>,
+  options?: LionProgramMergeOptions
+): string => {
+  const custom = options?.factKeyOf?.(atom);
+  if (custom !== undefined) {
+    return custom;
+  }
+  if (Array.isArray(atom) && typeof atom[0] === "string") {
+    const rel = atom[0];
+    if (options?.singletonFactRelations?.has(rel)) {
+      return `fact:${rel}`;
+    }
+    const indices = keyIndices.get(rel);
+    if (indices !== undefined) {
+      const keyVals = indices.map((idx) => atom[idx + 1]);
+      return `fact:${rel}:${JSON.stringify(keyVals)}`;
+    }
+  }
+  return `fact:${JSON.stringify(atom)}`;
+};
+
+const mergeOrderedKeyedEntries = <T>(
+  baseEntries: readonly { readonly item: T; readonly key: string }[],
+  oursEntries: readonly { readonly item: T; readonly key: string }[],
+  theirsEntries: readonly { readonly item: T; readonly key: string }[],
+  preferOurs: boolean
+): { readonly conflicts: readonly string[]; readonly merged: readonly T[] } => {
+  const baseMap = new Map<string, string>(
+    baseEntries.map((e) => [e.key, JSON.stringify(e.item)])
+  );
+  const oursMap = new Map<string, T>(oursEntries.map((e) => [e.key, e.item]));
+  const theirsMap = new Map<string, T>(
+    theirsEntries.map((e) => [e.key, e.item])
+  );
+  const orderedKeys = [
+    ...new Set(
+      [...baseEntries, ...oursEntries, ...theirsEntries].map((e) => e.key)
+    ),
+  ];
+  const merged: T[] = [];
+  const conflicts: string[] = [];
+  for (const key of orderedKeys) {
+    const res = resolveThreeWayItem(
+      baseMap.get(key),
+      oursMap.get(key),
+      theirsMap.get(key),
+      preferOurs
+    );
+    if (!res.ok) {
+      conflicts.push(key);
+    } else if (res.item !== undefined) {
+      merged.push(res.item);
+    }
+  }
+  return { conflicts, merged };
+};
+
+const flattenProgramFacts = (
+  doc: ParsedLionProgram | undefined,
+  keyIndices: ReadonlyMap<string, readonly number[]>,
+  options?: LionProgramMergeOptions
+): {
+  readonly entries: readonly {
+    readonly item: unknown;
+    readonly key: string;
+  }[];
+  readonly groups: ReadonlyMap<string, string>;
+} => {
+  const entries: { readonly item: unknown; readonly key: string }[] = [];
+  const groups = new Map<string, string>();
+  if (doc === undefined) {
+    return { entries, groups };
+  }
+  for (const block of doc.factBlocks) {
+    for (const atom of block.atoms) {
+      const key = deriveProgramFactKey(atom, keyIndices, options);
+      entries.push({ item: atom, key });
+      if (!groups.has(key)) {
+        groups.set(key, block.group);
+      }
+    }
+  }
+  return { entries, groups };
+};
+
+const groupMergedFacts = (
+  mergedAtoms: readonly unknown[],
+  keyIndices: ReadonlyMap<string, readonly number[]>,
+  groupMaps: readonly ReadonlyMap<string, string>[],
+  options?: LionProgramMergeOptions
+): unknown[] => {
+  const byGroup = new Map<string, unknown[]>();
+  const groupOrder: string[] = [];
+  for (const atom of mergedAtoms) {
+    const key = deriveProgramFactKey(atom, keyIndices, options);
+    let group: string | undefined;
+    for (const gm of groupMaps) {
+      group = gm.get(key);
+      if (group !== undefined) {
+        break;
+      }
+    }
+    const resolvedGroup = group ?? "facts";
+    const list = byGroup.get(resolvedGroup);
+    if (list === undefined) {
+      groupOrder.push(resolvedGroup);
+      byGroup.set(resolvedGroup, [atom]);
+    } else {
+      list.push(atom);
+    }
+  }
+  return groupOrder.map((g) => ["fact", ...(byGroup.get(g) ?? [])]);
+};
+
 /**
- * Single declarative registry of all Lion fact files that support semantic
- * 3-way union merging across `merge-generated`, `merge-main`, and `regen`.
+ * General 3-way semantic union-merger for declarative Lion `["begin", ...]`
+ * programs containing `define`, `schema`, `relation`, multi-block `fact`,
+ * `rule`, `invariant`, and optional trailing return value forms. Uses relation
+ * `"key"` metadata automatically for keyed fact deduplication and fails safely
+ * with conflicting keys when both sides diverge on the same declaration or key.
+ */
+export const mergeLionProgramJson = (
+  baseText: string | undefined,
+  oursText: string,
+  theirsText: string,
+  options?: LionProgramMergeOptions
+): SemanticMergeResult => {
+  const label = options?.label ?? "lion-program";
+  const base = baseText === undefined ? undefined : parseLionProgram(baseText);
+  const ours = parseLionProgram(oursText);
+  const theirs = parseLionProgram(theirsText);
+  if (
+    (baseText !== undefined && base === undefined) ||
+    ours === undefined ||
+    theirs === undefined
+  ) {
+    return {
+      conflicts: [],
+      ok: false,
+      reason: `invalid ${label} Lion program JSON structure`,
+    };
+  }
+
+  const keyIndices = new Map<string, readonly number[]>([
+    ...(base?.keyIndices ?? []),
+    ...ours.keyIndices,
+    ...theirs.keyIndices,
+  ]);
+  const preferOurs = options?.preferOursOnConflict === true;
+
+  const sectionOrder: readonly ProgramSection[] = [
+    "define",
+    "schema",
+    "relation",
+    "rule",
+    "invariant",
+  ];
+  const mergedBySection = new Map<ProgramSection, readonly unknown[]>();
+  const conflicts: string[] = [];
+
+  for (const section of sectionOrder) {
+    const pickSection = (doc: ParsedLionProgram | undefined) =>
+      (doc?.nonFacts ?? [])
+        .filter((e) => e.section === section)
+        .map((e) => ({ item: e.form, key: e.key }));
+    const res = mergeOrderedKeyedEntries(
+      pickSection(base),
+      pickSection(ours),
+      pickSection(theirs),
+      preferOurs
+    );
+    conflicts.push(...res.conflicts);
+    mergedBySection.set(section, res.merged);
+  }
+
+  const baseFacts = flattenProgramFacts(base, keyIndices, options);
+  const oursFacts = flattenProgramFacts(ours, keyIndices, options);
+  const theirsFacts = flattenProgramFacts(theirs, keyIndices, options);
+  const factRes = mergeOrderedKeyedEntries(
+    baseFacts.entries,
+    oursFacts.entries,
+    theirsFacts.entries,
+    preferOurs
+  );
+  conflicts.push(...factRes.conflicts);
+
+  const trailingRes = resolveThreeWayItem(
+    base?.trailing.present ? JSON.stringify(base.trailing.value) : undefined,
+    ours.trailing.present ? ours.trailing.value : undefined,
+    theirs.trailing.present ? theirs.trailing.value : undefined,
+    preferOurs
+  );
+  if (!trailingRes.ok) {
+    conflicts.push("<trailing-value>");
+  }
+
+  if (conflicts.length > 0) {
+    return {
+      conflicts,
+      ok: false,
+      reason: `conflicting edits to ${label} key(s): ${conflicts.join(", ")}`,
+    };
+  }
+
+  const factBlocks = groupMergedFacts(
+    factRes.merged,
+    keyIndices,
+    [baseFacts.groups, oursFacts.groups, theirsFacts.groups],
+    options
+  );
+  const mergedDoc: unknown[] = [
+    "begin",
+    ...(mergedBySection.get("define") ?? []),
+    ...(mergedBySection.get("schema") ?? []),
+    ...(mergedBySection.get("relation") ?? []),
+    ...factBlocks,
+    ...(mergedBySection.get("rule") ?? []),
+    ...(mergedBySection.get("invariant") ?? []),
+    ...(trailingRes.item === undefined ? [] : [trailingRes.item]),
+  ];
+  return {
+    conflicts: [],
+    merged: `${JSON.stringify(mergedDoc, null, 2)}\n`,
+    ok: true,
+  };
+};
+
+const POLICY_SINGLETON_FACTS = new Set([
+  "complexity_ceiling",
+  "mutation_stale_ceiling",
+  "spec_coverage_floor",
+]);
+
+/** Canonical 3-way semantic merger for `policy/repo-invariants.json`. */
+export const mergePolicyInvariantsJson = (
+  baseText: string | undefined,
+  oursText: string,
+  theirsText: string,
+  options?: { readonly preferOursOnConflict?: boolean }
+): SemanticMergeResult =>
+  mergeLionProgramJson(baseText, oursText, theirsText, {
+    label: "repo-invariants",
+    preferOursOnConflict: options?.preferOursOnConflict,
+    singletonFactRelations: POLICY_SINGLETON_FACTS,
+  });
+
+/**
+ * Single declarative registry of all Lion fact and program files that support
+ * semantic 3-way union merging across `merge-generated`, `merge-main`, and `regen`.
  */
 export const SEMANTIC_MERGE_RULES: readonly SemanticMergeRule[] = [
   {
@@ -499,6 +880,32 @@ export const SEMANTIC_MERGE_RULES: readonly SemanticMergeRule[] = [
     match: isMessageRulesPath,
     merge: mergeMessageRulesJson,
     name: "message-rules",
+  },
+  {
+    gitattributesPatterns: [POLICY_INVARIANTS_PATH],
+    match: (repoPath) => repoPath === POLICY_INVARIANTS_PATH,
+    merge: mergePolicyInvariantsJson,
+    name: "repo-invariants",
+  },
+  {
+    gitattributesPatterns: [AFFECTED_RULES_PATH],
+    match: (repoPath) => repoPath === AFFECTED_RULES_PATH,
+    merge: (base, ours, theirs, opts) =>
+      mergeLionProgramJson(base, ours, theirs, {
+        label: "affected-rules",
+        preferOursOnConflict: opts?.preferOursOnConflict,
+      }),
+    name: "affected-rules",
+  },
+  {
+    gitattributesPatterns: [HISTORY_CORE_PATH],
+    match: (repoPath) => repoPath === HISTORY_CORE_PATH,
+    merge: (base, ours, theirs, opts) =>
+      mergeLionProgramJson(base, ours, theirs, {
+        label: "history-core",
+        preferOursOnConflict: opts?.preferOursOnConflict,
+      }),
+    name: "history-core",
   },
 ];
 

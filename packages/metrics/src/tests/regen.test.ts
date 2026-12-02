@@ -23,10 +23,12 @@ import {
   REPO_GIT_ENV_KEYS,
 } from "../git-env.ts";
 import {
+  AFFECTED_RULES_PATH,
   clearStaleVitestCaches,
   consumeMergedGeneratedPaths,
   FRICTION_LEDGER_PATH,
   findSemanticMergeRule,
+  HISTORY_CORE_PATH,
   installMergeDriver,
   isFrictionLedgerPath,
   isMessageRulesPath,
@@ -35,7 +37,10 @@ import {
   mergeFrictionJsonTexts,
   mergeFrictionLessonsJson,
   mergeLionFactDocJson,
+  mergeLionProgramJson,
   mergeMessageRulesJson,
+  mergePolicyInvariantsJson,
+  POLICY_INVARIANTS_PATH,
   parseHeadParentCount,
   regenActionsFor,
   resolveGeneratedMerge,
@@ -1098,5 +1103,105 @@ describe("conflict-resilient spec targets and message-rules.json 3-way union mer
       }
     },
     { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "mergeLionProgramJson semantically 3-way merges concurrent relation, rule, and keyed fact additions while rejecting same-key divergence",
+    {
+      conflictSameKey: Arbitrary.schema(Schema.Boolean),
+      oursKey: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      theirsKey: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+    },
+    ({ conflictSameKey, oursKey, theirsKey }) => {
+      const base = JSON.stringify([
+        "begin",
+        ["relation", "base_rel", ["k"], { key: ["k"] }],
+        ["relation", "policy_hint", ["kind", "template"], { key: ["kind"] }],
+        ["fact", ["policy_hint", "base-rule", "fix base"]],
+        [
+          "rule",
+          ["policy_violation", "base-rule", "?x", "d"],
+          ["base_rel", "?x"],
+        ],
+      ]);
+      const oursKind = `o-${oursKey}`;
+      const theirsKind = conflictSameKey ? oursKind : `t-${theirsKey}`;
+      const ours = JSON.stringify([
+        "begin",
+        ["relation", "base_rel", ["k"], { key: ["k"] }],
+        ["relation", "policy_hint", ["kind", "template"], { key: ["kind"] }],
+        ["relation", `rel_${oursKey}`, ["x"]],
+        [
+          "fact",
+          ["policy_hint", "base-rule", "fix base"],
+          ["policy_hint", oursKind, "ours template"],
+        ],
+        [
+          "rule",
+          ["policy_violation", "base-rule", "?x", "d"],
+          ["base_rel", "?x"],
+        ],
+        [
+          "rule",
+          ["policy_violation", oursKind, "?x", "d"],
+          [`rel_${oursKey}`, "?x"],
+        ],
+      ]);
+      const theirs = JSON.stringify([
+        "begin",
+        ["relation", "base_rel", ["k"], { key: ["k"] }],
+        ["relation", "policy_hint", ["kind", "template"], { key: ["kind"] }],
+        ["relation", `rel_t_${theirsKey}`, ["y"]],
+        [
+          "fact",
+          ["policy_hint", "base-rule", "fix base"],
+          ["policy_hint", theirsKind, "theirs template"],
+        ],
+        [
+          "rule",
+          ["policy_violation", "base-rule", "?x", "d"],
+          ["base_rel", "?x"],
+        ],
+        [
+          "rule",
+          ["policy_violation", theirsKind, "?y", "d"],
+          [`rel_t_${theirsKey}`, "?y"],
+        ],
+      ]);
+
+      const merged = mergePolicyInvariantsJson(base, ours, theirs);
+      if (conflictSameKey) {
+        expect(merged.ok).toBe(false);
+        expect(merged.conflicts.some((c) => c.includes(oursKind))).toBe(true);
+      } else {
+        expect(merged.ok).toBe(true);
+        if (merged.ok) {
+          expect(merged.merged).toContain(oursKind);
+          expect(merged.merged).toContain(theirsKind);
+          expect(merged.merged).toContain(`rel_${oursKey}`);
+          expect(merged.merged).toContain(`rel_t_${theirsKey}`);
+        }
+      }
+
+      // Live declarative Lion registries must parse and cleanly self-merge.
+      for (const relPath of [
+        POLICY_INVARIANTS_PATH,
+        AFFECTED_RULES_PATH,
+        HISTORY_CORE_PATH,
+      ]) {
+        const rule = findSemanticMergeRule(relPath);
+        expect(rule).toBeDefined();
+        const text = readFileSync(join(REPOSITORY, relPath), "utf8");
+        const selfMerge = rule?.merge(text, text, text);
+        expect(selfMerge?.ok).toBe(true);
+        const direct = mergeLionProgramJson(text, text, text);
+        expect(direct.ok).toBe(true);
+      }
+    },
+    { arbitrary: { runs: 20 } }
   );
 });

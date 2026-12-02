@@ -30,3 +30,9 @@ policy/friction/*.json merge=lion-generated
 # Append-only error-message rule catalog: semantically 3-way union-merged by
 # stated/kept rule name and reads message text via `lion-generated`.
 packages/metrics/src/message-rules.json merge=lion-generated
+
+# Declarative Lion program registries: semantically 3-way merged across
+# relations, keyed/unkeyed fact blocks, and rules via `lion-generated`.
+policy/repo-invariants.json merge=lion-generated
+packages/metrics/src/affected.json merge=lion-generated
+history/core.json merge=lion-generated

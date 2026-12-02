@@ -1,0 +1,76 @@
+{
+  "title": "Generalize semantic 3-way Lion program merging across all declarative registries, fix historyFingerprint cache invalidation on git add, and parallelize async repo/run probes",
+  "context": "Three root-level bottlenecks and conflict sources surfaced across concurrent worktrees: (1) packages/metrics/src/merge-driver.ts only merged single-trailing-fact Lion docs (policy/friction*.json and message-rules.json), so multi-block declarative Lion programs with interleaved relations, rules, and facts (policy/repo-invariants.json, packages/metrics/src/affected.json, history/core.json) still suffered line-based tail conflicts on concurrent merges; (2) packages/history/src/cache.ts hashed all staged A/M/D lines from git diff --cached --name-status HEAD -- history/ even though packages/history/src/git.ts only inspects staged renames (status starting with R), guaranteeing a 100% report.json cache miss on every git commit immediately after bun run history write (burning 29-37s per commit); and (3) packages/history/src/repo.ts executed all 49 uncacheable repo/run probes sequentially via blocking spawnSync and probes.ts rewrote all 1,022 source files on disk every build (burning 10.5-13.2s even with warm probe caches).",
+  "decision": "Fix all three at the root level. First, implement a general 3-way semantic Lion [\"begin\", ...] program merger (mergeLionProgramJson) in packages/metrics/src/merge-driver.ts that reconciles relation declarations, rule/invariant definitions, and keyed/unkeyed fact blocks (using relation key metadata automatically and rejecting genuine same-key divergence), register policy/repo-invariants.json, packages/metrics/src/affected.json, and history/core.json in SEMANTIC_MERGE_RULES and .gitattributes, and enforce an unregistered-semantic-merge-target invariant in policy/repo-invariants.json so every registered semantic merge target stays backed by .gitattributes. Second, export filterStagedHistoryRenames() in packages/history/src/cache.ts and hash only staged rename lines (--diff-filter=R) in historyFingerprint() so git add of added/modified notes preserves report.json cache hits during pre-commit while staged renames still invalidate soundly. Third, switch repo/run in packages/history/src/repo.ts to async spawn with in-flight promise deduplication, run writeObservations() with bounded concurrency in packages/history/src/probes.ts, and skip unchanged source file writes (writeIfChanged). Record all three promoted lessons in policy/friction/semantic-program-merge-and-history-cache.json.",
+  "consequences": "Concurrent edits adding distinct relations, rules, or facts to policy/repo-invariants.json, packages/metrics/src/affected.json, or history/core.json merge cleanly with zero line-based tail conflicts and policy verifies .gitattributes registration; bun run history check hits the warm report.json cache after git add (dropping pre-commit history check from ~35s to <1s); and cold/uncacheable probe execution in writeObservations runs async repo/run commands concurrently without redundant disk rewrites.",
+  "alternatives": [
+    {
+      "option": "Add another bespoke merger only for policy/repo-invariants.json",
+      "rejected": "Leaves packages/metrics/src/affected.json, history/core.json, and future declarative Lion programs exposed to the exact same tail-conflict failure mode."
+    },
+    {
+      "option": "Skip bun run history check during pre-commit",
+      "rejected": "Weakens history verification instead of fixing the STAGED_HISTORY cache-key bug and sequential spawnSync bottleneck."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Fix all three at the root level. First, implement a general 3-way semantic Lion [\"begin\", ...] program merger (mergeLionProgramJson) in packages/metrics/src/merge-driver.ts that reconciles relation declarations, rule/invariant definitions, and keyed/unkeyed fact blocks (using relation key metadata automatically and rejecting genuine same-key divergence), register policy/repo-invariants.json, packages/metrics/src/affected.json, and history/core.json in SEMANTIC_MERGE_RULES and .gitattributes, and enforce an unregistered-semantic-merge-target invariant in policy/repo-invariants.json so every registered semantic merge target stays backed by .gitattributes. Second, export filterStagedHistoryRenames() in packages/history/src/cache.ts and hash only staged rename lines (--diff-filter=R) in historyFingerprint() so git add of added/modified notes preserves report.json cache hits during pre-commit while staged renames still invalidate soundly. Third, switch repo/run in packages/history/src/repo.ts to async spawn with in-flight promise deduplication, run writeObservations() with bounded concurrency in packages/history/src/probes.ts, and skip unchanged source file writes (writeIfChanged). Record all three promoted lessons in policy/friction/semantic-program-merge-and-history-cache.json.",
+      "says": {
+        "decision": "semantic-lion-program-merge-history-cache-and-parallel-probes",
+        "chose": "universal-lion-program-merge-staged-rename-cache-and-parallel-async-probes",
+        "over": [
+          "bespoke-policy-invariants-merger-only",
+          "skip-precommit-history-check"
+        ],
+        "area": "metrics",
+        "because": "generalizing semantic 3-way merging to arbitrary Lion programs, fixing staging-induced history cache invalidation, and parallelizing async repo/run probes resolve the underlying root causes rather than single-file symptoms"
+      }
+    },
+    {
+      "quote": "First, implement a general 3-way semantic Lion [\"begin\", ...] program merger (mergeLionProgramJson) in packages/metrics/src/merge-driver.ts that reconciles relation declarations, rule/invariant definitions, and keyed/unkeyed fact blocks (using relation key metadata automatically and rejecting genuine same-key divergence), register policy/repo-invariants.json, packages/metrics/src/affected.json, and history/core.json in SEMANTIC_MERGE_RULES and .gitattributes, and enforce an unregistered-semantic-merge-target invariant in policy/repo-invariants.json so every registered semantic merge target stays backed by .gitattributes.",
+      "says": {
+        "rule": "declarative-lion-programs-use-general-semantic-merge",
+        "holds": true,
+        "statement": "packages/metrics/src/merge-driver.ts exports mergeLionProgramJson() covering policy/repo-invariants.json, packages/metrics/src/affected.json, and history/core.json, and policy/repo-invariants.json enforces unregistered-semantic-merge-target against .gitattributes.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "semantic-lion-program-merge-and-gitattributes-gate",
+            "is": "universal"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Second, export filterStagedHistoryRenames() in packages/history/src/cache.ts and hash only staged rename lines (--diff-filter=R) in historyFingerprint() so git add of added/modified notes preserves report.json cache hits during pre-commit while staged renames still invalidate soundly.",
+      "says": {
+        "rule": "history-fingerprint-ignores-non-rename-staging",
+        "holds": true,
+        "statement": "packages/history/src/cache.ts exports filterStagedHistoryRenames() and hashes only staged renames in historyFingerprint() so staging added/modified notes preserves warm history report cache hits.",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-cache-staging-invariant",
+            "is": "preserved"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Third, switch repo/run in packages/history/src/repo.ts to async spawn with in-flight promise deduplication, run writeObservations() with bounded concurrency in packages/history/src/probes.ts, and skip unchanged source file writes (writeIfChanged).",
+      "says": {
+        "rule": "history-probes-run-async-concurrently-with-dedup",
+        "holds": true,
+        "statement": "packages/history/src/repo.ts executes repo/run via async spawn with in-flight deduplication and packages/history/src/probes.ts runs writeObservations() with bounded concurrency and writeIfChanged.",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-probes-parallel-async",
+            "is": "concurrent"
+          }
+        ]
+      }
+    }
+  ]
+}

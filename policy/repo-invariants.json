@@ -562,6 +562,26 @@
   ],
   [
     "relation",
+    "semantic_merge_target",
+    ["pattern"],
+    {
+      "certified": true,
+      "description": "Gitattributes pattern declared in SEMANTIC_MERGE_RULES requiring merge=lion-generated",
+      "key": ["pattern"]
+    }
+  ],
+  [
+    "relation",
+    "gitattributes_merge_driver",
+    ["pattern", "driver"],
+    {
+      "certified": true,
+      "description": "Merge driver mapping declared in .gitattributes",
+      "key": ["pattern"]
+    }
+  ],
+  [
+    "relation",
     "workspace_test_config",
     ["pkg", "dir", "has_tests", "has_vitest_config", "test_script"],
     {
@@ -1269,6 +1289,17 @@
     ["not", ["policy_hint", "?kind", "?_"]]
   ],
   [
+    "rule",
+    [
+      "policy_violation",
+      "unregistered-semantic-merge-target",
+      "?pattern",
+      "missing `merge=lion-generated` entry in .gitattributes"
+    ],
+    ["semantic_merge_target", "?pattern"],
+    ["not", ["gitattributes_merge_driver", "?pattern", "lion-generated"]]
+  ],
+  [
     "fact",
     [
       "policy_hint",
@@ -1439,6 +1470,11 @@
       "policy_hint",
       "unread-message-rule",
       "add [\"reads\", [\"quote\", {subject_json}], [\"quote\", \"<rule-name>\"]] to packages/metrics/src/message-rules.json"
+    ],
+    [
+      "policy_hint",
+      "unregistered-semantic-merge-target",
+      "add `{subject} merge=lion-generated` to .gitattributes"
     ],
     [
       "policy_hint",

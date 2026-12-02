@@ -12,6 +12,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
 import { measureSource } from "./code.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
+import { SEMANTIC_MERGE_RULES } from "./merge-driver.ts";
 import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
 import { REPOSITORY, type Source } from "./sources.ts";
@@ -129,6 +130,11 @@ export interface ManifestDuplicateKeyFact {
   readonly key: string;
 }
 
+export interface GitattributesMergeDriverFact {
+  readonly driver: string;
+  readonly pattern: string;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -146,6 +152,7 @@ export interface RepoFacts {
   readonly duplicateFrictionLessons?: readonly string[];
   readonly fileImports: readonly FileImportFact[];
   readonly frictionLessons?: readonly FrictionLessonFact[];
+  readonly gitattributesMergeDrivers?: readonly GitattributesMergeDriverFact[];
   readonly httpRoutes?: readonly string[];
   readonly lockfileWorkspaceDeps?: readonly WorkspaceDepRangeFact[];
   readonly manifestDuplicateKeys?: readonly ManifestDuplicateKeyFact[];
@@ -153,6 +160,7 @@ export interface RepoFacts {
   readonly mutationCatalog?: MutationCatalogFact;
   readonly readMessages?: readonly string[];
   readonly runtimeImports?: readonly RuntimeImportFact[];
+  readonly semanticMergeTargets?: readonly string[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly specModules?: readonly SpecModuleFact[];
   readonly specTheorems?: readonly SpecTheoremFact[];
@@ -1401,6 +1409,35 @@ export const collectManifestDuplicateKeys = (
   return out;
 };
 
+const GITATTR_MERGE_RE = /^(\S+)\s+.*\bmerge=(\S+)/;
+
+/** Parses `merge=<driver>` attribute lines from `.gitattributes`. */
+export const parseGitattributesMergeDrivers = (
+  text: string
+): GitattributesMergeDriverFact[] => {
+  const out: GitattributesMergeDriverFact[] = [];
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    if (line.length === 0 || line.startsWith("#")) {
+      continue;
+    }
+    const match = GITATTR_MERGE_RE.exec(line);
+    if (match?.[1] !== undefined && match[2] !== undefined) {
+      out.push({ driver: match[2], pattern: match[1] });
+    }
+  }
+  return out;
+};
+
+const collectGitattributesMergeDrivers = (
+  repoRoot: string
+): GitattributesMergeDriverFact[] => {
+  const file = join(repoRoot, ".gitattributes");
+  return existsSync(file)
+    ? parseGitattributesMergeDrivers(readFileSync(file, "utf8"))
+    : [];
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
@@ -1417,6 +1454,10 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   );
   const turboData = collectTurboConfigData(repoRoot);
   const manifestDuplicateKeys = collectManifestDuplicateKeys(repoRoot);
+  const gitattributesMergeDrivers = collectGitattributesMergeDrivers(repoRoot);
+  const semanticMergeTargets = SEMANTIC_MERGE_RULES.flatMap(
+    (rule) => rule.gitattributesPatterns
+  );
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -1438,6 +1479,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     duplicateFrictionLessons: frictionData.duplicateFrictionLessons,
     fileImports: srcData.fileImports,
     frictionLessons: frictionData.frictionLessons,
+    gitattributesMergeDrivers,
     httpRoutes: docsData.httpRoutes,
     lockfileWorkspaceDeps: lockData.lockfileWorkspaceDeps,
     manifestDuplicateKeys,
@@ -1445,6 +1487,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
     readMessages: collectReadMessages(repoRoot),
     runtimeImports: collectToolingRuntimeImports(repoRoot),
+    semanticMergeTargets,
     sourceFiles: srcData.sourceFiles,
     specModules: specData.specModules,
     specTheorems: specData.specTheorems,
@@ -1526,6 +1569,14 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   }
   for (const task of facts.turboBuildTasks ?? []) {
     atoms.push(["turbo_build_task", q(task.task), task.excludesTests]);
+  }
+  pushUnary(atoms, "semantic_merge_target", facts.semanticMergeTargets);
+  for (const entry of facts.gitattributesMergeDrivers ?? []) {
+    atoms.push([
+      "gitattributes_merge_driver",
+      q(entry.pattern),
+      q(entry.driver),
+    ]);
   }
 };
 
