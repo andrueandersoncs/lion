@@ -33,6 +33,7 @@ import {
   preludeOf,
   stemOf,
 } from "./record.ts";
+import { REPO_PATH_OPS, readCommands } from "./repo.ts";
 import { RESEARCH } from "./research.ts";
 
 export interface PlanAssertion {
@@ -1496,3 +1497,225 @@ export const writePlanScaffold = (
     ].join("\n"),
   };
 };
+
+const REPO_PATH_OP_SET = new Set<string>(REPO_PATH_OPS);
+const GLOB_RE = /[*?]/;
+
+const literalPathArg = (term: unknown): string | undefined => {
+  if (typeof term === "string") {
+    return term;
+  }
+  return Array.isArray(term) &&
+    term[0] === "quote" &&
+    typeof term[1] === "string"
+    ? term[1]
+    : undefined;
+};
+
+const normalizeGlobBase = (pattern: string): string => {
+  if (!GLOB_RE.test(pattern)) {
+    return pattern;
+  }
+  const kept: string[] = [];
+  for (const seg of pattern.split("/")) {
+    if (GLOB_RE.test(seg)) {
+      break;
+    }
+    kept.push(seg);
+  }
+  return kept.length === 0 ? "." : kept.join("/");
+};
+
+const pathForRepoCall = (
+  op: string,
+  rawArg: unknown,
+  commands: Readonly<Record<string, { readonly cwd?: string }>>
+): string => {
+  const arg = literalPathArg(rawArg);
+  if (arg === undefined) {
+    return ".";
+  }
+  if (op === "repo/run") {
+    return commands[arg]?.cwd ?? ".";
+  }
+  return op === "repo/files" ? normalizeGlobBase(arg) : arg;
+};
+
+/** Extracts repository paths read by a probe's `repo/*` calls (`[]` for pure Lion probes). */
+export const probePathsOf = (
+  program: unknown,
+  commands: Readonly<Record<string, { readonly cwd?: string }>> = {}
+): readonly string[] => {
+  const found = new Set<string>();
+  const visit = (term: unknown): void => {
+    if (Array.isArray(term)) {
+      if (typeof term[0] === "string" && REPO_PATH_OP_SET.has(term[0])) {
+        found.add(pathForRepoCall(term[0], term[1], commands));
+      }
+      for (const child of term) {
+        visit(child);
+      }
+      return;
+    }
+    if (isRecord(term)) {
+      for (const value of Object.values(term)) {
+        visit(value);
+      }
+    }
+  };
+  visit(program);
+  return [...found].sort();
+};
+
+const pathMatchesChanged = (probePath: string, changedFile: string): boolean =>
+  probePath === "." ||
+  changedFile === probePath ||
+  changedFile.startsWith(`${probePath}/`);
+
+export interface LocatedProbe {
+  readonly file: string;
+  readonly probe: Probe;
+}
+
+/** Selects probes whose `repo/*` read paths intersect `changedFiles`. */
+export const findAtRiskProbes = (
+  probes: readonly LocatedProbe[],
+  changedFiles: readonly string[],
+  commands: Readonly<Record<string, { readonly cwd?: string }>> = {}
+): readonly LocatedProbe[] => {
+  if (changedFiles.length === 0) {
+    return [];
+  }
+  return probes.filter(({ probe }) => {
+    const paths = probePathsOf(probe.program, commands);
+    return paths.some((probePath) =>
+      changedFiles.some((changed) => pathMatchesChanged(probePath, changed))
+    );
+  });
+};
+
+const readLocatedProbes = (repository: string): readonly LocatedProbe[] => {
+  const dir = join(repository, RESEARCH, "probes");
+  if (!existsSync(dir)) {
+    return [];
+  }
+  const out: LocatedProbe[] = [];
+  for (const name of readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()) {
+    const entries = JSON.parse(
+      readFileSync(join(dir, name), "utf8")
+    ) as readonly Probe[];
+    for (const probe of entries) {
+      out.push({ file: `history/research/probes/${name}`, probe });
+    }
+  }
+  return out;
+};
+
+const collectExpectedByProbeKey = (
+  repository: string
+): ReadonlyMap<string, boolean | string> => {
+  const notesDir = join(repository, "history", "notes");
+  const expected = new Map<string, boolean | string>();
+  if (!existsSync(notesDir)) {
+    return expected;
+  }
+  for (const name of readdirSync(notesDir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()) {
+    const notes = JSON.parse(
+      readFileSync(join(notesDir, name), "utf8")
+    ) as Notes;
+    for (const assertion of extractAssertions(notes)) {
+      expected.set(
+        `${assertion.kind}:${assertion.subject}`,
+        assertion.expected
+      );
+    }
+  }
+  return expected;
+};
+
+const gitChangedSince = (
+  repository: string,
+  ref: string
+): readonly string[] => {
+  const run = (args: readonly string[]): string[] => {
+    const res = spawnSync("git", args, { cwd: repository, encoding: "utf8" });
+    return res.status === 0
+      ? res.stdout
+          .split("\n")
+          .map((s) => s.trim())
+          .filter((s) => s.length > 0)
+      : [];
+  };
+  return [
+    ...new Set([
+      ...run(["diff", "--name-only", ref]),
+      ...run(["diff", "--cached", "--name-only"]),
+      ...run(["ls-files", "--others", "--exclude-standard"]),
+    ]),
+  ].sort();
+};
+
+/**
+ * Sub-second preflight: evaluates only existing probes whose `repo/*` paths
+ * intersect files changed since `ref` (default `HEAD`) and reports any probe
+ * that no longer matches its active rule/behavior expectation.
+ */
+export const checkAtRiskProbes = (
+  repository: string,
+  ref = "HEAD"
+): Effect.Effect<{ readonly ok: boolean; readonly text: string }, unknown> =>
+  Effect.gen(function* () {
+    const changed = gitChangedSince(repository, ref);
+    if (changed.length === 0) {
+      return {
+        ok: true,
+        text: `No files changed since ${ref}; 0 at-risk probes to check.`,
+      };
+    }
+    const commands = readCommands(repository, RESEARCH);
+    const located = readLocatedProbes(repository);
+    const atRisk = findAtRiskProbes(located, changed, commands);
+    if (atRisk.length === 0) {
+      return {
+        ok: true,
+        text: `${changed.length} file(s) changed since ${ref}; 0 existing repo probes reference them.`,
+      };
+    }
+    const expectedMap = collectExpectedByProbeKey(repository);
+    const env = probeEnvironment(repository);
+    const failures: string[] = [];
+    for (const { file, probe } of atRisk) {
+      const key = probeKey(probe);
+      const expected = expectedMap.get(key);
+      if (expected === undefined) {
+        continue;
+      }
+      const obs = yield* observe(probe, env);
+      const actual =
+        "feature" in probe && isRecord(obs.says) && "present" in obs.says
+          ? obs.says.present
+          : obs.is;
+      if (actual !== expected) {
+        failures.push(
+          `[AT-RISK FAIL] ${key} (${file}): expected ${String(expected)}, got ${String(actual)}`
+        );
+      }
+    }
+    if (failures.length === 0) {
+      return {
+        ok: true,
+        text: `At-risk probe preflight PASSED (${atRisk.length} probe(s) reading ${changed.length} changed file(s) still hold).`,
+      };
+    }
+    return {
+      ok: false,
+      text: [
+        ...failures,
+        `At-risk probe preflight FAILED (${failures.length} of ${atRisk.length} probe(s) regressed; update moved file paths or fix the regression).`,
+      ].join("\n"),
+    };
+  });

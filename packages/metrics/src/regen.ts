@@ -3,46 +3,20 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  GENERATED_PREFIXES,
+  HISTORY_OUTPUT_FILES,
+  STATIC_GENERATED_FILES,
+} from "./generated-paths.ts";
+import { gitEnvForCwd } from "./git-env.ts";
+import {
   FRICTION_LEDGER_PATH,
   findSemanticMergeRule,
-  gitEnvForCwd,
   isFrictionLedgerPath,
   MESSAGE_RULES_PATH,
   mergeFrictionJson,
   mergeMessageRulesJson,
   type SemanticMergeResult,
 } from "./merge-driver.ts";
-
-/** History-generated pages rewritten by `bun run history write`. */
-export const HISTORY_OUTPUT_FILES = [
-  "CHANGELOG.md",
-  "DECISIONS.md",
-  "docs/changelog.html",
-] as const;
-
-/** Generated doc, build, and project-record files rebuilt deterministically by `bun run regen`. */
-export const STATIC_GENERATED_FILES: ReadonlySet<string> = new Set([
-  "AGENTS.md",
-  "CHANGELOG.md",
-  "CLAUDE.md",
-  "DECISIONS.md",
-  "README.md",
-  "docs/changelog.html",
-  "docs/docs.html",
-  "docs/index.html",
-  "docs/lion-artifact-runtime.js",
-  "docs/lion-worker.js",
-  "docs/llms-full.txt",
-  "docs/llms.txt",
-  "docs/playground.html",
-  "packages/core/README.md",
-]);
-
-/** Directory prefixes whose files are fully generated from `docs-model/` or artifacts. */
-export const GENERATED_PREFIXES: readonly string[] = [
-  "docs/artifacts/",
-  "guidelines/",
-];
 
 const SPEC_TARGET_RE = /"target"\s*:\s*"([^"]+)"/;
 

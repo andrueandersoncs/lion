@@ -1,6 +1,13 @@
 #!/bin/sh
 set -e
 
+# Guard against accidental core.bare=true in shared .git/config on a working checkout.
+if [ -f package.json ] && [ "$(git config --get core.bare 2>/dev/null || true)" = "true" ]; then
+  echo "✗ Shared .git/config has core.bare=true on a working checkout."
+  echo "  Run: git config core.bare false"
+  exit 1
+fi
+
 STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
 
 # Incremental spec verification first, then fail-fast Ultracite lint/format on
