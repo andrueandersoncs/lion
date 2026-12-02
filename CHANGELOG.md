@@ -67,6 +67,7 @@
 - Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers (`per-file-friction-ledger` added)
 - Third, export suggestMutationCandidates() in packages/metrics/src/mutation.ts and wire --suggest into packages/metrics/mutate.ts (bun run mutate --reanchor --suggest), use it to re-anchor at least 12 manual stale mutations (verified caught), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 111 down below 100 (<= 99). (`mutate-reanchor-suggest-flag` added)
 - In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>. (`plan-topic-friction-validation` added)
+- add declarative Lion policy invariants (missing-vitest-project-config and chained-vitest-test-script) in packages/metrics/src/policy.ts and policy/repo-invariants.json (`vitest-project-and-test-script-policy` added)
 
 ### Changed
 
@@ -165,6 +166,9 @@
 - split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts` (`extract-batch-module-split` is `supported`)
 - add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts` (`history-new-note-scaffolding` is `supported`)
 - add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` (`merge-main-bare-config-diagnostic` is `supported`)
+- (2) export staticModelSteps and worldFactStepsOf from worlds.ts and switch both record.test.ts and docs-model.test.ts to clone a preloaded baseDb via copyOf(baseDb, [], true) with an equivalence property verifying identical results against fresh LogicDatabase runs (`heavy-model-tests-reuse-copyof-basedb` is `preloaded`)
+- (3) add packages/typesafe-ai/vitest.config.ts, reject unexpected positional arguments in packages/history/history.ts check/write with a bunx vitest run hint, and add declarative Lion policy invariants (missing-vitest-project-config and chained-vitest-test-script) in packages/metrics/src/policy.ts and policy/repo-invariants.json so these regressions cannot recur in any package. (`monorepo-vitest-project-and-test-script-policy` is `enforced`)
+- (1) guard context, decision, and consequences with value/string? in history/outputs.json and prove with a universal property test in record.test.ts that every subset of optional Notes fields renders cleanly (`outputs-optional-notes-null-safe` is `guarded`)
 
 ### Fixed
 
@@ -316,6 +320,7 @@
 - split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts` (`extract-batch-orchestration-split`: `separate-extract-batch-module-outside-compiler-files` over `drop-extract-ts-from-compiler-files`)
 - add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts` (`history-new-note-scaffold`: `live-schema-backed-new-note-subcommand` over `static-markdown-template`)
 - add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config` (`merge-main-bare-config-guard`: `explicit-main-bare-config-blocker` over `silent-git-config-mutation`, `generic-main-worktree-missing`)
+- Eliminate all three classes systemically with automated prevention gates: (1) guard context, decision, and consequences with value/string? in history/outputs.json and prove with a universal property test in record.test.ts that every subset of optional Notes fields renders cleanly; (2) export staticModelSteps and worldFactStepsOf from worlds.ts and switch both record.test.ts and docs-model.test.ts to clone a preloaded baseDb via copyOf(baseDb, [], true) with an equivalence property verifying identical results against fresh LogicDatabase runs; (3) add packages/typesafe-ai/vitest.config.ts, reject unexpected positional arguments in packages/history/history.ts check/write with a bunx vitest run hint, and add declarative Lion policy invariants (missing-vitest-project-config and chained-vitest-test-script) in packages/metrics/src/policy.ts and policy/repo-invariants.json so these regressions cannot recur in any package. (`systemic-renderer-copyof-and-vitest-policy`: `systemic-class-elimination-with-policy-gates` over `one-off-per-file-fixes`, `remove-standing-history-test-check`)
 
 ### Rules
 
@@ -486,6 +491,9 @@
 - split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts` (rule `extract-batch-decoupled-from-compiler-files`)
 - add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts` (rule `history-new-note-scaffolds-valid-plans`)
 - add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config` (rule `merge-main-detects-accidental-bare-main-config`)
+- (2) export staticModelSteps and worldFactStepsOf from worlds.ts and switch both record.test.ts and docs-model.test.ts to clone a preloaded baseDb via copyOf(baseDb, [], true) with an equivalence property verifying identical results against fresh LogicDatabase runs (rule `heavy-lion-model-tests-clone-preloaded-basedb`)
+- (1) guard context, decision, and consequences with value/string? in history/outputs.json and prove with a universal property test in record.test.ts that every subset of optional Notes fields renders cleanly (rule `outputs-guards-all-optional-notes-fields`)
+- (3) add packages/typesafe-ai/vitest.config.ts, reject unexpected positional arguments in packages/history/history.ts check/write with a bunx vitest run hint, and add declarative Lion policy invariants (missing-vitest-project-config and chained-vitest-test-script) in packages/metrics/src/policy.ts and policy/repo-invariants.json so these regressions cannot recur in any package. (rule `policy-enforces-vitest-project-configs-and-no-chained-scripts`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 
