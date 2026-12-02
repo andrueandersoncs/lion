@@ -1,0 +1,294 @@
+{
+  "title": "What Can Lion Learn and Adopt from “The Bitter Lesson for Agent Memory”?",
+  "summary": [
+    "string/concat",
+    "Weighing ",
+    ["words/count", ["array/length", ["ours"]], "mechanism", "mechanisms"],
+    " from Arjun Kumar's Hatchery essay “The bitter lesson for agent memory” (2026-12-02) alongside Tardigrade, Anthropic's “Components of agent memory”, OpenAI Codex's two-phase memories, Letta's Sleep-time Compute, Richard Sutton's “The Bitter Lesson”, SQLite FTS5, and Datomic's immutable log against four Lion language probes and five host/scaling probes at 12924fd (@lionlang/core 0.25.0): Lion ALREADY covers immutable append-only logging, sub-millisecond AVET range windows (0.69 ms at 10,000 events), declarative L0 materialized views with event-driven invalidation, and kernel-checked why provenance. Of the remaining mechanisms, the model ranks seven Stage-1 candidates worth adopting — led by “",
+    ["label", ["quote", "agent-closed-loop-log-retrieval"]],
+    "”, “",
+    ["label", ["quote", "budgeted-provenance-l0-cache"]],
+    "”, and “",
+    ["label", ["quote", "native-full-text-bm25-search"]],
+    "” — while automatically deferring “",
+    ["label", ["quote", "lossy-ingest-time-fact-extraction"]],
+    "” and “",
+    ["label", ["quote", "unbounded-static-memory-injection"]],
+    "” for breaking composability, and rejecting “",
+    ["label", ["quote", "raw-sql-text-query-frontend"]],
+    "” for conflicting with Lion's JSON-program guarantee."
+  ],
+  "names": {
+    "agent-closed-loop-log-retrieval": "Closed-loop agent log retrieval tools (log-describe/search/read, memory-query) and multi-session archive",
+    "budgeted-provenance-l0-cache": "Budgeted provenance-linked L0 hot cache (usage ranking, token cap, event/TTL invalidation)",
+    "native-full-text-bm25-search": "Native in-memory inverted full-text indexing, BM25 ranking, and highlighted snippets",
+    "opt-in-citation-grounded-l1-wiki": "Opt-in sleep-time L1 episode summaries and linked wiki (two-phase extraction, transcript verification)",
+    "closed-loop-fork-replay-consolidation": "Closed-loop CoW fork-and-replay memory consolidation scored on historical checkpoints",
+    "checkpoint-preserving-tx-history": "Checkpoint-preserving db/tx-log metadata and historical retraction durability",
+    "event-log-shape-introspection": "Event-log shape introspection (observed types, JSON payload fields, samples, seq bounds)",
+    "lossy-ingest-time-fact-extraction": "Open-loop per-turn atomic fact extraction discarding raw transcripts (Mem0 style)",
+    "unbounded-static-memory-injection": "Unbounded static prompt injection of full memory stores",
+    "raw-sql-text-query-frontend": "Raw SQL text query frontend over SQLite event tables",
+    "lossless-event-log-and-provenance": "Lion's existing append-only log, AVET range windows, L0 views, and proof-checked why provenance"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "bitter-lesson-agent-memory"]]]
+      ]
+    ],
+    "label": [
+      "lambda",
+      ["c"],
+      [
+        "object/get",
+        [
+          "quote",
+          {
+            "agent-closed-loop-log-retrieval": "Closed-loop agent log retrieval tools (log-describe/search/read, memory-query) and multi-session archive",
+            "budgeted-provenance-l0-cache": "Budgeted provenance-linked L0 hot cache (usage ranking, token cap, event/TTL invalidation)",
+            "native-full-text-bm25-search": "Native in-memory inverted full-text indexing, BM25 ranking, and highlighted snippets",
+            "opt-in-citation-grounded-l1-wiki": "Opt-in sleep-time L1 episode summaries and linked wiki (two-phase extraction, transcript verification)",
+            "closed-loop-fork-replay-consolidation": "Closed-loop CoW fork-and-replay memory consolidation scored on historical checkpoints",
+            "checkpoint-preserving-tx-history": "Checkpoint-preserving db/tx-log metadata and historical retraction durability",
+            "event-log-shape-introspection": "Event-log shape introspection (observed types, JSON payload fields, samples, seq bounds)",
+            "lossy-ingest-time-fact-extraction": "Open-loop per-turn atomic fact extraction discarding raw transcripts (Mem0 style)",
+            "unbounded-static-memory-injection": "Unbounded static prompt injection of full memory stores",
+            "raw-sql-text-query-frontend": "Raw SQL text query frontend over SQLite event tables",
+            "lossless-event-log-and-provenance": "Lion's existing append-only log, AVET range windows, L0 views, and proof-checked why provenance"
+          }
+        ],
+        "c"
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The answer",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Mechanisms weighed",
+              "value": ["words/number", ["array/length", ["ours"]]]
+            },
+            {
+              "label": "Worth adopting",
+              "value": [
+                "words/number",
+                [
+                  "array/length",
+                  [
+                    "find",
+                    "?c",
+                    [
+                      "and",
+                      ["weighed_in", "?c", ["quote", "bitter-lesson-agent-memory"]],
+                      ["verdict", "?c", ["quote", "worth adopting"]]
+                    ]
+                  ]
+                ]
+              ],
+              "note": "All Stage-one candidates across @lionlang/core, @lionlang/agent, and @lionlang/cli"
+            },
+            {
+              "label": "Deferred (breaks composability)",
+              "value": [
+                "words/number",
+                [
+                  "array/length",
+                  [
+                    "find",
+                    "?c",
+                    [
+                      "and",
+                      ["weighed_in", "?c", ["quote", "bitter-lesson-agent-memory"]],
+                      ["verdict", "?c", ["quote", "defer (breaks composability)"]]
+                    ]
+                  ]
+                ]
+              ],
+              "note": "Excluded automatically by deep-integration rules (lossy ingest & unbounded injection)"
+            },
+            {
+              "label": "Already native / guarantee conflict",
+              "value": [
+                "words/number",
+                [
+                  "array/length",
+                  [
+                    "find",
+                    "?c",
+                    [
+                      "and",
+                      ["weighed_in", "?c", ["quote", "bitter-lesson-agent-memory"]],
+                      [
+                        "or",
+                        ["verdict", "?c", ["quote", "Lion does this already"]],
+                        ["verdict", "?c", ["quote", "conflicts with what Lion guarantees"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "note": "Append-only log, AVET range windows, L0 views, & why proved native; raw SQL text conflicts with JSON guarantee"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Bitter-lesson agent memory candidates weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "bitter-lesson-agent-memory"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            {
+              "order": ["verdict", "candidate"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Standing and global ranks of worth-adopting candidates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "bitter-lesson-agent-memory"]],
+              ["standing", "?candidate", "?gains", "?publishers"],
+              ["stage", "?candidate", "?stage"],
+              ["rank", "?candidate", "?rank"]
+            ],
+            {
+              "order": ["stage", "rank", "candidate"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tradeoffs, gates, and deferrals",
+      "blocks": [
+        {
+          "type": "table",
+          "heading": "Typed caveats (classified by kind and scope)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "bitter-lesson-agent-memory"]],
+              ["typed_caveat", "?candidate", "?concern", "?kind", "?scope", "?technique"]
+            ],
+            {
+              "order": ["kind", "candidate"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Required threshold / opt-in gates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "bitter-lesson-agent-memory"]],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            {
+              "order": "candidate"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Passed over / deferred and why",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "bitter-lesson-agent-memory"]],
+              ["passed_over", "?candidate", "?reason", "?detail"]
+            ],
+            {
+              "order": ["candidate", "reason"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Existing Lion alternatives for deferred candidates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "bitter-lesson-agent-memory"]],
+              ["alternative_in_lion", "?candidate", "?pillar"]
+            ],
+            {
+              "order": "candidate"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Working system precedents",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "bitter-lesson-agent-memory"]],
+              ["precedent", "?candidate", "?technique", "?system"]
+            ],
+            {
+              "order": ["candidate", "system"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs tested",
+      "blocks": [
+        {
+          "type": "table",
+          "heading": "Assumptions overturned by probes or primary benchmarks",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?witness"],
+              ["string/startsWith", "?assumption", "bl-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Assumptions confirmed by probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["string/startsWith", "?assumption", "bl-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

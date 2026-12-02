@@ -1,0 +1,2163 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "https://hatchery.build/blog/the-bitter-lesson-for-agent-memory"
+   ],
+   [
+    "quote",
+    "The bitter lesson for agent memory"
+   ],
+   [
+    "quote",
+    "Hatchery (Arjun Kumar)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "bl-tardigrade-log"
+   ],
+   [
+    "quote",
+    "https://tardigrade.sh/docs/libraries/log"
+   ],
+   [
+    "quote",
+    "Tardigrade Log Library Documentation"
+   ],
+   [
+    "quote",
+    "Hatchery (Arjun Kumar)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "bl-tardigrade-why"
+   ],
+   [
+    "quote",
+    "https://tardigrade.sh/docs/notes/why-tardigrade"
+   ],
+   [
+    "quote",
+    "Why Tardigrade? Composable Agent Harnesses Over an Immutable Event Log"
+   ],
+   [
+    "quote",
+    "Hatchery (Arjun Kumar)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "https://www.anthropic.com/research/components-of-agent-memory"
+   ],
+   [
+    "quote",
+    "The components of agent memory"
+   ],
+   [
+    "quote",
+    "Anthropic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261106
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "bl-codex-memories"
+   ],
+   [
+    "quote",
+    "https://github.com/openai/codex/blob/main/codex-rs/memories/README.md"
+   ],
+   [
+    "quote",
+    "OpenAI Codex Memories Architecture (codex-rs/memories)"
+   ],
+   [
+    "quote",
+    "OpenAI"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "bl-letta-sleeptime"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/abs/2504.13171"
+   ],
+   [
+    "quote",
+    "Sleep-time Compute: Beyond Inference Scaling at Test-time (arXiv:2504.13171)"
+   ],
+   [
+    "quote",
+    "Letta & UC Berkeley"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20250417
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "bl-sutton-bitter-lesson"
+   ],
+   [
+    "quote",
+    "http://www.incompleteideas.net/IncIdeas/BitterLesson.html"
+   ],
+   [
+    "quote",
+    "The Bitter Lesson"
+   ],
+   [
+    "quote",
+    "Richard Sutton"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20190313
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "bl-sqlite-fts5"
+   ],
+   [
+    "quote",
+    "https://www.sqlite.org/fts5.html"
+   ],
+   [
+    "quote",
+    "SQLite FTS5 Extension Documentation"
+   ],
+   [
+    "quote",
+    "SQLite"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s1"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "Allowing an agent to run SQL queries and search over its own event log beats or matches specialised memory systems in all major memory benchmarks and scales with model intelligence."
+   ],
+   [
+    "quote",
+    {
+     "covers": "closed-loop agent tools for querying, full-text searching, and reading verbatim seq windows of compacted event logs",
+     "by": "closed-loop agentic search and verbatim window retrieval over immutable event logs",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s1"
+   ],
+   [
+    "quote",
+    "Introduction"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s2"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "On DolphinBench, using the leaderboard's GPT-5.6 Luna model, the raw-log approach scores 85.7% at $4.73, beating Graphon (84.0% at $11.84) at less than half the cost and outperforming memory stores like Mem0 (70.7% at $96.21) at a twentieth of the cost."
+   ],
+   [
+    "quote",
+    {
+     "result": "closed-loop agentic search and verbatim window retrieval over immutable event logs",
+     "measure": "DolphinBench accuracy on GPT-5.6 Luna (vs Mem0 70.7% at $96.21)",
+     "bound": "exact",
+     "percent": 85.7
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s2"
+   ],
+   [
+    "quote",
+    "Results - Agentic search beats specialised systems"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s3"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "On DolphinBench, moving from GPT-6 Luna to GPT-6.1 Terra and GPT-6.1 Sol lifts accuracy from 87.2% ($2.47) to 90.5% ($20.32) and 93.8% ($36.38), beating bare 500K in-context learning at every model tier for roughly a tenth of the cost."
+   ],
+   [
+    "quote",
+    {
+     "result": "closed-loop agentic search and verbatim window retrieval over immutable event logs",
+     "measure": "DolphinBench accuracy on GPT-6.1 Sol (scaling from 87.2% on GPT-6 Luna)",
+     "bound": "exact",
+     "percent": 93.8
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s3"
+   ],
+   [
+    "quote",
+    "Results - Agentic search scales with intelligence"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s4"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "Moving from GPT-6 Luna to GPT-6.1 Sol adds +6.4 points on BEAM-100K, +9.9 points on BEAM-1M, and +13.8 points on BEAM-10M (53.2% to 67.0%), and grows from +8.8 points on LongMemEval V1-S to +10.8 points on V1-M."
+   ],
+   [
+    "quote",
+    {
+     "result": "closed-loop agentic search and verbatim window retrieval over immutable event logs",
+     "measure": "BEAM-10M accuracy on GPT-6.1 Sol (+13.8 pts over GPT-6 Luna)",
+     "bound": "exact",
+     "percent": 67
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s4"
+   ],
+   [
+    "quote",
+    "Results - Agentic search scales with intelligence"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s5"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "For benchmarks that used context from across sessions, the agent had a [Tardigrade library](https://tardigrade.sh/docs/concepts/libraries) that gave it access to all past sessions. It exposed four tools:"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "closed-loop agentic search and verbatim window retrieval over immutable event logs",
+     "in": "Tardigrade"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s5"
+   ],
+   [
+    "quote",
+    "Experimental setup - Memory system"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s6"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "`sessions_read` | Read a verbatim window of turns (`fromSeq` to `toSeq`) directly from a single session's SQLite database."
+   ],
+   [
+    "quote",
+    {
+     "covers": "multi-session immutable event-log catalog with cross-session search and verbatim turn-window reads",
+     "by": "closed-loop agentic search and verbatim window retrieval over immutable event logs",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s6"
+   ],
+   [
+    "quote",
+    "Experimental setup - Memory system"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s7"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "`sessions_search` | Run SQLite FTS5 full-text search across all past sessions, returning ranked snippets with session IDs and turn indices."
+   ],
+   [
+    "quote",
+    {
+     "covers": "event-log content search exposed alongside ontology search in MCP",
+     "by": "closed-loop agentic search and verbatim window retrieval over immutable event logs",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s7"
+   ],
+   [
+    "quote",
+    "Experimental setup - Memory system"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s8"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "While letting a model search the event log for every query might in principle lead to better performance, it might not be practical for all tasks. For user-facing applications where latency matters, we often want less inference compute within turns."
+   ],
+   [
+    "quote",
+    {
+     "covers": "in-turn retrieval latency from extra tool calls on cold queries",
+     "by": "closed-loop agentic search and verbatim window retrieval over immutable event logs",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s8"
+   ],
+   [
+    "quote",
+    "Discussion - Maximising the epistemic value of search"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s9"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "FTS5 search snippets, query results, and table names are examples of information scents."
+   ],
+   [
+    "quote",
+    {
+     "covers": "high-information-scent highlighted text snippets with exact row and sequence pointers",
+     "by": "in-memory inverted full-text index with BM25 ranking and snippet extraction",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s9"
+   ],
+   [
+    "quote",
+    "Discussion - Memory as an index over past events"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s10"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "`describe` | Inspect event types, field schemas, and sample records in the event log."
+   ],
+   [
+    "quote",
+    {
+     "covers": "observed event-type and nested JSON payload field-shape discovery across log relations",
+     "by": "event-log schema, observed payload field-shape, and sample-record introspection",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s10"
+   ],
+   [
+    "quote",
+    "Experimental setup - Memory system"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s11"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "`describe` | Inspect event types, field schemas, and sample records in the event log."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bounded sample-record and sequence-range introspection for agent information scent",
+     "by": "event-log schema, observed payload field-shape, and sample-record introspection",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s11"
+   ],
+   [
+    "quote",
+    "Experimental setup - Memory system"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s12"
+   ],
+   [
+    "quote",
+    "bl-tardigrade-log"
+   ],
+   [
+    "quote",
+    "describe type? , cursor? , limit? Discover columns, event types, schemas, and observed fields."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "event-log schema, observed payload field-shape, and sample-record introspection",
+     "in": "Tardigrade"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s12"
+   ],
+   [
+    "quote",
+    "Methods"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s13"
+   ],
+   [
+    "quote",
+    "bl-tardigrade-why"
+   ],
+   [
+    "quote",
+    "Each component is a state machine whose state is a projection of an immutable event log."
+   ],
+   [
+    "quote",
+    {
+     "covers": "durable per-transaction metadata and historical retraction retention across journal compaction and reopen",
+     "by": "checkpoint-preserving immutable transaction-log and retraction history",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s13"
+   ],
+   [
+    "quote",
+    "A composable way to author behavior"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s14"
+   ],
+   [
+    "quote",
+    "bl-tardigrade-why"
+   ],
+   [
+    "quote",
+    "Each component is a state machine whose state is a projection of an immutable event log."
+   ],
+   [
+    "quote",
+    {
+     "covers": "lossless post-compaction db/as-of and db/history replay over compacted Prolly checkpoints",
+     "by": "checkpoint-preserving immutable transaction-log and retraction history",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s14"
+   ],
+   [
+    "quote",
+    "A composable way to author behavior"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s15"
+   ],
+   [
+    "quote",
+    "bl-tardigrade-why"
+   ],
+   [
+    "quote",
+    "Each component is a state machine whose state is a projection of an immutable event log."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "checkpoint-preserving immutable transaction-log and retraction history",
+     "in": "Tardigrade"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s15"
+   ],
+   [
+    "quote",
+    "A composable way to author behavior"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s16"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "**L0 (Hot Cache)**: Materialised views, zero hop. Sized by access frequency."
+   ],
+   [
+    "quote",
+    {
+     "covers": "access-frequency and recency-ranked L0 context-cache promotion with strict token and line budgets",
+     "by": "provenance-linked usage-ranked L0 hot cache with strict context budgets and event invalidation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s16"
+   ],
+   [
+    "quote",
+    "Discussion - A bitter-lesson friendly memory system"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s17"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "In this case, the user's location could be cached with reference to the events where this information was derived from and stored within the context window."
+   ],
+   [
+    "quote",
+    {
+     "covers": "mandatory L2 source-sequence provenance citations attached to every injected L0 memory entry",
+     "by": "provenance-linked usage-ranked L0 hot cache with strict context budgets and event invalidation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s17"
+   ],
+   [
+    "quote",
+    "Discussion - Memory as a cache over past events"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s18"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "When a new event contradicts something stored in cache (e.g., user moves to new location), it could be invalidated and linked to the new event. This design also allows for more sophisticated patterns like invalidating certain information when an event happens (e.g., invalidate after a certain time period)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative time-to-live and event-triggered cache invalidation in the agent harness",
+     "by": "provenance-linked usage-ranked L0 hot cache with strict context budgets and event invalidation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s18"
+   ],
+   [
+    "quote",
+    "Discussion - Memory as a cache over past events"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s19"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "For example, one approach is to create variations of a memory store and iteratively test them on different checkpoints to score outcomes. The variation that produces the least error is then promoted."
+   ],
+   [
+    "quote",
+    {
+     "covers": "CoW fork-and-replay evaluation scoring candidate memory consolidations against historical checkpoints",
+     "by": "closed-loop CoW fork-and-replay memory consolidation scored on historical checkpoints",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s19"
+   ],
+   [
+    "quote",
+    "A survey of memory systems - Consolidating experience"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s20"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "Closed-loop consolidation forks the store, replays past checkpoints, and promotes the lowest-error variant."
+   ],
+   [
+    "quote",
+    {
+     "covers": "error-minimizing promotion of consolidated L0/L1 memory variants with provenance verification",
+     "by": "closed-loop CoW fork-and-replay memory consolidation scored on historical checkpoints",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s20"
+   ],
+   [
+    "quote",
+    "A survey of memory systems - Consolidating experience"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s21"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "Adding sleep-time wiki consolidation helps smaller and mid-tier models (+0.227 on Sonnet 5.5, +0.134 on Haiku 5.5, and +0.118 on GPT-6 Luna), reduces to +0.039 within run-to-run spread on GPT-6.1 Sol, and disappears on the strongest models (-0.004 on GPT-6.1 Terra and -0.011 on Opus 5.5)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero or negative net gain on frontier models over raw logs and risk of wiki bloat exceeding source corpus",
+     "by": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s21"
+   ],
+   [
+    "quote",
+    "Results - Dreaming adds no gain over logs on strong models"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s22"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "At ingest time, an LLM extracts, updates, or deletes isolated facts from conversation turns into the vector store, discarding surrounding context."
+   ],
+   [
+    "quote",
+    {
+     "covers": "per-turn atomic fact distillation into standalone vector memory discarding raw transcripts",
+     "by": "open-loop per-turn atomic fact extraction discarding raw transcripts",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s22"
+   ],
+   [
+    "quote",
+    "A survey of memory systems - Encoding experience"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s23"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "We argue that memory systems lose valuable task-relevant information during compression."
+   ],
+   [
+    "quote",
+    {
+     "disables": "lossless query-time event-log recall and derivation provenance",
+     "by": "open-loop per-turn atomic fact extraction discarding raw transcripts",
+     "scope": "always_on"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s23"
+   ],
+   [
+    "quote",
+    "Introduction"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s24"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "At ingest time, an LLM extracts, updates, or deletes isolated facts from conversation turns into the vector store, discarding surrounding context."
+   ],
+   [
+    "quote",
+    {
+     "covers": "discarding raw event context at ingest time breaks lossless query-time recall and provenance",
+     "by": "open-loop per-turn atomic fact extraction discarding raw transcripts",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s24"
+   ],
+   [
+    "quote",
+    "A survey of memory systems - Encoding experience"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s25"
+   ],
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "For retrieval, we let the agent run SQL queries and FTS5 search on its own event logs."
+   ],
+   [
+    "quote",
+    {
+     "covers": "raw SQL text queries over SQLite event tables inside the core runtime",
+     "by": "raw SQL text queries over SQLite event tables",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s25"
+   ],
+   [
+    "quote",
+    "Experimental setup - Memory system"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s26"
+   ],
+   [
+    "quote",
+    "bl-tardigrade-log"
+   ],
+   [
+    "quote",
+    "query sql , from? , through? Query event history using read-only SQL."
+   ],
+   [
+    "quote",
+    {
+     "covers": "every program is valid JSON",
+     "by": "raw SQL text queries over SQLite event tables",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s26"
+   ],
+   [
+    "quote",
+    "Methods"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s27"
+   ],
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "Claude doesn’t load all of its auto memory into every session’s context window. It loads only the first 200 lines or 25 KB of MEMORY.md . This header serves as an index, which shows Claude what it knows and where to find it."
+   ],
+   [
+    "quote",
+    {
+     "covers": "access-frequency and recency-ranked L0 context-cache promotion with strict token and line budgets",
+     "by": "provenance-linked usage-ranked L0 hot cache with strict context budgets and event invalidation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s27"
+   ],
+   [
+    "quote",
+    "Dreaming can promote notes up the memory hierarchy"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s28"
+   ],
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "Claude doesn’t load all of its auto memory into every session’s context window. It loads only the first 200 lines or 25 KB of MEMORY.md ."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "provenance-linked usage-ranked L0 hot cache with strict context budgets and event invalidation",
+     "in": "Anthropic Claude Code"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s28"
+   ],
+   [
+    "quote",
+    "Dreaming can promote notes up the memory hierarchy"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s29"
+   ],
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "Injected memories use up valuable tokens, and an incorrect note can be carried into every session. Loading a note also doesn’t guarantee that Claude acts on it: our documentation on Claude Code warns that longer instruction files reduce adherence."
+   ],
+   [
+    "quote",
+    {
+     "covers": "unbounded static prompt injection degrades instruction adherence and can exceed raw source size",
+     "by": "unbounded static prompt injection of full memory stores",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s29"
+   ],
+   [
+    "quote",
+    "Dreaming can promote notes up the memory hierarchy"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s30"
+   ],
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "Injected memories use up valuable tokens, and an incorrect note can be carried into every session."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero-tool-call static injection of full accumulated memory stores into every prompt",
+     "by": "unbounded static prompt injection of full memory stores",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s30"
+   ],
+   [
+    "quote",
+    "Dreaming can promote notes up the memory hierarchy"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s31"
+   ],
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "our documentation on Claude Code warns that longer instruction files reduce adherence."
+   ],
+   [
+    "quote",
+    {
+     "disables": "prompt adherence and bounded context-window scaling on long-horizon tasks",
+     "by": "unbounded static prompt injection of full memory stores",
+     "scope": "always_on"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s31"
+   ],
+   [
+    "quote",
+    "Dreaming can promote notes up the memory hierarchy"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s32"
+   ],
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "When it used both search and the wiki, Claude’s aggregate score rose from 54% to 61% as that wiki grew, compared with 53% when it had access to the search tool alone. Claude’s best score was 48% when it used only the wiki to answer questions. Using search and the wiki also saved about 20,000 tokens per question."
+   ],
+   [
+    "quote",
+    {
+     "covers": "opt-in sleep-time L1 episode summaries and linked wiki pages with mandatory L2 log citations and transcript verification",
+     "by": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s32"
+   ],
+   [
+    "quote",
+    "Dreaming can build new memory representations"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s33"
+   ],
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "On those items (red and orange lines), Claude scored 87% when it consulted the wiki, compared with 73% when it used search alone."
+   ],
+   [
+    "quote",
+    {
+     "result": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
+     "measure": "Anthropic multi-document merger synthesis accuracy (vs 73% search alone)",
+     "bound": "exact",
+     "percent": 87
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s33"
+   ],
+   [
+    "quote",
+    "Dreaming can build new memory representations"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s34"
+   ],
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "We ran dreaming on the memory folder that contained the wrong location for the PokéCenter: Claude checked the note against the session transcript, caught its error, and rewrote it. The transcript gave Claude a ground truth to validate its memory against."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
+     "in": "Anthropic Claude Managed Agents"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s34"
+   ],
+   [
+    "quote",
+    "Dreaming can correct memory"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s35"
+   ],
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "On one LAB task (Figure 11, right), brief criteria often could be retrieved with a text search from a single document, and the wiki showed no clear gain in performance relative to search. On another LAB task, the wiki grew larger than the documents themselves (Figure 12)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero or negative net gain on frontier models over raw logs and risk of wiki bloat exceeding source corpus",
+     "by": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s35"
+   ],
+   [
+    "quote",
+    "Dreaming can build new memory representations"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s36"
+   ],
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "Each contract got its own page in the wiki, written by a single agent, which quoted the terms word for word rather than summarizing them into a shared table. When we graded the brief generated from this improved wiki, 100% of the criteria could be met, up from 72%."
+   ],
+   [
+    "quote",
+    {
+     "covers": "two-phase per-session extraction and usage-ranked git-diff consolidation avoiding concurrent overwrite loss",
+     "by": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s36"
+   ],
+   [
+    "quote",
+    "Dreaming can focus memory on a specific goal"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s37"
+   ],
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "To find better instructions, we ran a loop in which Claude reflected on its failures, proposed a change to the instructions, and rebuilt the wiki."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "closed-loop CoW fork-and-replay memory consolidation scored on historical checkpoints",
+     "in": "Anthropic Claude Managed Agents"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s37"
+   ],
+   [
+    "quote",
+    "Dreaming can focus memory on a specific goal"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s38"
+   ],
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "Dreaming is one way to fix these mistakes (Figure 8), but it requires compute. Directing Claude to continuously check all its memories might not be practical."
+   ],
+   [
+    "quote",
+    {
+     "covers": "offline replay compute cost when consolidating large checkpoint histories",
+     "by": "closed-loop CoW fork-and-replay memory consolidation scored on historical checkpoints",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s38"
+   ],
+   [
+    "quote",
+    "Thinking backward, looking forward"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s39"
+   ],
+   [
+    "quote",
+    "bl-codex-memories"
+   ],
+   [
+    "quote",
+    "ranks eligible memories by `usage_count` first, then by the most recent `last_usage` / `generated_at`"
+   ],
+   [
+    "quote",
+    {
+     "covers": "access-frequency and recency-ranked L0 context-cache promotion with strict token and line budgets",
+     "by": "provenance-linked usage-ranked L0 hot cache with strict context budgets and event invalidation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s39"
+   ],
+   [
+    "quote",
+    "Phase 2: Global Consolidation"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s40"
+   ],
+   [
+    "quote",
+    "bl-codex-memories"
+   ],
+   [
+    "quote",
+    "ranks eligible memories by `usage_count` first, then by the most recent `last_usage` / `generated_at`"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "provenance-linked usage-ranked L0 hot cache with strict context budgets and event invalidation",
+     "in": "OpenAI Codex"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s40"
+   ],
+   [
+    "quote",
+    "Phase 2: Global Consolidation"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s41"
+   ],
+   [
+    "quote",
+    "bl-codex-memories"
+   ],
+   [
+    "quote",
+    "Phase 1 scales across many rollouts and produces normalized per-rollout memory records.\n- Phase 2 serializes global consolidation so the shared memory artifacts are updated safely and consistently."
+   ],
+   [
+    "quote",
+    {
+     "covers": "two-phase per-session extraction and usage-ranked git-diff consolidation avoiding concurrent overwrite loss",
+     "by": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s41"
+   ],
+   [
+    "quote",
+    "Why it is split into two phases"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s42"
+   ],
+   [
+    "quote",
+    "bl-codex-memories"
+   ],
+   [
+    "quote",
+    "Phase 1 scales across many rollouts and produces normalized per-rollout memory records."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
+     "in": "OpenAI Codex"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s42"
+   ],
+   [
+    "quote",
+    "Why it is split into two phases"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s43"
+   ],
+   [
+    "quote",
+    "bl-codex-memories"
+   ],
+   [
+    "quote",
+    "writes `phase2_workspace_diff.md` in the memories root with the git-style diff from the previous successful Phase 2 baseline to the current worktree"
+   ],
+   [
+    "quote",
+    {
+     "covers": "multi-session immutable event-log catalog with cross-session search and verbatim turn-window reads",
+     "by": "closed-loop agentic search and verbatim window retrieval over immutable event logs",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s43"
+   ],
+   [
+    "quote",
+    "Phase 2: Global Consolidation"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s44"
+   ],
+   [
+    "quote",
+    "bl-letta-sleeptime"
+   ],
+   [
+    "quote",
+    "We find that sleep-time compute can reduce the amount of test-time compute needed to achieve the same accuracy by ~ 5x on Stateful GSM-Symbolic and Stateful AIME"
+   ],
+   [
+    "quote",
+    {
+     "result": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
+     "measure": "Letta test-time compute reduction on predictable queries (Stateful GSM-Symbolic and AIME)",
+     "bound": "about",
+     "times": 5
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s44"
+   ],
+   [
+    "quote",
+    "Abstract"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s45"
+   ],
+   [
+    "quote",
+    "bl-letta-sleeptime"
+   ],
+   [
+    "quote",
+    "We then conduct additional analysis to understand when sleep-time compute is most effective, finding the predictability of the user query to be well correlated with the efficacy of sleep-time compute."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
+     "in": "Letta"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s45"
+   ],
+   [
+    "quote",
+    "Abstract"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s46"
+   ],
+   [
+    "quote",
+    "bl-sutton-bitter-lesson"
+   ],
+   [
+    "quote",
+    "The biggest lesson that can be read from 70 years of AI research is that general methods that leverage computation are ultimately the most effective, and by a large margin."
+   ],
+   [
+    "quote",
+    {
+     "covers": "closed-loop agent tools for querying, full-text searching, and reading verbatim seq windows of compacted event logs",
+     "by": "closed-loop agentic search and verbatim window retrieval over immutable event logs",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s46"
+   ],
+   [
+    "quote",
+    "Opening"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s47"
+   ],
+   [
+    "quote",
+    "bl-sqlite-fts5"
+   ],
+   [
+    "quote",
+    "The built-in auxiliary function bm25() returns a real value indicating how well the current row matches the full-text query."
+   ],
+   [
+    "quote",
+    {
+     "covers": "BM25 relevance-ranked full-text retrieval composable inside Datalog queries and rules",
+     "by": "in-memory inverted full-text index with BM25 ranking and snippet extraction",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s47"
+   ],
+   [
+    "quote",
+    "5.1.1. The bm25() function"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s48"
+   ],
+   [
+    "quote",
+    "bl-sqlite-fts5"
+   ],
+   [
+    "quote",
+    "The snippet() function is similar to highlight(), except that instead of returning entire column values, it automatically selects and extracts a short fragment of document text to process and return."
+   ],
+   [
+    "quote",
+    {
+     "covers": "high-information-scent highlighted text snippets with exact row and sequence pointers",
+     "by": "in-memory inverted full-text index with BM25 ranking and snippet extraction",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s48"
+   ],
+   [
+    "quote",
+    "5.1.3. The snippet() function"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s49"
+   ],
+   [
+    "quote",
+    "bl-sqlite-fts5"
+   ],
+   [
+    "quote",
+    "4.3.1. Unicode61 Tokenizer\n4.3.2. Ascii Tokenizer\n4.3.3. Porter Tokenizer"
+   ],
+   [
+    "quote",
+    {
+     "covers": "inverted full-text indexing with Unicode tokenization and stemming inside Datalog relations",
+     "by": "in-memory inverted full-text index with BM25 ranking and snippet extraction",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s49"
+   ],
+   [
+    "quote",
+    "4.3. Tokenizers"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s50"
+   ],
+   [
+    "quote",
+    "bl-sqlite-fts5"
+   ],
+   [
+    "quote",
+    "FTS5 is an SQLite virtual table module that provides full-text search functionality to database applications."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "in-memory inverted full-text index with BM25 ranking and snippet extraction",
+     "in": "SQLite FTS5"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s50"
+   ],
+   [
+    "quote",
+    "1. Overview of FTS5"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s51"
+   ],
+   [
+    "quote",
+    "bl-sqlite-fts5"
+   ],
+   [
+    "quote",
+    "4.1. The UNINDEXED column option"
+   ],
+   [
+    "quote",
+    {
+     "covers": "inverted index memory overhead on large non-text relations",
+     "by": "in-memory inverted full-text index with BM25 ranking and snippet extraction",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s51"
+   ],
+   [
+    "quote",
+    "4. FTS5 Table Creation and Initialization"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s52"
+   ],
+   [
+    "quote",
+    "dt-datomic-log"
+   ],
+   [
+    "quote",
+    "Datomic's database log is a recording of all transaction data in\nhistoric order, organized for efficient access by transaction."
+   ],
+   [
+    "quote",
+    {
+     "covers": "durable per-transaction metadata and historical retraction retention across journal compaction and reopen",
+     "by": "checkpoint-preserving immutable transaction-log and retraction history",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s52"
+   ],
+   [
+    "quote",
+    "Log API"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s53"
+   ],
+   [
+    "quote",
+    "dt-datomic-log"
+   ],
+   [
+    "quote",
+    "Datomic's\nlog is stored as a shallow tree of segments,\nwhere each segment typically contains thousands of datoms."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "checkpoint-preserving immutable transaction-log and retraction history",
+     "in": "Datomic"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s53"
+   ],
+   [
+    "quote",
+    "Log API"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "bl-lead-bitter-lesson"
+   ],
+   90
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "bl-lead-memory-hierarchies"
+   ],
+   90
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bl-hatchery-blog"
+   ],
+   [
+    "quote",
+    "bl-lead-fts-and-scent"
+   ],
+   90
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bl-tardigrade-log"
+   ],
+   [
+    "quote",
+    "bl-lead-bitter-lesson"
+   ],
+   91
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bl-tardigrade-log"
+   ],
+   [
+    "quote",
+    "bl-lead-fts-and-scent"
+   ],
+   91
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bl-tardigrade-why"
+   ],
+   [
+    "quote",
+    "bl-lead-bitter-lesson"
+   ],
+   92
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "bl-lead-memory-hierarchies"
+   ],
+   93
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bl-codex-memories"
+   ],
+   [
+    "quote",
+    "bl-lead-memory-hierarchies"
+   ],
+   94
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bl-codex-memories"
+   ],
+   [
+    "quote",
+    "bl-lead-bitter-lesson"
+   ],
+   94
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bl-letta-sleeptime"
+   ],
+   [
+    "quote",
+    "bl-lead-memory-hierarchies"
+   ],
+   95
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bl-sutton-bitter-lesson"
+   ],
+   [
+    "quote",
+    "bl-lead-memory-hierarchies"
+   ],
+   96
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "bl-sqlite-fts5"
+   ],
+   [
+    "quote",
+    "bl-lead-fts-and-scent"
+   ],
+   97
+  ]
+ ],
+ "recorded"
+]
