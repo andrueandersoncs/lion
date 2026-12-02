@@ -1,9 +1,18 @@
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   runAllExtractions,
   selectMergeSpecFiles,
+  validateSpecExpressions,
   verifyAndExtractSpec,
   verifyBootstrapFixedPoint,
 } from "../extract-ts.ts";
@@ -452,6 +461,166 @@ describe("verified Lion -> TypeScript extractor", () => {
       expect(res.tag).toBe(k > 10 ? `big:${k}` : undefined);
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "rejects != and non-2-arg member access (., ?.) in both validateSpecExpressions and Stage-0 compileExpr",
+    {
+      extraArgs: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3 }))
+      ),
+      memberOp: Arbitrary.schema(Schema.Literals([".", "?."])),
+      prop: Arbitrary.schema(Schema.Literals(["foo", "bar", "size"])),
+    },
+    ({ extraArgs, memberOp, prop }) => {
+      const env = {
+        imported: new Set<string>(),
+        locals: new Set(["obj", "x", "y"]),
+        nullAsUndefined: false,
+        numericMode: "number" as const,
+        siblings: new Set<string>(),
+      };
+      // != always fails with explicit hint
+      const neqSpec: LionModuleSpec = {
+        description: "neq test",
+        functions: [
+          {
+            body: ["!=", "x", "y"],
+            name: "f",
+            params: [
+              ["x", "number"],
+              ["y", "number"],
+            ],
+            returns: "boolean",
+            runtimeOnly: true,
+          },
+        ],
+        module: "neq-test",
+        target: "neq-test.ts",
+        theorems: [],
+        tier: "compiled-module",
+      };
+      expect(
+        validateSpecExpressions(neqSpec).some((e) =>
+          e.includes('["not", ["=", a, b]]')
+        )
+      ).toBe(true);
+      expect(() => compileExpr(["!=", "x", "y"], env)).toThrow(
+        '["not", ["=", a, b]]'
+      );
+
+      // Member access (., ?.) accepts exactly 2 args and rejects all other arities
+      const callArgs =
+        extraArgs === 0
+          ? ["obj"]
+          : [
+              "obj",
+              prop,
+              ...Array.from({ length: extraArgs - 1 }, (_, i) => i),
+            ];
+      const memberExpr = [memberOp, ...callArgs];
+      const memberSpec: LionModuleSpec = {
+        description: "member arity test",
+        functions: [
+          {
+            body: memberExpr,
+            name: "g",
+            params: [["obj", "Record<string, unknown>"]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "member-arity-test",
+        target: "member-arity-test.ts",
+        theorems: [],
+        tier: "compiled-module",
+      };
+      const errs = validateSpecExpressions(memberSpec);
+      if (callArgs.length === 2) {
+        expect(errs).toEqual([]);
+        expect(compileExpr(memberExpr, env)).toBe(`obj${memberOp}${prop}`);
+      } else {
+        expect(errs.some((e) => e.includes("takes exactly 2 arguments"))).toBe(
+          true
+        );
+        expect(() => compileExpr(memberExpr, env)).toThrow(
+          "takes exactly 2 arguments"
+        );
+      }
+    }
+  );
+
+  it.effect.prop(
+    "runAllExtractions writes zero files when any spec in a multi-spec batch fails",
+    { offset: smallPos },
+    ({ offset }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const dir = mkdtempSync(join(tmpdir(), "lion-atomic-extract-"));
+        try {
+          const goodTarget = "good.ts";
+          const badTarget = "bad.ts";
+          const sentinel = `// sentinel-${offset}\n`;
+          writeFileSync(join(dir, goodTarget), sentinel, "utf8");
+
+          const goodSpecPath = join(dir, "good.lion.json");
+          const badSpecPath = join(dir, "bad.lion.json");
+          writeFileSync(
+            goodSpecPath,
+            JSON.stringify({
+              description: "valid spec",
+              functions: [
+                {
+                  body: ["number/add", "x", offset],
+                  name: "inc",
+                  params: [["x", "number"]],
+                  returns: "number",
+                  runtimeOnly: true,
+                },
+              ],
+              module: "good",
+              target: goodTarget,
+              theorems: [],
+              tier: "compiled-module",
+            }),
+            "utf8"
+          );
+          writeFileSync(
+            badSpecPath,
+            JSON.stringify({
+              description: "bad spec with invalid operator",
+              functions: [
+                {
+                  body: ["!=", "x", offset],
+                  name: "neq",
+                  params: [["x", "number"]],
+                  returns: "boolean",
+                  runtimeOnly: true,
+                },
+              ],
+              module: "bad",
+              target: badTarget,
+              theorems: [],
+              tier: "compiled-module",
+            }),
+            "utf8"
+          );
+
+          const batch = yield* runAllExtractions(lion, dir, false, [
+            goodSpecPath,
+            badSpecPath,
+          ]);
+          expect(batch.ok).toBe(false);
+          expect(batch.results[0]?.ok).toBe(true);
+          expect(batch.results[1]?.ok).toBe(false);
+          // Good target must remain untouched because the batch failed atomically
+          expect(readFileSync(join(dir, goodTarget), "utf8")).toBe(sentinel);
+          expect(existsSync(join(dir, badTarget))).toBe(false);
+        } finally {
+          rmSync(dir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 6 } }
   );
 
   it.prop(

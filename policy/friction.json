@@ -325,6 +325,51 @@
       "promoted",
       "packages/metrics/src/merge-main.ts",
       "probe:merge-main-history-source-and-build-triggers"
+    ],
+    [
+      "friction_lesson",
+      "merge-main-preflight-unclaimed-commits",
+      "agent",
+      "process",
+      "promoted",
+      "packages/metrics/merge-main.ts",
+      "probe:merge-main-unclaimed-preflight"
+    ],
+    [
+      "friction_lesson",
+      "affected-parallel-vitest-worker-oversubscription",
+      "agent",
+      "tests",
+      "promoted",
+      "packages/metrics/src/affected-cli.ts",
+      "probe:devex-vitest-worker-cap"
+    ],
+    [
+      "friction_lesson",
+      "schema-includes-named-schema-string-aliasing",
+      "agent",
+      "schemas",
+      "promoted",
+      "specs/inclusion.lion.json",
+      "probe:devex-inclusion-same-schema"
+    ],
+    [
+      "friction_lesson",
+      "non-atomic-extract-and-late-stage0-parity",
+      "agent",
+      "build",
+      "promoted",
+      "packages/metrics/src/extract-ts.ts",
+      "probe:devex-atomic-extract-and-stage0-parity"
+    ],
+    [
+      "friction_lesson",
+      "late-stdlib-docs-coverage-drift",
+      "agent",
+      "metrics",
+      "promoted",
+      "policy/repo-invariants.json",
+      "policy:undocumented-stdlib-fn"
     ]
   ]
 ]

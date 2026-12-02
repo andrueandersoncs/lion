@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 372 questions have been decided, 190 records explain them, and of what the records assert, 1008 hold when Lion is run, 0 are broken, 543 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 378 questions have been decided, 192 records explain them, and of what the records assert, 1020 hold when Lion is run, 0 are broken, 549 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -369,6 +369,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`extract-preemit-spec-lint-and-stage-parity`](#extract-preemit-spec-lint-and-stage-parity) | `fail-fast-spec-lint-and-stage-parity` | [Pre-emit spec lint and Stage-0 parity in extract, Map-cached quote verification, and actionable hints in history plan and policy](#extract-lint-quote-cache-and-diagnostic-hints) |
 | 2026-12-02 | [`ast-reanchor-reach-known-files-and-mutate-ignore-stale`](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) | `known-files-for-map-ast-reanchor-111-and-mutate-ignore-stale` | [Fix affected --map --only fan-out via knownFilesForMap, switch mutation re-anchoring to TypeScript AST tokenization (ratcheting ceiling to 111), and add mutate --ignore-stale](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) |
 | 2026-12-02 | [`post-merge-ff-sentinel-guard`](#post-merge-ff-sentinel-guard) | `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep` | [Skip post-merge generated regeneration on fast-forward pulls and clear stale sentinels before merge-main](#post-merge-ff-sentinel-guard) |
+| 2026-12-02 | [`affected-vitest-worker-budget`](#affected-vitest-worker-budget) | `per-package-vitest-max-workers-and-contention-timeout-scale` | [DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage](#devex-hardening) |
+| 2026-12-02 | [`atomic-extract-and-stage0-guard`](#atomic-extract-and-stage0-guard) | `two-phase-atomic-extract-with-stage0-parity-and-operator-guards` | [DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage](#devex-hardening) |
+| 2026-12-02 | [`inclusion-structural-same-schema`](#inclusion-structural-same-schema) | `kind-tagged-structural-schema-equality` | [DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage](#devex-hardening) |
+| 2026-12-02 | [`policy-stdlib-docs-gate`](#policy-stdlib-docs-gate) | `unified-policy-check-for-stdlib-docs-arity-and-messages` | [DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage](#devex-hardening) |
 | 2026-12-02 | [`friction-ledger-semantic-union-merge`](#friction-ledger-semantic-union-merge) | `semantic-id-keyed-union-in-lion-generated` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
 | 2026-12-02 | [`plan-validates-outer-notes-schema`](#plan-validates-outer-notes-schema) | `validate-notes-against-history-core` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
 | 2026-12-02 | [`merge-spec-scoping-friction-union-and-timeout-leaf`](#merge-spec-scoping-friction-union-and-timeout-leaf) | `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf` | [Scope extract --changed during 2-parent merges, auto union-merge policy/friction.json by id, and decouple grid/skill tests from reach.ts via timeout.ts](#merge-spec-scoping-friction-union-and-timeout-leaf) |
@@ -378,6 +382,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`semantic-union-merge-driver-for-friction-json`](#semantic-union-merge-driver-for-friction-json) | `three-way-union-merge-by-friction-lesson-id-in-lion-generated-driver` | [Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check](#probe-binding-lint-friction-union-merge-and-history-unclaimed) |
 | 2026-12-02 | [`history-plan-surfaces-probe-errors-and-substring-hints`](#history-plan-surfaces-probe-errors-and-substring-hints) | `surface-probe-error-line-and-includes-hint` | [Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main](#plan-probe-hints-and-merge-main-history-trigger) |
 | 2026-12-02 | [`extract-rejects-array-spread-and-nested-begin-control-flow`](#extract-rejects-array-spread-and-nested-begin-control-flow) | `static-spec-guards-for-array-spread-and-begin-iife` | [Pre-emit array/spread and nested begin control-flow lints, special-form-safe wordings generator, bounded root test concurrency, and stale REBASE_HEAD fix in merge-main](#spec-begin-lint-wordings-filter-test-concurrency-and-rebase-head) |
+| 2026-12-02 | [`deduplicate-friction-json-merge-driver`](#deduplicate-friction-json-merge-driver) | `delegate-merge-friction-json-texts-to-canonical-merge-friction-lessons-json` | [Pre-flight unclaimed commit guard in merge-main and deduplication of friction.json merge driver](#merge-main-unclaimed-preflight-and-friction-driver-dedup) |
+| 2026-12-02 | [`preflight-unclaimed-commits-in-merge-main`](#preflight-unclaimed-commits-in-merge-main) | `block-merge-main-preflight-on-unclaimed-main-to-head-commits` | [Pre-flight unclaimed commit guard in merge-main and deduplication of friction.json merge driver](#merge-main-unclaimed-preflight-and-friction-driver-dedup) |
 
 <a id="program-representation"></a>
 
@@ -8508,6 +8514,71 @@ Recorded 2026-12-02 in `history/notes/post-merge-ff-sentinel-guard.json`.
 - Holds when Lion is run: `post-merge-ff-sentinel-guard` is `supported`. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`"
 - Holds when Lion is run: `post-merge-ff-sentinel-guard` exists. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts`"
 
+<a id="affected-vitest-worker-budget"></a>
+
+## affected-vitest-worker-budget
+
+Now: `per-package-vitest-max-workers-and-contention-timeout-scale`.
+
+- 2026-12-02 `affected-vitest-worker-budget`: `per-package-vitest-max-workers-and-contention-timeout-scale` over `force-concurrency-1`, `uncapped-vitest-workers`: "add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`, appending `--maxWorkers=<n>` to `vitest run` commands in `planPackageRuns` and scaling `LION_TRACE_TIMEOUT_SCALE` automatically when `concurrency > 1` and unset" (`devex-hardening.json`)
+
+<a id="devex-hardening"></a>
+
+### DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage
+
+Recorded 2026-12-02 in `history/notes/devex-hardening.json`.
+
+**Context.** During the Strata adoption and merge cycle, four concrete DevEx and soundness gaps surfaced: (1) `bun run affected --run` ran up to 3 packages concurrently without passing `--maxWorkers` to `vitest run`, causing ~30 workers on a 10-core machine to push 60–70s property suites into spurious timeouts; (2) `schema/includes?` used `tryShow(inner) === tryShow(outer)` in `sameSchema`, making `schema/includes?(Loop, ["quote", "Loop"])` return `true` even though `schema/fits?(1, ["quote", "Loop"])` is `false`; (3) `bun run extract` wrote early spec targets before a later spec failed, did not verify Stage-0/Stage-1 parity during `extract`, and lacked explicit errors for `!=` and 3-argument member access (`.`, `?.`); and (4) `bun run policy` checked `arity.test.ts` and `message-rules.json` for stdlib functions, leaving `docs-model/pages/reference/standard-library.json` coverage as a separate late failure.
+
+**Decision.** Implement all four hardening fixes in one coherent pass: (1) add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`, appending `--maxWorkers=<n>` to `vitest run` commands in `planPackageRuns` and scaling `LION_TRACE_TIMEOUT_SCALE` automatically when `concurrency > 1` and unset; (2) replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey` (removing `tryShow` and `sameSchema` altogether) so named schemas, built schemas, closures, and quoted literal strings never alias; (3) make `runAllExtractions` in `packages/metrics/src/extract-ts.ts` verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file, and reject `!=` and non-2-arg `.`/`?.` in `validateSpecExpressions` and `packages/metrics/src/extract-ts-core.ts`; and (4) collect `docStdlibEntries` (`doc_stdlib_entry`) from `docs-model/pages/reference/standard-library.json` in `packages/metrics/src/policy.ts` and derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`.
+
+**Consequences.** Parallel pre-commit test runs stay within host CPU capacity without false timeout failures, `schema/includes?` preserves soundness against `schema/fits?` even when schema names collide with literal strings, `bun run extract` never leaves half-written core trees or hidden Stage-0 divergence, and `bun run policy` verifies stdlib arity, message rules, and reference-doc entries in a single sub-second preflight check.
+
+**Alternatives considered.**
+
+- Force `bun run affected --run` back to concurrency 1. Throws away legitimate multi-package parallelism when budgeting `--maxWorkers` across concurrent packages eliminates CPU oversubscription while keeping parallel speedup.
+- Exclude colliding names from `inclusion.test.ts` instead of fixing `sameSchema`. Masks a genuine soundness violation where `schema/includes?` claims `Loop` is included in the literal string `"Loop"`.
+- Keep Stage-0 parity checking only in `extract-ts.test.ts`. Leaves Pure Lion Core / Stage-0 incompatibilities invisible until the full test suite runs instead of failing fast during `bun run extract --changed`.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `affected-vitest-worker-budget`: `per-package-vitest-max-workers-and-contention-timeout-scale`. "add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`, appending `--maxWorkers=<n>` to `vitest run` commands in `planPackageRuns` and scaling `LION_TRACE_TIMEOUT_SCALE` automatically when `concurrency > 1` and unset"
+- Holds when Lion is run: `devex-inclusion-same-schema` is `supported`. "replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey`"
+- Holds when Lion is run: `devex-atomic-extract-and-stage0-parity` is `supported`. "verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file"
+- Holds when Lion is run: `devex-policy-stdlib-docs-coverage` is `supported`. "derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`"
+- Stated, not checked by running Lion: decided `inclusion-structural-same-schema`: `kind-tagged-structural-schema-equality`. "replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey` (removing `tryShow` and `sameSchema` altogether) so named schemas, built schemas, closures, and quoted literal strings never alias"
+- Stated, not checked by running Lion: decided `atomic-extract-and-stage0-guard`: `two-phase-atomic-extract-with-stage0-parity-and-operator-guards`. "make `runAllExtractions` in `packages/metrics/src/extract-ts.ts` verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file, and reject `!=` and non-2-arg `.`/`?.` in `validateSpecExpressions` and `packages/metrics/src/extract-ts-core.ts`"
+- Stated, not checked by running Lion: decided `policy-stdlib-docs-gate`: `unified-policy-check-for-stdlib-docs-arity-and-messages`. "collect `docStdlibEntries` (`doc_stdlib_entry`) from `docs-model/pages/reference/standard-library.json` in `packages/metrics/src/policy.ts` and derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`"
+- Holds when Lion is run: rule `affected-caps-vitest-workers` holds. "add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`, appending `--maxWorkers=<n>` to `vitest run` commands in `planPackageRuns` and scaling `LION_TRACE_TIMEOUT_SCALE` automatically when `concurrency > 1` and unset"
+- Holds when Lion is run: rule `inclusion-distinguishes-named-schema-from-literal-string` holds. "replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey` (removing `tryShow` and `sameSchema` altogether) so named schemas, built schemas, closures, and quoted literal strings never alias"
+- Holds when Lion is run: rule `extract-is-atomic-and-stage0-verified` holds. "make `runAllExtractions` in `packages/metrics/src/extract-ts.ts` verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file, and reject `!=` and non-2-arg `.`/`?.` in `validateSpecExpressions` and `packages/metrics/src/extract-ts-core.ts`"
+- Holds when Lion is run: rule `policy-checks-stdlib-docs-coverage` holds. "collect `docStdlibEntries` (`doc_stdlib_entry`) from `docs-model/pages/reference/standard-library.json` in `packages/metrics/src/policy.ts` and derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`"
+- Holds when Lion is run: `devex-vitest-worker-cap` is `supported`. "add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`"
+
+<a id="atomic-extract-and-stage0-guard"></a>
+
+## atomic-extract-and-stage0-guard
+
+Now: `two-phase-atomic-extract-with-stage0-parity-and-operator-guards`.
+
+- 2026-12-02 `atomic-extract-and-stage0-guard`: `two-phase-atomic-extract-with-stage0-parity-and-operator-guards` over `write-per-spec-incrementally`, `defer-stage0-parity-to-tests`: "make `runAllExtractions` in `packages/metrics/src/extract-ts.ts` verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file, and reject `!=` and non-2-arg `.`/`?.` in `validateSpecExpressions` and `packages/metrics/src/extract-ts-core.ts`" (`devex-hardening.json`)
+
+<a id="inclusion-structural-same-schema"></a>
+
+## inclusion-structural-same-schema
+
+Now: `kind-tagged-structural-schema-equality`.
+
+- 2026-12-02 `inclusion-structural-same-schema`: `kind-tagged-structural-schema-equality` over `tryShow-string-equality`, `exclude-colliding-names-in-tests`: "replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey` (removing `tryShow` and `sameSchema` altogether) so named schemas, built schemas, closures, and quoted literal strings never alias" (`devex-hardening.json`)
+
+<a id="policy-stdlib-docs-gate"></a>
+
+## policy-stdlib-docs-gate
+
+Now: `unified-policy-check-for-stdlib-docs-arity-and-messages`.
+
+- 2026-12-02 `policy-stdlib-docs-gate`: `unified-policy-check-for-stdlib-docs-arity-and-messages` over `separate-docs-check-only`: "collect `docStdlibEntries` (`doc_stdlib_entry`) from `docs-model/pages/reference/standard-library.json` in `packages/metrics/src/policy.ts` and derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`" (`devex-hardening.json`)
+
 <a id="friction-ledger-semantic-union-merge"></a>
 
 ## friction-ledger-semantic-union-merge
@@ -8713,3 +8784,45 @@ Recorded 2026-12-02 in `history/notes/spec-begin-lint-wordings-filter-test-concu
 - Holds when Lion is run: rule `wordings-test-excludes-special-form-names` holds. "Filter Lion special form names from the relation-name generator in packages/core/src/logic/tests/wordings.test.ts."
 - Holds when Lion is run: rule `root-test-script-bounds-turbo-concurrency` holds. "Cap root package.json "test" to "turbo test --concurrency=2"."
 - Holds when Lion is run: rule `merge-main-ignores-stale-rebase-head` holds. "Remove the stale REBASE_HEAD check from detectInProgressOp in packages/metrics/src/merge-main.ts so active rebases match git status (rebase-merge or rebase-apply only)."
+
+<a id="deduplicate-friction-json-merge-driver"></a>
+
+## deduplicate-friction-json-merge-driver
+
+Now: `delegate-merge-friction-json-texts-to-canonical-merge-friction-lessons-json`.
+
+- 2026-12-02 `deduplicate-friction-json-merge-driver`: `delegate-merge-friction-json-texts-to-canonical-merge-friction-lessons-json` over `maintain-two-parallel-three-way-friction-merge-implementations`: "Deduplicate `packages/metrics/src/merge-driver.ts` by making `mergeFrictionLessonsJson` the single canonical 3-way engine (accepting optional `{ preferOursOnConflict?: boolean }`), removing the duplicate `parseFrictionRows`, `frictionRowId`, and `indexFrictionRows` helpers, and having `mergeFrictionJsonTexts` delegate directly to `mergeFrictionLessonsJson`, verified by existing and extended property tests in `packages/metrics/src/tests/regen.test.ts`." (`merge-main-unclaimed-preflight-and-friction-driver-dedup.json`)
+
+<a id="merge-main-unclaimed-preflight-and-friction-driver-dedup"></a>
+
+### Pre-flight unclaimed commit guard in merge-main and deduplication of friction.json merge driver
+
+Recorded 2026-12-02 in `history/notes/merge-main-unclaimed-preflight-and-friction-driver-dedup.json`.
+
+**Context.** Two concrete cleanup and automation opportunities surfaced after merging concurrent worktrees: (1) `bun run merge-main` did not invoke `bun run history unclaimed <mainBranch>` before launching `git merge` and `affected --run`, so an unclaimed `fix:` or `feat:` commit on the branch was still discovered late during `history write`; and (2) concurrent implementation of `policy/friction.json` union merging left both `mergeFrictionJsonTexts` and `mergeFrictionLessonsJson` with duplicate parsing and 3-way merge loops in `packages/metrics/src/merge-driver.ts`.
+
+**Decision.** Add `unclaimed-commits` as a non-transient `MergeBlockerCode` in `evaluateMergeReadiness` (`packages/metrics/src/merge-main.ts`) and run `bun run history unclaimed <mainBranch>` as a fast pre-flight check in `packages/metrics/merge-main.ts` before merging into `main`, verified with property tests in `packages/metrics/src/tests/merge-main.test.ts`. Deduplicate `packages/metrics/src/merge-driver.ts` by making `mergeFrictionLessonsJson` the single canonical 3-way engine (accepting optional `{ preferOursOnConflict?: boolean }`), removing the duplicate `parseFrictionRows`, `frictionRowId`, and `indexFrictionRows` helpers, and having `mergeFrictionJsonTexts` delegate directly to `mergeFrictionLessonsJson`, verified by existing and extended property tests in `packages/metrics/src/tests/regen.test.ts`. Record the pre-flight unclaimed commit gate in `policy/friction.json`.
+
+**Consequences.** `bun run merge-main` and `bun run merge-main --check` fail fast in milliseconds with a grounded claim scaffold whenever `main..HEAD` holds an unclaimed non-merge `feat:`/`fix:` commit without disrupting local iterative commits; `packages/metrics/src/merge-driver.ts` drops ~90 lines of duplicated 3-way merge logic while keeping 100% API and probe compatibility; and `bun run policy` enforces the promoted friction gate with zero `@lionlang/core` changes.
+
+**Alternatives considered.**
+
+- Block unclaimed `feat:`/`fix:` commits inside `.husky/pre-commit` on every local commit. Iterative branches often make a quick `fix:` commit before updating the branch's plan note. Enforcing unclaimed commits at `merge-main` time catches every unclaimed commit before merging to `main` without blocking local development.
+- Delete `mergeFrictionJsonTexts` outright. Existing history probes and tests reference `mergeFrictionJsonTexts`. Delegating it in 3 lines to `mergeFrictionLessonsJson` eliminates all duplicated logic while keeping full backwards compatibility.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `preflight-unclaimed-commits-in-merge-main`: `block-merge-main-preflight-on-unclaimed-main-to-head-commits`. "Add `unclaimed-commits` as a non-transient `MergeBlockerCode` in `evaluateMergeReadiness` (`packages/metrics/src/merge-main.ts`) and run `bun run history unclaimed <mainBranch>` as a fast pre-flight check in `packages/metrics/merge-main.ts` before merging into `main`, verified with property tests in `packages/metrics/src/tests/merge-main.test.ts`."
+- Stated, not checked by running Lion: decided `deduplicate-friction-json-merge-driver`: `delegate-merge-friction-json-texts-to-canonical-merge-friction-lessons-json`. "Deduplicate `packages/metrics/src/merge-driver.ts` by making `mergeFrictionLessonsJson` the single canonical 3-way engine (accepting optional `{ preferOursOnConflict?: boolean }`), removing the duplicate `parseFrictionRows`, `frictionRowId`, and `indexFrictionRows` helpers, and having `mergeFrictionJsonTexts` delegate directly to `mergeFrictionLessonsJson`, verified by existing and extended property tests in `packages/metrics/src/tests/regen.test.ts`."
+- Holds when Lion is run: rule `merge-main-checks-unclaimed-commits-preflight` holds. "Add `unclaimed-commits` as a non-transient `MergeBlockerCode` in `evaluateMergeReadiness` (`packages/metrics/src/merge-main.ts`) and run `bun run history unclaimed <mainBranch>` as a fast pre-flight check in `packages/metrics/merge-main.ts` before merging into `main`, verified with property tests in `packages/metrics/src/tests/merge-main.test.ts`."
+- Holds when Lion is run: rule `friction-merge-driver-has-single-canonical-engine` holds. "Deduplicate `packages/metrics/src/merge-driver.ts` by making `mergeFrictionLessonsJson` the single canonical 3-way engine (accepting optional `{ preferOursOnConflict?: boolean }`), removing the duplicate `parseFrictionRows`, `frictionRowId`, and `indexFrictionRows` helpers, and having `mergeFrictionJsonTexts` delegate directly to `mergeFrictionLessonsJson`, verified by existing and extended property tests in `packages/metrics/src/tests/regen.test.ts`."
+- Holds when Lion is run: `merge-main-unclaimed-preflight` is `checked`. "Add `unclaimed-commits` as a non-transient `MergeBlockerCode` in `evaluateMergeReadiness` (`packages/metrics/src/merge-main.ts`) and run `bun run history unclaimed <mainBranch>` as a fast pre-flight check in `packages/metrics/merge-main.ts` before merging into `main`, verified with property tests in `packages/metrics/src/tests/merge-main.test.ts`."
+- Holds when Lion is run: `friction-merge-driver-deduplicated` is `deduplicated`. "Deduplicate `packages/metrics/src/merge-driver.ts` by making `mergeFrictionLessonsJson` the single canonical 3-way engine (accepting optional `{ preferOursOnConflict?: boolean }`), removing the duplicate `parseFrictionRows`, `frictionRowId`, and `indexFrictionRows` helpers, and having `mergeFrictionJsonTexts` delegate directly to `mergeFrictionLessonsJson`, verified by existing and extended property tests in `packages/metrics/src/tests/regen.test.ts`."
+
+<a id="preflight-unclaimed-commits-in-merge-main"></a>
+
+## preflight-unclaimed-commits-in-merge-main
+
+Now: `block-merge-main-preflight-on-unclaimed-main-to-head-commits`.
+
+- 2026-12-02 `preflight-unclaimed-commits-in-merge-main`: `block-merge-main-preflight-on-unclaimed-main-to-head-commits` over `block-every-local-commit-in-precommit-or-discover-late-in-history-write`: "Add `unclaimed-commits` as a non-transient `MergeBlockerCode` in `evaluateMergeReadiness` (`packages/metrics/src/merge-main.ts`) and run `bun run history unclaimed <mainBranch>` as a fast pre-flight check in `packages/metrics/merge-main.ts` before merging into `main`, verified with property tests in `packages/metrics/src/tests/merge-main.test.ts`." (`merge-main-unclaimed-preflight-and-friction-driver-dedup.json`)

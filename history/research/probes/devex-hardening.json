@@ -1,0 +1,74 @@
+[
+  {
+    "case": "devex-vitest-worker-cap",
+    "area": "tests",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/metrics/src/affected-cli.ts"], "selectVitestMaxWorkers"],
+          ["string/includes", ["repo/read", "packages/metrics/src/affected-cli.ts"], "--maxWorkers"]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "devex-inclusion-same-schema",
+    "area": "schemas",
+    "program": [
+      "begin",
+      ["schema", "Loop", ["schema/anyOf", "Loop", 1]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["schema/includes?", "Loop", ["quote", "Loop"]], false],
+            ["=", ["schema/includes?", "Loop", "Loop"], true],
+            ["=", ["schema/includes?", ["quote", "Loop"], ["quote", "Loop"]], true],
+            ["=", ["schema/includes?", ["array/make", "Loop"], ["quote", ["Loop"]]], false]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "devex-atomic-extract-and-stage0-parity",
+    "area": "build",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/metrics/src/extract-ts.ts"], "emitStage0Raw"],
+          ["string/includes", ["repo/read", "packages/metrics/src/extract-ts.ts"], "Stage-0 parity"],
+          ["string/includes", ["repo/read", "packages/metrics/src/extract-ts-core.ts"], "takes exactly 2 arguments"],
+          ["string/includes", ["repo/read", "packages/metrics/src/extract-ts-core.ts"], "not\", [\"=\""]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "devex-policy-stdlib-docs-coverage",
+    "area": "metrics",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/metrics/src/policy.ts"], "docStdlibEntries"],
+          ["string/includes", ["repo/read", "policy/repo-invariants.json"], "undocumented-stdlib-fn"]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  }
+]
