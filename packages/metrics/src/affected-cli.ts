@@ -441,6 +441,41 @@ export const runWithConcurrency = async <T, R>(
   return results;
 };
 
+const ANSI_ESCAPE_RE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+const FAIL_LINE_RE = /^\s*FAIL\s+(.+)$/;
+const REPLAY_LINE_RE = /^\s*Replay:\s*(\[[^\n]+\])\s*$/;
+const LINE_SPLIT_RE = /\r?\n/;
+
+/**
+ * Extracts unique Vitest `FAIL` test headers and fast-check `Replay:` tokens
+ * from command output (stripping ANSI escapes) so `affected --run` can surface
+ * reproducible failure seeds in its final summary.
+ */
+export const extractFailureHighlights = (
+  output: string
+): {
+  readonly failedTests: readonly string[];
+  readonly replays: readonly string[];
+} => {
+  const failedTests = new Set<string>();
+  const replays = new Set<string>();
+  const clean = output.replace(ANSI_ESCAPE_RE, "");
+  for (const line of clean.split(LINE_SPLIT_RE)) {
+    const failMatch = FAIL_LINE_RE.exec(line);
+    if (failMatch?.[1] !== undefined) {
+      failedTests.add(failMatch[1].trim());
+    }
+    const replayMatch = REPLAY_LINE_RE.exec(line);
+    if (replayMatch?.[1] !== undefined) {
+      replays.add(replayMatch[1].trim());
+    }
+  }
+  return {
+    failedTests: [...failedTests],
+    replays: [...replays],
+  };
+};
+
 const spawnAsync = (
   program: string,
   words: readonly string[],
@@ -450,22 +485,33 @@ const spawnAsync = (
   new Promise((resolve) => {
     const child = spawn(program, [...words], {
       cwd,
-      stdio: buffered ? ["ignore", "pipe", "pipe"] : "inherit",
+      stdio: ["ignore", "pipe", "pipe"],
     });
     let output = "";
-    if (buffered) {
-      child.stdout?.on("data", (chunk: Buffer) => {
-        output += chunk.toString("utf8");
-      });
-      child.stderr?.on("data", (chunk: Buffer) => {
-        output += chunk.toString("utf8");
-      });
-    }
+    child.stdout?.on("data", (chunk: Buffer) => {
+      const text = chunk.toString("utf8");
+      output += text;
+      if (!buffered) {
+        process.stdout.write(text);
+      }
+    });
+    child.stderr?.on("data", (chunk: Buffer) => {
+      const text = chunk.toString("utf8");
+      output += text;
+      if (!buffered) {
+        process.stderr.write(text);
+      }
+    });
     child.on("close", (code) => {
       resolve({ output, status: code ?? 1 });
     });
     child.on("error", (err) => {
-      resolve({ output: `${output}${err.message}\n`, status: 1 });
+      const text = `${err.message}\n`;
+      output += text;
+      if (!buffered) {
+        process.stderr.write(text);
+      }
+      resolve({ output, status: 1 });
     });
   });
 
@@ -527,6 +573,30 @@ const isCleanAgainstIndex = (): boolean =>
   git("diff", "--name-only").length === 0 &&
   git("ls-files", "--others", "--exclude-standard").length === 0;
 
+interface FailedCheckSummary {
+  readonly check: string;
+  readonly failedTests: readonly string[];
+  readonly replays: readonly string[];
+}
+
+const printFailureSummary = (
+  failedChecks: readonly FailedCheckSummary[]
+): void => {
+  if (failedChecks.length === 0) {
+    return;
+  }
+  console.error(`\nFailing checks summary (${failedChecks.length}):`);
+  for (const item of failedChecks) {
+    console.error(`  - ${item.check}`);
+    for (const test of item.failedTests) {
+      console.error(`      FAIL: ${test}`);
+    }
+    for (const replay of item.replays) {
+      console.error(`      Replay: ${replay}`);
+    }
+  }
+};
+
 /** Runs picked packages concurrently (bounded), reusing clean-tree passing telemetry unless `noCache`. */
 const runPicked = async (tests: readonly Reached[], noCache = false) => {
   const tree = git("write-tree")[0] ?? "unknown";
@@ -542,11 +612,11 @@ const runPicked = async (tests: readonly Reached[], noCache = false) => {
       `Running ${plans.length} affected packages with concurrency ${concurrency}...`
     );
   }
-  const failures = await runWithConcurrency(
+  const failedGroups = await runWithConcurrency(
     plans,
     concurrency,
     async (plan) => {
-      let failed = 0;
+      const failedChecks: FailedCheckSummary[] = [];
       for (const [program, ...words] of plan.commands) {
         const check = `${plan.folder}: ${[program, ...words].join(" ")}`;
         if (cachedPasses.has(check)) {
@@ -563,7 +633,10 @@ const runPicked = async (tests: readonly Reached[], noCache = false) => {
         if (buffered && ran.output.length > 0) {
           process.stdout.write(`\n--- ${check} ---\n${ran.output}`);
         }
-        failed += ran.status === 0 ? 0 : 1;
+        if (ran.status !== 0) {
+          const highlights = extractFailureHighlights(ran.output);
+          failedChecks.push({ check, ...highlights });
+        }
         logCheck({
           check,
           passed: ran.status === 0,
@@ -571,11 +644,12 @@ const runPicked = async (tests: readonly Reached[], noCache = false) => {
           tree,
         });
       }
-      return failed;
+      return failedChecks;
     }
   );
-  const totalFailed = failures.reduce((sum, n) => sum + n, 0);
-  process.exitCode = totalFailed === 0 ? 0 : 1;
+  const allFailed = failedGroups.flat();
+  printFailureSummary(allFailed);
+  process.exitCode = allFailed.length === 0 ? 0 : 1;
 };
 
 /** Queries affected tests via persistent on-disk LsmSpine semi-join pushdown (`--spine`). */

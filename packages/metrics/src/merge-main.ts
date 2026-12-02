@@ -52,6 +52,46 @@ export interface MergeReadiness {
 const BRANCH_REF_PREFIX = "refs/heads/";
 const BLOCK_SPLIT_RE = /\r?\n\r?\n/;
 const LINE_SPLIT_RE = /\r?\n/;
+const PORCELAIN_PREFIX_RE = /^[ MADRCU?!]{1,2}\s+/;
+
+/** Extracts the repository-relative path from a `git status --porcelain` line. */
+export const parsePorcelainPath = (line: string): string => {
+  const withoutStatus = line.replace(PORCELAIN_PREFIX_RE, "").trim();
+  const arrow = withoutStatus.indexOf(" -> ");
+  return arrow === -1 ? withoutStatus : withoutStatus.slice(arrow + 4).trim();
+};
+
+/**
+ * Classifies dirty working-tree lines produced after a clean merge (for
+ * example by `.husky/post-merge` regenerating changelog or docs) into
+ * generated-only paths safe to auto-commit vs handwritten paths that must
+ * block fast-forward.
+ */
+export const classifyPostMergeDirtyFiles = (
+  dirtyStatusLines: readonly string[],
+  generatedPaths: ReadonlySet<string>
+): {
+  readonly generated: readonly string[];
+  readonly handwritten: readonly string[];
+} => {
+  const generated: string[] = [];
+  const handwritten: string[] = [];
+  for (const line of dirtyStatusLines) {
+    const file = parsePorcelainPath(line);
+    if (file.length === 0) {
+      continue;
+    }
+    if (generatedPaths.has(file)) {
+      generated.push(file);
+    } else {
+      handwritten.push(file);
+    }
+  }
+  return {
+    generated: [...new Set(generated)].sort(),
+    handwritten: [...new Set(handwritten)].sort(),
+  };
+};
 
 const parseWorktreeBlock = (block: string): WorktreeEntry | undefined => {
   let path = "";

@@ -9,6 +9,7 @@
 import { spawnSync } from "node:child_process";
 import { installMergeDriver } from "./src/merge-driver.ts";
 import {
+  classifyPostMergeDirtyFiles,
   evaluateMergeReadiness,
   findMainWorktree,
   inspectWorktreeGitState,
@@ -20,6 +21,7 @@ import { REPOSITORY } from "./src/sources.ts";
 const args = new Set(process.argv.slice(2));
 const checkOnly = args.has("--check") || args.has("--dry-run");
 const mainBranch = "main";
+const MAX_FF_ATTEMPTS = 3;
 const LINE_SPLIT_RE = /\r?\n/;
 
 const gitOut = (cwd: string, gitArgs: readonly string[]): string =>
@@ -110,6 +112,77 @@ const resolveMergeConflictsOrAbort = (): boolean => {
   return runChecked(REPOSITORY, "git", ["commit", "--no-edit"]);
 };
 
+const commitPostMergeGeneratedFiles = (): boolean => {
+  const dirty = inspectWorktreeGitState(REPOSITORY).dirtyFiles;
+  if (dirty.length === 0) {
+    return true;
+  }
+  const { generated, handwritten } = classifyPostMergeDirtyFiles(
+    dirty,
+    generatedPathsOf(REPOSITORY)
+  );
+  if (handwritten.length > 0) {
+    console.error(
+      `merge-main stopped: ${handwritten.length} handwritten dirty file(s) after merge:\n  ${handwritten.join("\n  ")}`
+    );
+    return false;
+  }
+  if (generated.length === 0) {
+    return true;
+  }
+  console.log(
+    `Committing ${generated.length} generated post-merge file(s): ${generated.join(", ")}...`
+  );
+  if (!runChecked(REPOSITORY, "git", ["add", ...generated])) {
+    return false;
+  }
+  return runChecked(REPOSITORY, "git", [
+    "commit",
+    "-m",
+    "chore(history): regenerate generated outputs after merging main",
+  ]);
+};
+
+const syncAndFastForwardOnce = (
+  branch: string,
+  mainPath: string
+): "done" | "failed" | "retry" => {
+  console.log(`Merging '${mainBranch}' into '${branch}'...`);
+  const mergeRes = spawnSync("git", ["merge", mainBranch, "--no-edit"], {
+    cwd: REPOSITORY,
+    stdio: "inherit",
+  });
+  if (mergeRes.status !== 0 && !resolveMergeConflictsOrAbort()) {
+    return "failed";
+  }
+  if (!commitPostMergeGeneratedFiles()) {
+    return "failed";
+  }
+
+  // Re-verify main worktree is still clean before fast-forwarding.
+  const mainStateAfter = inspectWorktreeGitState(mainPath);
+  const afterCheck = evaluateMergeReadiness({
+    current: inspectWorktreeGitState(REPOSITORY),
+    main: mainStateAfter,
+    mainBranch,
+  });
+  if (!afterCheck.ready) {
+    console.error(
+      "merge-main synced your branch, but main became busy before fast-forward:"
+    );
+    for (const blocker of afterCheck.blockers) {
+      console.error(`  - [${blocker.code}] ${blocker.detail}`);
+    }
+    return "failed";
+  }
+
+  console.log(`Fast-forwarding '${mainBranch}' to '${branch}'...`);
+  if (!runChecked(mainPath, "git", ["merge", "--ff-only", branch])) {
+    return "retry";
+  }
+  return "done";
+};
+
 const runMergeMain = (): void => {
   const initial = checkReadiness();
   if (!initial.ok) {
@@ -124,47 +197,28 @@ const runMergeMain = (): void => {
   }
 
   installMergeDriver(REPOSITORY);
-  console.log(`Merging '${mainBranch}' into '${initial.branch}'...`);
-  const mergeRes = spawnSync("git", ["merge", mainBranch, "--no-edit"], {
-    cwd: REPOSITORY,
-    stdio: "inherit",
-  });
-  if (mergeRes.status !== 0 && !resolveMergeConflictsOrAbort()) {
-    process.exitCode = 1;
-    return;
-  }
-
-  // Re-verify main worktree is still clean before fast-forwarding.
-  const mainStateAfter = inspectWorktreeGitState(initial.mainPath);
-  const afterCheck = evaluateMergeReadiness({
-    current: inspectWorktreeGitState(REPOSITORY),
-    main: mainStateAfter,
-    mainBranch,
-  });
-  if (!afterCheck.ready) {
-    console.error(
-      "merge-main synced your branch, but main became busy before fast-forward:"
-    );
-    for (const blocker of afterCheck.blockers) {
-      console.error(`  - [${blocker.code}] ${blocker.detail}`);
+  for (let attempt = 1; attempt <= MAX_FF_ATTEMPTS; attempt += 1) {
+    const outcome = syncAndFastForwardOnce(initial.branch, initial.mainPath);
+    if (outcome === "done") {
+      console.log(
+        `merge-main COMPLETE: '${mainBranch}' fast-forwarded to '${initial.branch}'.`
+      );
+      return;
     }
-    process.exitCode = 1;
-    return;
+    if (outcome === "failed") {
+      process.exitCode = 1;
+      return;
+    }
+    if (attempt < MAX_FF_ATTEMPTS) {
+      console.log(
+        `Another commit landed on '${mainBranch}' during sync; retrying (${attempt + 1}/${MAX_FF_ATTEMPTS})...`
+      );
+    }
   }
-
-  console.log(`Fast-forwarding '${mainBranch}' to '${initial.branch}'...`);
-  if (
-    !runChecked(initial.mainPath, "git", ["merge", "--ff-only", initial.branch])
-  ) {
-    console.error(
-      `Could not fast-forward '${mainBranch}' (another commit landed while syncing). Re-run 'bun run merge-main'.`
-    );
-    process.exitCode = 1;
-    return;
-  }
-  console.log(
-    `merge-main COMPLETE: '${mainBranch}' fast-forwarded to '${initial.branch}'.`
+  console.error(
+    `Could not fast-forward '${mainBranch}' after ${MAX_FF_ATTEMPTS} attempts (concurrent commits kept landing). Re-run 'bun run merge-main'.`
   );
+  process.exitCode = 1;
 };
 
 runMergeMain();

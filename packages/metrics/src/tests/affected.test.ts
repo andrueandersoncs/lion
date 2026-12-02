@@ -26,6 +26,7 @@ import {
   readWorkingTreeEntry,
 } from "../affected.ts";
 import {
+  extractFailureHighlights,
   findRuntimeFilesMissingDocs,
   formatReachMapStatus,
   planPackageRuns,
@@ -1791,5 +1792,38 @@ describe("load-aware affected concurrency and early pre-commit docs guard", () =
         hasDocs ? [] : runtime
       );
     }
+  );
+
+  it.prop(
+    "extractFailureHighlights strips ANSI codes and extracts unique FAIL lines and Replay tokens",
+    {
+      seed: between(1, 999_999),
+      suite: word,
+      testName: word,
+      withAnsi: boolean,
+    },
+    ({ seed, suite, testName, withAnsi }) => {
+      const failText = `src/tests/${suite}.test.ts > ${testName}`;
+      const replayToken = `[0,"${seed}",0,0,[0,0],"PropertyError"]`;
+      const failLine = withAnsi
+        ? `\u001b[31m FAIL \u001b[39m ${failText}`
+        : ` FAIL  ${failText}`;
+      const replayLine = withAnsi
+        ? `\u001b[33mReplay: ${replayToken}\u001b[39m`
+        : `Replay: ${replayToken}`;
+      const raw = [
+        "some passing output",
+        failLine,
+        "Error: Property falsified",
+        replayLine,
+        failLine,
+        replayLine,
+      ].join("\n");
+      expect(extractFailureHighlights(raw)).toEqual({
+        failedTests: [failText],
+        replays: [replayToken],
+      });
+    },
+    { arbitrary: { runs: 50 } }
   );
 });

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 347 questions have been decided, 175 records explain them, and of what the records assert, 919 hold when Lion is run, 0 are broken, 518 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 350 questions have been decided, 176 records explain them, and of what the records assert, 925 hold when Lion is run, 0 are broken, 521 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -353,6 +353,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`load-aware-affected-concurrency`](#load-aware-affected-concurrency) | `drop-affected-concurrency-to-one-when-host-load-reaches-cpu-count` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`staged-tree-telemetry-check-cache`](#staged-tree-telemetry-check-cache) | `reuse-latest-passing-telemetry-checks-for-identical-clean-git-tree` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`utf8-byte-equivalence-in-probe-fingerprint-test`](#utf8-byte-equivalence-in-probe-fingerprint-test) | `compare-utf8-buffers-for-written-probe-files` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
+| 2026-12-02 | [`affected-run-failure-replay-summary`](#affected-run-failure-replay-summary) | `capture-and-summarize-fail-lines-and-replay-tokens` | [Resilient merge-main with AGENTS.md docs, affected Replay token summaries, and waiting.test constant-filter fix](#merge-main-resilience-replay-summary-and-waiting-test-fix) |
+| 2026-12-02 | [`merge-main-post-merge-commit-and-retry`](#merge-main-post-merge-commit-and-retry) | `document-merge-main-auto-commit-generated-and-bounded-retry` | [Resilient merge-main with AGENTS.md docs, affected Replay token summaries, and waiting.test constant-filter fix](#merge-main-resilience-replay-summary-and-waiting-test-fix) |
+| 2026-12-02 | [`waiting-test-constant-failing-filter-handling`](#waiting-test-constant-failing-filter-handling) | `verify-model-fails-on-declaration-refusal-in-waiting-test` | [Resilient merge-main with AGENTS.md docs, affected Replay token summaries, and waiting.test constant-filter fix](#merge-main-resilience-replay-summary-and-waiting-test-fix) |
 
 <a id="program-representation"></a>
 
@@ -8091,3 +8094,56 @@ Now: `reuse-latest-passing-telemetry-checks-for-identical-clean-git-tree`.
 Now: `compare-utf8-buffers-for-written-probe-files`.
 
 - 2026-12-02 `utf8-byte-equivalence-in-probe-fingerprint-test`: `compare-utf8-buffers-for-written-probe-files` over `compare-utf16-js-strings-with-lone-surrogates`: "Compare UTF-8 encoded byte equality (`Buffer.from(a1, "utf8").equals(Buffer.from(a2, "utf8"))`) in `packages/history/src/tests/model.test.ts` so `probeFingerprint` property checks match on-disk UTF-8 semantics even for lone UTF-16 surrogates." (`load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test.json`)
+
+<a id="affected-run-failure-replay-summary"></a>
+
+## affected-run-failure-replay-summary
+
+Now: `capture-and-summarize-fail-lines-and-replay-tokens`.
+
+- 2026-12-02 `affected-run-failure-replay-summary`: `capture-and-summarize-fail-lines-and-replay-tokens` over `buried-replay-tokens-in-raw-scrollback`: "Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`." (`merge-main-resilience-replay-summary-and-waiting-test-fix.json`)
+
+<a id="merge-main-resilience-replay-summary-and-waiting-test-fix"></a>
+
+### Resilient merge-main with AGENTS.md docs, affected Replay token summaries, and waiting.test constant-filter fix
+
+Recorded 2026-12-02 in `history/notes/merge-main-resilience-replay-summary-and-waiting-test-fix.json`.
+
+**Context.** Two recurring friction points surfaced during multi-worktree development and pre-commit verification: (1) `bun run merge-main` was not documented in `AGENTS.md`, blocked fast-forward whenever `.husky/post-merge` legitimately regenerated generated files (`CHANGELOG.md`, `DECISIONS.md`, `docs/changelog.html`), and exited immediately when a concurrent worktree advanced `main` during the merge pre-commit hook; and (2) `packages/core/src/logic/tests/waiting.test.ts` had a rare non-deterministic fast-check flake in `"rejects exactly the facts its filter is true for"` (and `"explains each answer..."`) because both unconditionally asserted `setup.ok === true` even when `booleanOf(2, ANY)` generated a constant-failing filter independent of `?x` (which the engine intentionally refuses at declaration time, as tested later in the same file), while `packages/metrics/src/affected-cli.ts` did not surface `FAIL` titles or fast-check `Replay:` tokens in a failure summary at the end of `affected --run`.
+
+**Decision.** Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`. Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`. Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`.
+
+**Consequences.** Worktrees merge into `main` cleanly with `bun run merge-main` even when `.husky/post-merge` refreshes generated files or a concurrent session lands on `main`. Any property test failure during `affected --run` ends with its exact `Replay:` token immediately visible, and `waiting.test.ts` no longer flakes on rare constant-failing generated filters.
+
+**Alternatives considered.**
+
+- Filter out constant-failing expressions from `booleanOf` in `expressions.ts`. Keeping constant-failing expressions in `booleanOf` exercises real declaration-time rejection paths in the engine; checking that `substitute(filter, input).ok === false` for every input when `setup.ok === false` tests the true semantic invariant without weakening generator coverage.
+- Leave `bun run merge-main` single-attempt without committing post-merge generated files. Since `.husky/post-merge` automatically regenerates `CHANGELOG.md`, `DECISIONS.md`, and `docs/changelog.html`, refusing on generated-only dirty files forces manual intervention on almost every non-trivial merge.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-main-post-merge-commit-and-retry`: `document-merge-main-auto-commit-generated-and-bounded-retry`. "Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`."
+- Stated, not checked by running Lion: decided `affected-run-failure-replay-summary`: `capture-and-summarize-fail-lines-and-replay-tokens`. "Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`."
+- Stated, not checked by running Lion: decided `waiting-test-constant-failing-filter-handling`: `verify-model-fails-on-declaration-refusal-in-waiting-test`. "Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`."
+- Holds when Lion is run: rule `merge-main-documented-and-resilient` holds. "Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`."
+- Holds when Lion is run: rule `affected-run-surfaces-replay-tokens` holds. "Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`."
+- Holds when Lion is run: rule `waiting-test-verifies-constant-failing-filter-refusal` holds. "Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`."
+- Holds when Lion is run: `merge-main-documented-and-retry-resilient` is `resilient`. "Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`."
+- Holds when Lion is run: `affected-surfaces-vitest-replay-tokens` is `surfaced`. "Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`."
+- Holds when Lion is run: `waiting-test-handles-constant-failing-filters` is `handled`. "Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`."
+
+<a id="merge-main-post-merge-commit-and-retry"></a>
+
+## merge-main-post-merge-commit-and-retry
+
+Now: `document-merge-main-auto-commit-generated-and-bounded-retry`.
+
+- 2026-12-02 `merge-main-post-merge-commit-and-retry`: `document-merge-main-auto-commit-generated-and-bounded-retry` over `single-attempt-merge-main-blocking-on-post-merge-generated-files`: "Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`." (`merge-main-resilience-replay-summary-and-waiting-test-fix.json`)
+
+<a id="waiting-test-constant-failing-filter-handling"></a>
+
+## waiting-test-constant-failing-filter-handling
+
+Now: `verify-model-fails-on-declaration-refusal-in-waiting-test`.
+
+- 2026-12-02 `waiting-test-constant-failing-filter-handling`: `verify-model-fails-on-declaration-refusal-in-waiting-test` over `unconditional-setup-ok-or-weakening-generator`: "Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`." (`merge-main-resilience-replay-summary-and-waiting-test-fix.json`)
