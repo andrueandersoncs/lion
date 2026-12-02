@@ -118,7 +118,7 @@
     "area": "tests",
     "program": [
       "begin",
-      ["define", "grid", ["repo/read", "packages/metrics/src/tests/grid.test.ts"]],
+      ["define", "grid", ["repo/read", "packages/metrics/src/tests/grid-shared.ts"]],
       ["define", "reach", ["repo/read", "packages/metrics/src/reach.ts"]],
       [
         "cond",

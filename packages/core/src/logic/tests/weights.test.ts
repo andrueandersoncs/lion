@@ -32,6 +32,7 @@
  * changes is what a plain model computes from the facts there are.
  */
 
+import { cpus, loadavg } from "node:os";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { LogicDatabase } from "@/logic/database";
@@ -39,6 +40,10 @@ import { loadDatabase, saveDatabase } from "@/logic/snapshot";
 import { keptBy } from "@/logic/weights";
 import { stdlib } from "@/modules";
 import { quotient } from "@/numbers/exact";
+import {
+  computeSharedVitestConfig,
+  MAX_LOAD_SCALE,
+} from "../../../../../vitest.shared.ts";
 import { seed, shuffled } from "./merges";
 import { attempt, element, exactSum, oneOf } from "./programs";
 
@@ -49,9 +54,19 @@ type Form = readonly unknown[];
  * `research/probes/weights-model` does to run several thousand.
  */
 const RUNS = Number(process.env.LION_RUNS ?? 1000);
-// A tenth of a second a run: 100 seconds at the default, near the limit of
-// 120 seconds a test, so a break that never settles fails in time.
-const OPTIONS = { timeout: 100 * RUNS, arbitrary: { runs: RUNS } };
+const TRACE_SCALE = Number(process.env.LION_TRACE_TIMEOUT_SCALE ?? 1);
+// A tenth of a second a run on an idle host (100 seconds at the default),
+// scaled up under saturated multi-worktree load or tracing via vitest.shared.ts.
+const OPTIONS = {
+  arbitrary: { runs: RUNS },
+  timeout: computeSharedVitestConfig(
+    loadavg()[0] ?? 0,
+    cpus().length,
+    100 * RUNS,
+    MAX_LOAD_SCALE,
+    Number.isFinite(TRACE_SCALE) && TRACE_SCALE > 1 ? TRACE_SCALE : 1
+  ).testTimeout,
+};
 
 const NAMES = ["a", "b", "c", "d"] as const;
 

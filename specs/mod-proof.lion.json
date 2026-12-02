@@ -112,6 +112,12 @@
       "names": [
         "LionDatabaseService"
       ]
+    },
+    {
+      "from": "@/logic/transport",
+      "names": [
+        "proveTransport"
+      ]
     }
   ],
   "constants": [
@@ -664,6 +670,15 @@
               "ExplanationRecord"
             ],
             "extractExplanationAssumptions"
+          ]
+        ],
+        [
+          "kv",
+          "transport",
+          [
+            "withDb",
+            "proveTransport",
+            "a proof transport specification object"
           ]
         ],
         [

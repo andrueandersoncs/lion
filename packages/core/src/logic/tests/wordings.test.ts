@@ -14,11 +14,43 @@ import { stdlib } from "@/modules";
 import { USAGE } from "@/schemas/evaluation";
 import { element, oneOf } from "./programs";
 
+const SPECIAL_FORM_NAMES = new Set([
+  "and",
+  "assuming",
+  "begin",
+  "cond",
+  "define",
+  "delay",
+  "eval",
+  "exists",
+  "fact",
+  "find",
+  "in",
+  "invariant",
+  "lambda",
+  "match",
+  "not",
+  "or",
+  "query",
+  "quote",
+  "relation",
+  "retract",
+  "rule",
+  "schema",
+  "set!",
+  "snapshot",
+  "some",
+  "was",
+  "why",
+]);
+
+const LETTERS_RE = /^[a-z]{1,4}$/;
 const small = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: -9, maximum: 9 }))
 );
-const letters = Arbitrary.schema(
-  Schema.String.check(Schema.isPattern(/^[a-z]{1,4}$/))
+const letters = Arbitrary.filter(
+  Arbitrary.schema(Schema.String.check(Schema.isPattern(LETTERS_RE))),
+  (s) => !SPECIAL_FORM_NAMES.has(s)
 );
 const choice = Arbitrary.schema(Schema.Boolean);
 

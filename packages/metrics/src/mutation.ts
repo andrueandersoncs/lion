@@ -151,7 +151,9 @@ const tokenizeAst = (src: string): ReanchorToken[] => {
       continue;
     }
     let normalized = tok.text;
-    if (
+    if (tok.kind === ts.SyntaxKind.QuestionDotToken) {
+      normalized = ".";
+    } else if (
       next?.kind === ts.SyntaxKind.ColonToken &&
       tok.kind === ts.SyntaxKind.StringLiteral &&
       QUOTED_KEY_RE.test(normalized)
@@ -642,6 +644,59 @@ export const check = async (
  * mutation nobody has taken, until none is left. `done` hears of each
  * verdict as it comes. The verdicts are in the order of the mutations.
  */
+export interface MutationCandidateSuggestion {
+  readonly line: number;
+  readonly score: number;
+  readonly text: string;
+}
+
+const SUGGEST_IDENT_RE = /[A-Za-z_$][A-Za-z0-9_$]{2,}/g;
+
+/**
+ * Surfaces up to `limit` candidate lines in `text` ranked by identifier overlap
+ * with a structurally refactored `mutation.find` snippet, assisting manual
+ * re-anchoring (`bun run mutate --reanchor --suggest`).
+ */
+export const suggestMutationCandidates = (
+  text: string,
+  mutation: Pick<Mutation, "find">,
+  limit = 3
+): MutationCandidateSuggestion[] => {
+  const idents = [...new Set(mutation.find.match(SUGGEST_IDENT_RE) ?? [])];
+  if (idents.length === 0 || limit <= 0) {
+    return [];
+  }
+  const lines = text.split("\n");
+  const scored: MutationCandidateSuggestion[] = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const trimmed = (lines[i] ?? "").trim();
+    if (
+      trimmed.length === 0 ||
+      trimmed.startsWith("//") ||
+      trimmed.startsWith("*")
+    ) {
+      continue;
+    }
+    let matched = 0;
+    for (const ident of idents) {
+      if (trimmed.includes(ident)) {
+        matched += 1;
+      }
+    }
+    const score = matched / idents.length;
+    if (score >= 0.4) {
+      scored.push({
+        line: i + 1,
+        score: Math.round(score * 100) / 100,
+        text: trimmed,
+      });
+    }
+  }
+  return scored
+    .sort((a, b) => b.score - a.score || a.line - b.line)
+    .slice(0, limit);
+};
+
 export interface MutationVerdictSummary {
   readonly caught: number;
   readonly missed: number;

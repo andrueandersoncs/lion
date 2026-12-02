@@ -87,7 +87,55 @@ export interface Sources {
   readonly rules: readonly unknown[];
 }
 
-type Reference = string | { readonly commit: string; readonly quote: string };
+export type Reference =
+  | string
+  | { readonly commit: string; readonly quote: string };
+
+export interface NormalizedCommitReference {
+  readonly prefix: string;
+  readonly quote?: string;
+}
+
+/** Normalizes bare commit-hash strings and `{ commit, quote }` objects into canonical references. */
+export const normalizeCommitReferences = (
+  refs: readonly Reference[] | undefined
+): readonly NormalizedCommitReference[] => {
+  const out: NormalizedCommitReference[] = [];
+  for (const ref of refs ?? []) {
+    if (typeof ref === "string") {
+      if (ref.length > 0) {
+        out.push({ prefix: ref });
+      }
+    } else if (
+      typeof ref === "object" &&
+      ref !== null &&
+      typeof ref.commit === "string" &&
+      ref.commit.length > 0
+    ) {
+      out.push({ prefix: ref.commit, quote: ref.quote });
+    }
+  }
+  return out;
+};
+
+/**
+ * Collects every commit hash prefix cited by a notes file — honoring both
+ * per-claim `claim.commits` and inherited top-level `notes.commits` in both
+ * string and `{ commit, quote }` forms, matching `claimsOf` + `programOf`.
+ */
+export const noteCommitPrefixes = (
+  notes: Partial<Notes>
+): readonly string[] => {
+  const prefixes = new Set<string>();
+  for (const claim of notes.claims ?? []) {
+    for (const ref of normalizeCommitReferences(
+      claim.commits ?? notes.commits
+    )) {
+      prefixes.add(ref.prefix);
+    }
+  }
+  return [...prefixes];
+};
 
 /** One claim as a notes file holds it. */
 export interface NoteClaim {
@@ -234,18 +282,12 @@ export const programOf = (
     data: entry.data as Notes,
     path: entry.path,
   }));
-  const references = (refs: readonly Reference[] | undefined) =>
-    (refs ?? []).map((ref) =>
-      typeof ref === "string"
-        ? { prefix: ref }
-        : { prefix: ref.commit, quote: ref.quote }
-    );
   /**
    * When a claim that names no source was said: when the last of the commits
    * that made it was made, or just after HEAD when that is the working tree.
    */
   const published = (path: string, refs: readonly Reference[] | undefined) => {
-    const named = references(refs).flatMap(({ prefix }) =>
+    const named = normalizeCommitReferences(refs).flatMap(({ prefix }) =>
       commits.filter(
         (c) => c.hash !== WORKING_TREE && c.hash.startsWith(prefix)
       )
@@ -260,9 +302,7 @@ export const programOf = (
       )
     );
   };
-  return [
-    "begin",
-    ...sources.rules,
+  const allFacts = [
     ...facts(
       "commit",
       commits.map((commit) => [
@@ -354,7 +394,10 @@ export const programOf = (
       "names",
       notes.flatMap(({ claims }) =>
         claims.flatMap((claim) =>
-          references(claim.commits).map((ref) => [claim.id, ref.prefix])
+          normalizeCommitReferences(claim.commits).map((ref) => [
+            claim.id,
+            ref.prefix,
+          ])
         )
       )
     ),
@@ -362,7 +405,7 @@ export const programOf = (
       "quotes",
       notes.flatMap(({ claims }) =>
         claims.flatMap((claim) =>
-          references(claim.commits).flatMap((ref) =>
+          normalizeCommitReferences(claim.commits).flatMap((ref) =>
             ref.quote === undefined ? [] : [[claim.id, ref.prefix, ref.quote]]
           )
         )
@@ -376,8 +419,129 @@ export const programOf = (
         )
       )
     ),
+  ].flatMap((form) => form.slice(1));
+  return [
+    "begin",
+    ...sources.rules,
+    ...(allFacts.length === 0 ? [] : [["fact", ...allFacts]]),
     expression,
   ];
+};
+
+export interface UnindexedNegatedSchemaScan {
+  readonly relation: string;
+  readonly rule: string;
+}
+
+const isLogicVar = (value: unknown): value is string =>
+  typeof value === "string" && value.startsWith("?") && value !== "?_";
+
+const collectVars = (form: unknown, out: Set<string>): void => {
+  if (isLogicVar(form)) {
+    out.add(form);
+    return;
+  }
+  if (Array.isArray(form)) {
+    if (form[0] === "not" || form[0] === "quote") {
+      return;
+    }
+    for (const item of form) {
+      collectVars(item, out);
+    }
+    return;
+  }
+  if (typeof form === "object" && form !== null) {
+    for (const value of Object.values(form)) {
+      collectVars(value, out);
+    }
+  }
+};
+
+const containsSchemaOpen = (form: unknown): boolean => {
+  if (Array.isArray(form)) {
+    return form[0] === "schema/open" || form.some(containsSchemaOpen);
+  }
+  if (typeof form === "object" && form !== null) {
+    return Object.values(form).some(containsSchemaOpen);
+  }
+  return false;
+};
+
+const scanNegatedAtom = (
+  node: unknown,
+  ruleName: string,
+  boundOuter: ReadonlySet<string>,
+  boundInner: Set<string>,
+  hits: UnindexedNegatedSchemaScan[]
+): void => {
+  if (!Array.isArray(node) || node.length === 0) {
+    return;
+  }
+  if (node[0] === "and" || node[0] === "or") {
+    for (const child of node.slice(1)) {
+      scanNegatedAtom(child, ruleName, boundOuter, boundInner, hits);
+    }
+    return;
+  }
+  if (node[0] === "not") {
+    for (const child of node.slice(1)) {
+      scanNegatedAtom(
+        child,
+        ruleName,
+        new Set([...boundOuter, ...boundInner]),
+        new Set(),
+        hits
+      );
+    }
+    return;
+  }
+  const rel = typeof node[0] === "string" ? node[0] : undefined;
+  const keyArg = node[1];
+  if (
+    rel !== undefined &&
+    containsSchemaOpen(node.slice(1)) &&
+    (keyArg === "?_" ||
+      (isLogicVar(keyArg) &&
+        !boundOuter.has(keyArg) &&
+        !boundInner.has(keyArg)))
+  ) {
+    hits.push({ relation: rel, rule: ruleName });
+  }
+  collectVars(node, boundInner);
+};
+
+/**
+ * Static anti-recurrence check for Lion Datalog models: finds any `rule` whose
+ * `not` subquery performs a `schema/open` scan over a relation with an unbound
+ * key (first) argument (which causes O(N^2) full-table scans on large models
+ * like `history/core.json` and `01-frame.src.json`).
+ */
+export const findUnindexedNegatedSchemaScans = (
+  program: unknown
+): UnindexedNegatedSchemaScan[] => {
+  const forms = formsOf(program);
+  const hits: UnindexedNegatedSchemaScan[] = [];
+  for (const form of forms) {
+    if (!Array.isArray(form) || form[0] !== "rule" || form.length < 3) {
+      continue;
+    }
+    const head = form[1];
+    const ruleName =
+      Array.isArray(head) && typeof head[0] === "string"
+        ? head[0]
+        : String(head);
+    const bound = new Set<string>();
+    for (const literal of form.slice(2)) {
+      if (Array.isArray(literal) && literal[0] === "not") {
+        for (const inner of literal.slice(1)) {
+          scanNegatedAtom(inner, ruleName, bound, new Set(), hits);
+        }
+      } else {
+        collectVars(literal, bound);
+      }
+    }
+  }
+  return hits;
 };
 
 /**
@@ -398,7 +562,7 @@ export const preludeOf = (repository: string = REPOSITORY) => [
 export const SHIPPED_CLAIMS_QUERY = [
   "find",
   ["array/make", "?c", "?r"],
-  ["and", ["names", "?c", "?_"], ["shipped_in", "?c", "?r"]],
+  ["and", ["shipped_in", "?c", "?r"], ["names", "?c", "?_"]],
 ] as const;
 
 /** Evaluates `expression` against the record, on the relations it stands on. */

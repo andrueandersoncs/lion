@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "history-plan-evaluates-core-record-rules",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/plan.ts",
+      "probe:history-plan-evaluates-core-record-rules"
+    ],
+    [
+      "friction_lesson",
+      "single-canonical-friction-merger",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/merge-driver.ts",
+      "probe:single-canonical-friction-merger"
+    ]
+  ]
+]

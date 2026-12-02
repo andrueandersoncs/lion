@@ -4,7 +4,7 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "ext", ["repo/read", "packages/metrics/src/extract-ts.ts"]],
+      ["define", "ext", ["repo/read", "packages/metrics/src/extract-batch.ts"]],
       ["define", "fric", ["repo/read", "policy/friction.json"]],
       [
         "cond",
@@ -26,6 +26,7 @@
     "area": "metrics",
     "program": [
       "begin",
+      ["define", "driverLib", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
       ["define", "regLib", ["repo/read", "packages/metrics/src/regen.ts"]],
       ["define", "regCli", ["repo/read", "packages/metrics/regen.ts"]],
       ["define", "mmCli", ["repo/read", "packages/metrics/merge-main.ts"]],
@@ -35,9 +36,10 @@
         [
           [
             "and",
-            ["string/includes", "regLib", "export const mergeFrictionJson"],
-            ["string/includes", "regCli", "mergeFrictionJson"],
-            ["string/includes", "mmCli", "mergeFrictionJson"],
+            ["string/includes", "driverLib", "export const mergeFrictionJson"],
+            ["string/includes", "regLib", "export const resolveFrictionConflictsInRepo"],
+            ["string/includes", "regCli", "resolveFrictionConflictsInRepo"],
+            ["string/includes", "mmCli", "resolveFrictionConflictsInRepo"],
             ["string/includes", "fric", "friction-json-concurrent-merge-conflict"]
           ],
           ["quote", "supported"]

@@ -387,6 +387,29 @@ describe("Strata verified kernels and core mechanisms", () => {
         )) as Record<string, unknown>;
         expect(real.proved).toBe(true);
         expect(real.trivial).not.toBe(true);
+
+        // Substantive theorem with both a schema/fits? premise, a numeric premise, and a negated postcondition must not be misclassified as trivial.
+        const realWithNeg = (yield* run(
+          [
+            "proof/prove",
+            [
+              "not",
+              [
+                "exists",
+                ["?x"],
+                [
+                  "and",
+                  ["schema/fits?", "?x", "value/integer?"],
+                  ["number/greaterThan", "?x", k],
+                  ["not", ["number/greaterThan", "?x", 0]],
+                ],
+              ],
+            ],
+          ],
+          stdlib
+        )) as Record<string, unknown>;
+        expect(realWithNeg.proved).toBe(true);
+        expect(realWithNeg.trivial).not.toBe(true);
       }),
     { arbitrary: { runs: 15 }, timeout: 30_000 }
   );

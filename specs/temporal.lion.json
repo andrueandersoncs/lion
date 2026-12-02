@@ -94,8 +94,11 @@
       "from": "@/logic/terms",
       "names": [
         "Atom",
-        "isPlainObject",
         "LogicVariable",
+        "buildOf",
+        "canonicalizeScalarsets",
+        "isPlainObject",
+        "nameOf",
         "pushMap",
         "relationOf",
         "sameValue",
@@ -4738,6 +4741,633 @@
       ]
     },
     {
+      "name": "isScalarsetSymmetry",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "symmetry",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "symmetry",
+              [
+                "quote",
+                "scalarset"
+              ]
+            ],
+            [
+              "=",
+              "symmetry",
+              true
+            ]
+          ],
+          [
+            "return",
+            true
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                "typeof",
+                "symmetry"
+              ],
+              "function"
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "define",
+          "built",
+          [
+            "buildOf",
+            "symmetry"
+          ]
+        ],
+        [
+          "return",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "built",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                "nameOf",
+                [
+                  ".",
+                  "built",
+                  "by"
+                ]
+              ],
+              [
+                "quote",
+                "schema/scalarset"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "applySymmetryCanon",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "symmetry",
+          "unknown"
+        ],
+        [
+          "state",
+          "unknown"
+        ]
+      ],
+      "returns": "Effect.Effect<unknown, EvaluationError>",
+      "body": [
+        "cond",
+        [
+          [
+            "isScalarsetSymmetry",
+            "symmetry"
+          ],
+          [
+            "effect/succeed",
+            [
+              "canonicalizeScalarsets",
+              "state"
+            ]
+          ]
+        ],
+        [
+          [
+            "=",
+            [
+              "typeof",
+              "symmetry"
+            ],
+            "function"
+          ],
+          [
+            "call",
+            "symmetry",
+            "state"
+          ]
+        ],
+        [
+          "else",
+          [
+            "effect/succeed",
+            "state"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canonicalStepSignatures",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "steps",
+          "readonly TransitionStep[]"
+        ],
+        [
+          "symmetry",
+          "unknown"
+        ]
+      ],
+      "returns": "Effect.Effect<ReadonlySet<string>, EvaluationError>",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "sigs",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "step",
+          "steps",
+          [
+            "define",
+            "toCanon",
+            [
+              "yield*",
+              [
+                "applySymmetryCanon",
+                "symmetry",
+                [
+                  ".",
+                  "step",
+                  "to"
+                ]
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "sigs",
+            "add",
+            [
+              "template",
+              [
+                ".",
+                "step",
+                "action"
+              ],
+              [
+                "quote",
+                "|"
+              ],
+              [
+                "valueKey",
+                "toCanon"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "sigs"
+        ]
+      ]
+    },
+    {
+      "name": "sameStringSet",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "a",
+          "ReadonlySet<string>"
+        ],
+        [
+          "b",
+          "ReadonlySet<string>"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "a",
+                "size"
+              ],
+              [
+                ".",
+                "b",
+                "size"
+              ]
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "for-of",
+          "item",
+          "a",
+          [
+            "if",
+            [
+              "not",
+              [
+                ".call",
+                "b",
+                "has",
+                "item"
+              ]
+            ],
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "return",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "makeSymmetryVerifier",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "symmetry",
+          "unknown"
+        ],
+        [
+          "successors",
+          "(state: unknown) => Effect.Effect<readonly TransitionStep[], EvaluationError>"
+        ],
+        [
+          "checkProp",
+          "((state: unknown) => Effect.Effect<unknown, EvaluationError>) | undefined"
+        ],
+        [
+          "caller",
+          "string"
+        ]
+      ],
+      "returns": "((rawState: unknown, canonical: unknown) => Effect.Effect<void, EvaluationError>) | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  "symmetry"
+                ],
+                "function"
+              ]
+            ],
+            [
+              "isScalarsetSymmetry",
+              "symmetry"
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "verifiedRaw",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "return",
+          [
+            "lambda",
+            [
+              [
+                "rawState",
+                "unknown"
+              ],
+              [
+                "canonical",
+                "unknown"
+              ]
+            ],
+            [
+              "effect/gen",
+              [
+                "if",
+                [
+                  "sameValue",
+                  "rawState",
+                  "canonical"
+                ],
+                [
+                  "return"
+                ]
+              ],
+              [
+                "define",
+                "rawKey",
+                [
+                  "valueKey",
+                  "rawState"
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".call",
+                  "verifiedRaw",
+                  "has",
+                  "rawKey"
+                ],
+                [
+                  "return"
+                ]
+              ],
+              [
+                ".call",
+                "verifiedRaw",
+                "add",
+                "rawKey"
+              ],
+              [
+                "define",
+                "recanon",
+                [
+                  "yield*",
+                  [
+                    "applySymmetryCanon",
+                    "symmetry",
+                    "canonical"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "sameValue",
+                    "recanon",
+                    "canonical"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      "logicError",
+                      [
+                        "template",
+                        "caller",
+                        [
+                          "quote",
+                          " symmetry canonicalizer is not idempotent on "
+                        ],
+                        [
+                          "show",
+                          "canonical"
+                        ],
+                        [
+                          "quote",
+                          "."
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    "checkProp",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "rawVal",
+                    [
+                      "yield*",
+                      [
+                        "checkProp",
+                        "rawState"
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "canVal",
+                    [
+                      "yield*",
+                      [
+                        "checkProp",
+                        "canonical"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "sameValue",
+                        "rawVal",
+                        "canVal"
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          "logicError",
+                          [
+                            "template",
+                            "caller",
+                            [
+                              "quote",
+                              " symmetry canonicalizer does not preserve the checked property for state "
+                            ],
+                            [
+                              "show",
+                              "rawState"
+                            ],
+                            [
+                              "quote",
+                              " and canonical "
+                            ],
+                            [
+                              "show",
+                              "canonical"
+                            ],
+                            [
+                              "quote",
+                              "."
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "rawSteps",
+                [
+                  "yield*",
+                  [
+                    "successors",
+                    "rawState"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "canSteps",
+                [
+                  "yield*",
+                  [
+                    "successors",
+                    "canonical"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "rawSigs",
+                [
+                  "yield*",
+                  [
+                    "canonicalStepSignatures",
+                    "rawSteps",
+                    "symmetry"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "canSigs",
+                [
+                  "yield*",
+                  [
+                    "canonicalStepSignatures",
+                    "canSteps",
+                    "symmetry"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "sameStringSet",
+                    "rawSigs",
+                    "canSigs"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      "logicError",
+                      [
+                        "template",
+                        "caller",
+                        [
+                          "quote",
+                          " symmetry canonicalizer is not step-equivariant for state "
+                        ],
+                        [
+                          "show",
+                          "rawState"
+                        ],
+                        [
+                          "quote",
+                          " and canonical "
+                        ],
+                        [
+                          "show",
+                          "canonical"
+                        ],
+                        [
+                          "quote",
+                          "."
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "createStateInterner",
       "export": false,
       "typeParams": "Extra = undefined",
@@ -4758,6 +5388,10 @@
         [
           "computeExtra?",
           "(canonical: unknown) => Effect.Effect<Extra, EvaluationError>"
+        ],
+        [
+          "verifySymmetry?",
+          "(rawState: unknown, canonical: unknown) => Effect.Effect<void, EvaluationError>"
         ]
       ],
       "returns": "StateInterner<Extra>",
@@ -4828,28 +5462,32 @@
                 "define",
                 "canonical",
                 [
-                  "cond",
+                  "yield*",
                   [
-                    [
-                      "=",
-                      [
-                        "typeof",
-                        "symmetry"
-                      ],
-                      "function"
-                    ],
-                    [
-                      "yield*",
-                      [
-                        "call",
-                        "symmetry",
-                        "rawState"
-                      ]
-                    ]
-                  ],
-                  [
-                    "else",
+                    "applySymmetryCanon",
+                    "symmetry",
                     "rawState"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    "verifySymmetry",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    "verifySymmetry",
+                    "rawState",
+                    "canonical"
                   ]
                 ]
               ],
@@ -5100,6 +5738,10 @@
         [
           "caller",
           "string"
+        ],
+        [
+          "checkProp?",
+          "(state: unknown) => Effect.Effect<unknown, EvaluationError>"
         ]
       ],
       "returns": "Effect.Effect<ExploredGraph, EvaluationError>",
@@ -5112,7 +5754,17 @@
             "createStateInterner",
             "symmetry",
             "maxStates",
-            "caller"
+            "caller",
+            [
+              "undefined"
+            ],
+            [
+              "makeSymmetryVerifier",
+              "symmetry",
+              "successors",
+              "checkProp",
+              "caller"
+            ]
           ]
         ],
         [
@@ -6537,16 +7189,27 @@
           "define",
           "symmetryReduced",
           [
-            "=",
+            "or",
             [
-              "typeof",
+              "=",
+              [
+                "typeof",
+                [
+                  ".",
+                  "spec",
+                  "symmetry"
+                ]
+              ],
+              "function"
+            ],
+            [
+              "isScalarsetSymmetry",
               [
                 ".",
                 "spec",
                 "symmetry"
               ]
-            ],
-            "function"
+            ]
           ]
         ],
         [
@@ -6705,6 +7368,55 @@
         ],
         [
           "define",
+          "symInvCheck",
+          [
+            "cond",
+            [
+              [
+                "and",
+                "symmetryReduced",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "spec",
+                      "invariant"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "yield*",
+                [
+                  "makeStateMatcher",
+                  "database",
+                  [
+                    ".",
+                    "spec",
+                    "invariant"
+                  ],
+                  [
+                    "quote",
+                    "proof/liveness invariant"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "explored",
           [
             "yield*",
@@ -6721,7 +7433,11 @@
                 "parseMaxStates",
                 "spec"
               ],
-              "proof/liveness"
+              [
+                "quote",
+                "proof/liveness"
+              ],
+              "symInvCheck"
             ]
           ]
         ],
@@ -7824,7 +8540,10 @@
               "ctx",
               "maxStates"
             ],
-            "proof/refines",
+            [
+              "quote",
+              "proof/refines"
+            ],
             [
               "lambda",
               [
@@ -7838,6 +8557,38 @@
                   "mapFn"
                 ],
                 "canonical"
+              ]
+            ],
+            [
+              "makeSymmetryVerifier",
+              [
+                ".",
+                "ctx",
+                "symmetry"
+              ],
+              [
+                ".",
+                "ctx",
+                "concreteSucc"
+              ],
+              [
+                "lambda",
+                [
+                  "s"
+                ],
+                [
+                  "call",
+                  [
+                    ".",
+                    "ctx",
+                    "mapFn"
+                  ],
+                  "s"
+                ]
+              ],
+              [
+                "quote",
+                "proof/refines"
               ]
             ]
           ]

@@ -1,0 +1,337 @@
+[
+  {
+    "feature": "schema/scalarset",
+    "kind": "function",
+    "program": [
+      "func/catch",
+      ["lambda", [], ["value/function?", "schema/scalarset"]],
+      ["lambda", ["_e"], false]
+    ]
+  },
+  {
+    "feature": "proof/transport",
+    "kind": "function",
+    "program": [
+      "func/catch",
+      ["lambda", [], ["value/function?", "proof/transport"]],
+      ["lambda", ["_e"], false]
+    ]
+  },
+  {
+    "feature": "schema/fn",
+    "kind": "function",
+    "program": [
+      "func/catch",
+      ["lambda", [], ["value/function?", "schema/fn"]],
+      ["lambda", ["_e"], false]
+    ]
+  },
+  {
+    "feature": "schema/dependent",
+    "kind": "function",
+    "program": [
+      "func/catch",
+      ["lambda", [], ["value/function?", "schema/dependent"]],
+      ["lambda", ["_e"], false]
+    ]
+  },
+  {
+    "feature": "schema/inductive",
+    "kind": "function",
+    "program": [
+      "func/catch",
+      ["lambda", [], ["value/function?", "schema/inductive"]],
+      ["lambda", ["_e"], false]
+    ]
+  },
+  {
+    "feature": "schema/elim",
+    "kind": "function",
+    "program": [
+      "func/catch",
+      ["lambda", [], ["value/function?", "schema/elim"]],
+      ["lambda", ["_e"], false]
+    ]
+  },
+  {
+    "case": "scalarset-equality-only-and-symmetry-soundness",
+    "area": "logic",
+    "program": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "begin",
+          ["define", "Node", ["schema/scalarset", ["quote", "Node"], 2]],
+          ["define", "nodes", ["find", "?n", ["schema/fits?", "?n", "Node"]]],
+          ["define", "a", ["array/at", "nodes", 0]],
+          ["define", "b", ["array/at", "nodes", 1]],
+          ["define", "eqOk", ["and", ["value/equals?", "a", "a"], ["not", ["value/equals?", "a", "b"]]]],
+          [
+            "define",
+            "cmpBlocked",
+            [
+              "func/catch",
+              ["lambda", [], ["begin", ["value/compare", "a", "b"], false]],
+              ["lambda", ["_e"], true]
+            ]
+          ],
+          [
+            "define",
+            "asymRejected",
+            [
+              "func/catch",
+              [
+                "lambda",
+                [],
+                [
+                  "begin",
+                  [
+                    "proof/liveness",
+                    {
+                      "init": ["quote", [{"holder": "b", "bad": false}, {"holder": "a", "bad": false}]],
+                      "step": [
+                        "lambda",
+                        ["s"],
+                        [
+                          "cond",
+                          [
+                            ["string/equals?", ["object/get", "s", "holder"], ["quote", "a"]],
+                            ["quote", [{"holder": "a", "bad": true}]]
+                          ],
+                          ["else", ["quote", [{"holder": "b", "bad": false}]]]
+                        ]
+                      ],
+                      "invariant": ["lambda", ["s"], ["not", ["object/get", "s", "bad"]]],
+                      "symmetry": ["lambda", ["s"], {"holder": "canon", "bad": ["object/get", "s", "bad"]}]
+                    }
+                  ],
+                  false
+                ]
+              ],
+              ["lambda", ["e"], ["string/includes", ["object/get", "e", "message"], "equivariant"]]
+            ]
+          ],
+          [
+            "cond",
+            [["and", ["number/equals?", ["array/length", "nodes"], 2], "eqOk", "cmpBlocked", "asymRejected"], ["quote", "sound"]],
+            ["else", ["quote", "unsound"]]
+          ]
+        ]
+      ],
+      ["lambda", ["_e"], ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "sorted-exists-binders-work",
+    "area": "logic",
+    "program": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "begin",
+          ["define", "Small", ["schema/allOf", "value/integer?", ["lambda", ["x"], ["and", ["number/greaterThanOrEqualTo", "x", 1], ["number/lessThanOrEqualTo", "x", 3]]]]],
+          ["define", "ok", ["exists", [["?x", "Small"]], ["number/equals?", ["number/multiply", "?x", "?x"], 4]]],
+          ["define", "no", ["exists", [["?x", "Small"]], ["number/equals?", "?x", 5]]],
+          [
+            "cond",
+            [["and", "ok", ["not", "no"]], ["quote", "supported"]],
+            ["else", ["quote", "unsupported"]]
+          ]
+        ]
+      ],
+      ["lambda", ["_e"], ["quote", "unsupported"]]
+    ]
+  },
+  {
+    "case": "proof-transport-refinement-and-equivalence",
+    "area": "logic",
+    "program": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "begin",
+          [
+            "define",
+            "absInv",
+            [
+              "proof/invariant",
+              {
+                "vars": {"n": "value/integer?"},
+                "init": ["lambda", ["s"], ["number/equals?", ["object/get", "s", "n"], 0]],
+                "next": ["lambda", ["s", "s2"], ["and", ["number/lessThan", ["object/get", "s", "n"], 3], ["number/equals?", ["object/get", "s2", "n"], ["number/add", ["object/get", "s", "n"], 1]]]],
+                "invariant": ["lambda", ["s"], ["and", ["number/greaterThanOrEqualTo", ["object/get", "s", "n"], 0], ["number/lessThanOrEqualTo", ["object/get", "s", "n"], 3]]]
+              }
+            ]
+          ],
+          [
+            "define",
+            "refCert",
+            [
+              "proof/refines",
+              {
+                "concrete": {
+                  "init": ["quote", [{"a": 0, "b": 0}]],
+                  "step": [
+                    "lambda",
+                    ["s"],
+                    [
+                      "cond",
+                      [
+                        ["number/lessThan", ["number/add", ["object/get", "s", "a"], ["object/get", "s", "b"]], 3],
+                        ["array/make", {"a": ["number/add", ["object/get", "s", "a"], 1], "b": ["object/get", "s", "b"]}]
+                      ],
+                      ["else", []]
+                    ]
+                  ]
+                },
+                "abstract": {
+                  "init": ["quote", [{"n": 0}]],
+                  "step": [
+                    "lambda",
+                    ["s", "s2"],
+                    [
+                      "and",
+                      ["number/lessThan", ["object/get", "s", "n"], 3],
+                      ["number/equals?", ["object/get", "s2", "n"], ["number/add", ["object/get", "s", "n"], 1]]
+                    ]
+                  ]
+                },
+                "map": ["lambda", ["s"], {"n": ["number/add", ["object/get", "s", "a"], ["object/get", "s", "b"]]}]
+              }
+            ]
+          ],
+          ["define", "tRef", ["proof/transport", {"source": "absInv", "refinement": "refCert"}]],
+          [
+            "define",
+            "tEq",
+            [
+              "proof/transport",
+              {
+                "source": "absInv",
+                "equivalence": {
+                  "domain": "value/integer?",
+                  "codomain": "value/integer?",
+                  "to": ["lambda", ["x"], ["number/add", "x", 1]],
+                  "from": ["lambda", ["y"], ["number/subtract", "y", 1]]
+                }
+              }
+            ]
+          ],
+          [
+            "cond",
+            [
+              ["and", ["proof/valid?", "tRef"], ["proof/valid?", "tEq"]],
+              ["quote", "verified"]
+            ],
+            ["else", ["quote", "unverified"]]
+          ]
+        ]
+      ],
+      ["lambda", ["_e"], ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "fn-and-dependent-schemas-work",
+    "area": "logic",
+    "program": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "begin",
+          [
+            "define",
+            "inc",
+            [
+              "lambda",
+              [["n", "value/integer?"]],
+              ["number/add", "n", 1],
+              ["lambda", ["out"], ["number/greaterThan", "out", "n"]]
+            ]
+          ],
+          ["define", "depRetOk", ["number/equals?", ["inc", 5], 6]],
+          [
+            "define",
+            "FnSchema",
+            ["schema/fn", ["array/make", "value/integer?"], ["lambda", ["n"], ["lambda", ["out"], ["number/greaterThan", "out", "n"]]]]
+          ],
+          ["define", "fnFits", ["schema/fits?", "inc", "FnSchema"]],
+          [
+            "define",
+            "wrapped",
+            ["schema/assert", ["lambda", ["x"], ["number/add", "x", 1]], "FnSchema"]
+          ],
+          ["define", "wrappedOk", ["number/equals?", ["wrapped", 10], 11]],
+          [
+            "define",
+            "DepRec",
+            [
+              "schema/dependent",
+              "min",
+              "value/integer?",
+              ["lambda", ["m"], {"val": ["schema/allOf", "value/integer?", ["lambda", ["v"], ["number/greaterThanOrEqualTo", "v", "m"]]]}]
+            ]
+          ],
+          [
+            "define",
+            "depRecOk",
+            ["and", ["schema/fits?", {"min": 5, "val": 7}, "DepRec"], ["not", ["schema/fits?", {"min": 5, "val": 3}, "DepRec"]]]
+          ],
+          [
+            "cond",
+            [["and", "depRetOk", "fnFits", "wrappedOk", "depRecOk"], ["quote", "supported"]],
+            ["else", ["quote", "unsupported"]]
+          ]
+        ]
+      ],
+      ["lambda", ["_e"], ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "inductive-schema-and-elim-work",
+    "area": "logic",
+    "program": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "begin",
+          [
+            "define",
+            "Nat",
+            ["schema/inductive", ["quote", "Nat"], {"Zero": {}, "Succ": {"pred": ["quote", "Nat"]}}]
+          ],
+          ["define", "two", {"tag": "Succ", "pred": {"tag": "Succ", "pred": {"tag": "Zero"}}}],
+          ["define", "fitsTwo", ["schema/fits?", "two", "Nat"]],
+          ["define", "rejectsBad", ["not", ["schema/fits?", {"tag": "Succ", "pred": 42}, "Nat"]]],
+          [
+            "define",
+            "toInt",
+            [
+              "schema/elim",
+              "Nat",
+              {
+                "Zero": ["lambda", ["_"], 0],
+                "Succ": ["lambda", ["r"], ["number/add", 1, ["object/get", "r", "pred"]]]
+              }
+            ]
+          ],
+          [
+            "cond",
+            [["and", "fitsTwo", "rejectsBad", ["number/equals?", ["toInt", "two"], 2]], ["quote", "supported"]],
+            ["else", ["quote", "unsupported"]]
+          ]
+        ]
+      ],
+      ["lambda", ["_e"], ["quote", "missing"]]
+    ]
+  }
+]

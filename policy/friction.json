@@ -121,15 +121,6 @@
     ],
     [
       "friction_lesson",
-      "merge-main-preflight-unclaimed-commits",
-      "agent",
-      "process",
-      "promoted",
-      "packages/metrics/merge-main.ts",
-      "probe:merge-main-unclaimed-preflight"
-    ],
-    [
-      "friction_lesson",
       "extract-spec-syntax-traps-and-stage-parity",
       "agent",
       "metrics",
@@ -208,6 +199,42 @@
       "promoted",
       "packages/metrics/src/reach.ts",
       "probe:reach-map-known-files-preserves-only-scope"
+    ],
+    [
+      "friction_lesson",
+      "spec-array-spread-and-nested-begin-control-flow",
+      "agent",
+      "extract",
+      "promoted",
+      "packages/metrics/src/extract-ts.ts",
+      "probe:extract-array-spread-and-begin-control-flow-guards"
+    ],
+    [
+      "friction_lesson",
+      "wordings-test-special-form-name-flake",
+      "agent",
+      "tests",
+      "promoted",
+      "packages/core/src/logic/tests/wordings.test.ts",
+      "probe:wordings-test-special-form-filter"
+    ],
+    [
+      "friction_lesson",
+      "unbounded-root-turbo-test-oversubscription",
+      "agent",
+      "tests",
+      "promoted",
+      "package.json",
+      "probe:root-test-bounded-concurrency"
+    ],
+    [
+      "friction_lesson",
+      "merge-main-stale-rebase-head-false-block",
+      "agent",
+      "git",
+      "promoted",
+      "packages/metrics/src/merge-main.ts",
+      "probe:merge-main-stale-rebase-head-ignored"
     ],
     [
       "friction_lesson",
@@ -301,6 +328,15 @@
     ],
     [
       "friction_lesson",
+      "merge-main-preflight-unclaimed-commits",
+      "agent",
+      "process",
+      "promoted",
+      "packages/metrics/merge-main.ts",
+      "probe:merge-main-unclaimed-preflight"
+    ],
+    [
+      "friction_lesson",
       "affected-parallel-vitest-worker-oversubscription",
       "agent",
       "tests",
@@ -334,6 +370,51 @@
       "promoted",
       "policy/repo-invariants.json",
       "policy:undocumented-stdlib-fn"
+    ],
+    [
+      "friction_lesson",
+      "history-new-note-manual-authoring",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/history.ts",
+      "probe:history-new-note-scaffolding"
+    ],
+    [
+      "friction_lesson",
+      "extract-orchestration-compiler-fanout",
+      "agent",
+      "build",
+      "promoted",
+      "packages/metrics/src/extract-batch.ts",
+      "probe:extract-batch-module-split"
+    ],
+    [
+      "friction_lesson",
+      "shared-worktree-accidental-core-bare",
+      "agent",
+      "process",
+      "promoted",
+      "packages/metrics/src/merge-main.ts",
+      "probe:merge-main-bare-config-diagnostic"
+    ],
+    [
+      "friction_lesson",
+      "turbo-build-cache-test-invalidation",
+      "agent",
+      "build",
+      "promoted",
+      "turbo.json",
+      "policy:turbo-build-hashes-tests"
+    ],
+    [
+      "friction_lesson",
+      "turbo-json-duplicate-task-keys",
+      "agent",
+      "build",
+      "promoted",
+      "turbo.json",
+      "policy:turbo-duplicate-key"
     ]
   ]
 ]

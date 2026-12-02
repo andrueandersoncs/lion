@@ -1,50 +1,28 @@
 /**
  * The interop grid as a property (shard 1/4, plus sharding, timeout scaling,
  * and `substitute` properties). Shards 2–4 and full-grid meta properties run
- * in parallel Vitest workers via `grid-shard-{2,3,4}.test.ts` and
- * `grid-meta.test.ts`.
+ * in parallel Vitest workers via `grid-shard-{2,3,4}.test.ts`,
+ * `grid-meta.test.ts`, and `grid-known.test.ts`.
  */
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Effect } from "effect";
+import { Arbitrary } from "effect";
 import { partitionExpressions, substitute } from "../grid.ts";
-import { EXPRESSIONS, POSITIONS, X } from "../grid-cases.ts";
-import {
-  loadScaledTimeout,
-  scaledTestTimeout,
-  traceTimeoutScale,
-} from "../timeout.ts";
+import { EXPRESSIONS, X } from "../grid-cases.ts";
+import { scaledTestTimeout, traceTimeoutScale } from "../timeout.ts";
 import { between, element, oneOf, word } from "./generators.ts";
 import {
+  assertGridShard,
   EXPRESSION_SHARDS,
-  gridSliceOf,
-  isKnown,
+  SHARD_OPTIONS,
   value,
   world,
 } from "./grid-shared.ts";
 
-const SHARD_OPTIONS = {
-  timeout: loadScaledTimeout(scaledTestTimeout(180_000)),
-  arbitrary: { runs: 100 },
-};
-
 describe("the interop grid (shard 1/4)", () => {
-  const slice = EXPRESSION_SHARDS[0] ?? [];
   it.effect.prop(
     `gives in every place what plain code gives, or is a documented exception (shard 1/${EXPRESSION_SHARDS.length})`,
     { facts: world },
-    ({ facts }) =>
-      Effect.gen(function* () {
-        const cells = yield* gridSliceOf(slice, facts);
-        expect(cells).toHaveLength(slice.length * POSITIONS.length);
-        expect(
-          cells.filter(
-            (cell) =>
-              cell.verdict !== "same" &&
-              cell.verdict !== "skipped" &&
-              !isKnown(cell)
-          )
-        ).toEqual([]);
-      }),
+    ({ facts }) => assertGridShard(0, facts),
     SHARD_OPTIONS
   );
 });

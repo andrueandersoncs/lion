@@ -1,0 +1,142 @@
+{
+  "title": "Structural anti-recurrence guards: policy module-cycle gate, shared worktree git-health check, history at-risk probe preflight, and single-pass grid-meta",
+  "context": "Four recurring classes of workflow failures surfaced across recent sessions: (1) circular runtime imports (`regen.ts` <-> `merge-driver.ts`) caused top-level TDZ crashes depending on import order, with no automated policy gate catching cycles outside workspace-package edges; (2) accidental `core.bare = true` in shared `.git/config` broke git commands across linked worktrees, yet only `merge-main` had a guard; (3) refactoring or splitting source files silently broke existing `history/research/probes/*.json` probes because `at-risk.ts` missed `repo/includes-normalized?` / `repo/includes-tokens?` and `bun run history` lacked a sub-second `at-risk` probe check; and (4) `grid-meta.test.ts` evaluated the full 2,182-cell interop grid in two separate sequential loops inside one Vitest worker (202-463s), dominating `packages/metrics` pre-commit latency.",
+  "decision": "Eliminate each failure class structurally rather than patching symptoms: (1) extract leaf `packages/metrics/src/git-env.ts` to break the `regen.ts` <-> `merge-driver.ts` cycle, collect `runtime_import` facts for non-test `.ts` modules in `packages/metrics/src`, `packages/history/src`, and `packages/cli/src` in `packages/metrics/src/policy.ts`, and add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`; (2) centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` and invoke them in `.husky/pre-commit`, `merge-main.ts`, `affected-cli.ts`, and `extract.ts`; (3) export canonical `REPO_READ_OPS` from `packages/history/src/repo.ts`, sync `packages/metrics/src/at-risk.ts` with all six `repo/*` read helpers, add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`, and surface regressed at-risk probes directly in `checkPlan`; and (4) enforce cell-level `skipped` exactness inside `assertGridShard` across all four parallel shards (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) while consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness.",
+  "consequences": "Runtime circular-import TDZ bugs in tooling packages fail `bun run policy` in under a second with a kernel-checked `why` proof; accidental `core.bare = true` fails fast in 5ms across hooks and CLIs with the exact recovery command; refactoring any file immediately catches broken `repo/*` probes via `bun run history at-risk` and `history plan`; and `grid-meta.test.ts` halves its single-worker CPU/wall time while increasing total `skipped`-cell property coverage.",
+  "alternatives": [
+    {
+      "option": "Fix only the `HISTORY_OUTPUT_SET` TDZ line without banning runtime import cycles in policy",
+      "rejected": "Leaves the `regen.ts` <-> `merge-driver.ts` cycle intact and allows future circular-import TDZ crashes to slip into `metrics`, `history`, or `cli`."
+    },
+    {
+      "option": "Keep `core.bare` detection only inside `merge-main`",
+      "rejected": "Other repo tools (`affected`, `extract`, `.husky/pre-commit`) still fail with cryptic git errors when `core.bare = true` corrupts shared worktree config."
+    },
+    {
+      "option": "Reduce `grid-meta.test.ts` property run count instead of eliminating redundant full-grid evaluation",
+      "rejected": "Weakens test coverage instead of eliminating the duplicate `gridOf` loop and leveraging the four parallel shard workers."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "extract leaf `packages/metrics/src/git-env.ts` to break the `regen.ts` <-> `merge-driver.ts` cycle, collect `runtime_import` facts for non-test `.ts` modules in `packages/metrics/src`, `packages/history/src`, and `packages/cli/src` in `packages/metrics/src/policy.ts`, and add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`",
+      "says": {
+        "decision": "policy-module-import-cycle-gate",
+        "chose": "leaf-git-env-and-datalog-module-cycle-policy",
+        "over": ["tdz-workaround-only"],
+        "area": "metrics",
+        "because": "banning value-import cycles across metrics, history, and cli in policy/repo-invariants.json stops the entire class of circular-import TDZ crashes before tests even run"
+      }
+    },
+    {
+      "quote": "centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` and invoke them in `.husky/pre-commit`, `merge-main.ts`, `affected-cli.ts`, and `extract.ts`",
+      "says": {
+        "decision": "shared-worktree-git-health-guard",
+        "chose": "centralized-worktree-git-health-guard-across-hooks-and-clis",
+        "over": ["merge-main-only-bare-check"],
+        "area": "process",
+        "because": "checking shared core.bare=true in one helper wired into pre-commit and all repo CLIs prevents cryptic git failures everywhere in one stroke"
+      }
+    },
+    {
+      "quote": "export canonical `REPO_READ_OPS` from `packages/history/src/repo.ts`, sync `packages/metrics/src/at-risk.ts` with all six `repo/*` read helpers, add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`",
+      "says": {
+        "decision": "history-at-risk-probe-preflight",
+        "chose": "canonical-repo-read-ops-and-history-at-risk-subcommand",
+        "over": ["manual-probe-grep-after-history-write"],
+        "area": "record",
+        "because": "tracking all six repo/* read helpers and evaluating at-risk probes in sub-second preflight catches refactor-broken probes immediately instead of late in history write"
+      }
+    },
+    {
+      "quote": "enforce cell-level `skipped` exactness inside `assertGridShard` across all four parallel shards (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) while consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness",
+      "says": {
+        "decision": "grid-meta-single-pass-consolidation",
+        "chose": "single-pass-grid-meta-plus-shard-skip-assertions",
+        "over": ["reduce-grid-meta-run-count"],
+        "area": "tests",
+        "because": "combining the two full-grid loops into one pass and asserting skipped exactness in all four parallel shards halves grid-meta wall time while increasing coverage"
+      }
+    },
+    {
+      "quote": "extract leaf `packages/metrics/src/git-env.ts` to break the `regen.ts` <-> `merge-driver.ts` cycle, collect `runtime_import` facts for non-test `.ts` modules in `packages/metrics/src`, `packages/history/src`, and `packages/cli/src` in `packages/metrics/src/policy.ts`, and add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`",
+      "says": {
+        "rule": "policy-bans-tooling-runtime-import-cycles",
+        "holds": true,
+        "statement": "bun run policy collects non-type runtime_import edges across metrics, history, and cli and derives module-import-cycle violations for any circular import",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "policy-runtime-module-import-cycle-guard", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` and invoke them in `.husky/pre-commit`, `merge-main.ts`, `affected-cli.ts`, and `extract.ts`",
+      "says": {
+        "rule": "all-repo-tools-guard-accidental-bare-worktree",
+        "holds": true,
+        "statement": "Shared worktree git-health guard detects accidental core.bare=true in .husky/pre-commit, merge-main, affected, and extract with an actionable recovery command",
+        "area": "process",
+        "predicts": [
+          { "behavior": "shared-worktree-git-health-guard", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "export canonical `REPO_READ_OPS` from `packages/history/src/repo.ts`, sync `packages/metrics/src/at-risk.ts` with all six `repo/*` read helpers, add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`",
+      "says": {
+        "rule": "history-at-risk-preflight-tracks-all-repo-read-ops",
+        "holds": true,
+        "statement": "at-risk.ts and history at-risk track all six repo/* read helpers and evaluate existing probes touching changed files immediately",
+        "area": "record",
+        "predicts": [
+          { "behavior": "history-at-risk-probe-preflight", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "enforce cell-level `skipped` exactness inside `assertGridShard` across all four parallel shards (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) while consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness",
+      "says": {
+        "rule": "grid-meta-avoids-duplicate-full-grid-pass",
+        "holds": true,
+        "statement": "grid-meta.test.ts checks both skipped and known-exception invariants in one gridOf pass while assertGridShard checks skipped exactness on every parallel shard",
+        "area": "tests",
+        "predicts": [
+          { "behavior": "grid-meta-single-pass-and-shard-skips", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`",
+      "says": {
+        "behavior": "policy-runtime-module-import-cycle-guard",
+        "is": "supported",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts`",
+      "says": {
+        "behavior": "shared-worktree-git-health-guard",
+        "is": "supported",
+        "area": "process"
+      }
+    },
+    {
+      "quote": "add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`",
+      "says": {
+        "behavior": "history-at-risk-probe-preflight",
+        "is": "supported",
+        "area": "record"
+      }
+    },
+    {
+      "quote": "consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness",
+      "says": {
+        "behavior": "grid-meta-single-pass-and-shard-skips",
+        "is": "supported",
+        "area": "tests"
+      }
+    }
+  ]
+}

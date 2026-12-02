@@ -11,9 +11,11 @@
  * `docs`).
  */
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   appendFileSync,
   existsSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -22,27 +24,49 @@ import { join, resolve } from "node:path";
 import {
   GENERATED_PREFIXES,
   HISTORY_OUTPUT_FILES,
-  mergeFrictionJson,
   STATIC_GENERATED_FILES,
-} from "./regen.ts";
+} from "./generated-paths.ts";
+import { gitEnvForCwd } from "./git-env.ts";
 
 export const GENERATED_MERGE_DRIVER_NAME = "lion-generated";
 export const GENERATED_MERGE_DRIVER_CMD =
   "bun run packages/metrics/merge-generated.ts %O %A %B %P";
 export const MERGED_SENTINEL_NAME = "lion-generated-merged";
 export const FRICTION_LEDGER_PATH = "policy/friction.json";
+export const FRICTION_LEDGER_PREFIX = "policy/friction/";
+export const MESSAGE_RULES_PATH = "packages/metrics/src/message-rules.json";
 
-const HISTORY_OUTPUT_SET = new Set<string>(HISTORY_OUTPUT_FILES);
+/** True for `packages/metrics/src/message-rules.json`. */
+export const isMessageRulesPath = (repoPath: string): boolean =>
+  repoPath === MESSAGE_RULES_PATH;
+
+/** True for `policy/friction.json` or any top-level `policy/friction/<topic>.json` ledger file. */
+export const isFrictionLedgerPath = (repoPath: string): boolean => {
+  if (repoPath === FRICTION_LEDGER_PATH) {
+    return true;
+  }
+  if (
+    !(repoPath.startsWith(FRICTION_LEDGER_PREFIX) && repoPath.endsWith(".json"))
+  ) {
+    return false;
+  }
+  const rest = repoPath.slice(FRICTION_LEDGER_PREFIX.length);
+  return rest.length > ".json".length && !rest.includes("/");
+};
+
+const isHistoryOutputPath = (path: string): boolean =>
+  (HISTORY_OUTPUT_FILES as readonly string[]).includes(path);
 
 /** Resolves the git directory for `repoRoot` (handles linked worktrees). */
 export const resolveGitDir = (
   repoRoot: string,
   env?: NodeJS.ProcessEnv
 ): string | undefined => {
+  const effectiveEnv = env === undefined ? gitEnvForCwd(repoRoot) : env;
   const res = spawnSync("git", ["rev-parse", "--git-dir"], {
     cwd: repoRoot,
     encoding: "utf8",
-    ...(env === undefined ? {} : { env }),
+    env: effectiveEnv,
   });
   const dir = res.status === 0 ? res.stdout.trim() : "";
   return dir.length > 0 ? resolve(repoRoot, dir) : undefined;
@@ -57,7 +81,7 @@ export const installMergeDriver = (
   const opts = {
     cwd: repoRoot,
     encoding: "utf8" as const,
-    ...(env === undefined ? {} : { env }),
+    env: env === undefined ? gitEnvForCwd(repoRoot) : env,
   };
   const setName = spawnSync(
     "git",
@@ -87,8 +111,9 @@ export const installMergeDriver = (
 
 /**
  * Resolves a conflicted generated file cleanly (or performs 3-way semantic
- * union merging for `policy/friction.json`), recording generated outputs in
- * `<gitDir>/lion-generated-merged` for post-merge / post-rewrite regeneration.
+ * union merging for any file matched by `SEMANTIC_MERGE_RULES`), recording
+ * generated outputs in `<gitDir>/lion-generated-merged` for post-merge /
+ * post-rewrite regeneration.
  */
 export const resolveGeneratedMerge = (options: {
   readonly basePath?: string | undefined;
@@ -97,17 +122,19 @@ export const resolveGeneratedMerge = (options: {
   readonly otherPath?: string | undefined;
   readonly repoPath: string;
 }): void => {
+  const semanticRule = findSemanticMergeRule(options.repoPath);
   if (
-    options.repoPath === FRICTION_LEDGER_PATH &&
+    semanticRule !== undefined &&
     options.basePath !== undefined &&
-    options.otherPath !== undefined
+    options.otherPath !== undefined &&
+    resolveSemanticMergeFile({
+      basePath: options.basePath,
+      currentPath: options.currentPath,
+      otherPath: options.otherPath,
+      preferOursOnConflict: semanticRule.preferOursInGeneratedFallback,
+      repoPath: options.repoPath,
+    })
   ) {
-    const merged = mergeFrictionJsonTexts(
-      readFileSync(options.basePath, "utf8"),
-      readFileSync(options.currentPath, "utf8"),
-      readFileSync(options.otherPath, "utf8")
-    );
-    writeFileSync(options.currentPath, merged, "utf8");
     return;
   }
   const content = readFileSync(options.currentPath);
@@ -141,22 +168,229 @@ export interface RegenActions {
   readonly history: boolean;
 }
 
-const isDocGeneratedPath = (path: string): boolean =>
-  !HISTORY_OUTPUT_SET.has(path) &&
+/** True when `path` is a generated documentation/guideline/site output (excluding history pages). */
+export const isDocGeneratedPath = (path: string): boolean =>
+  !isHistoryOutputPath(path) &&
   (STATIC_GENERATED_FILES.has(path) ||
     GENERATED_PREFIXES.some((prefix) => path.startsWith(prefix)));
 
 /** Classifies which regenerator(s) need to run for the auto-merged generated paths. */
 export const regenActionsFor = (paths: readonly string[]): RegenActions => ({
   docs: paths.some(isDocGeneratedPath),
-  history: paths.some((path) => HISTORY_OUTPUT_SET.has(path)),
+  history: paths.some(isHistoryOutputPath),
 });
 
+export type SemanticMergeResult =
+  | {
+      readonly conflicts: readonly [];
+      readonly merged: string;
+      readonly ok: true;
+    }
+  | {
+      readonly conflicts: readonly string[];
+      readonly merged?: undefined;
+      readonly ok: false;
+      readonly reason: string;
+    };
+
+export type FrictionMergeResult = SemanticMergeResult;
+export type MessageRulesMergeResult = SemanticMergeResult;
+
+export interface LionFactDocMergeSpec {
+  readonly keyOf: (atom: unknown) => string | undefined;
+  readonly label: string;
+  readonly preferOursOnConflict?: boolean | undefined;
+  readonly rejectDuplicateKeys?: boolean | undefined;
+  readonly requireEmptyPrefix?: boolean | undefined;
+}
+
+interface ParsedLionFactDoc {
+  readonly entries: readonly { readonly atom: unknown; readonly key: string }[];
+  readonly prefix: readonly unknown[];
+}
+
+const parseLionFactDoc = (
+  text: string,
+  spec: LionFactDocMergeSpec
+): ParsedLionFactDoc | undefined => {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (!Array.isArray(parsed) || parsed[0] !== "begin" || parsed.length < 2) {
+      return undefined;
+    }
+    const last = parsed.at(-1);
+    const prefix = parsed.slice(1, -1);
+    if (
+      !Array.isArray(last) ||
+      last[0] !== "fact" ||
+      (spec.requireEmptyPrefix === true && prefix.length > 0)
+    ) {
+      return undefined;
+    }
+    const entries: { readonly atom: unknown; readonly key: string }[] = [];
+    const seen = new Set<string>();
+    for (let i = 1; i < last.length; i += 1) {
+      const atom = last[i];
+      const key = spec.keyOf(atom);
+      if (
+        key === undefined ||
+        (spec.rejectDuplicateKeys === true && seen.has(key))
+      ) {
+        return undefined;
+      }
+      seen.add(key);
+      entries.push({ atom, key });
+    }
+    return { entries, prefix };
+  } catch {
+    return undefined;
+  }
+};
+
+const resolveThreeWayItem = <T>(
+  baseSerialized: string | undefined,
+  ours: T | undefined,
+  theirs: T | undefined,
+  preferOursOnConflict = false
+): { readonly item?: T | undefined; readonly ok: boolean } => {
+  const oursSerialized = ours === undefined ? undefined : JSON.stringify(ours);
+  const theirsSerialized =
+    theirs === undefined ? undefined : JSON.stringify(theirs);
+  if (
+    oursSerialized === theirsSerialized ||
+    theirsSerialized === baseSerialized
+  ) {
+    return { item: ours, ok: true };
+  }
+  if (oursSerialized === baseSerialized) {
+    return { item: theirs, ok: true };
+  }
+  if (preferOursOnConflict) {
+    return { item: ours ?? theirs, ok: true };
+  }
+  return { ok: false };
+};
+
 /**
- * Pure 3-way semantic union merge for `policy/friction.json`, delegating to the
- * single canonical `mergeFrictionJson` implementation in `regen.ts`. Returns
- * `undefined` on true same-id divergence (unless `preferOursOnConflict` is
- * enabled) or malformed JSON so git emits conflict markers.
+ * Generic 3-way semantic union-merger for Lion `["begin", ...prefix, ["fact", ...]]`
+ * JSON documents. Reconciles declaration/rule prefixes and merges fact atoms by
+ * `spec.keyOf` in deterministic order (`base`, then `ours`, then `theirs`),
+ * failing safely with conflicting keys when both sides diverge on the same key.
+ */
+export const mergeLionFactDocJson = (
+  baseText: string | undefined,
+  oursText: string,
+  theirsText: string,
+  spec: LionFactDocMergeSpec
+): SemanticMergeResult => {
+  const base =
+    baseText === undefined ? undefined : parseLionFactDoc(baseText, spec);
+  const ours = parseLionFactDoc(oursText, spec);
+  const theirs = parseLionFactDoc(theirsText, spec);
+  if (
+    (baseText !== undefined && base === undefined) ||
+    ours === undefined ||
+    theirs === undefined
+  ) {
+    return {
+      conflicts: [],
+      ok: false,
+      reason: `invalid ${spec.label} JSON structure`,
+    };
+  }
+
+  const resolvedPrefix = spec.requireEmptyPrefix
+    ? { item: [] as readonly unknown[], ok: true }
+    : resolveThreeWayItem(
+        base === undefined ? undefined : JSON.stringify(base.prefix),
+        ours.prefix,
+        theirs.prefix,
+        spec.preferOursOnConflict === true
+      );
+  if (!resolvedPrefix.ok || resolvedPrefix.item === undefined) {
+    return {
+      conflicts: ["<rules-prefix>"],
+      ok: false,
+      reason: `conflicting edits to ${spec.label} relation/rule declarations`,
+    };
+  }
+
+  const baseEntries = base?.entries ?? [];
+  const baseMap = new Map<string, string>(
+    baseEntries.map((entry) => [entry.key, JSON.stringify(entry.atom)])
+  );
+  const oursMap = new Map<string, unknown>(
+    ours.entries.map((entry) => [entry.key, entry.atom])
+  );
+  const theirsMap = new Map<string, unknown>(
+    theirs.entries.map((entry) => [entry.key, entry.atom])
+  );
+  const orderedKeys = [
+    ...new Set(
+      [...baseEntries, ...ours.entries, ...theirs.entries].map((e) => e.key)
+    ),
+  ];
+
+  const mergedFacts: unknown[] = [];
+  const conflicts: string[] = [];
+  const preferOurs = spec.preferOursOnConflict === true;
+  for (const key of orderedKeys) {
+    const resolved = resolveThreeWayItem(
+      baseMap.get(key),
+      oursMap.get(key),
+      theirsMap.get(key),
+      preferOurs
+    );
+    if (!resolved.ok) {
+      conflicts.push(key);
+    } else if (resolved.item !== undefined) {
+      mergedFacts.push(resolved.item);
+    }
+  }
+  if (conflicts.length > 0) {
+    return {
+      conflicts,
+      ok: false,
+      reason: `conflicting edits to ${spec.label} key(s): ${conflicts.join(", ")}`,
+    };
+  }
+  const mergedDoc = ["begin", ...resolvedPrefix.item, ["fact", ...mergedFacts]];
+  return {
+    conflicts: [],
+    merged: `${JSON.stringify(mergedDoc, null, 2)}\n`,
+    ok: true,
+  };
+};
+
+const frictionLessonKey = (atom: unknown): string | undefined =>
+  Array.isArray(atom) &&
+  atom.length >= 7 &&
+  atom[0] === "friction_lesson" &&
+  typeof atom[1] === "string"
+    ? atom[1]
+    : undefined;
+
+/**
+ * Canonical 3-way semantic union-merger for `policy/friction.json` and
+ * `policy/friction/*.json`, keyed by `friction_lesson` `id`.
+ */
+export const mergeFrictionJson = (
+  baseText: string | undefined,
+  oursText: string,
+  theirsText: string,
+  options?: { readonly preferOursOnConflict?: boolean }
+): FrictionMergeResult =>
+  mergeLionFactDocJson(baseText, oursText, theirsText, {
+    keyOf: frictionLessonKey,
+    label: "friction_lesson",
+    preferOursOnConflict: options?.preferOursOnConflict,
+    rejectDuplicateKeys: true,
+    requireEmptyPrefix: true,
+  });
+
+/**
+ * Convenience wrapper over `mergeFrictionJson` returning the merged JSON text
+ * or `undefined` on same-id conflict / malformed input.
  */
 export const mergeFrictionLessonsJson = (
   baseText: string,
@@ -169,7 +403,7 @@ export const mergeFrictionLessonsJson = (
 };
 
 /**
- * Convenience wrapper over `mergeFrictionLessonsJson` that prefers `ours` on
+ * Convenience wrapper over `mergeFrictionJson` that prefers `ours` on
  * same-id divergence and falls back to `oursText` on malformed JSON.
  */
 export const mergeFrictionJsonTexts = (
@@ -182,25 +416,185 @@ export const mergeFrictionJsonTexts = (
   }) ?? oursText;
 
 /**
- * Resolves a 3-way merge of `policy/friction.json` in place by writing the
- * semantically union-merged JSON to `currentPath`. Returns `false` on a true
- * same-id conflict so the merge driver can exit non-zero.
+ * Resolves a 3-way merge of a friction ledger in place by writing the
+ * semantically union-merged JSON to `currentPath`.
  */
 export const resolveFrictionMerge = (options: {
   readonly basePath: string;
   readonly currentPath: string;
   readonly otherPath: string;
+}): boolean =>
+  resolveSemanticMergeFile({ ...options, repoPath: FRICTION_LEDGER_PATH });
+
+const messageRuleFactKey = (fact: unknown): string => {
+  if (Array.isArray(fact) && typeof fact[0] === "string") {
+    const head = fact[0];
+    if ((head === "stated" || head === "kept") && typeof fact[1] === "string") {
+      return `${head}:${fact[1]}`;
+    }
+    if (head === "reads") {
+      return `reads:${JSON.stringify(fact[1])}`;
+    }
+  }
+  return `raw:${JSON.stringify(fact)}`;
+};
+
+/**
+ * Canonical 3-way semantic union-merger for `packages/metrics/src/message-rules.json`,
+ * keyed by `stated`/`kept` rule name and `reads` message text.
+ */
+export const mergeMessageRulesJson = (
+  baseText: string | undefined,
+  oursText: string,
+  theirsText: string,
+  options?: { readonly preferOursOnConflict?: boolean }
+): MessageRulesMergeResult =>
+  mergeLionFactDocJson(baseText, oursText, theirsText, {
+    keyOf: messageRuleFactKey,
+    label: "message-rules",
+    preferOursOnConflict: options?.preferOursOnConflict,
+  });
+
+/**
+ * Resolves a 3-way merge of `packages/metrics/src/message-rules.json` in place
+ * by writing the semantically union-merged JSON to `currentPath`.
+ */
+export const resolveMessageRulesMerge = (options: {
+  readonly basePath: string;
+  readonly currentPath: string;
+  readonly otherPath: string;
+}): boolean =>
+  resolveSemanticMergeFile({ ...options, repoPath: MESSAGE_RULES_PATH });
+
+export interface SemanticMergeRule {
+  readonly gitattributesPatterns: readonly string[];
+  readonly match: (repoPath: string) => boolean;
+  readonly merge: (
+    baseText: string | undefined,
+    oursText: string,
+    theirsText: string,
+    options?: { readonly preferOursOnConflict?: boolean }
+  ) => SemanticMergeResult;
+  readonly name: string;
+  readonly preferOursInGeneratedFallback?: boolean | undefined;
+}
+
+/**
+ * Single declarative registry of all Lion fact files that support semantic
+ * 3-way union merging across `merge-generated`, `merge-main`, and `regen`.
+ */
+export const SEMANTIC_MERGE_RULES: readonly SemanticMergeRule[] = [
+  {
+    gitattributesPatterns: [
+      FRICTION_LEDGER_PATH,
+      `${FRICTION_LEDGER_PREFIX}*.json`,
+    ],
+    match: isFrictionLedgerPath,
+    merge: mergeFrictionJson,
+    name: "friction-ledger",
+    preferOursInGeneratedFallback: true,
+  },
+  {
+    gitattributesPatterns: [MESSAGE_RULES_PATH],
+    match: isMessageRulesPath,
+    merge: mergeMessageRulesJson,
+    name: "message-rules",
+  },
+];
+
+/** Looks up the semantic 3-way merge rule matching `repoPath`, if any. */
+export const findSemanticMergeRule = (
+  repoPath: string
+): SemanticMergeRule | undefined =>
+  SEMANTIC_MERGE_RULES.find((rule) => rule.match(repoPath));
+
+/**
+ * Resolves a 3-way semantic merge in place for any `repoPath` registered in
+ * `SEMANTIC_MERGE_RULES`. Returns `false` if no rule matches or on conflict.
+ */
+export const resolveSemanticMergeFile = (options: {
+  readonly basePath: string;
+  readonly currentPath: string;
+  readonly otherPath: string;
+  readonly preferOursOnConflict?: boolean | undefined;
+  readonly repoPath: string;
 }): boolean => {
-  const merged = mergeFrictionLessonsJson(
-    readFileSync(options.basePath, "utf8"),
-    readFileSync(options.currentPath, "utf8"),
-    readFileSync(options.otherPath, "utf8")
-  );
-  if (merged === undefined) {
+  const rule = findSemanticMergeRule(options.repoPath);
+  if (rule === undefined) {
     return false;
   }
-  writeFileSync(options.currentPath, merged, "utf8");
+  const result = rule.merge(
+    readFileSync(options.basePath, "utf8"),
+    readFileSync(options.currentPath, "utf8"),
+    readFileSync(options.otherPath, "utf8"),
+    options.preferOursOnConflict === true
+      ? { preferOursOnConflict: true }
+      : undefined
+  );
+  if (!result.ok) {
+    return false;
+  }
+  writeFileSync(options.currentPath, result.merged, "utf8");
   return true;
+};
+
+export const VITEST_LOCK_SENTINEL_NAME = "lion-vitest-lock.sha256";
+
+/**
+ * Removes Vitest and Vite module-resolution cache directories under `repoRoot`
+ * (`node_modules/.vitest-cache`, `node_modules/.vite`, and each package's
+ * `node_modules/.vite`) so upgraded dependencies never fail with stale cached
+ * module paths.
+ */
+export const clearStaleVitestCaches = (repoRoot: string): readonly string[] => {
+  const candidates: string[] = [
+    join(repoRoot, "node_modules", ".vitest-cache"),
+    join(repoRoot, "node_modules", ".vite"),
+  ];
+  const packagesDir = join(repoRoot, "packages");
+  if (existsSync(packagesDir)) {
+    for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        candidates.push(join(packagesDir, entry.name, "node_modules", ".vite"));
+      }
+    }
+  }
+  const cleared: string[] = [];
+  for (const dir of candidates) {
+    if (existsSync(dir)) {
+      rmSync(dir, { force: true, recursive: true });
+      cleared.push(dir);
+    }
+  }
+  return cleared;
+};
+
+/**
+ * Hashes `bun.lock` against `<gitDir>/lion-vitest-lock.sha256` and clears stale
+ * Vitest/Vite module caches whenever `bun.lock` has changed (or when `force` is
+ * true), leaving caches warm when `bun.lock` is unchanged.
+ */
+export const syncVitestCacheWithLockfile = (
+  repoRoot: string,
+  gitDir: string | undefined = resolveGitDir(repoRoot),
+  force = false
+): { readonly cleared: readonly string[]; readonly lockChanged: boolean } => {
+  const lockPath = join(repoRoot, "bun.lock");
+  const currentHash = existsSync(lockPath)
+    ? createHash("sha256").update(readFileSync(lockPath)).digest("hex")
+    : undefined;
+  const sentinelPath =
+    gitDir === undefined ? undefined : join(gitDir, VITEST_LOCK_SENTINEL_NAME);
+  const previousHash =
+    sentinelPath !== undefined && existsSync(sentinelPath)
+      ? readFileSync(sentinelPath, "utf8").trim()
+      : undefined;
+  const lockChanged = currentHash !== undefined && previousHash !== currentHash;
+  const cleared = force || lockChanged ? clearStaleVitestCaches(repoRoot) : [];
+  if (sentinelPath !== undefined && currentHash !== undefined) {
+    writeFileSync(sentinelPath, `${currentHash}\n`, "utf8");
+  }
+  return { cleared, lockChanged };
 };
 
 const WHITESPACE_RE = /\s+/;

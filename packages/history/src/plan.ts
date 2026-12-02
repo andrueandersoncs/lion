@@ -12,14 +12,29 @@
  * already serves as the decision record & changelog.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, join, relative } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { observe, type Probe, probeEnvironment, readProbes } from "./probes.ts";
-import { type Notes, notesText } from "./record.ts";
+import {
+  claimsOf,
+  formsOf,
+  type Notes,
+  noteCommitPrefixes,
+  notesText,
+  preludeOf,
+  stemOf,
+} from "./record.ts";
+import { REPO_PATH_OPS, readCommands } from "./repo.ts";
 import { RESEARCH } from "./research.ts";
 
 export interface PlanAssertion {
@@ -63,6 +78,8 @@ const planRules = (): readonly unknown[] =>
 
 let cachedFrameSchemaForms: readonly unknown[] | undefined;
 let cachedRecordSchemaForms: readonly unknown[] | undefined;
+let cachedRecordCoreForms: readonly unknown[] | undefined;
+let cachedRecordCoreDatabase: LogicDatabase | undefined;
 
 const schemaAndDefineFormsFrom = (filePath: string): readonly unknown[] => {
   const forms = (JSON.parse(readFileSync(filePath, "utf8")) as unknown[]).slice(
@@ -87,6 +104,34 @@ const recordSchemaForms = (): readonly unknown[] => {
   }
   return cachedRecordSchemaForms;
 };
+
+const recordCoreForms = (): readonly unknown[] => {
+  if (cachedRecordCoreForms === undefined) {
+    cachedRecordCoreForms = formsOf(
+      JSON.parse(readFileSync(RECORD_CORE_PATH, "utf8")) as unknown
+    );
+  }
+  return cachedRecordCoreForms;
+};
+
+const withoutInvariants = (forms: readonly unknown[]): readonly unknown[] =>
+  forms.filter((form) => !(Array.isArray(form) && form[0] === "invariant"));
+
+const getRecordCoreDatabase = (): Effect.Effect<LogicDatabase, unknown> =>
+  Effect.gen(function* () {
+    if (cachedRecordCoreDatabase !== undefined) {
+      return cachedRecordCoreDatabase;
+    }
+    const db = new LogicDatabase();
+    const program = [
+      "begin",
+      ...withoutInvariants(preludeOf()),
+      ...withoutInvariants(recordCoreForms()),
+    ];
+    yield* run(program as never, stdlib, { database: db });
+    cachedRecordCoreDatabase = db;
+    return db;
+  });
 
 const recordNotesKeys = (): readonly string[] => {
   for (const form of recordSchemaForms()) {
@@ -117,7 +162,7 @@ export const formatNotesSchemaError = (notes: unknown): string => {
     unexpected.length > 0
       ? `unexpected field(s): ${unexpected.map((k) => JSON.stringify(k)).join(", ")}; `
       : "";
-  return `note does not fit Notes schema in history/core.json (${extraDetail}allowed Notes fields: ${allowed.join(", ")})`;
+  return `note does not fit Notes schema in history/core.json (${extraDetail}allowed Notes fields: ${allowed.join(", ")}; scaffold a valid note with \`bun run history new-note <topic>\`)`;
 };
 
 const quoted = (value: unknown) => ["quote", value];
@@ -278,9 +323,64 @@ const containsFormHead = (expr: unknown, head: string): boolean => {
   return false;
 };
 
+/** Canonical probe builtins printed by `history new-note` and on unbound-name probe errors. */
+export const PROBE_BUILTIN_CHEATSHEET =
+  'Probe builtins: repo/read, repo/json, repo/files, repo/includes-normalized?, repo/includes-tokens?, string/includes, string/indexOf, string/split, array/at, array/includes?, array/length, number/greaterThan, number/lessThan, value/equals?, variadic ["and", ...] / ["or", ...] (boolean/and & boolean/or are binary), boolean/not';
+
+/** Common Scheme/kebab-case probe operator mistakes mapped to canonical Lion stdlib names. */
+export const PROBE_ALIAS_SUGGESTIONS: Readonly<Record<string, string>> = {
+  "<": "number/lessThan",
+  "<=": "number/lessThanOrEqualTo",
+  ">": "number/greaterThan",
+  ">=": "number/greaterThanOrEqualTo",
+  "array/get": "array/at",
+  "number/<": "number/lessThan",
+  "number/<=": "number/lessThanOrEqualTo",
+  "number/>": "number/greaterThan",
+  "number/>=": "number/greaterThanOrEqualTo",
+  "number/greater-than": "number/greaterThan",
+  "number/less-than": "number/lessThan",
+  "repo/list": "repo/files",
+  "string/index-of": "string/indexOf",
+  "value/equals": "value/equals?",
+};
+
+const firstAliasInValues = (
+  values: readonly unknown[]
+): readonly [mistake: string, replacement: string] | undefined => {
+  for (const value of values) {
+    const nested = findProbeAliasMistake(value);
+    if (nested !== undefined) {
+      return nested;
+    }
+  }
+  return undefined;
+};
+
+const findProbeAliasMistake = (
+  expr: unknown
+): readonly [mistake: string, replacement: string] | undefined => {
+  if (Array.isArray(expr)) {
+    const head = expr[0];
+    if (expr.length === 0 || head === "quote") {
+      return undefined;
+    }
+    const replacement =
+      typeof head === "string" && Object.hasOwn(PROBE_ALIAS_SUGGESTIONS, head)
+        ? PROBE_ALIAS_SUGGESTIONS[head]
+        : undefined;
+    return replacement === undefined
+      ? firstAliasInValues(expr.slice(1))
+      : [head as string, replacement];
+  }
+  return isRecord(expr) ? firstAliasInValues(Object.values(expr)) : undefined;
+};
+
 /**
  * Formats an actionable diagnostic hint for a pending plan probe:
- * - When a probe throws (`actual === "error"`), surfaces the observed error line.
+ * - When a probe throws (`actual === "error"`), surfaces the observed error line
+ *   enriched with concrete Lion stdlib rewrite hints for binary boolean arity,
+ *   common Scheme/kebab-case operator mistakes, or the builtin cheatsheet.
  * - When a failing file-reading probe uses `string/matches?`, reminds the author
  *   to prefer `string/includes` for literal substring checks on files.
  */
@@ -294,6 +394,22 @@ export const probeFailureHint = (
     observedLine !== undefined &&
     observedLine.length > 0
   ) {
+    if (
+      observedLine.includes('"boolean/and" takes 2 arguments') ||
+      observedLine.includes('"boolean/or" takes 2 arguments')
+    ) {
+      return `${observedLine} — boolean/and and boolean/or are binary; use variadic special form ["and", ...] or ["or", ...]`;
+    }
+    const alias = findProbeAliasMistake(probe.program);
+    if (alias !== undefined) {
+      return `${observedLine} — did you mean "${alias[1]}" instead of "${alias[0]}"?`;
+    }
+    if (
+      observedLine.includes("is not a call") ||
+      observedLine.includes("Nothing is bound to")
+    ) {
+      return `${observedLine} — ${PROBE_BUILTIN_CHEATSHEET}`;
+    }
     return observedLine;
   }
   if (
@@ -337,9 +453,147 @@ const formatProbeSchemaError = (
     ? `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (valid FeatureKind: ${allowedKinds.join(", ")})`
     : `behavior probe "${probe.case}" has invalid area "${probe.area}" (valid Area: ${allowedAreas.join(", ")})`;
 
+export interface PlanEvaluationOptions {
+  readonly knownRecordIds?: ReadonlySet<string> | undefined;
+  readonly notePath?: string | undefined;
+}
+
+const normalizeNotePath = (notePath?: string): string => {
+  if (notePath?.startsWith("history/notes/") && notePath.endsWith(".json")) {
+    return notePath;
+  }
+  const stem =
+    notePath === undefined ? "plan" : basename(notePath, ".json") || "plan";
+  return `history/notes/${stem}.json`;
+};
+
+const pushKnownRecordFacts = (
+  facts: unknown[],
+  currentStem: string,
+  knownRecordIds?: ReadonlySet<string>
+): void => {
+  if (knownRecordIds === undefined) {
+    return;
+  }
+  for (const id of knownRecordIds) {
+    if (id !== currentStem) {
+      facts.push([
+        "record",
+        quoted(id),
+        quoted(`history/notes/${id}.json`),
+        quoted(id),
+      ]);
+    }
+  }
+};
+
+const buildRecordInvariantFacts = (
+  notes: Notes,
+  notePath: string,
+  knownRecordIds?: ReadonlySet<string>
+): {
+  readonly duplicateIds: readonly string[];
+  readonly facts: readonly unknown[];
+} => {
+  const facts: unknown[] = [["notes", quoted(notePath), quoted(notes)]];
+  pushKnownRecordFacts(facts, stemOf(notePath), knownRecordIds);
+  const seenClaimIds = new Set<string>();
+  const seenSources = new Set<string>();
+  const duplicateIds: string[] = [];
+  for (const claim of claimsOf(notePath, notes)) {
+    if (seenClaimIds.has(claim.id)) {
+      duplicateIds.push(claim.id);
+      continue;
+    }
+    seenClaimIds.add(claim.id);
+    if (!seenSources.has(claim.source)) {
+      seenSources.add(claim.source);
+      facts.push([
+        "source",
+        quoted(claim.source),
+        quoted("https://example.invalid"),
+        quoted(notes.title ?? notePath),
+        quoted("Lion repository"),
+        quoted("primary"),
+        0,
+      ]);
+    }
+    facts.push([
+      "claim",
+      quoted(claim.id),
+      quoted(claim.source),
+      quoted(claim.quote),
+      quoted(claim.says),
+    ]);
+    facts.push(["written_in", quoted(claim.id), quoted(notePath)]);
+    for (const decisionId of claim.decisions ?? []) {
+      facts.push(["follows", quoted(claim.id), quoted(decisionId)]);
+    }
+  }
+  return { duplicateIds, facts };
+};
+
+const evaluateRecordInvariants = (
+  notes: Notes,
+  options?: PlanEvaluationOptions
+): Effect.Effect<readonly string[], unknown> =>
+  Effect.gen(function* () {
+    const notePath = normalizeNotePath(options?.notePath);
+    const currentStem = stemOf(notePath);
+    const { duplicateIds, facts } = buildRecordInvariantFacts(
+      notes,
+      notePath,
+      options?.knownRecordIds
+    );
+    const db = yield* getRecordCoreDatabase();
+    const result = (yield* run(
+      [
+        "assuming",
+        ["fact", ...facts],
+        {
+          undecided: [
+            "query",
+            [
+              "and",
+              ["undecided_record", "?id"],
+              ["=", "?id", quoted(currentStem)],
+            ],
+          ],
+          unknownDecision: ["query", ["unknown_decision", "?c", "?id"]],
+        },
+      ] as never,
+      stdlib,
+      { database: db }
+    )) as {
+      readonly undecided: readonly { readonly id: string }[];
+      readonly unknownDecision: readonly {
+        readonly c: string;
+        readonly id: string;
+      }[];
+    };
+
+    const errors: string[] = duplicateIds.map(
+      (id) => `duplicate claim id "${id}" in note`
+    );
+    for (const row of result.undecided) {
+      errors.push(
+        `decision record "${row.id}" (note has a "title") violates undecided_record in history/core.json — add a decision claim: {"decision": "${row.id}", "chose": "<word>", "over": ["<word>"], "because": "<text>", "area": "<Area>"}`
+      );
+    }
+    if (options?.knownRecordIds !== undefined) {
+      for (const row of result.unknownDecision) {
+        errors.push(
+          `claim "${row.c}" violates unknown_decision in history/core.json: decision "${row.id}" has no matching titled note in history/notes/`
+        );
+      }
+    }
+    return errors;
+  });
+
 const checkClaimsAndProbesSchema = (
   notes: Notes,
-  probes: readonly Probe[]
+  probes: readonly Probe[],
+  options?: PlanEvaluationOptions
 ): Effect.Effect<readonly string[], unknown> =>
   Effect.gen(function* () {
     const claimChecks = notes.claims.map((claim) => [
@@ -371,7 +625,9 @@ const checkClaimsAndProbesSchema = (
     };
 
     const errors: string[] = [];
-    if (!checked.note) {
+    if (checked.note) {
+      errors.push(...(yield* evaluateRecordInvariants(notes, options)));
+    } else {
       errors.push(formatNotesSchemaError(notes));
     }
     for (const [idx, fits] of checked.claims.entries()) {
@@ -591,12 +847,8 @@ const collectClaimedCommitPrefixes = (repository: string): Set<string> => {
       const parsed = JSON.parse(
         readFileSync(join(notesDir, file), "utf8")
       ) as Partial<Notes>;
-      for (const claim of parsed.claims ?? []) {
-        for (const prefix of claim.commits ?? []) {
-          if (typeof prefix === "string" && prefix.length > 0) {
-            prefixes.add(prefix);
-          }
-        }
+      for (const prefix of noteCommitPrefixes(parsed)) {
+        prefixes.add(prefix);
       }
     } catch {
       // Ignore malformed draft notes; history check reports them separately.
@@ -665,7 +917,8 @@ export const checkUnclaimedCommits = (
 export const evaluatePlan = (
   notes: Notes,
   probes: readonly Probe[],
-  environment: Record<string, unknown> = stdlib
+  environment: Record<string, unknown> = stdlib,
+  options?: PlanEvaluationOptions
 ): Effect.Effect<PlanReport, unknown> =>
   Effect.gen(function* () {
     const assertions = extractAssertions(notes);
@@ -682,7 +935,7 @@ export const evaluatePlan = (
       }
     }
     const schemaErrors = [
-      ...(yield* checkClaimsAndProbesSchema(notes, neededProbes)),
+      ...(yield* checkClaimsAndProbesSchema(notes, neededProbes, options)),
       ...findUnquotedProbeBindingErrors(neededProbes, environment),
     ];
     const observed = yield* observeNeededProbes(
@@ -816,6 +1069,257 @@ export const formatPlanReport = (topic: string, report: PlanReport): string => {
   return lines.join("\n");
 };
 
+const FRICTION_SOURCES = new Set(["human", "agent"]);
+const FRICTION_STATUSES = new Set(["open", "promoted", "wontfix"]);
+
+const isSafeRelativePath = (ref: string): boolean =>
+  ref.length > 0 && !ref.startsWith("/") && !ref.split("/").includes("..");
+
+const readPolicyViolationKinds = (repository: string): Set<string> => {
+  const kinds = new Set<string>();
+  const policyPath = join(repository, "policy/repo-invariants.json");
+  if (!existsSync(policyPath)) {
+    return kinds;
+  }
+  try {
+    const program = JSON.parse(readFileSync(policyPath, "utf8")) as unknown;
+    if (!Array.isArray(program)) {
+      return kinds;
+    }
+    for (const stmt of program.slice(1)) {
+      if (
+        Array.isArray(stmt) &&
+        stmt[0] === "rule" &&
+        Array.isArray(stmt[1]) &&
+        stmt[1][0] === "policy_violation" &&
+        typeof stmt[1][1] === "string"
+      ) {
+        kinds.add(stmt[1][1]);
+      }
+    }
+  } catch {
+    return kinds;
+  }
+  return kinds;
+};
+
+const extractFrictionIdsFromFile = (filePath: string): string[] => {
+  try {
+    const program = JSON.parse(readFileSync(filePath, "utf8")) as unknown;
+    if (!Array.isArray(program)) {
+      return [];
+    }
+    const ids: string[] = [];
+    for (const stmt of program.slice(1)) {
+      if (!Array.isArray(stmt) || stmt[0] !== "fact") {
+        continue;
+      }
+      for (const atom of stmt.slice(1)) {
+        if (
+          Array.isArray(atom) &&
+          atom[0] === "friction_lesson" &&
+          typeof atom[1] === "string"
+        ) {
+          ids.push(atom[1]);
+        }
+      }
+    }
+    return ids;
+  } catch {
+    return [];
+  }
+};
+
+const readPeerFrictionIds = (
+  repository: string,
+  excludePath: string
+): Set<string> => {
+  const ids = new Set<string>();
+  const candidates: string[] = [];
+  const legacyPath = join(repository, "policy/friction.json");
+  if (existsSync(legacyPath) && legacyPath !== excludePath) {
+    candidates.push(legacyPath);
+  }
+  const dirPath = join(repository, "policy/friction");
+  if (existsSync(dirPath)) {
+    for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
+      if (!(entry.isFile() && entry.name.endsWith(".json"))) {
+        continue;
+      }
+      const fullPath = join(dirPath, entry.name);
+      if (fullPath !== excludePath) {
+        candidates.push(fullPath);
+      }
+    }
+  }
+  for (const candidate of candidates) {
+    for (const id of extractFrictionIdsFromFile(candidate)) {
+      ids.add(id);
+    }
+  }
+  return ids;
+};
+
+const isFrictionGateVerified = (
+  ref: string,
+  repository: string,
+  policyKinds: ReadonlySet<string>,
+  probeIds: ReadonlySet<string>
+): boolean => {
+  if (ref.startsWith("policy:")) {
+    return policyKinds.has(ref.slice("policy:".length));
+  }
+  if (ref.startsWith("probe:")) {
+    return probeIds.has(ref.slice("probe:".length));
+  }
+  return isSafeRelativePath(ref) && existsSync(join(repository, ref));
+};
+
+const validateFrictionAtom = (
+  atom: unknown,
+  relPath: string,
+  ctx: {
+    readonly peerIds: ReadonlySet<string>;
+    readonly policyKinds: ReadonlySet<string>;
+    readonly probeIds: ReadonlySet<string>;
+    readonly repository: string;
+    readonly seenIds: Set<string>;
+  }
+): string[] => {
+  if (
+    !Array.isArray(atom) ||
+    atom[0] !== "friction_lesson" ||
+    atom.length !== 7
+  ) {
+    return [
+      `friction ledger ${relPath}: expected ["friction_lesson", id, source, category, status, surface, gate_ref], got ${JSON.stringify(atom)}`,
+    ];
+  }
+  const [, id, source, category, status, surface, gateRef] = atom;
+  if (
+    typeof id !== "string" ||
+    id.length === 0 ||
+    typeof source !== "string" ||
+    typeof category !== "string" ||
+    typeof status !== "string" ||
+    typeof surface !== "string" ||
+    typeof gateRef !== "string"
+  ) {
+    return [
+      `friction ledger ${relPath}: friction_lesson fields must be strings with a non-empty id: ${JSON.stringify(atom)}`,
+    ];
+  }
+  const errors: string[] = [];
+  if (!FRICTION_SOURCES.has(source)) {
+    errors.push(
+      `friction ledger ${relPath}: lesson "${id}" has invalid source "${source}" (expected "human" or "agent")`
+    );
+  }
+  if (!FRICTION_STATUSES.has(status)) {
+    errors.push(
+      `friction ledger ${relPath}: lesson "${id}" has invalid status "${status}" (expected "open", "promoted", or "wontfix")`
+    );
+  }
+  if (ctx.seenIds.has(id) || ctx.peerIds.has(id)) {
+    errors.push(
+      `friction ledger ${relPath}: duplicate friction_lesson id "${id}"`
+    );
+  }
+  ctx.seenIds.add(id);
+  if (
+    status === "promoted" &&
+    !isFrictionGateVerified(
+      gateRef,
+      ctx.repository,
+      ctx.policyKinds,
+      ctx.probeIds
+    )
+  ) {
+    errors.push(
+      `friction ledger ${relPath}: promoted lesson "${id}" has unbacked gate "${gateRef}"`
+    );
+  }
+  return errors;
+};
+
+/**
+ * Validates `policy/friction/<topic>.json` (when present) for JSON syntax,
+ * `friction_lesson` atom shape, valid `source`/`status`, cross-file duplicate
+ * IDs, and backed gates for `promoted` entries without running a full repo
+ * policy scan.
+ */
+export const validateTopicFrictionLedger = (
+  repository: string,
+  topic: string,
+  probes: readonly Probe[]
+): readonly string[] => {
+  const stem = topic.endsWith(".json")
+    ? basename(topic, ".json")
+    : basename(topic);
+  const relPath = `policy/friction/${stem}.json`;
+  const filePath = join(repository, relPath);
+  if (!existsSync(filePath)) {
+    return [];
+  }
+  let program: unknown;
+  try {
+    program = JSON.parse(readFileSync(filePath, "utf8")) as unknown;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return [`friction ledger ${relPath} is not valid JSON: ${detail}`];
+  }
+  if (!Array.isArray(program) || program[0] !== "begin") {
+    return [`friction ledger ${relPath} must be a Lion ["begin", ...] program`];
+  }
+  const probeIds = new Set<string>(
+    probes.map((probe) => ("feature" in probe ? probe.feature : probe.case))
+  );
+  const ctx = {
+    peerIds: readPeerFrictionIds(repository, filePath),
+    policyKinds: readPolicyViolationKinds(repository),
+    probeIds,
+    repository,
+    seenIds: new Set<string>(),
+  };
+  const errors: string[] = [];
+  for (const stmt of program.slice(1)) {
+    if (!Array.isArray(stmt) || stmt[0] !== "fact") {
+      errors.push(
+        `friction ledger ${relPath}: expected ["fact", ...] statement, got ${JSON.stringify(stmt)}`
+      );
+      continue;
+    }
+    for (const atom of stmt.slice(1)) {
+      errors.push(...validateFrictionAtom(atom, relPath, ctx));
+    }
+  }
+  return errors;
+};
+
+const collectKnownRecordIds = (repository: string): ReadonlySet<string> => {
+  const notesDir = join(repository, "history", "notes");
+  const ids = new Set<string>();
+  if (!existsSync(notesDir)) {
+    return ids;
+  }
+  for (const file of readdirSync(notesDir)) {
+    if (!file.endsWith(".json")) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(
+        readFileSync(join(notesDir, file), "utf8")
+      ) as Partial<Notes>;
+      if (typeof parsed.title === "string" && parsed.title.length > 0) {
+        ids.add(basename(file, ".json"));
+      }
+    } catch {
+      // Malformed unrelated draft notes are reported when checking those notes.
+    }
+  }
+  return ids;
+};
+
 /** Evaluates a plan file against the live repository and returns CLI outcome. */
 export const checkPlan = (
   repository: string,
@@ -832,9 +1336,455 @@ export const checkPlan = (
     const notes = JSON.parse(readFileSync(filePath, "utf8")) as Notes;
     const probes = readProbes(repository, RESEARCH);
     const env = probeEnvironment(repository);
-    const report = yield* evaluatePlan(notes, probes, env);
+    const relPath = relative(repository, filePath).split("\\").join("/");
+    const rawReport = yield* evaluatePlan(notes, probes, env, {
+      knownRecordIds: collectKnownRecordIds(repository),
+      notePath: relPath,
+    });
+    const frictionErrors = validateTopicFrictionLedger(
+      repository,
+      basename(filePath, ".json"),
+      probes
+    );
+    const report: PlanReport =
+      frictionErrors.length === 0
+        ? rawReport
+        : {
+            ...rawReport,
+            complete: false,
+            schemaErrors: [...rawReport.schemaErrors, ...frictionErrors],
+          };
     return {
       ok: report.complete,
       text: formatPlanReport(topicOrPath, report),
+    };
+  });
+
+const TOPIC_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
+const WORD_RE = /^[A-Za-z0-9_-]+$/;
+
+/** Valid `Area` enum values read directly from `history/research/steps/01-frame.src.json`. */
+export const validPlanAreas = (): readonly string[] => frameEnumValues("Area");
+
+export interface PlanScaffoldOptions {
+  readonly area?: string | undefined;
+  readonly behavior?: string | undefined;
+  readonly title?: string | undefined;
+  readonly topic: string;
+}
+
+export interface PlanScaffold {
+  readonly area: string;
+  readonly behavior: string;
+  readonly note: Notes;
+  readonly probes: readonly Probe[];
+  readonly topic: string;
+}
+
+const NEW_NOTE_FLAGS = ["area", "behavior", "title"] as const;
+type NewNoteFlag = (typeof NEW_NOTE_FLAGS)[number];
+
+const matchNewNoteFlag = (
+  arg: string,
+  next: string | undefined
+):
+  | {
+      readonly consumedNext: boolean;
+      readonly key: NewNoteFlag;
+      readonly value: string;
+    }
+  | undefined => {
+  for (const key of NEW_NOTE_FLAGS) {
+    if (arg === `--${key}` && next !== undefined) {
+      return { consumedNext: true, key, value: next };
+    }
+    const prefix = `--${key}=`;
+    if (arg.startsWith(prefix)) {
+      return { consumedNext: false, key, value: arg.slice(prefix.length) };
+    }
+  }
+  return undefined;
+};
+
+/** Parses CLI flags for `bun run history new-note <topic> [--area <area>] [--behavior <word>] [--title <title>]`. */
+export const parseNewNoteArgs = (
+  argv: readonly string[]
+): PlanScaffoldOptions | undefined => {
+  let topic: string | undefined;
+  const flags: Partial<Record<NewNoteFlag, string>> = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i] ?? "";
+    const matched = matchNewNoteFlag(arg, argv[i + 1]);
+    if (matched !== undefined) {
+      flags[matched.key] = matched.value;
+      if (matched.consumedNext) {
+        i += 1;
+      }
+    } else if (!arg.startsWith("--") && topic === undefined) {
+      topic = arg;
+    }
+  }
+  return topic === undefined
+    ? undefined
+    : {
+        area: flags.area,
+        behavior: flags.behavior,
+        title: flags.title,
+        topic,
+      };
+};
+
+/**
+ * Builds a schema-valid starter `Notes` document and matching `[TODO]` probe
+ * validated against `history/research/steps/01-frame.src.json`.
+ */
+export const buildPlanScaffold = (
+  options: PlanScaffoldOptions
+):
+  | { readonly ok: true; readonly scaffold: PlanScaffold }
+  | { readonly error: string; readonly ok: false } => {
+  const topic = options.topic.trim();
+  if (!TOPIC_SLUG_RE.test(topic)) {
+    return {
+      error: `Invalid topic ${JSON.stringify(options.topic)}: expected lowercase slug matching ${TOPIC_SLUG_RE.source}`,
+      ok: false,
+    };
+  }
+  const areas = validPlanAreas();
+  const area = (options.area ?? "record").trim();
+  if (!areas.includes(area)) {
+    return {
+      error: `Invalid area ${JSON.stringify(area)}. Valid Area values from 01-frame.src.json: ${areas.join(", ")}`,
+      ok: false,
+    };
+  }
+  const behavior = (options.behavior ?? `${topic}-ready`).trim();
+  if (!WORD_RE.test(behavior)) {
+    return {
+      error: `Invalid behavior ${JSON.stringify(behavior)}: expected a single word without spaces`,
+      ok: false,
+    };
+  }
+  const title = (options.title ?? `Implement ${topic}`).trim();
+  const quoteText = `implement ${behavior} for ${topic}`;
+  const note: Notes = {
+    alternatives: [
+      {
+        option: `Leave ${topic} unchanged`,
+        rejected: `Does not satisfy ${behavior}.`,
+      },
+    ],
+    claims: [
+      {
+        quote: quoteText,
+        says: {
+          area,
+          because: `${topic} requires verified ${behavior} behavior`,
+          chose: behavior,
+          decision: `${topic}-design`,
+          over: [`skip-${topic}`],
+        },
+      },
+      {
+        quote: quoteText,
+        says: {
+          area,
+          holds: true,
+          predicts: [{ behavior, is: "supported" }],
+          rule: `${topic}-invariant`,
+          statement: `The ${topic} change satisfies ${behavior}`,
+        },
+      },
+      {
+        quote: quoteText,
+        says: {
+          area,
+          behavior,
+          is: "supported",
+        },
+      },
+    ],
+    consequences: `Verifies ${behavior} via an executable probe in history/research/probes/${topic}.json.`,
+    context: `Plan for ${topic} (area: ${area}). Replace this context with the concrete problem statement.`,
+    decision: `We will ${quoteText} and verify it with property-based tests and Lion probes.`,
+    title,
+  };
+  const probes: readonly Probe[] = [
+    {
+      area,
+      case: behavior,
+      program: [
+        "cond",
+        [
+          ["=", 1, 2],
+          ["quote", "supported"],
+        ],
+        ["else", ["quote", "missing"]],
+      ],
+    },
+  ];
+  return { ok: true, scaffold: { area, behavior, note, probes, topic } };
+};
+
+/** Writes a new starter plan note + probe pair under `repository` without overwriting existing files. */
+export const writePlanScaffold = (
+  repository: string,
+  options: PlanScaffoldOptions
+): { readonly ok: boolean; readonly text: string } => {
+  const built = buildPlanScaffold(options);
+  if (!built.ok) {
+    return { ok: false, text: built.error };
+  }
+  const { note, probes, topic } = built.scaffold;
+  const notesDir = join(repository, "history", "notes");
+  const probesDir = join(repository, "history", "research", "probes");
+  const notePath = join(notesDir, `${topic}.json`);
+  const probePath = join(probesDir, `${topic}.json`);
+  if (existsSync(notePath)) {
+    return {
+      ok: false,
+      text: `Refusing to overwrite existing plan note: ${notePath}`,
+    };
+  }
+  if (existsSync(probePath)) {
+    return {
+      ok: false,
+      text: `Refusing to overwrite existing probe file: ${probePath}`,
+    };
+  }
+  mkdirSync(notesDir, { recursive: true });
+  mkdirSync(probesDir, { recursive: true });
+  writeFileSync(notePath, `${JSON.stringify(note, null, 2)}\n`, "utf8");
+  writeFileSync(probePath, `${JSON.stringify(probes, null, 2)}\n`, "utf8");
+  return {
+    ok: true,
+    text: [
+      `Created history/notes/${topic}.json`,
+      `Created history/research/probes/${topic}.json`,
+      `Next: bun run history plan ${topic}`,
+      PROBE_BUILTIN_CHEATSHEET,
+    ].join("\n"),
+  };
+};
+
+const REPO_PATH_OP_SET = new Set<string>(REPO_PATH_OPS);
+const GLOB_RE = /[*?]/;
+
+const literalPathArg = (term: unknown): string | undefined => {
+  if (typeof term === "string") {
+    return term;
+  }
+  return Array.isArray(term) &&
+    term[0] === "quote" &&
+    typeof term[1] === "string"
+    ? term[1]
+    : undefined;
+};
+
+const normalizeGlobBase = (pattern: string): string => {
+  if (!GLOB_RE.test(pattern)) {
+    return pattern;
+  }
+  const kept: string[] = [];
+  for (const seg of pattern.split("/")) {
+    if (GLOB_RE.test(seg)) {
+      break;
+    }
+    kept.push(seg);
+  }
+  return kept.length === 0 ? "." : kept.join("/");
+};
+
+const pathForRepoCall = (
+  op: string,
+  rawArg: unknown,
+  commands: Readonly<Record<string, { readonly cwd?: string }>>
+): string => {
+  const arg = literalPathArg(rawArg);
+  if (arg === undefined) {
+    return ".";
+  }
+  if (op === "repo/run") {
+    return commands[arg]?.cwd ?? ".";
+  }
+  return op === "repo/files" ? normalizeGlobBase(arg) : arg;
+};
+
+/** Extracts repository paths read by a probe's `repo/*` calls (`[]` for pure Lion probes). */
+export const probePathsOf = (
+  program: unknown,
+  commands: Readonly<Record<string, { readonly cwd?: string }>> = {}
+): readonly string[] => {
+  const found = new Set<string>();
+  const visit = (term: unknown): void => {
+    if (Array.isArray(term)) {
+      if (typeof term[0] === "string" && REPO_PATH_OP_SET.has(term[0])) {
+        found.add(pathForRepoCall(term[0], term[1], commands));
+      }
+      for (const child of term) {
+        visit(child);
+      }
+      return;
+    }
+    if (isRecord(term)) {
+      for (const value of Object.values(term)) {
+        visit(value);
+      }
+    }
+  };
+  visit(program);
+  return [...found].sort();
+};
+
+const pathMatchesChanged = (probePath: string, changedFile: string): boolean =>
+  probePath === "." ||
+  changedFile === probePath ||
+  changedFile.startsWith(`${probePath}/`);
+
+export interface LocatedProbe {
+  readonly file: string;
+  readonly probe: Probe;
+}
+
+/** Selects probes whose `repo/*` read paths intersect `changedFiles`. */
+export const findAtRiskProbes = (
+  probes: readonly LocatedProbe[],
+  changedFiles: readonly string[],
+  commands: Readonly<Record<string, { readonly cwd?: string }>> = {}
+): readonly LocatedProbe[] => {
+  if (changedFiles.length === 0) {
+    return [];
+  }
+  return probes.filter(({ probe }) => {
+    const paths = probePathsOf(probe.program, commands);
+    return paths.some((probePath) =>
+      changedFiles.some((changed) => pathMatchesChanged(probePath, changed))
+    );
+  });
+};
+
+const readLocatedProbes = (repository: string): readonly LocatedProbe[] => {
+  const dir = join(repository, RESEARCH, "probes");
+  if (!existsSync(dir)) {
+    return [];
+  }
+  const out: LocatedProbe[] = [];
+  for (const name of readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()) {
+    const entries = JSON.parse(
+      readFileSync(join(dir, name), "utf8")
+    ) as readonly Probe[];
+    for (const probe of entries) {
+      out.push({ file: `history/research/probes/${name}`, probe });
+    }
+  }
+  return out;
+};
+
+const collectExpectedByProbeKey = (
+  repository: string
+): ReadonlyMap<string, boolean | string> => {
+  const notesDir = join(repository, "history", "notes");
+  const expected = new Map<string, boolean | string>();
+  if (!existsSync(notesDir)) {
+    return expected;
+  }
+  for (const name of readdirSync(notesDir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()) {
+    const notes = JSON.parse(
+      readFileSync(join(notesDir, name), "utf8")
+    ) as Notes;
+    for (const assertion of extractAssertions(notes)) {
+      expected.set(
+        `${assertion.kind}:${assertion.subject}`,
+        assertion.expected
+      );
+    }
+  }
+  return expected;
+};
+
+const gitChangedSince = (
+  repository: string,
+  ref: string
+): readonly string[] => {
+  const run = (args: readonly string[]): string[] => {
+    const res = spawnSync("git", args, { cwd: repository, encoding: "utf8" });
+    return res.status === 0
+      ? res.stdout
+          .split("\n")
+          .map((s) => s.trim())
+          .filter((s) => s.length > 0)
+      : [];
+  };
+  return [
+    ...new Set([
+      ...run(["diff", "--name-only", ref]),
+      ...run(["diff", "--cached", "--name-only"]),
+      ...run(["ls-files", "--others", "--exclude-standard"]),
+    ]),
+  ].sort();
+};
+
+/**
+ * Sub-second preflight: evaluates only existing probes whose `repo/*` paths
+ * intersect files changed since `ref` (default `HEAD`) and reports any probe
+ * that no longer matches its active rule/behavior expectation.
+ */
+export const checkAtRiskProbes = (
+  repository: string,
+  ref = "HEAD"
+): Effect.Effect<{ readonly ok: boolean; readonly text: string }, unknown> =>
+  Effect.gen(function* () {
+    const changed = gitChangedSince(repository, ref);
+    if (changed.length === 0) {
+      return {
+        ok: true,
+        text: `No files changed since ${ref}; 0 at-risk probes to check.`,
+      };
+    }
+    const commands = readCommands(repository, RESEARCH);
+    const located = readLocatedProbes(repository);
+    const atRisk = findAtRiskProbes(located, changed, commands);
+    if (atRisk.length === 0) {
+      return {
+        ok: true,
+        text: `${changed.length} file(s) changed since ${ref}; 0 existing repo probes reference them.`,
+      };
+    }
+    const expectedMap = collectExpectedByProbeKey(repository);
+    const env = probeEnvironment(repository);
+    const failures: string[] = [];
+    for (const { file, probe } of atRisk) {
+      const key = probeKey(probe);
+      const expected = expectedMap.get(key);
+      if (expected === undefined) {
+        continue;
+      }
+      const obs = yield* observe(probe, env);
+      const actual =
+        "feature" in probe && isRecord(obs.says) && "present" in obs.says
+          ? obs.says.present
+          : obs.is;
+      if (actual !== expected) {
+        failures.push(
+          `[AT-RISK FAIL] ${key} (${file}): expected ${String(expected)}, got ${String(actual)}`
+        );
+      }
+    }
+    if (failures.length === 0) {
+      return {
+        ok: true,
+        text: `At-risk probe preflight PASSED (${atRisk.length} probe(s) reading ${changed.length} changed file(s) still hold).`,
+      };
+    }
+    return {
+      ok: false,
+      text: [
+        ...failures,
+        `At-risk probe preflight FAILED (${failures.length} of ${atRisk.length} probe(s) regressed; update moved file paths or fix the regression).`,
+      ].join("\n"),
     };
   });

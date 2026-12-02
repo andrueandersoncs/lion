@@ -1,24 +1,67 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import { unexpectedNoArgCommandError } from "../../history.ts";
 import {
+  buildPlanScaffold,
   type CommitSummary,
   evaluatePlan,
+  findAtRiskProbes,
   findUnclaimedCommits,
   findUnquotedProbeBindingErrors,
   formatClaimScaffold,
   formatNotesSchemaError,
   formatPlanReport,
   formatSaysSchemaHint,
+  PROBE_ALIAS_SUGGESTIONS,
+  PROBE_BUILTIN_CHEATSHEET,
+  parseNewNoteArgs,
   probeFailureHint,
+  probePathsOf,
+  validateTopicFrictionLedger,
+  validPlanAreas,
+  writePlanScaffold,
 } from "../plan.ts";
 import type { Probe } from "../probes.ts";
-import type { Notes } from "../record.ts";
+import {
+  claimsOf,
+  type Notes,
+  normalizeCommitReferences,
+  noteCommitPrefixes,
+  type Reference,
+} from "../record.ts";
+import { REPO_PATH_OPS, REPO_READ_OPS, repositoryFunctions } from "../repo.ts";
+
+const LESSON_ID_RE = /^[a-z][a-z0-9-]{2,10}$/;
+
+const gateRefFor = (
+  gateKind: "file" | "policy" | "probe",
+  gateExists: boolean
+): string => {
+  if (gateKind === "probe") {
+    return gateExists ? "probe:known-probe" : "probe:missing-probe";
+  }
+  if (gateKind === "policy") {
+    return gateExists ? "policy:known-policy-kind" : "policy:missing-kind";
+  }
+  return gateExists ? "gate-file.ts" : "missing-file.ts";
+};
 
 const outcomeArb = Arbitrary.schema(
   Schema.Literals(["enabled", "disabled", "fast", "strict"])
 );
 const flagArb = Arbitrary.schema(Schema.Boolean);
 const HEX_SUFFIX_RE = /^[0-9a-f]{8}$/;
+const TOPIC_ARBITRARY_RE = /^[a-z][a-z0-9-]{2,12}$/;
 
 describe("plan evaluation in Lion", () => {
   it.effect.prop(
@@ -43,6 +86,16 @@ describe("plan evaluation in Lion", () => {
         const prose = "The pipeline uses the configured behavior and feature.";
         const notes: Notes = {
           claims: [
+            {
+              quote: prose,
+              says: {
+                area: "build",
+                because: "test fixture records a decision",
+                chose: "configured-behavior",
+                decision: "plan-test-decision",
+                over: ["default-behavior"],
+              },
+            },
             {
               quote: prose,
               says: {
@@ -175,6 +228,16 @@ describe("plan evaluation in Lion", () => {
         const prose = "The plan checks schemas early.";
         const notes: Notes = {
           claims: [
+            {
+              quote: prose,
+              says: {
+                area: "record",
+                because: "test fixture records a decision",
+                chose: "schema-check",
+                decision: "schema-validation-decision",
+                over: ["skip-schema-check"],
+              },
+            },
             {
               quote: prose,
               says: {
@@ -354,6 +417,16 @@ describe("plan evaluation in Lion", () => {
               quote: prose,
               says: {
                 area: "record",
+                because: "test fixture records a decision",
+                chose: "check-notes-schema",
+                decision: "outer-notes-decision",
+                over: ["skip-notes-schema"],
+              },
+            },
+            {
+              quote: prose,
+              says: {
+                area: "record",
                 behavior: "outer-notes-case",
                 is: "ok",
               },
@@ -412,6 +485,16 @@ describe("plan evaluation in Lion", () => {
               quote: prose,
               says: {
                 area: "record",
+                because: "test fixture records a decision",
+                chose: "surface-probe-hints",
+                decision: "probe-hint-decision",
+                over: ["hide-probe-hints"],
+              },
+            },
+            {
+              quote: prose,
+              says: {
+                area: "record",
                 behavior: "err-probe-case",
                 is: "works",
               },
@@ -456,5 +539,477 @@ describe("plan evaluation in Lion", () => {
         }
       }),
     { arbitrary: { runs: 12 } }
+  );
+
+  it.effect.prop(
+    "buildPlanScaffold and writePlanScaffold generate schema-valid [TODO] plans for any valid topic/area and refuse invalid areas or overwrites",
+    {
+      area: Arbitrary.schema(
+        Schema.Literals(["build", "logic", "metrics", "record", "schemas"])
+      ),
+      badArea: Arbitrary.schema(Schema.Literals(["tooling", "unknown-area"])),
+      topic: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(TOPIC_ARBITRARY_RE))
+      ),
+    },
+    ({ area, badArea, topic }) =>
+      Effect.gen(function* () {
+        expect(validPlanAreas()).toContain(area);
+        expect(validPlanAreas()).not.toContain(badArea);
+
+        const rejected = buildPlanScaffold({ area: badArea, topic });
+        expect(rejected.ok).toBe(false);
+        if (!rejected.ok) {
+          expect(rejected.error).toContain("Valid Area values");
+        }
+
+        const parsed = parseNewNoteArgs([
+          topic,
+          "--area",
+          area,
+          "--behavior",
+          `${topic}-ok`,
+        ]);
+        expect(parsed).toEqual({
+          area,
+          behavior: `${topic}-ok`,
+          title: undefined,
+          topic,
+        });
+
+        const built = buildPlanScaffold(parsed ?? { area, topic });
+        expect(built.ok).toBe(true);
+        if (!built.ok) {
+          return;
+        }
+        const report = yield* evaluatePlan(
+          built.scaffold.note,
+          built.scaffold.probes
+        );
+        expect(report.quoteErrors).toEqual([]);
+        expect(report.schemaErrors).toEqual([]);
+        expect(report.unprobed).toEqual([]);
+        expect(report.pending).toHaveLength(1);
+        expect(report.complete).toBe(false);
+
+        const dir = mkdtempSync(join(tmpdir(), "lion-new-note-"));
+        try {
+          const first = writePlanScaffold(dir, { area, topic });
+          expect(first.ok).toBe(true);
+          expect(first.text).toContain(PROBE_BUILTIN_CHEATSHEET);
+          expect(
+            existsSync(join(dir, "history", "notes", `${topic}.json`))
+          ).toBe(true);
+          expect(
+            existsSync(
+              join(dir, "history", "research", "probes", `${topic}.json`)
+            )
+          ).toBe(true);
+          const writtenText = readFileSync(
+            join(dir, "history", "notes", `${topic}.json`),
+            "utf8"
+          );
+          const second = writePlanScaffold(dir, { area, topic });
+          expect(second.ok).toBe(false);
+          expect(second.text).toContain("Refusing to overwrite");
+          expect(
+            readFileSync(join(dir, "history", "notes", `${topic}.json`), "utf8")
+          ).toBe(writtenText);
+        } finally {
+          rmSync(dir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "probeFailureHint maps every PROBE_ALIAS_SUGGESTIONS mistake to its canonical stdlib builtin, hints variadic and/or on binary arity errors, and appends PROBE_BUILTIN_CHEATSHEET on generic unbound names",
+    {
+      aliasKey: Arbitrary.schema(
+        Schema.Literals(
+          Object.keys(PROBE_ALIAS_SUGGESTIONS) as [string, ...string[]]
+        )
+      ),
+      boolOp: Arbitrary.schema(Schema.Literals(["boolean/and", "boolean/or"])),
+    },
+    ({ aliasKey, boolOp }) => {
+      const replacement = PROBE_ALIAS_SUGGESTIONS[aliasKey];
+      const aliasProbe: Probe = {
+        area: "record",
+        case: "alias-case",
+        program: ["begin", [aliasKey, 1, 2]],
+      };
+      const aliasHint = probeFailureHint(
+        aliasProbe,
+        "error",
+        `error: Nothing is bound to "${aliasKey}".`
+      );
+      expect(aliasHint).toContain(replacement);
+      expect(aliasHint).toContain(aliasKey);
+
+      const quotedProbe: Probe = {
+        area: "record",
+        case: "quoted-case",
+        program: ["begin", ["quote", [aliasKey, 1, 2]], ["foo/missing", 1]],
+      };
+      const genericHint = probeFailureHint(
+        quotedProbe,
+        "error",
+        'error: Nothing is bound to "foo/missing".'
+      );
+      expect(genericHint).toContain(PROBE_BUILTIN_CHEATSHEET);
+
+      const arityProbe: Probe = {
+        area: "record",
+        case: "arity-case",
+        program: [boolOp, true, true, true],
+      };
+      const arityHint = probeFailureHint(
+        arityProbe,
+        "error",
+        `error: "${boolOp}" takes 2 arguments but got 3.`
+      );
+      expect(arityHint).toContain('["and", ...]');
+      expect(arityHint).toContain('["or", ...]');
+    },
+    { arbitrary: { runs: 28 } }
+  );
+
+  it.prop(
+    "validateTopicFrictionLedger checks source, status, cross-file duplicate IDs, and promoted gate backing",
+    {
+      dupMode: Arbitrary.schema(
+        Schema.Literals(["none", "self", "legacy", "peer"])
+      ),
+      gateExists: flagArb,
+      gateKind: Arbitrary.schema(Schema.Literals(["probe", "policy", "file"])),
+      id: Arbitrary.schema(Schema.String.check(Schema.isPattern(LESSON_ID_RE))),
+      source: Arbitrary.schema(Schema.Literals(["human", "agent", "bot"])),
+      status: Arbitrary.schema(
+        Schema.Literals(["open", "promoted", "wontfix", "retired"])
+      ),
+    },
+    ({ dupMode, gateExists, gateKind, id, source, status }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-plan-friction-"));
+      try {
+        mkdirSync(join(root, "policy/friction"), { recursive: true });
+        writeFileSync(
+          join(root, "policy/repo-invariants.json"),
+          JSON.stringify([
+            "begin",
+            [
+              "rule",
+              ["policy_violation", "known-policy-kind", "?s", "?d"],
+              ["fact", "x"],
+            ],
+          ])
+        );
+        if (gateKind === "file" && gateExists) {
+          writeFileSync(join(root, "gate-file.ts"), "export const ok = 1;\n");
+        }
+        const gateRef = gateRefFor(gateKind, gateExists);
+
+        const lesson = [
+          "friction_lesson",
+          id,
+          source,
+          "process",
+          status,
+          "packages/history/src/plan.ts",
+          gateRef,
+        ];
+        const topicAtoms = dupMode === "self" ? [lesson, lesson] : [lesson];
+        writeFileSync(
+          join(root, "policy/friction/demo-topic.json"),
+          JSON.stringify(["begin", ["fact", ...topicAtoms]])
+        );
+        if (dupMode === "legacy") {
+          writeFileSync(
+            join(root, "policy/friction.json"),
+            JSON.stringify(["begin", ["fact", lesson]])
+          );
+        } else if (dupMode === "peer") {
+          writeFileSync(
+            join(root, "policy/friction/other-topic.json"),
+            JSON.stringify(["begin", ["fact", lesson]])
+          );
+        }
+
+        const probes: Probe[] = [
+          {
+            area: "process",
+            case: "known-probe",
+            program: ["quote", "ok"],
+          },
+        ];
+
+        expect(
+          validateTopicFrictionLedger(root, "absent-topic", probes)
+        ).toEqual([]);
+
+        const errors = validateTopicFrictionLedger(root, "demo-topic", probes);
+        const validSource = source === "human" || source === "agent";
+        const validStatus =
+          status === "open" || status === "promoted" || status === "wontfix";
+        const hasDup = dupMode !== "none";
+        const unbackedPromoted = status === "promoted" && !gateExists;
+
+        expect(errors.some((e) => e.includes("invalid source"))).toBe(
+          !validSource
+        );
+        expect(errors.some((e) => e.includes("invalid status"))).toBe(
+          !validStatus
+        );
+        expect(
+          errors.some((e) => e.includes("duplicate friction_lesson"))
+        ).toBe(hasDup);
+        expect(errors.some((e) => e.includes("unbacked gate"))).toBe(
+          unbackedPromoted
+        );
+        if (validSource && validStatus && !hasDup && !unbackedPromoted) {
+          expect(errors).toEqual([]);
+        }
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "validateTopicFrictionLedger rejects malformed JSON, non-begin programs, and malformed friction_lesson atoms",
+    {
+      badBody: Arbitrary.schema(
+        Schema.Literals([
+          "{not json",
+          '{"not": "an array"}',
+          '["begin", ["rule", ["x"]]]',
+          '["begin", ["fact", ["friction_lesson", "short"]]]',
+        ])
+      ),
+    },
+    ({ badBody }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-plan-friction-bad-"));
+      try {
+        mkdirSync(join(root, "policy/friction"), { recursive: true });
+        writeFileSync(join(root, "policy/friction/bad-topic.json"), badBody);
+        const errors = validateTopicFrictionLedger(root, "bad-topic", []);
+        expect(errors.length).toBeGreaterThan(0);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 12 } }
+  );
+
+  it.prop(
+    "REPO_READ_OPS matches repositoryFunctions keys and probePathsOf / findAtRiskProbes match exact files and repo/files globs",
+    {
+      stem: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      touchesTarget: flagArb,
+    },
+    ({ stem, touchesTarget }) => {
+      const fns = repositoryFunctions(tmpdir(), {});
+      expect(Object.keys(fns).sort()).toEqual([...REPO_READ_OPS].sort());
+      for (const op of REPO_PATH_OPS) {
+        expect(REPO_READ_OPS).toContain(op);
+      }
+
+      const targetFile = `packages/metrics/src/${stem}.ts`;
+      const globFile = `policy/friction/${stem}.json`;
+      const probes = [
+        {
+          file: "history/research/probes/a.json",
+          probe: {
+            area: "metrics",
+            case: "exact-probe",
+            program: ["repo/read", targetFile],
+          } satisfies Probe,
+        },
+        {
+          file: "history/research/probes/b.json",
+          probe: {
+            area: "metrics",
+            case: "glob-probe",
+            program: ["repo/files", "policy/friction/*.json"],
+          } satisfies Probe,
+        },
+      ];
+      expect(probePathsOf(probes[0]?.probe.program)).toEqual([targetFile]);
+      expect(probePathsOf(probes[1]?.probe.program)).toEqual([
+        "policy/friction",
+      ]);
+
+      const changed = touchesTarget
+        ? [targetFile, globFile]
+        : ["packages/core/src/unrelated.ts"];
+      const hit = findAtRiskProbes(probes, changed);
+      expect(hit.map((h) => h.file)).toEqual(
+        touchesTarget
+          ? ["history/research/probes/a.json", "history/research/probes/b.json"]
+          : []
+      );
+    }
+  );
+
+  it.effect.prop(
+    "evaluates history/core.json undecided_record and unknown_decision rules directly during evaluatePlan",
+    {
+      hasDecisionClaim: flagArb,
+      hasTitle: flagArb,
+      refKnown: flagArb,
+      refTarget: Arbitrary.schema(
+        Schema.Literals(["existing-rec", "other-rec", "missing-rec"])
+      ),
+    },
+    ({ hasDecisionClaim, hasTitle, refKnown, refTarget }) =>
+      Effect.gen(function* () {
+        const prose = "The plan checks history/core.json record invariants.";
+        const notes: Notes = {
+          claims: [
+            ...(hasDecisionClaim
+              ? [
+                  {
+                    quote: prose,
+                    says: {
+                      area: "record",
+                      because: "keeps record decided",
+                      chose: "core-rules",
+                      decision: "core-rules-check",
+                      over: ["ad-hoc"],
+                    },
+                  },
+                ]
+              : []),
+            {
+              decisions: [refTarget],
+              quote: prose,
+              says: {
+                area: "record",
+                behavior: "core-invariant-case",
+                is: "works",
+              },
+            },
+          ],
+          context: prose,
+          decision: prose,
+          ...(hasTitle ? { title: "Core rules invariant test" } : {}),
+        };
+        const probes: Probe[] = [
+          {
+            area: "record",
+            case: "core-invariant-case",
+            program: ["quote", "works"],
+          },
+        ];
+        const knownRecordIds = new Set<string>(refKnown ? [refTarget] : []);
+        const report = yield* evaluatePlan(notes, probes, undefined, {
+          knownRecordIds,
+          notePath: "history/notes/core-rules-demo.json",
+        });
+
+        const expectUndecided = hasTitle && !hasDecisionClaim;
+        const expectUnknownDecision = !refKnown;
+        expect(
+          report.schemaErrors.some((e) => e.includes("undecided_record"))
+        ).toBe(expectUndecided);
+        expect(
+          report.schemaErrors.some((e) => e.includes("unknown_decision"))
+        ).toBe(expectUnknownDecision);
+        expect(report.complete).toBe(
+          !(expectUndecided || expectUnknownDecision)
+        );
+      }),
+    { arbitrary: { runs: 24 } }
+  );
+
+  it.prop(
+    "unexpectedNoArgCommandError rejects stray positional args on check/write with a bunx vitest run hint and permits other commands",
+    {
+      arg: Arbitrary.schema(
+        Schema.Literals(["src/tests/plan.test.ts", "foo", "--watch"])
+      ),
+      command: Arbitrary.schema(
+        Schema.Literals(["check", "write", "plan", "ask", "merge-probes"])
+      ),
+      hasArgs: flagArb,
+    },
+    ({ arg, command, hasArgs }) => {
+      const err = unexpectedNoArgCommandError(command, hasArgs ? [arg] : []);
+      if ((command === "check" || command === "write") && hasArgs) {
+        expect(err).toBeDefined();
+        expect(err).toContain(arg);
+        expect(err).toContain("bunx vitest run");
+      } else {
+        expect(err).toBeUndefined();
+      }
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "noteCommitPrefixes honors top-level notes.commits, per-claim overrides, and both string and { commit, quote } References identically to record.ts claimsOf",
+    {
+      claimHash: Arbitrary.schema(
+        Schema.Literals([
+          "20bcc0f481a3e0ba8eddafa64f6cb6041fe41328",
+          "9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d",
+        ])
+      ),
+      claimOverridesTopLevel: flagArb,
+      claimUsesObjectRef: flagArb,
+      topLevelHash: Arbitrary.schema(
+        Schema.Literals([
+          "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+          "abcdef0123456789abcdef0123456789abcdef01",
+        ])
+      ),
+      topLevelUsesObjectRef: flagArb,
+    },
+    ({
+      claimHash,
+      claimOverridesTopLevel,
+      claimUsesObjectRef,
+      topLevelHash,
+      topLevelUsesObjectRef,
+    }) => {
+      const topPrefix = topLevelHash.slice(0, 7);
+      const claimPrefix = claimHash.slice(0, 7);
+      const topRef: Reference = topLevelUsesObjectRef
+        ? { commit: topPrefix, quote: "quoted subject" }
+        : topPrefix;
+      const claimRef: Reference = claimUsesObjectRef
+        ? { commit: claimPrefix, quote: "claim quote" }
+        : claimPrefix;
+      const notes: Notes = {
+        claims: [
+          {
+            ...(claimOverridesTopLevel ? { commits: [claimRef] } : {}),
+            quote: "Example claim.",
+            says: { area: "record", behavior: "demo", is: "works" },
+          },
+        ],
+        commits: [topRef],
+      };
+
+      const extracted = new Set(noteCommitPrefixes(notes));
+      const fromClaimsOf = new Set(
+        claimsOf("history/notes/demo.json", notes).flatMap((claim) =>
+          normalizeCommitReferences(claim.commits).map((ref) => ref.prefix)
+        )
+      );
+      expect(extracted).toEqual(fromClaimsOf);
+
+      const activeHash = claimOverridesTopLevel ? claimHash : topLevelHash;
+      const unclaimed = findUnclaimedCommits(
+        [{ hash: activeHash, subject: "feat(agent): cited commit" }],
+        extracted,
+        new Set()
+      );
+      expect(unclaimed).toEqual([]);
+    },
+    { arbitrary: { runs: 32 } }
   );
 });

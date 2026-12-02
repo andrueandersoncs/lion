@@ -1,0 +1,28 @@
+[
+  {
+    "case": "friction-per-topic-union-merge",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "driverSrc", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["define", "cliSrc", ["repo/read", "packages/metrics/merge-generated.ts"]],
+      ["define", "attrs", ["repo/read", ".gitattributes"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "boolean/and",
+              ["string/includes", "driverSrc", ["quote", "isFrictionLedgerPath"]],
+              ["string/includes", "cliSrc", ["quote", "resolveSemanticMergeFile"]]
+            ],
+            ["string/includes", "attrs", ["quote", "policy/friction/*.json merge=lion-generated"]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

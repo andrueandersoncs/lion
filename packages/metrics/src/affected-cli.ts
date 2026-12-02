@@ -26,6 +26,7 @@ import {
 import { probeReads, rulePredictions } from "./at-risk.ts";
 import { copyWorkingTree, removeCheckout } from "./checkout.ts";
 import { hunksOf, touchedBy } from "./functions.ts";
+import { assertWorktreeGitHealthy } from "./git-env.ts";
 import { load } from "./lion.ts";
 import { checkAll, DEFAULT_TESTS, type Mutation } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
@@ -34,9 +35,11 @@ import {
   findReachIsolationViolations,
   findTestStragglers,
   findUnmappedDiskTests,
+  findUntracedTests,
   mapReach,
   mapReachChanged,
   parseOnlyTargets,
+  partitionPickedForAutoTrace,
   type ReachMapStatus,
   reachMapStatus,
   readMap,
@@ -66,6 +69,7 @@ export interface AffectedCliOptions {
   readonly status: boolean;
   readonly stragglers?: boolean | undefined;
   readonly unmapped?: boolean | undefined;
+  readonly untraced?: boolean | undefined;
 }
 
 const SPINE_DIR = join(REPOSITORY, "out/reach/spine");
@@ -678,6 +682,43 @@ export const formatParallelProgress = (
   return `${prefix} ${verdict} ${duration}] ${details.check}`;
 };
 
+export interface AffectedCheckTiming {
+  readonly cached: boolean;
+  readonly check: string;
+  readonly passed: boolean;
+  readonly seconds: number;
+}
+
+/**
+ * Formats a concise single-line timing summary for `affected --run` showing
+ * total wall time, cached count, and the top slowest executed checks so
+ * regressions never stay hidden.
+ */
+export const formatAffectedTimingSummary = (
+  timings: readonly AffectedCheckTiming[],
+  totalSeconds: number,
+  limit = 5
+): string => {
+  const executed = timings.filter((t) => !t.cached);
+  const cachedCount = timings.length - executed.length;
+  const failedCount = timings.filter((t) => !t.passed).length;
+  const status =
+    failedCount === 0 ? "passed" : `failed (${failedCount} failed)`;
+  const slowest = [...executed]
+    .sort((a, b) => b.seconds - a.seconds || a.check.localeCompare(b.check))
+    .slice(0, Math.max(1, limit))
+    .map((t) => `${t.check} (${t.seconds.toFixed(1)}s)`);
+  const cacheNote = cachedCount > 0 ? `, ${cachedCount} cached` : "";
+  const slowNote =
+    slowest.length > 0 ? ` | slowest: ${slowest.join(", ")}` : "";
+  return `Affected summary: ${timings.length} check(s) ${status} in ${totalSeconds.toFixed(1)}s (${executed.length} ran${cacheNote})${slowNote}`;
+};
+
+interface PickedCommandResult {
+  readonly failure?: FailedCheckSummary;
+  readonly timing: AffectedCheckTiming;
+}
+
 const runPickedCommand = async (input: {
   readonly buffered: boolean;
   readonly cachedPasses: ReadonlySet<string>;
@@ -688,7 +729,7 @@ const runPickedCommand = async (input: {
   readonly totalCommands: number;
   readonly tree: string;
   readonly words: readonly string[];
-}): Promise<FailedCheckSummary | undefined> => {
+}): Promise<PickedCommandResult> => {
   const {
     buffered,
     cachedPasses,
@@ -712,7 +753,9 @@ const runPickedCommand = async (input: {
           })
         : `CACHED (${tree.slice(0, 7)}): ${check}`
     );
-    return undefined;
+    return {
+      timing: { cached: true, check, passed: true, seconds: 0 },
+    };
   }
   if (buffered) {
     console.log(
@@ -753,19 +796,63 @@ const runPickedCommand = async (input: {
     seconds: elapsed,
     tree,
   });
-  return passed
-    ? undefined
-    : { check, ...extractFailureHighlights(ran.output) };
+  return {
+    ...(passed
+      ? {}
+      : { failure: { check, ...extractFailureHighlights(ran.output) } }),
+    timing: { cached: false, check, passed, seconds: elapsed },
+  };
 };
 
-/** Runs picked packages concurrently (bounded), reusing clean-tree passing telemetry unless `noCache`. */
-const runPicked = async (tests: readonly Reached[], noCache = false) => {
-  const tree = git("write-tree")[0] ?? "unknown";
-  const cachedPasses =
-    !noCache && tree !== "unknown" && isCleanAgainstIndex()
-      ? readPassedChecksForTree(tree)
-      : new Set<string>();
-  const packageCount = new Set(tests.map((t) => t.package)).size || 1;
+/** Exact `affected --run` check identifier for `packages/site-runtime` docs verification. */
+export const PRECOMMIT_DOCS_CHECK =
+  "packages/site-runtime: sh -c bun run build-docs.ts --check";
+
+/**
+ * Returns checks already verified on the exact same staged `tree` earlier in
+ * `.husky/pre-commit` (e.g. `docs --check` via `LION_DOCS_CHECKED_TREE`) so
+ * `affected --run` does not execute the identical check twice.
+ */
+export const preVerifiedChecksForTree = (
+  tree: string,
+  env: Readonly<Record<string, string | undefined>> = process.env
+): ReadonlySet<string> => {
+  const passed = new Set<string>();
+  if (
+    tree.length > 0 &&
+    tree !== "unknown" &&
+    env.LION_DOCS_CHECKED_TREE === tree
+  ) {
+    passed.add(PRECOMMIT_DOCS_CHECK);
+  }
+  return passed;
+};
+
+const collectCachedPasses = (tree: string, noCache: boolean): Set<string> => {
+  const cachedPasses = new Set<string>();
+  if (noCache || tree === "unknown") {
+    return cachedPasses;
+  }
+  if (isCleanAgainstIndex()) {
+    for (const check of readPassedChecksForTree(tree)) {
+      cachedPasses.add(check);
+    }
+  }
+  for (const check of preVerifiedChecksForTree(tree)) {
+    cachedPasses.add(check);
+  }
+  return cachedPasses;
+};
+
+const runNormalPicked = async (
+  normal: readonly Reached[],
+  cachedPasses: ReadonlySet<string>,
+  tree: string
+): Promise<PickedCommandResult[]> => {
+  if (normal.length === 0) {
+    return [];
+  }
+  const packageCount = new Set(normal.map((t) => t.package)).size || 1;
   const concurrency = Math.min(defaultAffectedConcurrency(), packageCount);
   const maxWorkers = selectVitestMaxWorkers(
     cpus().length,
@@ -781,7 +868,7 @@ const runPicked = async (tests: readonly Reached[], noCache = false) => {
       ? undefined
       : { LION_TRACE_TIMEOUT_SCALE: timeoutScale };
   const plans = planPackageRuns(
-    tests,
+    normal,
     maxWorkers === undefined ? undefined : { maxWorkers }
   );
   const totalCommands = plans.reduce(
@@ -797,14 +884,12 @@ const runPicked = async (tests: readonly Reached[], noCache = false) => {
     );
   }
   let commandCursor = 0;
-  const failedGroups = await runWithConcurrency(
-    plans,
-    concurrency,
-    async (plan) => {
-      const failedChecks: FailedCheckSummary[] = [];
-      for (const [program, ...words] of plan.commands) {
-        commandCursor += 1;
-        const failure = await runPickedCommand({
+  const results = await runWithConcurrency(plans, concurrency, async (plan) => {
+    const groupResults: PickedCommandResult[] = [];
+    for (const [program, ...words] of plan.commands) {
+      commandCursor += 1;
+      groupResults.push(
+        await runPickedCommand({
           buffered,
           cachedPasses,
           cmdIndex: commandCursor,
@@ -814,15 +899,67 @@ const runPicked = async (tests: readonly Reached[], noCache = false) => {
           totalCommands,
           tree,
           words,
-        });
-        if (failure !== undefined) {
-          failedChecks.push(failure);
-        }
-      }
-      return failedChecks;
+        })
+      );
     }
+    return groupResults;
+  });
+  return results.flat();
+};
+
+const runAutoTracePicked = (
+  toAutoTrace: readonly Reached[],
+  raw: ReachMap
+): PickedCommandResult => {
+  const targets = toAutoTrace.map((entry) => entry.test);
+  console.log(
+    `Auto-tracing ${targets.length} untraced picked test file(s) into the shared reach map...`
   );
-  const allFailed = failedGroups.flat();
+  const traceStarted = performance.now();
+  const traced = mapReachChanged(REPOSITORY, raw, targets, console.log, {
+    preserveCommit: true,
+  });
+  const traceSeconds =
+    Math.round((performance.now() - traceStarted) / 100) / 10;
+  const passed = !("refused" in traced);
+  const check = `auto-trace (${targets.length} untraced test${targets.length === 1 ? "" : "s"})`;
+  return {
+    ...(passed
+      ? {}
+      : {
+          failure: {
+            check,
+            ...extractFailureHighlights(traced.refused),
+          },
+        }),
+    timing: { cached: false, check, passed, seconds: traceSeconds },
+  };
+};
+
+/** Runs picked packages concurrently (bounded), auto-tracing untraced vitest files into the shared map and printing slowest checks. */
+const runPicked = async (tests: readonly Reached[], noCache = false) => {
+  const wallStarted = performance.now();
+  const tree = git("write-tree")[0] ?? "unknown";
+  const cachedPasses = collectCachedPasses(tree, noCache);
+  const raw = readRawMap();
+  const { normal, toAutoTrace } = partitionPickedForAutoTrace(
+    tests,
+    new Set((raw?.tests ?? []).map((entry) => entry.test)),
+    new Set(testFiles()),
+    raw !== undefined && process.env.LION_AUTO_TRACE_UNTRACED !== "0"
+  );
+  const results = await runNormalPicked(normal, cachedPasses, tree);
+  if (toAutoTrace.length > 0 && raw !== undefined) {
+    results.push(runAutoTracePicked(toAutoTrace, raw));
+  }
+  const allTimings = results.map((r) => r.timing);
+  const allFailed = results
+    .map((r) => r.failure)
+    .filter((f): f is FailedCheckSummary => f !== undefined);
+  const totalSeconds = Math.round((performance.now() - wallStarted) / 100) / 10;
+  if (allTimings.length > 0) {
+    console.log(formatAffectedTimingSummary(allTimings, totalSeconds));
+  }
   printFailureSummary(allFailed);
   process.exitCode = allFailed.length === 0 ? 0 : 1;
 };
@@ -1161,27 +1298,30 @@ const refreshMapOnly = async (options: AffectedCliOptions, rawOnly: string) => {
   );
 };
 
-const refreshMapUnmapped = async (options: AffectedCliOptions) => {
+/** Traces only present test files missing from the persisted reach map and union-merges them into the shared map. */
+const refreshMapUntraced = async (options: AffectedCliOptions) => {
   const raw = readRawMap();
   if (raw === undefined) {
     console.error(
-      "Cannot use --map --unmapped without an existing reach map. Run `bun run affected --map` once first."
+      "Cannot use --map --untraced without an existing reach map. Run `bun run affected --map` once first."
     );
     process.exitCode = 1;
     return;
   }
-  const unmapped = findUnmappedDiskTests(raw, testFiles());
-  if (unmapped.length === 0) {
-    console.log("No unmapped disk tests to trace.");
+  const untraced = findUntracedTests(raw, testFiles());
+  if (untraced.length === 0) {
+    console.log(
+      `All present test files are already traced in the reach map (commit ${raw.commit.slice(0, 7)}, ${raw.tests.length} entries).`
+    );
     return;
   }
   console.log(
-    `Tracing ${unmapped.length} unmapped disk test file(s) (preserving base commit ${raw.commit.slice(0, 7)}):`
+    `Tracing ${untraced.length} untraced test file(s) into the shared reach map (preserving base commit ${raw.commit.slice(0, 7)}):`
   );
-  for (const target of unmapped) {
+  for (const target of untraced) {
     console.log(`  ${target}`);
   }
-  const merged = mapReachChanged(REPOSITORY, raw, unmapped, console.log, {
+  const merged = mapReachChanged(REPOSITORY, raw, untraced, console.log, {
     preserveCommit: true,
   });
   if ("refused" in merged) {
@@ -1191,9 +1331,13 @@ const refreshMapUnmapped = async (options: AffectedCliOptions) => {
   }
   const spineNote = await maybePersistSpine(merged, options.spine);
   console.log(
-    `\nTraced ${unmapped.length} unmapped test file(s) into map at ${merged.commit.slice(0, 7)}: ${Math.round(seconds(merged.tests))} s in all (${spineNote}).`
+    `\nTraced ${untraced.length} previously untraced test file(s) into map at ${merged.commit.slice(0, 7)}: ${Math.round(seconds(merged.tests))} s in all (${spineNote}).`
   );
 };
+
+/** Alias for `--map --unmapped` delegating to `refreshMapUntraced`. */
+const refreshMapUnmapped = (options: AffectedCliOptions) =>
+  refreshMapUntraced(options);
 
 /** Formats straggler, unmapped-test, and reach-isolation diagnostics from a raw reach map. */
 export const formatReachMapHealth = (
@@ -1268,6 +1412,7 @@ const handleStatusOrStragglers = (options: AffectedCliOptions): void => {
 export const runAffectedCli = async (
   options: AffectedCliOptions
 ): Promise<void> => {
+  assertWorktreeGitHealthy(REPOSITORY);
   if (options.status || options.stragglers) {
     handleStatusOrStragglers(options);
     return;
@@ -1279,6 +1424,10 @@ export const runAffectedCli = async (
     }
     if (options.only !== undefined) {
       await refreshMapOnly(options, options.only);
+      return;
+    }
+    if (options.untraced) {
+      await refreshMapUntraced(options);
       return;
     }
     if (options.changed) {

@@ -5,8 +5,9 @@
  * `index.lock`, or uncommitted files.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { cleanGitEnv, gitEnvForCwd } from "./git-env.ts";
 import { regenActionsFor, resolveGitDir } from "./merge-driver.ts";
 import { classifyConflicts } from "./regen.ts";
 
@@ -34,6 +35,7 @@ export type MergeBlockerCode =
   | "current-in-progress-op"
   | "current-index-locked"
   | "detached-head"
+  | "main-bare-config"
   | "main-dirty"
   | "main-in-progress-op"
   | "main-index-locked"
@@ -277,6 +279,17 @@ export const findMainWorktree = (
 ): WorktreeEntry | undefined =>
   entries.find((entry) => !entry.bare && entry.branch === mainBranch);
 
+/**
+ * Finds a worktree entry marked `bare` by git even though its directory holds a
+ * real working checkout (a symptom of accidental `core.bare = true` in shared
+ * `.git/config`).
+ */
+export const findAccidentalBareMainWorktree = (
+  entries: readonly WorktreeEntry[],
+  hasWorkingCheckout: (path: string) => boolean
+): WorktreeEntry | undefined =>
+  entries.find((entry) => entry.bare && hasWorkingCheckout(entry.path));
+
 const collectWorktreeBlockers = (
   prefix: "current" | "main",
   state: WorktreeGitState
@@ -322,6 +335,7 @@ export const parseUnclaimedCommitsOutput = (text: string): readonly string[] =>
  * another concurrent session.
  */
 export const evaluateMergeReadiness = (input: {
+  readonly bareMainPath?: string | undefined;
   readonly current: WorktreeGitState;
   readonly main: WorktreeGitState | undefined;
   readonly mainBranch?: string;
@@ -355,10 +369,17 @@ export const evaluateMergeReadiness = (input: {
   }
 
   if (input.main === undefined) {
-    blockers.push({
-      code: "main-worktree-missing",
-      detail: `No worktree currently has branch '${mainBranch}' checked out.`,
-    });
+    if (input.bareMainPath === undefined) {
+      blockers.push({
+        code: "main-worktree-missing",
+        detail: `No worktree currently has branch '${mainBranch}' checked out.`,
+      });
+    } else {
+      blockers.push({
+        code: "main-bare-config",
+        detail: `Main repository (${input.bareMainPath}) is marked core.bare=true in shared .git/config despite having a working checkout; run \`git config core.bare false\` to restore worktree operations.`,
+      });
+    }
   } else {
     blockers.push(...collectWorktreeBlockers("main", input.main));
   }
@@ -375,20 +396,11 @@ export const isTransientMainBlocker = (blocker: MergeBlocker): boolean =>
   blocker.code === "main-in-progress-op" ||
   blocker.code === "main-index-locked";
 
-const cleanGitEnv = (): NodeJS.ProcessEnv => {
-  const env: NodeJS.ProcessEnv = { ...process.env };
-  env.GIT_DIR = undefined;
-  env.GIT_WORK_TREE = undefined;
-  env.GIT_INDEX_FILE = undefined;
-  env.GIT_COMMON_DIR = undefined;
-  return env;
-};
-
 const runGit = (cwd: string, args: readonly string[]): string | undefined => {
   const res = spawnSync("git", args, {
     cwd,
     encoding: "utf8",
-    env: cleanGitEnv(),
+    env: gitEnvForCwd(cwd),
   });
   return res.status === 0 ? res.stdout.trim() : undefined;
 };
@@ -463,15 +475,98 @@ export interface PreCommitMergeRegenPlan {
   readonly needsBuild: boolean;
   readonly needsDocs: boolean;
   readonly needsHistory: boolean;
+  readonly needsInstall: boolean;
+  readonly needsReanchor: boolean;
 }
 
-const BUILD_TRIGGER_PREFIXES = [
-  "packages/core/",
-  "packages/cli/",
-  "packages/ui/",
-  "packages/typesafe-ai/",
+const WORKSPACE_PACKAGE_JSON_RE = /^packages\/[^/]+\/package\.json$/;
+
+/** True when `file` is a workspace manifest or lockfile requiring `bun install --frozen-lockfile`. */
+export const isDependencyManifestPath = (file: string): boolean =>
+  file === "bun.lock" ||
+  file === "package.json" ||
+  WORKSPACE_PACKAGE_JSON_RE.test(file);
+
+const MUTATION_ANCHOR_SOURCE_PREFIXES = [
+  "packages/core/src/",
   "specs/",
 ] as const;
+
+const MUTATION_ANCHOR_SOURCE_FILES = new Set([
+  "packages/metrics/src/message-rules.json",
+  "packages/metrics/src/mutations.ts",
+]);
+
+/** True when `file` can shift mutation anchors and warrants `bun run mutate --reanchor --write`. */
+export const isMutationAnchorSourcePath = (file: string): boolean =>
+  MUTATION_ANCHOR_SOURCE_FILES.has(file) ||
+  MUTATION_ANCHOR_SOURCE_PREFIXES.some((prefix) => file.startsWith(prefix));
+
+const DEFAULT_BUILD_TRIGGER_PREFIXES = [
+  "packages/agent/",
+  "packages/cli/",
+  "packages/core/",
+  "packages/examples/",
+  "packages/repl/",
+  "packages/site-runtime/",
+  "packages/typesafe-ai/",
+  "packages/ui/",
+  "specs/",
+] as const;
+
+/**
+ * Dynamically discovers every workspace package prefix (`packages/<name>/`)
+ * whose `package.json` declares a non-empty `scripts.build`, plus `"specs/"`,
+ * so `merge-main` never misses a compiled package when deciding `needsBuild`.
+ */
+export const discoverBuiltPackagePrefixes = (
+  repoRoot: string
+): readonly string[] => {
+  const packagesDir = join(repoRoot, "packages");
+  const prefixes: string[] = [];
+  if (existsSync(packagesDir)) {
+    for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) {
+        continue;
+      }
+      const pkgPath = join(packagesDir, entry.name, "package.json");
+      if (!existsSync(pkgPath)) {
+        continue;
+      }
+      try {
+        const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+          readonly scripts?: Readonly<Record<string, unknown>>;
+        };
+        const buildScript = parsed.scripts?.build;
+        if (typeof buildScript === "string" && buildScript.trim().length > 0) {
+          prefixes.push(`packages/${entry.name}/`);
+        }
+      } catch {
+        // Ignore unreadable manifest; policy checks package.json validity.
+      }
+    }
+  }
+  prefixes.push("specs/");
+  return prefixes.sort();
+};
+
+const DOC_SOURCE_PREFIXES = [
+  "docs-model/",
+  "history/releases/",
+  "packages/site-runtime/",
+] as const;
+
+const DOC_SOURCE_FILES = new Set([
+  "packages/cli/src/index.ts",
+  "packages/cli/src/mcp.ts",
+  "packages/cli/src/server.ts",
+]);
+
+/** True when `file` is an input read by `bun run docs` (`build-docs.ts` / `docs-model.ts`). */
+export const isDocSourcePath = (file: string): boolean =>
+  DOC_SOURCE_FILES.has(file) ||
+  WORKSPACE_PACKAGE_JSON_RE.test(file) ||
+  DOC_SOURCE_PREFIXES.some((prefix) => file.startsWith(prefix));
 
 const HISTORY_SOURCE_PREFIXES = [
   "history/notes/",
@@ -492,17 +587,18 @@ const isHistorySourcePath = (file: string): boolean =>
  * Plans the pre-commit merge resolution and regeneration actions for
  * `bun run merge-main` before `git commit --no-edit` runs:
  * - Stops immediately if any handwritten file conflicted.
- * - Schedules `bun run build` whenever merged changes touch compiled workspace
- *   packages (`@lionlang/core`, `@lionlang/cli`, `@lionlang/ui`,
- *   `@lionlang/typesafe-ai`) or `specs/` so downstream `history write` / `docs`
- *   never evaluate against stale `dist/` artifacts.
+ * - Schedules `bun install --frozen-lockfile` (`needsInstall`) whenever merged
+ *   changes touch `bun.lock` or any `package.json` so workspace `node_modules`
+ *   stays synced before build/pre-commit.
+ * - Schedules `bun run build` whenever merged changes touch any compiled
+ *   workspace package (`discoverBuiltPackagePrefixes`) or `specs/` so
+ *   downstream `history write` / `docs` never evaluate against stale `dist/`.
  * - Combines conflicted generated outputs, `lion-generated` sentinel paths, and
- *   merged history source files (`history/notes/`, `history/releases/`,
- *   `history/research/probes/`, `history/core.json`, `history/outputs.json`) to
- *   determine whether `bun run docs` and/or `bun run history write` must run
- *   before committing (eliminating post-merge dirty working trees).
+ *   merged history source files to determine whether `bun run docs` and/or
+ *   `bun run history write` must run before committing.
  */
 export const planPreCommitMergeRegen = (input: {
+  readonly buildPrefixes?: readonly string[];
   readonly changedFiles: readonly string[];
   readonly conflicted: readonly string[];
   readonly generatedTargets: ReadonlySet<string>;
@@ -516,17 +612,23 @@ export const planPreCommitMergeRegen = (input: {
     ...new Set([...generated, ...input.sentinelPaths]),
   ].sort();
   const actions = regenActionsFor(allGenerated);
+  const buildPrefixes = input.buildPrefixes ?? DEFAULT_BUILD_TRIGGER_PREFIXES;
   const needsBuild = input.changedFiles.some((file) =>
-    BUILD_TRIGGER_PREFIXES.some((prefix) => file.startsWith(prefix))
+    buildPrefixes.some((prefix) => file.startsWith(prefix))
   );
+  const needsDocs = actions.docs || input.changedFiles.some(isDocSourcePath);
   const needsHistory =
     actions.history || input.changedFiles.some(isHistorySourcePath);
+  const needsInstall = input.changedFiles.some(isDependencyManifestPath);
+  const needsReanchor = input.changedFiles.some(isMutationAnchorSourcePath);
   return {
     generatedPathsToStage: allGenerated,
     handwrittenConflicts: handwritten,
     needsBuild,
-    needsDocs: actions.docs,
+    needsDocs,
     needsHistory,
+    needsInstall,
+    needsReanchor,
   };
 };
 

@@ -1,5 +1,5 @@
 {
-  "include": ["src", "*.config.ts"],
+  "include": ["src", "*.config.ts", "../../vitest.shared.ts"],
   "compilerOptions": {
     "isolatedModules": true,
     "lib": ["ESNext"],

@@ -10,13 +10,13 @@ import { atLeast, type Count, logicError, takes, UnboundNameError, WaitingError 
 import { answer, known } from "@/evaluation/asking";
 import { boundNames } from "@/evaluation/environment";
 import { apply, call } from "@/evaluation/special-forms/function";
-import { suspendArguments } from "@/evaluation/special-forms/lambda";
+import { lambdaOf, suspendArguments } from "@/evaluation/special-forms/lambda";
 import type { Vars } from "@/logic/model";
 import { notRecord } from "@/logic/reasons";
-import { answerKey, buildOf, builtBy, compareValues, DeferredCall, expression, isArgumentsOnly, isForm, isListTerm, isPlainObject, isQuestion, type LionFunction, LogicForm, logicFunction, LogicValue, LogicVariable, memoWeak, nameFunctions, patternParts, readsOnlyArguments, recordKeys, registerSchema, relationOf, render, sameValue, schemaBuilder, type SchemaInfo, schemaOf, show, Unknown, valueChildren } from "@/logic/terms";
+import { answerKey, buildOf, builtBy, compareValues, DeferredCall, expression, isArgumentsOnly, isForm, isListTerm, isPlainObject, isQuestion, lambdaInfo, type LionFunction, LogicForm, logicFunction, LogicValue, LogicVariable, memoWeak, nameFunctions, nameOf, patternParts, readsOnlyArguments, recordKeys, registerSchema, relationOf, render, sameValue, ScalarsetAtom, schemaBuilder, type SchemaInfo, schemaOf, show, Unknown, valueChildren } from "@/logic/terms";
 import { type Checking, LionCheckingService } from "@/services/checking";
 import { LionEnvironmentService } from "@/services/evaluation";
-import type { EvaluateResult } from "@/types/evaluation";
+import type { EvaluateResult, EvaluationError } from "@/types/evaluation";
 
 export interface Problem {
   readonly expected?: unknown;
@@ -422,18 +422,22 @@ export const makeSchema = (name: string) =>
 /** A function of the `schema` module that builds a schema from others, with how many it takes and how a value is checked against what it builds. What it builds is a predicate like any other, and remembers what it was built from, so a misfit can say where it is and a snapshot can write the schema. */
 const builder = (name: string, count: Count, checkBuilt: CheckBuilt, {
     ofPattern = false,
+    pattern = true,
     refuses,
     what = "a schema",
   }: {
     /** True when it looks at what its first schema is made of. */
     readonly ofPattern?: boolean;
+    /** True when arguments are sub-schemas that can hold pattern variables. */
+    readonly pattern?: boolean;
     readonly refuses?: (parts: readonly unknown[]) => string | undefined;
     readonly what?: string;
   } = {  }) => {
-  const build: LionFunction = schemaBuilder(takes(count, ((...parts: unknown[]) => {
+  const rawBuild: LionFunction = takes(count, ((...parts: unknown[]) => {
   const wrong = (refuses)?.(parts);
   return wrong === undefined ? Effect.succeed(builtBy(checker(), build, parts)) : logicError(`${name} ${wrong}.`);
-}), what), ofPattern);
+}), what);
+  const build: LionFunction = pattern ? schemaBuilder(rawBuild, ofPattern) : rawBuild;
   BUILT.set(build, checkBuilt);
   nameFunctions({ [name]: build });
   readsOnlyArguments({ build });
@@ -455,6 +459,287 @@ const checkEntries = (entries: Iterable<readonly [Step, unknown]>, item: unknown
 /** A function of the `schema` module that checks a value against a schema. */
 export const checking = <B, E, R>(check: (value: unknown, schema: unknown) => Effect.Effect<B, E, R>) =>
   takes(2, check, "a value and a schema");
+
+const parseScalarsetArgs = (parts: readonly unknown[]): { readonly domain: string; readonly size: number } =>
+  parts.length === 1 ? { "domain": "scalar", "size": parts[0] as number } : { "domain": parts[0] as string, "size": parts[1] as number };
+
+const refuseScalarset = (parts: readonly unknown[]): string | undefined => {
+  const hasName = parts.length === 2;
+  const domain = hasName ? parts[0] : "scalar";
+  const size = hasName ? parts[1] : parts[0];
+  if (((typeof domain) !== "string") || (domain.length === 0)) {
+    return `expects a non-empty domain name string, but found ${show(domain)}`;
+  }
+  if (((typeof size) !== "number") || !(Number.isInteger(size)) || (size < 0) || (size > 100_000)) {
+    return `expects a whole number size between 0 and 100000, but found ${show(size)}`;
+  }
+  return undefined;
+};
+
+const returnsSchemaExpr = (expr: unknown): boolean => {
+  if (isPlainObject(expr)) {
+    return true;
+  }
+  if ((typeof expr) === "string") {
+    return expr.startsWith("schema/") || (expr.startsWith("value/") && expr.endsWith("?"));
+  }
+  if (!(Array.isArray(expr))) {
+    return false;
+  }
+  const head = expr[0];
+  if (head === "lambda") {
+    return true;
+  }
+  return ((typeof head) === "string") && head.startsWith("schema/");
+};
+
+/** True when `returnSchema` is a dependent codomain lambda mapping input arguments to a return schema. */
+export const isDependentReturnLambda = (returnSchema: unknown, arity: number): boolean => {
+  const info = lambdaInfo(returnSchema);
+  if (info === undefined) {
+    return false;
+  }
+  if ((typeof info.written) === "string") {
+    return false;
+  }
+  if (info.parameters.length !== arity) {
+    return false;
+  }
+  return (arity !== 1) || returnsSchemaExpr(info.body);
+};
+
+const refuseFn = (parts: readonly unknown[]): string | undefined =>
+  Array.isArray(parts[0]) ? undefined : `expects a list of parameter schemas as its first argument, but found ${show(parts[0])}`;
+
+const refuseDependent = (parts: readonly unknown[]): string | undefined => {
+  const field = parts[0];
+  if (((typeof field) !== "string") || (field.length === 0)) {
+    return `expects a non-empty field name string as its first argument, but found ${show(field)}`;
+  }
+  if ((typeof parts[2]) !== "function") {
+    return `expects a function computing the dependent rest schema as its third argument, but found ${show(parts[2])}`;
+  }
+  return undefined;
+};
+
+const checkFnValue = (parts: readonly unknown[], value: unknown, at: Check, schema: unknown, vars: Vars): Fitting => {
+  if ((typeof value) !== "function") {
+    return Effect.succeed(fail(at, { schema, value }));
+  }
+  const paramSchemas = parts[0] as readonly unknown[];
+  const lam = lambdaOf(value);
+  if ((lam !== undefined) && !(lam.rest) && (lam.parameters.length !== paramSchemas.length)) {
+    return Effect.succeed(fail(at, { schema, value }));
+  }
+  return Effect.succeed([vars]);
+};
+
+const checkDependentValue = (parts: readonly unknown[], value: unknown, at: Check, schema: unknown, vars: Vars): Fitting =>
+  Effect.gen(function* () {
+  const field = parts[0] as string;
+  const headSchema = parts[1];
+  const tailFn = parts[2];
+  if (!(isRecord(value)) || !(Object.hasOwn(value, field))) {
+    return fail(at, { schema, value });
+  }
+  const headVal = value[field];
+  const headAnswers = yield* check(headSchema, headVal, inside(at, field), vars);
+  if (headAnswers.length === 0) {
+    return NONE;
+  }
+  const tailTerm = at.term;
+  const tailSchema = yield* ((tailTerm === undefined ? call(tailFn, headVal) : Effect.flatMap(apply(tailFn, [headVal]), ((res) => res instanceof LogicValue ? tailTerm(res, vars) : Effect.succeed(res)))) as Effect.Effect<unknown, WaitingError | Error, never>);
+  if (tailSchema instanceof LogicValue) {
+    return yield* Effect.fail(new WaitingError({ "value": tailSchema }));
+  }
+  const restEntries = (Object.entries(value)).filter(((entry) => entry[0] !== field));
+  const restRecord = Object.fromEntries(restEntries);
+  const found = new Map<string, Vars>();
+  for (const answered of headAnswers) {
+    const tailAnswers = yield* check(tailSchema, restRecord, at, answered);
+    for (const t of tailAnswers) {
+      found.set(answerKey(t), t);
+    }
+  }
+  return [...(found.values())];
+});
+
+/** Wraps a function with dynamic `schema/fn` argument and (optionally dependent) return contract enforcement. */
+export const wrapFnContract = (fn: unknown, schema: unknown, assertFn: unknown): unknown => {
+  const built = buildOf(schema);
+  if ((built === undefined) || (nameOf(built.by) !== "schema/fn")) {
+    return fn;
+  }
+  const paramSchemas = built.args[0] as readonly unknown[];
+  const returnSchema = built.args[1];
+  const depRet = isDependentReturnLambda(returnSchema, paramSchemas.length);
+  return takes(paramSchemas.length, ((...args: unknown[]) => Effect.gen(function* () {
+  const checkedArgs: unknown[] = [];
+  for (const [i, pSchema] of paramSchemas.entries()) {
+    checkedArgs.push((yield* call(assertFn, args[i], pSchema)));
+  }
+  const out = yield* apply(fn, checkedArgs);
+  const effRet = depRet ? (yield* apply(returnSchema, checkedArgs)) : returnSchema;
+  return yield* call(assertFn, out, effRet);
+})));
+};
+
+/** True when `shape` mentions the inductive self-reference sentinel `name`. */
+export const mentionsInductiveName = (shape: unknown, name: string): boolean => {
+  if (shape === name) {
+    return true;
+  }
+  const built = buildOf(shape);
+  if (built !== undefined) {
+    return built.args.some(((a) => mentionsInductiveName(a, name)));
+  }
+  const children = valueChildren(shape);
+  return !(children === undefined) && children.some(((c) => mentionsInductiveName(c, name)));
+};
+
+const hasNegativeOccurrence = (shape: unknown, name: string): boolean => {
+  const built = buildOf(shape);
+  if (built !== undefined) {
+    if (nameOf(built.by) === "schema/fn") {
+      return mentionsInductiveName(built.args[0], name) || hasNegativeOccurrence(built.args[1], name);
+    }
+    return built.args.some(((a) => hasNegativeOccurrence(a, name)));
+  }
+  const children = valueChildren(shape);
+  return !(children === undefined) && children.some(((c) => hasNegativeOccurrence(c, name)));
+};
+
+/** True when any constructor of a `schema/inductive` descriptor mentions its own `name`. */
+export const isRecursiveInductive = (name: string, ctors: Record<string, unknown>): boolean =>
+  (Object.values(ctors)).some(((fields) => mentionsInductiveName(fields, name)));
+
+const refuseInductive = (parts: readonly unknown[]): string | undefined => {
+  const name = parts[0];
+  const ctors = parts[1];
+  if (((typeof name) !== "string") || (name.length === 0)) {
+    return `expects a non-empty type name string as its first argument, but found ${show(name)}`;
+  }
+  if (!(isPlainObject(ctors)) || ((Object.keys(ctors)).length === 0)) {
+    return `expects a non-empty record of constructors as its second argument, but found ${show(ctors)}`;
+  }
+  let hasBase: boolean = false;
+  for (const [ctorName, fields] of Object.entries(ctors)) {
+    if (!(isPlainObject(fields))) {
+      return `constructor "${ctorName}" must map field names to schemas`;
+    }
+    if (hasNegativeOccurrence(fields, name)) {
+      return `constructor "${ctorName}" violates strict positivity for "${name}"`;
+    }
+    if (!(mentionsInductiveName(fields, name))) {
+      hasBase = true;
+    }
+  }
+  if (!(hasBase)) {
+    return `"${name}" must define at least one non-recursive base constructor`;
+  }
+  return undefined;
+};
+
+const substituteInductiveRef = (shape: unknown, name: string, selfSchema: unknown): unknown => {
+  if (shape === name) {
+    return selfSchema;
+  }
+  const built = buildOf(shape);
+  if ((built !== undefined) && mentionsInductiveName(built.args, name)) {
+    return builtBy(checker(), built.by, built.args.map(((a) => substituteInductiveRef(a, name, selfSchema))));
+  }
+  if (Array.isArray(shape)) {
+    return shape.map(((x) => substituteInductiveRef(x, name, selfSchema)));
+  }
+  if (isPlainObject(shape)) {
+    return Object.fromEntries((Object.entries(shape)).map(((entry) => [entry[0], substituteInductiveRef(entry[1], name, selfSchema)])));
+  }
+  return shape;
+};
+
+const checkInductiveValue = (parts: readonly unknown[], value: unknown, at: Check, schema: unknown, vars: Vars): Fitting => {
+  const name = parts[0] as string;
+  const ctors = parts[1] as Record<string, Record<string, unknown>>;
+  if (!(isRecord(value))) {
+    return Effect.succeed(fail(at, { schema, value }));
+  }
+  const tag = value["tag"];
+  if (((typeof tag) !== "string") || !(Object.hasOwn(ctors, tag))) {
+    return Effect.succeed(fail(at, { schema, value }));
+  }
+  const rawFields = ctors[tag];
+  const expectedShape = { tag, ...((substituteInductiveRef(rawFields, name, schema) as Record<string, unknown>)) };
+  return checkRecord(expectedShape, value, at, vars, NOTHING_LEFT, schema);
+};
+
+const mapElimField = (fieldVal: unknown, fieldSchema: unknown, name: string, elimSelf: (v: unknown) => Effect.Effect<unknown, EvaluationError, LionEnvironmentService>): Effect.Effect<unknown, EvaluationError, LionEnvironmentService> => {
+  if (fieldSchema === name) {
+    return elimSelf(fieldVal);
+  }
+  const built = buildOf(fieldSchema);
+  if ((built !== undefined) && (nameOf(built.by) === "schema/arrayOf") && (built.args[0] === name) && Array.isArray(fieldVal)) {
+    return Effect.forEach(fieldVal, elimSelf);
+  }
+  return Effect.succeed(fieldVal);
+};
+
+const validateElimHandlers = (name: string, ctors: Record<string, Record<string, unknown>>, handlers: unknown): string | undefined => {
+  if (!(isPlainObject(handlers))) {
+    return `schema/elim expects a record of constructor handlers, but found ${show(handlers)}.`;
+  }
+  const ctorNames = Object.keys(ctors);
+  for (const c of ctorNames) {
+    if (!(Object.hasOwn(handlers, c))) {
+      return `schema/elim is missing handler for constructor "${c}" of "${name}".`;
+    }
+    if ((typeof handlers[c]) !== "function") {
+      return `schema/elim handler for "${c}" must be a function.`;
+    }
+  }
+  for (const h of Object.keys(handlers)) {
+    if (!(Object.hasOwn(ctors, h))) {
+      return `schema/elim received unknown constructor handler "${h}" for "${name}".`;
+    }
+  }
+  return undefined;
+};
+
+const elimStep = (val: unknown, name: string, ctors: Record<string, Record<string, unknown>>, hMap: Record<string, unknown>): Effect.Effect<unknown, EvaluationError, LionEnvironmentService> =>
+  Effect.gen(function* () {
+  const tag = ((val as Record<string, unknown>))["tag"] as string;
+  const fieldSchemas = ctors[tag];
+  if (fieldSchemas === undefined) {
+    return yield* logicError(`schema/elim encountered unknown constructor tag "${tag}" for "${name}".`);
+  }
+  const mapped: Record<string, unknown> = {  };
+  for (const [fName, fSchema] of Object.entries(fieldSchemas)) {
+    mapped[fName] = yield* mapElimField(((val as Record<string, unknown>))[fName], fSchema, name, ((sub: unknown) => elimStep(sub, name, ctors, hMap)));
+  }
+  return yield* call(hMap[tag], mapped);
+});
+
+/** Constructs a total structural recursor (catamorphism with ι-reduction) over a `schema/inductive` descriptor. */
+export const makeInductiveElim = (inductiveSchema: unknown, handlers: unknown): Effect.Effect<unknown, EvaluationError> => {
+  const built = buildOf(unnamed(inductiveSchema));
+  if ((built === undefined) || (nameOf(built.by) !== "schema/inductive")) {
+    return logicError(`schema/elim expects a schema/inductive schema as its first argument, but found ${show(inductiveSchema)}.`);
+  }
+  const name = built.args[0] as string;
+  const ctors = built.args[1] as Record<string, Record<string, unknown>>;
+  const err = validateElimHandlers(name, ctors, handlers);
+  if (err !== undefined) {
+    return logicError(err);
+  }
+  const hMap = handlers as Record<string, unknown>;
+  const recursor = takes(1, ((value: unknown) => Effect.gen(function* () {
+  const bad = yield* misfit(inductiveSchema, value);
+  if (bad !== undefined) {
+    return yield* logicError(bad);
+  }
+  return yield* elimStep(value, name, ctors, hMap);
+})), "a value fitting the inductive schema");
+  return Effect.succeed(builtBy(recursor, elimValue, [inductiveSchema, handlers]));
+};
 
 /** The schema and the value that a goal checks, when the goal is a schema check: `schema/fits?`, or a call of a schema. */
 export const checkOf = (goal: unknown) => {
@@ -532,7 +817,13 @@ export const builders = { "allOf": builder("schema/allOf", ANY, ((parts, value, 
 }), { "ofPattern": true, "refuses": ([shape]) => {
   const named = schemaOf(shape);
   return (((named !== undefined) && (named.definition === undefined)) || (recordOf(shape) !== undefined)) || (listOf(shape) !== undefined) ? undefined : notRecord(shape);
-}, "what": "a record or list of schemas, and the schema of its rest" }) };
+}, "what": "a record or list of schemas, and the schema of its rest" }), "scalarset": builder("schema/scalarset", [1, 2], ((parts, value, at, schema, vars) => {
+  const spec = parseScalarsetArgs(parts);
+  return Effect.succeed(((value instanceof ScalarsetAtom) && (value.domain === spec.domain) && (value.size === spec.size) && (value.index >= 0) && (value.index < spec.size) ? [vars] : fail(at, { schema, value })));
+}), { "pattern": false, "refuses": refuseScalarset, "what": "a domain size, or a domain name and size" }), "fn": builder("schema/fn", 2, checkFnValue, { "pattern": false, "refuses": refuseFn, "what": "a list of parameter schemas and a return schema" }), "dependent": builder("schema/dependent", 3, checkDependentValue, { "pattern": false, "refuses": refuseDependent, "what": "a field name, its schema, and a function for the rest" }), "inductive": builder("schema/inductive", 2, checkInductiveValue, { "pattern": false, "refuses": refuseInductive, "what": "a type name and a record of constructors" }) };
+
+/** `["schema/elim", inductiveSchema, handlers]`: constructs a total structural recursor over a `schema/inductive` descriptor. */
+export const elimValue: LionFunction = takes(2, makeInductiveElim, "an inductive schema and a record of constructor handlers");
 
 /** `["schema/fits?", value, schema]`: whether the value fits the schema. Like "=" and "in", it is a goal when a logic variable is in it: in a rule or query it tests the value, and binds the variables that stand in the schema. */
 export const fitsValue: LionFunction = logicFunction(checking(((...args) => Effect.gen(function* () {
@@ -541,6 +832,6 @@ export const fitsValue: LionFunction = logicFunction(checking(((...args) => Effe
   return values === undefined ? (yield* goal()) : (yield* (fits(values[1], values[0])).pipe(Effect.catchTag("WaitingError", goal)));
 }))));
 
-nameFunctions({ "schema/fits?": fitsValue });
+nameFunctions({ "schema/fits?": fitsValue, "schema/elim": elimValue });
 
 readsOnlyArguments({ fitsValue });

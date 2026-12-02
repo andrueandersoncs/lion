@@ -27,7 +27,8 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { ownEnvironment } from "./git.ts";
 import type { Pages } from "./pages.ts";
 import type { Probe, Said } from "./probes.ts";
-import { RESEARCH } from "./research.ts";
+
+const RESEARCH = "history/research";
 
 const CACHE_VERSION = 2;
 const READ_OPS = new Set(["repo/read", "repo/json", "repo/files"]);

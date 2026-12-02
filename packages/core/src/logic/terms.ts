@@ -337,8 +337,8 @@ export const isWaitingForm = (call: DeferredCall): boolean => {
   return (info !== undefined) && (info.environment === undefined);
 };
 
-const lambdaForm = ({ body, parameters, written }: LambdaInfo) =>
-  ["lambda", (written ?? parameters), body];
+const lambdaForm = ({ body, parameters, returns, written }: LambdaInfo) =>
+  returns === undefined ? ["lambda", (written ?? parameters), body] : ["lambda", (written ?? parameters), body, returns];
 
 /** The name a function is written with: a relation's, a schema's, or the first name the function was bound to. */
 export const nameOf = (fn: unknown): string | undefined =>
@@ -482,6 +482,9 @@ export const write = (item: unknown, writer: Writer): unknown => {
     const own = { "data": writer.data, "opaque": writer.opaque };
     return ["some", `?${item.variable}`, write(item.goal, own)];
   }
+  if (item instanceof ScalarsetAtom) {
+    return ["array/at", ["find", "?s", ["schema/fits?", "?s", ["schema/scalarset", item.domain, item.size]]], item.index];
+  }
   if ((typeof item) === "function") {
     return writeFunction((item as LionFunction), writer);
   }
@@ -553,6 +556,9 @@ const isDataOf = (value: unknown, unknowns: boolean, fractions: boolean): boolea
     if (value instanceof Exact) {
       return fractions || (decimalDigits(value) !== undefined);
     }
+    if (value instanceof ScalarsetAtom) {
+      return fractions;
+    }
     return (value instanceof Unknown) && unknowns;
   }
   for (const item of Array.isArray(value) ? value : Object.values(value)) {
@@ -596,6 +602,9 @@ const canonical = (value: unknown): unknown => {
   }
   if (value instanceof Unknown) {
     return `\u0000?${value.key}`;
+  }
+  if (value instanceof ScalarsetAtom) {
+    return `\u0000S${value.domain}\u0000${value.index}`;
   }
   if (isPlainObject(value)) {
     return Object.fromEntries(((Object.keys(value)).sort()).map(((key) => [key, canonical(value[key])])));
@@ -654,7 +663,7 @@ const typeRank = (value: unknown): number => {
   if (value instanceof Exact) {
     return 2;
   }
-  return value instanceof Unknown ? 6 : 7;
+  return value instanceof Unknown ? 6 : (value instanceof ScalarsetAtom ? 7 : 8);
 };
 
 const compareLists = (a: readonly unknown[], b: readonly unknown[]): number => {
@@ -695,7 +704,7 @@ export const compareValues = (a: unknown, b: unknown): number => {
   if (isPlainObject(a) && isPlainObject(b)) {
     return compareLists(sortedRecordEntries(a), sortedRecordEntries(b));
   }
-  return (a instanceof Unknown) && (b instanceof Unknown) ? compareValues(a.form, b.form) : 0;
+  return compareOpaque(a, b);
 };
 
 /** Variable names a term or goal mentions, in reading order. */
@@ -706,6 +715,61 @@ export function termVariables(term: unknown): readonly string[] {
 /** True when a logic value hides inside an array or record. */
 export const containsNestedLogic = (term: unknown): boolean =>
   (valueChildren(term))?.some(((item) => (item instanceof LogicValue) || containsNestedLogic(item))) ?? false;
+
+/** Returns the finite ordered array of opaque `ScalarsetAtom` elements for a scalarset domain and size. */
+export const scalarsetAtoms = (domain: string, size: number): readonly ScalarsetAtom[] =>
+  Array.from({ "length": size }, ((_, i) => new ScalarsetAtom(domain, i, size)));
+
+/** True when `value` is or recursively contains a `ScalarsetAtom`. */
+export const containsScalarset = (value: unknown): boolean => {
+  if (value instanceof ScalarsetAtom) {
+    return true;
+  }
+  const children = valueChildren(value);
+  if (children === undefined) {
+    return false;
+  }
+  return children.some(containsScalarset);
+};
+
+const canonicalizeScalarsetRec = (value: unknown, maps: Map<string, Map<number, number>>): unknown => {
+  if (value instanceof ScalarsetAtom) {
+    const table = getOrSet(maps, value.domain, (() => new Map()));
+    let mapped = table.get(value.index);
+    if (mapped === undefined) {
+      mapped = table.size;
+      table.set(value.index, mapped);
+    }
+    return new ScalarsetAtom(value.domain, mapped, value.size);
+  }
+  if (Array.isArray(value)) {
+    return value.map(((item) => canonicalizeScalarsetRec(item, maps)));
+  }
+  if (isPlainObject(value)) {
+    const keys = (Object.keys(value)).sort();
+    const out: Record<string, unknown> = {  };
+    for (const k of keys) {
+      out[k] = canonicalizeScalarsetRec(value[k], maps);
+    }
+    return out;
+  }
+  return value;
+};
+
+/** Canonicalizes every `ScalarsetAtom` in `value` by renaming each domain's atoms in deterministic order of first appearance. */
+export const canonicalizeScalarsets = (value: unknown): unknown =>
+  canonicalizeScalarsetRec(value, new Map());
+
+const compareOpaque = (a: unknown, b: unknown): number => {
+  if ((a instanceof ScalarsetAtom) && (b instanceof ScalarsetAtom)) {
+    return a.domain !== b.domain ? compareOrderable(a.domain, b.domain) : Math.sign((a.index - b.index));
+  }
+  return (a instanceof Unknown) && (b instanceof Unknown) ? compareValues(a.form, b.form) : 0;
+};
+
+/** Extracts `{ domain, size }` from `schema/scalarset` arguments `[size]` or `[domain, size]`. */
+export const scalarsetSpec = (args: readonly unknown[]): { readonly domain: string; readonly size: number } =>
+  args.length === 1 ? { "domain": "scalar", "size": args[0] as number } : { "domain": args[0] as string, "size": args[1] as number };
 
 /** Every logic value shows as the Lion expression that evaluates to it. */
 export abstract class LogicValue {
@@ -861,6 +925,25 @@ export class Unknown {
 
 /** Raised by a writer for a value with no Lion form. */
 export class Unwritable extends Error {}
+
+/** An opaque element of a finite `schema/scalarset` domain. Supports equality (`=`) only; ordering and representation inspection are forbidden so symmetry reduction over scalarset domains is sound by construction. */
+export class ScalarsetAtom {
+  readonly domain: string;
+
+  readonly index: number;
+
+  readonly size: number;
+
+  constructor(domain: string, index: number, size: number) {
+    this.domain = domain;
+    this.index = index;
+    this.size = size;
+  }
+
+  toJSON(): unknown {
+    return { "$lion/scalarset": [this.domain, this.index, this.size] };
+  }
+}
 
 const LOGIC_VARIABLE_PATTERN = /^\?[A-Za-z_][\w-]*$/;
 

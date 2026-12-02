@@ -139,8 +139,8 @@ const SCHEME_CASE_MUTATIONS: readonly Mutation[] = [
   {
     name: "a lambda with one name for its parameters gets its first argument",
     file: core("evaluation/special-forms/lambda.ts"),
-    find: "runBody(lambda, [list], now)",
-    replace: "runBody(lambda, [args[0]], now)",
+    find: "runBody(lambda, [list], now, meter)",
+    replace: "runBody(lambda, [args[0]], now, meter)",
     tests: ["src/evaluation/tests/rest-parameter.test.ts"],
   },
   {
@@ -185,8 +185,8 @@ const SCHEME_CASE_MUTATIONS: readonly Mutation[] = [
   {
     name: "func/apply passes its last argument as it is",
     file: core("modules/func.ts"),
-    find: "        ...args.slice(0, -1),\n        ...last,\n",
-    replace: "        ...args.slice(0, -1),\n        last,\n",
+    find: "[...(args.slice(0, -1)), ...(last)]",
+    replace: "[...(args.slice(0, -1)), last]",
     tests: ["src/modules/tests/models.test.ts"],
   },
   {
@@ -681,7 +681,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "an answer that two goals find through one batch counts twice",
-    '      if (index < delta && batch?.ids.get(name ?? "")?.has(tuple)) {',
+    'if ((index < delta) && (batch?.ids?.get((name ?? "")))?.has(tuple)) {',
     "      if (index < -1) {"
   ),
   weighed(
@@ -859,7 +859,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "why tells a row of a group that made values one as if none were",
-    "    if ((support.chase?.history.size ?? 0) > 0) {",
+    "if ((support.chase?.history?.size ?? 0) > 0) {",
     "    if (support.chase === null) {",
     [...EXISTENTIAL_TESTS, ...TOLD_TESTS]
   ),
@@ -1100,8 +1100,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a key that repeats a column is told as the columns would be",
     file: core("logic/query-options.ts"),
-    find: 'repeats(name, repeated, " in its key")',
-    replace: 'repeats(name, repeated, "")',
+    find: 'repeats(name, (res.column as string), " in its key")',
+    replace: 'repeats(name, (res.column as string), "")',
     tests: [WORDING_TESTS],
   },
   {
@@ -1171,7 +1171,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the messages by rule take a rule one message states for one stated in several wordings",
     file: "packages/metrics/src/message-rules.json",
-    find: '["number/greaterThan", ["array/length", "?ts"], 1]',
+    find: '[\n      "number/greaterThan",\n      [\n        "array/length",\n        "?ts"\n      ],\n      1\n    ]',
     replace: '["number/greaterThan", ["array/length", "?ts"], 0]',
     package: "metrics",
     tests: ["src/tests/message-rules.test.ts"],
@@ -1179,7 +1179,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the messages by rule offer to unify a rule kept in several wordings on purpose",
     file: "packages/metrics/src/message-rules.json",
-    find: '["several", "?r", "?k", "?s", "?ts"],\n    ["not", ["kept", "?r", "?_"]]',
+    find: '[\n      "several",\n      "?r",\n      "?k",\n      "?s",\n      "?ts"\n    ],\n    [\n      "not",\n      [\n        "kept",\n        "?r",\n        "?_"\n      ]\n    ]',
     replace:
       '["several", "?r", "?k", "?s", "?ts"],\n    ["not", ["kept", "?_", "?r"]]',
     package: "metrics",
@@ -1395,8 +1395,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a try's message is lost when it is read back",
     file: "packages/metrics/src/corpus-agents.ts",
-    find: 'return [typeof error === "string" ? { error, ok } : { ok }];',
-    replace: "return [{ ok }];",
+    find: '...(typeof error === "string" ? { error } : {}),',
+    replace: "",
     package: "metrics",
     tests: ["src/tests/corpus-agents.test.ts"],
   },
@@ -2221,8 +2221,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a listed record always has a key whose schema is optional",
     file: core("logic/listing.ts"),
-    find: '        builtAs(part, "schema/optional") !== undefined',
-    replace: "        false",
+    find: '"optional": inner !== undefined,',
+    replace: '"optional": false,',
     tests: LISTING_TESTS,
   },
   {
@@ -2476,9 +2476,9 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "schema/assert returns a value that does not fit",
     file: core("modules/schema.ts"),
-    find: "message === undefined ? Effect.succeed(value) : logicError(message)",
+    find: "message === undefined ? Effect.succeed(wrapFnContract(value, schema, assertValue)) : logicError(message)",
     replace:
-      "      message === undefined || true ? Effect.succeed(value) : logicError(message)",
+      "message === undefined || true ? Effect.succeed(wrapFnContract(value, schema, assertValue)) : logicError(message)",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
   {
@@ -2863,8 +2863,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a body does not declare the names it defines",
     file: core("evaluation/hoisting.ts"),
-    find: "  walk(body);\n  return [...new Set(names)];",
-    replace: "  return [];",
+    find: "names.push(form[1]);\n  }\n  return false;\n}));\n  return [...(new Set(names))];",
+    replace: "names.push(form[1]);\n  }\n  return false;\n}));\n  return [];",
     tests: [SCOPE_TESTS],
   },
   {
@@ -2927,7 +2927,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a name a shape uses as a string can be declared later",
     file: core("logic/database.ts"),
-    find: "    if (schemaOf(schema)?.strings.has(name)) {",
+    find: "if (((schemaOf(schema))?.strings)?.has(name)) {",
     replace: "    if (false) {",
     tests: ["src/logic/tests/groups.test.ts"],
   },
@@ -2948,8 +2948,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a snapshot writes schemas that name each other in forms of their own",
     file: core("logic/snapshot.ts"),
-    find: "    const group = schemaOf(schema)?.group ?? [];",
-    replace: '    const group = [schemaOf(schema)?.name ?? ""];',
+    find: "const group = (schemaOf(sch))?.group ?? [];",
+    replace: 'const group = [(schemaOf(sch))?.name ?? ""];',
     tests: ["src/logic/tests/groups.test.ts"],
   },
   {
@@ -3775,8 +3775,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a number read from text may have any number of digits",
     file: core("numbers/exact.ts"),
-    find: "    significant + Math.max(0, power) > DIGITS ||",
-    replace: "    false ||",
+    find: "((significant + Math.max(0, power)) > DIGITS)",
+    replace: "false",
     tests: ["src/numbers/tests/exact.test.ts"],
   },
   {
@@ -3966,8 +3966,8 @@ export const MUTATIONS: readonly Mutation[] = [
     [
       "a list's guard accepts a list with too few items",
       "lib/guard.ts",
-      "      value.length < items.length ||\n",
-      "",
+      "(!(Array.isArray(value)) || (value.length < items.length))",
+      "!(Array.isArray(value))",
     ],
     [
       "a list's guard accepts a list with too many items",
@@ -4908,8 +4908,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "object/get ignores the value given for a missing key",
     file: core("modules/object.ts"),
-    find: "      if (missing.length > 0) {",
-    replace: "      if (missing.length > 1) {",
+    find: "return missing.length > 0 ? Effect.succeed(missing[0]) :",
+    replace: "return missing.length > 1 ? Effect.succeed(missing[0]) :",
     tests: ["src/modules/tests/models.test.ts"],
   },
   {
@@ -5010,8 +5010,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a contract does not check its argument",
     file: core("evaluation/special-forms/lambda.ts"),
-    find: "if (schema !== undefined) {\n      const result = applyIn(",
-    replace: "      if (false) {\n        const result = applyIn(",
+    find: "const result = checkParamSlot(lambda, contract, values, at, now);",
+    replace: "const result = values[at];",
     tests: ["src/evaluation/tests/contracts.test.ts"],
   },
   {
@@ -5287,8 +5287,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "uninhabited recursive schema is not treated as empty in inclusion",
     file: core("logic/symbols.ts"),
-    find: "    if (broad && isStructurallyUninhabited(schema)) {",
-    replace: "    if (false && broad && isStructurallyUninhabited(schema)) {",
+    find: "if (ctx.broad && isStructurallyUninhabited(schema)) {",
+    replace: "if (false && ctx.broad && isStructurallyUninhabited(schema)) {",
     tests: ["src/logic/tests/inclusion.test.ts"],
   },
   {
@@ -5409,8 +5409,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "static analysis skips unreachable cond warnings",
     file: core("analysis/checks.ts"),
-    find: '    if (child.node.children[0]?.node.meaning?.kind === "keyword") {',
-    replace: "    if (false) {",
+    find: 'if (child.node.children[0]?.node?.meaning?.kind === "keyword") {',
+    replace: "if (false) {",
     tests: ["src/analysis/tests/checks.test.ts"],
   },
   {
@@ -5467,8 +5467,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "graph/cycles ignores single-node self-loops",
     file: core("modules/graph.ts"),
-    find: "      memberKeys.length > 1 ||\n      (memberKeys.length === 1 &&\n        (targets.get(memberKeys[0] as string) ?? []).includes(\n          memberKeys[0] as string\n        ));",
-    replace: "      memberKeys.length > 1;",
+    find: "isCyclicScc(memberKeys.length, ((memberKeys.length === 1) && Boolean((targets.get((memberKeys[0] as string)))?.has((memberKeys[0] as string)))))",
+    replace: "memberKeys.length > 1",
     tests: ["src/logic/tests/graph.test.ts"],
   },
   {
@@ -5513,8 +5513,9 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "time/parse skips calendar date validation",
     file: core("modules/time.ts"),
-    find: "    return validParts(year, month, day, 0, 0, 0, 0, 0)\n      ? toEpochMs(year, month, day, 0, 0, 0, 0, 0)\n      : null;",
-    replace: "    return toEpochMs(year, month, day, 0, 0, 0, 0, 0);",
+    find: "return validParts(year, month, day, hour, minute, second, ms, offsetMinutes) ? toEpochMs(year, month, day, hour, minute, second, ms, offsetMinutes) : null;",
+    replace:
+      "return toEpochMs(year, month, day, hour, minute, second, ms, offsetMinutes);",
     tests: ["src/modules/tests/time.test.ts"],
   },
   {
@@ -5721,6 +5722,42 @@ export const MUTATIONS: readonly Mutation[] = [
     find: '      if (predicate({ "relation": datom.relation, "tuple": datom.tuple, "tx": datom.tx })) {',
     replace: "      if (false) {",
     tests: ["src/logic/tests/datomic.test.ts"],
+  },
+  {
+    name: "type-theory: value/compare allows ordering scalarset atoms",
+    file: core("modules/value.ts"),
+    find: 'containsScalarset(a) || containsScalarset(b) ? logicError("Scalarset values support equality (=) only, not ordering.")',
+    replace:
+      'false ? logicError("Scalarset values support equality (=) only, not ordering.")',
+    tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
+  },
+  {
+    name: "type-theory: sorted exists skips evaluating schema binder guards",
+    file: core("evaluation/special-forms/logic.ts"),
+    find: "const guards = yield* evaluateExistsGuards(names, part);",
+    replace: "const guards: readonly LogicForm[] = [];",
+    tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
+  },
+  {
+    name: "type-theory: transport-kernel accepts non-invariant source kinds in refinement transport",
+    file: core("logic/transport-kernel.ts"),
+    find: '(kind === "inductive-invariant") || (kind === "k-induction")',
+    replace: "true",
+    tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
+  },
+  {
+    name: "type-theory: schema/fn inclusion skips contravariant/covariant check",
+    file: core("logic/inclusion.ts"),
+    find: "const fnCheck = fnIncluded(inner, outer, assumed, baseDepth, ids);",
+    replace: "const fnCheck = undefined;",
+    tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
+  },
+  {
+    name: "type-theory: schema/inductive skips strict positivity violation",
+    file: core("logic/fit.ts"),
+    find: "    if (hasNegativeOccurrence(fields, name)) {",
+    replace: "    if (false) {",
+    tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
   },
   {
     name: "strata: mockAllowed permits mock construction outside testMode",

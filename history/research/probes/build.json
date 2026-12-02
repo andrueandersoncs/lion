@@ -177,7 +177,7 @@
         "lib",
         [
           "repo/read",
-          "packages/metrics/src/extract-ts.ts"
+          "packages/metrics/src/extract-batch.ts"
         ]
       ],
       [
@@ -1162,6 +1162,14 @@
         ]
       ],
       [
+        "define",
+        "batch",
+        [
+          "repo/read",
+          "packages/metrics/src/extract-batch.ts"
+        ]
+      ],
+      [
         "cond",
         [
           [
@@ -1178,7 +1186,7 @@
             ],
             [
               "string/includes",
-              "src",
+              "batch",
               "renameSync"
             ]
           ],

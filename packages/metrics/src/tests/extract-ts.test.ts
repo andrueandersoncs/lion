@@ -10,11 +10,14 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
+  COMPILER_FILES,
   runAllExtractions,
   selectMergeSpecFiles,
+  verifyBootstrapFixedPoint,
+} from "../extract-batch.ts";
+import {
   validateSpecExpressions,
   verifyAndExtractSpec,
-  verifyBootstrapFixedPoint,
 } from "../extract-ts.ts";
 import {
   compileExpr,
@@ -697,5 +700,29 @@ describe("verified Lion -> TypeScript extractor", () => {
       expect(got).toStrictEqual(allRelSpecs.filter((s) => want.has(s)));
     },
     { arbitrary: { runs: 64 } }
+  );
+
+  it.prop(
+    "COMPILER_FILES includes compiler/verifier modules and excludes batch orchestration modules",
+    {
+      batchFile: Arbitrary.schema(
+        Schema.Literals([
+          "packages/metrics/src/extract-batch.ts",
+          "packages/metrics/extract.ts",
+        ])
+      ),
+      compilerFile: Arbitrary.schema(
+        Schema.Literals([
+          "specs/lion-compiler.lion.json",
+          "packages/metrics/src/lion-compiler.ts",
+          "packages/metrics/src/extract-ts-core.ts",
+          "packages/metrics/src/extract-ts.ts",
+        ])
+      ),
+    },
+    ({ batchFile, compilerFile }) => {
+      expect(COMPILER_FILES.has(compilerFile)).toBe(true);
+      expect(COMPILER_FILES.has(batchFile)).toBe(false);
+    }
   );
 });

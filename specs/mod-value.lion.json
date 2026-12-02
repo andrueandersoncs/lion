@@ -13,6 +13,7 @@
     {
       "from": "@/errors/evaluation",
       "names": [
+        "logicError",
         "takes"
       ]
     },
@@ -25,10 +26,12 @@
     {
       "from": "@/logic/terms",
       "names": [
+        "ScalarsetAtom",
+        "Unknown",
         "allowsOnly",
         "compareValues",
-        "sameValue",
-        "Unknown"
+        "containsScalarset",
+        "sameValue"
       ]
     },
     {
@@ -167,34 +170,45 @@
                       [
                         "and",
                         [
-                          "=",
+                          "and",
                           [
-                            "typeof",
-                            "a"
+                            "=",
+                            [
+                              "typeof",
+                              "a"
+                            ],
+                            "object"
                           ],
-                          "object"
+                          [
+                            "not",
+                            [
+                              "=",
+                              "a",
+                              [
+                                "null"
+                              ]
+                            ]
+                          ]
                         ],
                         [
                           "not",
                           [
-                            "=",
-                            "a",
+                            ".call",
                             [
-                              "null"
-                            ]
+                              "global",
+                              "Array"
+                            ],
+                            "isArray",
+                            "a"
                           ]
                         ]
                       ],
                       [
                         "not",
                         [
-                          ".call",
-                          [
-                            "global",
-                            "Array"
-                          ],
-                          "isArray",
-                          "a"
+                          "instanceof",
+                          "a",
+                          "Unknown"
                         ]
                       ]
                     ],
@@ -203,7 +217,7 @@
                       [
                         "instanceof",
                         "a",
-                        "Unknown"
+                        "Delayed"
                       ]
                     ]
                   ],
@@ -212,7 +226,7 @@
                     [
                       "instanceof",
                       "a",
-                      "Delayed"
+                      "Exact"
                     ]
                   ]
                 ],
@@ -221,7 +235,7 @@
                   [
                     "instanceof",
                     "a",
-                    "Exact"
+                    "ScalarsetAtom"
                   ]
                 ]
               ]
@@ -455,20 +469,44 @@
                 ]
               ],
               [
-                ".call",
-                "Effect",
-                "succeed",
+                "cond",
                 [
-                  ".call",
                   [
-                    "global",
-                    "Math"
+                    "or",
+                    [
+                      "containsScalarset",
+                      "a"
+                    ],
+                    [
+                      "containsScalarset",
+                      "b"
+                    ]
                   ],
-                  "sign",
                   [
-                    "compareValues",
-                    "a",
-                    "b"
+                    "logicError",
+                    [
+                      "quote",
+                      "Scalarset values support equality (=) only, not ordering."
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "effect/succeed",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "sign",
+                      [
+                        "compareValues",
+                        "a",
+                        "b"
+                      ]
+                    ]
                   ]
                 ]
               ]

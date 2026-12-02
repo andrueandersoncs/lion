@@ -13,6 +13,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -28,6 +29,14 @@ import {
 import { fileURLToPath } from "node:url";
 import type { Reached, ReachMap } from "./affected.ts";
 import { plainName } from "./functions.ts";
+import {
+  findReachIsolationViolations as findReachIsolationViolationsImpl,
+  findTestStragglers as findTestStragglersImpl,
+  findUnmappedDiskTests as findUnmappedDiskTestsImpl,
+  type ReachIsolationViolation,
+  type StragglerBudget,
+  type TestStraggler,
+} from "./reach-health.ts";
 import { REPOSITORY } from "./sources.ts";
 import {
   loadScaledTimeout as loadScaledTimeoutImpl,
@@ -527,18 +536,74 @@ const isCommandTest = (test: string): boolean => test.includes(": ");
 const sortReached = (tests: readonly Reached[]): Reached[] =>
   [...tests].sort((a, b) => Number(a.test > b.test) - Number(a.test < b.test));
 
+let atomicWriteSeq = 0;
+
+/** Writes a file atomically via same-directory temp file + rename so concurrent worktrees never observe partial JSON. */
+export const writeFileAtomic = (targetPath: string, content: string): void => {
+  atomicWriteSeq += 1;
+  const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.${atomicWriteSeq}.tmp`;
+  writeFileSync(tmpPath, content);
+  renameSync(tmpPath, targetPath);
+};
+
 const writeReachMap = (root: string, map: ReachMap): void => {
   mkdirSync(REACH, { recursive: true });
   const serialized = `${JSON.stringify(map, null, 2)}\n`;
-  writeFileSync(MAP, serialized);
+  writeFileAtomic(MAP, serialized);
   const shared = sharedReachMapPath(root);
   if (shared !== undefined) {
     try {
-      writeFileSync(shared, serialized);
+      writeFileAtomic(shared, serialized);
     } catch {
       // Ignore read-only git common dir; local MAP is already written.
     }
   }
+};
+
+/** Returns sorted present test files that do not yet have an entry in `rawMap`. */
+export const findUntracedTests = (
+  rawMap: Pick<ReachMap, "tests">,
+  presentTests: readonly string[]
+): string[] => {
+  const mapped = new Set(rawMap.tests.map((entry) => entry.test));
+  return [...new Set(presentTests)]
+    .filter((test) => !(isCommandTest(test) || mapped.has(test)))
+    .sort();
+};
+
+/**
+ * Splits picked checks for `affected --run` into:
+ * - `toAutoTrace`: untraced present vitest test files that will be executed
+ *   once with the reach tracer and union-merged into the shared map iff they pass.
+ * - `normal`: already-mapped tests, non-vitest shell checks, or all tests when
+ *   auto-tracing is disabled.
+ */
+export const partitionPickedForAutoTrace = (
+  pickedTests: readonly Reached[],
+  mappedTests: ReadonlySet<string>,
+  presentTests: ReadonlySet<string>,
+  enabled: boolean
+): {
+  readonly normal: readonly Reached[];
+  readonly toAutoTrace: readonly Reached[];
+} => {
+  if (!enabled) {
+    return { normal: [...pickedTests], toAutoTrace: [] };
+  }
+  const normal: Reached[] = [];
+  const toAutoTrace: Reached[] = [];
+  for (const entry of pickedTests) {
+    if (
+      !isCommandTest(entry.test) &&
+      presentTests.has(entry.test) &&
+      !mappedTests.has(entry.test)
+    ) {
+      toAutoTrace.push(entry);
+    } else {
+      normal.push(entry);
+    }
+  }
+  return { normal, toAutoTrace };
 };
 
 /**
@@ -665,14 +730,16 @@ export const mapReachChanged = (
   if (refused !== undefined) {
     return { refused };
   }
+  const latestExisting =
+    options?.preserveCommit === true ? (readRawMap() ?? existing) : existing;
   const commit =
-    options?.preserveCommit === true && existing.commit.length > 0
-      ? existing.commit
+    options?.preserveCommit === true && latestExisting.commit.length > 0
+      ? latestExisting.commit
       : spawnSync("git", ["rev-parse", "HEAD"], {
           cwd: root,
           encoding: "utf8",
         }).stdout.trim();
-  const merged = mergeReachMap(existing, updated, present, commit);
+  const merged = mergeReachMap(latestExisting, updated, present, commit);
   writeReachMap(root, merged);
   return merged;
 };
@@ -1110,79 +1177,14 @@ export const readMap = (): ReachMap | undefined => {
   return files === undefined ? map : { ...map, files };
 };
 
-export interface TestStraggler {
-  readonly package: string;
-  readonly packageSeconds: number;
-  readonly reasons: readonly ("duration" | "share")[];
-  readonly seconds: number;
-  readonly share: number;
-  readonly test: string;
-}
-
-export interface StragglerBudget {
-  readonly maxPackageShare?: number | undefined;
-  readonly maxSeconds?: number | undefined;
-  readonly minPackageSecondsForShare?: number | undefined;
-}
-
-export const DEFAULT_STRAGGLER_MAX_SECONDS = 120;
-export const DEFAULT_STRAGGLER_MAX_SHARE = 0.35;
-export const DEFAULT_STRAGGLER_MIN_PKG_SECONDS = 30;
-
 /**
  * Surfaces test files in a reach map that exceed either a duration ceiling or a
- * package wall-clock share ceiling, sorted slowest-first so stragglers are
- * tackled systematically rather than discovered one file at a time.
+ * package wall-clock share ceiling, sorted slowest-first.
  */
 export const findTestStragglers = (
   map: Pick<ReachMap, "tests">,
   budget?: StragglerBudget
-): readonly TestStraggler[] => {
-  const maxSeconds = budget?.maxSeconds ?? DEFAULT_STRAGGLER_MAX_SECONDS;
-  const maxShare = budget?.maxPackageShare ?? DEFAULT_STRAGGLER_MAX_SHARE;
-  const minPkgSeconds =
-    budget?.minPackageSecondsForShare ?? DEFAULT_STRAGGLER_MIN_PKG_SECONDS;
-
-  const pkgTotals = new Map<string, number>();
-  for (const entry of map.tests) {
-    if (isCommandTest(entry.test)) {
-      continue;
-    }
-    pkgTotals.set(
-      entry.package,
-      (pkgTotals.get(entry.package) ?? 0) + entry.seconds
-    );
-  }
-
-  const out: TestStraggler[] = [];
-  for (const entry of map.tests) {
-    if (isCommandTest(entry.test)) {
-      continue;
-    }
-    const pkgTotal = pkgTotals.get(entry.package) ?? 0;
-    const share = pkgTotal > 0 ? entry.seconds / pkgTotal : 0;
-    const reasons: ("duration" | "share")[] = [];
-    if (entry.seconds >= maxSeconds) {
-      reasons.push("duration");
-    }
-    if (pkgTotal >= minPkgSeconds && share >= maxShare) {
-      reasons.push("share");
-    }
-    if (reasons.length > 0) {
-      out.push({
-        package: entry.package,
-        packageSeconds: pkgTotal,
-        reasons,
-        seconds: entry.seconds,
-        share,
-        test: entry.test,
-      });
-    }
-  }
-  return out.sort(
-    (a, b) => b.seconds - a.seconds || a.test.localeCompare(b.test)
-  );
-};
+): readonly TestStraggler[] => findTestStragglersImpl(map, budget);
 
 /**
  * Returns test files present on disk that are missing from `map.tests` (and
@@ -1191,74 +1193,11 @@ export const findTestStragglers = (
 export const findUnmappedDiskTests = (
   map: Pick<ReachMap, "tests">,
   diskTests: readonly string[]
-): readonly string[] => {
-  const mapped = new Set(map.tests.map((entry) => entry.test));
-  return [...new Set(diskTests.filter((test) => !mapped.has(test)))].sort();
-};
-
-export interface ReachIsolationViolation {
-  readonly reached: string;
-  readonly test: string;
-}
-
-const CORE_FORBIDDEN_REACH_PREFIXES = [
-  "packages/metrics/",
-  "packages/cli/",
-  "packages/history/",
-  "policy/",
-  "history/",
-] as const;
-
-const GRID_TEST_PREFIX = "packages/metrics/src/tests/grid";
-
-const GRID_FORBIDDEN_REACH_FILES = new Set([
-  "packages/metrics/src/affected-cli.ts",
-  "packages/metrics/src/affected.ts",
-  "packages/metrics/src/merge-driver.ts",
-  "packages/metrics/src/merge-main.ts",
-  "packages/metrics/src/mutation.ts",
-  "packages/metrics/src/policy.ts",
-  "packages/metrics/src/reach.ts",
-  "packages/metrics/src/regen.ts",
-]);
-
-const isolationViolationsForEntry = (
-  entry: Reached
-): readonly ReachIsolationViolation[] => {
-  if (entry.repository || isCommandTest(entry.test)) {
-    return [];
-  }
-  const violations: ReachIsolationViolation[] = [];
-  if (entry.package === "packages/core") {
-    for (const file of entry.reaches) {
-      if (
-        CORE_FORBIDDEN_REACH_PREFIXES.some((prefix) => file.startsWith(prefix))
-      ) {
-        violations.push({ reached: file, test: entry.test });
-      }
-    }
-  }
-  if (entry.test.startsWith(GRID_TEST_PREFIX)) {
-    for (const file of entry.reaches) {
-      if (GRID_FORBIDDEN_REACH_FILES.has(file)) {
-        violations.push({ reached: file, test: entry.test });
-      }
-    }
-  }
-  return violations;
-};
+): readonly string[] => findUnmappedDiskTestsImpl(map, diskTests);
 
 /**
- * Detects cross-package or blast-radius reach-map isolation violations:
- * - Non-repository `@lionlang/core` tests reaching metrics/cli/history/policy paths
- * - Non-repository `grid*.test.ts` suites reaching unrelated metrics orchestration files
+ * Detects cross-package or blast-radius reach-map isolation violations.
  */
 export const findReachIsolationViolations = (
   map: Pick<ReachMap, "tests">
-): readonly ReachIsolationViolation[] =>
-  map.tests
-    .flatMap(isolationViolationsForEntry)
-    .sort(
-      (a, b) =>
-        a.test.localeCompare(b.test) || a.reached.localeCompare(b.reached)
-    );
+): readonly ReachIsolationViolation[] => findReachIsolationViolationsImpl(map);

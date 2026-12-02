@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "precommit-git-dir-leak-in-temp-repo-helpers",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/merge-driver.ts",
+      "probe:external-cwd-git-env-sanitized"
+    ],
+    [
+      "friction_lesson",
+      "duplicate-precommit-docs-check",
+      "agent",
+      "hooks",
+      "promoted",
+      ".husky/pre-commit",
+      "probe:precommit-docs-check-deduplicated"
+    ]
+  ]
+]

@@ -11,19 +11,19 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
 import { measureSource } from "./code.ts";
+import {
+  GENERATED_ARTIFACTS_MANIFEST_FILE,
+  readGeneratedArtifactsManifest,
+} from "./generated-paths.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
-import { mutated } from "./mutation.ts";
+import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
 import {
   findReachIsolationViolations,
   type ReachIsolationViolation,
-  readRawMap,
-} from "./reach.ts";
-import {
-  GENERATED_ARTIFACTS_MANIFEST_FILE,
-  readGeneratedArtifactsManifest,
-} from "./regen.ts";
-import type { Source } from "./sources.ts";
+  type ReachMapLike,
+} from "./reach-health.ts";
+import { REPOSITORY, type Source } from "./sources.ts";
 import { messagesIn } from "./vocabulary.ts";
 
 export interface WorkspacePackageFact {
@@ -94,6 +94,7 @@ export interface GuaranteeErrorFact {
 }
 
 export interface MutationCatalogFact {
+  readonly autoRecoverable?: number;
   readonly stale: number;
   readonly total: number;
 }
@@ -124,6 +125,29 @@ export interface ArtifactDriverFact {
   readonly pattern: string;
 }
 
+export interface RuntimeImportFact {
+  readonly from: string;
+  readonly to: string;
+}
+
+export interface WorkspaceTestConfigFact {
+  readonly dir: string;
+  readonly hasTests: boolean;
+  readonly hasVitestConfig: boolean;
+  readonly pkg: string;
+  readonly testScript: string;
+}
+
+export interface TurboBuildTaskFact {
+  readonly excludesTests: boolean;
+  readonly task: string;
+}
+
+export interface ManifestDuplicateKeyFact {
+  readonly file: string;
+  readonly key: string;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -147,20 +171,25 @@ export interface RepoFacts {
   readonly legacyFrictionCount?: number;
   readonly lockfileWorkspaceDeps?: readonly WorkspaceDepRangeFact[];
   readonly manifestArtifacts?: readonly ArtifactDriverFact[];
+  readonly manifestDuplicateKeys?: readonly ManifestDuplicateKeyFact[];
   readonly mcpTools?: readonly string[];
   readonly mutationCatalog?: MutationCatalogFact;
   readonly reachIsolationViolations?: readonly ReachIsolationViolation[];
   readonly readMessages?: readonly string[];
+  readonly runtimeImports?: readonly RuntimeImportFact[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly specModules?: readonly SpecModuleFact[];
   readonly specTheorems?: readonly SpecTheoremFact[];
   readonly specTotals?: SpecTotalsFact;
   readonly stdlibFns: readonly string[];
+  readonly turboBuildTasks?: readonly TurboBuildTaskFact[];
+  readonly turboDuplicateKeys?: readonly string[];
   readonly verifiedGates?: readonly string[];
   readonly versionSources: readonly VersionSourceFact[];
   readonly workspaceDeclaredDeps?: readonly WorkspaceDepRangeFact[];
   readonly workspaceDeps: readonly (readonly [string, string])[];
   readonly workspacePkgs: readonly WorkspacePackageFact[];
+  readonly workspaceTestConfigs?: readonly WorkspaceTestConfigFact[];
 }
 
 export interface PolicyViolation {
@@ -185,6 +214,13 @@ export interface PolicyDiffReport {
 
 const IMPORT_RE =
   /^\s*(?:import|export)\s+(?:type\s+)?[\s\S]*?\bfrom\s+["']([^"']+)["']/gm;
+const VALUE_RELATIVE_IMPORT_RE =
+  /^\s*(?:import|export)\s+(?!type\b)[\s\S]*?\bfrom\s+["'](\.[^"']+)["']/gm;
+const TOOLING_SRC_DIRS = [
+  "packages/metrics/src",
+  "packages/history/src",
+  "packages/cli/src",
+] as const;
 const CLI_VERSION_RE = /export\s+const\s+VERSION\s*=\s*"([^"]+)"/;
 const MCP_VERSION_RE = /version:\s*"([^"]+)"/;
 const TAKES_BLOCK_RE = /const\s+TAKES\b[\s\S]*?=\s*\{([\s\S]*?)\n\};/;
@@ -359,6 +395,36 @@ const collectReadMessages = (repoRoot: string): string[] => {
     }
   }
   return [...readSet];
+};
+
+const collectToolingRuntimeImports = (
+  repoRoot: string
+): RuntimeImportFact[] => {
+  const edges: RuntimeImportFact[] = [];
+  for (const dirRel of TOOLING_SRC_DIRS) {
+    const dirAbs = join(repoRoot, dirRel);
+    for (const absPath of walkTsFiles(dirAbs)) {
+      const rel = relative(repoRoot, absPath).replaceAll("\\", "/");
+      if (rel.includes("/tests/") || rel.endsWith(".test.ts")) {
+        continue;
+      }
+      const text = readFileSync(absPath, "utf8");
+      const seen = new Set<string>();
+      for (const match of text.matchAll(VALUE_RELATIVE_IMPORT_RE)) {
+        const spec = match[1];
+        if (!spec) {
+          continue;
+        }
+        const resolved = resolve(dirname(absPath), spec);
+        const targetRel = relative(repoRoot, resolved).replaceAll("\\", "/");
+        if (targetRel.endsWith(".ts") && !seen.has(targetRel)) {
+          seen.add(targetRel);
+          edges.push({ from: rel, to: targetRel });
+        }
+      }
+    }
+  }
+  return edges;
 };
 
 const collectCoreSourceData = (repoRoot: string) => {
@@ -792,20 +858,12 @@ const collectMutationCatalog = (
   if (!existsSync(join(repoRoot, "packages/metrics/src/mutations.ts"))) {
     return undefined;
   }
-  const cache = new Map<string, string | undefined>();
-  let stale = 0;
-  for (const mutation of MUTATIONS) {
-    let text = cache.get(mutation.file);
-    if (!cache.has(mutation.file)) {
-      const fullPath = join(repoRoot, mutation.file);
-      text = existsSync(fullPath) ? readFileSync(fullPath, "utf8") : undefined;
-      cache.set(mutation.file, text);
-    }
-    if (text === undefined || mutated(text, mutation) === undefined) {
-      stale += 1;
-    }
-  }
-  return { stale, total: MUTATIONS.length };
+  const plan = planMutationReanchors(MUTATIONS, repoRoot);
+  return {
+    autoRecoverable: plan.recoverable.length,
+    stale: plan.recoverable.length + plan.manual.length,
+    total: MUTATIONS.length,
+  };
 };
 
 const WHITESPACE_RE = /\s/;
@@ -1120,7 +1178,10 @@ export const parseGitattributesDrivers = (
     .map(([pattern, driver]) => ({ driver, pattern }));
 };
 
-/** Counts how many friction lessons target each `surface`, sorted by surface name. */
+/**
+ * Counts how many friction lessons target each `surface`, sorted by surface
+ * name (used by the `friction-symptom-cluster` policy invariant).
+ */
 export const countFrictionSurfaces = (
   lessons: readonly Pick<FrictionLessonFact, "surface">[]
 ): readonly FrictionSurfaceCountFact[] => {
@@ -1190,6 +1251,267 @@ const collectFrictionLedgerData = (repoRoot: string) => {
   };
 };
 
+const hasTestFilesUnder = (dir: string): boolean => {
+  if (!existsSync(dir)) {
+    return false;
+  }
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (hasTestFilesUnder(full)) {
+        return true;
+      }
+    } else if (
+      entry.isFile() &&
+      (entry.name.endsWith(".test.ts") || entry.name.endsWith(".test.tsx"))
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
+
+/**
+ * Collects per-workspace Vitest configuration and `scripts.test` metadata so
+ * Lion's repo policy can verify uniform `vitest.config.ts` coverage and forbid
+ * post-`vitest run &&` test scripts that break CLI argument forwarding.
+ */
+export const collectWorkspaceTestConfigs = (
+  repoRoot: string,
+  workspacePkgs: readonly WorkspacePackageFact[]
+): WorkspaceTestConfigFact[] =>
+  workspacePkgs.map((pkg) => {
+    const pkgDir = join(repoRoot, pkg.dir);
+    const manifestPath = join(pkgDir, "package.json");
+    const manifest = existsSync(manifestPath)
+      ? readJsonFile<{ scripts?: Record<string, string> }>(manifestPath)
+      : {};
+    return {
+      dir: pkg.dir,
+      hasTests: hasTestFilesUnder(join(pkgDir, "src")),
+      hasVitestConfig: existsSync(join(pkgDir, "vitest.config.ts")),
+      pkg: pkg.name,
+      testScript: manifest.scripts?.test ?? "",
+    };
+  });
+
+const REQUIRED_BUILD_TEST_EXCLUSIONS = [
+  "$TURBO_DEFAULT$",
+  "!src/**/*.test.ts",
+  "!src/**/*.test.tsx",
+  "!src/**/tests/**",
+] as const;
+
+interface JsonScanCursor {
+  i: number;
+  readonly text: string;
+}
+
+const skipJsonWs = (cursor: JsonScanCursor): void => {
+  while (
+    cursor.i < cursor.text.length &&
+    WHITESPACE_RE.test(cursor.text[cursor.i] ?? "")
+  ) {
+    cursor.i += 1;
+  }
+};
+
+const readJsonString = (cursor: JsonScanCursor): string | undefined => {
+  if (cursor.text[cursor.i] !== '"') {
+    return undefined;
+  }
+  const start = cursor.i;
+  cursor.i += 1;
+  while (cursor.i < cursor.text.length) {
+    const ch = cursor.text[cursor.i];
+    cursor.i += 1;
+    if (ch === "\\") {
+      cursor.i += 1;
+      continue;
+    }
+    if (ch === '"') {
+      try {
+        return JSON.parse(cursor.text.slice(start, cursor.i)) as string;
+      } catch {
+        return undefined;
+      }
+    }
+  }
+  return undefined;
+};
+
+const scanJsonObject = (
+  cursor: JsonScanCursor,
+  duplicates: Set<string>
+): void => {
+  cursor.i += 1;
+  const seen = new Set<string>();
+  while (cursor.i < cursor.text.length) {
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === "}") {
+      cursor.i += 1;
+      return;
+    }
+    const key = readJsonString(cursor);
+    if (key === undefined) {
+      cursor.i += 1;
+      return;
+    }
+    if (seen.has(key)) {
+      duplicates.add(key);
+    } else {
+      seen.add(key);
+    }
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === ":") {
+      cursor.i += 1;
+    }
+    scanJsonValue(cursor, duplicates);
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === ",") {
+      cursor.i += 1;
+    }
+  }
+};
+
+const scanJsonArray = (
+  cursor: JsonScanCursor,
+  duplicates: Set<string>
+): void => {
+  cursor.i += 1;
+  while (cursor.i < cursor.text.length) {
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === "]") {
+      cursor.i += 1;
+      return;
+    }
+    scanJsonValue(cursor, duplicates);
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === ",") {
+      cursor.i += 1;
+    }
+  }
+};
+
+const scanJsonValue = (
+  cursor: JsonScanCursor,
+  duplicates: Set<string>
+): void => {
+  skipJsonWs(cursor);
+  const ch = cursor.text[cursor.i];
+  if (ch === "{") {
+    scanJsonObject(cursor, duplicates);
+    return;
+  }
+  if (ch === "[") {
+    scanJsonArray(cursor, duplicates);
+    return;
+  }
+  if (ch === '"') {
+    readJsonString(cursor);
+    return;
+  }
+  while (cursor.i < cursor.text.length) {
+    const next = cursor.text[cursor.i] ?? "";
+    if (
+      next === "," ||
+      next === "}" ||
+      next === "]" ||
+      WHITESPACE_RE.test(next)
+    ) {
+      return;
+    }
+    cursor.i += 1;
+  }
+};
+
+/** Returns sorted unique object keys duplicated within the same JSON object at any nesting level. */
+export const findDuplicateJsonKeys = (text: string): readonly string[] => {
+  const duplicates = new Set<string>();
+  scanJsonValue({ i: 0, text }, duplicates);
+  return [...duplicates].sort();
+};
+
+const turboTaskExcludesTests = (task: unknown): boolean => {
+  if (typeof task !== "object" || task === null || Array.isArray(task)) {
+    return false;
+  }
+  const inputs = (task as Record<string, unknown>).inputs;
+  if (!Array.isArray(inputs)) {
+    return false;
+  }
+  return REQUIRED_BUILD_TEST_EXCLUSIONS.every((item) => inputs.includes(item));
+};
+
+const collectTurboConfigData = (repoRoot: string) => {
+  const turboPath = join(repoRoot, "turbo.json");
+  if (!existsSync(turboPath)) {
+    return {
+      turboBuildTasks: [] as TurboBuildTaskFact[],
+      turboDuplicateKeys: [] as readonly string[],
+    };
+  }
+  const raw = readFileSync(turboPath, "utf8");
+  const turboDuplicateKeys = findDuplicateJsonKeys(raw);
+  const parsed = JSON.parse(raw) as {
+    readonly tasks?: Readonly<Record<string, unknown>>;
+  };
+  const turboBuildTasks: TurboBuildTaskFact[] = [];
+  for (const [task, config] of Object.entries(parsed.tasks ?? {})) {
+    if (task === "build" || task.endsWith("#build")) {
+      turboBuildTasks.push({
+        excludesTests: turboTaskExcludesTests(config),
+        task,
+      });
+    }
+  }
+  return { turboBuildTasks, turboDuplicateKeys };
+};
+
+/** Scans root `package.json` and every `packages/*\/package.json` for duplicate JSON keys. */
+export const collectManifestDuplicateKeys = (
+  repoRoot: string
+): readonly ManifestDuplicateKeyFact[] => {
+  const relPaths: string[] = [];
+  if (existsSync(join(repoRoot, "package.json"))) {
+    relPaths.push("package.json");
+  }
+  const packagesDir = join(repoRoot, "packages");
+  if (existsSync(packagesDir)) {
+    const entries = readdirSync(packagesDir, { withFileTypes: true }).sort(
+      (a, b) => a.name.localeCompare(b.name)
+    );
+    for (const entry of entries) {
+      const rel = `packages/${entry.name}/package.json`;
+      if (entry.isDirectory() && existsSync(join(repoRoot, rel))) {
+        relPaths.push(rel);
+      }
+    }
+  }
+  const out: ManifestDuplicateKeyFact[] = [];
+  for (const file of relPaths) {
+    const dups = findDuplicateJsonKeys(
+      readFileSync(join(repoRoot, file), "utf8")
+    );
+    for (const key of dups) {
+      out.push({ file, key });
+    }
+  }
+  return out;
+};
+
+const readReachMapForPolicy = (repoRoot: string): ReachMapLike | undefined => {
+  const localPath = join(repoRoot, "out/reach/map.json");
+  if (!existsSync(localPath)) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(readFileSync(localPath, "utf8")) as ReachMapLike;
+  } catch {
+    return undefined;
+  }
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
@@ -1201,9 +1523,15 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const lockData = collectLockfileSyncData(repoRoot);
   const frictionData = collectFrictionLedgerData(repoRoot);
   const artifactData = collectArtifactDriverData(repoRoot);
-  const rawReachMap = readRawMap();
+  const rawReachMap = readReachMapForPolicy(repoRoot);
   const reachIsolationViolations =
     rawReachMap === undefined ? [] : findReachIsolationViolations(rawReachMap);
+  const workspaceTestConfigs = collectWorkspaceTestConfigs(
+    repoRoot,
+    pkgData.workspacePkgs
+  );
+  const turboData = collectTurboConfigData(repoRoot);
+  const manifestDuplicateKeys = collectManifestDuplicateKeys(repoRoot);
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -1231,10 +1559,12 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     legacyFrictionCount: frictionData.legacyFrictionCount,
     lockfileWorkspaceDeps: lockData.lockfileWorkspaceDeps,
     manifestArtifacts: artifactData.manifestArtifacts,
+    manifestDuplicateKeys,
     mcpTools: docsData.mcpTools,
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
     reachIsolationViolations,
     readMessages: collectReadMessages(repoRoot),
+    runtimeImports: collectToolingRuntimeImports(repoRoot),
     sourceFiles: srcData.sourceFiles,
     specModules: specData.specModules,
     specTheorems: specData.specTheorems,
@@ -1242,6 +1572,8 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
       ? {}
       : { specTotals: specData.specTotals }),
     stdlibFns,
+    turboBuildTasks: turboData.turboBuildTasks,
+    turboDuplicateKeys: turboData.turboDuplicateKeys,
     verifiedGates: frictionData.verifiedGates,
     versionSources: [
       ...pkgData.versionSources,
@@ -1250,6 +1582,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     workspaceDeclaredDeps: lockData.workspaceDeclaredDeps,
     workspaceDeps: pkgData.workspaceDeps,
     workspacePkgs: pkgData.workspacePkgs,
+    workspaceTestConfigs,
   };
 };
 
@@ -1262,6 +1595,38 @@ const pushUnary = (
 ): void => {
   for (const v of values ?? []) {
     atoms.push([rel, q(v)]);
+  }
+};
+
+const pushArtifactAndWorkspaceAtoms = (
+  atoms: unknown[],
+  facts: RepoFacts
+): void => {
+  for (const entry of facts.manifestArtifacts ?? []) {
+    atoms.push(["manifest_artifact", q(entry.pattern), q(entry.driver)]);
+  }
+  for (const entry of facts.gitattributesDrivers ?? []) {
+    atoms.push(["gitattributes_driver", q(entry.pattern), q(entry.driver)]);
+  }
+  for (const entry of facts.reachIsolationViolations ?? []) {
+    atoms.push(["reach_isolation_violation", q(entry.test), q(entry.reached)]);
+  }
+  for (const tc of facts.workspaceTestConfigs ?? []) {
+    atoms.push([
+      "workspace_test_config",
+      q(tc.pkg),
+      q(tc.dir),
+      tc.hasTests,
+      tc.hasVitestConfig,
+      q(tc.testScript),
+    ]);
+  }
+  pushUnary(atoms, "turbo_duplicate_key", facts.turboDuplicateKeys);
+  for (const dup of facts.manifestDuplicateKeys ?? []) {
+    atoms.push(["manifest_duplicate_key", q(dup.file), q(dup.key)]);
+  }
+  for (const task of facts.turboBuildTasks ?? []) {
+    atoms.push(["turbo_build_task", q(task.task), task.excludesTests]);
   }
 };
 
@@ -1303,15 +1668,7 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   for (const entry of facts.frictionSurfaceCounts ?? []) {
     atoms.push(["friction_surface_count", q(entry.surface), entry.count]);
   }
-  for (const entry of facts.manifestArtifacts ?? []) {
-    atoms.push(["manifest_artifact", q(entry.pattern), q(entry.driver)]);
-  }
-  for (const entry of facts.gitattributesDrivers ?? []) {
-    atoms.push(["gitattributes_driver", q(entry.pattern), q(entry.driver)]);
-  }
-  for (const entry of facts.reachIsolationViolations ?? []) {
-    atoms.push(["reach_isolation_violation", q(entry.test), q(entry.reached)]);
-  }
+  pushArtifactAndWorkspaceAtoms(atoms, facts);
 };
 
 const pushGuaranteeAtoms = (atoms: unknown[], facts: RepoFacts): void => {
@@ -1354,6 +1711,9 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
   }
   for (const imp of facts.fileImports) {
     atoms.push(["file_import", q(imp.path), q(imp.target), q(imp.targetLayer)]);
+  }
+  for (const edge of facts.runtimeImports ?? []) {
+    atoms.push(["runtime_import", q(edge.from), q(edge.to)]);
   }
   for (const vs of facts.versionSources) {
     atoms.push(["pkg_version_source", q(vs.pkg), q(vs.source), q(vs.version)]);
@@ -1412,6 +1772,12 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
       facts.mutationCatalog.total,
       facts.mutationCatalog.stale,
     ]);
+    if (facts.mutationCatalog.autoRecoverable !== undefined) {
+      atoms.push([
+        "auto_recoverable_mutations",
+        facts.mutationCatalog.autoRecoverable,
+      ]);
+    }
   }
   pushLockAndFrictionAtoms(atoms, facts);
   return atoms;
@@ -1477,7 +1843,11 @@ export const evaluateRepoPolicy = (
       );
     }
 
-    const atoms = factsToLionAtoms(facts);
+    const declaredKinds = extractPolicyViolationKinds(policyProgram);
+    const atoms = [
+      ...factsToLionAtoms(facts),
+      ...declaredKinds.map((kind) => ["policy_violation_kind", q(kind)]),
+    ];
     if (atoms.length > 0) {
       const factOutcome = yield* evaluate(lion, ["fact", ...atoms], {
         database: db,
@@ -1541,7 +1911,10 @@ export const diffRepoPolicy = (
       ["relation", "baseline_violation", ["kind", "subject", "detail"]],
       { database: db }
     );
-    const baseAtoms = factsToLionAtoms(baseline);
+    const declaredKindAtoms = extractPolicyViolationKinds(policyProgram).map(
+      (kind) => ["policy_violation_kind", q(kind)]
+    );
+    const baseAtoms = [...factsToLionAtoms(baseline), ...declaredKindAtoms];
     if (baseAtoms.length > 0) {
       yield* evaluate(lion, ["fact", ...baseAtoms], { database: db });
     }
@@ -1564,7 +1937,7 @@ export const diffRepoPolicy = (
       }
     }
 
-    const candAtoms = factsToLionAtoms(candidate);
+    const candAtoms = [...factsToLionAtoms(candidate), ...declaredKindAtoms];
     const changes: unknown[] = [];
     for (const atom of baseAtoms) {
       changes.push(["retract", atom]);
@@ -1673,35 +2046,82 @@ export const readPolicyThresholds = (
 };
 
 /**
- * Returns an actionable copy-paste remediation hint for common policy violations
- * (such as unmapped `@lionlang/core` error messages or unbacked friction gates).
+ * Extracts every declared `policy_violation` kind from `rule` forms in a Lion
+ * policy program so `missing-policy-hint` can verify hint completeness inside Lion.
+ */
+export const extractPolicyViolationKinds = (
+  policyProgram: unknown
+): string[] => {
+  const kinds = new Set<string>();
+  const forms = Array.isArray(policyProgram) ? policyProgram : [];
+  for (const form of forms) {
+    if (
+      Array.isArray(form) &&
+      form[0] === "rule" &&
+      Array.isArray(form[1]) &&
+      form[1][0] === "policy_violation" &&
+      typeof form[1][1] === "string"
+    ) {
+      kinds.add(form[1][1]);
+    }
+  }
+  return [...kinds].sort();
+};
+
+/**
+ * Extracts declarative `["policy_hint", kind, template]` facts from a parsed
+ * Lion policy program so remediation hints live alongside rules instead of an
+ * append-only TypeScript `if`-chain.
+ */
+export const extractPolicyHints = (
+  policyProgram: unknown
+): ReadonlyMap<string, string> => {
+  const hints = new Map<string, string>();
+  const forms = Array.isArray(policyProgram) ? policyProgram : [];
+  for (const form of forms) {
+    if (!Array.isArray(form) || form[0] !== "fact") {
+      continue;
+    }
+    for (const row of form.slice(1)) {
+      if (
+        Array.isArray(row) &&
+        row[0] === "policy_hint" &&
+        typeof row[1] === "string" &&
+        typeof row[2] === "string"
+      ) {
+        hints.set(row[1], row[2]);
+      }
+    }
+  }
+  return hints;
+};
+
+let cachedDefaultPolicyHints: ReadonlyMap<string, string> | undefined;
+
+const getDefaultPolicyHints = (): ReadonlyMap<string, string> => {
+  if (cachedDefaultPolicyHints === undefined) {
+    cachedDefaultPolicyHints = extractPolicyHints(
+      loadPolicyProgram(REPOSITORY)
+    );
+  }
+  return cachedDefaultPolicyHints;
+};
+
+/**
+ * Renders an actionable copy-paste remediation hint for any policy violation
+ * from declarative `policy_hint` facts in `policy/repo-invariants.json`
+ * (supporting `{subject}`, `{detail}`, and `{subject_json}` placeholders).
  */
 export const formatPolicyHint = (
-  violation: Pick<PolicyViolation, "detail" | "kind" | "subject">
+  violation: Pick<PolicyViolation, "detail" | "kind" | "subject">,
+  hints: ReadonlyMap<string, string> = getDefaultPolicyHints()
 ): string | undefined => {
-  if (violation.kind === "unread-message-rule") {
-    return `add ["reads", ["quote", ${JSON.stringify(violation.subject)}], ["quote", "<rule-name>"]] to packages/metrics/src/message-rules.json`;
+  const template = hints.get(violation.kind);
+  if (template === undefined) {
+    return undefined;
   }
-  if (violation.kind === "unbacked-friction-gate") {
-    return `ensure gate "${violation.detail}" exists as a file path, "policy:<kind>" invariant, or "probe:<case>" probe (or set status to "open")`;
-  }
-  if (violation.kind === "duplicate-friction-lesson") {
-    return `deduplicate friction_lesson id "${violation.subject}" across policy/friction.json and policy/friction/*.json`;
-  }
-  if (violation.kind === "legacy-friction-append") {
-    return "move new friction_lesson entries into policy/friction/<topic>.json instead of appending to frozen legacy policy/friction.json";
-  }
-  if (violation.kind === "friction-symptom-cluster") {
-    return `surface "${violation.subject}" hit its friction cluster ceiling (${violation.detail}): address the repeating root-cause class instead of adding another symptom patch`;
-  }
-  if (violation.kind === "missing-gitattributes-driver") {
-    return `add "${violation.subject}" (${violation.detail}) to .gitattributes or update policy/generated-artifacts.json`;
-  }
-  if (violation.kind === "reach-isolation-violation") {
-    return `decouple test "${violation.subject}" from reaching "${violation.detail}" (then refresh with \`bun run affected --map --only ${violation.subject}\`)`;
-  }
-  if (violation.kind === "guarantee-limit-drift") {
-    return "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`";
-  }
-  return undefined;
+  return template
+    .replaceAll("{subject_json}", JSON.stringify(violation.subject))
+    .replaceAll("{subject}", violation.subject)
+    .replaceAll("{detail}", violation.detail);
 };
