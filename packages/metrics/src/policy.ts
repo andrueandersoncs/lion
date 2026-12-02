@@ -120,6 +120,11 @@ export interface TurboBuildTaskFact {
   readonly task: string;
 }
 
+export interface ManifestDuplicateKeyFact {
+  readonly file: string;
+  readonly key: string;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -140,6 +145,7 @@ export interface RepoFacts {
   readonly frictionLessons?: readonly FrictionLessonFact[];
   readonly httpRoutes?: readonly string[];
   readonly lockfileWorkspaceDeps?: readonly WorkspaceDepRangeFact[];
+  readonly manifestDuplicateKeys?: readonly ManifestDuplicateKeyFact[];
   readonly mcpTools?: readonly string[];
   readonly mutationCatalog?: MutationCatalogFact;
   readonly readMessages?: readonly string[];
@@ -1376,6 +1382,38 @@ const collectTurboConfigData = (repoRoot: string) => {
   return { turboBuildTasks, turboDuplicateKeys };
 };
 
+/** Scans root `package.json` and every `packages/*\/package.json` for duplicate JSON keys. */
+export const collectManifestDuplicateKeys = (
+  repoRoot: string
+): readonly ManifestDuplicateKeyFact[] => {
+  const relPaths: string[] = [];
+  if (existsSync(join(repoRoot, "package.json"))) {
+    relPaths.push("package.json");
+  }
+  const packagesDir = join(repoRoot, "packages");
+  if (existsSync(packagesDir)) {
+    const entries = readdirSync(packagesDir, { withFileTypes: true }).sort(
+      (a, b) => a.name.localeCompare(b.name)
+    );
+    for (const entry of entries) {
+      const rel = `packages/${entry.name}/package.json`;
+      if (entry.isDirectory() && existsSync(join(repoRoot, rel))) {
+        relPaths.push(rel);
+      }
+    }
+  }
+  const out: ManifestDuplicateKeyFact[] = [];
+  for (const file of relPaths) {
+    const dups = findDuplicateJsonKeys(
+      readFileSync(join(repoRoot, file), "utf8")
+    );
+    for (const key of dups) {
+      out.push({ file, key });
+    }
+  }
+  return out;
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
@@ -1391,6 +1429,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     pkgData.workspacePkgs
   );
   const turboData = collectTurboConfigData(repoRoot);
+  const manifestDuplicateKeys = collectManifestDuplicateKeys(repoRoot);
   const extraAtoms = POLICY_EXTENSIONS.flatMap((ext) =>
     ext.collectAtoms(repoRoot, pkgData.workspacePkgs)
   );
@@ -1418,6 +1457,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     frictionLessons: frictionData.frictionLessons,
     httpRoutes: docsData.httpRoutes,
     lockfileWorkspaceDeps: lockData.lockfileWorkspaceDeps,
+    manifestDuplicateKeys,
     mcpTools: docsData.mcpTools,
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
     readMessages: collectReadMessages(repoRoot),
@@ -1497,6 +1537,9 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
     ]);
   }
   pushUnary(atoms, "turbo_duplicate_key", facts.turboDuplicateKeys);
+  for (const dup of facts.manifestDuplicateKeys ?? []) {
+    atoms.push(["manifest_duplicate_key", q(dup.file), q(dup.key)]);
+  }
   for (const task of facts.turboBuildTasks ?? []) {
     atoms.push(["turbo_build_task", q(task.task), task.excludesTests]);
   }

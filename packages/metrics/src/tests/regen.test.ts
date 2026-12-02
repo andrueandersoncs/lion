@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
-  cleanGitEnv as cleanSharedGitEnv,
+  cleanGitEnv,
   consumeMergedGeneratedPaths,
   FRICTION_LEDGER_PATH,
   gitEnvForCwd,
@@ -27,6 +27,7 @@ import {
   mergePolicyInvariantsJson,
   POLICY_INVARIANTS_PATH,
   parseHeadParentCount,
+  REPO_GIT_ENV_KEYS,
   regenActionsFor,
   resolveGeneratedMerge,
   resolveGitDir,
@@ -44,20 +45,6 @@ import {
   STATIC_GENERATED_FILES,
 } from "../regen.ts";
 import { REPOSITORY } from "../sources.ts";
-
-const REPO_GIT_ENV_KEYS = new Set([
-  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-  "GIT_COMMON_DIR",
-  "GIT_DIR",
-  "GIT_INDEX_FILE",
-  "GIT_OBJECT_DIRECTORY",
-  "GIT_WORK_TREE",
-]);
-
-const cleanGitEnv = (): NodeJS.ProcessEnv =>
-  Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !REPO_GIT_ENV_KEYS.has(key))
-  );
 
 describe("regen conflict classification", () => {
   it.prop(
@@ -659,7 +646,7 @@ describe("policy/friction.json 3-way union merge", () => {
           expect(result[key]).toBeUndefined();
         }
       }
-      const cleaned = cleanSharedGitEnv(inputEnv);
+      const cleaned = cleanGitEnv(inputEnv);
       expect(cleaned.CUSTOM_FLAG).toBe(customVal);
       expect(cleaned.GIT_DIR).toBeUndefined();
     },
