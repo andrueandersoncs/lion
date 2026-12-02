@@ -1,0 +1,84 @@
+{
+  "title": "Support tuple/value-matched mutation re-anchoring, ratchet stale ceiling to 172, add merge-main --wait for transient main locks, and harden test-time-limit probe",
+  "context": "After syncing with main (8517c4b), three concrete polish gaps remained: (1) bun run mutate --reanchor still reported 10 auto-recoverable formatting-drift anchors in packages/core/src/modules/lib/{guard,shared}.ts because they are declared as 4-element array tuples [name, file, find, replace] in packages/metrics/src/mutations.ts rather than object literals or 3-arg helper calls; (2) packages/metrics/merge-main.ts exited immediately on transient main-in-progress-op or main-index-locked blockers from concurrent worktrees and lacked an import.meta.main guard for direct test reach; and (3) history/research/probes/tests.json's test-time-limit probe did not recognize the BASE_VITEST_TIMEOUT_MS = 120_000 constant now exported by vitest.shared.ts.",
+  "decision": "Resolve all three cleanly. First, extend applyReanchorsToSource() in packages/metrics/src/mutation.ts to rewrite find literals in array-tuple declarations and arbitrary-position helper calls by matching previousFind alongside mutation name, run bun run mutate --reanchor --write to recover all 10 remaining auto-recoverable guard/shared anchors (leaving 0 auto-recoverable and 172 manual), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 185 down to 172. Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both. Third, update the test-time-limit probe in history/research/probes/tests.json to recognize BASE_VITEST_TIMEOUT_MS = 120_000 in vitest.shared.ts.",
+  "consequences": "Zero auto-recoverable stale mutations remain in packages/metrics/src/mutations.ts with policy enforcing mutation_stale_ceiling = 172; bun run merge-main --wait <seconds> cleanly waits out concurrent worktree merges without polling by hand and fails fast on permanent blockers; merge-main.ts is directly covered in tests; and test-time-limit stays resilient to vitest.shared.ts parameter naming.",
+  "alternatives": [
+    {
+      "option": "Hand-edit the 10 array-tuple mutation anchors in mutations.ts without upgrading applyReanchorsToSource()",
+      "rejected": "Leaves bun run mutate --reanchor --write incomplete for array-tuple mutation tables whenever future extractions drift formatting."
+    },
+    {
+      "option": "Have merge-main --wait also wait on main-dirty or current-dirty",
+      "rejected": "Dirty uncommitted files are permanent blockers requiring human or agent action, unlike transient MERGE_HEAD or index.lock states."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Resolve all three cleanly. First, extend applyReanchorsToSource() in packages/metrics/src/mutation.ts to rewrite find literals in array-tuple declarations and arbitrary-position helper calls by matching previousFind alongside mutation name, run bun run mutate --reanchor --write to recover all 10 remaining auto-recoverable guard/shared anchors (leaving 0 auto-recoverable and 172 manual), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 185 down to 172. Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both. Third, update the test-time-limit probe in history/research/probes/tests.json to recognize BASE_VITEST_TIMEOUT_MS = 120_000 in vitest.shared.ts.",
+      "says": {
+        "decision": "tuple-reanchor-and-merge-main-wait",
+        "chose": "tuple-aware-reanchor-ratchet-172-and-merge-main-wait-flag",
+        "over": [
+          "manual-one-off-tuple-edits",
+          "wait-on-permanent-dirty-blockers"
+        ],
+        "area": "metrics",
+        "because": "matching previousFind in array tuples makes mutate --reanchor --write complete across all mutation declaration styles, ratcheting to 172 locks in zero auto-recoverable stale anchors, and --wait on transient main locks avoids manual polling while failing fast on permanent blockers"
+      }
+    },
+    {
+      "quote": "First, extend applyReanchorsToSource() in packages/metrics/src/mutation.ts to rewrite find literals in array-tuple declarations and arbitrary-position helper calls by matching previousFind alongside mutation name, run bun run mutate --reanchor --write to recover all 10 remaining auto-recoverable guard/shared anchors (leaving 0 auto-recoverable and 172 manual), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 185 down to 172.",
+      "says": {
+        "rule": "tuple-reanchor-recovers-all-auto-anchors-and-ratchets-to-172",
+        "holds": true,
+        "statement": "applyReanchorsToSource() handles array-tuple mutation entries and policy/repo-invariants.json enforces mutation_stale_ceiling <= 172.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "tuple-reanchor-and-ceiling-172",
+            "is": "ratcheted-172"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both.",
+      "says": {
+        "feature": "merge-main-wait-option",
+        "kind": "option",
+        "present": true
+      }
+    },
+    {
+      "quote": "Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both.",
+      "says": {
+        "rule": "merge-main-supports-wait-for-transient-blockers",
+        "holds": true,
+        "statement": "bun run merge-main supports --wait <seconds> to wait out transient main-in-progress-op and main-index-locked blockers and guards top-level execution with import.meta.main.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "merge-main-wait-flag",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Third, update the test-time-limit probe in history/research/probes/tests.json to recognize BASE_VITEST_TIMEOUT_MS = 120_000 in vitest.shared.ts.",
+      "says": {
+        "rule": "test-time-limit-probe-recognizes-base-timeout-constant",
+        "holds": true,
+        "statement": "history/research/probes/tests.json recognizes BASE_VITEST_TIMEOUT_MS = 120_000 in vitest.shared.ts.",
+        "area": "tests",
+        "predicts": [
+          {
+            "behavior": "test-time-limit-base-constant-probe",
+            "is": "recognized"
+          }
+        ]
+      }
+    }
+  ]
+}

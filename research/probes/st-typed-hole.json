@@ -1,0 +1,6 @@
+[
+  "begin",
+  ["schema", "Cents", ["schema/allOf", "value/integer?", ["lambda", ["n"], ["number/greaterThanOrEqualTo", "n", 0]]]],
+  ["define", "refund", ["lambda", [["amount", "Cents"]], ["hole", "refund_policy", "Cents"], "Cents"]],
+  ["refund", 10]
+]
