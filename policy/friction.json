@@ -397,6 +397,24 @@
       "promoted",
       "packages/metrics/src/merge-main.ts",
       "probe:merge-main-bare-config-diagnostic"
+    ],
+    [
+      "friction_lesson",
+      "turbo-build-cache-test-invalidation",
+      "agent",
+      "build",
+      "promoted",
+      "turbo.json",
+      "policy:turbo-build-hashes-tests"
+    ],
+    [
+      "friction_lesson",
+      "turbo-json-duplicate-task-keys",
+      "agent",
+      "build",
+      "promoted",
+      "turbo.json",
+      "policy:turbo-duplicate-key"
     ]
   ]
 ]

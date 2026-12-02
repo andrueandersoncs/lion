@@ -13,6 +13,7 @@ import {
   diffRepoPolicy,
   evaluateRepoPolicy,
   type FrictionLessonFact,
+  findDuplicateJsonKeys,
   formatPolicyHint,
   loadPolicyProgram,
   mergeFrictionLessonSources,
@@ -678,6 +679,64 @@ describe("declarative Lion repo policy gate", () => {
       ).toBeUndefined();
     },
     { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "findDuplicateJsonKeys detects duplicate keys inside any JSON object while ignoring identical keys in sibling objects or string values",
+    {
+      dupKey: identArb,
+      hasDuplicate: Arbitrary.schema(Schema.Boolean),
+      otherKey: identArb,
+    },
+    ({ dupKey, hasDuplicate, otherKey }) => {
+      const safeOther = otherKey === dupKey ? `${otherKey}x` : otherKey;
+      const body = hasDuplicate
+        ? `{"tasks":{"${dupKey}":{"cache":false},"${safeOther}":{"dependsOn":["${dupKey}"]},"${dupKey}":{"cache":true}},"sibling":{"${dupKey}":1}}`
+        : `{"tasks":{"${dupKey}":{"cache":false},"${safeOther}":{"dependsOn":["${dupKey}"]}},"sibling":{"${dupKey}":1}}`;
+      expect(findDuplicateJsonKeys(body)).toEqual(hasDuplicate ? [dupKey] : []);
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.effect.prop(
+    "flags turbo-duplicate-key and turbo-build-hashes-tests violations with kernel-verified why proofs",
+    {
+      dupKey: identArb,
+      excludesTests: Arbitrary.schema(Schema.Boolean),
+      hasDup: Arbitrary.schema(Schema.Boolean),
+      taskName: Arbitrary.schema(
+        Schema.Literals(["build", "@lionlang/site-runtime#build"])
+      ),
+    },
+    ({ dupKey, excludesTests, hasDup, taskName }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          turboBuildTasks: [{ excludesTests, task: taskName }],
+          turboDuplicateKeys: hasDup ? [dupKey] : [],
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const dupHit = report.violations.find(
+          (v) => v.kind === "turbo-duplicate-key" && v.subject === dupKey
+        );
+        const buildHit = report.violations.find(
+          (v) => v.kind === "turbo-build-hashes-tests" && v.subject === taskName
+        );
+        if (hasDup) {
+          expect(dupHit).toBeDefined();
+          expect(dupHit?.proofValid).toBe(true);
+        } else {
+          expect(dupHit).toBeUndefined();
+        }
+        if (excludesTests) {
+          expect(buildHit).toBeUndefined();
+        } else {
+          expect(buildHit).toBeDefined();
+          expect(buildHit?.proofValid).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 25 } }
   );
 
   it.prop(
