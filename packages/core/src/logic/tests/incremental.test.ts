@@ -14,13 +14,16 @@ import { run } from "@/evaluation/evaluate";
 import { LogicDatabase } from "@/logic/database";
 import { readsOnlyArguments } from "@/logic/terms";
 import { stdlib } from "@/modules";
-import { attempt, element, oneOf } from "./programs";
+import { attempt, element, oneOf, scaledTestTimeoutMs } from "./programs";
 
 type Form = readonly unknown[];
 
 // A break here shows only when one particular kind of invariant meets one
 // particular change, so the property runs more often than most.
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 1000 } };
+const OPTIONS = {
+  arbitrary: { runs: 1000 },
+  timeout: scaledTestTimeoutMs(120_000),
+};
 
 // Few members, so the facts of different relations often meet in one.
 const DOMAIN = [0, 1, 2];

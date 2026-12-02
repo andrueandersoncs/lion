@@ -18,9 +18,10 @@ docs/artifacts/*.html merge=lion-generated
 docs/lion-worker.js merge=lion-generated
 docs/lion-artifact-runtime.js merge=lion-generated
 
-# Append-only hand-authored research run index: union-merge keeps rows from
-# concurrent research branches instead of conflicting or discarding either side.
-research/README.md merge=union
+# Append-only hand-authored research run index: semantically 3-way union-merged
+# by run id in the `## Runs` Markdown table via `lion-generated` (concurrent
+# additions and single-side row updates merge cleanly; same-run edits conflict).
+research/README.md merge=lion-generated
 
 # Append-only friction lesson ledgers: semantically union-merged by lesson id
 # via `lion-generated` (concurrent additions merge cleanly; same-id edits still conflict).
@@ -30,3 +31,9 @@ policy/friction/*.json merge=lion-generated
 # Append-only error-message rule catalog: semantically 3-way union-merged by
 # stated/kept rule name and reads message text via `lion-generated`.
 packages/metrics/src/message-rules.json merge=lion-generated
+
+# Declarative repository policy invariants: semantically 3-way merged by
+# relation/threshold/form key via `lion-generated` (disjoint additions merge
+# cleanly; conflicting edits to the same relation or ratchet threshold fail safely).
+policy/repo-invariants.json merge=lion-generated
+policy/invariants/*.json merge=lion-generated

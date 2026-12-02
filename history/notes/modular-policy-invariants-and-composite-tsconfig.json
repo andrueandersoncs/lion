@@ -1,0 +1,108 @@
+{
+  "title": "Support modular policy/invariants/*.json, PolicyExtension collectors, semantic policy merge, and composite-tsconfig Vitest guard",
+  "context": "Concurrent worktrees adding new Lion repository policy invariants repeatedly collide at the bottom of monolithic policy/repo-invariants.json and inside packages/metrics/src/policy.ts (just as probes.json and policy/friction.json collided before gaining per-topic directories and semantic merge support). Separately, adding vitest.config.ts importing ../../vitest.shared.ts to a package with compilerOptions.composite=true in tsconfig.json triggers TS6307 unless ../../vitest.shared.ts is included, and no repo policy invariant caught this mismatch before typecheck.",
+  "decision": "Introduce modular per-topic policy/invariants/*.json loading alongside policy/repo-invariants.json in packages/metrics/src/policy.ts (collectPolicyProgramFiles, mergePolicyPrograms) and packages/history/src/plan.ts (readPolicyViolationKinds); add a PolicyExtension registry (packages/metrics/src/policy/extensions.ts and RepoFacts.extraAtoms) so new invariants register collectors and hints in separate files; add 3-way semantic Lion-program form merging (mergePolicyInvariantsJson) for policy/repo-invariants.json and policy/invariants/*.json in packages/metrics/src/merge-driver.ts, packages/metrics/merge-generated.ts, and .gitattributes; and dogfood the architecture with policy/invariants/composite-vitest-tsconfig.json and packages/metrics/src/policy/composite-vitest-tsconfig.ts enforcing composite-tsconfig-missing-vitest-shared across all workspace packages.",
+  "consequences": "Concurrent worktrees can add independent policy invariants as standalone policy/invariants/<topic>.json and packages/metrics/src/policy/<topic>.ts files with zero conflicts; disjoint edits to legacy policy/repo-invariants.json auto-merge cleanly via lion-generated while conflicting edits to the same relation or ratchet threshold fail safely; history plan verifies policy:<kind> gates across both legacy and modular invariant files; and bun run policy permanently prevents TS6307 composite tsconfig regressions whenever a package adds vitest.config.ts.",
+  "alternatives": [
+    {
+      "option": "Only add a merge driver to policy/repo-invariants.json without policy/invariants/*.json or PolicyExtension",
+      "rejected": "Leaves policy/repo-invariants.json and packages/metrics/src/policy.ts growing monotonically and still causes merge conflicts inside policy.ts whenever two branches add fact collectors."
+    },
+    {
+      "option": "Split all existing rules out of policy/repo-invariants.json immediately",
+      "rejected": "Would break standing probes and concurrent branches editing policy/repo-invariants.json; additive loading preserves 100% backward compatibility while making all future invariants conflict-free."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Introduce modular per-topic policy/invariants/*.json loading alongside policy/repo-invariants.json in packages/metrics/src/policy.ts (collectPolicyProgramFiles, mergePolicyPrograms) and packages/history/src/plan.ts (readPolicyViolationKinds); add a PolicyExtension registry (packages/metrics/src/policy/extensions.ts and RepoFacts.extraAtoms) so new invariants register collectors and hints in separate files; add 3-way semantic Lion-program form merging (mergePolicyInvariantsJson) for policy/repo-invariants.json and policy/invariants/*.json in packages/metrics/src/merge-driver.ts, packages/metrics/merge-generated.ts, and .gitattributes; and dogfood the architecture with policy/invariants/composite-vitest-tsconfig.json and packages/metrics/src/policy/composite-vitest-tsconfig.ts enforcing composite-tsconfig-missing-vitest-shared across all workspace packages.",
+      "says": {
+        "area": "process",
+        "because": "Combining per-topic invariant directories, modular collector extensions, and semantic 3-way merging eliminates monolithic policy merge contention permanently without breaking legacy policy/repo-invariants.json.",
+        "chose": "modular-policy-invariants-and-extensions",
+        "decision": "modular-policy-invariants-architecture",
+        "over": [
+          "monolithic-policy-merge-driver-only",
+          "break-legacy-repo-invariants-file"
+        ]
+      }
+    },
+    {
+      "quote": "Introduce modular per-topic policy/invariants/*.json loading alongside policy/repo-invariants.json in packages/metrics/src/policy.ts (collectPolicyProgramFiles, mergePolicyPrograms) and packages/history/src/plan.ts (readPolicyViolationKinds)",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "modular-policy-invariants-support",
+            "is": "supported"
+          }
+        ],
+        "rule": "policy-and-plan-load-modular-invariants-directory",
+        "statement": "Both policy.ts and history plan load policy/invariants/*.json alongside policy/repo-invariants.json."
+      }
+    },
+    {
+      "quote": "add 3-way semantic Lion-program form merging (mergePolicyInvariantsJson) for policy/repo-invariants.json and policy/invariants/*.json in packages/metrics/src/merge-driver.ts, packages/metrics/merge-generated.ts, and .gitattributes",
+      "says": {
+        "area": "build",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "policy-invariants-semantic-merge",
+            "is": "enabled"
+          }
+        ],
+        "rule": "lion-generated-semantically-merges-policy-invariants",
+        "statement": "The lion-generated merge driver semantically 3-way merges policy/repo-invariants.json and policy/invariants/*.json via mergePolicyInvariantsJson."
+      }
+    },
+    {
+      "quote": "dogfood the architecture with policy/invariants/composite-vitest-tsconfig.json and packages/metrics/src/policy/composite-vitest-tsconfig.ts enforcing composite-tsconfig-missing-vitest-shared across all workspace packages.",
+      "says": {
+        "area": "tests",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "composite-vitest-tsconfig-invariant",
+            "is": "enforced"
+          }
+        ],
+        "rule": "policy-enforces-composite-tsconfig-includes-vitest-shared",
+        "statement": "Modular policy/invariants/composite-vitest-tsconfig.json enforces that composite tsconfig.json files matching vitest.config.ts include ../../vitest.shared.ts."
+      }
+    },
+    {
+      "quote": "Introduce modular per-topic policy/invariants/*.json loading alongside policy/repo-invariants.json in packages/metrics/src/policy.ts (collectPolicyProgramFiles, mergePolicyPrograms) and packages/history/src/plan.ts (readPolicyViolationKinds)",
+      "says": {
+        "area": "process",
+        "behavior": "modular-policy-invariants-support",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "add 3-way semantic Lion-program form merging (mergePolicyInvariantsJson) for policy/repo-invariants.json and policy/invariants/*.json in packages/metrics/src/merge-driver.ts, packages/metrics/merge-generated.ts, and .gitattributes",
+      "says": {
+        "area": "build",
+        "behavior": "policy-invariants-semantic-merge",
+        "is": "enabled"
+      }
+    },
+    {
+      "quote": "dogfood the architecture with policy/invariants/composite-vitest-tsconfig.json and packages/metrics/src/policy/composite-vitest-tsconfig.ts enforcing composite-tsconfig-missing-vitest-shared across all workspace packages.",
+      "says": {
+        "area": "tests",
+        "behavior": "composite-vitest-tsconfig-invariant",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "add a PolicyExtension registry (packages/metrics/src/policy/extensions.ts and RepoFacts.extraAtoms) so new invariants register collectors and hints in separate files",
+      "says": {
+        "feature": "modular-policy-invariants-and-extensions",
+        "kind": "capability",
+        "present": true
+      }
+    }
+  ]
+}

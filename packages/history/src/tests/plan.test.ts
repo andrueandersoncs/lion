@@ -16,6 +16,7 @@ import {
   type CommitSummary,
   evaluatePlan,
   findAtRiskProbes,
+  findDirectAtRiskProbes,
   findUnclaimedCommits,
   findUnquotedProbeBindingErrors,
   formatClaimScaffold,
@@ -1011,5 +1012,68 @@ describe("plan evaluation in Lion", () => {
       expect(unclaimed).toEqual([]);
     },
     { arbitrary: { runs: 32 } }
+  );
+
+  it.prop(
+    "findDirectAtRiskProbes selects only non-repo/run probes directly reading changedFiles, respects excludeKeys, deduplicates by probeKey, and formatPlanReport prints [AT-RISK]",
+    {
+      excludeDirect: flagArb,
+      targetFile: Arbitrary.schema(
+        Schema.Literals([
+          "packages/metrics/merge-generated.ts",
+          "packages/history/src/plan.ts",
+        ])
+      ),
+      touchesTarget: flagArb,
+    },
+    ({ excludeDirect, targetFile, touchesTarget }) => {
+      const directProbe: Probe = {
+        area: "metrics",
+        case: "direct-file-probe",
+        program: ["string/includes", ["repo/read", targetFile], "export"],
+      };
+      const repoRunProbe: Probe = {
+        area: "metrics",
+        case: "slow-run-probe",
+        program: [
+          "begin",
+          ["repo/read", targetFile],
+          ["repo/run", "docs-check"],
+        ],
+      };
+      const globProbe: Probe = {
+        area: "metrics",
+        case: "repo-wide-glob",
+        program: ["repo/files", "*.json"],
+      };
+      const located = [
+        { file: "history/research/probes/a.json", probe: directProbe },
+        { file: "history/research/probes/dup.json", probe: directProbe },
+        { file: "history/research/probes/run.json", probe: repoRunProbe },
+        { file: "history/research/probes/glob.json", probe: globProbe },
+      ];
+      const changed = touchesTarget ? [targetFile] : ["unrelated.ts"];
+      const exclude = new Set<string>(
+        excludeDirect ? ["behavior:direct-file-probe"] : []
+      );
+      const selected = findDirectAtRiskProbes(located, changed, exclude);
+      const expectHit = touchesTarget && !excludeDirect;
+      expect(selected.map((s) => s.file)).toEqual(
+        expectHit ? ["history/research/probes/a.json"] : []
+      );
+
+      const formatted = formatPlanReport("demo-plan", {
+        atRiskErrors: ["behavior:direct-file-probe (a.json): regressed"],
+        complete: false,
+        pending: [],
+        quoteErrors: [],
+        satisfied: [],
+        schemaErrors: [],
+        unprobed: [],
+      });
+      expect(formatted).toContain("[AT-RISK] behavior:direct-file-probe");
+      expect(formatted).toContain("1 at-risk regressions");
+    },
+    { arbitrary: { runs: 24 } }
   );
 });

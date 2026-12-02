@@ -633,22 +633,19 @@
       "cond",
       [
         [
-          "boolean/and",
+          "repo/includes-tokens?",
           [
-            "string/includes",
-            [
-              "repo/read",
-              ".husky/pre-commit"
-            ],
-            "ultracite fix"
+            "repo/read",
+            ".husky/pre-commit"
           ],
           [
-            "string/includes",
+            "quote",
             [
-              "repo/read",
-              ".husky/pre-commit"
-            ],
-            "git add"
+              "ultracite",
+              "fix",
+              "git",
+              "add"
+            ]
           ]
         ],
         [
