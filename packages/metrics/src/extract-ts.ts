@@ -67,6 +67,32 @@ const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = {
   "||": 'use ["or", ...]',
 };
 
+const BARE_GLOBAL_HINTS: Readonly<Record<string, string>> = {
+  Array: 'use ["ts/call", ["global", "Array"], ...]',
+  BigInt: 'use ["ts/call", ["global", "BigInt"], ...]',
+  Boolean: 'use ["ts/call", ["global", "Boolean"], ...]',
+  Date: 'use ["new", "Date", ...] or ["ts/call", ["global", "Date"], ...]',
+  Error: 'use ["new", "Error", ...] or ["ts/call", ["global", "Error"], ...]',
+  JSON: 'use [".call", ["global", "JSON"], ...]',
+  Map: 'use ["new", "Map", ...]',
+  Math: 'use [".call", ["global", "Math"], ...]',
+  Number: 'use ["ts/call", ["global", "Number"], ...]',
+  Object: 'use ["ts/call", ["global", "Object"], ...]',
+  Promise:
+    'use ["new", "Promise", ...] or [".call", ["global", "Promise"], ...]',
+  RangeError: 'use ["new", "RangeError", ...]',
+  RegExp: 'use ["new", "RegExp", ...]',
+  Set: 'use ["new", "Set", ...]',
+  String: 'use ["ts/call", ["global", "String"], ...]',
+  Symbol: 'use ["ts/call", ["global", "Symbol"], ...]',
+  TextDecoder: 'use ["new", "TextDecoder", ...]',
+  TextEncoder: 'use ["new", "TextEncoder", ...]',
+  TypeError: 'use ["new", "TypeError", ...]',
+  Uint8Array: 'use ["new", "Uint8Array", ...]',
+  WeakMap: 'use ["new", "WeakMap", ...]',
+  WeakSet: 'use ["new", "WeakSet", ...]',
+};
+
 type ArityRange = readonly [number, number];
 
 const IDENT_TOKEN_REGEX = /[A-Za-z_$][A-Za-z0-9_$]*/g;
@@ -170,8 +196,32 @@ const collectFunctionArities = (
   return arities;
 };
 
+const collectDeclaredNames = (spec: LionModuleSpec): ReadonlySet<string> => {
+  const names = new Set<string>();
+  for (const fn of spec.functions) {
+    names.add(fn.name);
+  }
+  for (const c of spec.constants ?? []) {
+    names.add(c.name);
+  }
+  for (const cls of spec.classes ?? []) {
+    names.add(cls.name);
+  }
+  for (const imp of spec.imports ?? []) {
+    for (const rawName of imp.names ?? []) {
+      const parts = rawName.split(IMPORT_ALIAS_SPLIT_REGEX);
+      const localName = (parts[1] ?? parts[0] ?? "").trim();
+      if (localName.length > 0) {
+        names.add(localName);
+      }
+    }
+  }
+  return names;
+};
+
 interface WalkContext {
   readonly arities: ReadonlyMap<string, ArityRange>;
+  readonly declaredNames: ReadonlySet<string>;
   readonly errors: string[];
   readonly where: string;
 }
@@ -368,6 +418,14 @@ const walkCallForm = (
     ctx.errors.push(
       `${ctx.where}: invalid Lion spec operator "${head}" (${INVALID_OPERATOR_HINTS[head]})`
     );
+  } else if (
+    Object.hasOwn(BARE_GLOBAL_HINTS, head) &&
+    !shadowed.has(head) &&
+    !ctx.declaredNames.has(head)
+  ) {
+    ctx.errors.push(
+      `${ctx.where}: bare JS global "${head}" cannot be called directly in a Lion spec (${BARE_GLOBAL_HINTS[head]})`
+    );
   }
   if (head === "ts/call" && typeof expr[1] === "string") {
     checkCallArity(expr[1], expr.slice(2), shadowed, ctx);
@@ -409,17 +467,19 @@ const walkSpecExpr = (
   walkSlice(expr, 1, shadowed, ctx);
 };
 
-/** Validates spec expressions for disallowed operator heads and call-arity mismatches before compiling TypeScript. */
+/** Validates spec expressions for disallowed operator heads, bare JS global heads, and call-arity mismatches before compiling TypeScript. */
 export const validateSpecExpressions = (
   spec: LionModuleSpec,
   repoRoot?: string
 ): readonly string[] => {
   const errors: string[] = [];
   const arities = collectFunctionArities(spec, repoRoot);
+  const declaredNames = collectDeclaredNames(spec);
   for (const fn of spec.functions) {
     const paramNames = fn.params.flatMap(extractBoundNames);
     walkSpecExpr(fn.body, new Set(paramNames), {
       arities,
+      declaredNames,
       errors,
       where: `function ${fn.name}`,
     });
@@ -427,15 +487,27 @@ export const validateSpecExpressions = (
   for (const c of spec.constants ?? []) {
     walkSpecExpr(c.value, new Set(), {
       arities,
+      declaredNames,
       errors,
       where: `constant ${c.name}`,
     });
   }
   for (const cls of spec.classes ?? []) {
+    for (const field of cls.fields ?? []) {
+      if (field.init !== undefined) {
+        walkSpecExpr(field.init, new Set(), {
+          arities,
+          declaredNames,
+          errors,
+          where: `field ${cls.name}.${field.name}`,
+        });
+      }
+    }
     for (const m of cls.methods ?? []) {
       const paramNames = m.params.flatMap(extractBoundNames);
       walkSpecExpr(m.body, new Set(paramNames), {
         arities,
+        declaredNames,
         errors,
         where: `method ${cls.name}.${m.name}`,
       });

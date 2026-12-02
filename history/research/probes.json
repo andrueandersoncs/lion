@@ -65632,5 +65632,128 @@
         ["else", ["quote", "broken"]]
       ]
     ]
+  },
+  {
+    "case": "docs-cpu-time-budget",
+    "area": "docs",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/site-runtime/build-docs.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["string/matches?", "src", ["quote", "HARD_WALL_EXAMPLE_MS"]],
+            [
+              "boolean/and",
+              ["string/matches?", "src", ["quote", "effectiveExampleMs"]],
+              ["boolean/not", ["string/matches?", "src", ["quote", "loadavg"]]]
+            ]
+          ],
+          ["quote", "cpu-gated"]
+        ],
+        ["else", ["quote", "wall-or-heuristic"]]
+      ]
+    ]
+  },
+  {
+    "case": "regen-resolve-generated",
+    "area": "build",
+    "program": [
+      "begin",
+      ["define", "pkg", ["repo/json", "package.json"]],
+      ["define", "regenFiles", ["repo/files", "packages/metrics/regen.ts"]],
+      ["define", "helperFiles", ["repo/files", "packages/metrics/src/regen.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["=", ["array/length", "regenFiles"], 1],
+            [
+              "boolean/and",
+              ["=", ["array/length", "helperFiles"], 1],
+              [
+                "boolean/and",
+                [
+                  "string/matches?",
+                  ["object/get", ["object/get", "pkg", "scripts"], "regen"],
+                  ["quote", "packages/metrics/regen\\.ts"]
+                ],
+                [
+                  "string/matches?",
+                  ["repo/read", "packages/metrics/src/regen.ts"],
+                  ["quote", "classifyConflicts"]
+                ]
+              ]
+            ]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "history-git-merge-head",
+    "area": "record",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/history/src/git.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["string/matches?", "src", ["quote", "MERGE_HEAD"]],
+            ["string/matches?", "src", ["quote", "rev-parse"]]
+          ],
+          ["quote", "merge-aware"]
+        ],
+        ["else", ["quote", "head-only"]]
+      ]
+    ]
+  },
+  {
+    "case": "extract-bare-global-guard",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/metrics/src/extract-ts.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["string/matches?", "src", ["quote", "BARE_GLOBAL_HINTS"]],
+            ["string/matches?", "src", ["quote", "bare JS global"]]
+          ],
+          ["quote", "checked"]
+        ],
+        ["else", ["quote", "unchecked"]]
+      ]
+    ]
+  },
+  {
+    "case": "reach-map-sync-and-status",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "reachSrc", ["repo/read", "packages/metrics/src/reach.ts"]],
+      ["define", "affectedSrc", ["repo/read", "packages/metrics/affected.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["string/matches?", "reachSrc", ["quote", "selectNewestMapPath"]],
+            ["string/matches?", "affectedSrc", ["quote", "\"status\""]]
+          ],
+          ["quote", "synced"]
+        ],
+        ["else", ["quote", "unsynced"]]
+      ]
+    ]
   }
 ]

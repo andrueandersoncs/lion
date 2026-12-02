@@ -68,7 +68,7 @@ bun run build
 # Rebuild all docs (site, llms.txt, READMEs, AGENTS.md, CLAUDE.md, guidelines/) from docs-model/
 bun run docs
 
-# Regenerate extracted specs, builds, docs, and project history in one shot (e.g. after a rebase)
+# Regenerate extracted specs, builds, docs, and project history in one shot (pass --resolve-generated during merges)
 bun run regen
 
 # Verify specs/*.lion.json and regenerate or check generated TS (core + self-hosted compiler)
@@ -111,7 +111,7 @@ bun run bench --against main
 bun run scale --against main
 bun run mutate
 
-# The tests, checks, and mutations a change can reach, from a map of what each test reached
+# The tests, checks, and mutations a change can reach, from a map of what each test reached (--status shows local/shared map)
 bun run affected --map
 bun run affected --run
 bun run mutate --affected

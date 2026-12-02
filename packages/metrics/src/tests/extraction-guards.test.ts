@@ -12,6 +12,8 @@ import {
   type LionParamSpec,
 } from "../extract-ts-core.ts";
 import { emitModuleRaw as emitStage1Raw } from "../lion-compiler.ts";
+import { selectNewestMapPath } from "../reach.ts";
+import { classifyConflicts, generatedPathsOf } from "../regen.ts";
 
 const REPO_ROOT = join(import.meta.dirname, "../../../..");
 
@@ -246,6 +248,158 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
       };
       const impErrs = validateSpecExpressions(importedSpec, REPO_ROOT);
       expect(impErrs.length === 0).toBe(argCount >= 2 && argCount <= 5);
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "validateSpecExpressions rejects unshadowed bare JS global heads while allowing ts/call, new, quotes, and local shadowing",
+    {
+      fnName: identArb,
+      globalName: Schema.Literals([
+        "Symbol",
+        "Date",
+        "Map",
+        "Set",
+        "Math",
+        "JSON",
+        "RegExp",
+        "Error",
+        "Promise",
+        "BigInt",
+        "Number",
+        "String",
+        "Object",
+        "Array",
+      ]),
+    },
+    ({ fnName, globalName }) => {
+      const bareSpec: LionModuleSpec = {
+        description: "bare global test",
+        functions: [
+          {
+            body: [globalName, "x"],
+            name: fnName,
+            params: [["x", "string"]],
+            returns: "unknown",
+          },
+        ],
+        module: "bare-global",
+        target: "packages/core/src/bare-global.ts",
+        theorems: [],
+      };
+      const errs = validateSpecExpressions(bareSpec);
+      expect(errs.length).toBeGreaterThan(0);
+      expect(errs[0]).toContain("bare JS global");
+      expect(errs[0]).toContain(globalName);
+
+      // Wrapped in ts/call + global is allowed
+      const wrappedSpec: LionModuleSpec = {
+        ...bareSpec,
+        functions: [
+          {
+            body: ["ts/call", ["global", globalName], "x"],
+            name: fnName,
+            params: [["x", "string"]],
+            returns: "unknown",
+          },
+        ],
+      };
+      expect(validateSpecExpressions(wrappedSpec)).toEqual([]);
+
+      // Shadowed by a parameter is allowed
+      const shadowedSpec: LionModuleSpec = {
+        ...bareSpec,
+        functions: [
+          {
+            body: [globalName, "x"],
+            name: fnName,
+            params: [
+              [globalName, "(v: string) => unknown"],
+              ["x", "string"],
+            ],
+            returns: "unknown",
+          },
+        ],
+      };
+      expect(validateSpecExpressions(shadowedSpec)).toEqual([]);
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "classifyConflicts partitions spec-generated, doc, and history files cleanly from handwritten sources",
+    {
+      genPick: Schema.Literals([
+        "packages/core/src/logic/database.ts",
+        "packages/core/src/logic/journal.ts",
+        "docs/docs.html",
+        "docs/artifacts/company-brain.html",
+        "guidelines/recording-changes.md",
+        "CHANGELOG.md",
+        "DECISIONS.md",
+      ]),
+      handPick: Schema.Literals([
+        "specs/journal.lion.json",
+        "docs-model/pages/reference/logic-forms.json",
+        "packages/core/src/logic/tests/datomic.test.ts",
+        "packages/metrics/src/message-rules.json",
+        "research/README.md",
+      ]),
+    },
+    ({ genPick, handPick }) => {
+      const targets = generatedPathsOf(REPO_ROOT);
+      const result = classifyConflicts([genPick, handPick], targets);
+      expect(result.generated).toEqual([genPick]);
+      expect(result.handwritten).toEqual([handPick]);
+      expect(result.generated.length + result.handwritten.length).toBe(2);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "selectNewestMapPath picks the newer reach map and flags shared sync only when local is strictly newer or shared is absent",
+    {
+      localMtime: Schema.Int.check(
+        Schema.isBetween({ minimum: 0, maximum: 5000 })
+      ),
+      sharedMtime: Schema.Int.check(
+        Schema.isBetween({ minimum: 0, maximum: 5000 })
+      ),
+    },
+    ({ localMtime, sharedMtime }) => {
+      expect(selectNewestMapPath(undefined, undefined)).toBeUndefined();
+
+      const onlyLocal = selectNewestMapPath(
+        { mtimeMs: localMtime, path: "/local/map.json" },
+        undefined
+      );
+      expect(onlyLocal).toEqual({
+        path: "/local/map.json",
+        syncToShared: true,
+      });
+
+      const onlyShared = selectNewestMapPath(undefined, {
+        mtimeMs: sharedMtime,
+        path: "/shared/lion-reach-map.json",
+      });
+      expect(onlyShared).toEqual({
+        path: "/shared/lion-reach-map.json",
+        syncToShared: false,
+      });
+
+      const both = selectNewestMapPath(
+        { mtimeMs: localMtime, path: "/local/map.json" },
+        { mtimeMs: sharedMtime, path: "/shared/lion-reach-map.json" }
+      );
+      if (localMtime > sharedMtime) {
+        expect(both).toEqual({ path: "/local/map.json", syncToShared: true });
+      } else {
+        expect(both).toEqual({
+          path: "/shared/lion-reach-map.json",
+          syncToShared: false,
+        });
+      }
     },
     { arbitrary: { runs: 40 } }
   );

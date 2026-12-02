@@ -2,7 +2,8 @@
 // reached when it last ran, and runs them.
 //
 //   bun run affected --map           run every package's tests once, traced,
-//                                    and write out/reach/map.json
+//                                    and write out/reach/map.json + shared map
+//   bun run affected --status        show local and shared reach map status
 //   bun run affected                 the test files and mutations the working
 //                                    tree's changes since HEAD can reach, and
 //                                    the rules of the project record they
@@ -43,7 +44,7 @@ import { hunksOf, touchedBy } from "./src/functions.ts";
 import { load } from "./src/lion.ts";
 import { checkAll, DEFAULT_TESTS, type Mutation } from "./src/mutation.ts";
 import { MUTATIONS } from "./src/mutations.ts";
-import { mapReach, readMap } from "./src/reach.ts";
+import { mapReach, reachMapStatus, readMap } from "./src/reach.ts";
 import { readArguments } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 import {
@@ -436,6 +437,23 @@ const now = async ({ ask, byTest, checked, map }: Context) => {
 };
 
 const main = async () => {
+  if (args.flag("status")) {
+    const status = reachMapStatus();
+    const describe = (
+      label: string,
+      info: ReturnType<typeof reachMapStatus>["local"]
+    ) =>
+      info === undefined
+        ? `  ${label}: none`
+        : `  ${label}: ${info.path} (commit ${info.commit.slice(0, 7)}, ${info.testCount} tests, updated ${new Date(info.mtimeMs).toISOString()})`;
+    console.log(`Reach map status (active: ${status.active})`);
+    console.log(describe("local", status.local));
+    console.log(describe("shared", status.shared));
+    if (status.active === "none") {
+      process.exitCode = 1;
+    }
+    return;
+  }
   if (args.flag("map")) {
     const map = mapReach();
     if ("refused" in map) {

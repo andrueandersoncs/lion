@@ -13,7 +13,6 @@
 //   bun run docs            write every generated doc file
 //   bun run docs --check    fail when any generated file is out of date
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { cpus, loadavg } from "node:os";
 import { dirname, join } from "node:path";
 import { assetVersion, stampPage } from "./site.ts";
 import {
@@ -24,6 +23,11 @@ import {
   loadDocsModel,
 } from "./src/docs-model.ts";
 import { evaluateSource } from "./src/evaluate.ts";
+import {
+  effectiveExampleMs,
+  HARD_WALL_EXAMPLE_MS,
+  SLOW_EXAMPLE_MS,
+} from "./src/example-speed.ts";
 import {
   type LlmsDoc,
   type LlmsExample,
@@ -41,9 +45,7 @@ import {
 } from "./src/render-ui-html.ts";
 
 const REPOSITORY = join(import.meta.dirname, "../..");
-
-/** Examples slower than this in Bun risk the page's 1.5 s browser timeout. */
-const SLOW_EXAMPLE_MS = 400;
+const MAX_SLOW_RETRIES = 2;
 const MAX_AGENT_DOC_LINES = 200;
 
 interface Heading {
@@ -126,7 +128,20 @@ const runExampleBlock = async (pageId: string, block: DocBlock) => {
       `An example block in "${pageId}" (seq ${block.seq}) has no name.`
     );
   }
-  let response = await evaluateSource({ id: 0, source });
+  const runTimed = async () => {
+    const cpuStart = process.cpuUsage();
+    const res = await evaluateSource({ id: 0, source });
+    const cpuDelta = process.cpuUsage(cpuStart);
+    const cpuMs = (cpuDelta.user + cpuDelta.system) / 1000;
+    const wallMs = res.ms ?? 0;
+    return {
+      effectiveMs: effectiveExampleMs(wallMs, cpuMs),
+      res,
+      wallMs,
+    };
+  };
+  let best = await runTimed();
+  let response = best.res;
   const where = `Example "${name}" in "${pageId}"`;
   if (expectMode === "error" && response.ok) {
     return fail(`${where} should fail, but returned ${response.value}.`);
@@ -136,25 +151,18 @@ const runExampleBlock = async (pageId: string, block: DocBlock) => {
   }
   for (
     let attempt = 0;
-    (response.ms ?? 0) > SLOW_EXAMPLE_MS && attempt < 4;
+    best.effectiveMs > SLOW_EXAMPLE_MS &&
+    best.wallMs <= HARD_WALL_EXAMPLE_MS &&
+    attempt < MAX_SLOW_RETRIES;
     attempt += 1
   ) {
-    const cpuStart = process.cpuUsage();
-    const retry = await evaluateSource({ id: 0, source });
-    const cpuDelta = process.cpuUsage(cpuStart);
-    const cpuMs = (cpuDelta.user + cpuDelta.system) / 1000;
-    const loadFactor = Math.max(
-      1,
-      (loadavg()[0] ?? 0) / Math.max(1, cpus().length)
-    );
-    const effectiveWallMs = (retry.ms ?? 0) / Math.min(loadFactor, 4);
-    const effectiveCpuMs = cpuMs / Math.min(Math.sqrt(loadFactor), 2.5);
-    const retryMs = Math.min(effectiveWallMs, effectiveCpuMs);
-    if (retry.ok === response.ok && retryMs < (response.ms ?? 0)) {
-      response = { ...retry, ms: retryMs };
+    const retry = await runTimed();
+    if (retry.res.ok === response.ok && retry.effectiveMs < best.effectiveMs) {
+      best = retry;
+      response = retry.res;
     }
   }
-  const ms = response.ms ?? 0;
+  const ms = best.effectiveMs;
   if (ms > SLOW_EXAMPLE_MS) {
     return fail(
       `${where} took ${Math.round(ms)} ms, too slow for the browser.`

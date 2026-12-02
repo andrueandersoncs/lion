@@ -7,11 +7,13 @@
  */
 import { spawnSync } from "node:child_process";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -417,16 +419,116 @@ export const filesAt = (commit: string): string[] | undefined => {
     : undefined;
 };
 
+export interface MapFileStat {
+  readonly mtimeMs: number;
+  readonly path: string;
+}
+
+/**
+ * Selects the newest reach map between the worktree-local `out/reach/map.json`
+ * and the git-common-dir shared `lion-reach-map.json`, indicating whether the
+ * local copy should be synced to the shared path.
+ */
+export const selectNewestMapPath = (
+  local: MapFileStat | undefined,
+  shared: MapFileStat | undefined
+): { readonly path: string; readonly syncToShared: boolean } | undefined => {
+  if (local === undefined && shared === undefined) {
+    return undefined;
+  }
+  if (local !== undefined && shared === undefined) {
+    return { path: local.path, syncToShared: true };
+  }
+  if (local === undefined && shared !== undefined) {
+    return { path: shared.path, syncToShared: false };
+  }
+  const localStat = local as MapFileStat;
+  const sharedStat = shared as MapFileStat;
+  return localStat.mtimeMs > sharedStat.mtimeMs
+    ? { path: localStat.path, syncToShared: true }
+    : { path: sharedStat.path, syncToShared: false };
+};
+
+const statIfPresent = (path: string | undefined): MapFileStat | undefined => {
+  if (path === undefined || !existsSync(path)) {
+    return undefined;
+  }
+  return { mtimeMs: statSync(path).mtimeMs, path };
+};
+
+export interface ReachMapInfo {
+  readonly commit: string;
+  readonly mtimeMs: number;
+  readonly path: string;
+  readonly testCount: number;
+}
+
+export interface ReachMapStatus {
+  readonly active: "local" | "none" | "shared";
+  readonly local: ReachMapInfo | undefined;
+  readonly shared: ReachMapInfo | undefined;
+}
+
+const readMapInfo = (path: string | undefined): ReachMapInfo | undefined => {
+  const stat = statIfPresent(path);
+  if (stat === undefined) {
+    return undefined;
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(stat.path, "utf8")) as ReachMap;
+    return {
+      commit: parsed.commit,
+      mtimeMs: stat.mtimeMs,
+      path: stat.path,
+      testCount: parsed.tests.length,
+    };
+  } catch {
+    return undefined;
+  }
+};
+
+/** Reports local and shared reach map presence, commits, and which map is active. */
+export const reachMapStatus = (root: string = REPOSITORY): ReachMapStatus => {
+  const localPath = join(root, "out/reach/map.json");
+  const sharedPath = sharedReachMapPath(root);
+  const local = readMapInfo(localPath);
+  const shared = readMapInfo(sharedPath);
+  const selected = selectNewestMapPath(
+    local === undefined
+      ? undefined
+      : { mtimeMs: local.mtimeMs, path: local.path },
+    shared === undefined
+      ? undefined
+      : { mtimeMs: shared.mtimeMs, path: shared.path }
+  );
+  let active: ReachMapStatus["active"] = "none";
+  if (selected !== undefined) {
+    active = selected.path === localPath ? "local" : "shared";
+  }
+  return { active, local, shared };
+};
+
 /**
  * The map the last `--map` wrote, with the test files there are now and the
  * files its commit held, or undefined when there is none.
  */
 const resolveMapPath = (): string | undefined => {
-  if (existsSync(MAP)) {
-    return MAP;
+  const sharedPath = sharedReachMapPath(REPOSITORY);
+  const selected = selectNewestMapPath(
+    statIfPresent(MAP),
+    statIfPresent(sharedPath)
+  );
+  if (selected === undefined) {
+    return undefined;
   }
-  const shared = sharedReachMapPath(REPOSITORY);
-  return shared !== undefined && existsSync(shared) ? shared : undefined;
+  if (selected.syncToShared && sharedPath !== undefined) {
+    try {
+      copyFileSync(selected.path, sharedPath);
+    } catch {
+      // Ignore read-only git common dir; selected local map is still readable.
+    }
+  }
+  return selected.path;
 };
 
 export const readMap = (): ReachMap | undefined => {

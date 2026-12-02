@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 290 questions have been decided, 149 records explain them, and of what the records assert, 748 hold when Lion is run, 0 are broken, 461 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 295 questions have been decided, 150 records explain them, and of what the records assert, 758 hold when Lion is run, 0 are broken, 466 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -292,10 +292,15 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-01 | [`fast-deterministic-verification-loops`](#fast-deterministic-verification-loops) | `cached-commit-sources-batched-invariants-warmed-docs-and-shared-reach-map` | [Developer ergonomics, extraction safety, deep query-in-assuming integration, and fast verification tooling](#dev-ergonomics-and-tooling) |
 | 2026-12-01 | [`hardened-atomic-extraction-and-diagnostics`](#hardened-atomic-extraction-and-diagnostics) | `atomic-syntax-checked-extraction-with-statement-roots-and-enclosing-names` | [Developer ergonomics, extraction safety, deep query-in-assuming integration, and fast verification tooling](#dev-ergonomics-and-tooling) |
 | 2026-12-01 | [`regen-workflow-glob-probes-and-friction-feedback`](#regen-workflow-glob-probes-and-friction-feedback) | `one-command-regen-glob-repo-files-and-agents-friction-prompt` | [Developer ergonomics, extraction safety, deep query-in-assuming integration, and fast verification tooling](#dev-ergonomics-and-tooling) |
+| 2026-12-01 | [`datomic-datascript-architecture`](#datomic-datascript-architecture) | `db-stdlib-plus-transparent-engine-upgrades` | [Adopt Datomic and DataScript mechanisms over Lion's n-ary relations: db/* pull, temporal views, reified transactions, filter views, excision, ordered range indexes, lazy Prolly restore, TxReport deltas, and query-stats](#datomic-datascript-architecture) |
 | 2026-12-01 | [`extract-spec-call-arity-validation`](#extract-spec-call-arity-validation) | `validate-local-and-imported-spec-call-arities-before-emit` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
 | 2026-12-01 | [`linear-history-outputs-and-shared-pre-commit-hook`](#linear-history-outputs-and-shared-pre-commit-hook) | `from-entries-sort-partition-and-pre-indexed-topic-tables-in-lion-plus-shared-reach-pre-commit` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
 | 2026-12-01 | [`resilient-behavioral-and-structural-probes`](#resilient-behavioral-and-structural-probes) | `regex-and-structural-probes-documented-in-guidelines` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
-| 2026-12-01 | [`datomic-datascript-architecture`](#datomic-datascript-architecture) | `db-stdlib-plus-transparent-engine-upgrades` | [Adopt Datomic and DataScript mechanisms over Lion's n-ary relations: db/* pull, temporal views, reified transactions, filter views, excision, ordered range indexes, lazy Prolly restore, TxReport deltas, and query-stats](#datomic-datascript-architecture) |
+| 2026-12-02 | [`docs-cpu-time-budget`](#docs-cpu-time-budget) | `cpu-usage-budget-with-hard-wall-cap` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
+| 2026-12-02 | [`extract-bare-global-constructor-guard`](#extract-bare-global-constructor-guard) | `reject-unshadowed-bare-js-global-heads-before-emit` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
+| 2026-12-02 | [`history-merge-head-support`](#history-merge-head-support) | `union-head-and-merge-head-during-in-progress-merge` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
+| 2026-12-02 | [`reach-map-newest-sync-and-status`](#reach-map-newest-sync-and-status) | `select-newest-map-sync-to-common-dir-and-expose-status` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
+| 2026-12-02 | [`regen-resolve-generated-conflicts`](#regen-resolve-generated-conflicts) | `spec-derived-regen-cli-with-resolve-generated-flag` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
 
 <a id="program-representation"></a>
 
@@ -6736,6 +6741,49 @@ Now: `one-command-regen-glob-repo-files-and-agents-friction-prompt`.
 
 - 2026-12-01 `regen-workflow-glob-probes-and-friction-feedback`: `one-command-regen-glob-repo-files-and-agents-friction-prompt` over `dropping-committed-docs-from-main`: "Add a unified `bun run regen` script in `package.json`, add glob pattern support to `repo/files` in `packages/history/src/repo.ts`, and update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to instruct agents to report their highest development friction and Lion improvement ideas at the end of every task." (`dev-ergonomics-and-tooling.json`)
 
+<a id="datomic-datascript-architecture"></a>
+
+## datomic-datascript-architecture
+
+Now: `db-stdlib-plus-transparent-engine-upgrades`.
+
+- 2026-12-01 `datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades` over `universal-eavt-replacement`, `new-special-forms`: "Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades" (`datomic-datascript-architecture.json`)
+
+<a id="datomic-datascript-architecture"></a>
+
+### Adopt Datomic and DataScript mechanisms over Lion's n-ary relations: db/* pull, temporal views, reified transactions, filter views, excision, ordered range indexes, lazy Prolly restore, TxReport deltas, and query-stats
+
+Recorded 2026-12-01 in `history/notes/datomic-datascript-architecture.json`.
+
+**Context.** Deep research run `datomic` (steps 80-dt-frame through 84-dt-datascript) weighed twelve Datomic and DataScript mechanisms against Lion probes. Lion already matches or surpasses Datomic/DataScript on speculative counterfactuals (`assuming`), n-ary structural schemas, Generic Join, incremental maintenance (`weights.ts`), SWMR `ReadReplica`, CoW `ForkedJournalStore`, and querying plain collections (`in`). However, probes exposed six concrete gaps: selective range queries scan every row (`14.43 ms` vs `0.10 ms` hash lookup at N=20,000), `openJournal` eagerly reads all 159 Prolly blocks before any query runs, `JournalEntry.meta` and transaction history are invisible to Datalog, `CommitResult` lacks `txData` and `watchQuery` re-runs on unrelated relation writes, `query` lacks per-clause `stats`, and `retract` + `compact()` leaves retracted PII in WAL history.
+
+**Decision.** Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades: ordered sorted column indexes with comparison pushdown in `TupleSet`, lazy demand-paged Prolly checkpoint restore (`loadDatabaseFromProlly`), structured `TxReport` (`txData`, `touchedRelations`) + relation-scoped `watchQuery` and `listen`, and audit-preserving `excise()`.
+
+**Consequences.** Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib` without adding new special forms or surrendering structural schemas. Present-time queries pay zero history penalty, selective range queries run in O(log N + k), `openJournal` reads zero fact blocks until queried, and `watchQuery` skips unrelated relation writes.
+
+**Alternatives considered.**
+
+- Replace Lion's n-ary typed relations with a universal schema-free EAVT triple store. Lion's n-ary relations already express EAVT datoms natively when needed, whereas a universal triple store surrenders Lion's automatic structural `schema` enforcement and SMT verification over typed columns.
+- Add separate special forms for pull, as-of, since, history, and filter. A `db/*` library namespace using standard Scheme thunks for scoped views (`db/as-of`, `db/since`, `db/filter`) adds zero new special forms, composes inside plain code, `find`, `query`, and rules, and keeps semantic complexity minimal.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades`. "Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades"
+- Holds when Lion is run: `db/excisions` exists. "db/excisions"
+- Holds when Lion is run: `datomic-pull-projection` is `works`. "Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib`"
+- Holds when Lion is run: `datomic-reified-tx-and-temporal` is `works`. "Present-time queries pay zero history penalty"
+- Holds when Lion is run: `datomic-predicate-filter-view` is `works`. "db/filter"
+- Holds when Lion is run: `datomic-query-stats-option` is `works`. "opt-in `query` `{"stats": true}`"
+- Holds when Lion is run: `datomic-range-index-pushdown` is `works`. "selective range queries run in O(log N + k)"
+- Holds when Lion is run: `db/pull` exists. "db/pull"
+- Holds when Lion is run: `db/tx-log` exists. "db/tx-log"
+- Holds when Lion is run: `db/tx-range` exists. "db/tx-range"
+- Holds when Lion is run: `db/tx-data` exists. "db/tx-data"
+- Holds when Lion is run: `db/history` exists. "db/history"
+- Holds when Lion is run: `db/as-of` exists. "db/as-of"
+- Holds when Lion is run: `db/since` exists. "db/since"
+- Holds when Lion is run: `db/filter` exists. "db/filter"
+
 <a id="extract-spec-call-arity-validation"></a>
 
 ## extract-spec-call-arity-validation
@@ -6791,45 +6839,77 @@ Now: `regex-and-structural-probes-documented-in-guidelines`.
 
 - 2026-12-01 `resilient-behavioral-and-structural-probes`: `regex-and-structural-probes-documented-in-guidelines` over `verbatim-multiline-ts-snippet-probes`: "Upgrade brittle verbatim multi-line TypeScript snippet probes in `history/research/probes.json` to whitespace- and rename-resilient `string/matches?` or structural checks, and document this probe-authoring guideline in `docs-model/repo/guidelines.json` (regenerating `guidelines/recording-changes.md`)." (`extract-arity-history-perf-and-behavioral-probes.json`)
 
-<a id="datomic-datascript-architecture"></a>
+<a id="docs-cpu-time-budget"></a>
 
-## datomic-datascript-architecture
+## docs-cpu-time-budget
 
-Now: `db-stdlib-plus-transparent-engine-upgrades`.
+Now: `cpu-usage-budget-with-hard-wall-cap`.
 
-- 2026-12-01 `datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades` over `universal-eavt-replacement`, `new-special-forms`: "Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades" (`datomic-datascript-architecture.json`)
+- 2026-12-02 `docs-cpu-time-budget`: `cpu-usage-budget-with-hard-wall-cap` over `loadavg-heuristic-or-raised-wall-threshold`: "Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics." (`dev-ergonomics-friction-fixes.json`)
 
-<a id="datomic-datascript-architecture"></a>
+<a id="dev-ergonomics-friction-fixes"></a>
 
-### Adopt Datomic and DataScript mechanisms over Lion's n-ary relations: db/* pull, temporal views, reified transactions, filter views, excision, ordered range indexes, lazy Prolly restore, TxReport deltas, and query-stats
+### CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync
 
-Recorded 2026-12-01 in `history/notes/datomic-datascript-architecture.json`.
+Recorded 2026-12-02 in `history/notes/dev-ergonomics-friction-fixes.json`.
 
-**Context.** Deep research run `datomic` (steps 80-dt-frame through 84-dt-datascript) weighed twelve Datomic and DataScript mechanisms against Lion probes. Lion already matches or surpasses Datomic/DataScript on speculative counterfactuals (`assuming`), n-ary structural schemas, Generic Join, incremental maintenance (`weights.ts`), SWMR `ReadReplica`, CoW `ForkedJournalStore`, and querying plain collections (`in`). However, probes exposed six concrete gaps: selective range queries scan every row (`14.43 ms` vs `0.10 ms` hash lookup at N=20,000), `openJournal` eagerly reads all 159 Prolly blocks before any query runs, `JournalEntry.meta` and transaction history are invisible to Datalog, `CommitResult` lacks `txData` and `watchQuery` re-runs on unrelated relation writes, `query` lacks per-clause `stats`, and `retract` + `compact()` leaves retracted PII in WAL history.
+**Context.** During multi-worktree development and merging of the Datomic & DataScript implementation, five concrete developer-ergonomics friction points surfaced: (1) `packages/site-runtime/build-docs.ts` did not measure `process.cpuUsage()` on the initial example run and relied on a capped `loadavg()` heuristic during retries, causing valid commits to fail `docs --check` under high unrelated host CPU contention; (2) `bun run regen` failed to boot `extract` when git merges left conflict markers in generated targets (`packages/core/src/**`, `docs/*`, `CHANGELOG.md`, `DECISIONS.md`) even after all handwritten conflicts were resolved; (3) `packages/history/src/git.ts` only walked `HEAD`, causing `history write` and `history check` to fail during an in-progress merge when notes from `MERGE_HEAD` referenced commits not yet reachable from `HEAD`; (4) `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` did not flag bare JS global constructor heads such as `["Symbol", "db"]`, letting them pass initial extraction and fail only later in the Stage-1 === Stage-2 bootstrap test; and (5) `packages/metrics/src/reach.ts` preferred a potentially older local `out/reach/map.json` over `<git-common-dir>/lion-reach-map.json`, did not sync local maps into the shared common dir, and `bun run affected` lacked a `--status` check.
 
-**Decision.** Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades: ordered sorted column indexes with comparison pushdown in `TupleSet`, lazy demand-paged Prolly checkpoint restore (`loadDatabaseFromProlly`), structured `TxReport` (`txData`, `touchedRelations`) + relation-scoped `watchQuery` and `listen`, and audit-preserving `excise()`.
+**Decision.** Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics. Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted. Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`. Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `["ts/call", ["global", ...]]` / `["new", ...]` hints. Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map.
 
-**Consequences.** Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib` without adding new special forms or surrendering structural schemas. Present-time queries pay zero history penalty, selective range queries run in O(log N + k), `openJournal` reads zero fact blocks until queried, and `watchQuery` skips unrelated relation writes.
+**Consequences.** Docs speed checks stay deterministic under heavy multi-worktree host load while still catching slow or hung examples. Merging branches with generated-file conflicts becomes a single `bun run regen --resolve-generated` command, and `history write`/`check` succeed cleanly during in-progress merges in either direction. Bare JS global constructor mistakes in `specs/*.lion.json` fail fast in `extract --changed` instead of waiting for bootstrap tests, and worktrees automatically share the newest reach map.
 
 **Alternatives considered.**
 
-- Replace Lion's n-ary typed relations with a universal schema-free EAVT triple store. Lion's n-ary relations already express EAVT datoms natively when needed, whereas a universal triple store surrenders Lion's automatic structural `schema` enforcement and SMT verification over typed columns.
-- Add separate special forms for pull, as-of, since, history, and filter. A `db/*` library namespace using standard Scheme thunks for scoped views (`db/as-of`, `db/since`, `db/filter`) adds zero new special forms, composes inside plain code, `find`, `query`, and rules, and keeps semantic complexity minimal.
+- Raise `SLOW_EXAMPLE_MS` in `build-docs.ts` to tolerate host load spikes. Raising the threshold masks genuinely slow examples on an idle machine; gating on `process.cpuUsage()` with a hard wall-clock hang guard keeps the strict 1500 ms browser budget while ignoring external CPU contention.
+- Require manual `git checkout --ours` on every generated file during merges. Listing dozens of generated `.ts`, `docs/`, and history outputs by hand is error-prone and slows every rebase or merge; deriving generated targets directly from `specs/*.lion.json` and docs/history outputs guarantees only generated files are reset.
 
 **What it asserts, checked.**
 
-- Stated, not checked by running Lion: decided `datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades`. "Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades"
-- Holds when Lion is run: `db/excisions` exists. "db/excisions"
-- Holds when Lion is run: `datomic-pull-projection` is `works`. "Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib`"
-- Holds when Lion is run: `datomic-reified-tx-and-temporal` is `works`. "Present-time queries pay zero history penalty"
-- Holds when Lion is run: `datomic-predicate-filter-view` is `works`. "db/filter"
-- Holds when Lion is run: `datomic-query-stats-option` is `works`. "opt-in `query` `{"stats": true}`"
-- Holds when Lion is run: `datomic-range-index-pushdown` is `works`. "selective range queries run in O(log N + k)"
-- Holds when Lion is run: `db/pull` exists. "db/pull"
-- Holds when Lion is run: `db/tx-log` exists. "db/tx-log"
-- Holds when Lion is run: `db/tx-range` exists. "db/tx-range"
-- Holds when Lion is run: `db/tx-data` exists. "db/tx-data"
-- Holds when Lion is run: `db/history` exists. "db/history"
-- Holds when Lion is run: `db/as-of` exists. "db/as-of"
-- Holds when Lion is run: `db/since` exists. "db/since"
-- Holds when Lion is run: `db/filter` exists. "db/filter"
+- Stated, not checked by running Lion: decided `docs-cpu-time-budget`: `cpu-usage-budget-with-hard-wall-cap`. "Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics."
+- Holds when Lion is run: rule `reach-map-picks-newest-and-syncs-shared` holds. "Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map."
+- Holds when Lion is run: `docs-cpu-time-budget` is `cpu-gated`. "Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics."
+- Holds when Lion is run: `regen-resolve-generated` is `supported`. "Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted."
+- Holds when Lion is run: `history-git-merge-head` is `merge-aware`. "Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`."
+- Holds when Lion is run: `extract-bare-global-guard` is `checked`. "Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `["ts/call", ["global", ...]]` / `["new", ...]` hints."
+- Holds when Lion is run: `reach-map-sync-and-status` is `synced`. "Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map."
+- Stated, not checked by running Lion: decided `regen-resolve-generated-conflicts`: `spec-derived-regen-cli-with-resolve-generated-flag`. "Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted."
+- Stated, not checked by running Lion: decided `history-merge-head-support`: `union-head-and-merge-head-during-in-progress-merge`. "Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`."
+- Stated, not checked by running Lion: decided `extract-bare-global-constructor-guard`: `reject-unshadowed-bare-js-global-heads-before-emit`. "Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `["ts/call", ["global", ...]]` / `["new", ...]` hints."
+- Stated, not checked by running Lion: decided `reach-map-newest-sync-and-status`: `select-newest-map-sync-to-common-dir-and-expose-status`. "Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map."
+- Holds when Lion is run: rule `docs-speed-check-uses-cpu-time` holds. "Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics."
+- Holds when Lion is run: rule `regen-resolves-generated-merge-conflicts` holds. "Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted."
+- Holds when Lion is run: rule `history-reads-merge-head-during-merge` holds. "Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`."
+- Holds when Lion is run: rule `extract-rejects-bare-js-global-heads` holds. "Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `["ts/call", ["global", ...]]` / `["new", ...]` hints."
+
+<a id="extract-bare-global-constructor-guard"></a>
+
+## extract-bare-global-constructor-guard
+
+Now: `reject-unshadowed-bare-js-global-heads-before-emit`.
+
+- 2026-12-02 `extract-bare-global-constructor-guard`: `reject-unshadowed-bare-js-global-heads-before-emit` over `wait-for-stage2-bootstrap-failure`: "Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `["ts/call", ["global", ...]]` / `["new", ...]` hints." (`dev-ergonomics-friction-fixes.json`)
+
+<a id="history-merge-head-support"></a>
+
+## history-merge-head-support
+
+Now: `union-head-and-merge-head-during-in-progress-merge`.
+
+- 2026-12-02 `history-merge-head-support`: `union-head-and-merge-head-during-in-progress-merge` over `walk-only-head`: "Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`." (`dev-ergonomics-friction-fixes.json`)
+
+<a id="reach-map-newest-sync-and-status"></a>
+
+## reach-map-newest-sync-and-status
+
+Now: `select-newest-map-sync-to-common-dir-and-expose-status`.
+
+- 2026-12-02 `reach-map-newest-sync-and-status`: `select-newest-map-sync-to-common-dir-and-expose-status` over `always-prefer-local-map-without-sync`: "Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map." (`dev-ergonomics-friction-fixes.json`)
+
+<a id="regen-resolve-generated-conflicts"></a>
+
+## regen-resolve-generated-conflicts
+
+Now: `spec-derived-regen-cli-with-resolve-generated-flag`.
+
+- 2026-12-02 `regen-resolve-generated-conflicts`: `spec-derived-regen-cli-with-resolve-generated-flag` over `manual-checkout-of-generated-files-during-merges`: "Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted." (`dev-ergonomics-friction-fixes.json`)

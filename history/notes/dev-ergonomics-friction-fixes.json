@@ -1,0 +1,183 @@
+{
+  "title": "CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync",
+  "context": "During multi-worktree development and merging of the Datomic & DataScript implementation, five concrete developer-ergonomics friction points surfaced: (1) `packages/site-runtime/build-docs.ts` did not measure `process.cpuUsage()` on the initial example run and relied on a capped `loadavg()` heuristic during retries, causing valid commits to fail `docs --check` under high unrelated host CPU contention; (2) `bun run regen` failed to boot `extract` when git merges left conflict markers in generated targets (`packages/core/src/**`, `docs/*`, `CHANGELOG.md`, `DECISIONS.md`) even after all handwritten conflicts were resolved; (3) `packages/history/src/git.ts` only walked `HEAD`, causing `history write` and `history check` to fail during an in-progress merge when notes from `MERGE_HEAD` referenced commits not yet reachable from `HEAD`; (4) `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` did not flag bare JS global constructor heads such as `[\"Symbol\", \"db\"]`, letting them pass initial extraction and fail only later in the Stage-1 === Stage-2 bootstrap test; and (5) `packages/metrics/src/reach.ts` preferred a potentially older local `out/reach/map.json` over `<git-common-dir>/lion-reach-map.json`, did not sync local maps into the shared common dir, and `bun run affected` lacked a `--status` check.",
+  "decision": "Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics. Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted. Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`. Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `[\"ts/call\", [\"global\", ...]]` / `[\"new\", ...]` hints. Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map.",
+  "consequences": "Docs speed checks stay deterministic under heavy multi-worktree host load while still catching slow or hung examples. Merging branches with generated-file conflicts becomes a single `bun run regen --resolve-generated` command, and `history write`/`check` succeed cleanly during in-progress merges in either direction. Bare JS global constructor mistakes in `specs/*.lion.json` fail fast in `extract --changed` instead of waiting for bootstrap tests, and worktrees automatically share the newest reach map.",
+  "alternatives": [
+    {
+      "option": "Raise `SLOW_EXAMPLE_MS` in `build-docs.ts` to tolerate host load spikes",
+      "rejected": "Raising the threshold masks genuinely slow examples on an idle machine; gating on `process.cpuUsage()` with a hard wall-clock hang guard keeps the strict 1500 ms browser budget while ignoring external CPU contention."
+    },
+    {
+      "option": "Require manual `git checkout --ours` on every generated file during merges",
+      "rejected": "Listing dozens of generated `.ts`, `docs/`, and history outputs by hand is error-prone and slows every rebase or merge; deriving generated targets directly from `specs/*.lion.json` and docs/history outputs guarantees only generated files are reset."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics.",
+      "says": {
+        "decision": "docs-cpu-time-budget",
+        "chose": "cpu-usage-budget-with-hard-wall-cap",
+        "over": ["loadavg-heuristic-or-raised-wall-threshold"],
+        "area": "docs",
+        "because": "measuring process CPU time directly with a hard wall-clock hang ceiling enforces the strict browser speed budget without flaking under concurrent host load"
+      }
+    },
+    {
+      "quote": "Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted.",
+      "says": {
+        "decision": "regen-resolve-generated-conflicts",
+        "chose": "spec-derived-regen-cli-with-resolve-generated-flag",
+        "over": ["manual-checkout-of-generated-files-during-merges"],
+        "area": "build",
+        "because": "deriving generated paths from specs/*.lion.json and known generated doc/history outputs lets regen safely clear merge markers in generated files while protecting handwritten conflicts"
+      }
+    },
+    {
+      "quote": "Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`.",
+      "says": {
+        "decision": "history-merge-head-support",
+        "chose": "union-head-and-merge-head-during-in-progress-merge",
+        "over": ["walk-only-head"],
+        "area": "record",
+        "because": "including MERGE_HEAD commits and setting both working-tree parents allows history write and history check to succeed cleanly before completing a merge commit"
+      }
+    },
+    {
+      "quote": "Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `[\"ts/call\", [\"global\", ...]]` / `[\"new\", ...]` hints.",
+      "says": {
+        "decision": "extract-bare-global-constructor-guard",
+        "chose": "reject-unshadowed-bare-js-global-heads-before-emit",
+        "over": ["wait-for-stage2-bootstrap-failure"],
+        "area": "metrics",
+        "because": "catching bare JS global heads like [\"Symbol\", \"db\"] during validateSpecExpressions prevents silent Stage-1/Stage-2 compiler divergence in milliseconds"
+      }
+    },
+    {
+      "quote": "Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map.",
+      "says": {
+        "decision": "reach-map-newest-sync-and-status",
+        "chose": "select-newest-map-sync-to-common-dir-and-expose-status",
+        "over": ["always-prefer-local-map-without-sync"],
+        "area": "metrics",
+        "because": "choosing the newest map across local and git-common-dir and syncing local maps keeps every worktree's affected pre-commit runs fast and up to date"
+      }
+    },
+    {
+      "quote": "Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics.",
+      "says": {
+        "rule": "docs-speed-check-uses-cpu-time",
+        "holds": true,
+        "statement": "`build-docs.ts` gates runnable example speed on `process.cpuUsage()` with a `HARD_WALL_EXAMPLE_MS` ceiling rather than `loadavg()` scaling",
+        "area": "docs",
+        "predicts": [
+          {
+            "behavior": "docs-cpu-time-budget",
+            "is": "cpu-gated"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted.",
+      "says": {
+        "rule": "regen-resolves-generated-merge-conflicts",
+        "holds": true,
+        "statement": "`bun run regen --resolve-generated` resets conflicted generated outputs derived from `specs/*.lion.json`, docs, and history while refusing if handwritten files remain conflicted",
+        "area": "build",
+        "predicts": [
+          {
+            "behavior": "regen-resolve-generated",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`.",
+      "says": {
+        "rule": "history-reads-merge-head-during-merge",
+        "holds": true,
+        "statement": "`packages/history/src/git.ts` detects `MERGE_HEAD` and includes both `HEAD` and `MERGE_HEAD` in commit history and working-tree parents",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-git-merge-head",
+            "is": "merge-aware"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `[\"ts/call\", [\"global\", ...]]` / `[\"new\", ...]` hints.",
+      "says": {
+        "rule": "extract-rejects-bare-js-global-heads",
+        "holds": true,
+        "statement": "`validateSpecExpressions` rejects unshadowed bare JS global constructor heads with an actionable `ts/call` / `new` hint before emission",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "extract-bare-global-guard",
+            "is": "checked"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map.",
+      "says": {
+        "rule": "reach-map-picks-newest-and-syncs-shared",
+        "holds": true,
+        "statement": "`packages/metrics/src/reach.ts` chooses the newest map between local and git-common-dir, syncs local maps to the shared path, and `affected.ts` exposes `--status`",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "reach-map-sync-and-status",
+            "is": "synced"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics.",
+      "says": {
+        "behavior": "docs-cpu-time-budget",
+        "is": "cpu-gated",
+        "area": "docs"
+      }
+    },
+    {
+      "quote": "Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted.",
+      "says": {
+        "behavior": "regen-resolve-generated",
+        "is": "supported",
+        "area": "build"
+      }
+    },
+    {
+      "quote": "Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`.",
+      "says": {
+        "behavior": "history-git-merge-head",
+        "is": "merge-aware",
+        "area": "record"
+      }
+    },
+    {
+      "quote": "Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `[\"ts/call\", [\"global\", ...]]` / `[\"new\", ...]` hints.",
+      "says": {
+        "behavior": "extract-bare-global-guard",
+        "is": "checked",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map.",
+      "says": {
+        "behavior": "reach-map-sync-and-status",
+        "is": "synced",
+        "area": "metrics"
+      }
+    }
+  ]
+}
