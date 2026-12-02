@@ -15,6 +15,18 @@ STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
 # unfixable lint errors abort in <1s and downstream checks run on formatted code.
 bun run extract --changed --check || exit 1
 
+stage_with_retry() {
+  _attempt=1
+  while [ "$_attempt" -le 5 ]; do
+    if GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add -- "$@" 2>/dev/null; then
+      return 0
+    fi
+    _attempt=$((_attempt + 1))
+    sleep 1
+  done
+  GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add -- "$@"
+}
+
 FORMAT_FILES=$(printf '%s\n' "$STAGED_FILES" | grep -vE '\.json$' || true)
 if [ -n "$FORMAT_FILES" ]; then
   # shellcheck disable=SC2086
@@ -23,7 +35,7 @@ if [ -n "$FORMAT_FILES" ]; then
 
   echo "$FORMAT_FILES" | while IFS= read -r file; do
     if [ -f "$file" ]; then
-      git add "$file"
+      stage_with_retry "$file"
     fi
   done
 
