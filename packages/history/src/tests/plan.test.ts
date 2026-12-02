@@ -145,4 +145,72 @@ describe("plan evaluation in Lion", () => {
       }),
     { arbitrary: { runs: 10 } }
   );
+
+  it.effect.prop(
+    "validates plan claims and referenced probes against 01-frame.src.json (Says, Area, FeatureKind)",
+    {
+      claimArea: Arbitrary.schema(
+        Schema.Literals(["record", "build", "ui", "bogus-area"])
+      ),
+      featureKind: Arbitrary.schema(
+        Schema.Literals(["capability", "tool", "widget"])
+      ),
+      probeArea: Arbitrary.schema(
+        Schema.Literals(["record", "packages", "ui"])
+      ),
+    },
+    ({ claimArea, featureKind, probeArea }) =>
+      Effect.gen(function* () {
+        const prose = "The plan checks schemas early.";
+        const notes: Notes = {
+          claims: [
+            {
+              quote: prose,
+              says: {
+                area: claimArea,
+                holds: true,
+                predicts: [{ behavior: "schema-case", is: "ok" }],
+                rule: "schema-rule",
+                statement: "Schema rule statement",
+              },
+            },
+            {
+              quote: prose,
+              says: {
+                feature: "schema-feat",
+                kind: featureKind,
+                present: true,
+              },
+            },
+          ],
+          context: prose,
+          decision: prose,
+          title: "Schema validation test",
+        };
+        const probes: Probe[] = [
+          {
+            area: probeArea,
+            case: "schema-case",
+            program: ["quote", "ok"],
+          },
+          {
+            feature: "schema-feat",
+            kind: featureKind,
+            program: true,
+          },
+        ];
+
+        const report = yield* evaluatePlan(notes, probes);
+        const validAreas = new Set(["record", "build", "packages"]);
+        const validKinds = new Set(["capability", "tool"]);
+        const expectedValid =
+          validAreas.has(claimArea) &&
+          validKinds.has(featureKind) &&
+          validAreas.has(probeArea);
+
+        expect(report.schemaErrors.length === 0).toBe(expectedValid);
+        expect(report.complete).toBe(expectedValid);
+      }),
+    { arbitrary: { runs: 25 } }
+  );
 });

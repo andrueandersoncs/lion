@@ -108,14 +108,26 @@ export const programsOf = (root: string, agents?: string): Found[] => {
       where: `${where(file)}, example ${at + 1}`,
     }))
   );
-  const probes = (
-    (parsed(
-      readFileSync(join(root, "history/research/probes.json"), "utf8")
-    ) as { case?: string; feature?: string; program: unknown }[]) ?? []
-  ).map((probe) => ({
-    program: probe.program,
-    where: `history/research/probes.json, ${probe.case ?? probe.feature}`,
-  }));
+  const probeFiles = [
+    ...filesUnder(join(root, "history/research/probes"), (name) =>
+      name.endsWith(".json")
+    ),
+    ...(existsSync(join(root, "history/research/probes.json"))
+      ? [join(root, "history/research/probes.json")]
+      : []),
+  ];
+  const probes = probeFiles.flatMap((file) =>
+    (
+      (parsed(readFileSync(file, "utf8")) as {
+        case?: string;
+        feature?: string;
+        program: unknown;
+      }[]) ?? []
+    ).map((probe) => ({
+      program: probe.program,
+      where: `${where(file)}, ${probe.case ?? probe.feature}`,
+    }))
+  );
   const ran =
     agents === undefined
       ? []

@@ -272,6 +272,18 @@ export const EXPRESSIONS: readonly Expression[] = [
     ],
   },
   {
+    name: "grouped list",
+    form: [
+      "array/group-by",
+      ["array/make", X, 0, ["number/add", X, 1]],
+      [
+        "lambda",
+        ["v"],
+        ["cond", [["number/greaterThan", "v", 0], "pos"], ["else", "nonpos"]],
+      ],
+    ],
+  },
+  {
     name: "reversed list",
     form: ["array/reverse", ["array/make", X, ["number/add", X, 1]]],
   },

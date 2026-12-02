@@ -1,0 +1,1020 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "file://research/probes/run.mjs"
+   ],
+   [
+    "quote",
+    "Lion verification probes comparing proof/trace, proof/liveness, proof/invariant, and proof/bmc against everystate capabilities at 3e40cdf"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202085500
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-bench-es-bfs-2026-12-02"
+   ],
+   [
+    "quote",
+    "file://research/probes/everystate/bench.mjs"
+   ],
+   [
+    "quote",
+    "Lion explicit-state proof/liveness BFS throughput and returned-edge benchmark at 3e40cdf"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202085700
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l1"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"partial observation result\": {\n    \"error\": \"There is no key \\\"sent\\\" in {\\\"charges\\\":0}.\"\n  }"
+   ],
+   [
+    "quote",
+    {
+     "lion": "frontier-tracking partial-observation trace conformance matching logs with omitted variables and wildcard partial records",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l1"
+   ],
+   [
+    "quote",
+    "program es-trace-partial-gap.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l2"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"wrong action label accepted\": true,\n  \"wrong action label matchedActions\": [\n    \"Send\"\n  ]"
+   ],
+   [
+    "quote",
+    {
+     "lion": "bounded hidden-step search, strict action-label enforcement, and three-valued invariant and action-property certainty over ambiguous traces",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l2"
+   ],
+   [
+    "quote",
+    "program es-trace-partial-gap.json: wrong action label Handle accepted as Send; hidden step accepted: false"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l3"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"mismatch keys\": [\n    \"failedAt\",\n    \"nextState\",\n    \"proved\",\n    \"reason\",\n    \"state\",\n    \"valid\"\n  ]"
+   ],
+   [
+    "quote",
+    {
+     "lion": "structured mismatch diagnostics reporting closest allowed steps, enabled actions, and hidden or stutter recovery hints",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l3"
+   ],
+   [
+    "quote",
+    "program es-trace-partial-gap.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l4"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"depth-2 violation under maxStates 10\": {\n    \"error\": \"proof/liveness exceeded maxStates (10) during state-space exploration.\"\n  }"
+   ],
+   [
+    "quote",
+    {
+     "lion": "on-the-fly invariant, deadlock, and safety-shaped temporal checking stopping immediately on the shallowest violation",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l4"
+   ],
+   [
+    "quote",
+    "program es-safety-onfly-gap.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l5"
+   ],
+   [
+    "quote",
+    "lion-bench-es-bfs-2026-12-02"
+   ],
+   [
+    "quote",
+    "N=20: checkedStates=8000, checkedTransitions=24000, returnedEdges=24000, wall_ms=2200.2, states_per_sec=3636, holds=true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "lean safety exploration releasing expanded states and full edge lists while reconstructing counterexamples by replay",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l5"
+   ],
+   [
+    "quote",
+    "bench.mjs: safety-only check retains and serializes all 24000 edges"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l6"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"depth-2 violation under maxStates 10\": {\n    \"error\": \"proof/liveness exceeded maxStates (10) during state-space exploration.\"\n  }"
+   ],
+   [
+    "quote",
+    {
+     "lion": "deterministic state-count periodic liveness checking with geometric growth checkpoints independent of wall clock",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l6"
+   ],
+   [
+    "quote",
+    "program es-safety-onfly-gap.json: exploreReachable runs to completion before checking"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l7"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"actionProperty holds despite 1->0 drop\": true,\n  \"actionProperty checkedStates\": 2"
+   ],
+   [
+    "quote",
+    {
+     "lion": "two-state action properties enforced on every explicit-state transition with variable-read memoization",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l7"
+   ],
+   [
+    "quote",
+    "program es-safety-onfly-gap.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l8"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"constraint on unbounded counter\": {\n    \"error\": \"proof/liveness exceeded maxStates (10) during state-space exploration.\"\n  }"
+   ],
+   [
+    "quote",
+    {
+     "lion": "state and action search constraints bounding explicit BFS without false boundary deadlocks",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l8"
+   ],
+   [
+    "quote",
+    "program es-safety-onfly-gap.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l9"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"view projecting out monotonic tick\": {\n    \"error\": \"proof/liveness exceeded maxStates (10) during state-space exploration.\"\n  }"
+   ],
+   [
+    "quote",
+    {
+     "lion": "state-projection views collapsing irrelevant variables during deduplication and alias enrichment on traces",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l9"
+   ],
+   [
+    "quote",
+    "program es-safety-onfly-gap.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l10"
+   ],
+   [
+    "quote",
+    "lion-bench-es-bfs-2026-12-02"
+   ],
+   [
+    "quote",
+    "N=20: checkedStates=8000, checkedTransitions=24000, returnedEdges=24000, wall_ms=2200.2, states_per_sec=3636, holds=true"
+   ],
+   [
+    "quote",
+    {
+     "lion measured": "explicit-state proof/liveness BFS 8000 states (24000 transitions)",
+     "ms": 2200.2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l10"
+   ],
+   [
+    "quote",
+    "bench.mjs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l11"
+   ],
+   [
+    "quote",
+    "lion-bench-es-bfs-2026-12-02"
+   ],
+   [
+    "quote",
+    "N=16: checkedStates=4096, checkedTransitions=12288, returnedEdges=12288, wall_ms=2078, states_per_sec=1971, holds=true"
+   ],
+   [
+    "quote",
+    {
+     "lion measured": "explicit-state proof/liveness BFS 4096 states (12288 transitions)",
+     "ms": 2078
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l11"
+   ],
+   [
+    "quote",
+    "bench.mjs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l12"
+   ],
+   [
+    "quote",
+    "lion-bench-es-bfs-2026-12-02"
+   ],
+   [
+    "quote",
+    "N=20: checkedStates=8000, checkedTransitions=24000, returnedEdges=24000, wall_ms=2200.2, states_per_sec=3636, holds=true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "epoch-tagged hash-consed value IDs with immediate scalar IDs enabling O(1) structural equality and compact state rows",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l12"
+   ],
+   [
+    "quote",
+    "bench.mjs: temporal.ts interns canonical states via string valueKey serialization"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l13"
+   ],
+   [
+    "quote",
+    "lion-bench-es-bfs-2026-12-02"
+   ],
+   [
+    "quote",
+    "N=20: checkedStates=8000, checkedTransitions=24000, returnedEdges=24000, wall_ms=2200.2, states_per_sec=3636, holds=true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "additive incremental composite fingerprinting probing known successors before allocating successor states",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l13"
+   ],
+   [
+    "quote",
+    "bench.mjs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l14"
+   ],
+   [
+    "quote",
+    "lion-bench-es-bfs-2026-12-02"
+   ],
+   [
+    "quote",
+    "N=20: checkedStates=8000, checkedTransitions=24000, returnedEdges=24000, wall_ms=2200.2, states_per_sec=3636, holds=true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "bounded dynamic-read step cache with delta writes and statistical A/B self-tuning disabling unprofitable units automatically",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l14"
+   ],
+   [
+    "quote",
+    "bench.mjs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l15"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"simulate option on 1000-state model with maxStates 50\": {\n    \"error\": \"proof/liveness exceeded maxStates (50) during state-space exploration.\"\n  }"
+   ],
+   [
+    "quote",
+    {
+     "lion": "portable seeded random trace simulation exploring bounded behaviors on state spaces exceeding exhaustive BFS limits",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l15"
+   ],
+   [
+    "quote",
+    "program es-simulate-gap.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l16"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"simulate option on 1000-state model with maxStates 50\": {\n    \"error\": \"proof/liveness exceeded maxStates (50) during state-space exploration.\"\n  }"
+   ],
+   [
+    "quote",
+    {
+     "lion": "simulation-mode checking of invariants, action properties, true deadlocks excluding constraint cuts, and replay self-checking",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l16"
+   ],
+   [
+    "quote",
+    "program es-simulate-gap.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l17"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"general LTL holds\": true,\n  \"general LTL cert valid\": true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "TLA+-style temporal liveness under weak and strong fairness plus stuttering-invariant refinement",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l17"
+   ],
+   [
+    "quote",
+    "program es-baseline-strengths.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l18"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"unbounded symbolic invariant + actionProperty proved\": true,\n  \"unbounded symbolic invariant cert valid\": true,\n  \"symbolic BMC + actionProperty proved\": true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "symbolic inductive invariant verification and bounded model checking over unbounded integer state spaces",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l18"
+   ],
+   [
+    "quote",
+    "program es-baseline-strengths.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l19"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"general LTL holds\": true,\n  \"general LTL cert valid\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "TLA+-style temporal liveness under weak and strong fairness plus stuttering-invariant refinement",
+     "by": "Lion explicit LTL/fairness, refinement, and symbolic SMT/PDR proof kernel",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l19"
+   ],
+   [
+    "quote",
+    "program es-baseline-strengths.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l20"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"unbounded symbolic invariant + actionProperty proved\": true,\n  \"unbounded symbolic invariant cert valid\": true,\n  \"symbolic BMC + actionProperty proved\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "symbolic inductive invariant verification and bounded model checking over unbounded integer state spaces",
+     "by": "Lion explicit LTL/fairness, refinement, and symbolic SMT/PDR proof kernel",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l20"
+   ],
+   [
+    "quote",
+    "program es-baseline-strengths.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l21"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "Lion programs run for research with @lionlang/cli 0.24.0 built at commit 3e40cdf (core 0.25.0), 2026-12-02."
+   ],
+   [
+    "quote",
+    {
+     "lion": "automated differential testing requiring identical verdicts, counts, and counterexamples across verifier modes and optimizations",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l21"
+   ],
+   [
+    "quote",
+    "repository audit at 3e40cdf: oracle checks solver vs plain code; no differential gate across verifier modes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l22"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "Lion programs run for research with @lionlang/cli 0.24.0 built at commit 3e40cdf (core 0.25.0), 2026-12-02."
+   ],
+   [
+    "quote",
+    {
+     "lion": "randomized concurrent-specification fuzzing and opt-in runtime delta and simulation replay self-verification hooks",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l22"
+   ],
+   [
+    "quote",
+    "repository audit at 3e40cdf"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l23"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "Lion programs run for research with @lionlang/cli 0.24.0 built at commit 3e40cdf (core 0.25.0), 2026-12-02."
+   ],
+   [
+    "quote",
+    {
+     "lion": "formal-verification agent skill teaching promise modeling, mutation sanity checks, and runtime log conformance workflows",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l23"
+   ],
+   [
+    "quote",
+    "repository audit at 3e40cdf: skills/ holds only lion-reasoning and lion-research"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l24"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "Lion programs run for research with @lionlang/cli 0.24.0 built at commit 3e40cdf (core 0.25.0), 2026-12-02."
+   ],
+   [
+    "quote",
+    {
+     "lion": "dedicated verify and conform CLI modes with semantic exit codes and Graphviz DOT state-graph export",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l24"
+   ],
+   [
+    "quote",
+    "repository audit at 3e40cdf: packages/cli has no verify/conform subcommands or DOT dump"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l25"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "Lion programs run for research with @lionlang/cli 0.24.0 built at commit 3e40cdf (core 0.25.0), 2026-12-02."
+   ],
+   [
+    "quote",
+    {
+     "lion": "level-synchronized multi-worker BFS producing identical state counts, depth, and shortest counterexamples as single-threaded search",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l25"
+   ],
+   [
+    "quote",
+    "repository audit at 3e40cdf: temporal.ts exploreReachable is strictly single-threaded"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l26"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "Lion programs run for research with @lionlang/cli 0.24.0 built at commit 3e40cdf (core 0.25.0), 2026-12-02."
+   ],
+   [
+    "quote",
+    {
+     "lion": "pure fast-path parallel expansion with deterministic sequential fallback for violations, deadlocks, and order-dependent operators",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l26"
+   ],
+   [
+    "quote",
+    "repository audit at 3e40cdf"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l27"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "Lion programs run for research with @lionlang/cli 0.24.0 built at commit 3e40cdf (core 0.25.0), 2026-12-02."
+   ],
+   [
+    "quote",
+    {
+     "lion": "minimal two-method chunked checksummed state-store interface spilling explicit-state BFS queues to SQLite or Durable Object SQL",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l27"
+   ],
+   [
+    "quote",
+    "repository audit at 3e40cdf: temporal.ts stores BFS queue and states wholly in JS arrays/Maps"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l28"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "Lion programs run for research with @lionlang/cli 0.24.0 built at commit 3e40cdf (core 0.25.0), 2026-12-02."
+   ],
+   [
+    "quote",
+    {
+     "lion": "bounded-RAM model checking keeping 40 to 65 bytes per state in memory with corruption-detecting chunk checksums",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l28"
+   ],
+   [
+    "quote",
+    "repository audit at 3e40cdf"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-l29"
+   ],
+   [
+    "quote",
+    "lion-probes-es-2026-12-02"
+   ],
+   [
+    "quote",
+    "Lion programs run for research with @lionlang/cli 0.24.0 built at commit 3e40cdf (core 0.25.0), 2026-12-02."
+   ],
+   [
+    "quote",
+    {
+     "lion": "native TLA+ and PlusCal text specifications evaluated directly by the core engine",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-l29"
+   ],
+   [
+    "quote",
+    "repository audit at 3e40cdf: Lion accepts JSON Lisp programs only"
+   ]
+  ]
+ ],
+ "recorded"
+]

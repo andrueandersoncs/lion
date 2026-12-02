@@ -788,6 +788,43 @@ const emitMetricCellFitFact = (
   ]);
 };
 
+const emitKvCellFitFacts = (
+  viewId: string,
+  node: UiNode,
+  nodeId: string,
+  containerPx: number,
+  defaultRigid: boolean,
+  facts: unknown[]
+): void => {
+  const cols = parseGridColumns(node.props);
+  if (cols < 2 || !Array.isArray(node.props.items)) {
+    return;
+  }
+  const rigid = defaultRigid || node.props.rigid === true;
+  const equalTrackPx = Math.floor((containerPx - (cols - 1) * 10) / cols);
+  const availablePx = rigid ? equalTrackPx : Math.max(135, equalTrackPx);
+  for (const [idx, raw] of node.props.items.entries()) {
+    if (!raw || typeof raw !== "object") {
+      continue;
+    }
+    const item = raw as Record<string, unknown>;
+    const text = `${String(item.label ?? "")} ${String(item.value ?? "")}`;
+    const longestChars = longestTokenLength(text);
+    const charPx = rigid ? 10 : 7.5;
+    const requiredPx = Math.ceil(longestChars * charPx) + 28;
+    facts.push([
+      "ui_grid_cell_fit",
+      viewId,
+      nodeId,
+      `${nodeId}[${idx}]`,
+      cols,
+      longestChars,
+      requiredPx,
+      availablePx,
+    ]);
+  }
+};
+
 const emitGridCellFitFacts = (
   viewId: string,
   root: UiNode,
@@ -813,6 +850,15 @@ const emitGridCellFitFacts = (
         id: nodeId,
         rigid: defaultRigid || node.props.rigid === true,
       };
+    } else if (node.$ui === "kv") {
+      emitKvCellFitFacts(
+        viewId,
+        node,
+        nodeId,
+        containerPx,
+        defaultRigid,
+        facts
+      );
     } else if (node.$ui === "metric" && grid && grid.cols >= 2) {
       emitMetricCellFitFact(
         viewId,
@@ -2298,4 +2344,277 @@ export const verifyUiProgram = (
 
     const verification = yield* verifyUiTree(rendered, options);
     return { tree: rendered, verification };
+  });
+
+// ---------------------------------------------------------------------------
+// Formal Static Stylesheet Containment Proof (`verifyUiStylesheet`)
+// ---------------------------------------------------------------------------
+
+export interface StylesheetVerificationResult {
+  readonly passed: boolean;
+  readonly rulesChecked: number;
+  readonly violations: readonly UxViolation[];
+}
+
+interface ParsedCssRule {
+  readonly decls: ReadonlyMap<string, string>;
+  readonly selector: string;
+}
+
+const CSS_COMMENT_RE = /\/\*[\s\S]*?\*\//g;
+const FLEX_BAR_SELECTOR_RE =
+  /\.lion-ui-[a-z0-9-]*-(head|summary|bar|top|row|side|title-group)\b/;
+const UNIVERSAL_LION_SELECTOR_RE =
+  /\[class[*^~]?=['"]?lion-ui-['"]?\]|\.lion-ui\b/;
+const RIGID_REPEAT_RE = /repeat\(\s*(?!auto-fit\b|auto-fill\b)[^\s,]/i;
+const OVERFLOW_CONTAIN_RE = /\b(auto|scroll|hidden|clip)\b/i;
+const WRAP_ANYWHERE_RE = /\b(anywhere|break-word)\b/i;
+const ZERO_LENGTH_RE = /^0(px|rem|em|%)?$/i;
+const NOWRAP_OR_PRE_RE = /^(nowrap|pre)$/i;
+const FLEX_DISPLAY_RE = /^flex$/i;
+const COLUMN_DIR_RE = /column/i;
+const FLEX_WRAP_RE = /\bwrap\b/i;
+const COLLAPSE_WS_RE = /\s+/g;
+
+const parseCssDeclarations = (body: string): Map<string, string> => {
+  const decls = new Map<string, string>();
+  for (const part of body.split(";")) {
+    const colon = part.indexOf(":");
+    if (colon <= 0) {
+      continue;
+    }
+    const prop = part.slice(0, colon).trim().toLowerCase();
+    const val = part.slice(colon + 1).trim();
+    if (prop && val) {
+      decls.set(prop, val);
+    }
+  }
+  return decls;
+};
+
+const findClosingBrace = (src: string, openIndex: number): number => {
+  let depth = 1;
+  let j = openIndex + 1;
+  while (j < src.length && depth > 0) {
+    const ch = src[j];
+    if (ch === "{") {
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+    }
+    j += 1;
+  }
+  return j;
+};
+
+const isNestedAtRule = (header: string): boolean =>
+  header.startsWith("@media") ||
+  header.startsWith("@supports") ||
+  header.startsWith("@container") ||
+  header.startsWith("@layer");
+
+const parseCssRules = (css: string): readonly ParsedCssRule[] => {
+  const clean = css.replace(CSS_COMMENT_RE, "");
+  const out: ParsedCssRule[] = [];
+  const walk = (src: string): void => {
+    let i = 0;
+    while (i < src.length) {
+      const open = src.indexOf("{", i);
+      if (open === -1) {
+        break;
+      }
+      const header = src.slice(i, open).trim();
+      const closeEnd = findClosingBrace(src, open);
+      const inner = src.slice(open + 1, closeEnd - 1);
+      if (header.startsWith("@")) {
+        if (isNestedAtRule(header)) {
+          walk(inner);
+        }
+      } else if (header.length > 0) {
+        out.push({ decls: parseCssDeclarations(inner), selector: header });
+      }
+      i = closeEnd;
+    }
+  };
+  walk(clean);
+  return out;
+};
+
+const lowerUniversalCssFacts = (
+  sel: string,
+  decls: ReadonlyMap<string, string>,
+  facts: unknown[]
+): void => {
+  if (!UNIVERSAL_LION_SELECTOR_RE.test(sel)) {
+    return;
+  }
+  if (WRAP_ANYWHERE_RE.test(decls.get("overflow-wrap") ?? "")) {
+    facts.push(["css_universal_wrap", sel]);
+  }
+  if (ZERO_LENGTH_RE.test(decls.get("min-width") ?? "")) {
+    facts.push(["css_universal_min_width", sel]);
+  }
+};
+
+const lowerFlexBarCssFact = (
+  sel: string,
+  decls: ReadonlyMap<string, string>,
+  facts: unknown[]
+): void => {
+  const display = decls.get("display") ?? "";
+  const dir = decls.get("flex-direction") ?? "row";
+  if (
+    FLEX_DISPLAY_RE.test(display) &&
+    !COLUMN_DIR_RE.test(dir) &&
+    FLEX_BAR_SELECTOR_RE.test(sel)
+  ) {
+    const wraps = FLEX_WRAP_RE.test(decls.get("flex-wrap") ?? "") ? 1 : 0;
+    facts.push(["css_flex_bar", sel, wraps]);
+  }
+};
+
+const lowerSingleCssRuleToFacts = (
+  rule: ParsedCssRule,
+  facts: unknown[]
+): void => {
+  const sel = rule.selector.replace(COLLAPSE_WS_RE, " ").trim();
+  lowerUniversalCssFacts(sel, rule.decls, facts);
+  const gtc = rule.decls.get("grid-template-columns");
+  if (gtc !== undefined) {
+    facts.push([
+      "css_grid_decl",
+      sel,
+      gtc.replace(COLLAPSE_WS_RE, " "),
+      RIGID_REPEAT_RE.test(gtc) ? 0 : 1,
+    ]);
+  }
+  const ws = rule.decls.get("white-space");
+  if (ws !== undefined && NOWRAP_OR_PRE_RE.test(ws)) {
+    const ov = `${rule.decls.get("overflow-x") ?? ""} ${rule.decls.get("overflow") ?? ""}`;
+    facts.push([
+      "css_nowrap_decl",
+      sel,
+      ws,
+      OVERFLOW_CONTAIN_RE.test(ov) ? 1 : 0,
+    ]);
+  }
+  lowerFlexBarCssFact(sel, rule.decls, facts);
+};
+
+const lowerCssRulesToFacts = (rules: readonly ParsedCssRule[]): unknown[] => {
+  const facts: unknown[] = [];
+  for (const rule of rules) {
+    lowerSingleCssRuleToFacts(rule, facts);
+  }
+  return facts;
+};
+
+const buildStylesheetDatalogProgram = (facts: readonly unknown[]): unknown => [
+  "begin",
+  ["relation", "css_universal_wrap", ["sel"]],
+  ["relation", "css_universal_min_width", ["sel"]],
+  ["relation", "css_grid_decl", ["sel", "value", "responsive"]],
+  ["relation", "css_nowrap_decl", ["sel", "value", "contained"]],
+  ["relation", "css_flex_bar", ["sel", "wraps"]],
+  ["relation", "css_violation", ["rule", "selector", "message"]],
+  ...facts.map((f) => ["fact", f]),
+  [
+    "rule",
+    [
+      "css_violation",
+      "css/missing-universal-text-containment",
+      ":root",
+      'Stylesheet must declare universal overflow-wrap: anywhere on [class*="lion-ui-"] so no component can paint unbreakable text past its container',
+    ],
+    ["not", ["exists", ["?s"], ["css_universal_wrap", "?s"]]],
+  ],
+  [
+    "rule",
+    [
+      "css_violation",
+      "css/missing-universal-min-width-zero",
+      ":root",
+      'Stylesheet must declare universal min-width: 0 on [class*="lion-ui-"] so flex and grid items shrink inside narrow panes',
+    ],
+    ["not", ["exists", ["?s"], ["css_universal_min_width", "?s"]]],
+  ],
+  [
+    "rule",
+    [
+      "css_violation",
+      "css/rigid-multi-column-grid",
+      "?sel",
+      "Grid uses rigid repeat(...) tracks without auto-fit/auto-fill, risking crushed columns and text overflow in narrow containers",
+    ],
+    ["css_grid_decl", "?sel", "?_val", 0],
+  ],
+  [
+    "rule",
+    [
+      "css_violation",
+      "css/uncontained-nowrap-text",
+      "?sel",
+      "Rule sets white-space: nowrap/pre without horizontal overflow containment (overflow-x: auto|scroll|hidden|clip)",
+    ],
+    ["css_nowrap_decl", "?sel", "?_val", 0],
+  ],
+  [
+    "rule",
+    [
+      "css_violation",
+      "css/non-wrapping-flex-header",
+      "?sel",
+      "Horizontal flex header/summary/row omits flex-wrap: wrap and can push badges or metadata past its container on narrow screens",
+    ],
+    ["css_flex_bar", "?sel", 0],
+  ],
+];
+
+/**
+ * Formally verifies a Lion UI CSS stylesheet inside Lion's Datalog proof
+ * kernel, guaranteeing universal text containment (`overflow-wrap: anywhere`
+ * and `min-width: 0`), responsive grids, contained `nowrap`/`pre` rules, and
+ * wrapping flex bars — with `why` provenance for every violation.
+ */
+export const verifyUiStylesheet = (
+  css: string
+): Effect.Effect<StylesheetVerificationResult, unknown> =>
+  Effect.gen(function* () {
+    const parsed = parseCssRules(css);
+    const facts = lowerCssRulesToFacts(parsed);
+    const db = new LogicDatabase();
+    const env: Record<string, unknown> = { ...stdlib };
+    yield* run(buildStylesheetDatalogProgram(facts), env, { database: db });
+
+    const rows = (yield* run(
+      [
+        "find",
+        { message: "?m", rule: "?r", selector: "?s" },
+        ["css_violation", "?r", "?s", "?m"],
+      ],
+      env,
+      { database: db }
+    )) as readonly { message: string; rule: string; selector: string }[];
+
+    const violations: UxViolation[] = [];
+    for (const row of rows) {
+      const whyTree = yield* run(
+        ["why", ["css_violation", row.rule, row.selector, row.message]],
+        env,
+        { database: db }
+      ).pipe(Effect.catch(() => Effect.succeed(undefined)));
+      violations.push({
+        message: row.message,
+        nodeId: row.selector,
+        rule: row.rule,
+        viewId: "stylesheet",
+        why: whyTree,
+      });
+    }
+
+    return {
+      passed: violations.length === 0,
+      rulesChecked: parsed.length,
+      violations,
+    };
   });

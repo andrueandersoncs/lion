@@ -1,5 +1,13 @@
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+
+/** History-generated pages rewritten by `bun run history write`. */
+export const HISTORY_OUTPUT_FILES = [
+  "CHANGELOG.md",
+  "DECISIONS.md",
+  "docs/changelog.html",
+] as const;
 
 /** Generated doc, build, and project-record files rebuilt deterministically by `bun run regen`. */
 export const STATIC_GENERATED_FILES: ReadonlySet<string> = new Set([
@@ -12,7 +20,6 @@ export const STATIC_GENERATED_FILES: ReadonlySet<string> = new Set([
   "docs/docs.html",
   "docs/index.html",
   "docs/lion-artifact-runtime.js",
-  "docs/lion-ui.js",
   "docs/lion-worker.js",
   "docs/llms-full.txt",
   "docs/llms.txt",
@@ -76,4 +83,46 @@ export const classifyConflicts = (
     }
   }
   return { generated, handwritten };
+};
+
+/** Hashes each existing file in `files` relative to `root` (`""` when absent). */
+export const snapshotFileHashes = (
+  root: string,
+  files: readonly string[] = HISTORY_OUTPUT_FILES
+): ReadonlyMap<string, string> => {
+  const hashes = new Map<string, string>();
+  for (const file of files) {
+    const full = join(root, file);
+    if (!existsSync(full)) {
+      hashes.set(file, "");
+      continue;
+    }
+    const digest = createHash("sha256")
+      .update(readFileSync(full))
+      .digest("hex");
+    hashes.set(file, digest);
+  }
+  return hashes;
+};
+
+/**
+ * True when `history write` exited non-zero but actually updated one or more
+ * generated history outputs (e.g. `docs/changelog.html` changed template across
+ * a merge), meaning one convergence pass can settle self-referencing probes.
+ */
+export const shouldRetryHistoryWrite = (
+  beforeHashes: ReadonlyMap<string, string>,
+  afterHashes: ReadonlyMap<string, string>,
+  exitCode: number
+): boolean => {
+  if (exitCode === 0) {
+    return false;
+  }
+  const keys = new Set([...beforeHashes.keys(), ...afterHashes.keys()]);
+  for (const key of keys) {
+    if (beforeHashes.get(key) !== afterHashes.get(key)) {
+      return true;
+    }
+  }
+  return false;
 };

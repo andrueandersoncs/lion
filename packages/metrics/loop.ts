@@ -94,6 +94,7 @@ export const INSTRUMENTS = [
   "packages/metrics/src/loop.ts",
   "packages/metrics/corpus",
   "packages/metrics/src/capability.ts",
+  "history/research/probes",
   "history/research/probes.json",
   "improvement/steps/00-core.json",
   "skills/lion-reasoning/scripts",

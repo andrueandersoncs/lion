@@ -429,6 +429,24 @@
     }
   ],
   [
+    "relation",
+    "mutation_catalog",
+    ["total", "stale"],
+    {
+      "certified": true,
+      "description": "Total and stale mutation counts in packages/metrics/src/mutations.ts"
+    }
+  ],
+  [
+    "relation",
+    "mutation_stale_ceiling",
+    ["max_stale"],
+    {
+      "certified": true,
+      "description": "Monotonic upper bound on stale mutations in packages/metrics/src/mutations.ts"
+    }
+  ],
+  [
     "fact",
     ["forbidden_io_target", "fs"],
     ["forbidden_io_target", "http"],
@@ -503,7 +521,8 @@
     ["pure_kernel_file", "packages/core/src/numbers/calendar-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
     ["complexity_ceiling", 14],
-    ["spec_coverage_floor", 37, 379, 110]
+    ["spec_coverage_floor", 37, 379, 110],
+    ["mutation_stale_ceiling", 353]
   ],
   ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
   [
@@ -871,5 +890,30 @@
     ],
     ["guarantee_error", "?code", "?status", "?retry"],
     ["not", ["code_guarantee_error", "?code", "?status", "?retry"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "stale-mutation-ratchet",
+      "packages/metrics/src/mutations.ts",
+      "?detail"
+    ],
+    ["mutation_catalog", "?total", "?stale"],
+    ["mutation_stale_ceiling", "?max_stale"],
+    ["number/greaterThan", "?stale", "?max_stale"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?stale"],
+        " > ",
+        ["number/toString", "?max_stale"],
+        " (total ",
+        ["number/toString", "?total"],
+        ")"
+      ]
+    ]
   ]
 ]

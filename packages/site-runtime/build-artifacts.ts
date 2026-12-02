@@ -7,7 +7,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildPublicArtifactHtml } from "@lionlang/ui/artifact";
-import { verifyUiProgram } from "@lionlang/ui/verify";
+import { verifyUiProgram, verifyUiStylesheet } from "@lionlang/ui/verify";
 import { Effect } from "effect";
 import {
   ARTIFACT_SPECS,
@@ -607,6 +607,19 @@ const presets = ARTIFACT_SPECS.map((spec) => ({
 
 // Automatically interpret and formally verify every generated Lion UI artifact
 // against Lion's unified craft Datalog rules before emitting HTML.
+const cssVerification = await Effect.runPromise(verifyUiStylesheet(uiCss));
+if (!cssVerification.passed) {
+  console.error(
+    `UI stylesheet containment verification failed (${cssVerification.violations.length} violation(s)):`
+  );
+  for (const violation of cssVerification.violations) {
+    console.error(
+      `  - [${violation.rule}] ${violation.nodeId}: ${violation.message}`
+    );
+  }
+  process.exit(1);
+}
+
 const verifications = new Map<
   string,
   { readonly passed: boolean; readonly violationCount: number }

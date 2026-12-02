@@ -1,0 +1,47 @@
+{
+  "title": "Exclude .json files from Ultracite and Biome analysis",
+  "context": "Lion programs, specs (`specs/*.lion.json`), docs models (`docs-model/**`), research models (`research/**`), and the project record (`history/research/probes.json`, now >1 MiB) are all `.json` files. Running Ultracite/Biome over `.json` files added unnecessary lint/formatting noise (including Biome's `1.0 MiB` `files.maxSize` warnings on `probes.json`) and slowed staged formatting without catching TypeScript issues.",
+  "decision": "Remove all `.json` entries from `biome.jsonc` and add an explicit `\"!!**/*.json\"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`.",
+  "consequences": "`bun run check`, `bun run fix`, and `.husky/pre-commit` skip all `.json` files cleanly with zero `files.maxSize` warnings and faster formatting, while keeping TypeScript, TSX, CSS, HTML, JS, and Markdown checks intact.",
+  "alternatives": [
+    {
+      "option": "Raise `files.maxSize` in `biome.jsonc` to keep linting `.json` files",
+      "rejected": "Lion's `.json` files are declarative Lion programs, specs, and project-record data validated by Lion's own tooling rather than Biome; excluding `.json` cleanly avoids both size limits and unwanted JSON reformatting."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Remove all `.json` entries from `biome.jsonc` and add an explicit `\"!!**/*.json\"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`.",
+      "says": {
+        "decision": "biome-exclude-json-files",
+        "chose": "exclude-all-json-files-from-biome-and-pre-commit-ultracite",
+        "over": ["raise-biome-max-size-for-json"],
+        "area": "build",
+        "because": "Lion `.json` files are Lion programs, specs, and model data validated by Lion's own tooling rather than Biome"
+      }
+    },
+    {
+      "quote": "Remove all `.json` entries from `biome.jsonc` and add an explicit `\"!!**/*.json\"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`.",
+      "says": {
+        "rule": "json-files-not-analyzed-by-biome",
+        "holds": true,
+        "statement": "`biome.jsonc` excludes all `.json` files via `!!**/*.json` with no `.json` includes, and `.husky/pre-commit` filters `.json` files before running `ultracite fix`",
+        "area": "build",
+        "predicts": [
+          {
+            "behavior": "biome-json-excluded",
+            "is": "excluded"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Remove all `.json` entries from `biome.jsonc` and add an explicit `\"!!**/*.json\"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`.",
+      "says": {
+        "behavior": "biome-json-excluded",
+        "is": "excluded",
+        "area": "build"
+      }
+    }
+  ]
+}

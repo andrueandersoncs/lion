@@ -1,0 +1,84 @@
+{
+  "title": "V8 reach-trace timeout scaling and single-command regen history convergence",
+  "context": "Running `bun run affected --map` and `bun run regen --resolve-generated` after landing `dev-ergonomics-friction-fixes` surfaced two remaining tooling friction points: (1) V8 precise-coverage tracing in `packages/metrics/src/reach-trace.ts` adds ~2-3x overhead to 200-300-run property suites (`packages/history/src/tests/research.test.ts` and `packages/metrics/src/tests/research-skill.test.ts`), hitting vitest's fixed `testTimeout` (120 s) and per-test `timeout: 60_000` caps so `refusedMap` aborts map generation even though all normal tests pass; and (2) during merges where `docs/changelog.html` template structure changed across branches, `bun run regen --resolve-generated` ran `history write`, which evaluated doc-navigation probes against the pre-merge `docs/changelog.html` before overwriting it and exited non-zero, requiring a manual second `history write` pass to reach the fixed point.",
+  "decision": "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs). Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`.",
+  "consequences": "`bun run affected --map` completes reliably across all packages under V8 coverage instrumentation without weakening normal test timeouts, and `bun run regen --resolve-generated` converges changelog/decision outputs in a single command even when self-referencing doc probes inspect `docs/changelog.html`, while still failing fast on any real history violation.",
+  "alternatives": [
+    {
+      "option": "Raise normal test timeouts permanently across `vitest.config.ts` and `research-skill.test.ts`",
+      "rejected": "Permanently inflating normal test timeouts delays detection of genuine infinite loops or regressions in regular `bun run test` runs; scaling only when `LION_TRACE_TIMEOUT_SCALE` is set by `traceVitest` keeps normal runs strict."
+    },
+    {
+      "option": "Unconditionally run `history write` twice inside `bun run regen`",
+      "rejected": "Running `history write` twice unconditionally wastes time on every normal `bun run regen`; checking whether `HISTORY_OUTPUT_FILES` actually changed on a non-zero exit triggers a convergence pass only when needed."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs).",
+      "says": {
+        "decision": "reach-trace-timeout-scaling",
+        "chose": "scale-timeouts-only-under-v8-reach-tracing",
+        "over": ["raise-normal-test-timeouts-permanently"],
+        "area": "metrics",
+        "because": "scaling vitest and explicit property timeouts only when LION_TRACE_TIMEOUT_SCALE is injected by traceVitest prevents V8 instrumentation timeouts without weakening normal test runs"
+      }
+    },
+    {
+      "quote": "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`.",
+      "says": {
+        "decision": "regen-history-convergence-pass",
+        "chose": "conditional-single-convergence-retry-when-history-outputs-changed",
+        "over": ["unconditional-double-history-write"],
+        "area": "build",
+        "because": "retrying history write once only when the first pass modified CHANGELOG.md, DECISIONS.md, or docs/changelog.html converges merge-induced doc probes in one command with zero overhead on normal runs"
+      }
+    },
+    {
+      "quote": "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs).",
+      "says": {
+        "rule": "reach-trace-scales-vitest-timeouts",
+        "holds": true,
+        "statement": "`traceVitest` scales vitest `testTimeout`/`hookTimeout` and exports `LION_TRACE_TIMEOUT_SCALE`, which `research-skill.test.ts` honors only under tracing",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "reach-trace-timeout-scaling",
+            "is": "scaled"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`.",
+      "says": {
+        "rule": "regen-converges-history-write-in-one-command",
+        "holds": true,
+        "statement": "`bun run regen` checks `shouldRetryHistoryWrite` over `HISTORY_OUTPUT_FILES` and performs one convergence retry when a non-zero `history write` updated generated history outputs",
+        "area": "build",
+        "predicts": [
+          {
+            "behavior": "regen-history-convergence",
+            "is": "convergent"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs).",
+      "says": {
+        "behavior": "reach-trace-timeout-scaling",
+        "is": "scaled",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`.",
+      "says": {
+        "behavior": "regen-history-convergence",
+        "is": "convergent",
+        "area": "build"
+      }
+    }
+  ]
+}

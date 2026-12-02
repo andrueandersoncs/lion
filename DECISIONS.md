@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 298 questions have been decided, 153 records explain them, and of what the records assert, 781 hold when Lion is run, 0 are broken, 469 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 313 questions have been decided, 161 records explain them, and of what the records assert, 821 hold when Lion is run, 0 are broken, 484 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -296,6 +296,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-01 | [`extract-spec-call-arity-validation`](#extract-spec-call-arity-validation) | `validate-local-and-imported-spec-call-arities-before-emit` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
 | 2026-12-01 | [`linear-history-outputs-and-shared-pre-commit-hook`](#linear-history-outputs-and-shared-pre-commit-hook) | `from-entries-sort-partition-and-pre-indexed-topic-tables-in-lion-plus-shared-reach-pre-commit` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
 | 2026-12-01 | [`resilient-behavioral-and-structural-probes`](#resilient-behavioral-and-structural-probes) | `regex-and-structural-probes-documented-in-guidelines` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
+| 2026-12-01 | [`array-group-by-stdlib-primitive`](#array-group-by-stdlib-primitive) | `add-linear-array-group-by-to-core-stdlib` | [Biome JSON exclusion, per-area probes directory, array/group-by stdlib primitive, Vitest caching with load-aware workers, and automatic pre-commit reach-map seeding](#probes-split-group-by-vitest-cache-and-reach-seed) |
+| 2026-12-01 | [`biome-excludes-json-files`](#biome-excludes-json-files) | `exclude-json-files-from-biome` | [Biome JSON exclusion, per-area probes directory, array/group-by stdlib primitive, Vitest caching with load-aware workers, and automatic pre-commit reach-map seeding](#probes-split-group-by-vitest-cache-and-reach-seed) |
+| 2026-12-01 | [`per-area-research-probes-directory`](#per-area-research-probes-directory) | `split-probes-into-per-area-files-with-fallback` | [Biome JSON exclusion, per-area probes directory, array/group-by stdlib primitive, Vitest caching with load-aware workers, and automatic pre-commit reach-map seeding](#probes-split-group-by-vitest-cache-and-reach-seed) |
+| 2026-12-01 | [`vitest-fs-cache-load-aware-workers-and-lazy-reach-seed`](#vitest-fs-cache-load-aware-workers-and-lazy-reach-seed) | `shared-vitest-cache-and-lazy-pre-commit-reach-seeding` | [Biome JSON exclusion, per-area probes directory, array/group-by stdlib primitive, Vitest caching with load-aware workers, and automatic pre-commit reach-map seeding](#probes-split-group-by-vitest-cache-and-reach-seed) |
 | 2026-12-02 | [`unified-site-navigation-and-generated-landing`](#unified-site-navigation-and-generated-landing) | `shared-site-catalog-generated-index-and-single-studio-runtime` | [Unify lionlang.dev navigation, generate docs/index.html from the site catalog, and consolidate all 19 live apps into Lion Studio](#unified-website-and-studio-bridge) |
 | 2026-12-02 | [`docs-cpu-time-budget`](#docs-cpu-time-budget) | `cpu-usage-budget-with-hard-wall-cap` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
 | 2026-12-02 | [`extract-bare-global-constructor-guard`](#extract-bare-global-constructor-guard) | `reject-unshadowed-bare-js-global-heads-before-emit` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
@@ -303,6 +307,17 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`reach-map-newest-sync-and-status`](#reach-map-newest-sync-and-status) | `select-newest-map-sync-to-common-dir-and-expose-status` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
 | 2026-12-02 | [`regen-resolve-generated-conflicts`](#regen-resolve-generated-conflicts) | `spec-derived-regen-cli-with-resolve-generated-flag` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
 | 2026-12-02 | [`ui-grid-cell-overflow-proof-and-containment`](#ui-grid-cell-overflow-proof-and-containment) | `responsive-grid-css-plus-static-cell-fit-proof-and-container-overflow-oracle` | [Close UI grid-cell text overflow with responsive CSS containment, static Datalog/SMT cell-fit proofs, and browser container-overflow oracle verification](#ui-cell-overflow-proof-and-containment) |
+| 2026-12-02 | [`extract-transpiler-strict-mode-validation`](#extract-transpiler-strict-mode-validation) | `bun-transpiler-transform-sync-before-write` | [Bun.Transpiler strict-mode extraction guard, stale-mutation policy ratchet, and incremental reach-map refresh](#transpiler-extract-guard-mutation-ratchet-and-incremental-reach) |
+| 2026-12-02 | [`incremental-affected-reach-map-refresh`](#incremental-affected-reach-map-refresh) | `retrace-only-affected-and-new-tests-via-map-changed` | [Bun.Transpiler strict-mode extraction guard, stale-mutation policy ratchet, and incremental reach-map refresh](#transpiler-extract-guard-mutation-ratchet-and-incremental-reach) |
+| 2026-12-02 | [`mutation-catalog-refresh-and-stale-ratchet`](#mutation-catalog-refresh-and-stale-ratchet) | `refresh-mutations-and-enforce-monotonic-stale-ceiling-in-policy` | [Bun.Transpiler strict-mode extraction guard, stale-mutation policy ratchet, and incremental reach-map refresh](#transpiler-extract-guard-mutation-ratchet-and-incremental-reach) |
+| 2026-12-02 | [`ui-universal-overflow-containment-and-oracle-gate`](#ui-universal-overflow-containment-and-oracle-gate) | `universal-css-containment-plus-datalog-stylesheet-proof-glyph-oracle-and-all-apps-gate` | [Eliminate all UI text and container overflows permanently with universal CSS containment, static Datalog stylesheet proofs, universal text-glyph browser oracle, and an all-apps CI browser gate](#ui-universal-overflow-containment-and-oracle-gate) |
+| 2026-12-02 | [`reach-trace-timeout-scaling`](#reach-trace-timeout-scaling) | `scale-timeouts-only-under-v8-reach-tracing` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
+| 2026-12-02 | [`regen-history-convergence-pass`](#regen-history-convergence-pass) | `conditional-single-convergence-retry-when-history-outputs-changed` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
+| 2026-12-02 | [`biome-exclude-json-files`](#biome-exclude-json-files) | `exclude-all-json-files-from-biome-and-pre-commit-ultracite` | [Exclude .json files from Ultracite and Biome analysis](#biome-exclude-json-files) |
+| 2026-12-02 | [`history-plan-schema-validation`](#history-plan-schema-validation) | `validate-plan-claims-against-frame-schema` | [Validate plan claims and probes against 01-frame.src.json in history plan and drop stale docs/lion-ui.js from regen](#history-plan-schema-validation) |
+| 2026-12-02 | [`affected-non-runtime-root-files`](#affected-non-runtime-root-files) | `exclude-declared-non-runtime-root-files-in-affected-rules` | [Exclude non-runtime root files from affected blast radius and shard interop grid tests](#affected-root-and-grid-sharding) |
+| 2026-12-02 | [`grid-sharding-and-slow-test-headroom`](#grid-sharding-and-slow-test-headroom) | `shard-grid-property-and-use-trace-scaled-timeouts` | [Exclude non-runtime root files from affected blast radius and shard interop grid tests](#affected-root-and-grid-sharding) |
+| 2026-12-02 | [`research-single-process-replay-and-ontology`](#research-single-process-replay-and-ontology) | `single-cli-batch-replay-and-decision-coupled-ontology` | [Single-process batch replay in lion-research and decision-coupled research ontology](#research-single-process-replay-and-ontology) |
 | 2026-12-02 | [`kosha-hardening`](#kosha-hardening) | `zero-cluster-storage-hardening-and-db-search` | [Harden Lion storage, caching, multi-tenant serving, durability testing, search, guarantees, and research tooling from Kosha lessons](#kosha-hardening) |
 
 <a id="program-representation"></a>
@@ -6842,6 +6857,72 @@ Now: `regex-and-structural-probes-documented-in-guidelines`.
 
 - 2026-12-01 `resilient-behavioral-and-structural-probes`: `regex-and-structural-probes-documented-in-guidelines` over `verbatim-multiline-ts-snippet-probes`: "Upgrade brittle verbatim multi-line TypeScript snippet probes in `history/research/probes.json` to whitespace- and rename-resilient `string/matches?` or structural checks, and document this probe-authoring guideline in `docs-model/repo/guidelines.json` (regenerating `guidelines/recording-changes.md`)." (`extract-arity-history-perf-and-behavioral-probes.json`)
 
+<a id="array-group-by-stdlib-primitive"></a>
+
+## array-group-by-stdlib-primitive
+
+Now: `add-linear-array-group-by-to-core-stdlib`.
+
+- 2026-12-01 `array-group-by-stdlib-primitive`: `add-linear-array-group-by-to-core-stdlib` over `hand-rolled-recursive-partition-in-user-code`: "Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`." (`probes-split-group-by-vitest-cache-and-reach-seed.json`)
+
+<a id="probes-split-group-by-vitest-cache-and-reach-seed"></a>
+
+### Biome JSON exclusion, per-area probes directory, array/group-by stdlib primitive, Vitest caching with load-aware workers, and automatic pre-commit reach-map seeding
+
+Recorded 2026-12-01 in `history/notes/probes-split-group-by-vitest-cache-and-reach-seed.json`.
+
+**Context.** Four concrete sources of friction remained across Lion's codebase and tooling: (1) `biome.jsonc` explicitly included JSON data files (`history/**/*.json`, `research/**/*.json`, `packages/agent/**/*.json`, `*.json`), causing Biome to check and warn on 1.1 MiB JSON data files like `history/research/probes.json`, while keeping all 752 probes in one monolithic file caused merge conflicts across parallel branches; (2) Lion's standard library lacked a linear `array/group-by` primitive (forcing `history/outputs.json` to implement a 120-line $O(N \log N)$ recursive sort-and-partition workaround); (3) all 8 workspace `vitest.config.ts` files lacked `fsModuleCache: true` (re-transforming modules on every run — ~35% of tracked test time) and spawned full-core worker pools even under heavy host CPU contention; and (4) fresh clones and worktrees had no reach map until someone ran `bun run affected --map` manually (while `.github/workflows/ci.yml` still invoked `bun run test --concurrency=1` where Bun swallowed `--concurrency=1`).
+
+**Decision.** Remove JSON files from `biome.jsonc` so Biome checks only TypeScript, JavaScript, CSS, HTML, Markdown, and `biome.jsonc` (not JSON data/config files). Split `history/research/probes.json` into per-area files under `history/research/probes/<area>.json` and update `packages/history/src/probes.ts`, `packages/history/src/plan.ts`, `packages/metrics/src/at-risk.ts`, `packages/metrics/src/variants.ts`, and `packages/metrics/loop.ts` to read `probes/*.json` with backward-compatible fallback to `probes.json`. Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`. Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`.
+
+**Consequences.** Biome no longer scans or warns on JSON files, and splitting probes by area under `history/research/probes/` eliminates cross-branch merge conflicts on a single monolithic probe array. `array/group-by` provides an $O(N)$ order-preserving grouping primitive across plain code and the logic layer, simplifying `history/outputs.json` while keeping generated pages byte-for-byte identical. Vitest persists module transforms across runs and caps workers cleanly under host load, CI truly runs package tests sequentially, and the first commit on any clone automatically seeds the shared cross-worktree reach map.
+
+**Alternatives considered.**
+
+- Raise Biome's `files.maxSize` above 1.0 MiB instead of excluding JSON files. JSON data files (notes, probes, research models, configs) do not belong in Biome's lint/format scope at all; excluding JSON files from `biome.jsonc` removes both the warning and unnecessary formatting churn.
+- Run `bun run affected --map` inside `bun run prepare`. `bun install` invokes `prepare`, so running the entire test suite inside `prepare` would slow down every dependency install; seeding lazily on the first pre-commit when no reach map exists costs zero extra work compared to the full-suite fallback.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `biome-excludes-json-files`: `exclude-json-files-from-biome`. "Remove JSON files from `biome.jsonc` so Biome checks only TypeScript, JavaScript, CSS, HTML, Markdown, and `biome.jsonc` (not JSON data/config files)."
+- Holds when Lion is run: `probes-split-by-area-directory` is `split`. "Split `history/research/probes.json` into per-area files under `history/research/probes/<area>.json` and update `packages/history/src/probes.ts`, `packages/history/src/plan.ts`, `packages/metrics/src/at-risk.ts`, `packages/metrics/src/variants.ts`, and `packages/metrics/loop.ts` to read `probes/*.json` with backward-compatible fallback to `probes.json`."
+- Holds when Lion is run: `array-group-by-stdlib` is `grouped`. "Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`."
+- Holds when Lion is run: `array/group-by` exists. "Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`."
+- Holds when Lion is run: `vitest-fs-cache-and-load-aware-workers` is `configured`. "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`."
+- Holds when Lion is run: `pre-commit-auto-seeds-shared-reach-map` is `auto-seeded`. "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`."
+- Stated, not checked by running Lion: decided `per-area-research-probes-directory`: `split-probes-into-per-area-files-with-fallback`. "Split `history/research/probes.json` into per-area files under `history/research/probes/<area>.json` and update `packages/history/src/probes.ts`, `packages/history/src/plan.ts`, `packages/metrics/src/at-risk.ts`, `packages/metrics/src/variants.ts`, and `packages/metrics/loop.ts` to read `probes/*.json` with backward-compatible fallback to `probes.json`."
+- Stated, not checked by running Lion: decided `array-group-by-stdlib-primitive`: `add-linear-array-group-by-to-core-stdlib`. "Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`."
+- Stated, not checked by running Lion: decided `vitest-fs-cache-load-aware-workers-and-lazy-reach-seed`: `shared-vitest-cache-and-lazy-pre-commit-reach-seeding`. "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`."
+- Holds when Lion is run: rule `biome-does-not-check-json-files` holds. "Remove JSON files from `biome.jsonc` so Biome checks only TypeScript, JavaScript, CSS, HTML, Markdown, and `biome.jsonc` (not JSON data/config files)."
+- Holds when Lion is run: rule `research-probes-stored-per-area` holds. "Split `history/research/probes.json` into per-area files under `history/research/probes/<area>.json` and update `packages/history/src/probes.ts`, `packages/history/src/plan.ts`, `packages/metrics/src/at-risk.ts`, `packages/metrics/src/variants.ts`, and `packages/metrics/loop.ts` to read `probes/*.json` with backward-compatible fallback to `probes.json`."
+- Holds when Lion is run: rule `array-group-by-works-everywhere` holds. "Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`."
+- Holds when Lion is run: rule `vitest-cached-and-reach-map-auto-seeded` holds. "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`."
+- Holds when Lion is run: `biome-excludes-json-data-files` is `excluded`. "Remove JSON files from `biome.jsonc` so Biome checks only TypeScript, JavaScript, CSS, HTML, Markdown, and `biome.jsonc` (not JSON data/config files)."
+
+<a id="biome-excludes-json-files"></a>
+
+## biome-excludes-json-files
+
+Now: `exclude-json-files-from-biome`.
+
+- 2026-12-01 `biome-excludes-json-files`: `exclude-json-files-from-biome` over `raise-biome-max-file-size`: "Remove JSON files from `biome.jsonc` so Biome checks only TypeScript, JavaScript, CSS, HTML, Markdown, and `biome.jsonc` (not JSON data/config files)." (`probes-split-group-by-vitest-cache-and-reach-seed.json`)
+
+<a id="per-area-research-probes-directory"></a>
+
+## per-area-research-probes-directory
+
+Now: `split-probes-into-per-area-files-with-fallback`.
+
+- 2026-12-01 `per-area-research-probes-directory`: `split-probes-into-per-area-files-with-fallback` over `monolithic-probes-json-file`: "Split `history/research/probes.json` into per-area files under `history/research/probes/<area>.json` and update `packages/history/src/probes.ts`, `packages/history/src/plan.ts`, `packages/metrics/src/at-risk.ts`, `packages/metrics/src/variants.ts`, and `packages/metrics/loop.ts` to read `probes/*.json` with backward-compatible fallback to `probes.json`." (`probes-split-group-by-vitest-cache-and-reach-seed.json`)
+
+<a id="vitest-fs-cache-load-aware-workers-and-lazy-reach-seed"></a>
+
+## vitest-fs-cache-load-aware-workers-and-lazy-reach-seed
+
+Now: `shared-vitest-cache-and-lazy-pre-commit-reach-seeding`.
+
+- 2026-12-01 `vitest-fs-cache-load-aware-workers-and-lazy-reach-seed`: `shared-vitest-cache-and-lazy-pre-commit-reach-seeding` over `seed-reach-map-inside-bun-prepare`: "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`." (`probes-split-group-by-vitest-cache-and-reach-seed.json`)
+
 <a id="unified-site-navigation-and-generated-landing"></a>
 
 ## unified-site-navigation-and-generated-landing
@@ -6985,6 +7066,272 @@ Recorded 2026-12-02 in `history/notes/ui-cell-overflow-proof-and-containment.jso
 - Holds when Lion is run: rule `ui-verify-checks-grid-cell-text-fit` holds. "Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid."
 - Holds when Lion is run: `ui-oracle-container-overflow-rule` exists. "Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule."
 - Holds when Lion is run: rule `ui-oracle-checks-container-overflow` holds. "Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule."
+
+<a id="extract-transpiler-strict-mode-validation"></a>
+
+## extract-transpiler-strict-mode-validation
+
+Now: `bun-transpiler-transform-sync-before-write`.
+
+- 2026-12-02 `extract-transpiler-strict-mode-validation`: `bun-transpiler-transform-sync-before-write` over `full-tsc-per-spec`: "Run `Bun.Transpiler` (`transformSync`) inside `validateEmittedTypeScript` in `packages/metrics/src/extract-ts.ts` so strict-mode errors like `yield*` or `await` inside non-generator/non-async closures fail extraction atomically before any file is written, with property-based tests in `packages/metrics/src/tests/extraction-guards.test.ts`." (`transpiler-extract-guard-mutation-ratchet-and-incremental-reach.json`)
+
+<a id="transpiler-extract-guard-mutation-ratchet-and-incremental-reach"></a>
+
+### Bun.Transpiler strict-mode extraction guard, stale-mutation policy ratchet, and incremental reach-map refresh
+
+Recorded 2026-12-02 in `history/notes/transpiler-extract-guard-mutation-ratchet-and-incremental-reach.json`.
+
+**Context.** Three tooling and reliability gaps surfaced during spec extraction, mutation testing, and reach mapping: (1) `validateEmittedTypeScript` in `packages/metrics/src/extract-ts.ts` checked only TypeScript `parseDiagnostics`, which did not reject strict-mode errors such as `yield*` inside a non-generator arrow IIFE, allowing a malformed spec to overwrite a core file and break subsequent `extract` invocations; (2) 443 of 765 catalog mutations in `packages/metrics/src/mutations.ts` had drifted stale after `specs/*.lion.json` extraction (including all 7 `packages/core/src/modules/array.ts` mutations) with no declarative policy ratchet preventing new stale mutations; and (3) `bun run affected --map` always re-traced all 10 packages (~18 minutes) even when only a handful of files changed.
+
+**Decision.** Run `Bun.Transpiler` (`transformSync`) inside `validateEmittedTypeScript` in `packages/metrics/src/extract-ts.ts` so strict-mode errors like `yield*` or `await` inside non-generator/non-async closures fail extraction atomically before any file is written, with property-based tests in `packages/metrics/src/tests/extraction-guards.test.ts`. Refresh stale catalog mutations in `packages/metrics/src/mutations.ts` (bringing all `packages/core/src/modules/array.ts` mutations plus an `array/group-by` mutation and whitespace-drifted entries up to date with extracted TypeScript) and add a declarative monotonic `stale-mutation-ratchet` (`mutation_catalog` + `mutation_stale_ceiling`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` so no future commit can introduce a new stale mutation. Add incremental reach-map refresh (`bun run affected --map --changed`) in `packages/metrics/src/reach.ts` and `packages/metrics/affected.ts` using pure `mergeReachMap` to re-trace only changed/affected/new test files, drop deleted ones, update `commit` to `HEAD`, and persist both `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json`, verified with property-based tests in `packages/metrics/src/tests/affected.test.ts`.
+
+**Consequences.** Spec bugs that emit strict-mode `yield`/`await` errors are caught in milliseconds before overwriting generated TypeScript, preventing `extract` from ever bricking itself. `bun run mutate --in packages/core/src/modules/array.ts` catches 100% of its mutations with 0 stale entries, over 100 whitespace-drifted catalog mutations are restored, and `bun run policy` prevents stale-mutation regressions monotonically. Contributors can refresh the shared reach map in seconds via `bun run affected --map --changed` instead of re-tracing the whole monorepo.
+
+**Alternatives considered.**
+
+- Run full `tsc --noEmit` inside `extract` for every spec. A full TypeScript type-checker pass takes seconds per spec, whereas `Bun.Transpiler.transformSync` runs in under 1 ms per spec and catches strict-mode `yield`/`await` and ES module errors immediately.
+- Fail `bun run policy` on any stale count > 0 immediately before all 300+ legacy pre-extraction mutations are rewritten. A monotonic ceiling ratchet (`mutation_stale_ceiling`, matching `spec_coverage_floor`) blocks every new stale mutation immediately while letting legacy pre-extraction mutations be ratcheted down cleanly to zero.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `extract-transpiler-strict-mode-validation`: `bun-transpiler-transform-sync-before-write`. "Run `Bun.Transpiler` (`transformSync`) inside `validateEmittedTypeScript` in `packages/metrics/src/extract-ts.ts` so strict-mode errors like `yield*` or `await` inside non-generator/non-async closures fail extraction atomically before any file is written, with property-based tests in `packages/metrics/src/tests/extraction-guards.test.ts`."
+- Stated, not checked by running Lion: decided `mutation-catalog-refresh-and-stale-ratchet`: `refresh-mutations-and-enforce-monotonic-stale-ceiling-in-policy`. "Refresh stale catalog mutations in `packages/metrics/src/mutations.ts` (bringing all `packages/core/src/modules/array.ts` mutations plus an `array/group-by` mutation and whitespace-drifted entries up to date with extracted TypeScript) and add a declarative monotonic `stale-mutation-ratchet` (`mutation_catalog` + `mutation_stale_ceiling`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` so no future commit can introduce a new stale mutation."
+- Stated, not checked by running Lion: decided `incremental-affected-reach-map-refresh`: `retrace-only-affected-and-new-tests-via-map-changed`. "Add incremental reach-map refresh (`bun run affected --map --changed`) in `packages/metrics/src/reach.ts` and `packages/metrics/affected.ts` using pure `mergeReachMap` to re-trace only changed/affected/new test files, drop deleted ones, update `commit` to `HEAD`, and persist both `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json`, verified with property-based tests in `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: rule `extract-rejects-strict-mode-transpile-errors` holds. "Run `Bun.Transpiler` (`transformSync`) inside `validateEmittedTypeScript` in `packages/metrics/src/extract-ts.ts` so strict-mode errors like `yield*` or `await` inside non-generator/non-async closures fail extraction atomically before any file is written, with property-based tests in `packages/metrics/src/tests/extraction-guards.test.ts`."
+- Holds when Lion is run: rule `policy-enforces-monotonic-stale-mutation-ceiling` holds. "Refresh stale catalog mutations in `packages/metrics/src/mutations.ts` (bringing all `packages/core/src/modules/array.ts` mutations plus an `array/group-by` mutation and whitespace-drifted entries up to date with extracted TypeScript) and add a declarative monotonic `stale-mutation-ratchet` (`mutation_catalog` + `mutation_stale_ceiling`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` so no future commit can introduce a new stale mutation."
+- Holds when Lion is run: rule `affected-supports-incremental-map-refresh` holds. "Add incremental reach-map refresh (`bun run affected --map --changed`) in `packages/metrics/src/reach.ts` and `packages/metrics/affected.ts` using pure `mergeReachMap` to re-trace only changed/affected/new test files, drop deleted ones, update `commit` to `HEAD`, and persist both `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json`, verified with property-based tests in `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: `extract-transpiler-strict-mode-guard` is `guarded`. "Run `Bun.Transpiler` (`transformSync`) inside `validateEmittedTypeScript` in `packages/metrics/src/extract-ts.ts` so strict-mode errors like `yield*` or `await` inside non-generator/non-async closures fail extraction atomically before any file is written, with property-based tests in `packages/metrics/src/tests/extraction-guards.test.ts`."
+- Holds when Lion is run: `mutation-catalog-refreshed-and-policy-ratcheted` is `ratcheted`. "Refresh stale catalog mutations in `packages/metrics/src/mutations.ts` (bringing all `packages/core/src/modules/array.ts` mutations plus an `array/group-by` mutation and whitespace-drifted entries up to date with extracted TypeScript) and add a declarative monotonic `stale-mutation-ratchet` (`mutation_catalog` + `mutation_stale_ceiling`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` so no future commit can introduce a new stale mutation."
+- Holds when Lion is run: `affected-incremental-reach-map-refresh` is `supported`. "Add incremental reach-map refresh (`bun run affected --map --changed`) in `packages/metrics/src/reach.ts` and `packages/metrics/affected.ts` using pure `mergeReachMap` to re-trace only changed/affected/new test files, drop deleted ones, update `commit` to `HEAD`, and persist both `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json`, verified with property-based tests in `packages/metrics/src/tests/affected.test.ts`."
+
+<a id="incremental-affected-reach-map-refresh"></a>
+
+## incremental-affected-reach-map-refresh
+
+Now: `retrace-only-affected-and-new-tests-via-map-changed`.
+
+- 2026-12-02 `incremental-affected-reach-map-refresh`: `retrace-only-affected-and-new-tests-via-map-changed` over `always-retrace-entire-monorepo`: "Add incremental reach-map refresh (`bun run affected --map --changed`) in `packages/metrics/src/reach.ts` and `packages/metrics/affected.ts` using pure `mergeReachMap` to re-trace only changed/affected/new test files, drop deleted ones, update `commit` to `HEAD`, and persist both `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json`, verified with property-based tests in `packages/metrics/src/tests/affected.test.ts`." (`transpiler-extract-guard-mutation-ratchet-and-incremental-reach.json`)
+
+<a id="mutation-catalog-refresh-and-stale-ratchet"></a>
+
+## mutation-catalog-refresh-and-stale-ratchet
+
+Now: `refresh-mutations-and-enforce-monotonic-stale-ceiling-in-policy`.
+
+- 2026-12-02 `mutation-catalog-refresh-and-stale-ratchet`: `refresh-mutations-and-enforce-monotonic-stale-ceiling-in-policy` over `allow-unbounded-mutation-staleness`: "Refresh stale catalog mutations in `packages/metrics/src/mutations.ts` (bringing all `packages/core/src/modules/array.ts` mutations plus an `array/group-by` mutation and whitespace-drifted entries up to date with extracted TypeScript) and add a declarative monotonic `stale-mutation-ratchet` (`mutation_catalog` + `mutation_stale_ceiling`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` so no future commit can introduce a new stale mutation." (`transpiler-extract-guard-mutation-ratchet-and-incremental-reach.json`)
+
+<a id="ui-universal-overflow-containment-and-oracle-gate"></a>
+
+## ui-universal-overflow-containment-and-oracle-gate
+
+Now: `universal-css-containment-plus-datalog-stylesheet-proof-glyph-oracle-and-all-apps-gate`.
+
+- 2026-12-02 `ui-universal-overflow-containment-and-oracle-gate`: `universal-css-containment-plus-datalog-stylesheet-proof-glyph-oracle-and-all-apps-gate` over `per-class-css-allowlist-whack-a-mole`, `single-app-manual-browser-spot-check`: "Close the entire horizontal-overflow bug class permanently across four layers. First, enforce universal CSS containment in packages/ui/src/styles.css using zero-specificity :where([class*="lion-ui-"]) { box-sizing: border-box; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }, replace rigid .lion-ui-kv-grid with responsive auto-fit minimum tracks, use minmax(0, ...) in ui/split ratios, and add flex-wrap: wrap to all flex headers, summaries, and list rows. Second, add a formal Lion Datalog stylesheet verifier verifyUiStylesheet(css) in packages/ui/src/verify.ts proving universal text wrapping, universal min-width: 0, zero rigid multi-column grids, zero uncontained nowrap rules, and wrapping flex headers, while extending static ui_grid_cell_fit checking beyond ui/metric to ui/kv and general grid children. Third, upgrade BROWSER_SNAPSHOT_SCRIPT in packages/ui/src/oracle.ts from a partial selector list to a universal sweep over every visible DOM element and every visible text node via TreeWalker(SHOW_TEXT) and Range.getClientRects() feeding browser/element-overflows-container. Fourth, add an automated multi-app Playwright + Lion browser-oracle gate in packages/site-runtime/src/tests/browser-overflow.test.ts that renders all 19 apps in Studio 3-pane split (JSON open), standalone mobile 375px, and desktop 1280px with accordions expanded and tabs clicked, asserting zero container or viewport overflows." (`ui-universal-overflow-containment-and-oracle-gate.json`)
+
+<a id="ui-universal-overflow-containment-and-oracle-gate"></a>
+
+### Eliminate all UI text and container overflows permanently with universal CSS containment, static Datalog stylesheet proofs, universal text-glyph browser oracle, and an all-apps CI browser gate
+
+Recorded 2026-12-02 in `history/notes/ui-universal-overflow-containment-and-oracle-gate.json`.
+
+**Context.** After patching .lion-ui-metric overflow alone, a universal DOM and text-glyph audit across all 19 live Lion apps immediately exposed three additional real overflows: (1) p.lion-ui-proof-note.is-error in treasury-ledger-conservation and verified-escrow painting long JSON counterexample traces past card borders because overflow-wrap: anywhere was only listed on a small class allowlist; (2) dl.lion-ui-kv-grid in graph-as-code crushing 5 rigid columns to 49px on mobile 375px because .lion-ui-kv-grid still used rigid repeat(var(--ui-kv-cols), minmax(0, 1fr)); and (3) summary.lion-ui-accordion-summary in research-graph clipping span.lion-ui-badge on mobile because flex-wrap: wrap was missing. None of these were caught earlier because (a) CSS containment used fragile per-class allowlists instead of a universal rule, (b) static verification did not verify packages/ui/src/styles.css or non-metric grid/kv cells, (c) BROWSER_SNAPSHOT_SCRIPT only inspected a partial selector allowlist without checking painted text glyph rects via Range.getClientRects(), and (d) no automated test ran the browser oracle across all 19 apps and Studio 3-pane split.
+
+**Decision.** Close the entire horizontal-overflow bug class permanently across four layers. First, enforce universal CSS containment in packages/ui/src/styles.css using zero-specificity :where([class*="lion-ui-"]) { box-sizing: border-box; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }, replace rigid .lion-ui-kv-grid with responsive auto-fit minimum tracks, use minmax(0, ...) in ui/split ratios, and add flex-wrap: wrap to all flex headers, summaries, and list rows. Second, add a formal Lion Datalog stylesheet verifier verifyUiStylesheet(css) in packages/ui/src/verify.ts proving universal text wrapping, universal min-width: 0, zero rigid multi-column grids, zero uncontained nowrap rules, and wrapping flex headers, while extending static ui_grid_cell_fit checking beyond ui/metric to ui/kv and general grid children. Third, upgrade BROWSER_SNAPSHOT_SCRIPT in packages/ui/src/oracle.ts from a partial selector list to a universal sweep over every visible DOM element and every visible text node via TreeWalker(SHOW_TEXT) and Range.getClientRects() feeding browser/element-overflows-container. Fourth, add an automated multi-app Playwright + Lion browser-oracle gate in packages/site-runtime/src/tests/browser-overflow.test.ts that renders all 19 apps in Studio 3-pane split (JSON open), standalone mobile 375px, and desktop 1280px with accordions expanded and tabs clicked, asserting zero container or viewport overflows.
+
+**Consequences.** No existing or future .lion-ui-* component can paint uncontained text past its card border; any stylesheet regression (rigid grid, uncontained nowrap, missing universal containment, non-wrapping flex bar) fails Lion Datalog verification at test/build time; the browser oracle inspects every element and painted text glyph rather than a hardcoded selector allowlist; and the automated 19-app browser test blocks any future overflow before commit.
+
+**Alternatives considered.**
+
+- Add .lion-ui-proof-note and .lion-ui-kv-value to the existing per-class overflow-wrap allowlist. Leaves the whack-a-mole pattern intact so the next new or unvisited component will overflow again.
+- Check only a single representative app in Playwright manually. Missed real overflows in treasury-ledger-conservation, verified-escrow, graph-as-code, and research-graph.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ui-universal-overflow-containment-and-oracle-gate`: `universal-css-containment-plus-datalog-stylesheet-proof-glyph-oracle-and-all-apps-gate`. "Close the entire horizontal-overflow bug class permanently across four layers. First, enforce universal CSS containment in packages/ui/src/styles.css using zero-specificity :where([class*="lion-ui-"]) { box-sizing: border-box; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }, replace rigid .lion-ui-kv-grid with responsive auto-fit minimum tracks, use minmax(0, ...) in ui/split ratios, and add flex-wrap: wrap to all flex headers, summaries, and list rows. Second, add a formal Lion Datalog stylesheet verifier verifyUiStylesheet(css) in packages/ui/src/verify.ts proving universal text wrapping, universal min-width: 0, zero rigid multi-column grids, zero uncontained nowrap rules, and wrapping flex headers, while extending static ui_grid_cell_fit checking beyond ui/metric to ui/kv and general grid children. Third, upgrade BROWSER_SNAPSHOT_SCRIPT in packages/ui/src/oracle.ts from a partial selector list to a universal sweep over every visible DOM element and every visible text node via TreeWalker(SHOW_TEXT) and Range.getClientRects() feeding browser/element-overflows-container. Fourth, add an automated multi-app Playwright + Lion browser-oracle gate in packages/site-runtime/src/tests/browser-overflow.test.ts that renders all 19 apps in Studio 3-pane split (JSON open), standalone mobile 375px, and desktop 1280px with accordions expanded and tabs clicked, asserting zero container or viewport overflows."
+- Holds when Lion is run: `ui-universal-css-containment` exists. "First, enforce universal CSS containment in packages/ui/src/styles.css using zero-specificity :where([class*="lion-ui-"]) { box-sizing: border-box; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }, replace rigid .lion-ui-kv-grid with responsive auto-fit minimum tracks, use minmax(0, ...) in ui/split ratios, and add flex-wrap: wrap to all flex headers, summaries, and list rows."
+- Holds when Lion is run: rule `ui-css-enforces-universal-containment` holds. "First, enforce universal CSS containment in packages/ui/src/styles.css using zero-specificity :where([class*="lion-ui-"]) { box-sizing: border-box; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }, replace rigid .lion-ui-kv-grid with responsive auto-fit minimum tracks, use minmax(0, ...) in ui/split ratios, and add flex-wrap: wrap to all flex headers, summaries, and list rows."
+- Holds when Lion is run: `ui-static-stylesheet-containment-proof` exists. "Second, add a formal Lion Datalog stylesheet verifier verifyUiStylesheet(css) in packages/ui/src/verify.ts proving universal text wrapping, universal min-width: 0, zero rigid multi-column grids, zero uncontained nowrap rules, and wrapping flex headers, while extending static ui_grid_cell_fit checking beyond ui/metric to ui/kv and general grid children."
+- Holds when Lion is run: rule `ui-verify-proves-stylesheet-containment` holds. "Second, add a formal Lion Datalog stylesheet verifier verifyUiStylesheet(css) in packages/ui/src/verify.ts proving universal text wrapping, universal min-width: 0, zero rigid multi-column grids, zero uncontained nowrap rules, and wrapping flex headers, while extending static ui_grid_cell_fit checking beyond ui/metric to ui/kv and general grid children."
+- Holds when Lion is run: `ui-universal-browser-glyph-oracle` exists. "Third, upgrade BROWSER_SNAPSHOT_SCRIPT in packages/ui/src/oracle.ts from a partial selector list to a universal sweep over every visible DOM element and every visible text node via TreeWalker(SHOW_TEXT) and Range.getClientRects() feeding browser/element-overflows-container."
+- Holds when Lion is run: rule `ui-oracle-sweeps-all-elements-and-glyphs` holds. "Third, upgrade BROWSER_SNAPSHOT_SCRIPT in packages/ui/src/oracle.ts from a partial selector list to a universal sweep over every visible DOM element and every visible text node via TreeWalker(SHOW_TEXT) and Range.getClientRects() feeding browser/element-overflows-container."
+- Holds when Lion is run: `site-all-apps-browser-overflow-gate` exists. "Fourth, add an automated multi-app Playwright + Lion browser-oracle gate in packages/site-runtime/src/tests/browser-overflow.test.ts that renders all 19 apps in Studio 3-pane split (JSON open), standalone mobile 375px, and desktop 1280px with accordions expanded and tabs clicked, asserting zero container or viewport overflows."
+- Holds when Lion is run: rule `site-tests-gate-all-apps-for-overflow` holds. "Fourth, add an automated multi-app Playwright + Lion browser-oracle gate in packages/site-runtime/src/tests/browser-overflow.test.ts that renders all 19 apps in Studio 3-pane split (JSON open), standalone mobile 375px, and desktop 1280px with accordions expanded and tabs clicked, asserting zero container or viewport overflows."
+
+<a id="reach-trace-timeout-scaling"></a>
+
+## reach-trace-timeout-scaling
+
+Now: `scale-timeouts-only-under-v8-reach-tracing`.
+
+- 2026-12-02 `reach-trace-timeout-scaling`: `scale-timeouts-only-under-v8-reach-tracing` over `raise-normal-test-timeouts-permanently`: "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs)." (`trace-timeout-scaling-and-regen-convergence.json`)
+
+<a id="trace-timeout-scaling-and-regen-convergence"></a>
+
+### V8 reach-trace timeout scaling and single-command regen history convergence
+
+Recorded 2026-12-02 in `history/notes/trace-timeout-scaling-and-regen-convergence.json`.
+
+**Context.** Running `bun run affected --map` and `bun run regen --resolve-generated` after landing `dev-ergonomics-friction-fixes` surfaced two remaining tooling friction points: (1) V8 precise-coverage tracing in `packages/metrics/src/reach-trace.ts` adds ~2-3x overhead to 200-300-run property suites (`packages/history/src/tests/research.test.ts` and `packages/metrics/src/tests/research-skill.test.ts`), hitting vitest's fixed `testTimeout` (120 s) and per-test `timeout: 60_000` caps so `refusedMap` aborts map generation even though all normal tests pass; and (2) during merges where `docs/changelog.html` template structure changed across branches, `bun run regen --resolve-generated` ran `history write`, which evaluated doc-navigation probes against the pre-merge `docs/changelog.html` before overwriting it and exited non-zero, requiring a manual second `history write` pass to reach the fixed point.
+
+**Decision.** Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs). Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`.
+
+**Consequences.** `bun run affected --map` completes reliably across all packages under V8 coverage instrumentation without weakening normal test timeouts, and `bun run regen --resolve-generated` converges changelog/decision outputs in a single command even when self-referencing doc probes inspect `docs/changelog.html`, while still failing fast on any real history violation.
+
+**Alternatives considered.**
+
+- Raise normal test timeouts permanently across `vitest.config.ts` and `research-skill.test.ts`. Permanently inflating normal test timeouts delays detection of genuine infinite loops or regressions in regular `bun run test` runs; scaling only when `LION_TRACE_TIMEOUT_SCALE` is set by `traceVitest` keeps normal runs strict.
+- Unconditionally run `history write` twice inside `bun run regen`. Running `history write` twice unconditionally wastes time on every normal `bun run regen`; checking whether `HISTORY_OUTPUT_FILES` actually changed on a non-zero exit triggers a convergence pass only when needed.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `reach-trace-timeout-scaling`: `scale-timeouts-only-under-v8-reach-tracing`. "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs)."
+- Stated, not checked by running Lion: decided `regen-history-convergence-pass`: `conditional-single-convergence-retry-when-history-outputs-changed`. "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`."
+- Holds when Lion is run: rule `reach-trace-scales-vitest-timeouts` holds. "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs)."
+- Holds when Lion is run: rule `regen-converges-history-write-in-one-command` holds. "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`."
+- Holds when Lion is run: `reach-trace-timeout-scaling` is `scaled`. "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs)."
+- Holds when Lion is run: `regen-history-convergence` is `convergent`. "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`."
+
+<a id="regen-history-convergence-pass"></a>
+
+## regen-history-convergence-pass
+
+Now: `conditional-single-convergence-retry-when-history-outputs-changed`.
+
+- 2026-12-02 `regen-history-convergence-pass`: `conditional-single-convergence-retry-when-history-outputs-changed` over `unconditional-double-history-write`: "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`." (`trace-timeout-scaling-and-regen-convergence.json`)
+
+<a id="biome-exclude-json-files"></a>
+
+## biome-exclude-json-files
+
+Now: `exclude-all-json-files-from-biome-and-pre-commit-ultracite`.
+
+- 2026-12-02 `biome-exclude-json-files`: `exclude-all-json-files-from-biome-and-pre-commit-ultracite` over `raise-biome-max-size-for-json`: "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`." (`biome-exclude-json-files.json`)
+
+<a id="biome-exclude-json-files"></a>
+
+### Exclude .json files from Ultracite and Biome analysis
+
+Recorded 2026-12-02 in `history/notes/biome-exclude-json-files.json`.
+
+**Context.** Lion programs, specs (`specs/*.lion.json`), docs models (`docs-model/**`), research models (`research/**`), and the project record (`history/research/probes.json`, now >1 MiB) are all `.json` files. Running Ultracite/Biome over `.json` files added unnecessary lint/formatting noise (including Biome's `1.0 MiB` `files.maxSize` warnings on `probes.json`) and slowed staged formatting without catching TypeScript issues.
+
+**Decision.** Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`.
+
+**Consequences.** `bun run check`, `bun run fix`, and `.husky/pre-commit` skip all `.json` files cleanly with zero `files.maxSize` warnings and faster formatting, while keeping TypeScript, TSX, CSS, HTML, JS, and Markdown checks intact.
+
+**Alternatives considered.**
+
+- Raise `files.maxSize` in `biome.jsonc` to keep linting `.json` files. Lion's `.json` files are declarative Lion programs, specs, and project-record data validated by Lion's own tooling rather than Biome; excluding `.json` cleanly avoids both size limits and unwanted JSON reformatting.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `biome-exclude-json-files`: `exclude-all-json-files-from-biome-and-pre-commit-ultracite`. "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`."
+- Holds when Lion is run: rule `json-files-not-analyzed-by-biome` holds. "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`."
+- Holds when Lion is run: `biome-json-excluded` is `excluded`. "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`."
+
+<a id="history-plan-schema-validation"></a>
+
+## history-plan-schema-validation
+
+Now: `validate-plan-claims-against-frame-schema`.
+
+- 2026-12-02 `history-plan-schema-validation`: `validate-plan-claims-against-frame-schema` over `duplicated-typescript-schema-lists`: "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second, and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts." (`history-plan-schema-validation.json`)
+
+<a id="history-plan-schema-validation"></a>
+
+### Validate plan claims and probes against 01-frame.src.json in history plan and drop stale docs/lion-ui.js from regen
+
+Recorded 2026-12-02 in `history/notes/history-plan-schema-validation.json`.
+
+**Context.** Running bun run history plan <topic> only evaluated plan-rules.json and never checked claim says objects or referenced probe areas and kinds against history/research/steps/01-frame.src.json (Says, Area, FeatureKind), so schema typos like area "ui" passed history plan and only failed much later during bun run history write. Additionally, packages/metrics/src/regen.ts still listed the removed docs/lion-ui.js in STATIC_GENERATED_FILES.
+
+**Decision.** Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second, and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts.
+
+**Consequences.** Plan claim and probe schema typos fail immediately in bun run history plan <topic> with clear [SCHEMA] diagnostics instead of late in bun run history write, and regen.ts tracks only live generated assets.
+
+**Alternatives considered.**
+
+- Duplicate the Area and FeatureKind lists in TypeScript inside plan.ts. Duplicates the source of truth in history/research/steps/01-frame.src.json and risks schema drift.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `history-plan-schema-validation`: `validate-plan-claims-against-frame-schema`. "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second, and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts."
+- Holds when Lion is run: `history-plan-schema-validation` exists. "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second"
+- Holds when Lion is run: rule `history-plan-validates-says-and-area` holds. "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second"
+- Holds when Lion is run: rule `regen-lists-only-live-generated-files` holds. "and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts."
+
+<a id="affected-non-runtime-root-files"></a>
+
+## affected-non-runtime-root-files
+
+Now: `exclude-declared-non-runtime-root-files-in-affected-rules`.
+
+- 2026-12-02 `affected-non-runtime-root-files`: `exclude-declared-non-runtime-root-files-in-affected-rules` over `allowlist-only-known-runtime-root-files`: "Declare a `non_runtime_root` relation in `packages/metrics/src/affected.json` (`biome.jsonc`, `.gitignore`, `.mcp.json`, `LICENSE`, `skills-lock.json`) guarded by `["not", ["non_runtime_root", "?f"]]` in the root fallback rule, and expose a single-source-of-truth `NON_RUNTIME_ROOT_FILES` / `isRuntimeRootFile` helper in `packages/metrics/src/affected.ts` used by `packages/metrics/affected.ts` so unmapped non-runtime root files only trigger `reads_repository` checks and tests that explicitly reach them while unmapped runtime root configs (`package.json`, `bun.lock`, `tsconfig.json`, `turbo.json`, `vitest.shared.ts`, etc.) still run every test." (`affected-root-and-grid-sharding.json`)
+
+<a id="affected-root-and-grid-sharding"></a>
+
+### Exclude non-runtime root files from affected blast radius and shard interop grid tests
+
+Recorded 2026-12-02 in `history/notes/affected-root-and-grid-sharding.json`.
+
+**Context.** Two CI/pre-commit test-execution bottlenecks surfaced during multi-worktree development: (1) `packages/metrics/src/affected.json` treated every unmapped non-Markdown root file (including lint/editor/ignore/license configs like `biome.jsonc`, `.gitignore`, `.mcp.json`, `LICENSE`, and `skills-lock.json`) as affecting every test in the monorepo, causing a Biome config edit to trigger a ~20-minute full-repo test run even though no runtime code changed; and (2) as Lion's interop grid grew to 131 expressions across 18 positions (2,358 cells), the single 100-run `grid.test.ts` property reached ~295 s (98.5% of its 300 s timeout), while `reasoning-skill.test.ts` overrode `vitest.shared.ts`'s 120 s timeout downward to 60 s without scaling under `LION_TRACE_TIMEOUT_SCALE`, causing timeout flakes under concurrent worktree load.
+
+**Decision.** Declare a `non_runtime_root` relation in `packages/metrics/src/affected.json` (`biome.jsonc`, `.gitignore`, `.mcp.json`, `LICENSE`, `skills-lock.json`) guarded by `["not", ["non_runtime_root", "?f"]]` in the root fallback rule, and expose a single-source-of-truth `NON_RUNTIME_ROOT_FILES` / `isRuntimeRootFile` helper in `packages/metrics/src/affected.ts` used by `packages/metrics/affected.ts` so unmapped non-runtime root files only trigger `reads_repository` checks and tests that explicitly reach them while unmapped runtime root configs (`package.json`, `bun.lock`, `tsconfig.json`, `turbo.json`, `vitest.shared.ts`, etc.) still run every test. Add `partitionExpressions` and `runGridFor` in `packages/metrics/src/grid.ts` to shard the 131-expression interop grid property in `packages/metrics/src/tests/grid.test.ts` across 4 balanced expression slices (preserving all 100 runs per slice across every expression and position), add `traceTimeoutScale` / `scaledTestTimeout` in `packages/metrics/src/reach.ts`, and give both `grid.test.ts` and `reasoning-skill.test.ts` load-safe, trace-scaled per-test timeouts.
+
+**Consequences.** Editing `biome.jsonc` or other non-runtime root metadata files no longer forces a full-monorepo test sweep in `bun run affected --run` while preserving sound test selection for runtime root configs and directly reaching tests/probes. Each sharded interop grid test finishes in a quarter of the single-test duration with generous timeout headroom, and `reasoning-skill.test.ts` matches `vitest.shared.ts`'s 120 s baseline while scaling cleanly under V8 reach tracing, eliminating concurrent-load timeout flakes without reducing property coverage.
+
+**Alternatives considered.**
+
+- Allowlist only specific runtime root files in `affected.json` instead of excluding known non-runtime root files. An allowlist would silently miss a newly added runtime/build/test root config file; excluding known non-runtime metadata files via `non_runtime_root` stays fail-safe for any future unknown root config.
+- Reduce `arbitrary.runs` in `grid.test.ts` and `reasoning-skill.test.ts` to fit inside old timeouts. Cutting property runs weakens test thoroughness; sharding `grid.test.ts` by expression slices via `partitionExpressions` and restoring `120_000 ms` trace-scaled headroom in `reasoning-skill.test.ts` preserves 100% of property runs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `affected-non-runtime-root-files`: `exclude-declared-non-runtime-root-files-in-affected-rules`. "Declare a `non_runtime_root` relation in `packages/metrics/src/affected.json` (`biome.jsonc`, `.gitignore`, `.mcp.json`, `LICENSE`, `skills-lock.json`) guarded by `["not", ["non_runtime_root", "?f"]]` in the root fallback rule, and expose a single-source-of-truth `NON_RUNTIME_ROOT_FILES` / `isRuntimeRootFile` helper in `packages/metrics/src/affected.ts` used by `packages/metrics/affected.ts` so unmapped non-runtime root files only trigger `reads_repository` checks and tests that explicitly reach them while unmapped runtime root configs (`package.json`, `bun.lock`, `tsconfig.json`, `turbo.json`, `vitest.shared.ts`, etc.) still run every test."
+- Stated, not checked by running Lion: decided `grid-sharding-and-slow-test-headroom`: `shard-grid-property-and-use-trace-scaled-timeouts`. "Add `partitionExpressions` and `runGridFor` in `packages/metrics/src/grid.ts` to shard the 131-expression interop grid property in `packages/metrics/src/tests/grid.test.ts` across 4 balanced expression slices (preserving all 100 runs per slice across every expression and position), add `traceTimeoutScale` / `scaledTestTimeout` in `packages/metrics/src/reach.ts`, and give both `grid.test.ts` and `reasoning-skill.test.ts` load-safe, trace-scaled per-test timeouts."
+- Holds when Lion is run: rule `affected-excludes-non-runtime-root-blast-radius` holds. "Declare a `non_runtime_root` relation in `packages/metrics/src/affected.json` (`biome.jsonc`, `.gitignore`, `.mcp.json`, `LICENSE`, `skills-lock.json`) guarded by `["not", ["non_runtime_root", "?f"]]` in the root fallback rule, and expose a single-source-of-truth `NON_RUNTIME_ROOT_FILES` / `isRuntimeRootFile` helper in `packages/metrics/src/affected.ts` used by `packages/metrics/affected.ts` so unmapped non-runtime root files only trigger `reads_repository` checks and tests that explicitly reach them while unmapped runtime root configs (`package.json`, `bun.lock`, `tsconfig.json`, `turbo.json`, `vitest.shared.ts`, etc.) still run every test."
+- Holds when Lion is run: rule `grid-sharded-and-slow-property-tests-scaled` holds. "Add `partitionExpressions` and `runGridFor` in `packages/metrics/src/grid.ts` to shard the 131-expression interop grid property in `packages/metrics/src/tests/grid.test.ts` across 4 balanced expression slices (preserving all 100 runs per slice across every expression and position), add `traceTimeoutScale` / `scaledTestTimeout` in `packages/metrics/src/reach.ts`, and give both `grid.test.ts` and `reasoning-skill.test.ts` load-safe, trace-scaled per-test timeouts."
+- Holds when Lion is run: `affected-non-runtime-root-files` is `excluded`. "Declare a `non_runtime_root` relation in `packages/metrics/src/affected.json` (`biome.jsonc`, `.gitignore`, `.mcp.json`, `LICENSE`, `skills-lock.json`) guarded by `["not", ["non_runtime_root", "?f"]]` in the root fallback rule, and expose a single-source-of-truth `NON_RUNTIME_ROOT_FILES` / `isRuntimeRootFile` helper in `packages/metrics/src/affected.ts` used by `packages/metrics/affected.ts` so unmapped non-runtime root files only trigger `reads_repository` checks and tests that explicitly reach them while unmapped runtime root configs (`package.json`, `bun.lock`, `tsconfig.json`, `turbo.json`, `vitest.shared.ts`, etc.) still run every test."
+- Holds when Lion is run: `grid-sharded-and-slow-tests-scaled` is `sharded-and-scaled`. "Add `partitionExpressions` and `runGridFor` in `packages/metrics/src/grid.ts` to shard the 131-expression interop grid property in `packages/metrics/src/tests/grid.test.ts` across 4 balanced expression slices (preserving all 100 runs per slice across every expression and position), add `traceTimeoutScale` / `scaledTestTimeout` in `packages/metrics/src/reach.ts`, and give both `grid.test.ts` and `reasoning-skill.test.ts` load-safe, trace-scaled per-test timeouts."
+
+<a id="grid-sharding-and-slow-test-headroom"></a>
+
+## grid-sharding-and-slow-test-headroom
+
+Now: `shard-grid-property-and-use-trace-scaled-timeouts`.
+
+- 2026-12-02 `grid-sharding-and-slow-test-headroom`: `shard-grid-property-and-use-trace-scaled-timeouts` over `reduce-property-runs-to-fit-old-timeouts`: "Add `partitionExpressions` and `runGridFor` in `packages/metrics/src/grid.ts` to shard the 131-expression interop grid property in `packages/metrics/src/tests/grid.test.ts` across 4 balanced expression slices (preserving all 100 runs per slice across every expression and position), add `traceTimeoutScale` / `scaledTestTimeout` in `packages/metrics/src/reach.ts`, and give both `grid.test.ts` and `reasoning-skill.test.ts` load-safe, trace-scaled per-test timeouts." (`affected-root-and-grid-sharding.json`)
+
+<a id="research-single-process-replay-and-ontology"></a>
+
+## research-single-process-replay-and-ontology
+
+Now: `single-cli-batch-replay-and-decision-coupled-ontology`.
+
+- 2026-12-02 `research-single-process-replay-and-ontology`: `single-cli-batch-replay-and-decision-coupled-ontology` over `direct-core-import-in-replay-script`: "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`." (`research-single-process-replay-and-ontology.json`)
+
+<a id="research-single-process-replay-and-ontology"></a>
+
+### Single-process batch replay in lion-research and decision-coupled research ontology
+
+Recorded 2026-12-02 in `history/notes/research-single-process-replay-and-ontology.json`.
+
+**Context.** Replaying the 105-step `research/` model spawned 105 separate Lion CLI processes and serialized `model.json` 105 times (~4 minutes), even though `@lionlang/cli` already evaluates multiple positional program files in order against one in-memory `LogicDatabase`. In parallel, the shared research ontology (`research/steps/01-frame.src.json`) treated `caveat` as purely decorative, never coupling Lion's Goal #1 (deep-integration composability) or Goal #2 (avoiding dual-path complexity) into `verdict`, `to_build`, or `passed_over`.
+
+**Decision.** Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`.
+
+**Consequences.** Full 105-step `research/` replay drops from ~245 s to 4.42 s under Bun (~55x faster) with byte-identical `model.json` output, and future research runs automatically separate inherent limits, threshold-gated tradeoffs, dual-path complexity deferrals, and composability breaks.
+
+**Alternatives considered.**
+
+- Import `@lionlang/core` directly inside `skills/lion-research/scripts/replay.mjs`. Violates the recorded decision that skill scripts always invoke `LION_CLI` or published `@lionlang/cli` rather than coupling to a local copy of `@lionlang/core`.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-single-process-replay-and-ontology`: `single-cli-batch-replay-and-decision-coupled-ontology`. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
+- Holds when Lion is run: rule `research-replay-single-invocation-and-typed-ontology` holds. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
+- Holds when Lion is run: `research-replay-batch-mode` is `single-invocation`. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
+- Holds when Lion is run: `research-ontology-composability-complexity` is `decision-coupled`. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
 
 <a id="kosha-hardening"></a>
 

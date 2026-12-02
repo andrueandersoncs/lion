@@ -173,15 +173,47 @@ export const rowOf = (
     );
   });
 
+/**
+ * Partitions `items` into `shards` balanced contiguous non-empty slices
+ * (at most `items.length` shards), preserving order so sharded grid runs
+ * cover every expression exactly once.
+ */
+export const partitionExpressions = <T>(
+  items: readonly T[],
+  shards: number
+): readonly (readonly T[])[] => {
+  if (items.length === 0) {
+    return [];
+  }
+  const count = Math.max(1, Math.min(items.length, Math.floor(shards) || 1));
+  const base = Math.floor(items.length / count);
+  const extra = items.length % count;
+  const result: (readonly T[])[] = [];
+  let offset = 0;
+  for (let i = 0; i < count; i += 1) {
+    const size = base + (i < extra ? 1 : 0);
+    result.push(items.slice(offset, offset + size));
+    offset += size;
+  }
+  return result;
+};
+
+/** Fills in the grid for a chosen slice of expressions, row by row. */
+export const runGridFor = (
+  lion: Lion,
+  expressions: readonly Expression[],
+  world: World = WORLD
+): Effect.Effect<Cell[]> =>
+  Effect.map(
+    Effect.forEach(expressions, (expression) => rowOf(lion, expression, world)),
+    (grid) => grid.flat()
+  );
+
 /** Fills in the whole grid, row by row. */
 export const runGrid = (
   lion: Lion,
   world: World = WORLD
-): Effect.Effect<Cell[]> =>
-  Effect.map(
-    Effect.forEach(EXPRESSIONS, (expression) => rowOf(lion, expression, world)),
-    (grid) => grid.flat()
-  );
+): Effect.Effect<Cell[]> => runGridFor(lion, EXPRESSIONS, world);
 
 export interface GridSummary {
   readonly absent: number;

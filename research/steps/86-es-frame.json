@@ -1,0 +1,404 @@
+[
+  "begin",
+  [
+    "fact",
+    ["concern", ["quote", "full state graph memory retention for general temporal liveness or state-graph export"]],
+    ["concern_meta", ["quote", "full state graph memory retention for general temporal liveness or state-graph export"], "inherent_limit", "opt_in_mode"],
+
+    ["concern", ["quote", "fallback to per-step action-property evaluation when read analysis cannot trace opaque or high-cardinality predicates"]],
+    ["concern_meta", ["quote", "fallback to per-step action-property evaluation when read analysis cannot trace opaque or high-cardinality predicates"], "inherent_limit", "always_on"],
+
+    ["concern", ["quote", "simulation pass covers only generated behaviors and is not an exhaustive proof"]],
+    ["concern_meta", ["quote", "simulation pass covers only generated behaviors and is not an exhaustive proof"], "inherent_limit", "opt_in_mode"],
+
+    ["concern", ["quote", "per-worker cold-start CPU and memory overhead on small models under 25,000 states"]],
+    ["concern_meta", ["quote", "per-worker cold-start CPU and memory overhead on small models under 25,000 states"], "gateable_tradeoff", "threshold_gated"],
+    ["mitigation", ["quote", "per-worker cold-start CPU and memory overhead on small models under 25,000 states"], ["quote", "Spawn workers lazily only when a BFS frontier exceeds 4,096 states or elapsed time exceeds 50 ms"]],
+
+    ["concern", ["quote", "dual-path action skeletons, successor loops, and minor slowdown on non-repeating models"]],
+    ["concern_meta", ["quote", "dual-path action skeletons, successor loops, and minor slowdown on non-repeating models"], "complexity_cost", "always_on"],
+
+    ["concern", ["quote", "state store disables in-memory value-ID step cache and parallel workers while fingerprint set stays in memory"]],
+    ["concern_meta", ["quote", "state store disables in-memory value-ID step cache and parallel workers while fingerprint set stays in memory"], "composability_break", "opt_in_mode"],
+
+    ["concern", ["quote", "process-wide string interning order affecting CHOOSE and trace determinism across checks"]],
+    ["concern_meta", ["quote", "process-wide string interning order affecting CHOOSE and trace determinism across checks"], "composability_break", "always_on"],
+
+    [
+      "candidate",
+      "partial-trace-conformance",
+      [
+        "quote",
+        "Upgrade Lion proof/trace into frontier-tracking partial-observation trace conformance (omitted variables, wildcard partial records, bounded hidden unlogged steps, strict action-label enforcement, three-valued invariant/actionProperty certainty under ambiguity, and nearest/enabled/hints failure diagnostics, as in everystate conform)"
+      ]
+    ],
+    ["weighed_in", "partial-trace-conformance", "everystate"],
+    ["uses", "partial-trace-conformance", ["quote", "frontier-tracking partial-observation trace conformance"]],
+    [
+      "offers",
+      "partial-trace-conformance",
+      ["quote", "frontier-tracking partial-observation trace conformance matching logs with omitted variables and wildcard partial records"]
+    ],
+    [
+      "offers",
+      "partial-trace-conformance",
+      ["quote", "bounded hidden-step search, strict action-label enforcement, and three-valued invariant and action-property certainty over ambiguous traces"]
+    ],
+    [
+      "offers",
+      "partial-trace-conformance",
+      ["quote", "structured mismatch diagnostics reporting closest allowed steps, enabled actions, and hidden or stutter recovery hints"]
+    ],
+
+    [
+      "candidate",
+      "lean-bfs-and-onfly-liveness",
+      [
+        "quote",
+        "Make Lion proof/liveness check invariants and deadlocks on the fly during BFS, release expanded state payloads and full edge lists on safety checks with replay-based counterexample reconstruction (rebuild_trace), and add on-the-fly safety-shaped temporal checking (Onfly) plus deterministic state-count periodic liveness checkpoints"
+      ]
+    ],
+    ["weighed_in", "lean-bfs-and-onfly-liveness", "everystate"],
+    ["uses", "lean-bfs-and-onfly-liveness", ["quote", "on-the-fly lean BFS safety checking and deterministic periodic liveness"]],
+    [
+      "offers",
+      "lean-bfs-and-onfly-liveness",
+      ["quote", "on-the-fly invariant, deadlock, and safety-shaped temporal checking stopping immediately on the shallowest violation"]
+    ],
+    [
+      "offers",
+      "lean-bfs-and-onfly-liveness",
+      ["quote", "lean safety exploration releasing expanded states and full edge lists while reconstructing counterexamples by replay"]
+    ],
+    [
+      "offers",
+      "lean-bfs-and-onfly-liveness",
+      ["quote", "deterministic state-count periodic liveness checking with geometric growth checkpoints independent of wall clock"]
+    ],
+
+    [
+      "candidate",
+      "model-check-views-constraints",
+      [
+        "quote",
+        "Add two-state action properties ([][A]_v) with variable-read memoization (StepMemo), state/action search constraints (CONSTRAINT/ACTION_CONSTRAINT), state-projection views (VIEW), and ALIAS display enrichment to Lion explicit-state proof/liveness"
+      ]
+    ],
+    ["weighed_in", "model-check-views-constraints", "everystate"],
+    ["uses", "model-check-views-constraints", ["quote", "explicit-state views, search constraints, and read-memoized action properties"]],
+    [
+      "offers",
+      "model-check-views-constraints",
+      ["quote", "two-state action properties enforced on every explicit-state transition with variable-read memoization"]
+    ],
+    [
+      "offers",
+      "model-check-views-constraints",
+      ["quote", "state and action search constraints bounding explicit BFS without false boundary deadlocks"]
+    ],
+    [
+      "offers",
+      "model-check-views-constraints",
+      ["quote", "state-projection views collapsing irrelevant variables during deduplication and alias enrichment on traces"]
+    ],
+
+    [
+      "candidate",
+      "hash-consed-incremental-fingerprints",
+      [
+        "quote",
+        "Replace string valueKey serialization in explicit-state BFS with unified epoch-tagged hash-consed value IDs (immediate small integers/booleans) and additive incremental composite fingerprinting probing seen states before allocating successors"
+      ]
+    ],
+    ["weighed_in", "hash-consed-incremental-fingerprints", "everystate"],
+    ["uses", "hash-consed-incremental-fingerprints", ["quote", "epoch-tagged hash-consed value IDs and additive incremental fingerprinting"]],
+    [
+      "offers",
+      "hash-consed-incremental-fingerprints",
+      ["quote", "epoch-tagged hash-consed value IDs with immediate scalar IDs enabling O(1) structural equality and compact state rows"]
+    ],
+    [
+      "offers",
+      "hash-consed-incremental-fingerprints",
+      ["quote", "additive incremental composite fingerprinting probing known successors before allocating successor states"]
+    ],
+
+    [
+      "candidate",
+      "dual-path-step-cache",
+      [
+        "quote",
+        "Add an ID-mode action skeleton compiler and bounded dynamic-read step cache with delta writes and statistical A/B self-tuning beside the value-based evaluator (everystate RFD0002)"
+      ]
+    ],
+    ["weighed_in", "dual-path-step-cache", "everystate"],
+    ["uses", "dual-path-step-cache", ["quote", "dual-path ID skeleton and bounded dynamic-read step cache"]],
+    [
+      "offers",
+      "dual-path-step-cache",
+      ["quote", "bounded dynamic-read step cache with delta writes and statistical A/B self-tuning disabling unprofitable units automatically"]
+    ],
+    ["alternative_in_lion", "dual-path-step-cache", ["quote", "unbounded symbolic proof/invariant + proof/bmc and unified hash-consed incremental fingerprinting"]],
+
+    [
+      "candidate",
+      "seeded-trace-simulation",
+      [
+        "quote",
+        "Add deterministic seeded random trace simulation (splitmix64 PRNG, configurable traces/depth/seed) to Lion transition-system checking for state spaces too large to enumerate exhaustively, checking invariants, action properties, true deadlocks, and finite temporal properties with replay self-checking"
+      ]
+    ],
+    ["weighed_in", "seeded-trace-simulation", "everystate"],
+    ["uses", "seeded-trace-simulation", ["quote", "deterministic seeded random trace simulation with replay verification"]],
+    [
+      "offers",
+      "seeded-trace-simulation",
+      ["quote", "portable seeded random trace simulation exploring bounded behaviors on state spaces exceeding exhaustive BFS limits"]
+    ],
+    [
+      "offers",
+      "seeded-trace-simulation",
+      ["quote", "simulation-mode checking of invariants, action properties, true deadlocks excluding constraint cuts, and replay self-checking"]
+    ],
+
+    [
+      "candidate",
+      "differential-verifier-fuzzing",
+      [
+        "quote",
+        "Add an automated differential verifier gate (engine-diff style) and randomized transition-system spec fuzzer (fuzz-specs style) cross-checking Lion explicit BFS, compiled vs interpreted evaluation, symbolic BMC/invariant, trace conformance, simulation replay, and runtime delta self-checks"
+      ]
+    ],
+    ["weighed_in", "differential-verifier-fuzzing", "everystate"],
+    ["uses", "differential-verifier-fuzzing", ["quote", "differential multi-mode engine testing and randomized specification fuzzing"]],
+    [
+      "offers",
+      "differential-verifier-fuzzing",
+      ["quote", "automated differential testing requiring identical verdicts, counts, and counterexamples across verifier modes and optimizations"]
+    ],
+    [
+      "offers",
+      "differential-verifier-fuzzing",
+      ["quote", "randomized concurrent-specification fuzzing and opt-in runtime delta and simulation replay self-verification hooks"]
+    ],
+
+    [
+      "candidate",
+      "formal-verification-agent-skill",
+      [
+        "quote",
+        "Ship a dedicated skills/lion-verify agent skill (promise modeling, mutation see-it-fail sanity checks, runtime observe-to-conform workflow) plus lion verify and lion conform CLI subcommands with semantic exit codes and Graphviz DOT state-graph export"
+      ]
+    ],
+    ["weighed_in", "formal-verification-agent-skill", "everystate"],
+    ["uses", "formal-verification-agent-skill", ["quote", "agent-oriented formal verification skill with structured CLI exit codes and DOT graph export"]],
+    [
+      "offers",
+      "formal-verification-agent-skill",
+      ["quote", "formal-verification agent skill teaching promise modeling, mutation sanity checks, and runtime log conformance workflows"]
+    ],
+    [
+      "offers",
+      "formal-verification-agent-skill",
+      ["quote", "dedicated verify and conform CLI modes with semantic exit codes and Graphviz DOT state-graph export"]
+    ],
+
+    [
+      "candidate",
+      "deterministic-parallel-bfs",
+      [
+        "quote",
+        "Add deterministic level-synchronized multi-worker BFS with read-only seen-set expansion, segmented level-order fingerprint claiming, and automatic sequential fallback on violations, deadlocks, or impure operators"
+      ]
+    ],
+    ["weighed_in", "deterministic-parallel-bfs", "everystate"],
+    ["uses", "deterministic-parallel-bfs", ["quote", "deterministic level-synchronized parallel BFS with sequential fallback"]],
+    [
+      "offers",
+      "deterministic-parallel-bfs",
+      ["quote", "level-synchronized multi-worker BFS producing identical state counts, depth, and shortest counterexamples as single-threaded search"]
+    ],
+    [
+      "offers",
+      "deterministic-parallel-bfs",
+      ["quote", "pure fast-path parallel expansion with deterministic sequential fallback for violations, deadlocks, and order-dependent operators"]
+    ],
+
+    [
+      "candidate",
+      "chunked-state-store",
+      [
+        "quote",
+        "Add a minimal two-method checksummed chunked StateStore adapter (put_chunk/get_chunk over a 3-statement SQLite or Durable Object SQL table with 64-chunk LRU) to spill large explicit-state BFS queues off-heap in CLI and edge/WASM isolates"
+      ]
+    ],
+    ["weighed_in", "chunked-state-store", "everystate"],
+    ["uses", "chunked-state-store", ["quote", "checksummed chunked SQL state store for bounded-RAM model checking"]],
+    [
+      "offers",
+      "chunked-state-store",
+      ["quote", "minimal two-method chunked checksummed state-store interface spilling explicit-state BFS queues to SQLite or Durable Object SQL"]
+    ],
+    [
+      "offers",
+      "chunked-state-store",
+      ["quote", "bounded-RAM model checking keeping 40 to 65 bytes per state in memory with corruption-detecting chunk checksums"]
+    ],
+    ["alternative_in_lion", "chunked-state-store", ["quote", "lean safety state release (5x RAM cut at 0% slowdown), unbounded symbolic proof/invariant, and Prolly demand-paged storage"]],
+
+    [
+      "candidate",
+      "tla-plus-syntax-frontend",
+      [
+        "quote",
+        "Adopt TLA+ and PlusCal text surface syntax and TLC JVM string-interning order directly as Lion's native specification language"
+      ]
+    ],
+    ["weighed_in", "tla-plus-syntax-frontend", "everystate"],
+    ["uses", "tla-plus-syntax-frontend", ["quote", "native TLA+ and PlusCal text parser with TLC JVM string-interning order"]],
+    [
+      "offers",
+      "tla-plus-syntax-frontend",
+      ["quote", "native TLA+ and PlusCal text specifications evaluated directly by the core engine"]
+    ],
+
+    [
+      "candidate",
+      "explicit-liveness-refinement-and-symbolic",
+      [
+        "quote",
+        "Core temporal verification baseline: WF/SF fairness, general LTL, symmetry soundness guard, stuttering refinement, unbounded symbolic proof/invariant + proof/bmc, and kernel-verified proof/valid? certificates"
+      ]
+    ],
+    ["weighed_in", "explicit-liveness-refinement-and-symbolic", "everystate"],
+    ["uses", "explicit-liveness-refinement-and-symbolic", ["quote", "Lion explicit LTL/fairness, refinement, and symbolic SMT/PDR proof kernel"]],
+    [
+      "offers",
+      "explicit-liveness-refinement-and-symbolic",
+      ["quote", "TLA+-style temporal liveness under weak and strong fairness plus stuttering-invariant refinement"]
+    ],
+    [
+      "offers",
+      "explicit-liveness-refinement-and-symbolic",
+      ["quote", "symbolic inductive invariant verification and bounded model checking over unbounded integer state spaces"]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "assumption",
+      "es-trace-handles-partial-and-strict-actions",
+      ["quote", "Lion proof/trace already supports partial state observations, hidden steps, and strict action-label enforcement"]
+    ],
+    [
+      "assumption",
+      "es-liveness-checks-safety-onfly",
+      ["quote", "Lion proof/liveness already checks safety invariants on the fly during BFS so shallow violations stop before maxStates"]
+    ],
+    [
+      "assumption",
+      "es-liveness-checks-action-property",
+      ["quote", "Lion proof/liveness already enforces two-state actionProperty transitions and search constraints/views"]
+    ],
+    [
+      "assumption",
+      "es-liveness-has-simulation",
+      ["quote", "Lion proof/liveness already provides seeded random trace simulation when exhaustive BFS exceeds maxStates"]
+    ],
+    [
+      "assumption",
+      "es-liveness-lean-safety",
+      ["quote", "Lion proof/liveness already releases expanded state graphs on safety-only checks instead of returning full edge lists"]
+    ],
+    [
+      "assumption",
+      "es-baseline-symbolic-and-ltl",
+      ["quote", "Lion already verifies general LTL under WF/SF, rejects symmetry with liveness, and proves unbounded symbolic invariants with kernel-checked certificates"]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "expects",
+      "es-trace-handles-partial-and-strict-actions",
+      ["quote", { "lion has": "frontier-tracking partial-observation trace conformance matching logs with omitted variables and wildcard partial records" }],
+      true
+    ],
+    [
+      "expects",
+      "es-liveness-checks-safety-onfly",
+      ["quote", { "lion has": "on-the-fly invariant, deadlock, and safety-shaped temporal checking stopping immediately on the shallowest violation" }],
+      true
+    ],
+    [
+      "expects",
+      "es-liveness-checks-action-property",
+      ["quote", { "lion has": "two-state action properties enforced on every explicit-state transition with variable-read memoization" }],
+      true
+    ],
+    [
+      "expects",
+      "es-liveness-has-simulation",
+      ["quote", { "lion has": "portable seeded random trace simulation exploring bounded behaviors on state spaces exceeding exhaustive BFS limits" }],
+      true
+    ],
+    [
+      "expects",
+      "es-liveness-lean-safety",
+      ["quote", { "lion has": "lean safety exploration releasing expanded states and full edge lists while reconstructing counterexamples by replay" }],
+      true
+    ],
+    [
+      "expects",
+      "es-baseline-symbolic-and-ltl",
+      ["quote", { "lion has": "TLA+-style temporal liveness under weak and strong fairness plus stuttering-invariant refinement" }],
+      true
+    ]
+  ],
+  [
+    "fact",
+    [
+      "lead",
+      "es-lead-conformance-and-sim",
+      ["quote", "Analyze everystate trace conformance (conform.rs), random simulation (simulate.rs), and agent verification skill"],
+      4
+    ],
+    [
+      "pursues",
+      "es-lead-conformance-and-sim",
+      ["quote", { "covers": "frontier-tracking partial-observation trace conformance matching logs with omitted variables and wildcard partial records" }]
+    ],
+    [
+      "pursues",
+      "es-lead-conformance-and-sim",
+      ["quote", { "covers": "portable seeded random trace simulation exploring bounded behaviors on state spaces exceeding exhaustive BFS limits" }]
+    ],
+    [
+      "lead",
+      "es-lead-engine-performance",
+      ["quote", "Analyze everystate RFD0001/RFD0002 id-native search, step cache, StepMemo, lean safety, parallel BFS, and SQL state store"],
+      4
+    ],
+    [
+      "pursues",
+      "es-lead-engine-performance",
+      ["quote", { "covers": "epoch-tagged hash-consed value IDs with immediate scalar IDs enabling O(1) structural equality and compact state rows" }]
+    ],
+    [
+      "pursues",
+      "es-lead-engine-performance",
+      ["quote", { "covers": "lean safety exploration releasing expanded states and full edge lists while reconstructing counterexamples by replay" }]
+    ],
+    [
+      "lead",
+      "es-lead-testing-and-gates",
+      ["quote", "Analyze everystate differential testing (engine-diff.mjs), spec fuzzing (fuzz-specs.mjs), and TLC conformance gates"],
+      3
+    ],
+    [
+      "pursues",
+      "es-lead-testing-and-gates",
+      ["quote", { "covers": "automated differential testing requiring identical verdicts, counts, and counterexamples across verifier modes and optimizations" }]
+    ]
+  ]
+]

@@ -39,6 +39,7 @@ const TAKES: Record<string, readonly [least: number, most: number]> = {
   "array/filter": [2, 2],
   "array/find": [2, 3],
   "array/flat-map": [2, 2],
+  "array/group-by": [2, 2],
   "array/head": [1, 1],
   "array/includes?": [2, 2],
   "array/indexOf": [2, 2],

@@ -95,12 +95,22 @@
     ["in_package", "?c", "?f", "?p"],
     ["test", "?t", "?p", "?_"]
   ],
+  ["relation", "non_runtime_root", ["file"]],
+  [
+    "fact",
+    ["non_runtime_root", ["quote", "biome.jsonc"]],
+    ["non_runtime_root", ["quote", ".gitignore"]],
+    ["non_runtime_root", ["quote", ".mcp.json"]],
+    ["non_runtime_root", ["quote", "LICENSE"]],
+    ["non_runtime_root", ["quote", "skills-lock.json"]]
+  ],
   [
     "rule",
     ["picked", "?c", "?t"],
     ["unmapped", "?c", "?f"],
     ["boolean/not", ["string/includes", "?f", "/"]],
     ["boolean/not", ["string/endsWith", "?f", ".md"]],
+    ["not", ["non_runtime_root", "?f"]],
     ["test", "?t", "?_", "?_"]
   ],
 

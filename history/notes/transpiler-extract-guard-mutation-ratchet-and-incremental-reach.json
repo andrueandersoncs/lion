@@ -1,0 +1,117 @@
+{
+  "title": "Bun.Transpiler strict-mode extraction guard, stale-mutation policy ratchet, and incremental reach-map refresh",
+  "context": "Three tooling and reliability gaps surfaced during spec extraction, mutation testing, and reach mapping: (1) `validateEmittedTypeScript` in `packages/metrics/src/extract-ts.ts` checked only TypeScript `parseDiagnostics`, which did not reject strict-mode errors such as `yield*` inside a non-generator arrow IIFE, allowing a malformed spec to overwrite a core file and break subsequent `extract` invocations; (2) 443 of 765 catalog mutations in `packages/metrics/src/mutations.ts` had drifted stale after `specs/*.lion.json` extraction (including all 7 `packages/core/src/modules/array.ts` mutations) with no declarative policy ratchet preventing new stale mutations; and (3) `bun run affected --map` always re-traced all 10 packages (~18 minutes) even when only a handful of files changed.",
+  "decision": "Run `Bun.Transpiler` (`transformSync`) inside `validateEmittedTypeScript` in `packages/metrics/src/extract-ts.ts` so strict-mode errors like `yield*` or `await` inside non-generator/non-async closures fail extraction atomically before any file is written, with property-based tests in `packages/metrics/src/tests/extraction-guards.test.ts`. Refresh stale catalog mutations in `packages/metrics/src/mutations.ts` (bringing all `packages/core/src/modules/array.ts` mutations plus an `array/group-by` mutation and whitespace-drifted entries up to date with extracted TypeScript) and add a declarative monotonic `stale-mutation-ratchet` (`mutation_catalog` + `mutation_stale_ceiling`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` so no future commit can introduce a new stale mutation. Add incremental reach-map refresh (`bun run affected --map --changed`) in `packages/metrics/src/reach.ts` and `packages/metrics/affected.ts` using pure `mergeReachMap` to re-trace only changed/affected/new test files, drop deleted ones, update `commit` to `HEAD`, and persist both `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json`, verified with property-based tests in `packages/metrics/src/tests/affected.test.ts`.",
+  "consequences": "Spec bugs that emit strict-mode `yield`/`await` errors are caught in milliseconds before overwriting generated TypeScript, preventing `extract` from ever bricking itself. `bun run mutate --in packages/core/src/modules/array.ts` catches 100% of its mutations with 0 stale entries, over 100 whitespace-drifted catalog mutations are restored, and `bun run policy` prevents stale-mutation regressions monotonically. Contributors can refresh the shared reach map in seconds via `bun run affected --map --changed` instead of re-tracing the whole monorepo.",
+  "alternatives": [
+    {
+      "option": "Run full `tsc --noEmit` inside `extract` for every spec",
+      "rejected": "A full TypeScript type-checker pass takes seconds per spec, whereas `Bun.Transpiler.transformSync` runs in under 1 ms per spec and catches strict-mode `yield`/`await` and ES module errors immediately."
+    },
+    {
+      "option": "Fail `bun run policy` on any stale count > 0 immediately before all 300+ legacy pre-extraction mutations are rewritten",
+      "rejected": "A monotonic ceiling ratchet (`mutation_stale_ceiling`, matching `spec_coverage_floor`) blocks every new stale mutation immediately while letting legacy pre-extraction mutations be ratcheted down cleanly to zero."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Run `Bun.Transpiler` (`transformSync`) inside `validateEmittedTypeScript` in `packages/metrics/src/extract-ts.ts` so strict-mode errors like `yield*` or `await` inside non-generator/non-async closures fail extraction atomically before any file is written, with property-based tests in `packages/metrics/src/tests/extraction-guards.test.ts`.",
+      "says": {
+        "decision": "extract-transpiler-strict-mode-validation",
+        "chose": "bun-transpiler-transform-sync-before-write",
+        "over": ["full-tsc-per-spec"],
+        "area": "metrics",
+        "because": "Bun.Transpiler catches strict-mode yield/await errors in under a millisecond before writing generated TypeScript"
+      }
+    },
+    {
+      "quote": "Refresh stale catalog mutations in `packages/metrics/src/mutations.ts` (bringing all `packages/core/src/modules/array.ts` mutations plus an `array/group-by` mutation and whitespace-drifted entries up to date with extracted TypeScript) and add a declarative monotonic `stale-mutation-ratchet` (`mutation_catalog` + `mutation_stale_ceiling`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` so no future commit can introduce a new stale mutation.",
+      "says": {
+        "decision": "mutation-catalog-refresh-and-stale-ratchet",
+        "chose": "refresh-mutations-and-enforce-monotonic-stale-ceiling-in-policy",
+        "over": ["allow-unbounded-mutation-staleness"],
+        "area": "metrics",
+        "because": "refreshing stale mutations restores mutation coverage immediately and a monotonic policy ceiling prevents future drift"
+      }
+    },
+    {
+      "quote": "Add incremental reach-map refresh (`bun run affected --map --changed`) in `packages/metrics/src/reach.ts` and `packages/metrics/affected.ts` using pure `mergeReachMap` to re-trace only changed/affected/new test files, drop deleted ones, update `commit` to `HEAD`, and persist both `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json`, verified with property-based tests in `packages/metrics/src/tests/affected.test.ts`.",
+      "says": {
+        "decision": "incremental-affected-reach-map-refresh",
+        "chose": "retrace-only-affected-and-new-tests-via-map-changed",
+        "over": ["always-retrace-entire-monorepo"],
+        "area": "metrics",
+        "because": "incremental tracing refreshes the shared cross-worktree reach map in seconds rather than re-tracing all ten packages"
+      }
+    },
+    {
+      "quote": "Run `Bun.Transpiler` (`transformSync`) inside `validateEmittedTypeScript` in `packages/metrics/src/extract-ts.ts` so strict-mode errors like `yield*` or `await` inside non-generator/non-async closures fail extraction atomically before any file is written, with property-based tests in `packages/metrics/src/tests/extraction-guards.test.ts`.",
+      "says": {
+        "rule": "extract-rejects-strict-mode-transpile-errors",
+        "holds": true,
+        "statement": "`validateEmittedTypeScript` runs `Bun.Transpiler.transformSync` before writing generated TypeScript so strict-mode `yield`/`await` errors never overwrite core files",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "extract-transpiler-strict-mode-guard",
+            "is": "guarded"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Refresh stale catalog mutations in `packages/metrics/src/mutations.ts` (bringing all `packages/core/src/modules/array.ts` mutations plus an `array/group-by` mutation and whitespace-drifted entries up to date with extracted TypeScript) and add a declarative monotonic `stale-mutation-ratchet` (`mutation_catalog` + `mutation_stale_ceiling`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` so no future commit can introduce a new stale mutation.",
+      "says": {
+        "rule": "policy-enforces-monotonic-stale-mutation-ceiling",
+        "holds": true,
+        "statement": "`policy/repo-invariants.json` enforces a monotonic `stale-mutation-ratchet` over `packages/metrics/src/mutations.ts` and `packages/core/src/modules/array.ts` has zero stale mutations",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "mutation-catalog-refreshed-and-policy-ratcheted",
+            "is": "ratcheted"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Add incremental reach-map refresh (`bun run affected --map --changed`) in `packages/metrics/src/reach.ts` and `packages/metrics/affected.ts` using pure `mergeReachMap` to re-trace only changed/affected/new test files, drop deleted ones, update `commit` to `HEAD`, and persist both `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json`, verified with property-based tests in `packages/metrics/src/tests/affected.test.ts`.",
+      "says": {
+        "rule": "affected-supports-incremental-map-refresh",
+        "holds": true,
+        "statement": "`bun run affected --map --changed` incrementally re-traces only changed/affected/new test files and merges them into the shared reach map via `mergeReachMap`",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "affected-incremental-reach-map-refresh",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Run `Bun.Transpiler` (`transformSync`) inside `validateEmittedTypeScript` in `packages/metrics/src/extract-ts.ts` so strict-mode errors like `yield*` or `await` inside non-generator/non-async closures fail extraction atomically before any file is written, with property-based tests in `packages/metrics/src/tests/extraction-guards.test.ts`.",
+      "says": {
+        "behavior": "extract-transpiler-strict-mode-guard",
+        "is": "guarded",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Refresh stale catalog mutations in `packages/metrics/src/mutations.ts` (bringing all `packages/core/src/modules/array.ts` mutations plus an `array/group-by` mutation and whitespace-drifted entries up to date with extracted TypeScript) and add a declarative monotonic `stale-mutation-ratchet` (`mutation_catalog` + `mutation_stale_ceiling`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` so no future commit can introduce a new stale mutation.",
+      "says": {
+        "behavior": "mutation-catalog-refreshed-and-policy-ratcheted",
+        "is": "ratcheted",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Add incremental reach-map refresh (`bun run affected --map --changed`) in `packages/metrics/src/reach.ts` and `packages/metrics/affected.ts` using pure `mergeReachMap` to re-trace only changed/affected/new test files, drop deleted ones, update `commit` to `HEAD`, and persist both `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json`, verified with property-based tests in `packages/metrics/src/tests/affected.test.ts`.",
+      "says": {
+        "behavior": "affected-incremental-reach-map-refresh",
+        "is": "supported",
+        "area": "metrics"
+      }
+    }
+  ]
+}

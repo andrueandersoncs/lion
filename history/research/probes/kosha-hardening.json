@@ -1,0 +1,240 @@
+[
+  {
+    "feature": "db/search",
+    "kind": "function",
+    "program": ["value/function?", "db/search"]
+  },
+  {
+    "case": "kosha-block-integrity-and-grace-gc",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/core/src/logic/object-store.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "boolean/and",
+              ["string/matches?", "src", ["quote", "verifyCommitMarker"]],
+              ["string/matches?", "src", ["quote", "orphanGraceMs"]]
+            ],
+            [
+              "boolean/and",
+              ["string/matches?", "src", ["quote", "retiredAtMs"]],
+              ["string/matches?", "src", ["quote", "Corrupt Prolly block"]]
+            ]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "kosha-sieve-cache-and-disk-tier",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["define", "prollySrc", ["repo/read", "packages/core/src/logic/prolly.ts"]],
+      ["define", "storageSrc", ["repo/read", "packages/cli/src/storage.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "boolean/and",
+              ["string/matches?", "prollySrc", ["quote", "sieve"]],
+              ["string/matches?", "prollySrc", ["quote", "pin\\("]]
+            ],
+            ["string/matches?", "storageSrc", ["quote", "DiskCachedObjectStore"]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "kosha-fair-admission-and-error-contract",
+    "area": "cli",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/cli/src/admission.ts"]],
+      ["define", "serverSrc", ["repo/read", "packages/cli/src/server.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "boolean/and",
+              ["number/greaterThan", ["array/length", "files"], 0],
+              ["string/matches?", "serverSrc", ["quote", "FairSemaphore"]]
+            ],
+            [
+              "boolean/and",
+              ["string/matches?", "serverSrc", ["quote", "maxBodyBytes"]],
+              ["string/matches?", "serverSrc", ["quote", "x-request-id"]]
+            ]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "kosha-durability-failpoints-and-fuzz",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["define", "objSrc", ["repo/read", "packages/core/src/logic/object-store.ts"]],
+      ["define", "tests", ["repo/files", "packages/core/src/logic/tests/durability-failpoints.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["string/matches?", "objSrc", ["quote", "armFailpoint"]],
+            ["number/greaterThan", ["array/length", "tests"], 0]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "kosha-strong-replica-consistency",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["define", "journalSrc", ["repo/read", "packages/core/src/logic/journal.ts"]],
+      ["define", "serverSrc", ["repo/read", "packages/cli/src/server.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "boolean/and",
+              ["string/matches?", "journalSrc", ["quote", "readWithConsistency"]],
+              ["string/matches?", "journalSrc", ["quote", "consistencyFallback"]]
+            ],
+            ["string/matches?", "serverSrc", ["quote", "maxStalenessMs"]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "kosha-spine-bloom-and-zone-maps",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["define", "spineSrc", ["repo/read", "packages/core/src/logic/spine.ts"]],
+      ["define", "kernelSrc", ["repo/read", "packages/core/src/logic/spine-kernel.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "boolean/and",
+              ["string/matches?", "spineSrc", ["quote", "zoneMaps"]],
+              ["string/matches?", "spineSrc", ["quote", "bloom"]]
+            ],
+            ["string/matches?", "kernelSrc", ["quote", "zoneMayOverlap"]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "kosha-code-checked-guarantees",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "pages", ["repo/files", "docs-model/pages/reference/guarantees.json"]],
+      ["define", "policySrc", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "invariantsSrc", ["repo/read", "policy/repo-invariants.json"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "boolean/and",
+              ["number/greaterThan", ["array/length", "pages"], 0],
+              ["string/matches?", "policySrc", ["quote", "guarantee"]]
+            ],
+            ["string/matches?", "invariantsSrc", ["quote", "guarantee_limit"]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "kosha-bm25-fuzzy-rrf-search",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["relation", "passage", ["id", "body"], {"key": ["id"]}],
+      [
+        "fact",
+        ["passage", "p1", "breach of contract notice"],
+        ["passage", "p2", "merger antitrust review"],
+        ["passage", "p3", "receive the contract notice today"]
+      ],
+      ["define", "bm25", ["db/search", "passage", "body", "breach contract", {"limit": 5}]],
+      ["define", "fuzzy", ["db/search", "passage", "body", "recieve", {"fuzziness": 1, "limit": 5}]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["value/equals?", ["object/get", ["array/at", "bm25", 0], "id"], "p1"],
+            ["value/equals?", ["object/get", ["array/at", "fuzzy", 0], "id"], "p3"]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "kosha-research-tooling-improvements",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "lionMjs", ["repo/read", "skills/lion-research/scripts/lion.mjs"]],
+      ["define", "replayMjs", ["repo/read", "skills/lion-research/scripts/replay.mjs"]],
+      ["define", "affectedJson", ["repo/read", "packages/metrics/src/affected.json"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "boolean/and",
+              ["string/matches?", "lionMjs", ["quote", "packages/cli/dist/bin.mjs"]],
+              ["string/matches?", "replayMjs", ["quote", "stepPaths"]]
+            ],
+            ["string/matches?", "affectedJson", ["quote", "research_artifact"]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

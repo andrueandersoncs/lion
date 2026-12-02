@@ -19,6 +19,9 @@ const List = Schema.Array(Schema.Any);
 /** A list with an item in it, as Scheme's car and cdr take. */
 const Filled = List.check(Schema.isMinLength(1, { "expected": "a value that is not empty" }));
 
+const keyResult = (input: string, value: unknown) =>
+  ((typeof value) === "string") && (value !== "__proto__") ? Effect.succeed(value) : logicError(`array/group-by needs its function to give a record key, but for ${input} it gives ${show(value)}.`);
+
 const booleanResult = (name: string, input: string, value: unknown) =>
   (typeof value) === "boolean" ? Effect.succeed(value) : logicError(`${name} needs its function to give true or false, but for ${input} it gives ${show(value)}.`);
 
@@ -89,4 +92,16 @@ export const module = { "symbol": Symbol("array"), "make": listMaker(((...args: 
     }
   }
   return kept;
-}))), "reverse": over([List], ((list): unknown[] => ([...(list)]).reverse())), "sort": overEffect([List, Schema.Any], ((list, before) => before === undefined ? Effect.succeed(([...(list)]).sort(compareValues)) : mergeSort(list, before)), 1), "range": overEffect([Schema.Int, Schema.Int], ((start, end) => (end - start) > MAX_RANGE ? logicError(`array/range can make at most ${MAX_RANGE} numbers, but was asked for ${end - start}.`) : Effect.succeed(Array.from({ "length": Math.max(0, (end - start)) }, ((_, index) => start + index))))) };
+}))), "reverse": over([List], ((list): unknown[] => ([...(list)]).reverse())), "sort": overEffect([List, Schema.Any], ((list, before) => before === undefined ? Effect.succeed(([...(list)]).sort(compareValues)) : mergeSort(list, before)), 1), "range": overEffect([Schema.Int, Schema.Int], ((start, end) => (end - start) > MAX_RANGE ? logicError(`array/range can make at most ${MAX_RANGE} numbers, but was asked for ${end - start}.`) : Effect.succeed(Array.from({ "length": Math.max(0, (end - start)) }, ((_, index) => start + index))))), "group-by": overEffect([List, Schema.Any], ((list, fn) => Effect.gen(function* () {
+  const out: Record<string, unknown[]> = {  };
+  for (const item of list) {
+    const key = yield* keyResult(show(item), (yield* call(fn, item)));
+    const bucket = Object.hasOwn(out, key) ? out[key] : undefined;
+    if (bucket === undefined) {
+      out[key] = [item];
+    } else {
+      bucket.push(item);
+    }
+  }
+  return out;
+}))) };

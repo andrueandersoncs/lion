@@ -1,0 +1,2970 @@
+[
+  {
+    "feature": "array/head",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "array/head"
+    ]
+  },
+  {
+    "feature": "array/tail",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "array/tail"
+    ]
+  },
+  {
+    "feature": "first",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "first"
+    ]
+  },
+  {
+    "feature": "rest",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "rest"
+    ]
+  },
+  {
+    "feature": "scale-hub-join",
+    "kind": "capability",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/metrics/src/workloads.ts"
+      ],
+      "join: triangles among n edges, each node linked to two hubs"
+    ]
+  },
+  {
+    "feature": "research-exact-numbers",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "research/runs/exact-numbers/report.md"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "numbers/exact",
+    "kind": "module",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "packages/core/src/numbers/exact.ts"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "research-exact-numbers-built-step",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "research/steps/51-en-built.json"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "func/callback",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "func/callback"
+    ]
+  },
+  {
+    "feature": "object/new",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "object/new"
+    ]
+  },
+  {
+    "feature": "solving-typed-variables",
+    "kind": "capability",
+    "program": [
+      "schema/fits?",
+      [
+        "find",
+        "?x",
+        [
+          "and",
+          [
+            "schema/fits?",
+            "?x",
+            "value/integer?"
+          ],
+          [
+            "=",
+            7,
+            [
+              "number/add",
+              "?x",
+              3
+            ]
+          ]
+        ]
+      ],
+      [
+        "quote",
+        [
+          4
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "schema/arrayOf-most",
+    "kind": "option",
+    "program": [
+      "not",
+      [
+        "schema/fits?",
+        [
+          "array/make",
+          1,
+          2,
+          3
+        ],
+        [
+          "schema/arrayOf",
+          "value/number?",
+          2
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "schemas-listing-their-values",
+    "kind": "capability",
+    "program": [
+      "schema/fits?",
+      [
+        "find",
+        "?b",
+        [
+          "schema/fits?",
+          "?b",
+          "value/boolean?"
+        ]
+      ],
+      [
+        "quote",
+        [
+          false,
+          true
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "array/make",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "array/make"
+    ]
+  },
+  {
+    "feature": "number/fromString",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "number/fromString"
+    ]
+  },
+  {
+    "feature": "string/numbers",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "string/numbers"
+    ]
+  },
+  {
+    "feature": "aggregate/shortest",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "aggregate/shortest"
+    ]
+  },
+  {
+    "feature": "aggregate/union",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "aggregate/union"
+    ]
+  },
+  {
+    "feature": "boolean/not",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "boolean/not"
+    ]
+  },
+  {
+    "feature": "number/add",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "number/add"
+    ]
+  },
+  {
+    "feature": "string/join",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "string/join"
+    ]
+  },
+  {
+    "feature": "string/padEnd",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "string/padEnd"
+    ]
+  },
+  {
+    "feature": "string/padStart",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "string/padStart"
+    ]
+  },
+  {
+    "feature": "string/split",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "string/split"
+    ]
+  },
+  {
+    "feature": "func/partial",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "func/partial"
+    ]
+  },
+  {
+    "feature": "schema/anyOf",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "schema/anyOf"
+    ]
+  },
+  {
+    "feature": "schema/fits?",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "schema/fits?"
+    ]
+  },
+  {
+    "feature": "schema/problems",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "schema/problems"
+    ]
+  },
+  {
+    "feature": "logic/if",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "logic/if"
+    ]
+  },
+  {
+    "feature": "logic/not",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "logic/not"
+    ]
+  },
+  {
+    "feature": "math/+",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "math/+"
+    ]
+  },
+  {
+    "feature": "over",
+    "kind": "function",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/modules/lib/shared.ts"
+      ],
+      "export const over = "
+    ]
+  },
+  {
+    "feature": "takes",
+    "kind": "function",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/errors/evaluation.ts"
+      ],
+      "export const takes = "
+    ]
+  },
+  {
+    "feature": "run",
+    "kind": "function",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/evaluation/evaluate.ts"
+      ],
+      "export const run = "
+    ]
+  },
+  {
+    "feature": "saveDatabase",
+    "kind": "function",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/logic/snapshot.ts"
+      ],
+      "export const saveDatabase = "
+    ]
+  },
+  {
+    "feature": "loadDatabase",
+    "kind": "function",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/logic/snapshot.ts"
+      ],
+      "export const loadDatabase = "
+    ]
+  },
+  {
+    "feature": "logicFunction",
+    "kind": "function",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/logic/terms.ts"
+      ],
+      "export const logicFunction = "
+    ]
+  },
+  {
+    "feature": "markPure",
+    "kind": "function",
+    "program": [
+      "array/includes?",
+      [
+        "array/map",
+        [
+          "repo/files",
+          "packages/core/src"
+        ],
+        [
+          "lambda",
+          [
+            "file"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "file"
+            ],
+            "markPure"
+          ]
+        ]
+      ],
+      true
+    ]
+  },
+  {
+    "feature": "lambda",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "lambda"
+    ]
+  },
+  {
+    "feature": "invariant",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "invariant"
+    ]
+  },
+  {
+    "feature": "find",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "find"
+    ]
+  },
+  {
+    "feature": "=",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "="
+    ]
+  },
+  {
+    "feature": "and",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "and"
+    ]
+  },
+  {
+    "feature": "fact",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "fact"
+    ]
+  },
+  {
+    "feature": "not",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "not"
+    ]
+  },
+  {
+    "feature": "or",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "or"
+    ]
+  },
+  {
+    "feature": "query",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "query"
+    ]
+  },
+  {
+    "feature": "relation",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "relation"
+    ]
+  },
+  {
+    "feature": "retract",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "retract"
+    ]
+  },
+  {
+    "feature": "rule",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "rule"
+    ]
+  },
+  {
+    "feature": "why",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "why"
+    ]
+  },
+  {
+    "feature": "match",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "match"
+    ]
+  },
+  {
+    "feature": "schema",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "schema"
+    ]
+  },
+  {
+    "feature": "snapshot",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "snapshot"
+    ]
+  },
+  {
+    "feature": "aggregate",
+    "kind": "module",
+    "program": [
+      "value/symbol?",
+      "aggregate/symbol"
+    ]
+  },
+  {
+    "feature": "graph",
+    "kind": "module",
+    "program": [
+      "value/symbol?",
+      "graph/symbol"
+    ]
+  },
+  {
+    "feature": "string",
+    "kind": "module",
+    "program": [
+      "value/symbol?",
+      "string/symbol"
+    ]
+  },
+  {
+    "feature": "value",
+    "kind": "module",
+    "program": [
+      "value/symbol?",
+      "value/symbol"
+    ]
+  },
+  {
+    "feature": "schema-module",
+    "kind": "module",
+    "program": [
+      "value/symbol?",
+      "schema/symbol"
+    ]
+  },
+  {
+    "feature": "console",
+    "kind": "module",
+    "program": [
+      "value/function?",
+      "console/log"
+    ]
+  },
+  {
+    "feature": "@lionlang/cli",
+    "kind": "package",
+    "program": [
+      "string/equals?",
+      [
+        "object/get-path",
+        [
+          "repo/json",
+          "packages/cli/package.json"
+        ],
+        "name"
+      ],
+      "@lionlang/cli"
+    ]
+  },
+  {
+    "feature": "@lionlang/site-runtime",
+    "kind": "package",
+    "program": [
+      "string/equals?",
+      [
+        "object/get-path",
+        [
+          "repo/json",
+          "packages/site-runtime/package.json"
+        ],
+        "name"
+      ],
+      "@lionlang/site-runtime"
+    ]
+  },
+  {
+    "feature": "@lionlang/metrics",
+    "kind": "package",
+    "program": [
+      "string/equals?",
+      [
+        "object/get-path",
+        [
+          "repo/json",
+          "packages/metrics/package.json"
+        ],
+        "name"
+      ],
+      "@lionlang/metrics"
+    ]
+  },
+  {
+    "feature": "effect",
+    "kind": "package",
+    "program": [
+      "value/string?",
+      [
+        "object/get-path",
+        [
+          "repo/json",
+          "packages/core/package.json"
+        ],
+        "dependencies.effect"
+      ]
+    ]
+  },
+  {
+    "feature": "bun-run-bench",
+    "kind": "command",
+    "program": [
+      "value/string?",
+      [
+        "object/get-path",
+        [
+          "repo/json",
+          "package.json"
+        ],
+        "scripts.bench"
+      ]
+    ]
+  },
+  {
+    "feature": "bun-run-compare",
+    "kind": "command",
+    "program": [
+      "value/string?",
+      [
+        "object/get-path",
+        [
+          "repo/json",
+          "package.json"
+        ],
+        "scripts.compare"
+      ]
+    ]
+  },
+  {
+    "feature": "bun-run-measure",
+    "kind": "command",
+    "program": [
+      "value/string?",
+      [
+        "object/get-path",
+        [
+          "repo/json",
+          "package.json"
+        ],
+        "scripts.measure"
+      ]
+    ]
+  },
+  {
+    "feature": "bun-run-mutate",
+    "kind": "command",
+    "program": [
+      "value/string?",
+      [
+        "object/get-path",
+        [
+          "repo/json",
+          "package.json"
+        ],
+        "scripts.mutate"
+      ]
+    ]
+  },
+  {
+    "feature": "bun-run-typecheck",
+    "kind": "command",
+    "program": [
+      "value/string?",
+      [
+        "object/get-path",
+        [
+          "repo/json",
+          "package.json"
+        ],
+        "scripts.typecheck"
+      ]
+    ]
+  },
+  {
+    "feature": "bun-run-history-write",
+    "kind": "command",
+    "program": [
+      "boolean/and",
+      [
+        "value/string?",
+        [
+          "object/get-path",
+          [
+            "repo/json",
+            "package.json"
+          ],
+          "scripts.history"
+        ]
+      ],
+      [
+        "string/includes",
+        [
+          "repo/read",
+          "packages/history/history.ts"
+        ],
+        "write"
+      ]
+    ]
+  },
+  {
+    "feature": "lion",
+    "kind": "command",
+    "program": [
+      "value/string?",
+      [
+        "object/get-path",
+        [
+          "repo/json",
+          "packages/cli/package.json"
+        ],
+        "bin.lion"
+      ]
+    ]
+  },
+  {
+    "feature": "lion-repl",
+    "kind": "command",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/cli/src/index.ts"
+      ],
+      "\"repl\""
+    ]
+  },
+  {
+    "feature": "lion-repl-host",
+    "kind": "option",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/cli/src/index.ts"
+      ],
+      "Flag.String(\"host\")"
+    ]
+  },
+  {
+    "feature": "lion-repl-port",
+    "kind": "option",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/cli/src/index.ts"
+      ],
+      "Flag.Int(\"port\")"
+    ]
+  },
+  {
+    "feature": "cli-database-flag",
+    "kind": "option",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/cli/src/index.ts"
+      ],
+      "Flag.String(\"database\")"
+    ]
+  },
+  {
+    "feature": "LION_CLI",
+    "kind": "option",
+    "program": [
+      "boolean/and",
+      [
+        "string/includes",
+        [
+          "repo/read",
+          "skills/lion-research/scripts/lion.mjs"
+        ],
+        "process.env.LION_CLI"
+      ],
+      [
+        "string/includes",
+        [
+          "repo/read",
+          "skills/lion-reasoning/scripts/lib.mjs"
+        ],
+        "process.env.LION_CLI"
+      ]
+    ]
+  },
+  {
+    "feature": "lion-worker",
+    "kind": "command",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/cli/src/index.ts"
+      ],
+      "\"worker\""
+    ]
+  },
+  {
+    "feature": "research-engine-bundle",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "skills/lion-research/assets/lion-engine.js"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "goal-directed-option",
+    "kind": "option",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/logic/database.ts"
+      ],
+      "goalDirected?: boolean"
+    ]
+  },
+  {
+    "feature": "decision-supersedes-field",
+    "kind": "option",
+    "program": [
+      "array/includes?",
+      [
+        "array/map",
+        [
+          "repo/files",
+          "history/notes"
+        ],
+        [
+          "lambda",
+          [
+            "file"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "file"
+            ],
+            "\"supersedes\""
+          ]
+        ]
+      ],
+      true
+    ]
+  },
+  {
+    "feature": "agent-json",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "packages/agent/src/agent.json"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "history-core-json",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "history/core.json"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "history-outputs-json",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "history/outputs.json"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "research-probes",
+    "kind": "file",
+    "program": [
+      "number/greaterThan",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "history/research/probes/*.json"
+        ]
+      ],
+      0
+    ]
+  },
+  {
+    "feature": "research-words-json",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "skills/lion-research/assets/words.json"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "verifies-company-figures",
+    "kind": "file",
+    "program": [
+      "number/greaterThan",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "skills/lion-research/evals/verifies-company-figures"
+        ]
+      ],
+      0
+    ]
+  },
+  {
+    "feature": "history-changes-and-decisions-folders",
+    "kind": "file",
+    "program": [
+      "boolean/or",
+      [
+        "number/greaterThan",
+        [
+          "array/length",
+          [
+            "repo/files",
+            "history/changes"
+          ]
+        ],
+        0
+      ],
+      [
+        "number/greaterThan",
+        [
+          "array/length",
+          [
+            "repo/files",
+            "history/decisions"
+          ]
+        ],
+        0
+      ]
+    ]
+  },
+  {
+    "feature": "graph-editor",
+    "kind": "page",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "packages/repl/src/routes/index.tsx"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "stream-route",
+    "kind": "page",
+    "program": [
+      "array/includes?",
+      [
+        "array/map",
+        [
+          "repo/files",
+          "packages/repl/src/routes"
+        ],
+        [
+          "lambda",
+          [
+            "file"
+          ],
+          [
+            "string/includes",
+            "file",
+            "stream"
+          ]
+        ]
+      ],
+      true
+    ]
+  },
+  {
+    "feature": "docs-consistent-semantics-page",
+    "kind": "page",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "docs-model/pages/explanation/consistent-semantics.json"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "InvalidFunctionCallError",
+    "kind": "error",
+    "program": [
+      "array/includes?",
+      [
+        "array/map",
+        [
+          "repo/files",
+          "packages/core/src"
+        ],
+        [
+          "lambda",
+          [
+            "file"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "file"
+            ],
+            "class InvalidFunctionCallError "
+          ]
+        ]
+      ],
+      true
+    ]
+  },
+  {
+    "feature": "UnboundNameError",
+    "kind": "error",
+    "program": [
+      "array/includes?",
+      [
+        "array/map",
+        [
+          "repo/files",
+          "packages/core/src"
+        ],
+        [
+          "lambda",
+          [
+            "file"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "file"
+            ],
+            "class UnboundNameError "
+          ]
+        ]
+      ],
+      true
+    ]
+  },
+  {
+    "feature": "ArithmeticError",
+    "kind": "error",
+    "program": [
+      "array/includes?",
+      [
+        "array/map",
+        [
+          "repo/files",
+          "packages/core/src"
+        ],
+        [
+          "lambda",
+          [
+            "file"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "file"
+            ],
+            "class ArithmeticError "
+          ]
+        ]
+      ],
+      true
+    ]
+  },
+  {
+    "feature": "ContinuationNeededError",
+    "kind": "error",
+    "program": [
+      "array/includes?",
+      [
+        "array/map",
+        [
+          "repo/files",
+          "packages/core/src"
+        ],
+        [
+          "lambda",
+          [
+            "file"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "file"
+            ],
+            "class ContinuationNeededError "
+          ]
+        ]
+      ],
+      true
+    ]
+  },
+  {
+    "feature": "OplogMismatchError",
+    "kind": "error",
+    "program": [
+      "array/includes?",
+      [
+        "array/map",
+        [
+          "repo/files",
+          "packages/core/src"
+        ],
+        [
+          "lambda",
+          [
+            "file"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "file"
+            ],
+            "class OplogMismatchError "
+          ]
+        ]
+      ],
+      true
+    ]
+  },
+  {
+    "feature": "ci-workflow",
+    "kind": "tool",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          ".github/workflows/ci.yml"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "husky-pre-commit",
+    "kind": "tool",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          ".husky/pre-commit"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "build-docs",
+    "kind": "tool",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "packages/site-runtime/build-docs.ts"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "interop-grid",
+    "kind": "tool",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "packages/metrics/src/grid-cases.ts"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "reasoning-record-mjs",
+    "kind": "tool",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "skills/lion-reasoning/scripts/record.mjs"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "research-model",
+    "kind": "tool",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "history/research/steps/01-frame.src.json"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "ultracite",
+    "kind": "tool",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "package.json"
+      ],
+      "ultracite check"
+    ]
+  },
+  {
+    "feature": "edit-file",
+    "kind": "tool",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/agent/src/runtime.ts"
+      ],
+      "\"edit-file\""
+    ]
+  },
+  {
+    "feature": "read-directory",
+    "kind": "tool",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/agent/src/runtime.ts"
+      ],
+      "\"read-directory\""
+    ]
+  },
+  {
+    "feature": "read-file",
+    "kind": "tool",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/agent/src/runtime.ts"
+      ],
+      "\"read-file\""
+    ]
+  },
+  {
+    "feature": "guidelines-folder",
+    "kind": "file",
+    "program": [
+      "number/greaterThan",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "guidelines"
+        ]
+      ],
+      0
+    ]
+  },
+  {
+    "feature": "package-readme-writer",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "packages/site-runtime/src/package-readme.ts"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "compile",
+    "kind": "function",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/evaluation/evaluate.ts"
+      ],
+      "export const compile = "
+    ]
+  },
+  {
+    "feature": "getBinding",
+    "kind": "function",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/evaluation/environment.ts"
+      ],
+      "export const getBinding = "
+    ]
+  },
+  {
+    "feature": "setLocalBinding",
+    "kind": "function",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/evaluation/environment.ts"
+      ],
+      "export const setLocalBinding = "
+    ]
+  },
+  {
+    "feature": "guardOf",
+    "kind": "function",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/modules/lib/guard.ts"
+      ],
+      "export const guardOf = "
+    ]
+  },
+  {
+    "feature": "research-probes-runner",
+    "kind": "tool",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "research/probes/run.mjs"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "researching-guideline",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "guidelines/researching.md"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "tufazip-research",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "research/runs/tufazip/report.md"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "research-consolidation",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "research/runs/consolidation/report.md"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "research-clef",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "research/runs/clef/report.md"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "research-clef-built-step",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "research/steps/45-cl-built.json"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "join-gap-research",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "research/runs/join-gap/report.md"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "formal-verification-research",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "research/runs/formal-verification/report.md"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "separation-logic-research",
+    "kind": "file",
+    "program": [
+      "number/equals?",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "research/runs/separation-logic/report.md"
+        ]
+      ],
+      1
+    ]
+  },
+  {
+    "feature": "schema-open-rest",
+    "kind": "capability",
+    "program": [
+      "schema/fits?",
+      [
+        "quote",
+        {
+          "id": 1,
+          "x": "y"
+        }
+      ],
+      [
+        "schema/open",
+        {
+          "id": "value/integer?"
+        },
+        [
+          "schema/recordOf",
+          "value/string?"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "relation-merge-option",
+    "kind": "option",
+    "program": [
+      "begin",
+      [
+        "relation",
+        "best",
+        [
+          "sku",
+          "usd"
+        ],
+        {
+          "key": "sku",
+          "merge": {
+            "usd": "aggregate/max"
+          }
+        }
+      ],
+      [
+        "fact",
+        [
+          "best",
+          "a1",
+          3
+        ],
+        [
+          "best",
+          "a1",
+          5
+        ]
+      ],
+      [
+        "=",
+        [
+          "query",
+          [
+            "best",
+            "a1",
+            "?u"
+          ]
+        ],
+        [
+          "quote",
+          [
+            {
+              "u": 5
+            }
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "assuming",
+    "kind": "special-form",
+    "program": [
+      "begin",
+      [
+        "relation",
+        "edge",
+        [
+          "from",
+          "to"
+        ]
+      ],
+      [
+        "assuming",
+        [
+          "fact",
+          [
+            "edge",
+            "a",
+            "b"
+          ]
+        ],
+        [
+          "edge",
+          "a",
+          "b"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "array/reductions",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "array/reductions"
+    ]
+  },
+  {
+    "feature": "array/some?",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "array/some?"
+    ]
+  },
+  {
+    "feature": "array/every?",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "array/every?"
+    ]
+  },
+  {
+    "feature": "solving-runs-of-commands",
+    "kind": "capability",
+    "program": [
+      "schema/fits?",
+      [
+        "query",
+        [
+          "exists",
+          [
+            "?run",
+            "?b"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?run",
+              [
+                "schema/arrayOf",
+                {
+                  "withdraw": [
+                    "schema/allOf",
+                    "value/integer?",
+                    [
+                      "lambda",
+                      [
+                        "n"
+                      ],
+                      [
+                        "number/greaterThan",
+                        "n",
+                        0
+                      ]
+                    ]
+                  ]
+                },
+                2
+              ]
+            ],
+            [
+              "in",
+              "?b",
+              [
+                "array/reductions",
+                "?run",
+                0,
+                [
+                  "lambda",
+                  [
+                    "s",
+                    "c"
+                  ],
+                  [
+                    "number/subtract",
+                    "s",
+                    [
+                      "object/get",
+                      "c",
+                      "withdraw"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "number/lessThan",
+              "?b",
+              -100
+            ]
+          ]
+        ]
+      ],
+      [
+        "quote",
+        [
+          {}
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "schema/includes?",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "schema/includes?"
+    ]
+  },
+  {
+    "feature": "solver-proof-certificates",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "relation",
+        "room",
+        [
+          "n"
+        ]
+      ],
+      [
+        "relation",
+        "limit",
+        [
+          "n"
+        ]
+      ],
+      [
+        "fact",
+        [
+          "limit",
+          3
+        ]
+      ],
+      [
+        "rule",
+        [
+          "room",
+          "?n"
+        ],
+        [
+          "limit",
+          "?n"
+        ],
+        [
+          "schema/fits?",
+          "?x",
+          "value/integer?"
+        ],
+        [
+          "number/greaterThan",
+          "?x",
+          2
+        ],
+        [
+          "number/lessThan",
+          "?x",
+          "?n"
+        ]
+      ],
+      [
+        "value/array?",
+        [
+          "object/get",
+          [
+            "object/get",
+            [
+              "array/head",
+              [
+                "object/get",
+                [
+                  "why",
+                  [
+                    "room",
+                    3
+                  ]
+                ],
+                "because"
+              ]
+            ],
+            "but"
+          ],
+          "certificate"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "solver-runs-closures",
+    "kind": "capability",
+    "program": [
+      "schema/fits?",
+      [
+        "query",
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?x"
+            ],
+            [
+              "and",
+              [
+                "schema/fits?",
+                "?x",
+                "value/integer?"
+              ],
+              [
+                "number/lessThan",
+                [
+                  [
+                    [
+                      "lambda",
+                      [
+                        "k"
+                      ],
+                      [
+                        "lambda",
+                        [
+                          "v"
+                        ],
+                        [
+                          "number/add",
+                          "v",
+                          "k"
+                        ]
+                      ]
+                    ],
+                    1
+                  ],
+                  "?x"
+                ],
+                "?x"
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "quote",
+        [
+          {}
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "logic/components.ts",
+    "kind": "file",
+    "program": [
+      "array/includes?",
+      [
+        "repo/files",
+        "packages/core/src/logic"
+      ],
+      "packages/core/src/logic/components.ts"
+    ]
+  },
+  {
+    "feature": "logic/weights.ts",
+    "kind": "file",
+    "program": [
+      "array/includes?",
+      [
+        "repo/files",
+        "packages/core/src/logic"
+      ],
+      "packages/core/src/logic/weights.ts"
+    ]
+  },
+  {
+    "feature": "changelog-commit-count",
+    "kind": "capability",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "docs/changelog.html"
+      ],
+      "<dt>Commits</dt>"
+    ]
+  },
+  {
+    "feature": "engine-md",
+    "kind": "file",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/logic/ENGINE.md"
+      ],
+      "settled level by level"
+    ]
+  },
+  {
+    "feature": "set!",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "set!"
+    ]
+  },
+  {
+    "feature": "MalformedFormError",
+    "kind": "error",
+    "program": [
+      "array/includes?",
+      [
+        "array/map",
+        [
+          "repo/files",
+          "packages/core/src"
+        ],
+        [
+          "lambda",
+          [
+            "file"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "file"
+            ],
+            "class MalformedFormError "
+          ]
+        ]
+      ],
+      true
+    ]
+  },
+  {
+    "feature": "UndefinedYetError",
+    "kind": "error",
+    "program": [
+      "array/includes?",
+      [
+        "array/map",
+        [
+          "repo/files",
+          "packages/core/src"
+        ],
+        [
+          "lambda",
+          [
+            "file"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "file"
+            ],
+            "class UndefinedYetError "
+          ]
+        ]
+      ],
+      true
+    ]
+  },
+  {
+    "feature": "analysis-string-meaning",
+    "kind": "capability",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/analysis/analyze.ts"
+      ],
+      "export type StringMeaning"
+    ]
+  },
+  {
+    "feature": "analysis-relationships",
+    "kind": "capability",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/analysis/analyze.ts"
+      ],
+      "SemanticRelationship"
+    ]
+  },
+  {
+    "feature": "analyze-environment",
+    "kind": "option",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/core/src/analysis/analyze.ts"
+      ],
+      "environment: Readonly<Record<string, unknown>> ="
+    ]
+  },
+  {
+    "feature": "editor-string-meanings",
+    "kind": "capability",
+    "program": [
+      "string/includes",
+      [
+        "repo/read",
+        "packages/repl/src/editor/semantic-graph.tsx"
+      ],
+      "graph-literal-meaning"
+    ]
+  },
+  {
+    "feature": "delay",
+    "kind": "special-form",
+    "program": [
+      "lion/special-form?",
+      "delay"
+    ]
+  },
+  {
+    "feature": "capability-corpus",
+    "kind": "capability",
+    "program": [
+      "number/greaterThan",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "packages/metrics/corpus/tasks"
+        ]
+      ],
+      0
+    ]
+  },
+  {
+    "feature": "array/zip",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "array/zip"
+    ]
+  },
+  {
+    "feature": "words/first",
+    "kind": "function",
+    "program": [
+      "object/has?",
+      [
+        "repo/json",
+        "skills/lion-research/assets/words.json"
+      ],
+      "words/first"
+    ]
+  },
+  {
+    "feature": "loop-command",
+    "kind": "command",
+    "program": [
+      "array/includes?",
+      [
+        "object/keys",
+        [
+          "object/get",
+          [
+            "repo/json",
+            "package.json"
+          ],
+          "scripts"
+        ]
+      ],
+      "loop"
+    ]
+  },
+  {
+    "feature": "affected-command",
+    "kind": "command",
+    "program": [
+      "array/includes?",
+      [
+        "object/keys",
+        [
+          "object/get",
+          [
+            "repo/json",
+            "package.json"
+          ],
+          "scripts"
+        ]
+      ],
+      "affected"
+    ]
+  },
+  {
+    "feature": "improvement-record",
+    "kind": "file",
+    "program": [
+      "number/greaterThan",
+      [
+        "array/length",
+        [
+          "repo/files",
+          "improvement/notes"
+        ]
+      ],
+      0
+    ]
+  },
+  {
+    "feature": "string/chars",
+    "kind": "function",
+    "program": [
+      "=",
+      [
+        "string/chars",
+        "a𝄞b"
+      ],
+      [
+        "quote",
+        [
+          "a",
+          "𝄞",
+          "b"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "array/filter",
+    "kind": "function",
+    "program": [
+      "=",
+      [
+        "array/filter",
+        [
+          "quote",
+          [
+            1,
+            5,
+            2,
+            4
+          ]
+        ],
+        [
+          "lambda",
+          [
+            "x"
+          ],
+          [
+            "number/greaterThan",
+            "x",
+            2
+          ]
+        ]
+      ],
+      [
+        "quote",
+        [
+          5,
+          4
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "array/reverse",
+    "kind": "function",
+    "program": [
+      "=",
+      [
+        "array/reverse",
+        [
+          "quote",
+          [
+            1,
+            2,
+            3
+          ]
+        ]
+      ],
+      [
+        "quote",
+        [
+          3,
+          2,
+          1
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "array/sort",
+    "kind": "function",
+    "program": [
+      "and",
+      [
+        "=",
+        [
+          "array/sort",
+          [
+            "quote",
+            [
+              3,
+              1,
+              2
+            ]
+          ]
+        ],
+        [
+          "quote",
+          [
+            1,
+            2,
+            3
+          ]
+        ]
+      ],
+      [
+        "=",
+        [
+          "array/sort",
+          [
+            "quote",
+            [
+              3,
+              1,
+              2
+            ]
+          ],
+          "number/greaterThan"
+        ],
+        [
+          "quote",
+          [
+            3,
+            2,
+            1
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "array/group-by",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "array/group-by"
+    ]
+  },
+  {
+    "feature": "db/pull",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/pull"
+    ]
+  },
+  {
+    "feature": "db/tx-log",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/tx-log"
+    ]
+  },
+  {
+    "feature": "db/tx-range",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/tx-range"
+    ]
+  },
+  {
+    "feature": "db/tx-data",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/tx-data"
+    ]
+  },
+  {
+    "feature": "db/history",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/history"
+    ]
+  },
+  {
+    "feature": "db/as-of",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/as-of"
+    ]
+  },
+  {
+    "feature": "db/since",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/since"
+    ]
+  },
+  {
+    "feature": "db/filter",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/filter"
+    ]
+  },
+  {
+    "feature": "db/excisions",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/excisions"
+    ]
+  },
+  {
+    "feature": "unified-site-navigation",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "idx",
+        [
+          "repo/read",
+          "docs/index.html"
+        ]
+      ],
+      [
+        "define",
+        "doc",
+        [
+          "repo/read",
+          "docs/docs.html"
+        ]
+      ],
+      [
+        "define",
+        "chg",
+        [
+          "repo/read",
+          "docs/changelog.html"
+        ]
+      ],
+      [
+        "define",
+        "pg",
+        [
+          "repo/read",
+          "docs/playground.html"
+        ]
+      ],
+      [
+        "define",
+        "art",
+        [
+          "repo/read",
+          "docs/artifacts/pricing-margin-guardrail.html"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "idx",
+          "href=\"playground.html\""
+        ],
+        [
+          "string/includes",
+          "doc",
+          "href=\"playground.html\""
+        ],
+        [
+          "string/includes",
+          "chg",
+          "href=\"playground.html\""
+        ],
+        [
+          "string/includes",
+          "chg",
+          "href=\"llms.txt\""
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "chg",
+            "index.html#features"
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "chg",
+            "index.html#logic"
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "chg",
+            "index.html#editor"
+          ]
+        ],
+        [
+          "string/includes",
+          "pg",
+          "href=\"./index.html\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "href=\"./docs.html\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "href=\"./llms.txt\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "href=\"./changelog.html\""
+        ],
+        [
+          "string/includes",
+          "art",
+          "href=\"../index.html\""
+        ],
+        [
+          "string/includes",
+          "art",
+          "href=\"../playground.html\""
+        ],
+        [
+          "string/includes",
+          "art",
+          "href=\"../docs.html\""
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "generated-index-html",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "idx",
+        [
+          "repo/read",
+          "docs/index.html"
+        ]
+      ],
+      [
+        "define",
+        "pg",
+        [
+          "repo/read",
+          "docs/playground.html"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "idx",
+          "Generated from Lion"
+        ],
+        [
+          "string/includes",
+          "idx",
+          "verified-ui-ux-studio"
+        ],
+        [
+          "string/includes",
+          "idx",
+          "playground.html#preset=verified-ui-ux-studio"
+        ],
+        [
+          "string/includes",
+          "idx",
+          "41 pure JSON UI primitives"
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "idx",
+            "14 live proof apps"
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "idx",
+            "36 pure JSON UI primitives"
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "pg",
+            "Explore 8 interactive"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "unified-studio-building-blocks",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "idx",
+        [
+          "repo/read",
+          "docs/index.html"
+        ]
+      ],
+      [
+        "define",
+        "pg",
+        [
+          "repo/read",
+          "docs/playground.html"
+        ]
+      ],
+      [
+        "define",
+        "stageFiles",
+        [
+          "repo/files",
+          "docs/ui-stage.js"
+        ]
+      ],
+      [
+        "and",
+        [
+          "number/equals?",
+          [
+            "array/length",
+            "stageFiles"
+          ],
+          0
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "idx",
+            "ui-stage.js"
+          ]
+        ],
+        [
+          "string/includes",
+          "pg",
+          "Building Blocks"
+        ],
+        [
+          "string/includes",
+          "pg",
+          "data-preset-id=\"research-stream\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "data-preset-id=\"booking-rules\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "data-preset-id=\"deploy-policy\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "data-preset-id=\"service-graph\""
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-responsive-grid-and-fluid-metric-css",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "css",
+        [
+          "repo/read",
+          "packages/ui/src/styles.css"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "css",
+          "auto-fit"
+        ],
+        [
+          "string/includes",
+          "css",
+          "container-type: inline-size"
+        ],
+        [
+          "string/includes",
+          "css",
+          "clamp(0.95rem, 11cqi, 1.35rem)"
+        ],
+        [
+          "string/includes",
+          "css",
+          ".lion-ui-metric-value"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-grid-cell-text-fit-proof",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "v",
+        [
+          "repo/read",
+          "packages/ui/src/verify.ts"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "v",
+          "layout/grid-cell-text-overflow"
+        ],
+        [
+          "string/includes",
+          "v",
+          "export const verifyGridCellFitSmt"
+        ],
+        [
+          "string/includes",
+          "v",
+          "ui_grid_cell_fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-oracle-container-overflow-rule",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "o",
+        [
+          "repo/read",
+          "packages/ui/src/oracle.ts"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "o",
+          "browser/element-overflows-container"
+        ],
+        [
+          "string/includes",
+          "o",
+          "dom_container_overflow"
+        ],
+        [
+          "string/includes",
+          "o",
+          "scrollWidth"
+        ],
+        [
+          "string/includes",
+          "o",
+          "parentRight"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-universal-css-containment",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "css",
+        [
+          "repo/read",
+          "packages/ui/src/styles.css"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "css",
+          ":where([class*=\"lion-ui-\"])"
+        ],
+        [
+          "string/includes",
+          "css",
+          "overflow-wrap: anywhere"
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "css",
+            "repeat(var(--ui-kv-cols, 2), minmax(0, 1fr))"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-static-stylesheet-containment-proof",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "v",
+        [
+          "repo/read",
+          "packages/ui/src/verify.ts"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "v",
+          "export const verifyUiStylesheet"
+        ],
+        [
+          "string/includes",
+          "v",
+          "css/missing-universal-text-containment"
+        ],
+        [
+          "string/includes",
+          "v",
+          "css/rigid-multi-column-grid"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-universal-browser-glyph-oracle",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "o",
+        [
+          "repo/read",
+          "packages/ui/src/oracle.ts"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "o",
+          "createTreeWalker"
+        ],
+        [
+          "string/includes",
+          "o",
+          "getClientRects"
+        ],
+        [
+          "string/includes",
+          "o",
+          "browser/element-overflows-container"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "site-all-apps-browser-overflow-gate",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "has",
+        [
+          "array/includes?",
+          [
+            "repo/files",
+            "packages/site-runtime/src/tests"
+          ],
+          "packages/site-runtime/src/tests/browser-overflow.test.ts"
+        ]
+      ],
+      [
+        "cond",
+        [
+          "has",
+          [
+            "begin",
+            [
+              "define",
+              "t",
+              [
+                "repo/read",
+                "packages/site-runtime/src/tests/browser-overflow.test.ts"
+              ]
+            ],
+            [
+              "and",
+              [
+                "string/includes",
+                "t",
+                "BROWSER_SNAPSHOT_SCRIPT"
+              ],
+              [
+                "string/includes",
+                "t",
+                "verifyBrowserSnapshots"
+              ],
+              [
+                "string/includes",
+                "t",
+                "browser/element-overflows-container"
+              ]
+            ]
+          ]
+        ],
+        [
+          "else",
+          false
+        ]
+      ]
+    ]
+  }
+]

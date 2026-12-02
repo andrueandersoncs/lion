@@ -84,156 +84,25 @@
   ["define", "keyed", ["lambda", ["rows"], ["object/fromEntries", "rows"]]],
   [
     "define",
-    "groupRunEnd",
-    [
-      "lambda",
-      ["sorted", "hi", "key", "i"],
-      [
-        "cond",
-        [["number/greaterThanOrEqualTo", "i", "hi"], "hi"],
-        [
-          ["string/equals?", ["at", ["at", "sorted", "i"], 0], "key"],
-          ["groupRunEnd", "sorted", "hi", "key", ["number/add", "i", 1]]
-        ],
-        ["else", "i"]
-      ]
-    ]
-  ],
-  [
-    "define",
-    "groupRunStart",
-    [
-      "lambda",
-      ["sorted", "lo", "key", "i"],
-      [
-        "cond",
-        [["number/lessThanOrEqualTo", "i", "lo"], "lo"],
-        [
-          [
-            "string/equals?",
-            ["at", ["at", "sorted", ["number/subtract", "i", 1]], 0],
-            "key"
-          ],
-          ["groupRunStart", "sorted", "lo", "key", ["number/subtract", "i", 1]]
-        ],
-        ["else", "i"]
-      ]
-    ]
-  ],
-  [
-    "define",
-    "groupPartition",
-    [
-      "lambda",
-      ["sorted", "lo", "hi"],
-      [
-        "cond",
-        [["number/greaterThanOrEqualTo", "lo", "hi"], ["array/make"]],
-        [
-          [
-            "string/equals?",
-            ["at", ["at", "sorted", "lo"], 0],
-            ["at", ["at", "sorted", ["number/subtract", "hi", 1]], 0]
-          ],
-          [
-            "array/make",
-            [
-              "array/make",
-              ["at", ["at", "sorted", "lo"], 0],
-              [
-                "array/map",
-                ["array/slice", "sorted", "lo", "hi"],
-                ["lambda", ["r"], ["at", "r", 2]]
-              ]
-            ]
-          ]
-        ],
-        [
-          "else",
-          [
-            [
-              "lambda",
-              ["mid"],
-              [
-                [
-                  "lambda",
-                  ["midKey"],
-                  [
-                    [
-                      "lambda",
-                      ["split"],
-                      [
-                        "cond",
-                        [
-                          ["number/lessThan", "split", "hi"],
-                          [
-                            "array/concat",
-                            ["groupPartition", "sorted", "lo", "split"],
-                            ["groupPartition", "sorted", "split", "hi"]
-                          ]
-                        ],
-                        [
-                          "else",
-                          [
-                            [
-                              "lambda",
-                              ["leftSplit"],
-                              [
-                                "array/concat",
-                                ["groupPartition", "sorted", "lo", "leftSplit"],
-                                ["groupPartition", "sorted", "leftSplit", "hi"]
-                              ]
-                            ],
-                            ["groupRunStart", "sorted", "lo", "midKey", "mid"]
-                          ]
-                        ]
-                      ]
-                    ],
-                    ["groupRunEnd", "sorted", "hi", "midKey", "mid"]
-                  ]
-                ],
-                ["at", ["at", "sorted", "mid"], 0]
-              ]
-            ],
-            ["number/floor", ["number/divide", ["number/add", "lo", "hi"], 2]]
-          ]
-        ]
-      ]
-    ]
-  ],
-  [
-    "define",
     "grouped",
     [
       "lambda",
       ["rows"],
       [
-        [
-          "lambda",
-          ["tagged"],
-          [
-            "object/fromEntries",
-            [
-              "groupPartition",
-              ["array/sort", "tagged"],
-              0,
-              ["array/length", "tagged"]
-            ]
-          ]
-        ],
+        "object/fromEntries",
         [
           "array/map",
-          ["array/range", 0, ["array/length", "rows"]],
+          [
+            "object/entries",
+            ["array/group-by", "rows", ["lambda", ["r"], ["at", "r", 0]]]
+          ],
           [
             "lambda",
-            ["i"],
+            ["e"],
             [
-              [
-                "lambda",
-                ["row"],
-                ["array/make", ["at", "row", 0], "i", ["at", "row", 1]]
-              ],
-              ["at", "rows", "i"]
+              "array/make",
+              ["at", "e", 0],
+              ["array/map", ["at", "e", 1], ["lambda", ["r"], ["at", "r", 1]]]
             ]
           ]
         ]

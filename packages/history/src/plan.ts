@@ -1,13 +1,15 @@
 /**
  * Evaluates a plan reified as a Lion decision note (`history/notes/<topic>.json`)
- * and its executable probes (`history/research/probes.json`).
+ * and its executable probes (`history/research/probes/*.json`).
  *
  * A plan's claims declare expected behaviors, features, and rule predictions.
- * Running `bun run history plan <topic>` evaluates only the probes referenced
- * by that plan, loads expected vs observed facts into a Lion `LogicDatabase`
- * with `plan-rules.json`, and derives `satisfied`, `pending`, `unprobed`, and
- * `plan_complete`. When `plan_complete` holds, the work is verified complete
- * and the exact same file already serves as the decision record & changelog.
+ * Running `bun run history plan <topic>` validates every claim and referenced
+ * probe against `history/research/steps/01-frame.src.json` (`Says`, `Area`,
+ * `FeatureKind`), evaluates only the probes referenced by that plan, loads
+ * expected vs observed facts into a Lion `LogicDatabase` with `plan-rules.json`,
+ * and derives `satisfied`, `pending`, `unprobed`, and `plan_complete`. When
+ * `plan_complete` holds, the work is verified complete and the exact same file
+ * already serves as the decision record & changelog.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,7 +17,7 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-import { observe, type Probe, probeEnvironment } from "./probes.ts";
+import { observe, type Probe, probeEnvironment, readProbes } from "./probes.ts";
 import { type Notes, notesText } from "./record.ts";
 import { RESEARCH } from "./research.ts";
 
@@ -37,6 +39,7 @@ export interface PlanReport {
   readonly pending: readonly PendingAssertion[];
   readonly quoteErrors: readonly string[];
   readonly satisfied: readonly PlanAssertion[];
+  readonly schemaErrors: readonly string[];
   readonly unprobed: readonly {
     readonly kind: "behavior" | "feature";
     readonly subject: string;
@@ -44,9 +47,29 @@ export interface PlanReport {
 }
 
 const RULES_PATH = join(import.meta.dirname, "plan-rules.json");
+const FRAME_PATH = join(
+  import.meta.dirname,
+  "../../../history/research/steps/01-frame.src.json"
+);
 
 const planRules = (): readonly unknown[] =>
   (JSON.parse(readFileSync(RULES_PATH, "utf8")) as unknown[]).slice(1);
+
+let cachedFrameSchemaForms: readonly unknown[] | undefined;
+
+const frameSchemaForms = (): readonly unknown[] => {
+  if (cachedFrameSchemaForms !== undefined) {
+    return cachedFrameSchemaForms;
+  }
+  const forms = (
+    JSON.parse(readFileSync(FRAME_PATH, "utf8")) as unknown[]
+  ).slice(1);
+  cachedFrameSchemaForms = forms.filter(
+    (form) =>
+      Array.isArray(form) && (form[0] === "define" || form[0] === "schema")
+  );
+  return cachedFrameSchemaForms;
+};
 
 const quoted = (value: unknown) => ["quote", value];
 
@@ -164,6 +187,62 @@ const observeNeededProbes = (
     return facts;
   });
 
+const checkClaimsAndProbesSchema = (
+  notes: Notes,
+  probes: readonly Probe[]
+): Effect.Effect<readonly string[], unknown> =>
+  Effect.gen(function* () {
+    const claimChecks = notes.claims.map((claim) => [
+      "schema/fits?",
+      quoted(claim.says),
+      "Says",
+    ]);
+    const probeChecks = probes.map((probe) =>
+      "feature" in probe
+        ? ["schema/fits?", quoted(probe.kind), "FeatureKind"]
+        : ["schema/fits?", quoted(probe.area), "Area"]
+    );
+    const program = [
+      "begin",
+      ...frameSchemaForms(),
+      {
+        claims: ["array/make", ...claimChecks],
+        probes: ["array/make", ...probeChecks],
+      },
+    ];
+    const checked = (yield* run(program as never, stdlib, {
+      database: new LogicDatabase(),
+    })) as {
+      readonly claims: readonly boolean[];
+      readonly probes: readonly boolean[];
+    };
+
+    const errors: string[] = [];
+    for (const [idx, fits] of checked.claims.entries()) {
+      if (!fits) {
+        const says = notes.claims[idx]?.says;
+        errors.push(
+          `claim #${idx + 1} does not fit Says schema (check area/kind/fields against 01-frame.src.json): ${JSON.stringify(says)}`
+        );
+      }
+    }
+    for (const [idx, fits] of checked.probes.entries()) {
+      if (!fits) {
+        const probe = probes[idx];
+        if (probe && "feature" in probe) {
+          errors.push(
+            `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (must fit FeatureKind in 01-frame.src.json)`
+          );
+        } else if (probe) {
+          errors.push(
+            `behavior probe "${probe.case}" has invalid area "${probe.area}" (must fit Area in 01-frame.src.json)`
+          );
+        }
+      }
+    }
+    return errors;
+  });
+
 /**
  * Evaluates a plan note against the given probes and Lion environment using
  * `plan-rules.json` inside a fresh `LogicDatabase`.
@@ -180,6 +259,14 @@ export const evaluatePlan = (
       probes.map((probe) => [probeKey(probe), probe])
     );
     const neededKeys = new Set(assertions.map((a) => `${a.kind}:${a.subject}`));
+    const neededProbes: Probe[] = [];
+    for (const key of neededKeys) {
+      const probe = probeMap.get(key);
+      if (probe !== undefined) {
+        neededProbes.push(probe);
+      }
+    }
+    const schemaErrors = yield* checkClaimsAndProbesSchema(notes, neededProbes);
     const probeFacts = yield* observeNeededProbes(
       neededKeys,
       probeMap,
@@ -231,10 +318,14 @@ export const evaluatePlan = (
     }));
 
     return {
-      complete: result.complete && quoteErrors.length === 0,
+      complete:
+        result.complete &&
+        quoteErrors.length === 0 &&
+        schemaErrors.length === 0,
       pending,
       quoteErrors,
       satisfied,
+      schemaErrors,
       unprobed,
     };
   });
@@ -272,7 +363,7 @@ export const formatPlanReport = (topic: string, report: PlanReport): string => {
   }
   for (const item of report.unprobed) {
     lines.push(
-      `[UNPROBED] ${item.kind} ${item.subject}: add a probe to history/research/probes.json`
+      `[UNPROBED] ${item.kind} ${item.subject}: add a probe to history/research/probes/<area>.json`
     );
   }
   for (const quote of report.quoteErrors) {
@@ -280,11 +371,14 @@ export const formatPlanReport = (topic: string, report: PlanReport): string => {
       `[QUOTE] claim quote not found in note prose: ${quote.slice(0, 80)}`
     );
   }
+  for (const err of report.schemaErrors) {
+    lines.push(`[SCHEMA] ${err}`);
+  }
   const total =
     report.satisfied.length + report.pending.length + report.unprobed.length;
   const status = report.complete ? "COMPLETE" : "INCOMPLETE";
   lines.push(
-    `Plan ${topic}: ${status} (${report.satisfied.length}/${total} satisfied, ${report.pending.length} pending, ${report.unprobed.length} unprobed, ${report.quoteErrors.length} quote errors)`
+    `Plan ${topic}: ${status} (${report.satisfied.length}/${total} satisfied, ${report.pending.length} pending, ${report.unprobed.length} unprobed, ${report.quoteErrors.length} quote errors, ${report.schemaErrors.length} schema errors)`
   );
   return lines.join("\n");
 };
@@ -303,9 +397,7 @@ export const checkPlan = (
       };
     }
     const notes = JSON.parse(readFileSync(filePath, "utf8")) as Notes;
-    const probes = JSON.parse(
-      readFileSync(join(repository, RESEARCH, "probes.json"), "utf8")
-    ) as Probe[];
+    const probes = readProbes(repository, RESEARCH);
     const env = probeEnvironment(repository);
     const report = yield* evaluatePlan(notes, probes, env);
     return {

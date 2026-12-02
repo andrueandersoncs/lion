@@ -12,8 +12,19 @@ import {
   type LionParamSpec,
 } from "../extract-ts-core.ts";
 import { emitModuleRaw as emitStage1Raw } from "../lion-compiler.ts";
-import { selectNewestMapPath } from "../reach.ts";
-import { classifyConflicts, generatedPathsOf } from "../regen.ts";
+import {
+  MIN_TRACE_TEST_TIMEOUT_MS,
+  scaledTraceTimeout,
+  selectNewestMapPath,
+  TRACE_TIMEOUT_SCALE,
+  wrapperConfig,
+} from "../reach.ts";
+import {
+  classifyConflicts,
+  generatedPathsOf,
+  HISTORY_OUTPUT_FILES,
+  shouldRetryHistoryWrite,
+} from "../regen.ts";
 
 const REPO_ROOT = join(import.meta.dirname, "../../../..");
 
@@ -253,6 +264,47 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
   );
 
   it.prop(
+    "validateEmittedTypeScript rejects strict-mode yield* or await inside non-generator/non-async closures while accepting valid generators",
+    { fnName: identArb },
+    ({ fnName }) => {
+      const badYieldInIife = `
+        import { Effect } from "effect";
+        export const ${fnName} = () => Effect.gen(function* () {
+          (() => {
+            const x = yield* Effect.succeed(1);
+            return x;
+          })();
+          return 0;
+        });
+      `;
+      const badYieldDiags = validateEmittedTypeScript(
+        badYieldInIife,
+        `${fnName}.ts`
+      );
+      expect(badYieldDiags.length).toBeGreaterThan(0);
+
+      const badAwaitInSync = `
+        export const ${fnName} = (p: Promise<number>) => {
+          return await p;
+        };
+      `;
+      expect(
+        validateEmittedTypeScript(badAwaitInSync, `${fnName}.ts`).length
+      ).toBeGreaterThan(0);
+
+      const validGen = `
+        import { Effect } from "effect";
+        export const ${fnName} = () => Effect.gen(function* () {
+          const x = yield* Effect.succeed(1);
+          return x;
+        });
+      `;
+      expect(validateEmittedTypeScript(validGen, `${fnName}.ts`)).toEqual([]);
+    },
+    { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
     "validateSpecExpressions rejects unshadowed bare JS global heads while allowing ts/call, new, quotes, and local shadowing",
     {
       fnName: identArb,
@@ -400,6 +452,58 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
           syncToShared: false,
         });
       }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "scaledTraceTimeout preserves monotonic scaling with the minimum trace floor and wrapperConfig wires scaled timeouts",
+    {
+      baseMs: Schema.Int.check(
+        Schema.isBetween({ minimum: 0, maximum: 300_000 })
+      ),
+      scale: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 6 })),
+    },
+    ({ baseMs, scale }) => {
+      const scaled = scaledTraceTimeout(baseMs, scale);
+      expect(scaled).toBeGreaterThanOrEqual(MIN_TRACE_TEST_TIMEOUT_MS);
+      expect(scaled).toBeGreaterThanOrEqual(baseMs * scale);
+      expect(scaledTraceTimeout(baseMs, scale + 1)).toBeGreaterThanOrEqual(
+        scaled
+      );
+      const cfg = wrapperConfig(join(REPO_ROOT, "packages/metrics"), scale);
+      expect(cfg).toContain("testTimeout:");
+      expect(cfg).toContain("hookTimeout:");
+      expect(cfg).toContain(String(MIN_TRACE_TEST_TIMEOUT_MS));
+      expect(TRACE_TIMEOUT_SCALE).toBeGreaterThanOrEqual(2);
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "shouldRetryHistoryWrite retries only when history write fails AND mutates at least one generated history output",
+    {
+      changedIdx: Schema.Int.check(
+        Schema.isBetween({ minimum: 0, maximum: 2 })
+      ),
+      exitCode: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 })),
+      seed: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 999 })),
+    },
+    ({ changedIdx, exitCode, seed }) => {
+      const base = new Map<string, string>(
+        HISTORY_OUTPUT_FILES.map((file, i) => [file, `h-${seed}-${i}`])
+      );
+      const same = new Map(base);
+      // Unchanged outputs never trigger a convergence retry, regardless of exit code
+      expect(shouldRetryHistoryWrite(base, same, exitCode)).toBe(false);
+
+      const mutated = new Map(base);
+      const target = HISTORY_OUTPUT_FILES[changedIdx] as string;
+      mutated.set(target, `h-${seed}-changed`);
+      // Changed outputs trigger retry iff the first pass exited non-zero
+      expect(shouldRetryHistoryWrite(base, mutated, exitCode)).toBe(
+        exitCode !== 0
+      );
     },
     { arbitrary: { runs: 40 } }
   );

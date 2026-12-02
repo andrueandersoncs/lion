@@ -158,16 +158,66 @@ export const testScript = (
   };
 };
 
-/** A vitest config that is the package's own with the tracer added. */
-const wrapperConfig = (packageRoot: string) => {
+/** Timeout multiplier applied to vitest runs while V8 coverage tracing is active. */
+export const TRACE_TIMEOUT_SCALE = 4;
+
+/** Minimum vitest timeout (ms) while V8 coverage tracing is active. */
+export const MIN_TRACE_TEST_TIMEOUT_MS = 360_000;
+
+/** Computes the vitest timeout under V8 coverage tracing without weakening normal runs. */
+export const scaledTraceTimeout = (
+  baseTimeoutMs: number,
+  scale: number = TRACE_TIMEOUT_SCALE
+): number => {
+  const safeBase = Number.isFinite(baseTimeoutMs)
+    ? Math.max(0, baseTimeoutMs)
+    : 0;
+  const safeScale = Number.isFinite(scale) ? Math.max(1, scale) : 1;
+  return Math.max(Math.round(safeBase * safeScale), MIN_TRACE_TEST_TIMEOUT_MS);
+};
+
+/**
+ * Multiplier read from `LION_TRACE_TIMEOUT_SCALE` when V8 reach tracing is
+ * active; defaults to `1` during normal test runs.
+ */
+export const traceTimeoutScale = (
+  env: Readonly<Record<string, string | undefined>> = process.env
+): number => {
+  const raw = Number(env.LION_TRACE_TIMEOUT_SCALE ?? 1);
+  return Number.isFinite(raw) && raw > 1 ? raw : 1;
+};
+
+/**
+ * Scales an explicit per-test timeout by `traceTimeoutScale(env)` so slow
+ * property tests stay strict in normal runs and do not time out under V8
+ * reach tracing.
+ */
+export const scaledTestTimeout = (
+  baseTimeoutMs: number,
+  env: Readonly<Record<string, string | undefined>> = process.env
+): number => {
+  const safeBase = Number.isFinite(baseTimeoutMs)
+    ? Math.max(0, baseTimeoutMs)
+    : 0;
+  return Math.round(safeBase * traceTimeoutScale(env));
+};
+
+/** A vitest config that is the package's own with the tracer and scaled timeouts added. */
+export const wrapperConfig = (
+  packageRoot: string,
+  scale: number = TRACE_TIMEOUT_SCALE
+) => {
   const own = join(packageRoot, "vitest.config.ts");
   const base = existsSync(own)
     ? `import base from ${JSON.stringify(own)};`
     : "const base = {};";
+  const safeScale = Math.max(1, scale);
   return [
     'import { mergeConfig } from "vitest/config";',
     base,
-    `export default mergeConfig(base, { test: { setupFiles: [${JSON.stringify(TRACER)}] } });`,
+    "const baseTest = (base as { test?: { hookTimeout?: number; testTimeout?: number } }).test ?? {};",
+    `const scaled = (ms: number) => Math.max(Math.round(ms * ${safeScale}), ${MIN_TRACE_TEST_TIMEOUT_MS});`,
+    `export default mergeConfig(base, { test: { hookTimeout: scaled(baseTest.hookTimeout ?? 10_000), setupFiles: [${JSON.stringify(TRACER)}], testTimeout: scaled(baseTest.testTimeout ?? 5_000) } });`,
     "",
   ].join("\n");
 };
@@ -184,7 +234,8 @@ interface VitestReport {
 const traceVitest = (
   root: string,
   folder: string,
-  log: (line: string) => void
+  log: (line: string) => void,
+  files?: readonly string[]
 ): { readonly passed: boolean; readonly reached: Reached[] } => {
   const name = folder.split("/")[1] as string;
   const traces = join(REACH, name);
@@ -203,15 +254,22 @@ const traceVitest = (
       config,
       "--reporter=json",
       `--outputFile=${report}`,
+      ...(files ?? []),
     ],
     {
       cwd: join(root, folder),
       encoding: "utf8",
-      env: { ...process.env, LION_REACH_DIR: traces },
+      env: {
+        ...process.env,
+        LION_REACH_DIR: traces,
+        LION_TRACE_TIMEOUT_SCALE: String(TRACE_TIMEOUT_SCALE),
+      },
     }
   );
+  const scope =
+    files !== undefined && files.length > 0 ? ` (${files.length} files)` : "";
   log(
-    `${folder}: vitest ${ran.status === 0 ? "passed" : "failed"} in ${Math.round((Date.now() - started) / 1000)} s`
+    `${folder}: vitest${scope} ${ran.status === 0 ? "passed" : "failed"} in ${Math.round((Date.now() - started) / 1000)} s`
   );
   const durations = new Map<string, number>();
   if (existsSync(report)) {
@@ -258,24 +316,136 @@ const timeCommand = (
   folder: string,
   command: string,
   log: (line: string) => void
-): Reached => {
+): { readonly passed: boolean; readonly reached: Reached } => {
   const started = Date.now();
   const ran = spawnSync("sh", ["-c", command], {
     cwd: join(root, folder),
     encoding: "utf8",
   });
   const seconds = (Date.now() - started) / 1000;
+  const passed = ran.status === 0;
   log(
-    `${folder}: ${command} ${ran.status === 0 ? "passed" : "failed"} in ${Math.round(seconds)} s`
+    `${folder}: ${command} ${passed ? "passed" : "failed"} in ${Math.round(seconds)} s`
   );
   return {
-    package: folder,
-    packages: [],
-    reaches: [],
-    repository: true,
-    seconds,
-    test: `${folder}: ${command}`,
+    passed,
+    reached: {
+      package: folder,
+      packages: [],
+      reaches: [],
+      repository: true,
+      seconds,
+      test: `${folder}: ${command}`,
+    },
   };
+};
+
+const isCommandTest = (test: string): boolean => test.includes(": ");
+
+const sortReached = (tests: readonly Reached[]): Reached[] =>
+  [...tests].sort((a, b) => Number(a.test > b.test) - Number(a.test < b.test));
+
+const writeReachMap = (root: string, map: ReachMap): void => {
+  mkdirSync(REACH, { recursive: true });
+  const serialized = `${JSON.stringify(map, null, 2)}\n`;
+  writeFileSync(MAP, serialized);
+  const shared = sharedReachMapPath(root);
+  if (shared !== undefined) {
+    try {
+      writeFileSync(shared, serialized);
+    } catch {
+      // Ignore read-only git common dir; local MAP is already written.
+    }
+  }
+};
+
+/**
+ * Purely merges newly traced test records into an existing reach map:
+ * preserves untouched test files that still exist on disk and non-file command
+ * checks, overwrites re-traced entries, prunes deleted test files, and updates
+ * the map commit.
+ */
+export const mergeReachMap = (
+  existing: ReachMap,
+  updated: readonly Reached[],
+  presentTests: ReadonlySet<string>,
+  commit: string
+): ReachMap => {
+  const byTest = new Map<string, Reached>();
+  for (const entry of existing.tests) {
+    if (isCommandTest(entry.test) || presentTests.has(entry.test)) {
+      byTest.set(entry.test, entry);
+    }
+  }
+  for (const entry of updated) {
+    if (isCommandTest(entry.test) || presentTests.has(entry.test)) {
+      byTest.set(entry.test, entry);
+    }
+  }
+  return {
+    commit,
+    tests: sortReached([...byTest.values()]),
+  };
+};
+
+const packageHasVitest = (root: string, folder: string): boolean => {
+  const manifest = join(root, folder, "package.json");
+  if (!existsSync(manifest)) {
+    return false;
+  }
+  const script = (
+    JSON.parse(readFileSync(manifest, "utf8")) as {
+      scripts?: Record<string, string>;
+    }
+  ).scripts?.test;
+  return script !== undefined && testScript(script).vitest;
+};
+
+/**
+ * Incrementally refreshes the reach map by re-tracing only `targetTests`
+ * (grouped by package) and merging them into `existing` via `mergeReachMap`.
+ */
+export const mapReachChanged = (
+  root: string,
+  existing: ReachMap,
+  targetTests: readonly string[],
+  log: (line: string) => void = console.log
+): ReachMap | { readonly refused: string } => {
+  mkdirSync(REACH, { recursive: true });
+  const present = new Set(testFiles(root));
+  const byFolder = new Map<string, string[]>();
+  for (const test of new Set(targetTests)) {
+    if (isCommandTest(test) || !present.has(test)) {
+      continue;
+    }
+    const folder = test.split("/").slice(0, 2).join("/");
+    if (!packageHasVitest(root, folder)) {
+      continue;
+    }
+    const rel = test.slice(folder.length + 1);
+    const list = byFolder.get(folder) ?? [];
+    list.push(rel);
+    byFolder.set(folder, list);
+  }
+  const updated: Reached[] = [];
+  const runs: { folder: string; passed: boolean }[] = [];
+  for (const folder of [...byFolder.keys()].sort()) {
+    const relFiles = (byFolder.get(folder) ?? []).sort();
+    const traced = traceVitest(root, folder, log, relFiles);
+    runs.push({ folder, passed: traced.passed });
+    updated.push(...traced.reached);
+  }
+  const refused = refusedMap(runs);
+  if (refused !== undefined) {
+    return { refused };
+  }
+  const commit = spawnSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  }).stdout.trim();
+  const merged = mergeReachMap(existing, updated, present, commit);
+  writeReachMap(root, merged);
+  return merged;
 };
 
 /**
@@ -310,7 +480,9 @@ export const mapReach = (
       tests.push(...traced.reached);
     }
     for (const command of commands) {
-      tests.push(timeCommand(root, folder, command, log));
+      const checked = timeCommand(root, folder, command, log);
+      runs.push({ folder: `${folder} (${command})`, passed: checked.passed });
+      tests.push(checked.reached);
     }
   }
   const refused = refusedMap(runs);
@@ -323,20 +495,9 @@ export const mapReach = (
   }).stdout.trim();
   const map: ReachMap = {
     commit,
-    tests: tests.sort(
-      (a, b) => Number(a.test > b.test) - Number(a.test < b.test)
-    ),
+    tests: sortReached(tests),
   };
-  const serialized = `${JSON.stringify(map, null, 2)}\n`;
-  writeFileSync(MAP, serialized);
-  const shared = sharedReachMapPath(root);
-  if (shared !== undefined) {
-    try {
-      writeFileSync(shared, serialized);
-    } catch {
-      // Ignore read-only git common dir; local MAP is already written.
-    }
-  }
+  writeReachMap(root, map);
   return map;
 };
 
@@ -531,15 +692,21 @@ const resolveMapPath = (): string | undefined => {
   return selected.path;
 };
 
-export const readMap = (): ReachMap | undefined => {
+/** The persisted reach map as written by `--map`, without synthetic unmapped placeholders. */
+export const readRawMap = (): ReachMap | undefined => {
   const mapPath = resolveMapPath();
   if (mapPath === undefined) {
     return;
   }
-  const map = withTestFiles(
-    JSON.parse(readFileSync(mapPath, "utf8")) as ReachMap,
-    testFiles()
-  );
+  return JSON.parse(readFileSync(mapPath, "utf8")) as ReachMap;
+};
+
+export const readMap = (): ReachMap | undefined => {
+  const raw = readRawMap();
+  if (raw === undefined) {
+    return;
+  }
+  const map = withTestFiles(raw, testFiles());
   const files = filesAt(map.commit);
   return files === undefined ? map : { ...map, files };
 };

@@ -1,0 +1,1821 @@
+[
+  {
+    "case": "match-record-pattern-extra-keys",
+    "area": "schemas",
+    "program": [
+      "match",
+      {
+        "type": "refund",
+        "id": 1
+      },
+      [
+        {
+          "type": [
+            "func/partial",
+            "string/equals?",
+            "refund"
+          ]
+        },
+        [
+          "lambda",
+          [
+            "r"
+          ],
+          [
+            "quote",
+            "fit"
+          ]
+        ]
+      ],
+      [
+        "lambda",
+        [
+          "r"
+        ],
+        [
+          "quote",
+          "no-fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "match-plain-value-pattern",
+    "area": "schemas",
+    "program": [
+      "match",
+      "refund",
+      [
+        [
+          "quote",
+          "refund"
+        ],
+        [
+          "lambda",
+          [
+            "r"
+          ],
+          [
+            "quote",
+            "equals"
+          ]
+        ]
+      ],
+      [
+        "lambda",
+        [
+          "r"
+        ],
+        [
+          "quote",
+          "no-match"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-open-record-extra-keys",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "schema/fits?",
+          {
+            "a": 1,
+            "b": 2
+          },
+          [
+            "schema/open",
+            {
+              "a": "value/number?"
+            }
+          ]
+        ],
+        [
+          "quote",
+          "fit"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "no-fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "pattern-repeated-variable-different-values",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "number/equals?",
+          [
+            "array/length",
+            [
+              "query",
+              [
+                "schema/fits?",
+                {
+                  "a": 1,
+                  "b": 2
+                },
+                {
+                  "a": "?x",
+                  "b": "?x"
+                }
+              ]
+            ]
+          ],
+          0
+        ],
+        [
+          "quote",
+          "no-fit"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "misspelled-name-as-schema",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "schema/fits?",
+          1,
+          "value/numbr?"
+        ],
+        [
+          "quote",
+          "fit"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "no-fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-call-wrong-arity",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "schema",
+        "Positive",
+        [
+          "func/partial",
+          "number/lessThan",
+          0
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "value/boolean?",
+            [
+              "Positive",
+              1,
+              2
+            ]
+          ],
+          [
+            "quote",
+            "accepted"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "other"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "match-record-pattern-missing-key",
+    "area": "schemas",
+    "program": [
+      "match",
+      {
+        "type": "refund"
+      },
+      [
+        {
+          "type": [
+            "func/partial",
+            "string/equals?",
+            "refund"
+          ],
+          "id": "value/number?"
+        },
+        [
+          "lambda",
+          [
+            "r"
+          ],
+          [
+            "quote",
+            "fit"
+          ]
+        ]
+      ],
+      [
+        "lambda",
+        [
+          "r"
+        ],
+        [
+          "quote",
+          "no-fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "match-record-pattern-value-mismatch",
+    "area": "schemas",
+    "program": [
+      "match",
+      {
+        "type": "order"
+      },
+      [
+        {
+          "type": [
+            "func/partial",
+            "string/equals?",
+            "refund"
+          ]
+        },
+        [
+          "lambda",
+          [
+            "r"
+          ],
+          [
+            "quote",
+            "fit"
+          ]
+        ]
+      ],
+      [
+        "lambda",
+        [
+          "r"
+        ],
+        [
+          "quote",
+          "no-fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "match-record-pattern-nested",
+    "area": "schemas",
+    "program": [
+      "match",
+      {
+        "part": {
+          "type": "refund"
+        }
+      },
+      [
+        {
+          "part": {
+            "type": [
+              "func/partial",
+              "string/equals?",
+              "refund"
+            ]
+          }
+        },
+        [
+          "lambda",
+          [
+            "r"
+          ],
+          [
+            "quote",
+            "fit"
+          ]
+        ]
+      ],
+      [
+        "lambda",
+        [
+          "r"
+        ],
+        [
+          "quote",
+          "no-fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "match-record-pattern-non-record",
+    "area": "schemas",
+    "program": [
+      "match",
+      "refund",
+      [
+        {
+          "type": [
+            "func/partial",
+            "string/equals?",
+            "refund"
+          ]
+        },
+        [
+          "lambda",
+          [
+            "r"
+          ],
+          [
+            "quote",
+            "fit"
+          ]
+        ]
+      ],
+      [
+        "lambda",
+        [
+          "r"
+        ],
+        [
+          "quote",
+          "no-fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-record-extra-keys",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "schema/fits?",
+          {
+            "a": 1,
+            "b": 2
+          },
+          {
+            "a": "value/number?"
+          }
+        ],
+        [
+          "quote",
+          "fit"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "no-fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-optional-key-missing",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "schema/fits?",
+          {
+            "a": 1
+          },
+          {
+            "a": "value/number?",
+            "b": [
+              "schema/optional",
+              "value/string?"
+            ]
+          }
+        ],
+        [
+          "quote",
+          "fit"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "no-fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-problems-extra-key",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "schema/fits?",
+          [
+            "schema/problems",
+            {
+              "a": 1,
+              "b": 2
+            },
+            {
+              "a": "value/number?"
+            }
+          ],
+          [
+            "quote",
+            [
+              {
+                "path": [
+                  "b"
+                ],
+                "found": 2
+              }
+            ]
+          ]
+        ],
+        [
+          "quote",
+          "found-only"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "other"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "relation-multi-column-as-schema",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "relation",
+        "edge",
+        [
+          "a",
+          "b"
+        ]
+      ],
+      [
+        "relation",
+        "path",
+        [
+          "a",
+          "b"
+        ]
+      ],
+      [
+        "fact",
+        [
+          "edge",
+          1,
+          2
+        ],
+        [
+          "path",
+          1,
+          2
+        ]
+      ],
+      [
+        "query",
+        [
+          "path",
+          "edge",
+          "?to"
+        ]
+      ],
+      [
+        "quote",
+        "no-match"
+      ]
+    ]
+  },
+  {
+    "case": "relation-as-column-schema",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "relation",
+        "person",
+        [
+          "name"
+        ]
+      ],
+      [
+        "relation",
+        "owns",
+        [
+          "owner",
+          "thing"
+        ]
+      ],
+      [
+        "fact",
+        [
+          "person",
+          [
+            "quote",
+            "ann"
+          ]
+        ],
+        [
+          "owns",
+          [
+            "quote",
+            "ann"
+          ],
+          [
+            "quote",
+            "cup"
+          ]
+        ],
+        [
+          "owns",
+          [
+            "quote",
+            "bob"
+          ],
+          [
+            "quote",
+            "pen"
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "schema/fits?",
+            [
+              "find",
+              "?t",
+              [
+                "owns",
+                "person",
+                "?t"
+              ]
+            ],
+            [
+              "quote",
+              [
+                "cup"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "foreign-key"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "other"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-form-mutual-reference",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "schema",
+        "Tree",
+        {
+          "value": "value/number?",
+          "children": [
+            "schema/arrayOf",
+            "Forest"
+          ]
+        },
+        "Forest",
+        [
+          "schema/arrayOf",
+          "Tree"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "schema/fits?",
+            [
+              "quote",
+              {
+                "value": 1,
+                "children": [
+                  [
+                    {
+                      "value": 2,
+                      "children": []
+                    }
+                  ]
+                ]
+              }
+            ],
+            "Tree"
+          ],
+          [
+            "quote",
+            "allowed"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "other"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-plain-value-equal",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "schema/fits?",
+          [
+            "quote",
+            {
+              "a": [
+                1,
+                2
+              ]
+            }
+          ],
+          [
+            "quote",
+            {
+              "a": [
+                1,
+                2
+              ]
+            }
+          ]
+        ],
+        [
+          "quote",
+          "fit"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "no-fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-record-same-keys",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "schema/fits?",
+          {
+            "a": 1,
+            "b": 2
+          },
+          {
+            "a": "value/number?",
+            "b": "value/number?"
+          }
+        ],
+        [
+          "quote",
+          "fit"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "no-fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-list-different-length",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "schema/fits?",
+          [
+            "array/make",
+            1,
+            2,
+            3
+          ],
+          [
+            "array/make",
+            "value/number?",
+            "value/number?"
+          ]
+        ],
+        [
+          "quote",
+          "fit"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "no-fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-fits-unbound-variable",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "schema/fits?",
+          [
+            "query",
+            [
+              "schema/fits?",
+              {
+                "a": 1
+              },
+              {
+                "a": "?x"
+              }
+            ]
+          ],
+          [
+            "quote",
+            [
+              {
+                "x": 1
+              }
+            ]
+          ]
+        ],
+        [
+          "quote",
+          "binds"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "other"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "relation-row-schema-names-some-columns",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "schema",
+        "Id",
+        {
+          "id": "value/integer?"
+        },
+        "OpenId",
+        [
+          "schema/open",
+          {
+            "id": "value/integer?"
+          }
+        ],
+        "Row",
+        {
+          "id": "value/integer?",
+          "status": "value/string?"
+        }
+      ],
+      [
+        "relation",
+        "partial",
+        [
+          "id",
+          "status"
+        ],
+        {
+          "schema": "Id"
+        }
+      ],
+      [
+        "relation",
+        "open",
+        [
+          "id",
+          "status"
+        ],
+        {
+          "schema": "OpenId"
+        }
+      ],
+      [
+        "relation",
+        "every",
+        [
+          "id",
+          "status"
+        ],
+        {
+          "schema": "Row"
+        }
+      ],
+      [
+        "define",
+        "some-columns",
+        [
+          "schema/fits?",
+          0,
+          [
+            "lambda",
+            [
+              "v"
+            ],
+            [
+              "begin",
+              [
+                "fact",
+                [
+                  "partial",
+                  1,
+                  [
+                    "quote",
+                    "new"
+                  ]
+                ]
+              ],
+              true
+            ]
+          ]
+        ]
+      ],
+      [
+        "define",
+        "others",
+        [
+          "and",
+          [
+            "schema/fits?",
+            0,
+            [
+              "lambda",
+              [
+                "v"
+              ],
+              [
+                "begin",
+                [
+                  "fact",
+                  [
+                    "open",
+                    1,
+                    [
+                      "quote",
+                      "new"
+                    ]
+                  ]
+                ],
+                true
+              ]
+            ]
+          ],
+          [
+            "schema/fits?",
+            0,
+            [
+              "lambda",
+              [
+                "v"
+              ],
+              [
+                "begin",
+                [
+                  "fact",
+                  [
+                    "every",
+                    1,
+                    [
+                      "quote",
+                      "new"
+                    ]
+                  ]
+                ],
+                true
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "not",
+              "some-columns"
+            ],
+            "others"
+          ],
+          [
+            "quote",
+            "no-fit"
+          ]
+        ],
+        [
+          [
+            "and",
+            "some-columns",
+            "others"
+          ],
+          [
+            "quote",
+            "fit"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "other"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "snapshot-named-schema",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "schema",
+        "Order",
+        {
+          "id": "value/integer?",
+          "tags": [
+            "schema/arrayOf",
+            "value/string?"
+          ]
+        }
+      ],
+      [
+        "cond",
+        [
+          [
+            "array/includes?",
+            [
+              "snapshot"
+            ],
+            [
+              "quote",
+              [
+                "schema",
+                "Order",
+                {
+                  "id": "value/integer?",
+                  "tags": [
+                    "schema/arrayOf",
+                    "value/string?"
+                  ]
+                }
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "written"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "left-out"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-open-rest-binds",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "=",
+          [
+            "query",
+            [
+              "schema/fits?",
+              [
+                "quote",
+                {
+                  "type": "order",
+                  "id": 1,
+                  "rush": true
+                }
+              ],
+              [
+                "schema/open",
+                {
+                  "type": "order"
+                },
+                "?rest"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            [
+              {
+                "rest": {
+                  "id": 1,
+                  "rush": true
+                }
+              }
+            ]
+          ]
+        ],
+        [
+          "quote",
+          "the-other-keys"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "other"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-open-composes-exact-schemas",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "schema",
+        "Id",
+        {
+          "id": "value/integer?"
+        }
+      ],
+      [
+        "schema",
+        "Tagged",
+        {
+          "tag": "value/string?"
+        }
+      ],
+      [
+        "cond",
+        [
+          [
+            "schema/fits?",
+            [
+              "quote",
+              {
+                "id": 1,
+                "tag": "new"
+              }
+            ],
+            [
+              "schema/open",
+              "Id",
+              "Tagged"
+            ]
+          ],
+          [
+            "quote",
+            "fits"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "does-not-fit"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-open-list-rest",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "=",
+          [
+            "query",
+            [
+              "schema/fits?",
+              [
+                "quote",
+                [
+                  "a",
+                  "b",
+                  "c"
+                ]
+              ],
+              [
+                "schema/open",
+                [
+                  "array/make",
+                  "?first"
+                ],
+                "?rest"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            [
+              {
+                "first": "a",
+                "rest": [
+                  "b",
+                  "c"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "quote",
+          "the-other-items"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "other"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-self-reference-without-progress",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "schema",
+        "ProbeLoop",
+        [
+          "schema/anyOf",
+          "ProbeLoop",
+          1
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "ProbeLoop",
+            2
+          ],
+          [
+            "quote",
+            "fits"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "no-fit"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-includes-integer-in-number",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "schema/includes?",
+          "value/integer?",
+          "value/number?"
+        ],
+        [
+          "quote",
+          "included"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "not-included"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-lists-its-values",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "schema/fits?",
+          [
+            "find",
+            "?x",
+            [
+              "schema/fits?",
+              "?x",
+              [
+                "schema/anyOf",
+                2,
+                1
+              ]
+            ]
+          ],
+          [
+            "quote",
+            [
+              1,
+              2
+            ]
+          ]
+        ],
+        [
+          "quote",
+          "lists"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "other"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-with-infinitely-many-values",
+    "area": "schemas",
+    "program": [
+      "find",
+      "?n",
+      [
+        "schema/fits?",
+        "?n",
+        "value/integer?"
+      ]
+    ]
+  },
+  {
+    "case": "schema-listing-after-relation",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "relation",
+        "probe_held",
+        [
+          "x"
+        ]
+      ],
+      [
+        "fact",
+        [
+          "probe_held",
+          [
+            "quote",
+            [
+              1,
+              2
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "schema/fits?",
+            [
+              "find",
+              "?x",
+              [
+                "and",
+                [
+                  "schema/fits?",
+                  "?x",
+                  [
+                    "schema/arrayOf",
+                    [
+                      "schema/anyOf",
+                      0,
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6,
+                      7,
+                      8,
+                      9
+                    ],
+                    7
+                  ]
+                ],
+                [
+                  "probe_held",
+                  "?x"
+                ]
+              ]
+            ],
+            [
+              "quote",
+              [
+                [
+                  1,
+                  2
+                ]
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "relation-binds-first"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "other"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-asks-itself-same-value",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "schema",
+        "ProbeSame",
+        [
+          "lambda",
+          [
+            "v"
+          ],
+          [
+            "schema/fits?",
+            "v",
+            "ProbeSame"
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "ProbeSame",
+            1
+          ],
+          [
+            "quote",
+            "fits"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "no-fit"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-asks-itself-no-consistent-answer",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "schema",
+        "ProbeOdd",
+        [
+          "lambda",
+          [
+            "v"
+          ],
+          [
+            "not",
+            [
+              "schema/fits?",
+              "v",
+              "ProbeOdd"
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "ProbeOdd",
+            1
+          ],
+          [
+            "quote",
+            "fits"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "no-fit"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-asks-itself-smaller-value",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "schema",
+        "ProbeEven",
+        [
+          "schema/anyOf",
+          [
+            "quote",
+            []
+          ],
+          [
+            "lambda",
+            [
+              "v"
+            ],
+            [
+              "and",
+              [
+                "value/array?",
+                "v"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "array/length",
+                  "v"
+                ],
+                0
+              ],
+              [
+                "not",
+                [
+                  "schema/fits?",
+                  [
+                    "array/tail",
+                    "v"
+                  ],
+                  "ProbeEven"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "ProbeEven",
+            [
+              "quote",
+              [
+                1,
+                2
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "fits"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "no-fit"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-asks-itself-larger-value",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "schema",
+        "ProbeGrows",
+        [
+          "lambda",
+          [
+            "v"
+          ],
+          [
+            "schema/fits?",
+            [
+              "array/make",
+              "v"
+            ],
+            "ProbeGrows"
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "ProbeGrows",
+            1
+          ],
+          [
+            "quote",
+            "fits"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "no-fit"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "schema-includes-across-kinds",
+    "area": "schemas",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          [
+            "not",
+            [
+              "schema/includes?",
+              "value/number?",
+              "value/integer?"
+            ]
+          ],
+          [
+            "not",
+            [
+              "schema/includes?",
+              "value/string?",
+              "value/number?"
+            ]
+          ],
+          [
+            "not",
+            [
+              "schema/includes?",
+              [
+                "schema/open",
+                {
+                  "x": "value/integer?"
+                }
+              ],
+              {
+                "x": "value/integer?"
+              }
+            ]
+          ],
+          [
+            "schema/includes?",
+            [
+              "schema/arrayOf",
+              "value/integer?"
+            ],
+            [
+              "schema/anyOf",
+              [
+                "quote",
+                []
+              ],
+              [
+                "schema/open",
+                [
+                  "array/make",
+                  "value/integer?"
+                ],
+                [
+                  "schema/arrayOf",
+                  "value/integer?"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "quote",
+          "decided"
+        ]
+      ],
+      [
+        "else",
+        [
+          "quote",
+          "other"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "recursive-schema-inclusion",
+    "area": "schemas",
+    "program": [
+      "begin",
+      [
+        "schema",
+        "PosInt",
+        [
+          "schema/allOf",
+          "value/integer?",
+          [
+            "lambda",
+            [
+              "n"
+            ],
+            [
+              "number/greaterThan",
+              "n",
+              0
+            ]
+          ]
+        ],
+        "NonNeg",
+        [
+          "schema/allOf",
+          "value/integer?",
+          [
+            "lambda",
+            [
+              "n"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "n",
+              0
+            ]
+          ]
+        ],
+        "PosTree",
+        [
+          "schema/anyOf",
+          {
+            "leaf": "PosInt"
+          },
+          {
+            "node": {
+              "left": "PosTree",
+              "right": "PosTree"
+            }
+          }
+        ],
+        "NonNegTree",
+        [
+          "schema/anyOf",
+          {
+            "leaf": "NonNeg"
+          },
+          {
+            "node": {
+              "left": "NonNegTree",
+              "right": "NonNegTree"
+            }
+          }
+        ],
+        "Void",
+        {
+          "next": "Void"
+        }
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "schema/includes?",
+              "PosTree",
+              "NonNegTree"
+            ],
+            [
+              "boolean/not",
+              [
+                "schema/includes?",
+                "NonNegTree",
+                "PosTree"
+              ]
+            ],
+            [
+              "schema/includes?",
+              "Void",
+              "PosInt"
+            ]
+          ],
+          [
+            "quote",
+            "decided"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "other"
+          ]
+        ]
+      ]
+    ]
+  }
+]

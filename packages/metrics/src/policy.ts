@@ -12,6 +12,8 @@ import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
 import { measureSource } from "./code.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
+import { mutated } from "./mutation.ts";
+import { MUTATIONS } from "./mutations.ts";
 import type { Source } from "./sources.ts";
 import { messagesIn } from "./vocabulary.ts";
 
@@ -82,6 +84,11 @@ export interface GuaranteeErrorFact {
   readonly status: number;
 }
 
+export interface MutationCatalogFact {
+  readonly stale: number;
+  readonly total: number;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -98,6 +105,7 @@ export interface RepoFacts {
   readonly fileImports: readonly FileImportFact[];
   readonly httpRoutes?: readonly string[];
   readonly mcpTools?: readonly string[];
+  readonly mutationCatalog?: MutationCatalogFact;
   readonly readMessages?: readonly string[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly specModules?: readonly SpecModuleFact[];
@@ -700,6 +708,28 @@ const collectGuaranteeData = (repoRoot: string) => {
   };
 };
 
+const collectMutationCatalog = (
+  repoRoot: string
+): MutationCatalogFact | undefined => {
+  if (!existsSync(join(repoRoot, "packages/metrics/src/mutations.ts"))) {
+    return undefined;
+  }
+  const cache = new Map<string, string | undefined>();
+  let stale = 0;
+  for (const mutation of MUTATIONS) {
+    let text = cache.get(mutation.file);
+    if (!cache.has(mutation.file)) {
+      const fullPath = join(repoRoot, mutation.file);
+      text = existsSync(fullPath) ? readFileSync(fullPath, "utf8") : undefined;
+      cache.set(mutation.file, text);
+    }
+    if (text === undefined || mutated(text, mutation) === undefined) {
+      stale += 1;
+    }
+  }
+  return { stale, total: MUTATIONS.length };
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
@@ -707,6 +737,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const docsData = collectDocsCoverageData(repoRoot);
   const specData = collectSpecVerificationData(repoRoot);
   const guaranteeData = collectGuaranteeData(repoRoot);
+  const mutationCatalog = collectMutationCatalog(repoRoot);
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -727,6 +758,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     fileImports: srcData.fileImports,
     httpRoutes: docsData.httpRoutes,
     mcpTools: docsData.mcpTools,
+    ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
     readMessages: collectReadMessages(repoRoot),
     sourceFiles: srcData.sourceFiles,
     specModules: specData.specModules,
@@ -847,6 +879,13 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
     ]);
   }
   pushGuaranteeAtoms(atoms, facts);
+  if (facts.mutationCatalog !== undefined) {
+    atoms.push([
+      "mutation_catalog",
+      facts.mutationCatalog.total,
+      facts.mutationCatalog.stale,
+    ]);
+  }
   return atoms;
 };
 
