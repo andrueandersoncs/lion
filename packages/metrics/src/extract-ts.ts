@@ -27,6 +27,7 @@ import { measureSource } from "./code.ts";
 import {
   emitModuleRaw as emitStage0Raw,
   type LionModuleSpec,
+  type LionParamSpec,
   type LionTheoremSpec,
   type TheoremVerificationSummary,
 } from "./extract-ts-core.ts";
@@ -66,38 +67,378 @@ const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = {
   "||": 'use ["or", ...]',
 };
 
-const walkSpecExpr = (expr: unknown, where: string, errors: string[]): void => {
-  if (!Array.isArray(expr) || expr.length === 0) {
+type ArityRange = readonly [number, number];
+
+const IDENT_TOKEN_REGEX = /[A-Za-z_$][A-Za-z0-9_$]*/g;
+const IMPORT_ALIAS_SPLIT_REGEX = /\s+as\s+/;
+const LEADING_DOTS_REGEX = /^\.\.\./;
+const TRAILING_OPT_REGEX = /\?$/;
+
+const extractBoundNames = (raw: unknown): readonly string[] => {
+  if (typeof raw === "string") {
+    const cleaned = raw
+      .replace(LEADING_DOTS_REGEX, "")
+      .replace(TRAILING_OPT_REGEX, "");
+    return cleaned.match(IDENT_TOKEN_REGEX) ?? [];
+  }
+  if (Array.isArray(raw) && raw.length > 0) {
+    if (raw[0] === "destr" && Array.isArray(raw[2])) {
+      return raw[2].flatMap(extractBoundNames);
+    }
+    if (typeof raw[0] === "string") {
+      return extractBoundNames(raw[0]);
+    }
+  }
+  return [];
+};
+
+const withBindings = (
+  shadowed: ReadonlySet<string>,
+  names: readonly string[]
+): ReadonlySet<string> => {
+  if (names.length === 0) {
+    return shadowed;
+  }
+  const next = new Set(shadowed);
+  for (const name of names) {
+    next.add(name);
+  }
+  return next;
+};
+
+const paramArity = (params: readonly LionParamSpec[]): ArityRange => {
+  let min = 0;
+  let max = 0;
+  for (let i = 0; i < params.length; i += 1) {
+    const param = params[i];
+    if (param === undefined) {
+      continue;
+    }
+    const name = param[0];
+    if (name.startsWith("...")) {
+      max = Number.POSITIVE_INFINITY;
+      continue;
+    }
+    if (Number.isFinite(max)) {
+      max += 1;
+    }
+    if (!name.endsWith("?") && param.length < 3) {
+      min = i + 1;
+    }
+  }
+  return [min, max];
+};
+
+const formatArityRange = ([min, max]: ArityRange): string => {
+  if (!Number.isFinite(max)) {
+    return `${min}+`;
+  }
+  return min === max ? `${min}` : `${min}..${max}`;
+};
+
+const collectFunctionArities = (
+  spec: LionModuleSpec,
+  repoRoot?: string
+): ReadonlyMap<string, ArityRange> => {
+  const arities = new Map<string, ArityRange>();
+  for (const fn of spec.functions) {
+    arities.set(fn.name, paramArity(fn.params));
+  }
+  if (repoRoot === undefined) {
+    return arities;
+  }
+  for (const imp of spec.imports ?? []) {
+    if (imp.fromSpec === undefined) {
+      continue;
+    }
+    const depAbs = join(repoRoot, imp.fromSpec);
+    if (!existsSync(depAbs)) {
+      continue;
+    }
+    const depSpec = JSON.parse(readFileSync(depAbs, "utf8")) as LionModuleSpec;
+    const depFns = new Map(depSpec.functions.map((fn) => [fn.name, fn]));
+    for (const rawName of imp.names ?? []) {
+      const parts = rawName.split(IMPORT_ALIAS_SPLIT_REGEX);
+      const sourceName = (parts[0] ?? "").trim();
+      const localName = (parts[1] ?? sourceName).trim();
+      const depFn = depFns.get(sourceName);
+      if (depFn !== undefined && !arities.has(localName)) {
+        arities.set(localName, paramArity(depFn.params));
+      }
+    }
+  }
+  return arities;
+};
+
+interface WalkContext {
+  readonly arities: ReadonlyMap<string, ArityRange>;
+  readonly errors: string[];
+  readonly where: string;
+}
+
+const checkCallArity = (
+  callee: string,
+  args: readonly unknown[],
+  shadowed: ReadonlySet<string>,
+  ctx: WalkContext
+): void => {
+  if (shadowed.has(callee)) {
     return;
   }
-  const head = expr[0];
-  if (head === "quote" || head === "regex") {
+  const range = ctx.arities.get(callee);
+  if (range === undefined) {
     return;
   }
-  if (typeof head === "string" && Object.hasOwn(INVALID_OPERATOR_HINTS, head)) {
-    errors.push(
-      `${where}: invalid Lion spec operator "${head}" (${INVALID_OPERATOR_HINTS[head]})`
+  const [min, max] = range;
+  const hasSpread = args.some(
+    (arg) => Array.isArray(arg) && (arg[0] === "spread" || arg[0] === "...")
+  );
+  const fixedCount = hasSpread
+    ? args.filter(
+        (arg) =>
+          !(Array.isArray(arg) && (arg[0] === "spread" || arg[0] === "..."))
+      ).length
+    : args.length;
+  const bad = hasSpread
+    ? fixedCount > max
+    : args.length < min || args.length > max;
+  if (bad) {
+    ctx.errors.push(
+      `${ctx.where}: call to "${callee}" passes ${args.length} argument(s), but "${callee}" accepts ${formatArityRange(range)}`
     );
-  }
-  for (let i = 1; i < expr.length; i += 1) {
-    walkSpecExpr(expr[i], where, errors);
   }
 };
 
-/** Validates spec expressions for disallowed operator heads before compiling TypeScript. */
+const SKIP_SPEC_HEADS = new Set([
+  "global",
+  "null",
+  "quote",
+  "raw",
+  "regex",
+  "ts/bigint",
+  "undefined",
+]);
+
+const bindingsFromDecl = (item: unknown): readonly string[] => {
+  if (!Array.isArray(item) || item.length < 2) {
+    return [];
+  }
+  if (item[0] === "define" || item[0] === "let") {
+    return extractBoundNames(item[1]);
+  }
+  if (
+    (item[0] === "define-destr" || item[0] === "let-destr") &&
+    Array.isArray(item[2])
+  ) {
+    return item[2].flatMap(extractBoundNames);
+  }
+  return [];
+};
+
+const walkSequential = (
+  items: readonly unknown[],
+  shadowed: ReadonlySet<string>,
+  ctx: WalkContext
+): void => {
+  let current = shadowed;
+  for (const item of items) {
+    walkSpecExpr(item, current, ctx);
+    current = withBindings(current, bindingsFromDecl(item));
+  }
+};
+
+const walkObjectSpread = (
+  entries: readonly unknown[],
+  shadowed: ReadonlySet<string>,
+  ctx: WalkContext
+): void => {
+  for (const entry of entries) {
+    if (!Array.isArray(entry) || entry.length < 2) {
+      continue;
+    }
+    const tag = entry[0];
+    if (tag === "...") {
+      walkSpecExpr(entry[1], shadowed, ctx);
+    } else if (tag === "computed") {
+      walkSpecExpr(entry[1], shadowed, ctx);
+      walkSpecExpr(entry[2], shadowed, ctx);
+    } else if (tag === "when" || tag === "unless") {
+      walkSpecExpr(entry[1], shadowed, ctx);
+      walkSpecExpr(entry[3], shadowed, ctx);
+    } else {
+      walkSpecExpr(entry[2], shadowed, ctx);
+    }
+  }
+};
+
+const walkBranches = (
+  branches: readonly unknown[],
+  skipLabel: string,
+  shadowed: ReadonlySet<string>,
+  ctx: WalkContext
+): void => {
+  for (const branch of branches) {
+    if (Array.isArray(branch) && branch.length >= 2) {
+      if (branch[0] !== skipLabel) {
+        walkSpecExpr(branch[0], shadowed, ctx);
+      }
+      walkSpecExpr(branch[1], shadowed, ctx);
+    }
+  }
+};
+
+const walkSlice = (
+  items: readonly unknown[],
+  start: number,
+  shadowed: ReadonlySet<string>,
+  ctx: WalkContext
+): void => {
+  for (let i = start; i < items.length; i += 1) {
+    walkSpecExpr(items[i], shadowed, ctx);
+  }
+};
+
+type SpecialWalker = (
+  expr: readonly unknown[],
+  shadowed: ReadonlySet<string>,
+  ctx: WalkContext
+) => void;
+
+const walkLambdaForm: SpecialWalker = (expr, shadowed, ctx) => {
+  const rawParams = Array.isArray(expr[1]) ? expr[1] : [];
+  const paramNames = rawParams.flatMap(extractBoundNames);
+  walkSpecExpr(expr[2], withBindings(shadowed, paramNames), ctx);
+};
+
+const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = {
+  begin: (expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx),
+  block: (expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx),
+  cond: (expr, shadowed, ctx) =>
+    walkBranches(expr.slice(1), "else", shadowed, ctx),
+  define: (expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx),
+  "define-destr": (expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx),
+  "effect/gen": (expr, shadowed, ctx) =>
+    walkSequential(expr.slice(1), shadowed, ctx),
+  "effect/gen-self": (expr, shadowed, ctx) => {
+    walkSpecExpr(expr[1], shadowed, ctx);
+    walkSequential(expr.slice(2), shadowed, ctx);
+  },
+  for: (expr, shadowed, ctx) => {
+    walkSpecExpr(expr[1], shadowed, ctx);
+    const loopShadowed = withBindings(shadowed, bindingsFromDecl(expr[1]));
+    walkSlice(expr, 2, loopShadowed, ctx);
+  },
+  "for-of": (expr, shadowed, ctx) => {
+    walkSpecExpr(expr[2], shadowed, ctx);
+    const loopShadowed = withBindings(shadowed, extractBoundNames(expr[1]));
+    walkSlice(expr, 3, loopShadowed, ctx);
+  },
+  "for-range": (expr, shadowed, ctx) => {
+    walkSpecExpr(expr[2], shadowed, ctx);
+    walkSpecExpr(expr[3], shadowed, ctx);
+    const loopShadowed = withBindings(shadowed, extractBoundNames(expr[1]));
+    walkSlice(expr, 4, loopShadowed, ctx);
+  },
+  lambda: walkLambdaForm,
+  let: (expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx),
+  "let-destr": (expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx),
+  "object/spread": (expr, shadowed, ctx) =>
+    walkObjectSpread(expr.slice(1), shadowed, ctx),
+  switch: (expr, shadowed, ctx) => {
+    walkSpecExpr(expr[1], shadowed, ctx);
+    walkBranches(expr.slice(2), "default", shadowed, ctx);
+  },
+  try: (expr, shadowed, ctx) => {
+    walkSpecExpr(expr[1], shadowed, ctx);
+    const catchShadowed = withBindings(shadowed, extractBoundNames(expr[2]));
+    walkSpecExpr(expr[3], catchShadowed, ctx);
+  },
+  "ts/async-lambda": walkLambdaForm,
+  "ts/fn": walkLambdaForm,
+  "ts/gen": walkLambdaForm,
+};
+
+const walkCallForm = (
+  head: string,
+  expr: readonly unknown[],
+  shadowed: ReadonlySet<string>,
+  ctx: WalkContext
+): void => {
+  if (Object.hasOwn(INVALID_OPERATOR_HINTS, head)) {
+    ctx.errors.push(
+      `${ctx.where}: invalid Lion spec operator "${head}" (${INVALID_OPERATOR_HINTS[head]})`
+    );
+  }
+  if (head === "ts/call" && typeof expr[1] === "string") {
+    checkCallArity(expr[1], expr.slice(2), shadowed, ctx);
+  } else if (head === "ts/call-t" && typeof expr[1] === "string") {
+    checkCallArity(expr[1], expr.slice(3), shadowed, ctx);
+  } else {
+    checkCallArity(head, expr.slice(1), shadowed, ctx);
+  }
+};
+
+const walkSpecExpr = (
+  expr: unknown,
+  shadowed: ReadonlySet<string>,
+  ctx: WalkContext
+): void => {
+  if (!Array.isArray(expr)) {
+    if (expr !== null && typeof expr === "object") {
+      for (const value of Object.values(expr)) {
+        walkSpecExpr(value, shadowed, ctx);
+      }
+    }
+    return;
+  }
+  if (expr.length === 0) {
+    return;
+  }
+  const head = expr[0];
+  if (typeof head === "string") {
+    if (SKIP_SPEC_HEADS.has(head)) {
+      return;
+    }
+    const special = SPECIAL_WALKERS[head];
+    if (special !== undefined) {
+      special(expr, shadowed, ctx);
+      return;
+    }
+    walkCallForm(head, expr, shadowed, ctx);
+  }
+  walkSlice(expr, 1, shadowed, ctx);
+};
+
+/** Validates spec expressions for disallowed operator heads and call-arity mismatches before compiling TypeScript. */
 export const validateSpecExpressions = (
-  spec: LionModuleSpec
+  spec: LionModuleSpec,
+  repoRoot?: string
 ): readonly string[] => {
   const errors: string[] = [];
+  const arities = collectFunctionArities(spec, repoRoot);
   for (const fn of spec.functions) {
-    walkSpecExpr(fn.body, `function ${fn.name}`, errors);
+    const paramNames = fn.params.flatMap(extractBoundNames);
+    walkSpecExpr(fn.body, new Set(paramNames), {
+      arities,
+      errors,
+      where: `function ${fn.name}`,
+    });
   }
   for (const c of spec.constants ?? []) {
-    walkSpecExpr(c.value, `constant ${c.name}`, errors);
+    walkSpecExpr(c.value, new Set(), {
+      arities,
+      errors,
+      where: `constant ${c.name}`,
+    });
   }
   for (const cls of spec.classes ?? []) {
     for (const m of cls.methods ?? []) {
-      walkSpecExpr(m.body, `method ${cls.name}.${m.name}`, errors);
+      const paramNames = m.params.flatMap(extractBoundNames);
+      walkSpecExpr(m.body, new Set(paramNames), {
+        arities,
+        errors,
+        where: `method ${cls.name}.${m.name}`,
+      });
     }
   }
   return errors;
@@ -316,7 +657,7 @@ export const verifyAndExtractSpec = (
       };
     }
 
-    const specErrors = validateSpecExpressions(spec);
+    const specErrors = validateSpecExpressions(spec, repoRoot);
     if (specErrors.length > 0) {
       return {
         diagnostics: specErrors,

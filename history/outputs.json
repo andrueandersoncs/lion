@@ -81,20 +81,122 @@
     "GENERATED",
     "<!-- Written by `bun run history write` from the project record in history/. Change the record, not this file. -->"
   ],
+  ["define", "keyed", ["lambda", ["rows"], ["object/fromEntries", "rows"]]],
   [
     "define",
-    "keyed",
+    "groupRunEnd",
     [
       "lambda",
-      ["rows"],
+      ["sorted", "hi", "key", "i"],
       [
-        "array/reduce",
-        "rows",
-        {},
+        "cond",
+        [["number/greaterThanOrEqualTo", "i", "hi"], "hi"],
         [
-          "lambda",
-          ["acc", "row"],
-          ["object/set", "acc", ["at", "row", 0], ["at", "row", 1]]
+          ["string/equals?", ["at", ["at", "sorted", "i"], 0], "key"],
+          ["groupRunEnd", "sorted", "hi", "key", ["number/add", "i", 1]]
+        ],
+        ["else", "i"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "groupRunStart",
+    [
+      "lambda",
+      ["sorted", "lo", "key", "i"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "i", "lo"], "lo"],
+        [
+          [
+            "string/equals?",
+            ["at", ["at", "sorted", ["number/subtract", "i", 1]], 0],
+            "key"
+          ],
+          ["groupRunStart", "sorted", "lo", "key", ["number/subtract", "i", 1]]
+        ],
+        ["else", "i"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "groupPartition",
+    [
+      "lambda",
+      ["sorted", "lo", "hi"],
+      [
+        "cond",
+        [["number/greaterThanOrEqualTo", "lo", "hi"], ["array/make"]],
+        [
+          [
+            "string/equals?",
+            ["at", ["at", "sorted", "lo"], 0],
+            ["at", ["at", "sorted", ["number/subtract", "hi", 1]], 0]
+          ],
+          [
+            "array/make",
+            [
+              "array/make",
+              ["at", ["at", "sorted", "lo"], 0],
+              [
+                "array/map",
+                ["array/slice", "sorted", "lo", "hi"],
+                ["lambda", ["r"], ["at", "r", 2]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            [
+              "lambda",
+              ["mid"],
+              [
+                [
+                  "lambda",
+                  ["midKey"],
+                  [
+                    [
+                      "lambda",
+                      ["split"],
+                      [
+                        "cond",
+                        [
+                          ["number/lessThan", "split", "hi"],
+                          [
+                            "array/concat",
+                            ["groupPartition", "sorted", "lo", "split"],
+                            ["groupPartition", "sorted", "split", "hi"]
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            [
+                              "lambda",
+                              ["leftSplit"],
+                              [
+                                "array/concat",
+                                ["groupPartition", "sorted", "lo", "leftSplit"],
+                                ["groupPartition", "sorted", "leftSplit", "hi"]
+                              ]
+                            ],
+                            ["groupRunStart", "sorted", "lo", "midKey", "mid"]
+                          ]
+                        ]
+                      ]
+                    ],
+                    ["groupRunEnd", "sorted", "hi", "midKey", "mid"]
+                  ]
+                ],
+                ["at", ["at", "sorted", "mid"], 0]
+              ]
+            ],
+            ["number/floor", ["number/divide", ["number/add", "lo", "hi"], 2]]
+          ]
         ]
       ]
     ]
@@ -106,30 +208,32 @@
       "lambda",
       ["rows"],
       [
-        "array/reduce",
-        "rows",
-        {},
         [
           "lambda",
-          ["acc", "row"],
+          ["tagged"],
           [
-            "object/set",
-            "acc",
-            ["at", "row", 0],
+            "object/fromEntries",
             [
-              "array/concat",
+              "groupPartition",
+              ["array/sort", "tagged"],
+              0,
+              ["array/length", "tagged"]
+            ]
+          ]
+        ],
+        [
+          "array/map",
+          ["array/range", 0, ["array/length", "rows"]],
+          [
+            "lambda",
+            ["i"],
+            [
               [
-                "cond",
-                [
-                  [
-                    "value/array?",
-                    ["object/get", "acc", ["at", "row", 0], null]
-                  ],
-                  ["object/get", "acc", ["at", "row", 0], null]
-                ],
-                ["else", ["array/make"]]
+                "lambda",
+                ["row"],
+                ["array/make", ["at", "row", 0], "i", ["at", "row", 1]]
               ],
-              ["array/make", ["at", "row", 1]]
+              ["at", "rows", "i"]
             ]
           ]
         ]
@@ -138,28 +242,34 @@
   ],
   [
     "define",
+    "RELEASE_DATA",
+    ["keyed", ["find", ["array/make", "?r", "?d"], ["release", "?r", "?d"]]]
+  ],
+  [
+    "define",
+    "RELEASE_DATE",
+    [
+      "keyed",
+      [
+        "find",
+        ["array/make", "?r", "?date"],
+        [
+          "and",
+          ["release_at", "?r", "?c"],
+          ["commit", "?c", "?_", "?date", "?_"]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "releaseData",
-    ["lambda", ["r"], ["one", ["find", "?d", ["release", "r", "?d"]]]]
+    ["lambda", ["r"], ["object/get", "RELEASE_DATA", "r", null]]
   ],
   [
     "define",
     "releaseDate",
-    [
-      "lambda",
-      ["r"],
-      [
-        "one",
-        [
-          "find",
-          "?date",
-          [
-            "and",
-            ["release_at", "r", "?c"],
-            ["commit", "?c", "?_", "?date", "?_"]
-          ]
-        ]
-      ]
-    ]
+    ["lambda", ["r"], ["object/get", "RELEASE_DATE", "r", null]]
   ],
   [
     "define",
@@ -3528,40 +3638,114 @@
   ],
   [
     "define",
+    "TOPIC_RANK",
+    [
+      "object/fromEntries",
+      [
+        "array/map",
+        ["array/range", 0, ["array/length", "TOPIC_ORDER"]],
+        ["lambda", ["i"], ["array/make", ["at", "TOPIC_ORDER", "i"], "i"]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "CHOICES_BY_TOPIC",
+    [
+      "grouped",
+      [
+        "array/map",
+        "CHOICES",
+        ["lambda", ["c"], ["array/make", ["at", "c", 1], "c"]]
+      ]
+    ]
+  ],
+  [
+    "define",
     "homeOf",
     [
       "lambda",
       ["id"],
       [
-        "one",
+        "at",
         [
-          "array/flat-map",
-          "TOPIC_ORDER",
+          "array/reduce",
+          ["listOr", ["object/get", "RECORD_TOPICS", "id", null]],
+          ["array/make", null, null],
           [
             "lambda",
-            ["t"],
+            ["best", "t"],
             [
-              "cond",
               [
+                "lambda",
+                ["rank"],
                 [
-                  "array/includes?",
+                  "cond",
+                  [["value/null?", "rank"], "best"],
                   [
-                    "cond",
-                    [
-                      [
-                        "value/array?",
-                        ["object/get", "RECORD_TOPICS", "id", null]
-                      ],
-                      ["object/get", "RECORD_TOPICS", "id", null]
-                    ],
-                    ["else", ["array/make"]]
+                    ["value/null?", ["at", "best", 1]],
+                    ["array/make", "t", "rank"]
                   ],
-                  "t"
-                ],
-                ["array/make", "t"]
+                  [
+                    ["number/lessThan", "rank", ["at", "best", 1]],
+                    ["array/make", "t", "rank"]
+                  ],
+                  ["else", "best"]
+                ]
               ],
-              ["else", ["array/make"]]
+              ["object/get", "TOPIC_RANK", "t", null]
             ]
+          ]
+        ],
+        0
+      ]
+    ]
+  ],
+  [
+    "define",
+    "RECORDS_HOME_IN",
+    [
+      "grouped",
+      [
+        "array/flat-map",
+        ["object/keys", "RECORD_TOPICS"],
+        [
+          "lambda",
+          ["id"],
+          [
+            [
+              "lambda",
+              ["h"],
+              [
+                "cond",
+                [
+                  ["value/string?", "h"],
+                  ["array/make", ["array/make", "h", "id"]]
+                ],
+                ["else", ["array/make"]]
+              ]
+            ],
+            ["homeOf", "id"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "RECORDS_IN_TOPIC",
+    [
+      "grouped",
+      [
+        "array/flat-map",
+        ["object/keys", "RECORD_TOPICS"],
+        [
+          "lambda",
+          ["id"],
+          [
+            "array/map",
+            ["listOr", ["object/get", "RECORD_TOPICS", "id", null]],
+            ["lambda", ["t"], ["array/make", "t", "id"]]
           ]
         ]
       ]
@@ -4005,22 +4189,7 @@
                 ],
                 [
                   "array/flat-map",
-                  [
-                    "array/flat-map",
-                    ["object/keys", "RECORD_TOPICS"],
-                    [
-                      "lambda",
-                      ["id"],
-                      [
-                        "cond",
-                        [
-                          ["string/equals?", ["homeOf", "id"], "t"],
-                          ["array/make", "id"]
-                        ],
-                        ["else", ["array/make"]]
-                      ]
-                    ]
-                  ],
+                  ["listOr", ["object/get", "RECORDS_HOME_IN", "t", null]],
                   "recordBlocks"
                 ]
               ]
@@ -4035,19 +4204,7 @@
             ]
           ]
         ],
-        [
-          "array/flat-map",
-          "CHOICES",
-          [
-            "lambda",
-            ["c"],
-            [
-              "cond",
-              [["string/equals?", ["at", "c", 1], "t"], ["array/make", "c"]],
-              ["else", ["array/make"]]
-            ]
-          ]
-        ]
+        ["listOr", ["object/get", "CHOICES_BY_TOPIC", "t", null]]
       ]
     ]
   ],
@@ -4077,22 +4234,7 @@
                   "at",
                   [
                     "array/head",
-                    [
-                      "array/flat-map",
-                      "CHOICES",
-                      [
-                        "lambda",
-                        ["c"],
-                        [
-                          "cond",
-                          [
-                            ["string/equals?", ["at", "c", 1], "t"],
-                            ["array/make", "c"]
-                          ],
-                          ["else", ["array/make"]]
-                        ]
-                      ]
-                    ]
+                    ["listOr", ["object/get", "CHOICES_BY_TOPIC", "t", null]]
                   ],
                   0
                 ]
@@ -4132,36 +4274,7 @@
                 "string/join",
                 [
                   "array/map",
-                  [
-                    "array/flat-map",
-                    ["object/keys", "RECORD_TOPICS"],
-                    [
-                      "lambda",
-                      ["id"],
-                      [
-                        "cond",
-                        [
-                          [
-                            "array/includes?",
-                            [
-                              "cond",
-                              [
-                                [
-                                  "value/array?",
-                                  ["object/get", "RECORD_TOPICS", "id", null]
-                                ],
-                                ["object/get", "RECORD_TOPICS", "id", null]
-                              ],
-                              ["else", ["array/make"]]
-                            ],
-                            "t"
-                          ],
-                          ["array/make", "id"]
-                        ],
-                        ["else", ["array/make"]]
-                      ]
-                    ]
-                  ],
+                  ["listOr", ["object/get", "RECORDS_IN_TOPIC", "t", null]],
                   [
                     "lambda",
                     ["id"],

@@ -313,9 +313,12 @@
               "extract --changed --check"
             ],
             [
-              "string/includes",
+              "string/matches?",
               "hook",
-              "bun run test"
+              [
+                "quote",
+                "bun run test|bunx turbo test"
+              ]
             ]
           ],
           [
@@ -11684,12 +11687,15 @@
       "cond",
       [
         [
-          "string/includes",
+          "string/matches?",
           [
             "repo/read",
             ".husky/pre-commit"
           ],
-          "bun run test"
+          [
+            "quote",
+            "bun run test|bunx turbo test"
+          ]
         ],
         [
           "quote",
@@ -39642,37 +39648,37 @@
           [
             "boolean/and",
             [
-              "string/includes",
+              "string/matches?",
               [
                 "repo/read",
                 "packages/cli/src/index.ts"
               ],
               [
                 "quote",
-                "const program = yield* readJson(text)"
+                "readJson\\("
               ]
             ],
             [
-              "string/includes",
+              "string/matches?",
               [
                 "repo/read",
                 "packages/cli/src/index.ts"
               ],
               [
                 "quote",
-                "result = yield* run(\n          program,"
+                "yield\\*\\s+run\\s*\\("
               ]
             ]
           ],
           [
-            "string/includes",
+            "string/matches?",
             [
               "repo/read",
               "packages/cli/src/index.ts"
             ],
             [
               "quote",
-              "const files = Argument.String(\"file\")"
+              "Argument\\.String\\(\"file\"\\)"
             ]
           ]
         ],
@@ -39697,14 +39703,14 @@
       "cond",
       [
         [
-          "string/includes",
+          "string/matches?",
           [
             "repo/read",
             "packages/cli/src/index.ts"
           ],
           [
             "quote",
-            "const host = Flag.String(\"host\").pipe(\n  Flag.withDescription(\"Host address for the graph editor\"),\n  Flag.withDefault(\"127.0.0.1\")\n);"
+            "Flag\\.String\\(\"host\"\\)[\\s\\S]*?Flag\\.withDefault\\(\"127\\.0\\.0\\.1\"\\)"
           ]
         ],
         [
@@ -40658,37 +40664,51 @@
           [
             "boolean/and",
             [
-              "string/includes",
+              "boolean/and",
               [
-                "repo/read",
-                "packages/site-runtime/build-docs.ts"
+                "string/matches?",
+                [
+                  "repo/read",
+                  "packages/site-runtime/build-docs.ts"
+                ],
+                [
+                  "quote",
+                  "throw new Error\\("
+                ]
               ],
               [
-                "quote",
-                "const fail = (message: string): never => {\n  throw new Error(message);\n};"
+                "string/matches?",
+                [
+                  "repo/read",
+                  "packages/site-runtime/build-docs.ts"
+                ],
+                [
+                  "quote",
+                  ">\\s*SLOW_EXAMPLE_MS"
+                ]
               ]
             ],
             [
-              "string/includes",
+              "string/matches?",
               [
                 "repo/read",
                 "packages/site-runtime/build-docs.ts"
               ],
               [
                 "quote",
-                "  const ms = response.ms ?? 0;\n  if (ms > SLOW_EXAMPLE_MS) {\n    return fail(\n      `${where} took ${Math.round(ms)} ms, too slow for the browser.`"
+                "too slow for the browser"
               ]
             ]
           ],
           [
-            "string/includes",
+            "string/matches?",
             [
               "repo/read",
               "packages/site-runtime/build-docs.ts"
             ],
             [
               "quote",
-              "      const evaluated = await runExampleBlock(pageId, block);"
+              "runExampleBlock\\("
             ]
           ]
         ],
@@ -40717,37 +40737,37 @@
           [
             "boolean/and",
             [
-              "string/includes",
+              "string/matches?",
               [
                 "repo/read",
                 "packages/site-runtime/build-docs.ts"
               ],
               [
                 "quote",
-                "const fail = (message: string): never => {\n  throw new Error(message);\n};"
+                "throw new Error\\("
               ]
             ],
             [
-              "string/includes",
+              "string/matches?",
               [
                 "repo/read",
                 "packages/site-runtime/build-docs.ts"
               ],
               [
                 "quote",
-                "  if (expectMode !== \"error\" && !response.ok) {\n    return fail(`${where} failed: ${response.error}`);\n  }"
+                "expectMode\\s*!==\\s*\"error\"\\s*&&\\s*!response\\.ok"
               ]
             ]
           ],
           [
-            "string/includes",
+            "string/matches?",
             [
               "repo/read",
               "packages/site-runtime/build-docs.ts"
             ],
             [
               "quote",
-              "      const evaluated = await runExampleBlock(pageId, block);"
+              "runExampleBlock\\("
             ]
           ]
         ],
@@ -40776,37 +40796,51 @@
           [
             "boolean/and",
             [
-              "string/includes",
+              "boolean/and",
               [
-                "repo/read",
-                "packages/site-runtime/build-docs.ts"
+                "string/matches?",
+                [
+                  "repo/read",
+                  "packages/site-runtime/build-docs.ts"
+                ],
+                [
+                  "quote",
+                  "throw new Error\\("
+                ]
               ],
               [
-                "quote",
-                "const fail = (message: string): never => {\n  throw new Error(message);\n};"
+                "string/matches?",
+                [
+                  "repo/read",
+                  "packages/site-runtime/build-docs.ts"
+                ],
+                [
+                  "quote",
+                  "!ids\\.has\\("
+                ]
               ]
             ],
             [
-              "string/includes",
+              "string/matches?",
               [
                 "repo/read",
                 "packages/site-runtime/build-docs.ts"
               ],
               [
                 "quote",
-                "        .filter((id) => !ids.has(id))\n    ),\n  ];\n  if (broken.length > 0) {\n    fail(\n      `Links point at missing ids:"
+                "Links point at missing ids:"
               ]
             ]
           ],
           [
-            "string/includes",
+            "string/matches?",
             [
               "repo/read",
               "packages/site-runtime/build-docs.ts"
             ],
             [
               "quote",
-              "\n  checkLinks(html);\n"
+              "checkLinks\\("
             ]
           ]
         ],
@@ -41287,14 +41321,14 @@
       "cond",
       [
         [
-          "string/includes",
+          "string/matches?",
           [
             "repo/read",
             "packages/site-runtime/src/evaluate.ts"
           ],
           [
             "quote",
-            "    run(program, stdlib).pipe(\n      Effect.provideService(Console.Console, makeConsole(logs)),\n      Effect.provideService(Scheduler.PreventSchedulerYield, true)\n    )"
+            "run\\(program,\\s*stdlib\\)[\\s\\S]*?Scheduler\\.PreventSchedulerYield,\\s*true"
           ]
         ],
         [
@@ -41318,14 +41352,14 @@
       "cond",
       [
         [
-          "string/includes",
+          "string/matches?",
           [
             "repo/read",
             "packages/metrics/bench.ts"
           ],
           [
             "quote",
-            "    const { status, stderr, stdout } = spawnSync(\n      process.execPath,\n      [import.meta.filename, \"--source\", source, ...args.rest],"
+            "spawnSync\\s*\\(\\s*process\\.execPath[\\s\\S]*?\"--source\""
           ]
         ],
         [
@@ -41351,25 +41385,25 @@
         [
           "boolean/and",
           [
-            "string/includes",
+            "string/matches?",
             [
               "repo/read",
               "packages/metrics/src/mutation.ts"
             ],
             [
               "quote",
-              "      ? \"missed\"\n      : \"caught\";"
+              "\\?\\s*\"missed\"\\s*:\\s*\"caught\""
             ]
           ],
           [
-            "string/includes",
+            "string/matches?",
             [
               "repo/read",
               "packages/metrics/mutate.ts"
             ],
             [
               "quote",
-              "`${verdict.toUpperCase().padEnd(6)}  ${mutation.name}"
+              "verdict\\.toUpperCase\\(\\)"
             ]
           ]
         ],
@@ -41394,14 +41428,14 @@
       "cond",
       [
         [
-          "string/includes",
+          "string/matches?",
           [
             "repo/read",
             "packages/metrics/src/tests/grid.test.ts"
           ],
           [
             "quote",
-            "        expect(\n          cells.filter(\n            (cell) =>\n              cell.verdict !== \"same\" &&\n              cell.verdict !== \"skipped\" &&\n              !isKnown(cell)\n          )\n        ).toEqual([]);"
+            "cell\\.verdict\\s*!==\\s*\"same\"[\\s\\S]*?cell\\.verdict\\s*!==\\s*\"skipped\"[\\s\\S]*?!isKnown\\(cell\\)[\\s\\S]*?toEqual\\(\\[\\]\\)"
           ]
         ],
         [
@@ -42072,25 +42106,25 @@
             [
               "boolean/and",
               [
-                "string/includes",
+                "string/matches?",
                 [
                   "repo/read",
                   "packages/history/src/pages.ts"
                 ],
                 [
                   "quote",
-                  "              return !existsSync(file) || readFileSync(file, \"utf8\") !== text;"
+                  "!existsSync\\(file\\)\\s*\\|\\|\\s*readFileSync\\(file,\\s*\"utf8\"\\)\\s*!==\\s*text"
                 ]
               ],
               [
-                "string/includes",
+                "string/matches?",
                 [
                   "repo/read",
                   "packages/history/src/pages.ts"
                 ],
                 [
                   "quote",
-                  "      ...outOfDate.map(\n        (name) =>\n          `✗ ${name} is not what the model writes. Run: bun run history write`\n      ),\n    ];\n    const ok = failed.length === 0;"
+                  "failed\\.length\\s*===\\s*0"
                 ]
               ]
             ]
@@ -42295,25 +42329,25 @@
             [
               "boolean/and",
               [
-                "string/includes",
+                "string/matches?",
                 [
                   "repo/read",
                   "packages/history/src/pages.ts"
                 ],
                 [
                   "quote",
-                  "      ...section(\"✗\", checks.fail),\n"
+                  "section\\(\"✗\",\\s*checks\\.fail\\)"
                 ]
               ],
               [
-                "string/includes",
+                "string/matches?",
                 [
                   "repo/read",
                   "packages/history/src/pages.ts"
                 ],
                 [
                   "quote",
-                  "    const ok = failed.length === 0;\n"
+                  "failed\\.length\\s*===\\s*0"
                 ]
               ]
             ]
@@ -42525,14 +42559,14 @@
               ]
             ],
             [
-              "string/includes",
+              "string/matches?",
               [
                 "repo/read",
                 "packages/history/src/pages.ts"
               ],
               [
                 "quote",
-                "]:\n          witnessed(found.fresh),\n"
+                "New findings:[\\s\\S]*?witnessed\\(found\\.fresh\\)"
               ]
             ]
           ],
@@ -42858,25 +42892,25 @@
             [
               "boolean/and",
               [
-                "string/includes",
+                "string/matches?",
                 [
                   "repo/read",
                   "packages/history/src/pages.ts"
                 ],
                 [
                   "quote",
-                  "      ...section(\"✗\", checks.fail),\n"
+                  "section\\(\"✗\",\\s*checks\\.fail\\)"
                 ]
               ],
               [
-                "string/includes",
+                "string/matches?",
                 [
                   "repo/read",
                   "packages/history/src/pages.ts"
                 ],
                 [
                   "quote",
-                  "    const ok = failed.length === 0;\n"
+                  "failed\\.length\\s*===\\s*0"
                 ]
               ]
             ]
@@ -43126,25 +43160,25 @@
             [
               "boolean/and",
               [
-                "string/includes",
+                "string/matches?",
                 [
                   "repo/read",
                   "packages/history/src/pages.ts"
                 ],
                 [
                   "quote",
-                  "      ...section(\"✗\", checks.fail),\n"
+                  "section\\(\"✗\",\\s*checks\\.fail\\)"
                 ]
               ],
               [
-                "string/includes",
+                "string/matches?",
                 [
                   "repo/read",
                   "packages/history/src/pages.ts"
                 ],
                 [
                   "quote",
-                  "    const ok = failed.length === 0;\n"
+                  "failed\\.length\\s*===\\s*0"
                 ]
               ]
             ]
@@ -43393,25 +43427,25 @@
             [
               "boolean/and",
               [
-                "string/includes",
+                "string/matches?",
                 [
                   "repo/read",
                   "packages/history/src/pages.ts"
                 ],
                 [
                   "quote",
-                  "        \"Listed findings the model no longer finds: remove them from known.json or accepted.json\":\n          witnessed(found.stale),\n      }),"
+                  "Listed findings the model no longer finds[\\s\\S]*?witnessed\\(found\\.stale\\)"
                 ]
               ],
               [
-                "string/includes",
+                "string/matches?",
                 [
                   "repo/read",
                   "packages/history/src/pages.ts"
                 ],
                 [
                   "quote",
-                  "    const ok = failed.length === 0;\n"
+                  "failed\\.length\\s*===\\s*0"
                 ]
               ]
             ]
@@ -43562,25 +43596,25 @@
             [
               "boolean/and",
               [
-                "string/includes",
+                "string/matches?",
                 [
                   "repo/read",
                   "packages/history/src/pages.ts"
                 ],
                 [
                   "quote",
-                  "      ...section(\"✗\", {\n        [`New findings: list each in ${RESEARCH}/known.json with a note, or settle it`]:\n          witnessed(found.fresh),"
+                  "New findings:[\\s\\S]*?witnessed\\(found\\.fresh\\)"
                 ]
               ],
               [
-                "string/includes",
+                "string/matches?",
                 [
                   "repo/read",
                   "packages/history/src/pages.ts"
                 ],
                 [
                   "quote",
-                  "    const ok = failed.length === 0;\n"
+                  "failed\\.length\\s*===\\s*0"
                 ]
               ]
             ]
@@ -64935,6 +64969,373 @@
           [
             "quote",
             "missing"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "extract-spec-call-arity-guard",
+    "area": "metrics",
+    "program": [
+      "begin",
+      [
+        "define",
+        "src",
+        [
+          "repo/read",
+          "packages/metrics/src/extract-ts.ts"
+        ]
+      ],
+      [
+        "define",
+        "tests",
+        [
+          "repo/read",
+          "packages/metrics/src/tests/extraction-guards.test.ts"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "string/matches?",
+              "src",
+              [
+                "quote",
+                "collectFunctionArities|paramArity"
+              ]
+            ],
+            [
+              "boolean/and",
+              [
+                "string/matches?",
+                "src",
+                [
+                  "quote",
+                  "passes .* argument"
+                ]
+              ],
+              [
+                "string/matches?",
+                "tests",
+                [
+                  "quote",
+                  "arity"
+                ]
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "checked"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "unchecked"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "history-pages-linear-indexing",
+    "area": "record",
+    "program": [
+      "begin",
+      [
+        "define",
+        "src",
+        [
+          "repo/read",
+          "history/outputs.json"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "string/includes",
+              "src",
+              [
+                "quote",
+                "object/fromEntries"
+              ]
+            ],
+            [
+              "boolean/and",
+              [
+                "string/includes",
+                "src",
+                [
+                  "quote",
+                  "TOPIC_RANK"
+                ]
+              ],
+              [
+                "boolean/and",
+                [
+                  "string/includes",
+                  "src",
+                  [
+                    "quote",
+                    "RECORDS_HOME_IN"
+                  ]
+                ],
+                [
+                  "string/includes",
+                  "src",
+                  [
+                    "quote",
+                    "CHOICES_BY_TOPIC"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "indexed"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "unindexed"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "pre-commit-shared-reach-and-serial-turbo",
+    "area": "build",
+    "program": [
+      "begin",
+      [
+        "define",
+        "hook",
+        [
+          "repo/read",
+          ".husky/pre-commit"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "string/includes",
+              "hook",
+              [
+                "quote",
+                "lion-reach-map.json"
+              ]
+            ],
+            [
+              "string/includes",
+              "hook",
+              [
+                "quote",
+                "bunx turbo test --concurrency=1"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "configured"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "unconfigured"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "probes-resilient-to-ts-renames",
+    "area": "record",
+    "program": [
+      "begin",
+      [
+        "define",
+        "probes",
+        [
+          "repo/json",
+          "history/research/probes.json"
+        ]
+      ],
+      [
+        "define",
+        "byCase",
+        [
+          "lambda",
+          [
+            "name"
+          ],
+          [
+            "array/find",
+            "probes",
+            [
+              "lambda",
+              [
+                "p"
+              ],
+              [
+                "string/equals?",
+                [
+                  "object/get",
+                  "p",
+                  [
+                    "quote",
+                    "case"
+                  ],
+                  ""
+                ],
+                "name"
+              ]
+            ],
+            {}
+          ]
+        ]
+      ],
+      [
+        "define",
+        "usesRegex",
+        [
+          "lambda",
+          [
+            "name"
+          ],
+          [
+            "string/includes",
+            [
+              "object/json-stringify",
+              [
+                "byCase",
+                "name"
+              ]
+            ],
+            [
+              "quote",
+              "string/matches?"
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "usesRegex",
+              [
+                "quote",
+                "docs-example-too-slow"
+              ]
+            ],
+            [
+              "boolean/and",
+              [
+                "usesRegex",
+                [
+                  "quote",
+                  "docs-example-unexpected-error"
+                ]
+              ],
+              [
+                "boolean/and",
+                [
+                  "usesRegex",
+                  [
+                    "quote",
+                    "new-grid-exception"
+                  ]
+                ],
+                [
+                  "usesRegex",
+                  [
+                    "quote",
+                    "mutation-not-caught"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "resilient"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "brittle"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "guidelines-document-resilient-probes",
+    "area": "docs",
+    "program": [
+      "begin",
+      [
+        "define",
+        "md",
+        [
+          "repo/read",
+          "guidelines/recording-changes.md"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "string/matches?",
+              "md",
+              [
+                "quote",
+                "string/matches\\?|behavioral|glob"
+              ]
+            ],
+            [
+              "string/matches?",
+              "md",
+              [
+                "quote",
+                "verbatim|snippet|indentation"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "documented"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "undocumented"
           ]
         ]
       ]

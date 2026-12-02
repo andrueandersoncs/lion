@@ -14,13 +14,14 @@ if printf '%s\n' "$STAGED_FILES" | grep -qE '^(docs-model/|docs/|packages/(core|
 fi
 
 # Run the tests the change can reach via `bun run affected --run` on all branches
-# when a reach map exists (unless LION_FULL_TESTS=1). Full suite runs in CI and
-# before merge.
-if [ -z "$LION_FULL_TESTS" ] && [ -f out/reach/map.json ]; then
+# when a reach map exists (locally or in the shared git common dir), unless LION_FULL_TESTS=1.
+# Full suite runs in CI and before merge.
+SHARED_REACH_MAP="$(git rev-parse --git-common-dir 2>/dev/null)/lion-reach-map.json"
+if [ -z "$LION_FULL_TESTS" ] && { [ -f out/reach/map.json ] || [ -f "$SHARED_REACH_MAP" ]; }; then
   bunx turbo build || exit 1
   bun run affected --run || exit 1
 else
-  bun run test --concurrency=1 || exit 1
+  bunx turbo test --concurrency=1 || exit 1
 fi
 
 # Format only staged handwritten files with Ultracite (generated TS is excluded in biome.jsonc).
