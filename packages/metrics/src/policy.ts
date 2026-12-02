@@ -105,6 +105,19 @@ export interface FrictionLessonFact {
   readonly surface: string;
 }
 
+export interface WorkspaceTestConfigFact {
+  readonly dir: string;
+  readonly hasTests: boolean;
+  readonly hasVitestConfig: boolean;
+  readonly pkg: string;
+  readonly testScript: string;
+}
+
+export interface TurboBuildTaskFact {
+  readonly excludesTests: boolean;
+  readonly task: string;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -132,11 +145,14 @@ export interface RepoFacts {
   readonly specTheorems?: readonly SpecTheoremFact[];
   readonly specTotals?: SpecTotalsFact;
   readonly stdlibFns: readonly string[];
+  readonly turboBuildTasks?: readonly TurboBuildTaskFact[];
+  readonly turboDuplicateKeys?: readonly string[];
   readonly verifiedGates?: readonly string[];
   readonly versionSources: readonly VersionSourceFact[];
   readonly workspaceDeclaredDeps?: readonly WorkspaceDepRangeFact[];
   readonly workspaceDeps: readonly (readonly [string, string])[];
   readonly workspacePkgs: readonly WorkspacePackageFact[];
+  readonly workspaceTestConfigs?: readonly WorkspaceTestConfigFact[];
 }
 
 export interface PolicyViolation {
@@ -1094,6 +1110,223 @@ const collectFrictionLedgerData = (repoRoot: string) => {
   };
 };
 
+const hasTestFilesUnder = (dir: string): boolean => {
+  if (!existsSync(dir)) {
+    return false;
+  }
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (hasTestFilesUnder(full)) {
+        return true;
+      }
+    } else if (
+      entry.isFile() &&
+      (entry.name.endsWith(".test.ts") || entry.name.endsWith(".test.tsx"))
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
+
+/**
+ * Collects per-workspace Vitest configuration and `scripts.test` metadata so
+ * Lion's repo policy can verify uniform `vitest.config.ts` coverage and forbid
+ * post-`vitest run &&` test scripts that break CLI argument forwarding.
+ */
+export const collectWorkspaceTestConfigs = (
+  repoRoot: string,
+  workspacePkgs: readonly WorkspacePackageFact[]
+): WorkspaceTestConfigFact[] =>
+  workspacePkgs.map((pkg) => {
+    const pkgDir = join(repoRoot, pkg.dir);
+    const manifestPath = join(pkgDir, "package.json");
+    const manifest = existsSync(manifestPath)
+      ? readJsonFile<{ scripts?: Record<string, string> }>(manifestPath)
+      : {};
+    return {
+      dir: pkg.dir,
+      hasTests: hasTestFilesUnder(join(pkgDir, "src")),
+      hasVitestConfig: existsSync(join(pkgDir, "vitest.config.ts")),
+      pkg: pkg.name,
+      testScript: manifest.scripts?.test ?? "",
+    };
+  });
+
+const REQUIRED_BUILD_TEST_EXCLUSIONS = [
+  "$TURBO_DEFAULT$",
+  "!src/**/*.test.ts",
+  "!src/**/*.test.tsx",
+  "!src/**/tests/**",
+] as const;
+
+interface JsonScanCursor {
+  i: number;
+  readonly text: string;
+}
+
+const skipJsonWs = (cursor: JsonScanCursor): void => {
+  while (
+    cursor.i < cursor.text.length &&
+    WHITESPACE_RE.test(cursor.text[cursor.i] ?? "")
+  ) {
+    cursor.i += 1;
+  }
+};
+
+const readJsonString = (cursor: JsonScanCursor): string | undefined => {
+  if (cursor.text[cursor.i] !== '"') {
+    return undefined;
+  }
+  const start = cursor.i;
+  cursor.i += 1;
+  while (cursor.i < cursor.text.length) {
+    const ch = cursor.text[cursor.i];
+    cursor.i += 1;
+    if (ch === "\\") {
+      cursor.i += 1;
+      continue;
+    }
+    if (ch === '"') {
+      try {
+        return JSON.parse(cursor.text.slice(start, cursor.i)) as string;
+      } catch {
+        return undefined;
+      }
+    }
+  }
+  return undefined;
+};
+
+const scanJsonObject = (
+  cursor: JsonScanCursor,
+  duplicates: Set<string>
+): void => {
+  cursor.i += 1;
+  const seen = new Set<string>();
+  while (cursor.i < cursor.text.length) {
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === "}") {
+      cursor.i += 1;
+      return;
+    }
+    const key = readJsonString(cursor);
+    if (key === undefined) {
+      cursor.i += 1;
+      return;
+    }
+    if (seen.has(key)) {
+      duplicates.add(key);
+    } else {
+      seen.add(key);
+    }
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === ":") {
+      cursor.i += 1;
+    }
+    scanJsonValue(cursor, duplicates);
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === ",") {
+      cursor.i += 1;
+    }
+  }
+};
+
+const scanJsonArray = (
+  cursor: JsonScanCursor,
+  duplicates: Set<string>
+): void => {
+  cursor.i += 1;
+  while (cursor.i < cursor.text.length) {
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === "]") {
+      cursor.i += 1;
+      return;
+    }
+    scanJsonValue(cursor, duplicates);
+    skipJsonWs(cursor);
+    if (cursor.text[cursor.i] === ",") {
+      cursor.i += 1;
+    }
+  }
+};
+
+const scanJsonValue = (
+  cursor: JsonScanCursor,
+  duplicates: Set<string>
+): void => {
+  skipJsonWs(cursor);
+  const ch = cursor.text[cursor.i];
+  if (ch === "{") {
+    scanJsonObject(cursor, duplicates);
+    return;
+  }
+  if (ch === "[") {
+    scanJsonArray(cursor, duplicates);
+    return;
+  }
+  if (ch === '"') {
+    readJsonString(cursor);
+    return;
+  }
+  while (cursor.i < cursor.text.length) {
+    const next = cursor.text[cursor.i] ?? "";
+    if (
+      next === "," ||
+      next === "}" ||
+      next === "]" ||
+      WHITESPACE_RE.test(next)
+    ) {
+      return;
+    }
+    cursor.i += 1;
+  }
+};
+
+/** Returns sorted unique object keys duplicated within the same JSON object at any nesting level. */
+export const findDuplicateJsonKeys = (text: string): readonly string[] => {
+  const duplicates = new Set<string>();
+  scanJsonValue({ i: 0, text }, duplicates);
+  return [...duplicates].sort();
+};
+
+const turboTaskExcludesTests = (task: unknown): boolean => {
+  if (typeof task !== "object" || task === null || Array.isArray(task)) {
+    return false;
+  }
+  const inputs = (task as Record<string, unknown>).inputs;
+  if (!Array.isArray(inputs)) {
+    return false;
+  }
+  return REQUIRED_BUILD_TEST_EXCLUSIONS.every((item) => inputs.includes(item));
+};
+
+const collectTurboConfigData = (repoRoot: string) => {
+  const turboPath = join(repoRoot, "turbo.json");
+  if (!existsSync(turboPath)) {
+    return {
+      turboBuildTasks: [] as TurboBuildTaskFact[],
+      turboDuplicateKeys: [] as readonly string[],
+    };
+  }
+  const raw = readFileSync(turboPath, "utf8");
+  const turboDuplicateKeys = findDuplicateJsonKeys(raw);
+  const parsed = JSON.parse(raw) as {
+    readonly tasks?: Readonly<Record<string, unknown>>;
+  };
+  const turboBuildTasks: TurboBuildTaskFact[] = [];
+  for (const [task, config] of Object.entries(parsed.tasks ?? {})) {
+    if (task === "build" || task.endsWith("#build")) {
+      turboBuildTasks.push({
+        excludesTests: turboTaskExcludesTests(config),
+        task,
+      });
+    }
+  }
+  return { turboBuildTasks, turboDuplicateKeys };
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
@@ -1104,6 +1337,11 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const mutationCatalog = collectMutationCatalog(repoRoot);
   const lockData = collectLockfileSyncData(repoRoot);
   const frictionData = collectFrictionLedgerData(repoRoot);
+  const workspaceTestConfigs = collectWorkspaceTestConfigs(
+    repoRoot,
+    pkgData.workspacePkgs
+  );
+  const turboData = collectTurboConfigData(repoRoot);
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -1137,6 +1375,8 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
       ? {}
       : { specTotals: specData.specTotals }),
     stdlibFns,
+    turboBuildTasks: turboData.turboBuildTasks,
+    turboDuplicateKeys: turboData.turboDuplicateKeys,
     verifiedGates: frictionData.verifiedGates,
     versionSources: [
       ...pkgData.versionSources,
@@ -1145,6 +1385,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     workspaceDeclaredDeps: lockData.workspaceDeclaredDeps,
     workspaceDeps: pkgData.workspaceDeps,
     workspacePkgs: pkgData.workspacePkgs,
+    workspaceTestConfigs,
   };
 };
 
@@ -1192,6 +1433,20 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   }
   pushUnary(atoms, "verified_gate", facts.verifiedGates);
   pushUnary(atoms, "duplicate_friction_lesson", facts.duplicateFrictionLessons);
+  for (const tc of facts.workspaceTestConfigs ?? []) {
+    atoms.push([
+      "workspace_test_config",
+      q(tc.pkg),
+      q(tc.dir),
+      tc.hasTests,
+      tc.hasVitestConfig,
+      q(tc.testScript),
+    ]);
+  }
+  pushUnary(atoms, "turbo_duplicate_key", facts.turboDuplicateKeys);
+  for (const task of facts.turboBuildTasks ?? []) {
+    atoms.push(["turbo_build_task", q(task.task), task.excludesTests]);
+  }
 };
 
 const pushGuaranteeAtoms = (atoms: unknown[], facts: RepoFacts): void => {
@@ -1570,6 +1825,12 @@ export const formatPolicyHint = (
   }
   if (violation.kind === "guarantee-limit-drift") {
     return "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`";
+  }
+  if (violation.kind === "missing-vitest-project-config") {
+    return `add ${violation.detail} importing sharedVitestTestConfig from ../../vitest.shared.ts`;
+  }
+  if (violation.kind === "chained-vitest-test-script") {
+    return `keep scripts.test ending with "vitest run" (move post-test checks into a separate script) so CLI file filters forward to Vitest`;
   }
   return undefined;
 };

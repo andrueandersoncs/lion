@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 386 questions have been decided, 196 records explain them, and of what the records assert, 1034 hold when Lion is run, 0 are broken, 557 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 388 questions have been decided, 198 records explain them, and of what the records assert, 1045 hold when Lion is run, 0 are broken, 559 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -387,9 +387,11 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`preflight-unclaimed-commits-in-merge-main`](#preflight-unclaimed-commits-in-merge-main) | `block-merge-main-preflight-on-unclaimed-main-to-head-commits` | [Pre-flight unclaimed commit guard in merge-main and deduplication of friction.json merge driver](#merge-main-unclaimed-preflight-and-friction-driver-dedup) |
 | 2026-12-02 | [`grid-meta-parallel-split`](#grid-meta-parallel-split) | `split-grid-known-worker-file` | [Parallelize grid-meta test workers and validate topic friction ledgers in history plan](#grid-meta-split-and-plan-friction-validation) |
 | 2026-12-02 | [`plan-topic-friction-validation`](#plan-topic-friction-validation) | `validate-topic-friction-in-plan` | [Parallelize grid-meta test workers and validate topic friction ledgers in history plan](#grid-meta-split-and-plan-friction-validation) |
+| 2026-12-02 | [`turbo-build-test-exclusions-and-duplicate-key-policy`](#turbo-build-test-exclusions-and-duplicate-key-policy) | `turbo-build-test-exclusions-and-policy-gates` | [Exclude test files from Turbo build inputs and enforce turbo.json duplicate-key and test-exclusion invariants in Lion policy](#turbo-build-test-exclusions-and-duplicate-key-policy) |
 | 2026-12-02 | [`extract-batch-orchestration-split`](#extract-batch-orchestration-split) | `separate-extract-batch-module-outside-compiler-files` | [DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection](#devex-scaffold-and-extract-batch) |
 | 2026-12-02 | [`history-new-note-scaffold`](#history-new-note-scaffold) | `live-schema-backed-new-note-subcommand` | [DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection](#devex-scaffold-and-extract-batch) |
 | 2026-12-02 | [`merge-main-bare-config-guard`](#merge-main-bare-config-guard) | `explicit-main-bare-config-blocker` | [DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection](#devex-scaffold-and-extract-batch) |
+| 2026-12-02 | [`systemic-renderer-copyof-and-vitest-policy`](#systemic-renderer-copyof-and-vitest-policy) | `systemic-class-elimination-with-policy-gates` | [Systemically eliminate optional-field renderer crashes, repeated static LogicDatabase rebuilds, and Vitest test-script drift](#systemic-outputs-null-safety-copyof-and-vitest-policy) |
 | 2026-12-02 | [`history-plan-runs-core-record-rules-directly`](#history-plan-runs-core-record-rules-directly) | `evaluate-history-core-rules-in-plan` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
 | 2026-12-02 | [`single-canonical-friction-merger-across-metrics`](#single-canonical-friction-merger-across-metrics) | `one-mergeFrictionJson-and-shared-conflict-resolver` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
 
@@ -8908,6 +8910,38 @@ Now: `validate-topic-friction-in-plan`.
 
 - 2026-12-02 `plan-topic-friction-validation`: `validate-topic-friction-in-plan` over `defer-all-friction-checks-to-policy`: "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>." (`grid-meta-split-and-plan-friction-validation.json`)
 
+<a id="turbo-build-test-exclusions-and-duplicate-key-policy"></a>
+
+## turbo-build-test-exclusions-and-duplicate-key-policy
+
+Now: `turbo-build-test-exclusions-and-policy-gates`.
+
+- 2026-12-02 `turbo-build-test-exclusions-and-duplicate-key-policy`: `turbo-build-test-exclusions-and-policy-gates` over `root-build-only-without-policy`: "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key. Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`." (`turbo-build-test-exclusions-and-duplicate-key-policy.json`)
+
+<a id="turbo-build-test-exclusions-and-duplicate-key-policy"></a>
+
+### Exclude test files from Turbo build inputs and enforce turbo.json duplicate-key and test-exclusion invariants in Lion policy
+
+Recorded 2026-12-02 in `history/notes/turbo-build-test-exclusions-and-duplicate-key-policy.json`.
+
+**Context.** Editing a test-only file such as `packages/core/src/logic/tests/waiting.test.ts` invalidated `@lionlang/core#build` (which hashed 149 test files out of 316 inputs, and 228 test files across all 10 packages) and cascaded unnecessary rebuilds of `@lionlang/ui`, `@lionlang/cli`, and `@lionlang/site-runtime` during every pre-commit `bunx turbo build`. Inspection of `turbo.json` also uncovered a duplicate `"docs"` task key left by concurrent merges that `JSON.parse` silently shadowed.
+
+**Decision.** Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key. Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`.
+
+**Consequences.** Test-only edits keep `@lionlang/core#build` and all downstream package builds at 0 hashed test inputs and Turbo cache hits (removing 228 test files from build hashes across the monorepo), while `bun run policy` permanently prevents duplicate JSON keys or test-hashing regressions in `turbo.json` with kernel-verified `why` proofs.
+
+**Alternatives considered.**
+
+- Exclude test files only in `tasks.build` without `@lionlang/site-runtime#build` or policy enforcement. In Turborepo, package-specific task entries like `@lionlang/site-runtime#build` do not inherit root `tasks.build.inputs`, and without a declarative policy gate future merges could re-introduce duplicate keys or drop test exclusions silently.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `turbo-build-test-exclusions-and-duplicate-key-policy`: `turbo-build-test-exclusions-and-policy-gates`. "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key. Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
+- Holds when Lion is run: rule `turbo-build-excludes-tests-and-no-duplicate-keys` holds. "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key."
+- Holds when Lion is run: rule `policy-enforces-turbo-build-and-duplicate-keys` holds. "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
+- Holds when Lion is run: `turbo-build-excludes-tests-and-unique-keys` is `clean`. "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key."
+- Holds when Lion is run: `policy-enforces-turbo-build-and-duplicate-keys` is `enforced`. "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
+
 <a id="extract-batch-orchestration-split"></a>
 
 ## extract-batch-orchestration-split
@@ -8961,6 +8995,42 @@ Now: `live-schema-backed-new-note-subcommand`.
 Now: `explicit-main-bare-config-blocker`.
 
 - 2026-12-02 `merge-main-bare-config-guard`: `explicit-main-bare-config-blocker` over `silent-git-config-mutation`, `generic-main-worktree-missing`: "add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config`" (`devex-scaffold-and-extract-batch.json`)
+
+<a id="systemic-renderer-copyof-and-vitest-policy"></a>
+
+## systemic-renderer-copyof-and-vitest-policy
+
+Now: `systemic-class-elimination-with-policy-gates`.
+
+- 2026-12-02 `systemic-renderer-copyof-and-vitest-policy`: `systemic-class-elimination-with-policy-gates` over `one-off-per-file-fixes`, `remove-standing-history-test-check`: "Eliminate all three classes systemically with automated prevention gates: (1) guard context, decision, and consequences with value/string? in history/outputs.json and prove with a universal property test in record.test.ts that every subset of optional Notes fields renders cleanly; (2) export staticModelSteps and worldFactStepsOf from worlds.ts and switch both record.test.ts and docs-model.test.ts to clone a preloaded baseDb via copyOf(baseDb, [], true) with an equivalence property verifying identical results against fresh LogicDatabase runs; (3) add packages/typesafe-ai/vitest.config.ts, reject unexpected positional arguments in packages/history/history.ts check/write with a bunx vitest run hint, and add declarative Lion policy invariants (missing-vitest-project-config and chained-vitest-test-script) in packages/metrics/src/policy.ts and policy/repo-invariants.json so these regressions cannot recur in any package." (`systemic-outputs-null-safety-copyof-and-vitest-policy.json`)
+
+<a id="systemic-outputs-null-safety-copyof-and-vitest-policy"></a>
+
+### Systemically eliminate optional-field renderer crashes, repeated static LogicDatabase rebuilds, and Vitest test-script drift
+
+Recorded 2026-12-02 in `history/notes/systemic-outputs-null-safety-copyof-and-vitest-policy.json`.
+
+**Context.** Three recurring failure classes surfaced during development: (1) history/outputs.json unconditionally concatenated optional Notes fields (context, decision, consequences) with null defaults, causing LogicError whenever a titled decision note omitted an optional field permitted by history/core.json; (2) remaining heavy Lion-model property suites (packages/history/src/tests/record.test.ts at 423.5s and packages/site-runtime/src/tests/docs-model.test.ts) still rebuilt static Lion rule/schema databases from scratch inside every property iteration instead of cloning a preloaded baseDb with copyOf(baseDb, [], true); and (3) packages/typesafe-ai lacked vitest.config.ts (breaking uniform root bunx vitest run <path>) while chained vitest run && scripts silently passed stray file arguments to downstream tools.
+
+**Decision.** Eliminate all three classes systemically with automated prevention gates: (1) guard context, decision, and consequences with value/string? in history/outputs.json and prove with a universal property test in record.test.ts that every subset of optional Notes fields renders cleanly; (2) export staticModelSteps and worldFactStepsOf from worlds.ts and switch both record.test.ts and docs-model.test.ts to clone a preloaded baseDb via copyOf(baseDb, [], true) with an equivalence property verifying identical results against fresh LogicDatabase runs; (3) add packages/typesafe-ai/vitest.config.ts, reject unexpected positional arguments in packages/history/history.ts check/write with a bunx vitest run hint, and add declarative Lion policy invariants (missing-vitest-project-config and chained-vitest-test-script) in packages/metrics/src/policy.ts and policy/repo-invariants.json so these regressions cannot recur in any package.
+
+**Consequences.** Every schema-valid Notes file renders safely regardless of which optional sections are omitted; record.test.ts and docs-model.test.ts avoid redundant static rule compilation across hundreds of property iterations; all 9 packages with tests share sharedVitestTestConfig() and root bunx vitest run <path>; and bun run policy permanently prevents missing vitest.config.ts files or new post-vitest chained scripts across the monorepo.
+
+**Alternatives considered.**
+
+- Fix only the consequences field and split record.test.ts without policy invariants. Leaves context/decision unguarded, leaves docs-model.test.ts recompiling static rules per run, leaves packages/typesafe-ai missing vitest.config.ts, and allows the same failure classes to reappear in other files or packages.
+- Remove && bun run history.ts check from packages/history/package.json. Would violate the standing probe in history/research/probes/record.json; instead we allowlist @lionlang/history explicitly in policy/repo-invariants.json, forbid all other packages from chaining after vitest run, and reject stray args in history.ts with a clear bunx vitest run hint.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `systemic-renderer-copyof-and-vitest-policy`: `systemic-class-elimination-with-policy-gates`. "Eliminate all three classes systemically with automated prevention gates: (1) guard context, decision, and consequences with value/string? in history/outputs.json and prove with a universal property test in record.test.ts that every subset of optional Notes fields renders cleanly; (2) export staticModelSteps and worldFactStepsOf from worlds.ts and switch both record.test.ts and docs-model.test.ts to clone a preloaded baseDb via copyOf(baseDb, [], true) with an equivalence property verifying identical results against fresh LogicDatabase runs; (3) add packages/typesafe-ai/vitest.config.ts, reject unexpected positional arguments in packages/history/history.ts check/write with a bunx vitest run hint, and add declarative Lion policy invariants (missing-vitest-project-config and chained-vitest-test-script) in packages/metrics/src/policy.ts and policy/repo-invariants.json so these regressions cannot recur in any package."
+- Holds when Lion is run: rule `outputs-guards-all-optional-notes-fields` holds. "(1) guard context, decision, and consequences with value/string? in history/outputs.json and prove with a universal property test in record.test.ts that every subset of optional Notes fields renders cleanly"
+- Holds when Lion is run: rule `heavy-lion-model-tests-clone-preloaded-basedb` holds. "(2) export staticModelSteps and worldFactStepsOf from worlds.ts and switch both record.test.ts and docs-model.test.ts to clone a preloaded baseDb via copyOf(baseDb, [], true) with an equivalence property verifying identical results against fresh LogicDatabase runs"
+- Holds when Lion is run: rule `policy-enforces-vitest-project-configs-and-no-chained-scripts` holds. "(3) add packages/typesafe-ai/vitest.config.ts, reject unexpected positional arguments in packages/history/history.ts check/write with a bunx vitest run hint, and add declarative Lion policy invariants (missing-vitest-project-config and chained-vitest-test-script) in packages/metrics/src/policy.ts and policy/repo-invariants.json so these regressions cannot recur in any package."
+- Holds when Lion is run: `outputs-optional-notes-null-safe` is `guarded`. "(1) guard context, decision, and consequences with value/string? in history/outputs.json and prove with a universal property test in record.test.ts that every subset of optional Notes fields renders cleanly"
+- Holds when Lion is run: `heavy-model-tests-reuse-copyof-basedb` is `preloaded`. "(2) export staticModelSteps and worldFactStepsOf from worlds.ts and switch both record.test.ts and docs-model.test.ts to clone a preloaded baseDb via copyOf(baseDb, [], true) with an equivalence property verifying identical results against fresh LogicDatabase runs"
+- Holds when Lion is run: `monorepo-vitest-project-and-test-script-policy` is `enforced`. "(3) add packages/typesafe-ai/vitest.config.ts, reject unexpected positional arguments in packages/history/history.ts check/write with a bunx vitest run hint, and add declarative Lion policy invariants (missing-vitest-project-config and chained-vitest-test-script) in packages/metrics/src/policy.ts and policy/repo-invariants.json so these regressions cannot recur in any package."
+- Holds when Lion is run: `vitest-project-and-test-script-policy` exists. "add declarative Lion policy invariants (missing-vitest-project-config and chained-vitest-test-script) in packages/metrics/src/policy.ts and policy/repo-invariants.json"
 
 <a id="history-plan-runs-core-record-rules-directly"></a>
 

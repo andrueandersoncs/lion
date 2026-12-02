@@ -505,6 +505,47 @@
     }
   ],
   [
+    "relation",
+    "workspace_test_config",
+    ["pkg", "dir", "has_tests", "has_vitest_config", "test_script"],
+    {
+      "certified": true,
+      "description": "Per-workspace test presence, vitest.config.ts presence, and scripts.test command",
+      "key": ["pkg"]
+    }
+  ],
+  [
+    "relation",
+    "allow_post_vitest_chain",
+    ["pkg"],
+    {
+      "certified": true,
+      "description": "Workspace package explicitly permitted to chain a command after vitest run due to a standing probe",
+      "key": ["pkg"]
+    }
+  ],
+  ["fact", ["allow_post_vitest_chain", "@lionlang/history"]],
+  [
+    "relation",
+    "turbo_duplicate_key",
+    ["key"],
+    {
+      "certified": true,
+      "description": "Object key duplicated within the same JSON object in turbo.json",
+      "key": ["key"]
+    }
+  ],
+  [
+    "relation",
+    "turbo_build_task",
+    ["task", "excludes_tests"],
+    {
+      "certified": true,
+      "description": "Build task in turbo.json and whether its inputs exclude test files",
+      "key": ["task"]
+    }
+  ],
+  [
     "fact",
     ["forbidden_io_target", "fs"],
     ["forbidden_io_target", "http"],
@@ -1074,5 +1115,28 @@
       "defined in multiple friction ledger files"
     ],
     ["duplicate_friction_lesson", "?id"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "missing-vitest-project-config", "?pkg", "?detail"],
+    ["workspace_test_config", "?pkg", "?dir", true, false, "?_"],
+    ["=", "?detail", ["string/concat", "?dir", "/vitest.config.ts"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "chained-vitest-test-script", "?pkg", "?script"],
+    ["workspace_test_config", "?pkg", "?_", "?_", "?_", "?script"],
+    ["not", ["allow_post_vitest_chain", "?pkg"]],
+    ["=", true, ["string/includes", "?script", "vitest run &&"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "turbo-duplicate-key", "?key", "turbo.json"],
+    ["turbo_duplicate_key", "?key"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "turbo-build-hashes-tests", "?task", "turbo.json"],
+    ["turbo_build_task", "?task", false]
   ]
 ]
