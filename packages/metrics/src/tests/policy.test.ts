@@ -13,6 +13,8 @@ import {
   collectRepoFacts,
   diffRepoPolicy,
   evaluateRepoPolicy,
+  extractPolicyHints,
+  extractPolicyViolationKinds,
   type FrictionLessonFact,
   findDuplicateJsonKeys,
   formatPolicyHint,
@@ -671,10 +673,18 @@ describe("declarative Lion repo policy gate", () => {
         "docs-model/pages/reference/guarantees.json"
       );
 
+      const forbiddenIoHint = formatPolicyHint({
+        detail,
+        kind: "forbidden-io",
+        subject: "packages/core/src/x.ts",
+      });
+      expect(forbiddenIoHint).toContain(detail);
+      expect(forbiddenIoHint).toContain("packages/core/src/x.ts");
+
       expect(
         formatPolicyHint({
           detail,
-          kind: "forbidden-io",
+          kind: "unregistered-violation-kind",
           subject: "packages/core/src/x.ts",
         })
       ).toBeUndefined();
@@ -1062,5 +1072,70 @@ describe("declarative Lion repo policy gate", () => {
         }
       }),
     { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "enforces declarative policy_hint completeness via missing-policy-hint with kernel-verified why proofs and renders placeholders generically",
+    {
+      detail: identArb,
+      hasHint: Schema.Boolean,
+      kindSuffix: identArb,
+      subject: identArb,
+    },
+    ({ detail, hasHint, kindSuffix, subject }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const customKind = `custom-rule-${kindSuffix}`;
+        const syntheticProgram = [
+          ...(policyProgram as readonly unknown[]),
+          [
+            "rule",
+            ["policy_violation", customKind, "?p", "synthetic"],
+            ["duplicate_friction_lesson", "?p"],
+          ],
+          ...(hasHint
+            ? [
+                [
+                  "fact",
+                  [
+                    "policy_hint",
+                    customKind,
+                    "fix {subject} ({detail}) via {subject_json}",
+                  ],
+                ],
+              ]
+            : []),
+        ];
+        const report = yield* evaluateRepoPolicy(
+          lion,
+          syntheticProgram,
+          emptyFacts()
+        );
+        const hit = report.violations.find(
+          (v) => v.kind === "missing-policy-hint" && v.subject === customKind
+        );
+        const hints = extractPolicyHints(syntheticProgram);
+        if (hasHint) {
+          expect(hit).toBeUndefined();
+          expect(
+            formatPolicyHint({ detail, kind: customKind, subject }, hints)
+          ).toBe(`fix ${subject} (${detail}) via ${JSON.stringify(subject)}`);
+        } else {
+          expect(report.ok).toBe(false);
+          expect(hit).toBeDefined();
+          if (hit !== undefined) {
+            expect(hit.proofValid).toBe(true);
+            expect(formatPolicyHint(hit, hints)).toContain(customKind);
+          }
+        }
+
+        const liveKinds = extractPolicyViolationKinds(policyProgram);
+        const liveHints = extractPolicyHints(policyProgram);
+        expect(liveKinds.length).toBeGreaterThanOrEqual(35);
+        for (const kind of liveKinds) {
+          expect(liveHints.has(kind), kind).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 15 } }
   );
 });
