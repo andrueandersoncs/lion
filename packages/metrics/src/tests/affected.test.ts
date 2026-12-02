@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
+  buildLockReverseGraph,
   type Change,
   type Checked,
   classifyMergeFiles,
@@ -23,6 +24,7 @@ import {
   READS_SCOPE_MAP,
   type Reached,
   type ReachMap,
+  reachableWorkspacesForLockKey,
   readWorkingTreeEntry,
 } from "../affected.ts";
 import {
@@ -1639,6 +1641,107 @@ describe("scoped reads_repository checks", () => {
         });
       } else {
         expect(result).toEqual({ scoped: false });
+      }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "classifyScopedRootChange scopes hoisted third-party bun.lock changes via transitive reverse-reachability and falls back on root or unreachable keys",
+    {
+      hasDependentWs: boolean,
+      scenario: element([
+        "leaf-transitive",
+        "shared-with-core",
+        "root-dep",
+        "orphaned-pkg",
+      ] as const),
+      ws: element(["agent", "repl", "ui"] as const),
+    },
+    ({ hasDependentWs, scenario, ws }) => {
+      const known = [
+        "packages/agent",
+        "packages/cli",
+        "packages/core",
+        "packages/metrics",
+        "packages/repl",
+        "packages/ui",
+      ];
+      const wsDir = `packages/${ws}`;
+      const wsName = `@lionlang/${ws}`;
+      const beforeObj = {
+        lockfileVersion: 1,
+        packages: {
+          "leaf-dep": [
+            "leaf-dep@1.0.0",
+            "",
+            { dependencies: { sdk: "^1.0.0" } },
+            "sha",
+          ],
+          "orphan-dep": ["orphan-dep@1.0.0", "", {}, "sha"],
+          "root-tool": ["root-tool@1.0.0", "", {}, "sha"],
+          sdk: ["sdk@1.0.0", "", {}, "sha"],
+          "shared-lib": ["shared-lib@1.0.0", "", {}, "sha"],
+        },
+        workspaces: {
+          "": { dependencies: { "root-tool": "^1.0.0" } },
+          "packages/cli": {
+            dependencies: hasDependentWs ? { [wsName]: "workspace:*" } : {},
+            name: "@lionlang/cli",
+          },
+          "packages/core": {
+            dependencies: { "shared-lib": "^1.0.0" },
+            name: "@lionlang/core",
+          },
+          [wsDir]: {
+            dependencies: { "leaf-dep": "^1.0.0", "shared-lib": "^1.0.0" },
+            name: wsName,
+          },
+        },
+      };
+      const afterObj = structuredClone(beforeObj);
+      if (scenario === "leaf-transitive") {
+        afterObj.packages.sdk = ["sdk@2.0.0", "", {}, "sha2"];
+      } else if (scenario === "shared-with-core") {
+        afterObj.packages["shared-lib"] = ["shared-lib@2.0.0", "", {}, "sha2"];
+      } else if (scenario === "root-dep") {
+        afterObj.packages["root-tool"] = ["root-tool@2.0.0", "", {}, "sha2"];
+      } else {
+        afterObj.packages["orphan-dep"] = ["orphan-dep@2.0.0", "", {}, "sha2"];
+      }
+
+      const graph = buildLockReverseGraph(
+        beforeObj.workspaces,
+        beforeObj.packages
+      );
+      const reachedSdk = reachableWorkspacesForLockKey("sdk", graph);
+      expect(reachedSdk.has(wsDir)).toBe(true);
+      expect(reachedSdk.has("packages/cli")).toBe(hasDependentWs);
+      expect(reachedSdk.has("packages/core")).toBe(false);
+
+      const res = classifyScopedRootChange(
+        "bun.lock",
+        JSON.stringify(beforeObj),
+        JSON.stringify(afterObj),
+        known
+      );
+      if (scenario === "leaf-transitive") {
+        const expected = [
+          wsDir,
+          "packages/metrics",
+          ...(hasDependentWs ? ["packages/cli"] : []),
+        ].sort();
+        expect(res).toEqual({ packages: expected, scoped: true });
+      } else if (scenario === "shared-with-core") {
+        const expected = [
+          wsDir,
+          "packages/core",
+          "packages/metrics",
+          ...(hasDependentWs ? ["packages/cli"] : []),
+        ].sort();
+        expect(res).toEqual({ packages: expected, scoped: true });
+      } else {
+        expect(res).toEqual({ scoped: false });
       }
     },
     { arbitrary: { runs: 40 } }

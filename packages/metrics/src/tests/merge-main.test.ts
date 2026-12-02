@@ -33,6 +33,7 @@ import {
   type InProgressGitOp,
   inspectWorktreeGitState,
   isDependencyManifestPath,
+  isDocSourcePath,
   isMutationAnchorSourcePath,
   isTransientMainBlocker,
   MAX_MERGE_RETRIES,
@@ -833,6 +834,45 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       });
       expect(plan.needsInstall).toBe(manifestKind !== "none");
       expect(plan.needsReanchor).toBe(reanchorKind !== "none");
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen sets needsDocs iff a doc source changed cleanly or a doc output conflicted/sentineled",
+    {
+      docKind: Arbitrary.schema(
+        Schema.Literals([
+          "none",
+          "docs-model",
+          "site-runtime",
+          "release",
+          "cli-src",
+          "workspace-pkg",
+        ])
+      ),
+      hasDocSentinel: bool,
+      stem: branchName,
+    },
+    ({ docKind, hasDocSentinel, stem }) => {
+      const paths: Record<typeof docKind, string> = {
+        "cli-src": "packages/cli/src/mcp.ts",
+        "docs-model": `docs-model/pages/reference/${stem}.json`,
+        none: `packages/agent/src/${stem}.ts`,
+        release: `history/releases/2026-12-02-${stem}.json`,
+        "site-runtime": `packages/site-runtime/src/${stem}.ts`,
+        "workspace-pkg": `packages/${stem}/package.json`,
+      };
+      const file = paths[docKind];
+      expect(isDocSourcePath(file)).toBe(docKind !== "none");
+
+      const plan = planPreCommitMergeRegen({
+        changedFiles: [file],
+        conflicted: [],
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths: hasDocSentinel ? ["docs/docs.html"] : [],
+      });
+      expect(plan.needsDocs).toBe(docKind !== "none" || hasDocSentinel);
     },
     { arbitrary: { runs: 40 } }
   );
