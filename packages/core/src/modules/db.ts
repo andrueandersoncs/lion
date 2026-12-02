@@ -6,15 +6,17 @@
  */
 
 import { Effect } from "effect";
-import { logicError, takes } from "@/errors/evaluation";
+import { logicError, takes, WaitingError } from "@/errors/evaluation";
+import { isWriting } from "@/evaluation/asking";
 import { madeNow } from "@/evaluation/environment";
 import { call } from "@/evaluation/special-forms/function";
 import { askDatabase, type LogicDatabase } from "@/logic/database";
 import { filterDatabase, historyOf, pullFromDatabase, txDataOf, txRangeOf, viewDatabaseAsOf, viewDatabaseSince } from "@/logic/datomic";
+import { describeRelation, type DescribeRelationOptions, searchFulltext, type SearchRelationOptions } from "@/logic/fts";
+import { type SearchOptions, searchRelation } from "@/logic/search-index";
 import { type LogicValue, relationOf, show } from "@/logic/terms";
 import { LionAskerService } from "@/services/asker";
 import { LionDatabaseService } from "@/services/database";
-import { type SearchOptions, searchRelation } from "@/logic/search-index";
 
 const resolveRelationName = (value: unknown): string | undefined =>
   (typeof value) === "string" ? value : (relationOf(value))?.name;
@@ -35,7 +37,30 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   const db = yield* LionDatabaseService;
   const view = viewDatabaseAsOf(db, txCutoff);
   return yield* runInView(view, thunk);
-})), "a transaction id and a zero-argument lambda"), "excisions": takes(0, (() => Effect.map(LionDatabaseService, ((db) => [...(db.excisions)]))), "no arguments"), "filter": takes(2, ((predicate: unknown, thunk: unknown) => Effect.gen(function* () {
+})), "a transaction id and a zero-argument lambda"), "describe": takes([0, 2], ((relationOrOpts?: unknown, maybeOpts?: unknown) => Effect.gen(function* () {
+  let relName: string | undefined = undefined;
+  let rawOpts: unknown = undefined;
+  if (relationOrOpts !== undefined) {
+    if (((typeof relationOrOpts) === "object") && (relationOrOpts !== null) && (resolveRelationName(relationOrOpts) === undefined)) {
+      rawOpts = relationOrOpts;
+    } else {
+      {
+        const resolved = resolveRelationName(relationOrOpts);
+        if (resolved === undefined) {
+          return yield* logicError(`db/describe expects a relation name or options record, but found ${show(relationOrOpts)}.`);
+        }
+        relName = resolved;
+        rawOpts = maybeOpts;
+      }
+    }
+  }
+  const opts = ((typeof rawOpts) === "object") && (rawOpts !== null) ? (rawOpts as DescribeRelationOptions) : {  };
+  if (yield* isWriting) {
+    return yield* new WaitingError({ "value": null });
+  }
+  const db = yield* LionDatabaseService;
+  return yield* describeRelation(db, relName, opts);
+})), "optional relation name and describe options"), "excisions": takes(0, (() => Effect.map(LionDatabaseService, ((db) => [...(db.excisions)]))), "no arguments"), "filter": takes(2, ((predicate: unknown, thunk: unknown) => Effect.gen(function* () {
   const db = yield* LionDatabaseService;
   const view = yield* filterDatabase(db, ((datom) => Effect.gen(function* () {
   const res = yield* call(predicate, datom);
@@ -75,7 +100,30 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   }
   const db = yield* LionDatabaseService;
   return yield* pullFromDatabase(db, resolvedName, keyValue, pattern);
-})), "a relation name, a key value, and a pull pattern"), "since": takes(2, ((txCutoff: unknown, thunk: unknown) => Effect.gen(function* () {
+})), "a relation name, a key value, and a pull pattern"), "search": takes([2, 4], ((relationName: unknown, fieldOrQuery: unknown, queryOrOpts?: unknown, fieldOpts?: unknown) => Effect.gen(function* () {
+  const resolved = resolveRelationName(relationName);
+  if (resolved === undefined) {
+    return yield* logicError(`db/search expects a relation or relation name, but found ${show(relationName)}.`);
+  }
+  if (yield* isWriting) {
+    return yield* new WaitingError({ "value": null });
+  }
+  const db = yield* LionDatabaseService;
+  if ((typeof queryOrOpts) === "string") {
+    {
+      if ((typeof fieldOrQuery) !== "string") {
+        return yield* logicError(`db/search expects a string field name, but found ${show(fieldOrQuery)}`);
+      }
+      const sOpts = ((typeof fieldOpts) === "object") && (fieldOpts !== null) ? (fieldOpts as SearchOptions) : {  };
+      return yield* searchRelation(db, resolved, fieldOrQuery, queryOrOpts, sOpts);
+    }
+  }
+  if ((typeof fieldOrQuery) !== "string") {
+    return yield* logicError(`db/search expects a string query, but found ${show(fieldOrQuery)}.`);
+  }
+  const fOpts = ((typeof queryOrOpts) === "object") && (queryOrOpts !== null) ? (queryOrOpts as SearchRelationOptions) : {  };
+  return yield* searchFulltext(db, resolved, fieldOrQuery, fOpts);
+})), "a relation name, a search query string, and optional search options"), "since": takes(2, ((txCutoff: unknown, thunk: unknown) => Effect.gen(function* () {
   if (!(isIntegerNumber(txCutoff))) {
     {
       return yield* logicError(`db/since expects an integer transaction id, but found ${show(txCutoff)}.`);
@@ -105,24 +153,4 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   }
   const db = yield* LionDatabaseService;
   return txRangeOf(db, (startTx as number | undefined), (endTx as number | undefined));
-})), "optional start and end transaction ids"), "search": takes([3, 4], ((relation: unknown, field: unknown, queryText: unknown, options?: unknown) => Effect.gen(function* () {
-  const relName = resolveRelationName(relation);
-  if (relName === undefined) {
-    {
-      return yield* logicError(`db/search expects a relation name or binding, but found ${show(relation)}`);
-    }
-  }
-  if ((typeof field) !== "string") {
-    {
-      return yield* logicError(`db/search expects a string field name, but found ${show(field)}`);
-    }
-  }
-  if ((typeof queryText) !== "string") {
-    {
-      return yield* logicError(`db/search expects a string query, but found ${show(queryText)}`);
-    }
-  }
-  const db = yield* LionDatabaseService;
-  const opts = (((typeof options) === "object") && (options !== null) ? options : {  }) as SearchOptions;
-  return yield* searchRelation(db, relName, field, queryText, opts);
-})), "a relation, a field name, a query string, and optional search options") };
+})), "optional start and end transaction ids") };

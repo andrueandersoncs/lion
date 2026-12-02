@@ -3,119 +3,246 @@
   [
     "relation",
     "message",
-    ["text"],
+    [
+      "text"
+    ],
     {
       "certified": true,
       "description": "Error or diagnostic message emitted by @lionlang/core",
-      "key": ["text"],
-      "synonyms": ["error_message", "diagnostic"]
+      "key": [
+        "text"
+      ],
+      "synonyms": [
+        "error_message",
+        "diagnostic"
+      ]
     }
   ],
   [
     "relation",
     "stated",
-    ["rule", "topic", "says"],
+    [
+      "rule",
+      "topic",
+      "says"
+    ],
     {
       "certified": true,
       "description": "Semantic language rule stated under a topic",
-      "key": ["rule"],
-      "synonyms": ["semantic_rule", "language_rule"]
+      "key": [
+        "rule"
+      ],
+      "synonyms": [
+        "semantic_rule",
+        "language_rule"
+      ]
     }
   ],
   [
     "relation",
     "reads",
-    ["text", "rule"],
+    [
+      "text",
+      "rule"
+    ],
     {
       "certified": true,
       "description": "Mapping from a core error message to the semantic rule it communicates",
       "references": {
-        "rule": ["stated", "rule"],
-        "text": ["message", "text"]
+        "rule": [
+          "stated",
+          "rule"
+        ],
+        "text": [
+          "message",
+          "text"
+        ]
       },
-      "synonyms": ["message_rule_map", "explains_rule"]
+      "synonyms": [
+        "message_rule_map",
+        "explains_rule"
+      ]
     }
   ],
   [
     "relation",
     "kept",
-    ["rule", "because"],
+    [
+      "rule",
+      "because"
+    ],
     {
       "certified": true,
       "description": "Justification for keeping multiple distinct wordings for one semantic rule",
-      "key": ["rule"],
+      "key": [
+        "rule"
+      ],
       "references": {
-        "rule": ["stated", "rule"]
+        "rule": [
+          "stated",
+          "rule"
+        ]
       },
-      "synonyms": ["wording_exception"]
+      "synonyms": [
+        "wording_exception"
+      ]
     }
   ],
   [
     "relation",
     "wordings",
-    ["rule", "texts"],
+    [
+      "rule",
+      "texts"
+    ],
     {
       "certified": true,
       "description": "All live core error wordings expressing a given semantic rule",
       "references": {
-        "rule": ["stated", "rule"]
+        "rule": [
+          "stated",
+          "rule"
+        ]
       },
-      "synonyms": ["rule_messages"]
+      "synonyms": [
+        "rule_messages"
+      ]
     }
   ],
   [
     "rule",
-    ["wordings", "?r", ["aggregate/collect", "?t"]],
-    ["reads", "?t", "?r"],
-    ["message", "?t"]
+    [
+      "wordings",
+      "?r",
+      [
+        "aggregate/collect",
+        "?t"
+      ]
+    ],
+    [
+      "reads",
+      "?t",
+      "?r"
+    ],
+    [
+      "message",
+      "?t"
+    ]
   ],
   [
     "relation",
     "several",
-    ["rule", "topic", "says", "texts"],
+    [
+      "rule",
+      "topic",
+      "says",
+      "texts"
+    ],
     {
       "certified": true,
       "description": "Semantic rules currently expressed by more than one core error wording",
       "references": {
-        "rule": ["stated", "rule"]
+        "rule": [
+          "stated",
+          "rule"
+        ]
       },
-      "synonyms": ["duplicate_wordings"]
+      "synonyms": [
+        "duplicate_wordings"
+      ]
     }
   ],
   [
     "rule",
-    ["several", "?r", "?k", "?s", "?ts"],
-    ["wordings", "?r", "?ts"],
-    ["number/greaterThan", ["array/length", "?ts"], 1],
-    ["stated", "?r", "?k", "?s"]
+    [
+      "several",
+      "?r",
+      "?k",
+      "?s",
+      "?ts"
+    ],
+    [
+      "wordings",
+      "?r",
+      "?ts"
+    ],
+    [
+      "number/greaterThan",
+      [
+        "array/length",
+        "?ts"
+      ],
+      1
+    ],
+    [
+      "stated",
+      "?r",
+      "?k",
+      "?s"
+    ]
   ],
   [
     "relation",
     "to_unify",
-    ["rule", "topic", "says", "texts"],
+    [
+      "rule",
+      "topic",
+      "says",
+      "texts"
+    ],
     {
       "certified": true,
       "description": "Unjustified duplicate error wordings that should be unified into one message",
       "references": {
-        "rule": ["stated", "rule"]
+        "rule": [
+          "stated",
+          "rule"
+        ]
       },
-      "synonyms": ["wordings_to_unify"]
+      "synonyms": [
+        "wordings_to_unify"
+      ]
     }
   ],
   [
     "rule",
-    ["to_unify", "?r", "?k", "?s", "?ts"],
-    ["several", "?r", "?k", "?s", "?ts"],
-    ["not", ["kept", "?r", "?_"]]
+    [
+      "to_unify",
+      "?r",
+      "?k",
+      "?s",
+      "?ts"
+    ],
+    [
+      "several",
+      "?r",
+      "?k",
+      "?s",
+      "?ts"
+    ],
+    [
+      "not",
+      [
+        "kept",
+        "?r",
+        "?_"
+      ]
+    ]
   ],
   [
     "relation",
     "topic_size",
-    ["topic", "rules", "messages"],
+    [
+      "topic",
+      "rules",
+      "messages"
+    ],
     {
       "certified": true,
       "description": "Summary count of semantic rules and live error messages per topic",
-      "synonyms": ["topic_counts"]
+      "synonyms": [
+        "topic_counts"
+      ]
     }
   ],
   [
@@ -123,80 +250,187 @@
     [
       "topic_size",
       "?k",
-      ["aggregate/countUnique", "?r"],
-      ["aggregate/count", "?t"]
+      [
+        "aggregate/countUnique",
+        "?r"
+      ],
+      [
+        "aggregate/count",
+        "?t"
+      ]
     ],
-    ["stated", "?r", "?k", "?_"],
-    ["reads", "?t", "?r"],
-    ["message", "?t"]
+    [
+      "stated",
+      "?r",
+      "?k",
+      "?_"
+    ],
+    [
+      "reads",
+      "?t",
+      "?r"
+    ],
+    [
+      "message",
+      "?t"
+    ]
   ],
   [
     "relation",
     "unread",
-    ["text"],
+    [
+      "text"
+    ],
     {
       "certified": true,
       "description": "Live core error message not yet mapped to any semantic rule",
       "references": {
-        "text": ["message", "text"]
+        "text": [
+          "message",
+          "text"
+        ]
       },
-      "synonyms": ["unclassified_message"]
+      "synonyms": [
+        "unclassified_message"
+      ]
     }
   ],
-  ["rule", ["unread", "?t"], ["message", "?t"], ["not", ["reads", "?t", "?_"]]],
+  [
+    "rule",
+    [
+      "unread",
+      "?t"
+    ],
+    [
+      "message",
+      "?t"
+    ],
+    [
+      "not",
+      [
+        "reads",
+        "?t",
+        "?_"
+      ]
+    ]
+  ],
   [
     "relation",
     "gone",
-    ["text", "rule"],
+    [
+      "text",
+      "rule"
+    ],
     {
       "certified": true,
       "description": "Mapped message text no longer emitted by @lionlang/core",
       "references": {
-        "rule": ["stated", "rule"]
+        "rule": [
+          "stated",
+          "rule"
+        ]
       },
-      "synonyms": ["obsolete_message"]
+      "synonyms": [
+        "obsolete_message"
+      ]
     }
   ],
   [
     "rule",
-    ["gone", "?t", "?r"],
-    ["reads", "?t", "?r"],
-    ["not", ["message", "?t"]]
+    [
+      "gone",
+      "?t",
+      "?r"
+    ],
+    [
+      "reads",
+      "?t",
+      "?r"
+    ],
+    [
+      "not",
+      [
+        "message",
+        "?t"
+      ]
+    ]
   ],
   [
     "relation",
     "unstated",
-    ["rule"],
+    [
+      "rule"
+    ],
     {
       "certified": true,
       "description": "Rule referenced by reads that lacks a stated declaration",
-      "synonyms": ["undeclared_rule"]
+      "synonyms": [
+        "undeclared_rule"
+      ]
     }
   ],
   [
     "rule",
-    ["unstated", "?r"],
-    ["reads", "?_", "?r"],
-    ["not", ["stated", "?r", "?_", "?_"]]
+    [
+      "unstated",
+      "?r"
+    ],
+    [
+      "reads",
+      "?_",
+      "?r"
+    ],
+    [
+      "not",
+      [
+        "stated",
+        "?r",
+        "?_",
+        "?_"
+      ]
+    ]
   ],
   [
     "relation",
     "kept_alone",
-    ["rule"],
+    [
+      "rule"
+    ],
     {
       "certified": true,
       "description": "Rule marked kept that no longer has multiple wordings",
       "references": {
-        "rule": ["stated", "rule"]
+        "rule": [
+          "stated",
+          "rule"
+        ]
       },
-      "synonyms": ["stale_kept_rule"]
+      "synonyms": [
+        "stale_kept_rule"
+      ]
     }
   ],
   [
     "rule",
-    ["kept_alone", "?r"],
-    ["kept", "?r", "?_"],
-    ["not", ["several", "?r", "?_", "?_", "?_"]]
+    [
+      "kept_alone",
+      "?r"
+    ],
+    [
+      "kept",
+      "?r",
+      "?_"
+    ],
+    [
+      "not",
+      [
+        "several",
+        "?r",
+        "?_",
+        "?_",
+        "?_"
+      ]
+    ]
   ],
   [
     "fact",
@@ -204,7 +438,10 @@
       "stated",
       "aggregate-converges",
       "recursion",
-      ["quote", "A lattice aggregate through recursion must stop improving"]
+      [
+        "quote",
+        "A lattice aggregate through recursion must stop improving"
+      ]
     ],
     [
       "stated",
@@ -219,7 +456,10 @@
       "stated",
       "aggregate-through-recursion",
       "recursion",
-      ["quote", "Only a lattice aggregate can go through recursion"]
+      [
+        "quote",
+        "Only a lattice aggregate can go through recursion"
+      ]
     ],
     [
       "stated",
@@ -243,7 +483,10 @@
       "stated",
       "algorithm-argument-kind",
       "calls",
-      ["quote", "A graph algorithm's argument is the kind its column takes"]
+      [
+        "quote",
+        "A graph algorithm's argument is the kind its column takes"
+      ]
     ],
     [
       "stated",
@@ -258,37 +501,55 @@
       "stated",
       "all-of-none",
       "standing",
-      ["quote", "schema/allOf of no schemas allows every value"]
+      [
+        "quote",
+        "schema/allOf of no schemas allows every value"
+      ]
     ],
     [
       "stated",
       "argument-fits",
       "calls",
-      ["quote", "Each argument fits the schema its function takes"]
+      [
+        "quote",
+        "Each argument fits the schema its function takes"
+      ]
     ],
     [
       "stated",
       "argument-is-class",
       "objects",
-      ["quote", "object/new is given a class"]
+      [
+        "quote",
+        "object/new is given a class"
+      ]
     ],
     [
       "stated",
       "argument-is-object",
       "objects",
-      ["quote", "A method is called on an object"]
+      [
+        "quote",
+        "A method is called on an object"
+      ]
     ],
     [
       "stated",
       "arithmetic-finite",
       "numbers",
-      ["quote", "An arithmetic function has a finite result"]
+      [
+        "quote",
+        "An arithmetic function has a finite result"
+      ]
     ],
     [
       "stated",
       "arity",
       "calls",
-      ["quote", "A call gives a function as many arguments as it takes"]
+      [
+        "quote",
+        "A call gives a function as many arguments as it takes"
+      ]
     ],
     [
       "stated",
@@ -312,19 +573,28 @@
       "stated",
       "assert-none",
       "invariants",
-      ["quote", "A query asserting none finds no answer"]
+      [
+        "quote",
+        "A query asserting none finds no answer"
+      ]
     ],
     [
       "stated",
       "assert-option",
       "invariants",
-      ["quote", "An invariant asserts some or none"]
+      [
+        "quote",
+        "An invariant asserts some or none"
+      ]
     ],
     [
       "stated",
       "assert-some",
       "invariants",
-      ["quote", "A query asserting some finds an answer"]
+      [
+        "quote",
+        "A query asserting some finds an answer"
+      ]
     ],
     [
       "stated",
@@ -339,31 +609,46 @@
       "stated",
       "call-head-function",
       "calls",
-      ["quote", "Only a function can be called"]
+      [
+        "quote",
+        "Only a function can be called"
+      ]
     ],
     [
       "stated",
       "column-exists",
       "declarations",
-      ["quote", "A key or a merge names a column of the relation"]
+      [
+        "quote",
+        "A key or a merge names a column of the relation"
+      ]
     ],
     [
       "stated",
       "columns-distinct",
       "declarations",
-      ["quote", "A relation's columns, and its key's columns, are distinct"]
+      [
+        "quote",
+        "A relation's columns, and its key's columns, are distinct"
+      ]
     ],
     [
       "stated",
       "computed-no-rows-of-its-own",
       "data",
-      ["quote", "A computed relation has no facts and no rules of its own"]
+      [
+        "quote",
+        "A computed relation has no facts and no rules of its own"
+      ]
     ],
     [
       "stated",
       "computed-not-recursive",
       "recursion",
-      ["quote", "A computed relation cannot be part of a recursive cycle"]
+      [
+        "quote",
+        "A computed relation cannot be part of a recursive cycle"
+      ]
     ],
     [
       "stated",
@@ -387,13 +672,19 @@
       "stated",
       "continuation-once",
       "library",
-      ["quote", "A continuation func/shift gives goes on once"]
+      [
+        "quote",
+        "A continuation func/shift gives goes on once"
+      ]
     ],
     [
       "stated",
       "database-available",
       "data",
-      ["quote", "A question needs a logic database"]
+      [
+        "quote",
+        "A question needs a logic database"
+      ]
     ],
     [
       "stated",
@@ -417,7 +708,10 @@
       "stated",
       "denominator-not-zero",
       "numbers",
-      ["quote", "A rational's denominator is not 0"]
+      [
+        "quote",
+        "A rational's denominator is not 0"
+      ]
     ],
     [
       "stated",
@@ -441,67 +735,100 @@
       "stated",
       "exists-var-fresh",
       "unknowns",
-      ["quote", "A variable exists lists is not bound by the body too"]
+      [
+        "quote",
+        "A variable exists lists is not bound by the body too"
+      ]
     ],
     [
       "stated",
       "fact-takes-calls",
       "unknowns",
-      ["quote", "fact, retract, and why take relation calls"]
+      [
+        "quote",
+        "fact, retract, and why take relation calls"
+      ]
     ],
     [
       "stated",
       "filter-function-boolean",
       "goals",
-      ["quote", "The function a filter is given gives true or false"]
+      [
+        "quote",
+        "The function a filter is given gives true or false"
+      ]
     ],
     [
       "stated",
       "fits-extra",
       "fitting",
-      ["quote", "A value has no key or item its shape does not expect"]
+      [
+        "quote",
+        "A value has no key or item its shape does not expect"
+      ]
     ],
     [
       "stated",
       "fits-missing",
       "fitting",
-      ["quote", "A value has every key and item its shape requires"]
+      [
+        "quote",
+        "A value has every key and item its shape requires"
+      ]
     ],
     [
       "stated",
       "fits-more",
       "fitting",
-      ["quote", "A failed fit names a few of its problems and counts the rest"]
+      [
+        "quote",
+        "A failed fit names a few of its problems and counts the rest"
+      ]
     ],
     [
       "stated",
       "fits-schema",
       "fitting",
-      ["quote", "A value fits a schema's shape"]
+      [
+        "quote",
+        "A value fits a schema's shape"
+      ]
     ],
     [
       "stated",
       "form-name-defined",
       "names",
-      ["quote", "A body cannot define the name of a form and use the form"]
+      [
+        "quote",
+        "A body cannot define the name of a form and use the form"
+      ]
     ],
     [
       "stated",
       "form-well-formed",
       "forms",
-      ["quote", "An array that names a special form has the form's shape"]
+      [
+        "quote",
+        "An array that names a special form has the form's shape"
+      ]
     ],
     [
       "stated",
       "goal-alternatives-limit",
       "limits",
-      ["quote", "A goal expands to at most so many alternatives"]
+      [
+        "quote",
+        "A goal expands to at most so many alternatives"
+      ]
     ],
     [
       "stated",
       "goal-or-boolean",
       "goals",
-      ["quote", "not, and, and or take goals or booleans"]
+      [
+        "quote",
+        "not, and, and or take goals or booleans"
+      ]
     ],
     [
       "stated",
@@ -525,13 +852,19 @@
       "stated",
       "graph-weights",
       "library",
-      ["quote", "A graph algorithm's weights are at least 0"]
+      [
+        "quote",
+        "A graph algorithm's weights are at least 0"
+      ]
     ],
     [
       "stated",
       "head-no-anonymous",
       "forms",
-      ["quote", "A rule head cannot use the anonymous variable ?_"]
+      [
+        "quote",
+        "A rule head cannot use the anonymous variable ?_"
+      ]
     ],
     [
       "stated",
@@ -555,25 +888,37 @@
       "stated",
       "in-takes-list",
       "goals",
-      ["quote", "The second argument of in is a list"]
+      [
+        "quote",
+        "The second argument of in is a list"
+      ]
     ],
     [
       "stated",
       "includes-undecided",
       "fitting",
-      ["quote", "schema/includes? answers only when it can decide"]
+      [
+        "quote",
+        "schema/includes? answers only when it can decide"
+      ]
     ],
     [
       "stated",
       "inclusion-no-value",
       "fitting",
-      ["quote", "schema/includes? compares schemas, not values"]
+      [
+        "quote",
+        "schema/includes? compares schemas, not values"
+      ]
     ],
     [
       "stated",
       "index-in-range",
       "objects",
-      ["quote", "An index is within the list"]
+      [
+        "quote",
+        "An index is within the list"
+      ]
     ],
     [
       "stated",
@@ -597,20 +942,37 @@
       "stated",
       "key-exists",
       "objects",
-      ["quote", "A record has the key a path or an access asks for"]
+      [
+        "quote",
+        "A record has the key a path or an access asks for"
+      ]
     ],
     [
       "stated",
       "key-not-empty",
       "merges",
-      ["quote", "A key has at least one column"]
+      [
+        "quote",
+        "A key has at least one column"
+      ]
     ],
-    ["stated", "key-one-row", "merges", ["quote", "A key holds one row"]],
+    [
+      "stated",
+      "key-one-row",
+      "merges",
+      [
+        "quote",
+        "A key holds one row"
+      ]
+    ],
     [
       "stated",
       "key-option-shape",
       "merges",
-      ["quote", "The key option is a column name or a list of them"]
+      [
+        "quote",
+        "The key option is a column name or a list of them"
+      ]
     ],
     [
       "stated",
@@ -625,7 +987,10 @@
       "stated",
       "match-case-reachable",
       "match",
-      ["quote", "Each case of a match can be reached"]
+      [
+        "quote",
+        "Each case of a match can be reached"
+      ]
     ],
     [
       "stated",
@@ -640,37 +1005,55 @@
       "stated",
       "match-needs-case",
       "match",
-      ["quote", "A match without a fallback has a case for its value"]
+      [
+        "quote",
+        "A match without a fallback has a case for its value"
+      ]
     ],
     [
       "stated",
       "merge-is-aggregate",
       "merges",
-      ["quote", "A merge combines with an aggregate"]
+      [
+        "quote",
+        "A merge combines with an aggregate"
+      ]
     ],
     [
       "stated",
       "merge-needs-key",
       "merges",
-      ["quote", "A relation that merges has a key"]
+      [
+        "quote",
+        "A relation that merges has a key"
+      ]
     ],
     [
       "stated",
       "merge-not-key",
       "merges",
-      ["quote", "A merge combines a column outside the key"]
+      [
+        "quote",
+        "A merge combines a column outside the key"
+      ]
     ],
     [
       "stated",
       "merge-option-shape",
       "merges",
-      ["quote", "The merge option is a record from a column to an aggregate"]
+      [
+        "quote",
+        "The merge option is a record from a column to an aggregate"
+      ]
     ],
     [
       "stated",
       "method-at-path",
       "objects",
-      ["quote", "A key or a path names a method of the value"]
+      [
+        "quote",
+        "A key or a path names a method of the value"
+      ]
     ],
     [
       "stated",
@@ -685,7 +1068,10 @@
       "stated",
       "misspelled-near",
       "names",
-      ["quote", "A name a letter or two from a bound name reads as misspelled"]
+      [
+        "quote",
+        "A name a letter or two from a bound name reads as misspelled"
+      ]
     ],
     [
       "stated",
@@ -718,25 +1104,37 @@
       "stated",
       "number-digits-limit",
       "limits",
-      ["quote", "A number read from text has at most so many digits"]
+      [
+        "quote",
+        "A number read from text has at most so many digits"
+      ]
     ],
     [
       "stated",
       "number-left-open",
       "standing",
-      ["quote", "A schema the solver reasons over leaves a number open"]
+      [
+        "quote",
+        "A schema the solver reasons over leaves a number open"
+      ]
     ],
     [
       "stated",
       "one-merge",
       "merges",
-      ["quote", "Every rule for a relation that merges agrees on how it merges"]
+      [
+        "quote",
+        "Every rule for a relation that merges agrees on how it merges"
+      ]
     ],
     [
       "stated",
       "one-name-one-kind",
       "declarations",
-      ["quote", "A name is a relation or a schema, not both"]
+      [
+        "quote",
+        "A name is a relation or a schema, not both"
+      ]
     ],
     [
       "stated",
@@ -760,56 +1158,91 @@
       "stated",
       "open-takes-shape",
       "standing",
-      ["quote", "schema/open is given a record or a list of schemas"]
+      [
+        "quote",
+        "schema/open is given a record or a list of schemas"
+      ]
     ],
     [
       "stated",
       "option-known",
       "options",
-      ["quote", "A form takes only the options it knows"]
+      [
+        "quote",
+        "A form takes only the options it knows"
+      ]
     ],
     [
       "stated",
       "option-whole-number",
       "options",
-      ["quote", "A count option is a whole number of at least 0"]
+      [
+        "quote",
+        "A count option is a whole number of at least 0"
+      ]
     ],
-    ["stated", "options-record", "options", ["quote", "Options are a record"]],
+    [
+      "stated",
+      "options-record",
+      "options",
+      [
+        "quote",
+        "Options are a record"
+      ]
+    ],
     [
       "stated",
       "order-by-variables",
       "options",
-      ["quote", "A query orders by its own variables"]
+      [
+        "quote",
+        "A query orders by its own variables"
+      ]
     ],
     [
       "stated",
       "order-option-shape",
       "options",
-      ["quote", "The order option is a variable name or a list of them"]
+      [
+        "quote",
+        "The order option is a variable name or a list of them"
+      ]
     ],
     [
       "stated",
       "owned-var-in-goal",
       "unknowns",
-      ["quote", "The variable some or exists owns appears in its goal"]
+      [
+        "quote",
+        "The variable some or exists owns appears in its goal"
+      ]
     ],
     [
       "stated",
       "owned-var-names",
       "unknowns",
-      ["quote", "some and exists own named logic variables, each once"]
+      [
+        "quote",
+        "some and exists own named logic variables, each once"
+      ]
     ],
     [
       "stated",
       "path-index-list",
       "objects",
-      ["quote", "A numeric path segment indexes a list"]
+      [
+        "quote",
+        "A numeric path segment indexes a list"
+      ]
     ],
     [
       "stated",
       "path-is-string",
       "objects",
-      ["quote", "A path is a string of keys and indexes"]
+      [
+        "quote",
+        "A path is a string of keys and indexes"
+      ]
     ],
     [
       "stated",
@@ -824,19 +1257,28 @@
       "stated",
       "promise-not-reentrant",
       "library",
-      ["quote", "A promise is not forced while it is being forced"]
+      [
+        "quote",
+        "A promise is not forced while it is being forced"
+      ]
     ],
     [
       "stated",
       "quantity-same-units",
       "library",
-      ["quote", "Quantities combined have the same units"]
+      [
+        "quote",
+        "Quantities combined have the same units"
+      ]
     ],
     [
       "stated",
       "quantity-unit-known",
       "library",
-      ["quote", "quantity/in converts to a unit of the same dimension"]
+      [
+        "quote",
+        "quantity/in converts to a unit of the same dimension"
+      ]
     ],
     [
       "stated",
@@ -851,37 +1293,55 @@
       "stated",
       "quote-a-name",
       "names",
-      ["quote", "A string that is a name is quoted to mean the string"]
+      [
+        "quote",
+        "A string that is a name is quoted to mean the string"
+      ]
     ],
     [
       "stated",
       "range-limit",
       "limits",
-      ["quote", "array/range makes at most so many numbers"]
+      [
+        "quote",
+        "array/range makes at most so many numbers"
+      ]
     ],
     [
       "stated",
       "read-before-defined",
       "names",
-      ["quote", "A name is read only after its definition has a value"]
+      [
+        "quote",
+        "A name is read only after its definition has a value"
+      ]
     ],
     [
       "stated",
       "reading-place",
       "numbers",
-      ["quote", "A reading error names its line and column"]
+      [
+        "quote",
+        "A reading error names its line and column"
+      ]
     ],
     [
       "stated",
       "record-keys-unbounded",
       "standing",
-      ["quote", "schema/recordOf allows records with any keys"]
+      [
+        "quote",
+        "schema/recordOf allows records with any keys"
+      ]
     ],
     [
       "stated",
       "relation-declared",
       "declarations",
-      ["quote", "A relation is declared before it is used"]
+      [
+        "quote",
+        "A relation is declared before it is used"
+      ]
     ],
     [
       "stated",
@@ -905,13 +1365,19 @@
       "stated",
       "schema-declared",
       "declarations",
-      ["quote", "A relation's rows name a schema that is declared"]
+      [
+        "quote",
+        "A relation's rows name a schema that is declared"
+      ]
     ],
     [
       "stated",
       "schema-name",
       "declarations",
-      ["quote", "A schema's name is a string that is not a special form's name"]
+      [
+        "quote",
+        "A schema's name is a string that is not a special form's name"
+      ]
     ],
     [
       "stated",
@@ -935,19 +1401,28 @@
       "stated",
       "schema-self-smaller",
       "fitting",
-      ["quote", "A schema asks about itself again only about a smaller value"]
+      [
+        "quote",
+        "A schema asks about itself again only about a smaller value"
+      ]
     ],
     [
       "stated",
       "schema-shape-known",
       "fitting",
-      ["quote", "A schema's shape is known when it is declared"]
+      [
+        "quote",
+        "A schema's shape is known when it is declared"
+      ]
     ],
     [
       "stated",
       "schema-shape-no-question",
       "fitting",
-      ["quote", "A schema's shape asks no question while it is declared"]
+      [
+        "quote",
+        "A schema's shape asks no question while it is declared"
+      ]
     ],
     [
       "stated",
@@ -962,13 +1437,19 @@
       "stated",
       "self-naming-unbounded",
       "standing",
-      ["quote", "A schema that names itself allows values of any size"]
+      [
+        "quote",
+        "A schema that names itself allows values of any size"
+      ]
     ],
     [
       "stated",
       "set-needs-binding",
       "names",
-      ["quote", "set! changes a binding that a scope around it holds"]
+      [
+        "quote",
+        "set! changes a binding that a scope around it holds"
+      ]
     ],
     [
       "stated",
@@ -983,169 +1464,253 @@
       "stated",
       "shape-of-=",
       "forms",
-      ["quote", "The = form has the shape its usage gives"]
+      [
+        "quote",
+        "The = form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-and",
       "forms",
-      ["quote", "The and form has the shape its usage gives"]
+      [
+        "quote",
+        "The and form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-assuming",
       "forms",
-      ["quote", "The assuming form has the shape its usage gives"]
+      [
+        "quote",
+        "The assuming form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-begin",
       "forms",
-      ["quote", "The begin form has the shape its usage gives"]
+      [
+        "quote",
+        "The begin form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-cond",
       "forms",
-      ["quote", "The cond form has the shape its usage gives"]
+      [
+        "quote",
+        "The cond form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-define",
       "forms",
-      ["quote", "The define form has the shape its usage gives"]
+      [
+        "quote",
+        "The define form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-delay",
       "forms",
-      ["quote", "The delay form has the shape its usage gives"]
+      [
+        "quote",
+        "The delay form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-eval",
       "forms",
-      ["quote", "The eval form has the shape its usage gives"]
+      [
+        "quote",
+        "The eval form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-exists",
       "forms",
-      ["quote", "The exists form has the shape its usage gives"]
+      [
+        "quote",
+        "The exists form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-fact",
       "forms",
-      ["quote", "The fact form has the shape its usage gives"]
+      [
+        "quote",
+        "The fact form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-find",
       "forms",
-      ["quote", "The find form has the shape its usage gives"]
+      [
+        "quote",
+        "The find form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-in",
       "forms",
-      ["quote", "The in form has the shape its usage gives"]
+      [
+        "quote",
+        "The in form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-invariant",
       "forms",
-      ["quote", "The invariant form has the shape its usage gives"]
+      [
+        "quote",
+        "The invariant form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-lambda",
       "forms",
-      ["quote", "The lambda form has the shape its usage gives"]
+      [
+        "quote",
+        "The lambda form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-match",
       "forms",
-      ["quote", "The match form has the shape its usage gives"]
+      [
+        "quote",
+        "The match form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-not",
       "forms",
-      ["quote", "The not form has the shape its usage gives"]
+      [
+        "quote",
+        "The not form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-or",
       "forms",
-      ["quote", "The or form has the shape its usage gives"]
+      [
+        "quote",
+        "The or form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-query",
       "forms",
-      ["quote", "The query form has the shape its usage gives"]
+      [
+        "quote",
+        "The query form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-quote",
       "forms",
-      ["quote", "The quote form has the shape its usage gives"]
+      [
+        "quote",
+        "The quote form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-relation",
       "forms",
-      ["quote", "The relation form has the shape its usage gives"]
+      [
+        "quote",
+        "The relation form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-retract",
       "forms",
-      ["quote", "The retract form has the shape its usage gives"]
+      [
+        "quote",
+        "The retract form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-rule",
       "forms",
-      ["quote", "The rule form has the shape its usage gives"]
+      [
+        "quote",
+        "The rule form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-schema",
       "forms",
-      ["quote", "The schema form has the shape its usage gives"]
+      [
+        "quote",
+        "The schema form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-set!",
       "forms",
-      ["quote", "The set! form has the shape its usage gives"]
+      [
+        "quote",
+        "The set! form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-snapshot",
       "forms",
-      ["quote", "The snapshot form has the shape its usage gives"]
+      [
+        "quote",
+        "The snapshot form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-some",
       "forms",
-      ["quote", "The some form has the shape its usage gives"]
+      [
+        "quote",
+        "The some form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shape-of-why",
       "forms",
-      ["quote", "The why form has the shape its usage gives"]
+      [
+        "quote",
+        "The why form has the shape its usage gives"
+      ]
     ],
     [
       "stated",
       "shift-needs-reset",
       "library",
-      ["quote", "func/shift needs a func/reset around it"]
+      [
+        "quote",
+        "func/shift needs a func/reset around it"
+      ]
     ],
     [
       "stated",
@@ -1169,31 +1734,46 @@
       "stated",
       "cond-branch-reachable",
       "forms",
-      ["quote", "No branch of a cond follows an else branch"]
+      [
+        "quote",
+        "No branch of a cond follows an else branch"
+      ]
     ],
     [
       "stated",
       "find-matches",
       "library",
-      ["quote", "array/find without a fallback needs a matching item"]
+      [
+        "quote",
+        "array/find without a fallback needs a matching item"
+      ]
     ],
     [
       "stated",
       "unique-parameters",
       "forms",
-      ["quote", "Each parameter of a lambda is listed once"]
+      [
+        "quote",
+        "Each parameter of a lambda is listed once"
+      ]
     ],
     [
       "stated",
       "solver-call",
       "solver",
-      ["quote", "The solver names the call it cannot reason about"]
+      [
+        "quote",
+        "The solver names the call it cannot reason about"
+      ]
     ],
     [
       "stated",
       "solver-contract",
       "solver",
-      ["quote", "The solver cannot follow a lambda with a contract"]
+      [
+        "quote",
+        "The solver cannot follow a lambda with a contract"
+      ]
     ],
     [
       "stated",
@@ -1217,31 +1797,46 @@
       "stated",
       "solver-finite-number",
       "solver",
-      ["quote", "The solver reasons over finite numbers"]
+      [
+        "quote",
+        "The solver reasons over finite numbers"
+      ]
     ],
     [
       "stated",
       "solver-list-length",
       "solver",
-      ["quote", "The solver needs the length of a list it goes over"]
+      [
+        "quote",
+        "The solver needs the length of a list it goes over"
+      ]
     ],
     [
       "stated",
       "solver-no-schema",
       "solver",
-      ["quote", "A value no goal binds has a schema that can stand for it"]
+      [
+        "quote",
+        "A value no goal binds has a schema that can stand for it"
+      ]
     ],
     [
       "stated",
       "solver-recursion",
       "solver",
-      ["quote", "The solver cannot follow a function that calls itself"]
+      [
+        "quote",
+        "The solver cannot follow a function that calls itself"
+      ]
     ],
     [
       "stated",
       "solver-relation-goal",
       "solver",
-      ["quote", "The solver names the relation goal it cannot reason about"]
+      [
+        "quote",
+        "The solver names the relation goal it cannot reason about"
+      ]
     ],
     [
       "stated",
@@ -1256,7 +1851,10 @@
       "stated",
       "solver-unbound-function",
       "solver",
-      ["quote", "The solver cannot call a function no goal binds"]
+      [
+        "quote",
+        "The solver cannot call a function no goal binds"
+      ]
     ],
     [
       "stated",
@@ -1280,31 +1878,46 @@
       "stated",
       "stand-relation",
       "standing",
-      ["quote", "A relation stands for values only through a relation goal"]
+      [
+        "quote",
+        "A relation stands for values only through a relation goal"
+      ]
     ],
     [
       "stated",
       "text-is-json",
       "numbers",
-      ["quote", "Text read as a program is JSON"]
+      [
+        "quote",
+        "Text read as a program is JSON"
+      ]
     ],
     [
       "stated",
       "topological-acyclic",
       "library",
-      ["quote", "graph/topologicalOrder needs a graph without a cycle"]
+      [
+        "quote",
+        "graph/topologicalOrder needs a graph without a cycle"
+      ]
     ],
     [
       "stated",
       "unbound-name",
       "names",
-      ["quote", "A name that is read is bound to something"]
+      [
+        "quote",
+        "A name that is read is bound to something"
+      ]
     ],
     [
       "stated",
       "value-waits",
       "standing",
-      ["quote", "A value that waits for a logic variable has no value yet"]
+      [
+        "quote",
+        "A value that waits for a logic variable has no value yet"
+      ]
     ],
     [
       "stated",
@@ -1319,7 +1932,10 @@
       "stated",
       "why-ground",
       "unknowns",
-      ["quote", "why explains a fact without variables"]
+      [
+        "quote",
+        "why explains a fact without variables"
+      ]
     ],
     [
       "stated",
@@ -1376,7 +1992,14 @@
       ],
       "array-is-call"
     ],
-    ["reads", ["quote", "\"in\" expects a list, but …."], "in-takes-list"],
+    [
+      "reads",
+      [
+        "quote",
+        "\"in\" expects a list, but …."
+      ],
+      "in-takes-list"
+    ],
     [
       "reads",
       [
@@ -1387,7 +2010,10 @@
     ],
     [
       "reads",
-      ["quote", "\"…\" does not end in a method: \"…\" is …."],
+      [
+        "quote",
+        "\"…\" does not end in a method: \"…\" is …."
+      ],
       "method-at-path"
     ],
     [
@@ -1408,7 +2034,10 @@
     ],
     [
       "reads",
-      ["quote", "\"…\" is a … here, so it cannot also name a …."],
+      [
+        "quote",
+        "\"…\" is a … here, so it cannot also name a …."
+      ],
       "one-name-one-kind"
     ],
     [
@@ -1421,10 +2050,20 @@
     ],
     [
       "reads",
-      ["quote", "\"…\" is keyed by …, but … derived … while … holds."],
+      [
+        "quote",
+        "\"…\" is keyed by …, but … derived … while … holds."
+      ],
       "key-one-row"
     ],
-    ["reads", ["quote", "\"…\" is not a method; it is …."], "method-at-path"],
+    [
+      "reads",
+      [
+        "quote",
+        "\"…\" is not a method; it is …."
+      ],
+      "method-at-path"
+    ],
     [
       "reads",
       [
@@ -1443,7 +2082,10 @@
     ],
     [
       "reads",
-      ["quote", "\"…\" is still being declared"],
+      [
+        "quote",
+        "\"…\" is still being declared"
+      ],
       "schema-being-declared"
     ],
     [
@@ -1478,10 +2120,20 @@
       ],
       "declare-before-naming"
     ],
-    ["reads", ["quote", "; and … more"], "fits-more"],
     [
       "reads",
-      ["quote", "= takes two terms, as in [\"=\", \"?x\", 1]."],
+      [
+        "quote",
+        "; and … more"
+      ],
+      "fits-more"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "= takes two terms, as in [\"=\", \"?x\", 1]."
+      ],
       "shape-of-="
     ],
     [
@@ -1494,7 +2146,10 @@
     ],
     [
       "reads",
-      ["quote", "A condition must be true or false, but …."],
+      [
+        "quote",
+        "A condition must be true or false, but …."
+      ],
       "condition-is-boolean"
     ],
     [
@@ -1507,17 +2162,26 @@
     ],
     [
       "reads",
-      ["quote", "A goal-directed query asked about a value that is not data."],
+      [
+        "quote",
+        "A goal-directed query asked about a value that is not data."
+      ],
       "only-data"
     ],
     [
       "reads",
-      ["quote", "A numeric path segment needs a list, but found …."],
+      [
+        "quote",
+        "A numeric path segment needs a list, but found …."
+      ],
       "path-index-list"
     ],
     [
       "reads",
-      ["quote", "A path must be a string such as \"a.b.0\", but found …."],
+      [
+        "quote",
+        "A path must be a string such as \"a.b.0\", but found …."
+      ],
       "path-is-string"
     ],
     [
@@ -1538,12 +2202,18 @@
     ],
     [
       "reads",
-      ["quote", "A rational's denominator cannot be 0"],
+      [
+        "quote",
+        "A rational's denominator cannot be 0"
+      ],
       "denominator-not-zero"
     ],
     [
       "reads",
-      ["quote", "A rule head cannot use the anonymous variable \"?_\": …."],
+      [
+        "quote",
+        "A rule head cannot use the anonymous variable \"?_\": …."
+      ],
       "head-no-anonymous"
     ],
     [
@@ -1596,17 +2266,26 @@
     ],
     [
       "reads",
-      ["quote", "Cannot follow \"…\" at \"…\": … has no such key."],
+      [
+        "quote",
+        "Cannot follow \"…\" at \"…\": … has no such key."
+      ],
       "key-exists"
     ],
     [
       "reads",
-      ["quote", "Cannot order by …: the query's variables are …."],
+      [
+        "quote",
+        "Cannot order by …: the query's variables are …."
+      ],
       "order-by-variables"
     ],
     [
       "reads",
-      ["quote", "Cannot snapshot the database: …."],
+      [
+        "quote",
+        "Cannot snapshot the database: …."
+      ],
       "snapshot-writes-data"
     ],
     [
@@ -1617,7 +2296,14 @@
       ],
       "new-value-in-recursion"
     ],
-    ["reads", ["quote", "Did you mean \"…\"?"], "misspelled-near"],
+    [
+      "reads",
+      [
+        "quote",
+        "Did you mean \"…\"?"
+      ],
+      "misspelled-near"
+    ],
     [
       "reads",
       [
@@ -1628,7 +2314,10 @@
     ],
     [
       "reads",
-      ["quote", "Expected a class to construct, but found …."],
+      [
+        "quote",
+        "Expected a class to construct, but found …."
+      ],
       "argument-is-class"
     ],
     [
@@ -1641,12 +2330,18 @@
     ],
     [
       "reads",
-      ["quote", "Expected an object, but found …."],
+      [
+        "quote",
+        "Expected an object, but found …."
+      ],
       "argument-is-object"
     ],
     [
       "reads",
-      ["quote", "Facts may only contain data, but the \"…\" of … is …"],
+      [
+        "quote",
+        "Facts may only contain data, but the \"…\" of … is …"
+      ],
       "only-data"
     ],
     [
@@ -1659,12 +2354,18 @@
     ],
     [
       "reads",
-      ["quote", "Index … is outside a list of length …."],
+      [
+        "quote",
+        "Index … is outside a list of length …."
+      ],
       "index-in-range"
     ],
     [
       "reads",
-      ["quote", "Nothing in scope binds \"…\". Did you mean \"…\"?"],
+      [
+        "quote",
+        "Nothing in scope binds \"…\". Did you mean \"…\"?"
+      ],
       "call-head-typo"
     ],
     [
@@ -1683,10 +2384,20 @@
       ],
       "cond-branch-reachable"
     ],
-    ["reads", ["quote", "array/find found no matching item."], "find-matches"],
     [
       "reads",
-      ["quote", "Invent the value in a rule that does not recurse."],
+      [
+        "quote",
+        "array/find found no matching item."
+      ],
+      "find-matches"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Invent the value in a rule that does not recurse."
+      ],
       "new-value-in-recursion"
     ],
     [
@@ -1707,7 +2418,10 @@
     ],
     [
       "reads",
-      ["quote", "No case of the match fits …, and it has no fallback: …."],
+      [
+        "quote",
+        "No case of the match fits …, and it has no fallback: …."
+      ],
       "match-needs-case"
     ],
     [
@@ -1718,7 +2432,14 @@
       ],
       "database-available"
     ],
-    ["reads", ["quote", "Nothing is bound to \"…\". …"], "unbound-name"],
+    [
+      "reads",
+      [
+        "quote",
+        "Nothing is bound to \"…\". …"
+      ],
+      "unbound-name"
+    ],
     [
       "reads",
       [
@@ -1745,7 +2466,10 @@
     ],
     [
       "reads",
-      ["quote", "Relation \"…\" is not declared here."],
+      [
+        "quote",
+        "Relation \"…\" is not declared here."
+      ],
       "relation-declared"
     ],
     [
@@ -1782,12 +2506,18 @@
     ],
     [
       "reads",
-      ["quote", "Relation \"…\" needs at least one key column."],
+      [
+        "quote",
+        "Relation \"…\" needs at least one key column."
+      ],
       "key-not-empty"
     ],
     [
       "reads",
-      ["quote", "Relation \"…\" repeats the column \"…\"…."],
+      [
+        "quote",
+        "Relation \"…\" repeats the column \"…\"…."
+      ],
       "columns-distinct"
     ],
     [
@@ -1830,7 +2560,14 @@
       ],
       "new-value-in-recursion"
     ],
-    ["reads", ["quote", "Rule …: … ….…"], "aggregate-value-kind"],
+    [
+      "reads",
+      [
+        "quote",
+        "Rule …: … ….…"
+      ],
+      "aggregate-value-kind"
+    ],
     [
       "reads",
       [
@@ -1887,10 +2624,20 @@
       ],
       "number-digits-limit"
     ],
-    ["reads", ["quote", "The only … option is \"…\"."], "option-known"],
     [
       "reads",
-      ["quote", "The path \"…\" does not end in a method name."],
+      [
+        "quote",
+        "The only … option is \"…\"."
+      ],
+      "option-known"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "The path \"…\" does not end in a method name."
+      ],
       "method-at-path"
     ],
     [
@@ -1941,7 +2688,14 @@
       ],
       "solver-decides-linear"
     ],
-    ["reads", ["quote", "The text is not JSON: …"], "text-is-json"],
+    [
+      "reads",
+      [
+        "quote",
+        "The text is not JSON: …"
+      ],
+      "text-is-json"
+    ],
     [
       "reads",
       [
@@ -1952,12 +2706,18 @@
     ],
     [
       "reads",
-      ["quote", "The … expected at least one answer but found none: …."],
+      [
+        "quote",
+        "The … expected at least one answer but found none: …."
+      ],
       "assert-some"
     ],
     [
       "reads",
-      ["quote", "The … expected no answers but found …, such as …: …."],
+      [
+        "quote",
+        "The … expected no answers but found …, such as …: …."
+      ],
       "assert-none"
     ],
     [
@@ -1976,7 +2736,14 @@
       ],
       "option-whole-number"
     ],
-    ["reads", ["quote", "There is no key \"…\"…."], "key-exists"],
+    [
+      "reads",
+      [
+        "quote",
+        "There is no key \"…\"…."
+      ],
+      "key-exists"
+    ],
     [
       "reads",
       [
@@ -1995,15 +2762,28 @@
     ],
     [
       "reads",
-      ["quote", "This invariant does not hold, so it was not added."],
+      [
+        "quote",
+        "This invariant does not hold, so it was not added."
+      ],
       "invariant-holds"
     ],
     [
       "reads",
-      ["quote", "To mean the string itself, write [\"quote\", \"…\"]."],
+      [
+        "quote",
+        "To mean the string itself, write [\"quote\", \"…\"]."
+      ],
       "quote-a-name"
     ],
-    ["reads", ["quote", "Unknown … option \"…\". …"], "option-known"],
+    [
+      "reads",
+      [
+        "quote",
+        "Unknown … option \"…\". …"
+      ],
+      "option-known"
+    ],
     [
       "reads",
       [
@@ -2014,7 +2794,10 @@
     ],
     [
       "reads",
-      ["quote", "Unsafe find …: its goal does not bind …."],
+      [
+        "quote",
+        "Unsafe find …: its goal does not bind …."
+      ],
       "bound-before-use"
     ],
     [
@@ -2041,23 +2824,78 @@
       ],
       "schema-self-paradox"
     ],
-    ["reads", ["quote", "a call of …"], "solver-call"],
-    ["reads", ["quote", "a function that calls itself"], "solver-recursion"],
-    ["reads", ["quote", "a lambda with a contract"], "solver-contract"],
-    ["reads", ["quote", "a list of …"], "describes-taken"],
     [
       "reads",
-      ["quote", "a record or list of schemas, and the schema of its rest"],
+      [
+        "quote",
+        "a call of …"
+      ],
+      "solver-call"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a function that calls itself"
+      ],
+      "solver-recursion"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a lambda with a contract"
+      ],
+      "solver-contract"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a list of …"
+      ],
       "describes-taken"
     ],
-    ["reads", ["quote", "a schema and a schema"], "describes-taken"],
     [
       "reads",
-      ["quote", "a schema made from a value no goal binds"],
+      [
+        "quote",
+        "a record or list of schemas, and the schema of its rest"
+      ],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a schema and a schema"
+      ],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a schema made from a value no goal binds"
+      ],
       "solver-unbound-schema"
     ],
-    ["reads", ["quote", "a value and a schema"], "describes-taken"],
-    ["reads", ["quote", "a value that is not empty"], "describes-taken"],
+    [
+      "reads",
+      [
+        "quote",
+        "a value and a schema"
+      ],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a value that is not empty"
+      ],
+      "describes-taken"
+    ],
     [
       "reads",
       [
@@ -2074,10 +2912,20 @@
       ],
       "shape-of-and"
     ],
-    ["reads", ["quote", "another kind of value"], "describes-taken"],
     [
       "reads",
-      ["quote", "array/range can make at most … numbers, but was asked for …."],
+      [
+        "quote",
+        "another kind of value"
+      ],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "array/range can make at most … numbers, but was asked for …."
+      ],
       "range-limit"
     ],
     [
@@ -2104,7 +2952,14 @@
       ],
       "shape-of-begin"
     ],
-    ["reads", ["quote", "computes a new value…"], "new-value-in-recursion"],
+    [
+      "reads",
+      [
+        "quote",
+        "computes a new value…"
+      ],
+      "new-value-in-recursion"
+    ],
     [
       "reads",
       [
@@ -2163,23 +3018,42 @@
     ],
     [
       "reads",
-      ["quote", "expects all numbers or all strings, but found … and …"],
+      [
+        "quote",
+        "expects all numbers or all strings, but found … and …"
+      ],
       "aggregate-value-kind"
     ],
     [
       "reads",
-      ["quote", "expects lists or strings, but found …"],
-      "aggregate-value-kind"
-    ],
-    ["reads", ["quote", "expects lists, but found …"], "aggregate-value-kind"],
-    [
-      "reads",
-      ["quote", "expects [key, value] pairs, but found …"],
+      [
+        "quote",
+        "expects lists or strings, but found …"
+      ],
       "aggregate-value-kind"
     ],
     [
       "reads",
-      ["quote", "expects numbers, but found …"],
+      [
+        "quote",
+        "expects lists, but found …"
+      ],
+      "aggregate-value-kind"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "expects [key, value] pairs, but found …"
+      ],
+      "aggregate-value-kind"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "expects numbers, but found …"
+      ],
       "aggregate-value-kind"
     ],
     [
@@ -2206,11 +3080,28 @@
       ],
       "shift-needs-reset"
     ],
-    ["reads", ["quote", "… found a cycle among ……."], "topological-acyclic"],
-    ["reads", ["quote", "has no finite result"], "arithmetic-finite"],
     [
       "reads",
-      ["quote", "has no finite result, or would have more than … digits"],
+      [
+        "quote",
+        "… found a cycle among ……."
+      ],
+      "topological-acyclic"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "has no finite result"
+      ],
+      "arithmetic-finite"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "has no finite result, or would have more than … digits"
+      ],
       "arithmetic-finite"
     ],
     [
@@ -2229,8 +3120,22 @@
       ],
       "shape-of-invariant"
     ],
-    ["reads", ["quote", "invents a value for …"], "new-value-in-recursion"],
-    ["reads", ["quote", "it leaves no number open"], "number-left-open"],
+    [
+      "reads",
+      [
+        "quote",
+        "invents a value for …"
+      ],
+      "new-value-in-recursion"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "it leaves no number open"
+      ],
+      "number-left-open"
+    ],
     [
       "reads",
       [
@@ -2239,7 +3144,14 @@
       ],
       "shape-of-lambda"
     ],
-    ["reads", ["quote", "line …, column …"], "reading-place"],
+    [
+      "reads",
+      [
+        "quote",
+        "line …, column …"
+      ],
+      "reading-place"
+    ],
     [
       "reads",
       [
@@ -2250,7 +3162,10 @@
     ],
     [
       "reads",
-      ["quote", "no part of schema/allOf says what kind its values are"],
+      [
+        "quote",
+        "no part of schema/allOf says what kind its values are"
+      ],
       "all-of-no-kind"
     ],
     [
@@ -2269,10 +3184,20 @@
       ],
       "shape-of-or"
     ],
-    ["reads", ["quote", "quantity/in: … is not in …."], "quantity-unit-known"],
     [
       "reads",
-      ["quote", "quantity/…: … and … have different units."],
+      [
+        "quote",
+        "quantity/in: … is not in …."
+      ],
+      "quantity-unit-known"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "quantity/…: … and … have different units."
+      ],
       "quantity-same-units"
     ],
     [
@@ -2285,7 +3210,10 @@
     ],
     [
       "reads",
-      ["quote", "quote takes one value, as in [\"quote\", [\"a\", \"b\"]]."],
+      [
+        "quote",
+        "quote takes one value, as in [\"quote\", [\"a\", \"b\"]]."
+      ],
       "shape-of-quote"
     ],
     [
@@ -2322,7 +3250,10 @@
     ],
     [
       "reads",
-      ["quote", "schema/allOf of no schemas allows every value"],
+      [
+        "quote",
+        "schema/allOf of no schemas allows every value"
+      ],
       "all-of-none"
     ],
     [
@@ -2359,7 +3290,10 @@
     ],
     [
       "reads",
-      ["quote", "snapshot takes nothing, as in [\"snapshot\"]."],
+      [
+        "quote",
+        "snapshot takes nothing, as in [\"snapshot\"]."
+      ],
       "shape-of-snapshot"
     ],
     [
@@ -2386,20 +3320,68 @@
       ],
       "describes-taken"
     ],
-    ["reads", ["quote", "that are each …"], "describes-taken"],
-    ["reads", ["quote", "the relation goal …"], "solver-relation-goal"],
     [
       "reads",
-      ["quote", "the schema of each item, and the most items"],
+      [
+        "quote",
+        "that are each …"
+      ],
       "describes-taken"
     ],
-    ["reads", ["quote", "the value to check"], "describes-taken"],
-    ["reads", ["quote", "the … \"…\". …"], "only-data"],
-    ["reads", ["quote", "to the power of"], "arithmetic-finite"],
-    ["reads", ["quote", "waits for a logic variable"], "only-data"],
     [
       "reads",
-      ["quote", "why expects a fact without variables: …."],
+      [
+        "quote",
+        "the relation goal …"
+      ],
+      "solver-relation-goal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "the schema of each item, and the most items"
+      ],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "the value to check"
+      ],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "the … \"…\". …"
+      ],
+      "only-data"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "to the power of"
+      ],
+      "arithmetic-finite"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "waits for a logic variable"
+      ],
+      "only-data"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "why expects a fact without variables: …."
+      ],
       "why-ground"
     ],
     [
@@ -2412,7 +3394,10 @@
     ],
     [
       "reads",
-      ["quote", "{\"order\": \"-points\", \"limit\": 10}"],
+      [
+        "quote",
+        "{\"order\": \"-points\", \"limit\": 10}"
+      ],
       "options-record"
     ],
     [
@@ -2425,7 +3410,10 @@
     ],
     [
       "reads",
-      ["quote", "… \"…\" is already declared with …."],
+      [
+        "quote",
+        "… \"…\" is already declared with …."
+      ],
       "declared-once"
     ],
     [
@@ -2446,18 +3434,34 @@
     ],
     [
       "reads",
-      ["quote", "… allows records with any keys"],
+      [
+        "quote",
+        "… allows records with any keys"
+      ],
       "record-keys-unbounded"
     ],
     [
       "reads",
-      ["quote", "… breaks an invariant, so nothing changed."],
+      [
+        "quote",
+        "… breaks an invariant, so nothing changed."
+      ],
       "invariant-holds"
     ],
-    ["reads", ["quote", "… by an unknown"], "solver-decides-linear"],
     [
       "reads",
-      ["quote", "… by zero has no finite result."],
+      [
+        "quote",
+        "… by an unknown"
+      ],
+      "solver-decides-linear"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… by zero has no finite result."
+      ],
       "arithmetic-finite"
     ],
     [
@@ -2468,10 +3472,20 @@
       ],
       "no-compute-with-unknown"
     ],
-    ["reads", ["quote", "… does not fit …"], "fits-schema"],
     [
       "reads",
-      ["quote", "… does not say what kind its values are"],
+      [
+        "quote",
+        "… does not fit …"
+      ],
+      "fits-schema"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… does not say what kind its values are"
+      ],
       "schema-says-kind"
     ],
     [
@@ -2484,21 +3498,44 @@
     ],
     [
       "reads",
-      ["quote", "… expects a … for \"…\", but found …."],
+      [
+        "quote",
+        "… expects a … for \"…\", but found …."
+      ],
       "algorithm-argument-kind"
     ],
     [
       "reads",
-      ["quote", "… expects goals or booleans, but found …."],
+      [
+        "quote",
+        "… expects goals or booleans, but found …."
+      ],
       "goal-or-boolean"
     ],
     [
       "reads",
-      ["quote", "… expects relation calls, but found …."],
+      [
+        "quote",
+        "… expects relation calls, but found …."
+      ],
       "fact-takes-calls"
     ],
-    ["reads", ["quote", "… has no JSON text."], "json-text"],
-    ["reads", ["quote", "… has no value here."], "inclusion-no-value"],
+    [
+      "reads",
+      [
+        "quote",
+        "… has no JSON text."
+      ],
+      "json-text"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… has no value here."
+      ],
+      "inclusion-no-value"
+    ],
     [
       "reads",
       [
@@ -2541,7 +3578,10 @@
     ],
     [
       "reads",
-      ["quote", "… is computed from its inputs, so … cannot add to it."],
+      [
+        "quote",
+        "… is computed from its inputs, so … cannot add to it."
+      ],
       "computed-no-rows-of-its-own"
     ],
     [
@@ -2552,25 +3592,62 @@
       ],
       "call-head-function"
     ],
-    ["reads", ["quote", "… is not a finite number"], "solver-finite-number"],
     [
       "reads",
-      ["quote", "… is not a function, so it cannot be called."],
+      [
+        "quote",
+        "… is not a finite number"
+      ],
+      "solver-finite-number"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… is not a function, so it cannot be called."
+      ],
       "call-head-function"
     ],
     [
       "reads",
-      ["quote", "… is not a function, so it cannot be called…."],
+      [
+        "quote",
+        "… is not a function, so it cannot be called…."
+      ],
       "call-head-function"
     ],
     [
       "reads",
-      ["quote", "… is not a well-formed … form: …"],
+      [
+        "quote",
+        "… is not a well-formed … form: …"
+      ],
       "form-well-formed"
     ],
-    ["reads", ["quote", "… is not data"], "snapshot-writes-data"],
-    ["reads", ["quote", "… is not known yet"], "value-waits"],
-    ["reads", ["quote", "… is …, where nothing is expected"], "fits-extra"],
+    [
+      "reads",
+      [
+        "quote",
+        "… is not data"
+      ],
+      "snapshot-writes-data"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… is not known yet"
+      ],
+      "value-waits"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… is …, where nothing is expected"
+      ],
+      "fits-extra"
+    ],
     [
       "reads",
       [
@@ -2579,12 +3656,36 @@
       ],
       "aggregate-converges"
     ],
-    ["reads", ["quote", "… must fit … but is missing"], "fits-missing"],
-    ["reads", ["quote", "… must fit … but is …"], "fits-schema"],
-    ["reads", ["quote", "… needs a database to ask."], "database-available"],
     [
       "reads",
-      ["quote", "… needs a relation with at least two columns, from and to."],
+      [
+        "quote",
+        "… must fit … but is missing"
+      ],
+      "fits-missing"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… must fit … but is …"
+      ],
+      "fits-schema"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… needs a database to ask."
+      ],
+      "database-available"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… needs a relation with at least two columns, from and to."
+      ],
       "graph-relation-columns"
     ],
     [
@@ -2605,35 +3706,74 @@
     ],
     [
       "reads",
-      ["quote", "… of a function no goal binds"],
+      [
+        "quote",
+        "… of a function no goal binds"
+      ],
       "solver-unbound-function"
     ],
-    ["reads", ["quote", "… of two unknowns"], "solver-decides-linear"],
-    ["reads", ["quote", "… options are …."], "option-known"],
     [
       "reads",
-      ["quote", "… options must be a record such as …, but found …."],
+      [
+        "quote",
+        "… of two unknowns"
+      ],
+      "solver-decides-linear"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… options are …."
+      ],
+      "option-known"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… options must be a record such as …, but found …."
+      ],
       "options-record"
     ],
-    ["reads", ["quote", "… or more arguments"], "arity"],
     [
       "reads",
-      ["quote", "… over a list whose length the solver does not know"],
+      [
+        "quote",
+        "… or more arguments"
+      ],
+      "arity"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… over a list whose length the solver does not know"
+      ],
       "solver-list-length"
     ],
     [
       "reads",
-      ["quote", "… owns \"…\", but its goal does not mention it: …."],
+      [
+        "quote",
+        "… owns \"…\", but its goal does not mention it: …."
+      ],
       "owned-var-in-goal"
     ],
     [
       "reads",
-      ["quote", "… produced a row that is not … JSON values: …."],
+      [
+        "quote",
+        "… produced a row that is not … JSON values: …."
+      ],
       "computed-row-shape"
     ],
     [
       "reads",
-      ["quote", "… produced a value that is not data: …."],
+      [
+        "quote",
+        "… produced a value that is not data: …."
+      ],
       "only-data"
     ],
     [
@@ -2660,22 +3800,52 @@
       ],
       "solver-finite-answers"
     ],
-    ["reads", ["quote", "… takes … as argument … but got …."], "argument-fits"],
-    ["reads", ["quote", "… takes …… but got …."], "arity"],
-    ["reads", ["quote", "… with … arguments"], "arity"],
     [
       "reads",
-      ["quote", "a relation and a schema, or a record of relations to schemas"],
+      [
+        "quote",
+        "… takes … as argument … but got …."
+      ],
+      "argument-fits"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… takes …… but got …."
+      ],
+      "arity"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… with … arguments"
+      ],
+      "arity"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a relation and a schema, or a record of relations to schemas"
+      ],
       "describes-taken"
     ],
     [
       "reads",
-      ["quote", "recursive schemas cycled without descending into a sub-value"],
+      [
+        "quote",
+        "recursive schemas cycled without descending into a sub-value"
+      ],
       "includes-undecided"
     ],
     [
       "reads",
-      ["quote", "recursive schemas did not settle within … steps"],
+      [
+        "quote",
+        "recursive schemas did not settle within … steps"
+      ],
       "includes-undecided"
     ],
     [
@@ -2688,17 +3858,26 @@
     ],
     [
       "reads",
-      ["quote", "proof/rules found no declared relation named \"…\"."],
+      [
+        "quote",
+        "proof/rules found no declared relation named \"…\"."
+      ],
       "proof-rules-target"
     ],
     [
       "reads",
-      ["quote", "declared schema of \"…\" is not included in target schema"],
+      [
+        "quote",
+        "declared schema of \"…\" is not included in target schema"
+      ],
       "proof-rules-induction"
     ],
     [
       "reads",
-      ["quote", "existing fact in \"…\" does not fit schema"],
+      [
+        "quote",
+        "existing fact in \"…\" does not fit schema"
+      ],
       "proof-rules-induction"
     ],
     [
@@ -2719,20 +3898,36 @@
     ],
     [
       "reads",
-      ["quote", "proof/rules could not construct a certificate for rule …."],
+      [
+        "quote",
+        "proof/rules could not construct a certificate for rule …."
+      ],
       "proof-rules-induction"
     ],
     [
       "reads",
-      ["quote", "proof/rules could not prove rule …: …"],
+      [
+        "quote",
+        "proof/rules could not prove rule …: …"
+      ],
       "proof-rules-induction"
     ],
     [
       "reads",
-      ["quote", "rule for \"…\" can produce a row outside the target schema"],
+      [
+        "quote",
+        "rule for \"…\" can produce a row outside the target schema"
+      ],
       "proof-rules-induction"
     ],
-    ["reads", ["quote", "cannot unfold …: …"], "solver-induction"],
+    [
+      "reads",
+      [
+        "quote",
+        "cannot unfold …: …"
+      ],
+      "solver-induction"
+    ],
     [
       "reads",
       [
@@ -2743,37 +3938,58 @@
     ],
     [
       "reads",
-      ["quote", "inductive proof does not support `in` over symbolic lists"],
+      [
+        "quote",
+        "inductive proof does not support `in` over symbolic lists"
+      ],
       "solver-induction"
     ],
     [
       "reads",
-      ["quote", "no guarded recursive function found for numeric induction"],
+      [
+        "quote",
+        "no guarded recursive function found for numeric induction"
+      ],
       "solver-induction"
     ],
     [
       "reads",
-      ["quote", "no inductive schema or lower-bounded integer variable found"],
+      [
+        "quote",
+        "no inductive schema or lower-bounded integer variable found"
+      ],
       "solver-induction"
     ],
     [
       "reads",
-      ["quote", "… can pass a value below … to a recursive call"],
+      [
+        "quote",
+        "… can pass a value below … to a recursive call"
+      ],
       "solver-induction-guard"
     ],
     [
       "reads",
-      ["quote", "… does not return a uniform number or truth sort"],
+      [
+        "quote",
+        "… does not return a uniform number or truth sort"
+      ],
       "solver-induction-guard"
     ],
     [
       "reads",
-      ["quote", "… does not strictly decrease … on every recursive call"],
+      [
+        "quote",
+        "… does not strictly decrease … on every recursive call"
+      ],
       "solver-induction-guard"
     ],
     [
       "reads",
-      ["quote", "… is not pure and cannot be admitted to induction"],
+      [
+        "quote",
+        "… is not pure and cannot be admitted to induction"
+      ],
       "solver-induction-guard"
     ],
     [
@@ -2814,17 +4030,26 @@
     [
       "kept",
       "arithmetic-finite",
-      ["quote", "one names the digits a power may have"]
+      [
+        "quote",
+        "one names the digits a power may have"
+      ]
     ],
     [
       "kept",
       "arity",
-      ["quote", "one is the message, the others the counts and calls it names"]
+      [
+        "quote",
+        "one is the message, the others the counts and calls it names"
+      ]
     ],
     [
       "kept",
       "assert-option",
-      ["quote", "one is the option left out, the other a value it cannot have"]
+      [
+        "quote",
+        "one is the option left out, the other a value it cannot have"
+      ]
     ],
     [
       "kept",
@@ -2845,7 +4070,10 @@
     [
       "kept",
       "condition-is-boolean",
-      ["quote", "the advice for a question used as a goal"]
+      [
+        "quote",
+        "the advice for a question used as a goal"
+      ]
     ],
     [
       "kept",
@@ -2954,12 +4182,18 @@
     [
       "kept",
       "options-record",
-      ["quote", "the message and the example it gives"]
+      [
+        "quote",
+        "the message and the example it gives"
+      ]
     ],
     [
       "kept",
       "owned-var-names",
-      ["quote", "exists owns a list of variables, some one"]
+      [
+        "quote",
+        "exists owns a list of variables, some one"
+      ]
     ],
     [
       "kept",
@@ -2988,22 +4222,34 @@
     [
       "kept",
       "shape-of-assuming",
-      ["quote", "one names the part that is not a change"]
+      [
+        "quote",
+        "one names the part that is not a change"
+      ]
     ],
     [
       "kept",
       "shape-of-schema",
-      ["quote", "one names the name that has no shape"]
+      [
+        "quote",
+        "one names the name that has no shape"
+      ]
     ],
     [
       "kept",
       "snapshot-writes-data",
-      ["quote", "the message and the two things a snapshot cannot write"]
+      [
+        "quote",
+        "the message and the two things a snapshot cannot write"
+      ]
     ],
     [
       "kept",
       "solver-decides-linear",
-      ["quote", "the message and the cases it cannot decide"]
+      [
+        "quote",
+        "the message and the cases it cannot decide"
+      ]
     ],
     [
       "kept",
@@ -3073,31 +4319,46 @@
       "stated",
       "graph-simple-paths-limit",
       "limits",
-      ["quote", "graph/simplePaths bounds the number of enumerated paths"]
+      [
+        "quote",
+        "graph/simplePaths bounds the number of enumerated paths"
+      ]
     ],
     [
       "stated",
       "graph-max-hops",
       "library",
-      ["quote", "graph/simplePaths takes a non-negative integer hop bound"]
+      [
+        "quote",
+        "graph/simplePaths takes a non-negative integer hop bound"
+      ]
     ],
     [
       "stated",
       "time-precision",
       "library",
-      ["quote", "time/format takes a known precision"]
+      [
+        "quote",
+        "time/format takes a known precision"
+      ]
     ],
     [
       "stated",
       "time-calendar-valid",
       "library",
-      ["quote", "time/fromParts takes a valid Gregorian calendar date and time"]
+      [
+        "quote",
+        "time/fromParts takes a valid Gregorian calendar date and time"
+      ]
     ],
     [
       "stated",
       "time-unit",
       "library",
-      ["quote", "time/add and time/diff take a known time unit"]
+      [
+        "quote",
+        "time/add and time/diff take a known time unit"
+      ]
     ],
     [
       "stated",
@@ -3168,16 +4429,36 @@
     ],
     [
       "reads",
-      ["quote", "… expects a whole number of UTC milliseconds, but found …."],
+      [
+        "quote",
+        "… expects a whole number of UTC milliseconds, but found …."
+      ],
       "time-whole-ms"
     ],
     [
       "reads",
-      ["quote", "… accepts only flags from \"i\", \"m\", \"s\", but found …."],
+      [
+        "quote",
+        "… accepts only flags from \"i\", \"m\", \"s\", but found …."
+      ],
       "regex-flags"
     ],
-    ["reads", ["quote", "…: invalid pattern …: …."], "regex-pattern"],
-    ["reads", ["quote", "…: unsafe pattern …: …."], "regex-pattern"],
+    [
+      "reads",
+      [
+        "quote",
+        "…: invalid pattern …: …."
+      ],
+      "regex-pattern"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "…: unsafe pattern …: …."
+      ],
+      "regex-pattern"
+    ],
     [
       "reads",
       [
@@ -3188,17 +4469,26 @@
     ],
     [
       "reads",
-      ["quote", "…: input length … exceeds maxLength …."],
+      [
+        "quote",
+        "…: input length … exceeds maxLength …."
+      ],
       "regex-pattern"
     ],
     [
       "reads",
-      ["quote", "…: maxLength must be a non-negative integer, but found …."],
+      [
+        "quote",
+        "…: maxLength must be a non-negative integer, but found …."
+      ],
       "regex-pattern"
     ],
     [
       "reads",
-      ["quote", "…: unknown option …. Options are \"maxLength\"."],
+      [
+        "quote",
+        "…: unknown option …. Options are \"maxLength\"."
+      ],
       "regex-pattern"
     ],
     [
@@ -3213,13 +4503,19 @@
       "stated",
       "proof-prove-goal",
       "proof",
-      ["quote", "proof/prove takes a goal or boolean"]
+      [
+        "quote",
+        "proof/prove takes a goal or boolean"
+      ]
     ],
     [
       "stated",
       "proof-bounds-input",
       "proof",
-      ["quote", "proof/bounds takes a numeric expression and a goal"]
+      [
+        "quote",
+        "proof/bounds takes a numeric expression and a goal"
+      ]
     ],
     [
       "stated",
@@ -3230,31 +4526,60 @@
         "proof/bounds computes exact linear and continuous linear-fractional bounds when solvable"
       ]
     ],
-    ["reads", ["quote", "a numeric expression and a goal"], "describes-taken"],
     [
       "reads",
-      ["quote", "a direction, a numeric objective, and a goal"],
+      [
+        "quote",
+        "a numeric expression and a goal"
+      ],
       "describes-taken"
     ],
-    ["reads", ["quote", "a proof and optional claim"], "describes-taken"],
     [
       "reads",
-      ["quote", "Unsafe proof/bounds …: its goal does not bind …."],
+      [
+        "quote",
+        "a direction, a numeric objective, and a goal"
+      ],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a proof and optional claim"
+      ],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Unsafe proof/bounds …: its goal does not bind …."
+      ],
       "bound-before-use"
     ],
     [
       "reads",
-      ["quote", "proof/prove expects a goal or boolean, but found …."],
+      [
+        "quote",
+        "proof/prove expects a goal or boolean, but found …."
+      ],
       "proof-prove-goal"
     ],
     [
       "reads",
-      ["quote", "proof/sensitivity expects a goal or boolean, but found …."],
+      [
+        "quote",
+        "proof/sensitivity expects a goal or boolean, but found …."
+      ],
       "proof-prove-goal"
     ],
     [
       "reads",
-      ["quote", "proof/bounds expects a goal, but found …."],
+      [
+        "quote",
+        "proof/bounds expects a goal, but found …."
+      ],
       "proof-bounds-input"
     ],
     [
@@ -3267,22 +4592,34 @@
     ],
     [
       "reads",
-      ["quote", "proof/optimize expects a goal, but found …."],
+      [
+        "quote",
+        "proof/optimize expects a goal, but found …."
+      ],
       "proof-bounds-input"
     ],
     [
       "reads",
-      ["quote", "proof/bounds expects a numeric target, but found …."],
+      [
+        "quote",
+        "proof/bounds expects a numeric target, but found …."
+      ],
       "proof-bounds-input"
     ],
     [
       "reads",
-      ["quote", "proof/bounds expects a numeric target, but found a …."],
+      [
+        "quote",
+        "proof/bounds expects a numeric target, but found a …."
+      ],
       "proof-bounds-input"
     ],
     [
       "reads",
-      ["quote", "proof/bounds cannot solve waiting goal …: …"],
+      [
+        "quote",
+        "proof/bounds cannot solve waiting goal …: …"
+      ],
       "proof-bounds-solvable"
     ],
     [
@@ -3352,19 +4689,28 @@
     [
       "kept",
       "schema-name",
-      ["quote", "one names a schema and one names a persisted definition"]
+      [
+        "quote",
+        "one names a schema and one names a persisted definition"
+      ]
     ],
     [
       "stated",
       "retract-where-option",
       "options",
-      ["quote", "Retract options must name where"]
+      [
+        "quote",
+        "Retract options must name where"
+      ]
     ],
     [
       "stated",
       "define-persist-option",
       "options",
-      ["quote", "The define persist option must be a boolean"]
+      [
+        "quote",
+        "The define persist option must be a boolean"
+      ]
     ],
     [
       "reads",
@@ -3392,24 +4738,36 @@
     ],
     [
       "reads",
-      ["quote", "retract \"where\" expects goals or booleans, but found …."],
+      [
+        "quote",
+        "retract \"where\" expects goals or booleans, but found …."
+      ],
       "goal-or-boolean"
     ],
     [
       "kept",
       "goal-or-boolean",
-      ["quote", "one is for retract where and one is for not, and, and or"]
+      [
+        "quote",
+        "one is for retract where and one is for not, and, and or"
+      ]
     ],
     [
       "reads",
-      ["quote", "graph/influence exceeded … simple paths in a cyclic graph."],
+      [
+        "quote",
+        "graph/influence exceeded … simple paths in a cyclic graph."
+      ],
       "graph-limit"
     ],
     [
       "stated",
       "graph-limit",
       "limits",
-      ["quote", "Graph algorithms cap path enumeration on cyclic graphs"]
+      [
+        "quote",
+        "Graph algorithms cap path enumeration on cyclic graphs"
+      ]
     ],
     [
       "stated",
@@ -3455,34 +4813,59 @@
     [
       "kept",
       "lint-warning",
-      ["quote", "each lint rule warns of a distinct static mistake"]
+      [
+        "quote",
+        "each lint rule warns of a distinct static mistake"
+      ]
     ],
     [
       "kept",
       "proof-prove-goal",
-      ["quote", "one names proof/prove and one names proof/sensitivity"]
+      [
+        "quote",
+        "one names proof/prove and one names proof/sensitivity"
+      ]
     ],
     [
       "reads",
-      ["quote", "proof/rules cannot enumerate non-fixed list in …."],
+      [
+        "quote",
+        "proof/rules cannot enumerate non-fixed list in …."
+      ],
       "proof-rules-induction"
     ],
     [
       "reads",
-      ["quote", "proof/rules cannot prove aggregate/…."],
+      [
+        "quote",
+        "proof/rules cannot prove aggregate/…."
+      ],
       "proof-rules-induction"
     ],
     [
       "reads",
-      ["quote", "proof/rules expects a 2-element pair for aggregate/…."],
+      [
+        "quote",
+        "proof/rules expects a 2-element pair for aggregate/…."
+      ],
       "proof-rules-induction"
     ],
     [
       "reads",
-      ["quote", "proof/rules expects a numeric argument for aggregate/…."],
+      [
+        "quote",
+        "proof/rules expects a numeric argument for aggregate/…."
+      ],
       "proof-rules-induction"
     ],
-    ["reads", ["quote", "… of a ratio"], "solver-decides-linear"],
+    [
+      "reads",
+      [
+        "quote",
+        "… of a ratio"
+      ],
+      "solver-decides-linear"
+    ],
     [
       "kept",
       "proof-bounds-input",
@@ -3510,17 +4893,26 @@
     ],
     [
       "reads",
-      ["quote", "Execution exceeded the limit of … steps."],
+      [
+        "quote",
+        "Execution exceeded the limit of … steps."
+      ],
       "sandbox-limit"
     ],
     [
       "reads",
-      ["quote", "Execution exceeded the limit of … ms."],
+      [
+        "quote",
+        "Execution exceeded the limit of … ms."
+      ],
       "sandbox-limit"
     ],
     [
       "reads",
-      ["quote", "Database exceeded the limit of … facts (has …)."],
+      [
+        "quote",
+        "Database exceeded the limit of … facts (has …)."
+      ],
       "sandbox-limit"
     ],
     [
@@ -3540,7 +4932,14 @@
         "Sandboxed runs block persistent database mutations forbidden by permissions"
       ]
     ],
-    ["reads", ["quote", "Permission denied for …."], "sandbox-permission"],
+    [
+      "reads",
+      [
+        "quote",
+        "Permission denied for …."
+      ],
+      "sandbox-permission"
+    ],
     [
       "stated",
       "wire-format",
@@ -3560,23 +4959,35 @@
     ],
     [
       "reads",
-      ["quote", "Wire rational exceeds the limit of … digits."],
+      [
+        "quote",
+        "Wire rational exceeds the limit of … digits."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire rational denominator cannot be zero."],
+      [
+        "quote",
+        "Wire rational denominator cannot be zero."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire escaped value must be a JSON record."],
+      [
+        "quote",
+        "Wire escaped value must be a JSON record."
+      ],
       "wire-format"
     ],
     [
       "kept",
       "wire-format",
-      ["quote", "each names a distinct wire decoding violation"]
+      [
+        "quote",
+        "each names a distinct wire decoding violation"
+      ]
     ],
     [
       "stated",
@@ -3589,12 +5000,18 @@
     ],
     [
       "reads",
-      ["quote", "Expected revision …, but database is at revision …."],
+      [
+        "quote",
+        "Expected revision …, but database is at revision …."
+      ],
       "journal-revision"
     ],
     [
       "reads",
-      ["quote", "Revision … is out of range (current revision is …)."],
+      [
+        "quote",
+        "Revision … is out of range (current revision is …)."
+      ],
       "journal-revision"
     ],
     [
@@ -3614,34 +5031,70 @@
         "Signed proof envelopes require valid hashes, signatures, Web Crypto keys, and kernel-valid proofs"
       ]
     ],
-    ["reads", ["quote", "SHA-256 hashing failed: …"], "proof-envelope"],
-    ["reads", ["quote", "Ed25519 key generation failed: …"], "proof-envelope"],
-    ["reads", ["quote", "Envelope signing failed: …"], "proof-envelope"],
     [
       "reads",
-      ["quote", "Payload hash mismatch (envelope was modified)."],
+      [
+        "quote",
+        "SHA-256 hashing failed: …"
+      ],
       "proof-envelope"
     ],
     [
       "reads",
-      ["quote", "Invalid or untrusted Ed25519 signature."],
+      [
+        "quote",
+        "Ed25519 key generation failed: …"
+      ],
       "proof-envelope"
     ],
     [
       "reads",
-      ["quote", "Attached proof failed trusted kernel verification."],
+      [
+        "quote",
+        "Envelope signing failed: …"
+      ],
+      "proof-envelope"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Payload hash mismatch (envelope was modified)."
+      ],
+      "proof-envelope"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Invalid or untrusted Ed25519 signature."
+      ],
+      "proof-envelope"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Attached proof failed trusted kernel verification."
+      ],
       "proof-envelope"
     ],
     [
       "kept",
       "proof-envelope",
-      ["quote", "each names a distinct cryptographic or proof-kernel failure"]
+      [
+        "quote",
+        "each names a distinct cryptographic or proof-kernel failure"
+      ]
     ],
     [
       "stated",
       "string-base64",
       "library",
-      ["quote", "string/base64-decode expects valid Base64 UTF-8 text"]
+      [
+        "quote",
+        "string/base64-decode expects valid Base64 UTF-8 text"
+      ]
     ],
     [
       "reads",
@@ -3655,16 +5108,25 @@
       "stated",
       "json-schema-export",
       "schemas",
-      ["quote", "JSON Schema export describes relation fact tuples"]
+      [
+        "quote",
+        "JSON Schema export describes relation fact tuples"
+      ]
     ],
     [
       "reads",
-      ["quote", "Fact tuple for relation \"…\" (…)"],
+      [
+        "quote",
+        "Fact tuple for relation \"…\" (…)"
+      ],
       "json-schema-export"
     ],
     [
       "reads",
-      ["quote", "wrap multiple goals in [\"and\", ...]"],
+      [
+        "quote",
+        "wrap multiple goals in [\"and\", ...]"
+      ],
       "lint-warning"
     ],
     [
@@ -3676,22 +5138,52 @@
         "Prolly tree snapshots require writable data and present content-addressed blocks"
       ]
     ],
-    ["reads", ["quote", "Missing Prolly block \"…\"."], "prolly-storage"],
     [
       "reads",
-      ["quote", "Corrupt Prolly block \"…\": hash mismatch."],
+      [
+        "quote",
+        "Missing Prolly block \"…\"."
+      ],
       "prolly-storage"
     ],
-    ["reads", ["quote", "Cannot build Prolly snapshot: …."], "prolly-storage"],
     [
       "reads",
-      ["quote", "Cannot extract Prolly delta facts: …."],
+      [
+        "quote",
+        "Corrupt Prolly block \"…\": hash mismatch."
+      ],
       "prolly-storage"
     ],
-    ["reads", ["quote", "Corrupt spine row: …."], "prolly-storage"],
     [
       "reads",
-      ["quote", "Opaque value cannot be snapshotted into a Prolly tree"],
+      [
+        "quote",
+        "Cannot build Prolly snapshot: …."
+      ],
+      "prolly-storage"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Cannot extract Prolly delta facts: …."
+      ],
+      "prolly-storage"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Corrupt spine row: …."
+      ],
+      "prolly-storage"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Opaque value cannot be snapshotted into a Prolly tree"
+      ],
       "prolly-storage"
     ],
     [
@@ -3711,26 +5203,52 @@
         "Object-store journals enforce CAS manifest updates, single-writer fencing, and intact objects"
       ]
     ],
-    ["reads", ["quote", "Object store error: …."], "object-store-journal"],
     [
       "reads",
-      ["quote", "Object \"…\" already exists (CAS failed)."],
+      [
+        "quote",
+        "Object store error: …."
+      ],
       "object-store-journal"
     ],
     [
       "reads",
-      ["quote", "Manifest CAS update failed after maximum retries."],
-      "object-store-journal"
-    ],
-    ["reads", ["quote", "Writer epoch … is fenced."], "object-store-journal"],
-    [
-      "reads",
-      ["quote", "Missing checkpoint object \"…\"."],
+      [
+        "quote",
+        "Object \"…\" already exists (CAS failed)."
+      ],
       "object-store-journal"
     ],
     [
       "reads",
-      ["quote", "Clone prefix \"…\" already initialized."],
+      [
+        "quote",
+        "Manifest CAS update failed after maximum retries."
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Writer epoch … is fenced."
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Missing checkpoint object \"…\"."
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Clone prefix \"…\" already initialized."
+      ],
       "object-store-journal"
     ],
     [
@@ -3752,25 +5270,44 @@
     ],
     [
       "reads",
-      ["quote", "Rule for \"…\" uses negation (\"not\")."],
+      [
+        "quote",
+        "Rule for \"…\" uses negation (\"not\")."
+      ],
       "calm-sync"
     ],
     [
       "reads",
-      ["quote", "Rule for \"…\" evaluates counterfactual \"assuming\"."],
+      [
+        "quote",
+        "Rule for \"…\" evaluates counterfactual \"assuming\"."
+      ],
       "calm-sync"
     ],
     [
       "reads",
-      ["quote", "Rule for \"…\" calls an opaque host function."],
+      [
+        "quote",
+        "Rule for \"…\" calls an opaque host function."
+      ],
       "calm-sync"
     ],
     [
       "reads",
-      ["quote", "Rule for \"…\" uses non-lattice aggregate …."],
+      [
+        "quote",
+        "Rule for \"…\" uses non-lattice aggregate …."
+      ],
       "calm-sync"
     ],
-    ["reads", ["quote", "an uncertified custom merge"], "calm-sync"],
+    [
+      "reads",
+      [
+        "quote",
+        "an uncertified custom merge"
+      ],
+      "calm-sync"
+    ],
     [
       "reads",
       [
@@ -3789,12 +5326,18 @@
     ],
     [
       "reads",
-      ["quote", "Relation \"…\" depends on coordinated relation \"…\"."],
+      [
+        "quote",
+        "Relation \"…\" depends on coordinated relation \"…\"."
+      ],
       "calm-sync"
     ],
     [
       "reads",
-      ["quote", "Invariant #… enforces a global assertion across commits."],
+      [
+        "quote",
+        "Invariant #… enforces a global assertion across commits."
+      ],
       "calm-sync"
     ],
     [
@@ -3807,14 +5350,20 @@
     ],
     [
       "reads",
-      ["quote", "Cannot merge delta fact for non-confluent relation \"…\"."],
+      [
+        "quote",
+        "Cannot merge delta fact for non-confluent relation \"…\"."
+      ],
       "calm-sync"
     ],
     [
       "stated",
       "shape-of-was",
       "forms",
-      ["quote", "was takes one goal and reads it in the state before a change"]
+      [
+        "quote",
+        "was takes one goal and reads it in the state before a change"
+      ]
     ],
     [
       "reads",
@@ -3859,27 +5408,42 @@
     ],
     [
       "reads",
-      ["quote", "Cannot compact quorum log to index … past lastApplied (…)."],
+      [
+        "quote",
+        "Cannot compact quorum log to index … past lastApplied (…)."
+      ],
       "quorum-consensus"
     ],
     [
       "reads",
-      ["quote", "Invalid persisted quorum state at \"…\": …."],
+      [
+        "quote",
+        "Invalid persisted quorum state at \"…\": …."
+      ],
       "quorum-consensus"
     ],
     [
       "reads",
-      ["quote", "Node \"…\" is not the quorum leader."],
+      [
+        "quote",
+        "Node \"…\" is not the quorum leader."
+      ],
       "quorum-consensus"
     ],
     [
       "reads",
-      ["quote", "Quorum commit failed at index … on node \"…\"."],
+      [
+        "quote",
+        "Quorum commit failed at index … on node \"…\"."
+      ],
       "quorum-consensus"
     ],
     [
       "reads",
-      ["quote", "Quorum unreachable on node \"…\" (requires … of …)."],
+      [
+        "quote",
+        "Quorum unreachable on node \"…\" (requires … of …)."
+      ],
       "quorum-consensus"
     ],
     [
@@ -3892,7 +5456,10 @@
     ],
     [
       "reads",
-      ["quote", "Draft 2020-12 JSON Schema for Lion programs (mode: …)"],
+      [
+        "quote",
+        "Draft 2020-12 JSON Schema for Lion programs (mode: …)"
+      ],
       "json-schema-export"
     ],
     [
@@ -3979,7 +5546,10 @@
     ],
     [
       "reads",
-      ["quote", "… exceeded maxStates (…) during state-space exploration."],
+      [
+        "quote",
+        "… exceeded maxStates (…) during state-space exploration."
+      ],
       "proof-temporal-spec"
     ],
     [
@@ -4000,17 +5570,26 @@
     ],
     [
       "reads",
-      ["quote", "… expects \"…\" to be an array of strings, but found …."],
+      [
+        "quote",
+        "… expects \"…\" to be an array of strings, but found …."
+      ],
       "proof-temporal-spec"
     ],
     [
       "reads",
-      ["quote", "… predicate must return true or false, but returned …."],
+      [
+        "quote",
+        "… predicate must return true or false, but returned …."
+      ],
       "proof-temporal-spec"
     ],
     [
       "reads",
-      ["quote", "… relation \"…\" must have 1 column, but has …."],
+      [
+        "quote",
+        "… relation \"…\" must have 1 column, but has …."
+      ],
       "proof-temporal-spec"
     ],
     [
@@ -4037,24 +5616,54 @@
         "each names a distinct temporal specification field, relation arity, or state-space limit"
       ]
     ],
-    ["reads", ["quote", "a goal and optional options"], "describes-taken"],
-    ["reads", ["quote", "a liveness specification object"], "describes-taken"],
     [
       "reads",
-      ["quote", "a calc proof specification object"],
+      [
+        "quote",
+        "a goal and optional options"
+      ],
       "describes-taken"
     ],
     [
       "reads",
-      ["quote", "a trace validation specification object"],
+      [
+        "quote",
+        "a liveness specification object"
+      ],
       "describes-taken"
     ],
     [
       "reads",
-      ["quote", "a refinement specification object"],
+      [
+        "quote",
+        "a calc proof specification object"
+      ],
       "describes-taken"
     ],
-    ["reads", ["quote", "Unknown proof/prove option \"…\"."], "option-known"],
+    [
+      "reads",
+      [
+        "quote",
+        "a trace validation specification object"
+      ],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a refinement specification object"
+      ],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Unknown proof/prove option \"…\"."
+      ],
+      "option-known"
+    ],
     [
       "reads",
       [
@@ -4065,18 +5674,34 @@
     ],
     [
       "reads",
-      ["quote", "… expects an options object, but found …."],
+      [
+        "quote",
+        "… expects an options object, but found …."
+      ],
       "options-record"
     ],
-    ["reads", ["quote", "fold step is not a callable function"], "solver-call"],
     [
       "reads",
-      ["quote", "number/remainder by an unknown"],
+      [
+        "quote",
+        "fold step is not a callable function"
+      ],
+      "solver-call"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "number/remainder by an unknown"
+      ],
       "solver-decides-linear"
     ],
     [
       "reads",
-      ["quote", "… does not return a uniform number, truth, or list sort"],
+      [
+        "quote",
+        "… does not return a uniform number, truth, or list sort"
+      ],
       "solver-induction-guard"
     ],
     [
@@ -4090,7 +5715,10 @@
     ],
     [
       "reads",
-      ["quote", "The description of \"…\" must be a string, but found …."],
+      [
+        "quote",
+        "The description of \"…\" must be a string, but found …."
+      ],
       "relation-metadata"
     ],
     [
@@ -4161,7 +5789,10 @@
     ],
     [
       "reads",
-      ["quote", "Column \"…\" of \"…\" has no row matching … …"],
+      [
+        "quote",
+        "Column \"…\" of \"…\" has no row matching … …"
+      ],
       "empty-filter-probe"
     ],
     [
@@ -4174,21 +5805,44 @@
     ],
     [
       "reads",
-      ["quote", "… (actual numeric range: …..…)."],
-      "empty-filter-probe"
-    ],
-    ["reads", ["quote", "… (relation has no rows)."], "empty-filter-probe"],
-    [
-      "reads",
-      ["quote", "…, but has type-mismatched value(s): …."],
+      [
+        "quote",
+        "… (actual numeric range: …..…)."
+      ],
       "empty-filter-probe"
     ],
     [
       "reads",
-      ["quote", "…, but matches case-insensitively: …."],
+      [
+        "quote",
+        "… (relation has no rows)."
+      ],
       "empty-filter-probe"
     ],
-    ["reads", ["quote", "…. Sample values: …."], "empty-filter-probe"],
+    [
+      "reads",
+      [
+        "quote",
+        "…, but has type-mismatched value(s): …."
+      ],
+      "empty-filter-probe"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "…, but matches case-insensitively: …."
+      ],
+      "empty-filter-probe"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "…. Sample values: …."
+      ],
+      "empty-filter-probe"
+    ],
     [
       "kept",
       "empty-filter-probe",
@@ -4199,19 +5853,42 @@
     ],
     [
       "reads",
-      ["quote", "a CNF clause list or propositional formula"],
+      [
+        "quote",
+        "a CNF clause list or propositional formula"
+      ],
       "describes-taken"
     ],
-    ["reads", ["quote", "an SMT formula or options object"], "describes-taken"],
     [
       "reads",
-      ["quote", "a bounded model checking specification object"],
+      [
+        "quote",
+        "an SMT formula or options object"
+      ],
       "describes-taken"
     ],
-    ["reads", ["quote", "a rewrite specification object"], "describes-taken"],
     [
       "reads",
-      ["quote", "an inductive invariant specification object"],
+      [
+        "quote",
+        "a bounded model checking specification object"
+      ],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a rewrite specification object"
+      ],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "an inductive invariant specification object"
+      ],
       "describes-taken"
     ],
     [
@@ -4233,12 +5910,18 @@
     ],
     [
       "reads",
-      ["quote", "proof/sat could not read formula …."],
+      [
+        "quote",
+        "proof/sat could not read formula …."
+      ],
       "proof-symbolic-spec"
     ],
     [
       "reads",
-      ["quote", "proof/sat unsupported propositional form …."],
+      [
+        "quote",
+        "proof/sat unsupported propositional form …."
+      ],
       "proof-symbolic-spec"
     ],
     [
@@ -4259,37 +5942,58 @@
     ],
     [
       "reads",
-      ["quote", "proof/simp expects a \"term\" field to simplify."],
+      [
+        "quote",
+        "proof/simp expects a \"term\" field to simplify."
+      ],
       "proof-symbolic-spec"
     ],
     [
       "reads",
-      ["quote", "… expects \"vars\" to declare at least one state variable."],
+      [
+        "quote",
+        "… expects \"vars\" to declare at least one state variable."
+      ],
       "proof-symbolic-spec"
     ],
     [
       "reads",
-      ["quote", "… expects \"…\" to be a function, but found …."],
+      [
+        "quote",
+        "… expects \"…\" to be a function, but found …."
+      ],
       "proof-symbolic-spec"
     ],
     [
       "reads",
-      ["quote", "… expects a \"vars\" schema or record of field schemas."],
+      [
+        "quote",
+        "… expects a \"vars\" schema or record of field schemas."
+      ],
       "proof-symbolic-spec"
     ],
     [
       "reads",
-      ["quote", "… must return a goal or boolean, but returned …."],
+      [
+        "quote",
+        "… must return a goal or boolean, but returned …."
+      ],
       "proof-symbolic-spec"
     ],
     [
       "reads",
-      ["quote", "… must return a boolean, but returned …."],
+      [
+        "quote",
+        "… must return a boolean, but returned …."
+      ],
       "proof-symbolic-spec"
     ],
     [
       "reads",
-      ["quote", "proof/calc cannot compose operators \"…\" and \"…\"."],
+      [
+        "quote",
+        "proof/calc cannot compose operators \"…\" and \"…\"."
+      ],
       "proof-symbolic-spec"
     ],
     [
@@ -4302,17 +6006,26 @@
     ],
     [
       "reads",
-      ["quote", "proof/calc expects a \"start\" expression."],
+      [
+        "quote",
+        "proof/calc expects a \"start\" expression."
+      ],
       "proof-symbolic-spec"
     ],
     [
       "reads",
-      ["quote", "proof/calc expects an options object, but found …."],
+      [
+        "quote",
+        "proof/calc expects an options object, but found …."
+      ],
       "proof-symbolic-spec"
     ],
     [
       "reads",
-      ["quote", "proof/calc unsupported step operator …."],
+      [
+        "quote",
+        "proof/calc unsupported step operator …."
+      ],
       "proof-symbolic-spec"
     ],
     [
@@ -4333,7 +6046,10 @@
     ],
     [
       "reads",
-      ["quote", "proof/liveness unsupported temporal formula …."],
+      [
+        "quote",
+        "proof/liveness unsupported temporal formula …."
+      ],
       "proof-symbolic-spec"
     ],
     [
@@ -4346,7 +6062,10 @@
     ],
     [
       "reads",
-      ["quote", "proof/trace expects \"init\" to be a function, but found …."],
+      [
+        "quote",
+        "proof/trace expects \"init\" to be a function, but found …."
+      ],
       "proof-symbolic-spec"
     ],
     [
@@ -4359,7 +6078,10 @@
     ],
     [
       "reads",
-      ["quote", "proof/trace expects an options object, but found …."],
+      [
+        "quote",
+        "proof/trace expects an options object, but found …."
+      ],
       "proof-symbolic-spec"
     ],
     [
@@ -4389,28 +6111,50 @@
     ],
     [
       "reads",
-      ["quote", "a datom predicate and a zero-argument lambda"],
+      [
+        "quote",
+        "a datom predicate and a zero-argument lambda"
+      ],
       "db-api-args"
     ],
     [
       "reads",
-      ["quote", "a relation name, a key value, and a pull pattern"],
+      [
+        "quote",
+        "a relation name, a key value, and a pull pattern"
+      ],
       "db-api-args"
     ],
     [
       "reads",
-      ["quote", "a transaction id and a zero-argument lambda"],
-      "db-api-args"
-    ],
-    ["reads", ["quote", "an optional relation name"], "db-api-args"],
-    [
-      "reads",
-      ["quote", "optional start and end transaction ids"],
+      [
+        "quote",
+        "a transaction id and a zero-argument lambda"
+      ],
       "db-api-args"
     ],
     [
       "reads",
-      ["quote", "db/as-of expects an integer transaction id, but found …."],
+      [
+        "quote",
+        "an optional relation name"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "optional start and end transaction ids"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/as-of expects an integer transaction id, but found …."
+      ],
       "db-api-args"
     ],
     [
@@ -4431,27 +6175,42 @@
     ],
     [
       "reads",
-      ["quote", "db/pull expects a pull pattern list, but found …."],
+      [
+        "quote",
+        "db/pull expects a pull pattern list, but found …."
+      ],
       "db-api-args"
     ],
     [
       "reads",
-      ["quote", "db/pull expects a relation or relation name, but found …."],
+      [
+        "quote",
+        "db/pull expects a relation or relation name, but found …."
+      ],
       "db-api-args"
     ],
     [
       "reads",
-      ["quote", "db/pull: relation \"…\" is not declared."],
+      [
+        "quote",
+        "db/pull: relation \"…\" is not declared."
+      ],
       "db-api-args"
     ],
     [
       "reads",
-      ["quote", "db/since expects an integer transaction id, but found …."],
+      [
+        "quote",
+        "db/since expects an integer transaction id, but found …."
+      ],
       "db-api-args"
     ],
     [
       "reads",
-      ["quote", "db/tx-data expects an integer transaction id, but found …."],
+      [
+        "quote",
+        "db/tx-data expects an integer transaction id, but found …."
+      ],
       "db-api-args"
     ],
     [
@@ -4490,7 +6249,10 @@
       "stated",
       "query-stats-option",
       "options",
-      ["quote", "The query option stats must be true or false"]
+      [
+        "quote",
+        "The query option stats must be true or false"
+      ]
     ],
     [
       "reads",
@@ -4502,12 +6264,18 @@
     ],
     [
       "reads",
-      ["quote", "Cannot decode Prolly fact tuple: expected array."],
+      [
+        "quote",
+        "Cannot decode Prolly fact tuple: expected array."
+      ],
       "prolly-storage"
     ],
     [
       "reads",
-      ["quote", "Cannot decode Prolly fact value: …."],
+      [
+        "quote",
+        "Cannot decode Prolly fact value: …."
+      ],
       "prolly-storage"
     ],
     [
@@ -4555,12 +6323,18 @@
     ],
     [
       "reads",
-      ["quote", "No act handler registered for kind \"…\" (act \"…\")."],
+      [
+        "quote",
+        "No act handler registered for kind \"…\" (act \"…\")."
+      ],
       "reconcile-act-handler"
     ],
     [
       "reads",
-      ["quote", "Trajectory rule \"…\" returned false."],
+      [
+        "quote",
+        "Trajectory rule \"…\" returned false."
+      ],
       "reconcile-act-handler"
     ],
     [
@@ -4630,7 +6404,10 @@
     ],
     [
       "reads",
-      ["quote", "Backfill values for \"…\" may only contain data, but found …"],
+      [
+        "quote",
+        "Backfill values for \"…\" may only contain data, but found …"
+      ],
       "relation-evolution"
     ],
     [
@@ -4676,37 +6453,58 @@
     ],
     [
       "reads",
-      ["quote", "db/search expects a relation name or binding, but found …"],
+      [
+        "quote",
+        "db/search expects a relation name or binding, but found …"
+      ],
       "db-api-args"
     ],
     [
       "reads",
-      ["quote", "db/search expects a string field name, but found …"],
+      [
+        "quote",
+        "db/search expects a string field name, but found …"
+      ],
       "db-api-args"
     ],
     [
       "reads",
-      ["quote", "db/search expects a string query, but found …"],
+      [
+        "quote",
+        "db/search expects a string query, but found …"
+      ],
       "db-api-args"
     ],
     [
       "reads",
-      ["quote", "Column \"…\" does not exist on relation \"…\"."],
+      [
+        "quote",
+        "Column \"…\" does not exist on relation \"…\"."
+      ],
       "db-api-args"
     ],
     [
       "reads",
-      ["quote", "Corrupt Prolly block \"…\": content hash mismatch (got …)."],
+      [
+        "quote",
+        "Corrupt Prolly block \"…\": content hash mismatch (got …)."
+      ],
       "prolly-storage"
     ],
     [
       "reads",
-      ["quote", "Cannot commit missing object \"……\"."],
+      [
+        "quote",
+        "Cannot commit missing object \"……\"."
+      ],
       "object-store-journal"
     ],
     [
       "reads",
-      ["quote", "Replica revision … is behind requested minRevision …."],
+      [
+        "quote",
+        "Replica revision … is behind requested minRevision …."
+      ],
       "journal-revision"
     ],
     [
@@ -4728,47 +6526,333 @@
     ],
     [
       "reads",
-      ["quote", "a domain size, or a domain name and size"],
+      [
+        "quote",
+        "The … of \"…\" must be a list of non-empty strings, but found …."
+      ],
+      "relation-metadata"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a relation name, a search query string, and optional search options"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "optional relation name and describe options"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/describe expects a relation name or options record, but found …."
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/describe: unknown relation \"…\"."
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/search expects a relation or relation name, but found …."
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/search expects a string query, but found …."
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/search: relation \"…\" has no column \"…\"."
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/search: relation \"…\" is spilled to LsmSpine; pass { allowSpilled: true } to hydrate and search."
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/search: unknown relation \"…\"."
+      ],
+      "db-api-args"
+    ],
+    [
+      "stated",
+      "mock-and-virtual-clock",
+      "library",
+      [
+        "quote",
+        "Contract mocks run only in test mode and virtual clocks take finite non-negative timestamps"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "func/mock expects a specification record with testMode, model, and methods."
+      ],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "func/mock may only be instantiated in test mode (set testMode: true)."
+      ],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Mock method \"…\" requires contract failed."
+      ],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Mock method \"…\" ensures contract failed."
+      ],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "time/virtual-clock expects a finite starting millisecond timestamp."
+      ],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "VirtualClock advanceTo expects a finite timestamp."
+      ],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "VirtualClock schedule expects a non-negative delay in ms."
+      ],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "kept",
+      "mock-and-virtual-clock",
+      [
+        "quote",
+        "each message names a distinct mock test-mode gate, contract failure, or virtual-clock bound"
+      ]
+    ],
+    [
+      "stated",
+      "verify-and-laws-spec",
+      "proofs",
+      [
+        "quote",
+        "proof/laws, proof/verify, and release certificate checks validate their spec records and replay kernel proofs"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a graduated verification specification object"
+      ],
+      "verify-and-laws-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "an algebraic law specification object"
+      ],
+      "verify-and-laws-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/laws expects a specification record with op, domain, and optional laws."
+      ],
+      "verify-and-laws-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/laws requires both \"op\" and \"domain\"."
+      ],
+      "verify-and-laws-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/verify expects a specification record."
+      ],
+      "verify-and-laws-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Kernel proof replay failed for …."
+      ],
+      "verify-and-laws-spec"
+    ],
+    [
+      "kept",
+      "verify-and-laws-spec",
+      [
+        "quote",
+        "each names a distinct proof/laws, proof/verify, or release-certificate replay failure"
+      ]
+    ],
+    [
+      "stated",
+      "strata-static-lints",
+      "lints",
+      [
+        "quote",
+        "Static lints flag informal prose invariants, branch-unclosed resources, and TOCTOU shared races"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "prose-claim: informal invariant in prose (…); express it as a checked schema, invariant, or proof/prove."
+      ],
+      "strata-static-lints"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "unclosed-resource: resource binding \"…\" is closed on another branch but left unclosed on this path."
+      ],
+      "strata-static-lints"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "shared-toctou-race: shared interface block performs a read-then-write or multiple writes (…); keep shared mutations to a single atomic step."
+      ],
+      "strata-static-lints"
+    ],
+    [
+      "kept",
+      "strata-static-lints",
+      [
+        "quote",
+        "each lint names a distinct static analysis rule (prose-claim, unclosed-resource, shared-toctou-race)"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a domain size, or a domain name and size"
+      ],
       "describes-taken"
     ],
     [
       "reads",
-      ["quote", "a field name, its schema, and a function for the rest"],
+      [
+        "quote",
+        "a field name, its schema, and a function for the rest"
+      ],
       "describes-taken"
     ],
     [
       "reads",
-      ["quote", "a list of parameter schemas and a return schema"],
+      [
+        "quote",
+        "a list of parameter schemas and a return schema"
+      ],
       "describes-taken"
     ],
     [
       "reads",
-      ["quote", "a proof transport specification object"],
+      [
+        "quote",
+        "a proof transport specification object"
+      ],
       "describes-taken"
     ],
     [
       "reads",
-      ["quote", "a type name and a record of constructors"],
+      [
+        "quote",
+        "a type name and a record of constructors"
+      ],
       "describes-taken"
     ],
     [
       "reads",
-      ["quote", "a value fitting the inductive schema"],
+      [
+        "quote",
+        "a value fitting the inductive schema"
+      ],
       "describes-taken"
     ],
     [
       "reads",
-      ["quote", "an inductive schema and a record of constructor handlers"],
+      [
+        "quote",
+        "an inductive schema and a record of constructor handlers"
+      ],
       "describes-taken"
     ],
     [
       "reads",
-      ["quote", "Wire scalarset expects a [domain, index, size] triple."],
+      [
+        "quote",
+        "Wire scalarset expects a [domain, index, size] triple."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire scalarset index is out of bounds for its domain size."],
+      [
+        "quote",
+        "Wire scalarset index is out of bounds for its domain size."
+      ],
       "wire-format"
     ],
     [
@@ -4781,7 +6865,10 @@
     ],
     [
       "reads",
-      ["quote", "… symmetry canonicalizer is not idempotent on …."],
+      [
+        "quote",
+        "… symmetry canonicalizer is not idempotent on …."
+      ],
       "proof-temporal-spec"
     ],
     [
@@ -4803,7 +6890,10 @@
     ],
     [
       "reads",
-      ["quote", "Scalarset values support equality (=) only, not ordering."],
+      [
+        "quote",
+        "Scalarset values support equality (=) only, not ordering."
+      ],
       "scalarset-equality-only"
     ],
     [
@@ -4881,7 +6971,10 @@
     ],
     [
       "reads",
-      ["quote", "proof/transport requires a valid source proof certificate."],
+      [
+        "quote",
+        "proof/transport requires a valid source proof certificate."
+      ],
       "proof-transport-spec"
     ],
     [
@@ -4919,12 +7012,18 @@
     ],
     [
       "reads",
-      ["quote", "constructor \"…\" must map field names to schemas"],
+      [
+        "quote",
+        "constructor \"…\" must map field names to schemas"
+      ],
       "schema-builder-spec"
     ],
     [
       "reads",
-      ["quote", "constructor \"…\" violates strict positivity for \"…\""],
+      [
+        "quote",
+        "constructor \"…\" violates strict positivity for \"…\""
+      ],
       "schema-builder-spec"
     ],
     [
@@ -5009,7 +7108,10 @@
     ],
     [
       "reads",
-      ["quote", "schema/elim handler for \"…\" must be a function."],
+      [
+        "quote",
+        "schema/elim handler for \"…\" must be a function."
+      ],
       "schema-builder-spec"
     ],
     [
@@ -5047,7 +7149,10 @@
     ],
     [
       "reads",
-      ["quote", "\"…\" is a recursive inductive schema"],
+      [
+        "quote",
+        "\"…\" is a recursive inductive schema"
+      ],
       "schema-not-enumerable"
     ],
     [
@@ -5068,7 +7173,10 @@
     ],
     [
       "reads",
-      ["quote", "… allows functions, which cannot be listed"],
+      [
+        "quote",
+        "… allows functions, which cannot be listed"
+      ],
       "schema-not-enumerable"
     ],
     [

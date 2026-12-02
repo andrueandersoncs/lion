@@ -43,6 +43,8 @@ export interface RelationMetadata {
   readonly certified?: boolean;
   /** Human-readable business meaning of this relation. */
   readonly description?: string;
+  /** Opt-in column names indexed for `db/search` full-text retrieval. */
+  readonly fulltext?: readonly string[];
   /** When false, omits this relation's facts from the in-memory `txLog` history. Defaults to true. */
   readonly history?: boolean;
   /** Declared foreign keys mapping column name -> [targetRelation, targetColumn]. */

@@ -13,7 +13,7 @@ import { candidatesOf, unlisted } from "@/logic/listing";
 import { satisfiable, type Sort, sortsFor as sortsOf } from "@/logic/solver";
 import { type Context, EMPTY_SCHEMA, fitsOf, noEvalContext, shapeFor, withDefinitions } from "@/logic/symbolic";
 import { and as symAnd, ANY_REST_SCHEMA, type Cases, not as symNot, product, type Sym, throughNames } from "@/logic/symbols";
-import { buildOf, getOrSet, nameOf, schemaOf, show } from "@/logic/terms";
+import { buildOf, getOrSet, isPlainObject, type LambdaInfo, lambdaInfo, logicKey, nameOf, schemaOf, show, valueKey } from "@/logic/terms";
 
 const MAX_INDUCTIVE_PAIRS: number = 32;
 
@@ -29,25 +29,17 @@ const combineOpenSplit = (prefixLen: number, restMax: number, restHasUnion: bool
 const fitting = (schema: unknown, value: unknown): Effect.Effect<boolean, Error> =>
   Effect.map(((fits(schema, value) as unknown) as Effect.Effect<unknown, Error>), ((fit) => fit === true));
 
-const tryShow = (value: unknown): string | undefined => {
-  try {
-    return show(value);
-  } catch {
-    return undefined;
-  }
-};
-
-const sameSchema = (inner: unknown, outer: unknown): boolean => {
-  if (inner === outer) {
-    return true;
-  }
-  const a = tryShow(inner);
-  return (a !== undefined) && (a === tryShow(outer));
-};
-
 const assignId = (ids: Map<unknown, number>, key: unknown): number =>
   getOrSet(ids, key, (() => (ids).size));
 
+/** Environment-aware structural key for a lambda schema so identical lambdas in the same closure scope match while distinct closures stay separate. */
+const lambdaKey = (info: LambdaInfo, ids: Map<unknown, number>): string => {
+  const envId = info.environment === undefined ? "top" : assignId(ids, info.environment);
+  const ret = info.returnCheck === undefined ? "" : schemaKey(info.returnCheck, ids);
+  return `l:${envId}:${ret}:${valueKey([(info.written ?? info.parameters), info.body])}`;
+};
+
+/** Kind-tagged structural key for a schema so named schemas, built schemas, records, arrays, closures, and quoted literals never alias. */
 const schemaKey = (schema: unknown, ids: Map<unknown, number>): string => {
   const named = schemaOf(schema);
   if (named !== undefined) {
@@ -59,7 +51,21 @@ const schemaKey = (schema: unknown, ids: Map<unknown, number>): string => {
   if (schema === ANY_REST_SCHEMA) {
     return "s:any";
   }
-  const text = tryShow(schema);
+  if (Array.isArray(schema)) {
+    return `a:${JSON.stringify((schema).map(((item) => schemaKey(item, ids))))}`;
+  }
+  const built = buildOf(schema);
+  if (built !== undefined) {
+    return `b:${assignId(ids, built.by)}:${JSON.stringify((built.args).map(((arg) => schemaKey(arg, ids))))}`;
+  }
+  if (isPlainObject(schema)) {
+    return `r:${JSON.stringify(([...(Object.keys(schema))].sort()).map(((key) => [key, schemaKey(schema[key], ids)])))}`;
+  }
+  const fnInfo = lambdaInfo(schema);
+  if (fnInfo !== undefined) {
+    return lambdaKey(fnInfo, ids);
+  }
+  const text = logicKey(schema);
   return text === undefined ? `o:${assignId(ids, schema)}` : `w:${text}`;
 };
 
@@ -91,14 +97,19 @@ const fnIncluded = (inner: unknown, outer: unknown, assumed: ReadonlyMap<string,
 
 /** Whether every value `inner` allows fits `outer` under strong-induction hypotheses. */
 const includesAt = (inner: unknown, outer: unknown, assumed: ReadonlyMap<string, number>, baseDepth: number, ids: Map<unknown, number>): Effect.Effect<boolean, LogicError> => {
-  if ((inner === EMPTY_SCHEMA) || (outer === ANY_REST_SCHEMA) || sameSchema(inner, outer)) {
+  if ((inner === EMPTY_SCHEMA) || (outer === ANY_REST_SCHEMA) || (inner === outer)) {
+    return Effect.succeed(true);
+  }
+  const innerKey = schemaKey(inner, ids);
+  const outerKey = schemaKey(outer, ids);
+  if (innerKey === outerKey) {
     return Effect.succeed(true);
   }
   const fnCheck = fnIncluded(inner, outer, assumed, baseDepth, ids);
   if (fnCheck !== undefined) {
     return fnCheck;
   }
-  const key = `${schemaKey(inner, ids)}<=${schemaKey(outer, ids)}`;
+  const key = `${innerKey}<=${outerKey}`;
   const addedAt = (assumed).get(key);
   if (addedAt !== undefined) {
     if (baseDepth > addedAt) {

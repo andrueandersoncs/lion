@@ -73,6 +73,9 @@ bun run docs
 # Regenerate extracted specs, builds, docs, and project history in one shot (pass --resolve-generated during merges)
 bun run regen
 
+# Worktree-safe sync with main, generated-conflict regen, and ff-only merge into main (--check for dry-run)
+bun run merge-main
+
 # Verify specs/*.lion.json and regenerate or check generated TS (core + self-hosted compiler)
 bun run extract --changed
 bun run extract --check
@@ -125,8 +128,9 @@ bun run mutate --affected
 bun run loop status
 bun run loop observe <label> --tries <direction>
 
-# Evaluate a plan reified as a Lion decision note + probes (`plan_complete`), or merge legacy probes.json
+# Evaluate a plan reified as a Lion decision note + probes (`plan_complete`), check unclaimed commits, or merge legacy probes.json
 bun run history plan <topic>
+bun run history unclaimed [ref]
 bun run history merge-probes <ref>
 ```
 
@@ -176,7 +180,7 @@ turbo typecheck --filter=@lionlang/core
 - Do not claim completion without the proof the change calls for.
 - **Friction & improvement reflection**: When you finish your work, include both reflections in your summary/response:
   - **Agent friction**: what were your highest sources of friction during development? What can we do in the Lion project itself to make it easier/faster/better/increased correctness/etc?
-  - **Human friction**: what friction did the user encounter during this session (e.g., issues they caught in manual review, corrections, clarifications, or missing proof/checks), and what concrete solutions (tooling, automated checks, tests, docs, or agent instructions) would increase agent autonomy so agents anticipate and pre-emptively address what the human would discover in manual review? Record recurring lessons and their automated gates in `policy/friction.json` (checked by `bun run policy`).
+  - **Human friction**: what friction did the user encounter during this session (e.g., issues they caught in manual review, corrections, clarifications, or missing proof/checks), and what concrete solutions (tooling, automated checks, tests, docs, or agent instructions) would increase agent autonomy so agents anticipate and pre-emptively address what the human would discover in manual review? Record recurring lessons and their automated gates in `policy/friction/<topic>.json` (or `policy/friction.json`, checked by `bun run policy`).
 
 ---
 

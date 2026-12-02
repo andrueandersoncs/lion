@@ -26,17 +26,24 @@ import {
   readWorkingTreeEntry,
 } from "../affected.ts";
 import {
+  extractFailureHighlights,
   findRuntimeFilesMissingDocs,
+  formatParallelProgress,
   formatReachMapStatus,
+  PRECOMMIT_DOCS_CHECK,
   planPackageRuns,
+  preVerifiedChecksForTree,
   runWithConcurrency,
   selectAffectedConcurrency,
+  selectContentionTimeoutScale,
   selectRefreshTargets,
+  selectVitestMaxWorkers,
 } from "../affected-cli.ts";
 import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
 import {
   type CommandInvocation,
+  knownFilesForMap,
   loadScaledTimeout,
   mergeReachMap,
   type PackageCheckpoint,
@@ -1790,6 +1797,303 @@ describe("load-aware affected concurrency and early pre-commit docs guard", () =
       expect(findRuntimeFilesMissingDocs(staged)).toStrictEqual(
         hasDocs ? [] : runtime
       );
+    }
+  );
+
+  it.prop(
+    "selectVitestMaxWorkers budgets CPU cores across concurrent packages and honors positive env overrides",
+    {
+      cpuCount: between(1, 32),
+      envOverride: element([undefined, "", "0", "-1", "bad", "1", "2", "6"]),
+      packageConcurrency: between(1, 6),
+    },
+    ({ cpuCount, envOverride, packageConcurrency }) => {
+      const actual = selectVitestMaxWorkers(
+        cpuCount,
+        packageConcurrency,
+        envOverride
+      );
+      const parsedEnv =
+        envOverride !== undefined && envOverride !== ""
+          ? Number(envOverride)
+          : Number.NaN;
+      if (Number.isFinite(parsedEnv) && parsedEnv >= 1) {
+        expect(actual).toBe(Math.floor(parsedEnv));
+      } else if (packageConcurrency <= 1) {
+        expect(actual).toBeUndefined();
+      } else {
+        const expected = Math.max(1, Math.floor(cpuCount / packageConcurrency));
+        expect(actual).toBe(expected);
+        expect((actual as number) * packageConcurrency).toBeLessThanOrEqual(
+          Math.max(cpuCount, packageConcurrency)
+        );
+      }
+    }
+  );
+
+  it.prop(
+    "selectContentionTimeoutScale scales child timeouts iff concurrency > 1 unless explicitly overridden",
+    {
+      envOverride: element([undefined, "", "1", "2.5"]),
+      packageConcurrency: between(1, 6),
+    },
+    ({ envOverride, packageConcurrency }) => {
+      const actual = selectContentionTimeoutScale(
+        packageConcurrency,
+        envOverride
+      );
+      if (envOverride !== undefined && envOverride !== "") {
+        expect(actual).toBe(envOverride);
+      } else if (packageConcurrency > 1) {
+        expect(actual).toBe(String(packageConcurrency));
+      } else {
+        expect(actual).toBeUndefined();
+      }
+    }
+  );
+
+  it.prop(
+    "planPackageRuns injects --maxWorkers only into vitest invocations when maxWorkers is set",
+    {
+      maxWorkers: element([undefined, 1, 2, 4]),
+    },
+    ({ maxWorkers }) => {
+      const tests: Reached[] = [
+        {
+          package: "packages/core",
+          packages: [],
+          reaches: [],
+          repository: false,
+          seconds: 2,
+          test: "packages/core/src/a.test.ts",
+        },
+        {
+          package: "packages/core",
+          packages: [],
+          reaches: [],
+          repository: false,
+          seconds: 1,
+          test: "packages/core: bun run typecheck",
+        },
+      ];
+      const plans = planPackageRuns(
+        tests,
+        maxWorkers === undefined ? undefined : { maxWorkers }
+      );
+      expect(plans).toHaveLength(1);
+      const [vitestCmd, shellCmd] = plans[0]?.commands ?? [];
+      expect(vitestCmd).toStrictEqual(
+        maxWorkers === undefined
+          ? ["bunx", "vitest", "run", "src/a.test.ts"]
+          : [
+              "bunx",
+              "vitest",
+              "run",
+              `--maxWorkers=${maxWorkers}`,
+              "src/a.test.ts",
+            ]
+      );
+      expect(shellCmd).toStrictEqual(["sh", "-c", "bun run typecheck"]);
+    }
+  );
+
+  it.prop(
+    "extractFailureHighlights strips ANSI codes and extracts unique FAIL lines and Replay tokens",
+    {
+      seed: between(1, 999_999),
+      suite: word,
+      testName: word,
+      withAnsi: boolean,
+    },
+    ({ seed, suite, testName, withAnsi }) => {
+      const failText = `src/tests/${suite}.test.ts > ${testName}`;
+      const replayToken = `[0,"${seed}",0,0,[0,0],"PropertyError"]`;
+      const failLine = withAnsi
+        ? `\u001b[31m FAIL \u001b[39m ${failText}`
+        : ` FAIL  ${failText}`;
+      const replayLine = withAnsi
+        ? `\u001b[33mReplay: ${replayToken}\u001b[39m`
+        : `Replay: ${replayToken}`;
+      const raw = [
+        "some passing output",
+        failLine,
+        "Error: Property falsified",
+        replayLine,
+        failLine,
+        replayLine,
+      ].join("\n");
+      expect(extractFailureHighlights(raw)).toEqual({
+        failedTests: [failText],
+        replays: [replayToken],
+      });
+    },
+    { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "formatParallelProgress formats start, cached, and pass/fail done lines with command index, verdict, and short tree",
+    {
+      check: word,
+      event: element(["start", "cached", "done"] as const),
+      index: between(1, 20),
+      passed: boolean,
+      tenths: between(0, 999),
+      totalOffset: between(0, 20),
+      tree: element(["abcdef1234567890", "0123456789abcdef"]),
+    },
+    ({ check, event, index, passed, tenths, totalOffset, tree }) => {
+      const total = index + totalOffset;
+      const seconds = tenths / 10;
+      const line = formatParallelProgress(event, {
+        check,
+        index,
+        passed,
+        seconds,
+        total,
+        tree,
+      });
+      expect(line.startsWith(`[${index}/${total} `)).toBe(true);
+      expect(line.endsWith(`] ${check}`)).toBe(true);
+      if (event === "start") {
+        expect(line).toBe(`[${index}/${total} start] ${check}`);
+      } else if (event === "cached") {
+        expect(line).toBe(
+          `[${index}/${total} CACHED ${tree.slice(0, 7)}] ${check}`
+        );
+      } else {
+        expect(line).toBe(
+          `[${index}/${total} ${passed ? "PASS" : "FAIL"} ${seconds.toFixed(1)}s] ${check}`
+        );
+      }
+    }
+  );
+});
+
+describe("knownFilesForMap preserves incremental --map --only scope", () => {
+  it.prop(
+    "unions commit files with non-command traced test files and their reaches, returning undefined if commit files are unknown",
+    {
+      commitFiles: someOf(FILES),
+      hasCommitFiles: boolean,
+      tracedFile: element([
+        "packages/a/src/new-helper.ts",
+        "packages/b/src/new-cli.ts",
+      ]),
+      tracedTest: element([
+        "packages/a/src/tests/new-helper.test.ts",
+        "packages/b/src/tests/new-cli.test.ts",
+      ]),
+    },
+    ({ commitFiles, hasCommitFiles, tracedFile, tracedTest }) => {
+      const raw: Pick<ReachMap, "tests"> = {
+        tests: [
+          {
+            package: tracedTest.split("/").slice(0, 2).join("/"),
+            packages: [],
+            reaches: [tracedFile, tracedTest],
+            repository: false,
+            seconds: 1,
+            test: tracedTest,
+          },
+          {
+            package: "packages/history",
+            packages: [],
+            reaches: [],
+            repository: true,
+            seconds: 2,
+            test: "packages/history: bun run history.ts check",
+          },
+        ],
+      };
+      const result = knownFilesForMap(
+        raw,
+        hasCommitFiles ? commitFiles : undefined
+      );
+      if (!hasCommitFiles) {
+        expect(result).toBeUndefined();
+        return;
+      }
+      expect(result).toContain(tracedFile);
+      expect(result).toContain(tracedTest);
+      expect(result).not.toContain(
+        "packages/history: bun run history.ts check"
+      );
+      for (const f of commitFiles) {
+        expect(result).toContain(f);
+      }
+      expect(result).toStrictEqual([...new Set(result)].sort());
+    }
+  );
+
+  it.effect.prop(
+    "editing a file traced via --map --only picks only the tracing test while genuinely untraced new files still fan out to the whole package",
+    {
+      tracedOnly: boolean,
+    },
+    ({ tracedOnly }) =>
+      Effect.gen(function* () {
+        const newSrc = "packages/a/src/newly-added.ts";
+        const newTest = "packages/a/src/tests/newly-added.test.ts";
+        const oldTest = "packages/a/src/tests/existing-heavy.test.ts";
+        const raw: ReachMap = {
+          commit: "old-commit",
+          tests: [
+            {
+              package: "packages/a",
+              packages: [],
+              reaches: ["packages/a/src/old.ts", oldTest],
+              repository: false,
+              seconds: 60,
+              test: oldTest,
+            },
+            ...(tracedOnly
+              ? [
+                  {
+                    package: "packages/a",
+                    packages: [],
+                    reaches: [newSrc, newTest],
+                    repository: false,
+                    seconds: 1,
+                    test: newTest,
+                  },
+                ]
+              : []),
+          ],
+        };
+        const files = knownFilesForMap(raw, ["packages/a/src/old.ts", oldTest]);
+        const evaluator = yield* Effect.promise(() => lion);
+        const got = yield* pick(
+          evaluator,
+          { ...raw, ...(files === undefined ? {} : { files }) },
+          [{ files: [newSrc], id: "edit" }],
+          []
+        );
+        if (tracedOnly) {
+          expect(got.tests.edit ?? []).toStrictEqual([newTest]);
+          expect(got.unmapped.edit ?? []).toStrictEqual([]);
+        } else {
+          expect(got.tests.edit ?? []).toContain(oldTest);
+          expect(got.unmapped.edit ?? []).toContain(newSrc);
+        }
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "preVerifiedChecksForTree marks build-docs.ts --check cached iff LION_DOCS_CHECKED_TREE matches a valid tree hash",
+    {
+      envTree: element(["", "unknown", "abc1234", "def5678"]),
+      tree: element(["", "unknown", "abc1234", "def5678"]),
+    },
+    ({ envTree, tree }) => {
+      const checks = preVerifiedChecksForTree(tree, {
+        ...(envTree === "" ? {} : { LION_DOCS_CHECKED_TREE: envTree }),
+      });
+      const expected =
+        tree !== "" && tree !== "unknown" && envTree === tree
+          ? [PRECOMMIT_DOCS_CHECK]
+          : [];
+      expect([...checks]).toStrictEqual(expected);
     }
   );
 });

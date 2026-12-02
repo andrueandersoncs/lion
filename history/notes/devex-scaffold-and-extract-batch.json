@@ -1,0 +1,112 @@
+{
+  "title": "DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection",
+  "context": "During the devex-hardening and merge-main cycle, three concrete workflow friction points surfaced: (1) authoring a new `history/notes/<topic>.json` plan and matching `history/research/probes/<topic>.json` by hand still required copying fields and valid `Area` values from earlier notes before `bun run history plan` could run cleanly; (2) `packages/metrics/src/extract-ts.ts` mixed single-spec compiler/validation logic with multi-spec batch and merge-selection orchestration (`listChangedSpecFiles`, `selectMergeSpecFiles`, `runAllExtractions`, `verifyBootstrapFixedPoint`), so editing orchestration triggered `COMPILER_FILES` and re-verified all 152 specs unnecessarily; and (3) when a concurrent worktree operation accidentally flipped `core.bare = true` in the shared `.git/config`, `bun run merge-main` reported a generic missing main worktree instead of identifying the `core.bare = true` config corruption.",
+  "decision": "Implement all three targeted DevEx improvements: (1) add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts` (and point `formatNotesSchemaError` to `new-note`), validating topic slugs and `Area` against `history/research/steps/01-frame.src.json` and refusing to overwrite existing files; (2) split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts` (imported directly by `packages/metrics/extract.ts` and batch tests with zero circular barrel re-exports) so orchestration edits no longer invalidate `COMPILER_FILES`; and (3) add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config` and prints the exact `git config core.bare false` recovery command.",
+  "consequences": "Starting any new Lion Procedure plan takes one sub-second `bun run history new-note <topic>` command with zero schema/quote guesswork, edits to extraction batch orchestration stop forcing 152-spec full re-verification, and accidental `core.bare = true` corruption in shared worktree config fails fast with a one-line fix.",
+  "alternatives": [
+    {
+      "option": "Remove `packages/metrics/src/extract-ts.ts` from `COMPILER_FILES` without splitting out orchestration",
+      "rejected": "Unsound because `extract-ts.ts` owns `validateSpecExpressions`, `validateEmittedTypeScript`, and `verifyAndExtractSpec`; splitting orchestration into `extract-batch.ts` keeps `COMPILER_FILES` sound while isolating orchestration changes."
+    },
+    {
+      "option": "Document a static JSON template in `AGENTS.md` instead of `bun run history new-note`",
+      "rejected": "Static prose drifts from `01-frame.src.json` `Area` and `Notes` schemas, whereas `buildPlanScaffold` reads the live schemas directly and is checked by property tests."
+    },
+    {
+      "option": "Auto-mutate `.git/config` silently inside `merge-main` when `bare` is detected",
+      "rejected": "Mutating shared git config behind the user's back risks racing other git processes; failing fast with a dedicated `main-bare-config` blocker and the exact `git config core.bare false` command is safe and transparent."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts`",
+      "says": {
+        "decision": "history-new-note-scaffold",
+        "chose": "live-schema-backed-new-note-subcommand",
+        "over": ["static-markdown-template"],
+        "area": "record",
+        "because": "scaffolding history notes and starter probes from live 01-frame.src.json schemas prevents schema and quote typos on every new plan"
+      }
+    },
+    {
+      "quote": "split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts`",
+      "says": {
+        "decision": "extract-batch-orchestration-split",
+        "chose": "separate-extract-batch-module-outside-compiler-files",
+        "over": ["drop-extract-ts-from-compiler-files"],
+        "area": "build",
+        "because": "moving discovery and batch orchestration into extract-batch.ts keeps COMPILER_FILES sound for compiler/verifier changes while preventing orchestration edits from re-verifying all 152 specs"
+      }
+    },
+    {
+      "quote": "add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config`",
+      "says": {
+        "decision": "merge-main-bare-config-guard",
+        "chose": "explicit-main-bare-config-blocker",
+        "over": ["silent-git-config-mutation", "generic-main-worktree-missing"],
+        "area": "process",
+        "because": "reporting an explicit main-bare-config blocker with the exact git config core.bare false command resolves worktree config corruption safely without racing concurrent git processes"
+      }
+    },
+    {
+      "quote": "add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts`",
+      "says": {
+        "rule": "history-new-note-scaffolds-valid-plans",
+        "holds": true,
+        "statement": "bun run history new-note scaffolds schema-valid Notes and starter probe files validated against 01-frame.src.json without overwriting existing files",
+        "area": "record",
+        "predicts": [
+          { "behavior": "history-new-note-scaffolding", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts`",
+      "says": {
+        "rule": "extract-batch-decoupled-from-compiler-files",
+        "holds": true,
+        "statement": "Multi-spec discovery and batch orchestration live in packages/metrics/src/extract-batch.ts outside COMPILER_FILES with acyclic direct imports",
+        "area": "build",
+        "predicts": [
+          { "behavior": "extract-batch-module-split", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config`",
+      "says": {
+        "rule": "merge-main-detects-accidental-bare-main-config",
+        "holds": true,
+        "statement": "bun run merge-main detects when the main checkout is mistakenly marked bare in shared .git/config and surfaces a main-bare-config blocker with git config core.bare false",
+        "area": "process",
+        "predicts": [
+          { "behavior": "merge-main-bare-config-diagnostic", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts`",
+      "says": {
+        "behavior": "history-new-note-scaffolding",
+        "is": "supported",
+        "area": "record"
+      }
+    },
+    {
+      "quote": "split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts`",
+      "says": {
+        "behavior": "extract-batch-module-split",
+        "is": "supported",
+        "area": "build"
+      }
+    },
+    {
+      "quote": "add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts`",
+      "says": {
+        "behavior": "merge-main-bare-config-diagnostic",
+        "is": "supported",
+        "area": "process"
+      }
+    }
+  ]
+}

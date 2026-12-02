@@ -1,0 +1,800 @@
+{
+  "module": "fts",
+  "target": "packages/core/src/logic/fts.ts",
+  "tier": "compiled-module",
+  "description": "Opt-in in-memory inverted full-text search with exact integer TF-IDF scoring (`db/search`) and bounded, filter-aware relation/payload shape introspection (`db/describe`).",
+  "imports": [
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": [
+        "logicError"
+      ],
+      "typeNames": [
+        "LogicError"
+      ]
+    },
+    {
+      "from": "@/logic/database",
+      "names": [
+        "ensureSpinesHydrated",
+        "LogicDatabase"
+      ]
+    },
+    {
+      "from": "@/logic/fts-kernel",
+      "fromSpec": "specs/fts-kernel.lion.json",
+      "names": [
+        "clampDescribeCount",
+        "ftsTermScore",
+        "snippetWindowStart"
+      ]
+    },
+    {
+      "from": "@/logic/model",
+      "typeNames": [
+        "Tuple",
+        "TupleSet"
+      ]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "isPlainObject",
+        "show",
+        "valueKey"
+      ],
+      "typeNames": [
+        "RelationInfo"
+      ]
+    }
+  ],
+  "interfaces": {
+    "FtsSearchHit": "{\n  readonly matches: readonly string[];\n  readonly row: Readonly<Record<string, unknown>>;\n  readonly score: number;\n  readonly snippet: string;\n}",
+    "SearchRelationOptions": "{\n  readonly allowSpilled?: boolean;\n  readonly columns?: readonly string[];\n  readonly limit?: number;\n  readonly snippetRadius?: number;\n}",
+    "DescribeRelationOptions": "{\n  readonly cursor?: number;\n  readonly includeSamples?: boolean;\n  readonly limit?: number;\n}",
+    "NumericBound": "{\n  readonly max: number;\n  readonly min: number;\n}",
+    "RelationDescription": "{\n  readonly columns: readonly string[];\n  readonly cursor: number;\n  readonly fulltext?: readonly string[];\n  readonly nextCursor: number | null;\n  readonly numericBounds: Readonly<Record<string, NumericBound>>;\n  readonly observedTypes: Readonly<Record<string, readonly string[]>>;\n  readonly payloadFields: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;\n  readonly relation: string;\n  readonly sampledRows: number;\n  readonly samples?: readonly Readonly<Record<string, unknown>>[];\n  readonly totalRows: number;\n  readonly truncated: boolean;\n}",
+    "private:IndexedDoc": "{\n  readonly key: string;\n  readonly primaryText: string;\n  readonly tuple: Tuple;\n}",
+    "private:CachedFtsIndex": "{\n  readonly docCount: number;\n  readonly docs: readonly IndexedDoc[];\n  readonly postings: ReadonlyMap<string, ReadonlyMap<number, number>>;\n  readonly version: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "TOKEN_RE",
+      "runtimeOnly": true,
+      "type": "RegExp",
+      "value": ["regex", "[\\p{L}\\p{N}_]+", "gu"]
+    },
+    {
+      "name": "FTS_CACHE",
+      "runtimeOnly": true,
+      "type": "WeakMap<LogicDatabase, Map<string, CachedFtsIndex>>",
+      "value": ["new", "WeakMap<LogicDatabase, Map<string, CachedFtsIndex>>"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "tokenizeText",
+      "doc": "Unicode NFKC + lowercase word/identifier tokenizer (emits both compound underscore tokens like `prc_v2` and their parts `prc`, `v2`; zero English stemmer bias).",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["text", "string"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        ["define", "norm", [".call", "text", "normalize", "NFKC"]],
+        ["define", "out", ["array/make"], "string[]"],
+        [
+          "for-of",
+          "m",
+          [".call", "norm", "matchAll", "TOKEN_RE"],
+          [
+            "begin",
+            ["define", "tok", [".call", ["??", ["index", "m", 0], ""], "toLowerCase"]],
+            [
+              "if",
+              ["number/greaterThan", [".", "tok", "length"], 0],
+              [
+                "begin",
+                [".call", "out", "push", "tok"],
+                [
+                  "if",
+                  [".call", "tok", "includes", "_"],
+                  [
+                    "for-of",
+                    "part",
+                    [".call", "tok", "split", "_"],
+                    [
+                      "if",
+                      ["number/greaterThan", [".", "part", "length"], 0],
+                      [".call", "out", "push", "part"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "tokenMatchesQuery",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["rawTok", "string"],
+        ["queryTerms", "ReadonlySet<string>"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "lower", [".call", [".call", "rawTok", "normalize", "NFKC"], "toLowerCase"]],
+        ["if", [".call", "queryTerms", "has", "lower"], ["return", true]],
+        [
+          "if",
+          [".call", "lower", "includes", "_"],
+          [
+            "for-of",
+            "part",
+            [".call", "lower", "split", "_"],
+            ["if", [".call", "queryTerms", "has", "part"], ["return", true]]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "buildSnippet",
+      "doc": "Extracts a compact context window around the earliest matching token with `[[term]]` highlights.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["text", "string"],
+        ["queryTerms", "ReadonlySet<string>"],
+        ["radius", "number", 48]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["let", "firstStart", -1],
+        ["let", "firstEnd", -1],
+        ["define", "spans", ["array/make"], "{ readonly end: number; readonly start: number; readonly text: string }[]"],
+        [
+          "for-of",
+          "m",
+          [".call", "text", "matchAll", "TOKEN_RE"],
+          [
+            "begin",
+            ["define", "tok", ["??", ["index", "m", 0], ""]],
+            ["define", "idx", ["??", [".", "m", "index"], 0]],
+            [
+              "if",
+              ["tokenMatchesQuery", "tok", "queryTerms"],
+              [
+                "begin",
+                [".call", "spans", "push", { "end": ["number/add", "idx", [".", "tok", "length"]], "start": "idx", "text": "tok" }],
+                [
+                  "if",
+                  ["=", "firstStart", -1],
+                  [
+                    "begin",
+                    ["set!", "firstStart", "idx"],
+                    ["set!", "firstEnd", ["number/add", "idx", [".", "tok", "length"]]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", "firstStart", -1],
+          ["return", ["cond", [["number/greaterThan", [".", "text", "length"], ["number/multiply", 2, "radius"]], ["template", [".call", "text", "slice", 0, ["number/multiply", 2, "radius"]], "..."]], ["else", "text"]]]
+        ],
+        ["define", "winStart", ["snippetWindowStart", "firstStart", "radius"]],
+        ["define", "winEnd", [".call", ["global", "Math"], "min", [".", "text", "length"], ["number/add", "firstEnd", "radius"]]],
+        ["let", "out", ["cond", [["number/greaterThan", "winStart", 0], "..."], ["else", ""]]],
+        ["let", "pos", "winStart"],
+        [
+          "for-of",
+          "sp",
+          "spans",
+          [
+            "if",
+            ["and", ["number/greaterThanOrEqualTo", [".", "sp", "start"], "winStart"], ["number/lessThanOrEqualTo", [".", "sp", "end"], "winEnd"]],
+            [
+              "block",
+              ["set!", "out", ["template", "out", [".call", "text", "slice", "pos", [".", "sp", "start"]], "[[", [".", "sp", "text"], "]]"]],
+              ["set!", "pos", [".", "sp", "end"]]
+            ]
+          ]
+        ],
+        ["set!", "out", ["template", "out", [".call", "text", "slice", "pos", "winEnd"]]],
+        ["if", ["number/lessThan", "winEnd", [".", "text", "length"]], ["set!", "out", ["template", "out", "..."]]],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "tupleToRow",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["relation", "RelationInfo"],
+        ["tuple", "Tuple"]
+      ],
+      "returns": "Record<string, unknown>",
+      "body": [
+        "begin",
+        ["define", "row", {}, "Record<string, unknown>"],
+        ["let", "i", 0],
+        [
+          "while",
+          ["number/lessThan", "i", [".", [".", "relation", "columns"], "length"]],
+          [
+            "begin",
+            ["define", "col", ["index", [".", "relation", "columns"], "i"]],
+            ["if", ["not", ["=", "col", ["undefined"]]], ["set-index!", "row", "col", ["index", "tuple", "i"]]],
+            ["set!", "i", ["number/add", "i", 1]]
+          ]
+        ],
+        ["return", "row"]
+      ]
+    },
+    {
+      "name": "resolveColumnIndices",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["relation", "RelationInfo"],
+        ["requested", "readonly string[] | undefined"]
+      ],
+      "returns": "Effect.Effect<readonly number[], LogicError>",
+      "body": [
+        "begin",
+        ["define", "cols", ["??", "requested", [".", "relation", "fulltext"]]],
+        [
+          "if",
+          ["=", "cols", ["undefined"]],
+          [
+            "block",
+            ["define", "all", ["array/make"], "number[]"],
+            ["let", "i", 0],
+            [
+              "while",
+              ["number/lessThan", "i", [".", [".", "relation", "columns"], "length"]],
+              [
+                "block",
+                [".call", "all", "push", "i"],
+                ["set!", "i", ["number/add", "i", 1]]
+              ]
+            ],
+            ["return", [".call", "Effect", "succeed", "all"]]
+          ]
+        ],
+        ["define", "indices", ["array/make"], "number[]"],
+        [
+          "for-of",
+          "colName",
+          "cols",
+          [
+            "block",
+            ["define", "idx", [".call", [".", "relation", "columns"], "indexOf", "colName"]],
+            [
+              "if",
+              ["number/lessThan", "idx", 0],
+              ["return", ["logicError", ["template", "db/search: relation \"", [".", "relation", "name"], "\" has no column \"", "colName", "\"."]]]
+            ],
+            [".call", "indices", "push", "idx"]
+          ]
+        ],
+        ["return", [".call", "Effect", "succeed", "indices"]]
+      ]
+    },
+    {
+      "name": "valueToIndexText",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["val", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["=", ["typeof", "val"], "string"], "val"],
+        [["or", ["=", "val", null], ["=", "val", ["undefined"]]], ""],
+        [["or", ["=", ["typeof", "val"], "object"], [".call", ["global", "Array"], "isArray", "val"]], [".call", ["global", "JSON"], "stringify", "val"]],
+        ["else", ""]
+      ]
+    },
+    {
+      "name": "getOrBuildIndex",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relationName", "string"],
+        ["set", "TupleSet"],
+        ["colIndices", "readonly number[]"]
+      ],
+      "returns": "CachedFtsIndex",
+      "body": [
+        "begin",
+        ["define", "colsKey", [".call", "colIndices", "join", ","]],
+        ["define", "cacheKey", ["template", "relationName", "\u0000", "colsKey"]],
+        ["define", "version", ["template", [".", "database", "nextTxId"], ":", [".", [".", "database", "excisions"], "length"], ":", [".", "set", "size"]]],
+        ["let", "dbMap", [".call", "FTS_CACHE", "get", "database"]],
+        [
+          "if",
+          ["=", "dbMap", ["undefined"]],
+          [
+            "begin",
+            ["set!", "dbMap", ["map/new", "string, CachedFtsIndex"]],
+            [".call", "FTS_CACHE", "set", "database", "dbMap"]
+          ]
+        ],
+        ["define", "existing", [".call", "dbMap", "get", "cacheKey"]],
+        ["if", ["and", ["not", ["=", "existing", ["undefined"]]], ["=", [".", "existing", "version"], "version"]], ["return", "existing"]],
+        ["define", "docs", ["array/make"], "IndexedDoc[]"],
+        ["define", "postings", ["map/new", "string, Map<number, number>"]],
+        [
+          "for-of",
+          "tuple",
+          [".call", "set", "values"],
+          [
+            "begin",
+            ["define", "docId", [".", "docs", "length"]],
+            ["define", "parts", ["array/make"], "string[]"],
+            [
+              "for-of",
+              "colIdx",
+              "colIndices",
+              [
+                "begin",
+                ["define", "piece", ["valueToIndexText", ["index", "tuple", "colIdx"]]],
+                ["if", ["number/greaterThan", [".", "piece", "length"], 0], [".call", "parts", "push", "piece"]]
+              ]
+            ],
+            ["define", "primaryText", [".call", "parts", "join", " "]],
+            [".call", "docs", "push", { "key": ["valueKey", "tuple"], "primaryText": "primaryText", "tuple": "tuple" }],
+            [
+              "for-of",
+              "tok",
+              ["tokenizeText", "primaryText"],
+              [
+                "begin",
+                ["let", "pm", [".call", "postings", "get", "tok"]],
+                [
+                  "if",
+                  ["=", "pm", ["undefined"]],
+                  [
+                    "begin",
+                    ["set!", "pm", ["map/new", "number, number"]],
+                    [".call", "postings", "set", "tok", "pm"]
+                  ]
+                ],
+                [".call", "pm", "set", "docId", ["number/add", ["??", [".call", "pm", "get", "docId"], 0], 1]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "built", { "docCount": [".", "docs", "length"], "docs": "docs", "postings": "postings", "version": "version" }, "CachedFtsIndex"],
+        [".call", "dbMap", "set", "cacheKey", "built"],
+        ["return", "built"]
+      ]
+    },
+    {
+      "name": "scoreIndex",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["idx", "CachedFtsIndex"],
+        ["uniqueTerms", "ReadonlySet<string>"]
+      ],
+      "returns": "{ readonly doc: IndexedDoc; readonly matches: readonly string[]; readonly score: number }[]",
+      "body": [
+        "begin",
+        ["define", "scores", ["map/new", "number, number"]],
+        ["define", "matchedTerms", ["map/new", "number, Set<string>"]],
+        [
+          "for-of",
+          "term",
+          "uniqueTerms",
+          ["define", "pm", [".call", [".", "idx", "postings"], "get", "term"]],
+          [
+            "if",
+            ["not", ["=", "pm", ["undefined"]]],
+            [
+              "block",
+              ["define", "df", [".", "pm", "size"]],
+              [
+                "for-of",
+                ["docId", "tf"],
+                "pm",
+                ["define", "contrib", ["ftsTermScore", "tf", "df", [".", "idx", "docCount"]]],
+                [".call", "scores", "set", "docId", ["number/add", ["??", [".call", "scores", "get", "docId"], 0], "contrib"]],
+                ["let", "ms", [".call", "matchedTerms", "get", "docId"]],
+                [
+                  "if",
+                  ["=", "ms", ["undefined"]],
+                  [
+                    "block",
+                    ["set!", "ms", ["set/new", "string"]],
+                    [".call", "matchedTerms", "set", "docId", "ms"]
+                  ]
+                ],
+                [".call", "ms", "add", "term"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "candidates", ["array/make"], "{ readonly doc: IndexedDoc; readonly matches: readonly string[]; readonly score: number }[]"],
+        [
+          "for-of",
+          ["docId", "score"],
+          "scores",
+          ["define", "doc", ["index", [".", "idx", "docs"], "docId"]],
+          [
+            "if",
+            ["not", ["=", "doc", ["undefined"]]],
+            [
+              "block",
+              ["define", "ms", [".call", "matchedTerms", "get", "docId"]],
+              ["define", "matchList", ["cond", [["=", "ms", ["undefined"]], ["array/make"]], ["else", [".call", [".call", ["global", "Array"], "from", "ms"], "sort"]]]],
+              [".call", "candidates", "push", { "doc": "doc", "matches": "matchList", "score": "score" }]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "candidates",
+          "sort",
+          [
+            "lambda",
+            ["a", "b"],
+            [
+              "cond",
+              [["not", ["=", [".", "b", "score"], [".", "a", "score"]]], ["number/subtract", [".", "b", "score"], [".", "a", "score"]]],
+              ["else", [".call", [".", [".", "a", "doc"], "key"], "localeCompare", [".", [".", "b", "doc"], "key"]]]
+            ]
+          ]
+        ],
+        ["return", "candidates"]
+      ]
+    },
+    {
+      "name": "searchRelation",
+      "doc": "Runs exact-scored, view-aware, excise-clean inverted full-text search over a relation, returning ranked hits with highlighted snippets.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relationName", "string"],
+        ["queryText", "string"],
+        ["options", "SearchRelationOptions", {}]
+      ],
+      "returns": "Effect.Effect<readonly FtsSearchHit[], LogicError>",
+      "body": [
+        "effect/gen",
+        ["define", "relation", [".call", [".", "database", "relations"], "get", "relationName"]],
+        [
+          "if",
+          ["=", "relation", ["undefined"]],
+          ["return", ["yield*", ["logicError", ["template", "db/search: unknown relation \"", "relationName", "\"."]]]]
+        ],
+        [
+          "if",
+          ["and", [".call", [".", "database", "spines"], "has", "relationName"], ["not", ["=", [".", "options", "allowSpilled"], true]]],
+          ["return", ["yield*", ["logicError", ["template", "db/search: relation \"", "relationName", "\" is spilled to LsmSpine; pass { allowSpilled: true } to hydrate and search."]]]]
+        ],
+        ["if", ["=", [".", "options", "allowSpilled"], true], ["yield*", ["ensureSpinesHydrated", "database"]]],
+        ["define", "colIndices", ["yield*", ["resolveColumnIndices", "relation", [".", "options", "columns"]]]],
+        ["define", "queryTokens", ["tokenizeText", "queryText"]],
+        ["if", ["=", [".", "queryTokens", "length"], 0], ["return", ["array/make"]]],
+        ["define", "uniqueTerms", ["new", "Set", "queryTokens"]],
+        ["define", "set", [".call", [".", "database", "facts"], "get", "relationName"]],
+        ["if", ["or", ["=", "set", ["undefined"]], ["=", [".", "set", "size"], 0]], ["return", ["array/make"]]],
+        ["define", "idx", ["getOrBuildIndex", "database", "relationName", "set", "colIndices"]],
+        ["define", "candidates", ["scoreIndex", "idx", "uniqueTerms"]],
+        ["define", "limit", ["??", [".", "options", "limit"], 20]],
+        ["define", "radius", ["??", [".", "options", "snippetRadius"], 48]],
+        ["define", "sliced", ["cond", [["number/greaterThanOrEqualTo", "limit", 0], [".call", "candidates", "slice", 0, "limit"]], ["else", "candidates"]]],
+        ["define", "hits", ["array/make"], "FtsSearchHit[]"],
+        [
+          "for-of",
+          "c",
+          "sliced",
+          [
+            ".call",
+            "hits",
+            "push",
+            {
+              "matches": [".", "c", "matches"],
+              "row": ["tupleToRow", "relation", [".", [".", "c", "doc"], "tuple"]],
+              "score": [".", "c", "score"],
+              "snippet": ["buildSnippet", [".", [".", "c", "doc"], "primaryText"], "uniqueTerms", "radius"]
+            }
+          ]
+        ],
+        ["return", "hits"]
+      ]
+    },
+    {
+      "name": "valueKindOf",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["val", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["=", "val", null], "null"],
+        [[".call", ["global", "Array"], "isArray", "val"], "array"],
+        ["else", ["typeof", "val"]]
+      ]
+    },
+    {
+      "name": "recordPayloadShape",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["val", "unknown"],
+        ["prefix", "string"],
+        ["depth", "number"],
+        ["fieldTypes", "Map<string, Set<string>>"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["if", ["or", ["number/greaterThan", "depth", 2], ["not", ["isPlainObject", "val"]]], ["return"]],
+        [
+          "for-of",
+          ["k", "v"],
+          [".call", ["global", "Object"], "entries", "val"],
+          [
+            "begin",
+            ["define", "path", ["cond", [["=", "prefix", ""], "k"], ["else", ["template", "prefix", ".", "k"]]]],
+            ["let", "types", [".call", "fieldTypes", "get", "path"]],
+            [
+              "if",
+              ["=", "types", ["undefined"]],
+              [
+                "begin",
+                ["set!", "types", ["set/new", "string"]],
+                [".call", "fieldTypes", "set", "path", "types"]
+              ]
+            ],
+            [".call", "types", "add", ["valueKindOf", "v"]],
+            ["if", ["and", ["isPlainObject", "v"], ["number/lessThan", "depth", 2]], ["recordPayloadShape", "v", "path", ["number/add", "depth", 1], "fieldTypes"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "describeOneRelation",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relation", "RelationInfo"],
+        ["options", "DescribeRelationOptions"]
+      ],
+      "returns": "RelationDescription",
+      "body": [
+        "begin",
+        ["define", "set", [".call", [".", "database", "facts"], "get", [".", "relation", "name"]]],
+        ["define", "rows", ["cond", [["=", "set", ["undefined"]], ["array/make"]], ["else", [".call", ["global", "Array"], "from", [".call", "set", "values"]]]]],
+        ["define", "totalRows", [".", "rows", "length"]],
+        ["define", "cursor", [".call", ["global", "Math"], "max", 0, ["??", [".", "options", "cursor"], 0]]],
+        ["define", "limit", ["??", [".", "options", "limit"], 200]],
+        ["define", "sampledRows", ["clampDescribeCount", "totalRows", "cursor", "limit"]],
+        ["define", "truncated", ["number/lessThan", ["number/add", "cursor", "sampledRows"], "totalRows"]],
+        ["define", "nextCursor", ["cond", ["truncated", ["number/add", "cursor", "sampledRows"]], ["else", null]]],
+        ["define", "colTypes", ["array/make"], "Set<string>[]"],
+        ["define", "colPayloads", ["array/make"], "Map<string, Set<string>>[]"],
+        ["define", "colMins", ["array/make"], "(number | undefined)[]"],
+        ["define", "colMaxs", ["array/make"], "(number | undefined)[]"],
+        ["let", "c", 0],
+        [
+          "while",
+          ["number/lessThan", "c", [".", [".", "relation", "columns"], "length"]],
+          [
+            "begin",
+            [".call", "colTypes", "push", ["set/new", "string"]],
+            [".call", "colPayloads", "push", ["map/new", "string, Set<string>"]],
+            [".call", "colMins", "push", ["undefined"]],
+            [".call", "colMaxs", "push", ["undefined"]],
+            ["set!", "c", ["number/add", "c", 1]]
+          ]
+        ],
+        ["define", "samples", ["array/make"], "Record<string, unknown>[]"],
+        ["let", "idx", "cursor"],
+        ["define", "end", ["number/add", "cursor", "sampledRows"]],
+        [
+          "while",
+          ["number/lessThan", "idx", "end"],
+          [
+            "begin",
+            ["define", "tuple", ["index", "rows", "idx"]],
+            [
+              "if",
+              ["not", ["=", "tuple", ["undefined"]]],
+              [
+                "begin",
+                ["if", ["=", [".", "options", "includeSamples"], true], [".call", "samples", "push", ["tupleToRow", "relation", "tuple"]]],
+                ["let", "j", 0],
+                [
+                  "while",
+                  ["number/lessThan", "j", [".", [".", "relation", "columns"], "length"]],
+                  [
+                    "begin",
+                    ["define", "v", ["index", "tuple", "j"]],
+                    ["define", "ts", ["index", "colTypes", "j"]],
+                    ["if", ["not", ["=", "ts", ["undefined"]]], [".call", "ts", "add", ["valueKindOf", "v"]]],
+                    ["define", "pm", ["index", "colPayloads", "j"]],
+                    ["if", ["and", ["not", ["=", "pm", ["undefined"]]], ["isPlainObject", "v"]], ["recordPayloadShape", "v", "", 0, "pm"]],
+                    [
+                      "if",
+                      ["and", ["=", ["typeof", "v"], "number"], [".call", ["global", "Number"], "isFinite", "v"]],
+                      [
+                        "begin",
+                        ["define", "curMin", ["index", "colMins", "j"]],
+                        ["define", "curMax", ["index", "colMaxs", "j"]],
+                        ["if", ["or", ["=", "curMin", ["undefined"]], ["number/lessThan", "v", "curMin"]], ["set-index!", "colMins", "j", "v"]],
+                        ["if", ["or", ["=", "curMax", ["undefined"]], ["number/greaterThan", "v", "curMax"]], ["set-index!", "colMaxs", "j", "v"]]
+                      ]
+                    ],
+                    ["set!", "j", ["number/add", "j", 1]]
+                  ]
+                ]
+              ]
+            ],
+            ["set!", "idx", ["number/add", "idx", 1]]
+          ]
+        ],
+        ["define", "observedTypes", {}, "Record<string, readonly string[]>"],
+        ["define", "payloadFields", {}, "Record<string, Readonly<Record<string, readonly string[]>>>"],
+        ["define", "numericBounds", {}, "Record<string, NumericBound>"],
+        ["let", "k", 0],
+        [
+          "while",
+          ["number/lessThan", "k", [".", [".", "relation", "columns"], "length"]],
+          [
+            "begin",
+            ["define", "colName", ["index", [".", "relation", "columns"], "k"]],
+            [
+              "if",
+              ["not", ["=", "colName", ["undefined"]]],
+              [
+                "begin",
+                ["define", "ts", ["index", "colTypes", "k"]],
+                ["set-index!", "observedTypes", "colName", ["cond", [["=", "ts", ["undefined"]], ["array/make"]], ["else", [".call", [".call", ["global", "Array"], "from", "ts"], "sort"]]]],
+                ["define", "pm", ["index", "colPayloads", "k"]],
+                [
+                  "if",
+                  ["and", ["not", ["=", "pm", ["undefined"]]], ["number/greaterThan", [".", "pm", "size"], 0]],
+                  [
+                    "begin",
+                    ["define", "rec", {}, "Record<string, readonly string[]>"],
+                    [
+                      "for-of",
+                      "fp",
+                      [".call", [".call", ["global", "Array"], "from", [".call", "pm", "keys"]], "sort"],
+                      [
+                        "begin",
+                        ["define", "ft", [".call", "pm", "get", "fp"]],
+                        ["if", ["not", ["=", "ft", ["undefined"]]], ["set-index!", "rec", "fp", [".call", [".call", ["global", "Array"], "from", "ft"], "sort"]]]
+                      ]
+                    ],
+                    ["set-index!", "payloadFields", "colName", "rec"]
+                  ]
+                ],
+                ["define", "mn", ["index", "colMins", "k"]],
+                ["define", "mx", ["index", "colMaxs", "k"]],
+                ["if", ["and", ["not", ["=", "mn", ["undefined"]]], ["not", ["=", "mx", ["undefined"]]]], ["set-index!", "numericBounds", "colName", { "max": "mx", "min": "mn" }]]
+              ]
+            ],
+            ["set!", "k", ["number/add", "k", 1]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "columns", [".call", ["global", "Array"], "from", [".", "relation", "columns"]]],
+            ["kv", "cursor", "cursor"],
+            [
+              "...",
+              [
+                "cond",
+                [["=", [".", "relation", "fulltext"], ["undefined"]], ["object/spread"]],
+                ["else", ["object/spread", ["kv", "fulltext", [".call", ["global", "Array"], "from", [".", "relation", "fulltext"]]]]]
+              ]
+            ],
+            ["kv", "nextCursor", "nextCursor"],
+            ["kv", "numericBounds", "numericBounds"],
+            ["kv", "observedTypes", "observedTypes"],
+            ["kv", "payloadFields", "payloadFields"],
+            ["kv", "relation", [".", "relation", "name"]],
+            ["kv", "sampledRows", "sampledRows"],
+            [
+              "...",
+              [
+                "cond",
+                [["=", [".", "options", "includeSamples"], true], ["object/spread", ["kv", "samples", "samples"]]],
+                ["else", ["object/spread"]]
+              ]
+            ],
+            ["kv", "totalRows", "totalRows"],
+            ["kv", "truncated", "truncated"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "describeRelation",
+      "doc": "Introspects observed types, nested JSON payload fields, numeric bounds, and optional sample rows for one relation or all declared relations, respecting the active database view (`db/filter`, `db/as-of`, `assuming`).",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relationName?", "string"],
+        ["options", "DescribeRelationOptions", {}]
+      ],
+      "returns": "Effect.Effect<RelationDescription | readonly RelationDescription[], LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["=", "relationName", ["undefined"]],
+          [
+            "begin",
+            ["define", "names", [".call", [".call", ["global", "Array"], "from", [".call", [".", "database", "relations"], "keys"]], "sort"]],
+            ["define", "out", ["array/make"], "RelationDescription[]"],
+            [
+              "for-of",
+              "n",
+              "names",
+              [
+                "begin",
+                ["define", "rel", [".call", [".", "database", "relations"], "get", "n"]],
+                ["if", ["not", ["=", "rel", ["undefined"]]], [".call", "out", "push", ["describeOneRelation", "database", "rel", "options"]]]
+              ]
+            ],
+            ["return", "out"]
+          ]
+        ],
+        ["define", "relation", [".call", [".", "database", "relations"], "get", "relationName"]],
+        [
+          "if",
+          ["=", "relation", ["undefined"]],
+          ["return", ["yield*", ["logicError", ["template", "db/describe: unknown relation \"", "relationName", "\"."]]]]
+        ],
+        ["return", ["describeOneRelation", "database", "relation", "options"]]
+      ]
+    },
+    {
+      "name": "searchFulltext",
+      "doc": "Alias for `searchRelation` (opt-in multi-column full-text search with exact integer TF-IDF scoring and `[[term]]` snippets).",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relationName", "string"],
+        ["queryText", "string"],
+        ["options", "SearchRelationOptions", {}]
+      ],
+      "returns": "Effect.Effect<readonly FtsSearchHit[], LogicError>",
+      "body": ["searchRelation", "database", "relationName", "queryText", "options"]
+    }
+  ],
+  "theorems": []
+}

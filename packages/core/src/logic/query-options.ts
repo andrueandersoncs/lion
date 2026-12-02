@@ -36,7 +36,7 @@ export interface QueryOptions {
 export type Assertion = "some" | "none";
 
 /** The options each form takes, and an options record to show in messages. */
-const FORMS = { "define": { "example": "{\"persist\": true}", "names": ["persist"] }, "invariant": { "example": "{\"assert\": \"none\"}", "names": ["assert"] }, "query": { "example": "{\"order\": \"-points\", \"limit\": 10}", "names": ["order", "limit", "offset", "assert", "stats"] }, "relation": { "example": "{\"key\": [\"id\"]}", "names": ["key", "schema", "merge", "backfill", "description", "synonyms", "certified", "history", "references"] }, "retract": { "example": "{\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}", "names": ["where"] } };
+const FORMS = { "define": { "example": "{\"persist\": true}", "names": ["persist"] }, "invariant": { "example": "{\"assert\": \"none\"}", "names": ["assert"] }, "query": { "example": "{\"order\": \"-points\", \"limit\": 10}", "names": ["order", "limit", "offset", "assert", "stats"] }, "relation": { "example": "{\"key\": [\"id\"]}", "names": ["key", "schema", "merge", "backfill", "description", "fulltext", "synonyms", "certified", "history", "references"] }, "retract": { "example": "{\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}", "names": ["where"] } };
 
 /** Every option key accepted by any Lion form, derived from the canonical `FORMS` table. */
 export const FORM_OPTION_NAMES: readonly string[] = [...(new Set((Object.values(FORMS)).flatMap(((form) => form.names)))).values()];
@@ -180,13 +180,17 @@ const parseReferences = (value: unknown): Readonly<Record<string, readonly [stri
   return result;
 };
 
-const parseRelationMetadata = (name: string, raw: Record<string, unknown>): Effect.Effect<{ certified?: boolean; description?: string; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }, LogicError> => {
+const validateStringListOption = (name: string, label: string, raw: unknown): string | undefined =>
+  Array.isArray(raw) && (raw).every(isNonEmptyString) ? undefined : `The ${label} of "${name}" must be a list of non-empty strings, but found ${show(raw)}.`;
+
+const parseRelationMetadata = (name: string, raw: Record<string, unknown>): Effect.Effect<{ certified?: boolean; description?: string; fulltext?: readonly string[]; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }, LogicError> => {
   const certified = raw.certified;
   const description = raw.description;
+  const fulltext = raw.fulltext;
   const history = raw.history;
   const references = raw.references;
   const synonyms = raw.synonyms;
-  const out: { certified?: boolean; description?: string; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] } = {  };
+  const out: { certified?: boolean; description?: string; fulltext?: readonly string[]; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] } = {  };
   if (description !== undefined) {
     if ((typeof description) !== "string") {
       return fail(`The description of "${name}" must be a string, but found ${show(description)}.`);
@@ -194,10 +198,22 @@ const parseRelationMetadata = (name: string, raw: Record<string, unknown>): Effe
     out.description = description;
   }
   if (synonyms !== undefined) {
-    if (!((Array.isArray(synonyms) && (synonyms).every(isNonEmptyString)))) {
-      return fail(`The synonyms of "${name}" must be a list of non-empty strings, but found ${show(synonyms)}.`);
+    {
+      const err = validateStringListOption(name, "synonyms", synonyms);
+      if (err !== undefined) {
+        return fail(err);
+      }
+      out.synonyms = synonyms as readonly string[];
     }
-    out.synonyms = synonyms;
+  }
+  if (fulltext !== undefined) {
+    {
+      const err = validateStringListOption(name, "fulltext option", fulltext);
+      if (err !== undefined) {
+        return fail(err);
+      }
+      out.fulltext = fulltext as readonly string[];
+    }
   }
   if (certified !== undefined) {
     if ((typeof certified) !== "boolean") {

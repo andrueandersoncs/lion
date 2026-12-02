@@ -25,7 +25,11 @@ fi
 
 # Run docs coverage check when docs, core, cli, or site-runtime files are staged.
 if printf '%s\n' "$STAGED_FILES" | grep -qE '^(docs-model/|docs/|packages/(core|cli|site-runtime)/|specs/)'; then
+  DOCS_TREE=$(git write-tree 2>/dev/null || true)
   bun run --cwd packages/site-runtime docs --check || exit 1
+  if [ -n "$DOCS_TREE" ]; then
+    export LION_DOCS_CHECKED_TREE="$DOCS_TREE"
+  fi
 fi
 
 # Run the tests the change can reach via `bun run affected --run` on all branches

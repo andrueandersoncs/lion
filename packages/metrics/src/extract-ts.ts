@@ -12,15 +12,8 @@
  * Extraction fails whenever any theorem fails to prove or fails `proof/valid?`,
  * or when a `verified-kernel` spec lacks theorems or contains `runtimeOnly` code.
  */
-import { execFileSync } from "node:child_process";
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  writeFileSync,
-} from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Effect } from "effect";
 import ts from "typescript";
 import { measureSource } from "./code.ts";
@@ -42,17 +35,6 @@ export interface ExtractionResult {
   readonly specPath: string;
   readonly target: string;
   readonly theorems: readonly TheoremVerificationSummary[];
-}
-
-export interface BootstrapReport {
-  readonly allSpecsMatchStage0: boolean;
-  readonly mismatchedSpecs: readonly string[];
-  readonly ok: boolean;
-  readonly selfFixedPoint: boolean;
-  readonly specCount: number;
-  readonly stage1Bytes: number;
-  readonly stage2Bytes: number;
-  readonly theoremCount: number;
 }
 
 const CORE_COMPLEXITY_CEILING = 14;
@@ -96,6 +78,7 @@ const BARE_GLOBAL_HINTS: Readonly<Record<string, string>> = {
 type ArityRange = readonly [number, number];
 
 const IDENT_TOKEN_REGEX = /[A-Za-z_$][A-Za-z0-9_$]*/g;
+const GENERIC_CALL_HEAD_REGEX = /^([A-Za-z_$][A-Za-z0-9_$.]*)<(.+)>$/;
 const IMPORT_ALIAS_SPLIT_REGEX = /\s+as\s+/;
 const LEADING_DOTS_REGEX = /^\.\.\./;
 const TRAILING_OPT_REGEX = /\?$/;
@@ -414,9 +397,23 @@ const walkCallForm = (
   shadowed: ReadonlySet<string>,
   ctx: WalkContext
 ): void => {
+  const genericMatch = GENERIC_CALL_HEAD_REGEX.exec(head);
   if (Object.hasOwn(INVALID_OPERATOR_HINTS, head)) {
     ctx.errors.push(
       `${ctx.where}: invalid Lion spec operator "${head}" (${INVALID_OPERATOR_HINTS[head]})`
+    );
+  } else if ((head === "." || head === "?.") && expr.length !== 3) {
+    ctx.errors.push(
+      `${ctx.where}: "${head}" takes exactly 2 arguments (object, property), got ${expr.length - 1}`
+    );
+  } else if (head === "-" && expr.length === 2) {
+    ctx.errors.push(
+      `${ctx.where}: bare unary "-" is rejected in Lion specs (use ["number/subtract", 0, x] or a negative number literal)`
+    );
+  } else if (genericMatch !== null) {
+    const [, fnName, typeArgs] = genericMatch;
+    ctx.errors.push(
+      `${ctx.where}: generic call head "${head}" is rejected by the self-hosted compiler (use ["ts/call-t", "${fnName}", "${typeArgs}", ...])`
     );
   } else if (
     Object.hasOwn(BARE_GLOBAL_HINTS, head) &&
@@ -453,6 +450,12 @@ const walkSpecExpr = (
     return;
   }
   const head = expr[0];
+  if (typeof head === "number" || typeof head === "boolean" || head === null) {
+    ctx.errors.push(
+      `${ctx.where}: raw array literal starting with ${JSON.stringify(head)} compiles as a function call in a Lion spec (use ["array/make", ...] or ["quote", ...])`
+    );
+    return;
+  }
   if (typeof head === "string") {
     if (SKIP_SPEC_HEADS.has(head)) {
       return;
@@ -648,8 +651,47 @@ const checkCoreComplexityCeiling = (
   return [];
 };
 
-const normalizeTrailingNewline = (raw: string): string =>
+/** Ensures emitted TypeScript ends with a single trailing newline. */
+export const normalizeTrailingNewline = (raw: string): string =>
   raw.endsWith("\n") ? raw : `${raw}\n`;
+
+const firstDiffLine = (a: string, b: string): number => {
+  const aLines = a.split("\n");
+  const bLines = b.split("\n");
+  const len = Math.max(aLines.length, bLines.length);
+  for (let i = 0; i < len; i += 1) {
+    if (aLines[i] !== bLines[i]) {
+      return i + 1;
+    }
+  }
+  return 1;
+};
+
+const checkStage0Parity = (
+  spec: LionModuleSpec,
+  specRelPath: string,
+  theorems: readonly TheoremVerificationSummary[],
+  stage1Code: string
+): readonly string[] => {
+  if (specRelPath === "specs/lion-compiler.lion.json") {
+    return [];
+  }
+  try {
+    const stage0Code = normalizeTrailingNewline(
+      emitStage0Raw(spec, specRelPath, theorems)
+    );
+    if (stage0Code !== stage1Code) {
+      const line = firstDiffLine(stage1Code, stage0Code);
+      return [
+        `${spec.target}:${line}: Stage-0 parity mismatch (Stage-0/Stage-1 compiler output mismatch for ${specRelPath}; run \`bun run extract --bootstrap\` to inspect)`,
+      ];
+    }
+    return [];
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return [`${spec.target}: Stage-0 parity error: ${message}`];
+  }
+};
 
 /** Emits a complete TypeScript module deterministically in-process using Lion's self-hosted compiler. */
 export const emitModuleTs = (
@@ -834,13 +876,30 @@ export const verifyAndExtractSpec = (
       };
     }
 
-    const code = emitModuleTs(spec, specRelPath, theorems);
+    let code: string;
+    try {
+      code = emitModuleTs(spec, specRelPath, theorems);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        diagnostics: [`${spec.target}: compiler error: ${message}`],
+        module: spec.module,
+        ok: false,
+        specPath: specRelPath,
+        target: spec.target,
+        theorems,
+      };
+    }
     const syntaxErrors = validateEmittedTypeScript(code, spec.target);
     const complexityErrors =
       syntaxErrors.length === 0
         ? checkCoreComplexityCeiling(code, spec.target)
         : [];
-    const diagnostics = [...syntaxErrors, ...complexityErrors];
+    const parityErrors =
+      syntaxErrors.length === 0
+        ? checkStage0Parity(spec, specRelPath, theorems, code)
+        : [];
+    const diagnostics = [...parityErrors, ...syntaxErrors, ...complexityErrors];
     if (diagnostics.length > 0) {
       return {
         diagnostics,
@@ -859,213 +918,5 @@ export const verifyAndExtractSpec = (
       specPath: specRelPath,
       target: spec.target,
       theorems,
-    };
-  });
-
-/** Discovers all `specs/*.lion.json` files in sorted order. */
-export const listSpecFiles = (repoRoot: string): readonly string[] => {
-  const dir = join(repoRoot, "specs");
-  if (!existsSync(dir)) {
-    return [];
-  }
-  return readdirSync(dir)
-    .filter((name) => name.endsWith(".lion.json"))
-    .sort()
-    .map((name) => join(dir, name));
-};
-
-const COMPILER_FILES = new Set([
-  "specs/lion-compiler.lion.json",
-  "packages/metrics/src/lion-compiler.ts",
-  "packages/metrics/src/extract-ts-core.ts",
-  "packages/metrics/src/extract-ts.ts",
-]);
-
-const gitChangedFiles = (repoRoot: string): Set<string> => {
-  const gitOut = (args: readonly string[]): string[] => {
-    try {
-      return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" })
-        .split("\n")
-        .map((s) => s.trim())
-        .filter((s) => s.length > 0);
-    } catch {
-      return [];
-    }
-  };
-  return new Set([
-    ...gitOut(["diff", "--name-only", "HEAD"]),
-    ...gitOut(["diff", "--cached", "--name-only"]),
-    ...gitOut(["ls-files", "--others", "--exclude-standard"]),
-  ]);
-};
-
-const indexSpecGraph = (repoRoot: string, allSpecs: readonly string[]) => {
-  const targetToSpec = new Map<string, string>();
-  const dependents = new Map<string, string[]>();
-  for (const absPath of allSpecs) {
-    const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
-    const spec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
-    targetToSpec.set(spec.target, relPath);
-    for (const imp of spec.imports ?? []) {
-      if (imp.fromSpec !== undefined) {
-        const list = dependents.get(imp.fromSpec) ?? [];
-        list.push(relPath);
-        dependents.set(imp.fromSpec, list);
-      }
-    }
-  }
-  return { dependents, targetToSpec };
-};
-
-/**
- * Lists `specs/*.lion.json` files affected by working-tree changes (including
- * staged, unstaged, untracked changes, generated targets edited directly, and
- * transitive `fromSpec` dependents). If the compiler spec changed, returns all specs.
- */
-export const listChangedSpecFiles = (repoRoot: string): readonly string[] => {
-  const allSpecs = listSpecFiles(repoRoot);
-  const changedFiles = gitChangedFiles(repoRoot);
-  if ([...changedFiles].some((f) => COMPILER_FILES.has(f))) {
-    return allSpecs;
-  }
-
-  const { dependents, targetToSpec } = indexSpecGraph(repoRoot, allSpecs);
-  const queue: string[] = [];
-  const selected = new Set<string>();
-  const add = (relSpec: string) => {
-    if (!selected.has(relSpec)) {
-      selected.add(relSpec);
-      queue.push(relSpec);
-    }
-  };
-
-  for (const file of changedFiles) {
-    if (file.startsWith("specs/") && file.endsWith(".lion.json")) {
-      add(file);
-    }
-    const specForTarget = targetToSpec.get(file);
-    if (specForTarget !== undefined) {
-      add(specForTarget);
-    }
-  }
-
-  while (queue.length > 0) {
-    const current = queue.shift();
-    for (const dep of current === undefined
-      ? []
-      : (dependents.get(current) ?? [])) {
-      add(dep);
-    }
-  }
-
-  return allSpecs.filter((abs) =>
-    selected.has(relative(repoRoot, abs).replaceAll("\\", "/"))
-  );
-};
-
-const applyExtractedOutput = (
-  repoRoot: string,
-  target: string,
-  code: string,
-  checkOnly: boolean,
-  drift: string[]
-): void => {
-  const targetAbs = join(repoRoot, target);
-  if (!checkOnly) {
-    const tmpAbs = `${targetAbs}.tmp.${process.pid}`;
-    writeFileSync(tmpAbs, code, "utf8");
-    renameSync(tmpAbs, targetAbs);
-    return;
-  }
-  const existing = existsSync(targetAbs) ? readFileSync(targetAbs, "utf8") : "";
-  if (existing !== code) {
-    drift.push(target);
-  }
-};
-
-/** Loads, verifies, and either checks or writes the selected (or all) `specs/*.lion.json` targets. */
-export const runAllExtractions = (
-  lion: Lion,
-  repoRoot: string,
-  checkOnly: boolean,
-  specFiles?: readonly string[]
-): Effect.Effect<{
-  readonly drift: readonly string[];
-  readonly ok: boolean;
-  readonly results: readonly ExtractionResult[];
-}> =>
-  Effect.gen(function* () {
-    const results: ExtractionResult[] = [];
-    const drift: string[] = [];
-    const files = specFiles ?? listSpecFiles(repoRoot);
-
-    for (const absPath of files) {
-      const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
-      const spec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
-      const res = yield* verifyAndExtractSpec(lion, spec, relPath, repoRoot);
-      results.push(res);
-      if (res.ok && res.code !== undefined) {
-        applyExtractedOutput(repoRoot, spec.target, res.code, checkOnly, drift);
-      }
-    }
-
-    return {
-      drift,
-      ok: results.every((r) => r.ok) && drift.length === 0,
-      results,
-    };
-  });
-
-/**
- * Verifies the 3-stage self-hosting bootstrap fixed point:
- * - Stage 1 (lion-compiler.ts, compiled from specs/lion-compiler.lion.json)
- *   recompiles specs/lion-compiler.lion.json -> Stage 2; asserts Stage 1 === Stage 2 byte-for-byte.
- * - Stage 1 compiles every spec in specs/*.lion.json identically to Stage 0 (extract-ts-core.ts).
- */
-export const verifyBootstrapFixedPoint = (
-  lion: Lion,
-  repoRoot: string
-): Effect.Effect<BootstrapReport> =>
-  Effect.gen(function* () {
-    const mismatchedSpecs: string[] = [];
-    let theoremCount = 0;
-    let selfFixedPoint = false;
-    let stage1Bytes = 0;
-    let stage2Bytes = 0;
-    const files = listSpecFiles(repoRoot);
-
-    for (const absPath of files) {
-      const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
-      const spec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
-      const res = yield* verifyAndExtractSpec(lion, spec, relPath, repoRoot);
-      if (!res.ok || res.code === undefined) {
-        mismatchedSpecs.push(`${relPath} (verification failed)`);
-        continue;
-      }
-      theoremCount += res.theorems.length;
-      const stage0Code = normalizeTrailingNewline(
-        emitStage0Raw(spec, relPath, res.theorems)
-      );
-      if (res.code !== stage0Code) {
-        mismatchedSpecs.push(relPath);
-      }
-      if (relPath === "specs/lion-compiler.lion.json") {
-        const stage1OnDisk = readFileSync(join(repoRoot, spec.target), "utf8");
-        stage1Bytes = Buffer.byteLength(stage1OnDisk, "utf8");
-        stage2Bytes = Buffer.byteLength(res.code, "utf8");
-        selfFixedPoint = stage1OnDisk === res.code;
-      }
-    }
-
-    const allSpecsMatchStage0 = mismatchedSpecs.length === 0;
-    return {
-      allSpecsMatchStage0,
-      mismatchedSpecs,
-      ok: selfFixedPoint && allSpecsMatchStage0 && files.length > 0,
-      selfFixedPoint,
-      specCount: files.length,
-      stage1Bytes,
-      stage2Bytes,
-      theoremCount,
     };
   });

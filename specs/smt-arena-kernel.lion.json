@@ -1,0 +1,116 @@
+{
+  "module": "smt-arena-kernel",
+  "target": "packages/core/src/logic/smt-arena-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified kernel for hash-consed SMT term arena deduplication bounds and deterministic rlimit solver budgets.",
+  "functions": [
+    {
+      "name": "isValidRlimit",
+      "doc": "Whether a solver resource-unit budget (rlimit) is positive.",
+      "params": [["limit", "number"]],
+      "returns": "boolean",
+      "body": ["number/greaterThan", "limit", 0]
+    },
+    {
+      "name": "nextRlimitUsed",
+      "doc": "Advances deterministic rlimit usage by a non-negative step cost.",
+      "params": [
+        ["used", "number"],
+        ["cost", "number"]
+      ],
+      "returns": "number",
+      "body": ["number/add", "used", "cost"]
+    },
+    {
+      "name": "rlimitExceeded",
+      "doc": "Whether deterministic resource usage has exceeded the configured rlimit budget.",
+      "params": [
+        ["used", "number"],
+        ["limit", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["number/greaterThan", "used", "limit"]
+    },
+    {
+      "name": "arenaNextSize",
+      "doc": "Returns the hash-consed arena node count after interning a term: unchanged when already present, +1 when new.",
+      "params": [
+        ["size", "number"],
+        ["alreadyPresent", "boolean"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["value/equals?", "alreadyPresent", true], "size"],
+        ["else", ["number/add", "size", 1]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "rlimitExceeded holds iff used > limit for all integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?u", "?l"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?l", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["=", ["rlimitExceeded", "?u", "?l"], true],
+                ["number/lessThanOrEqualTo", "?u", "?l"]
+              ],
+              [
+                "and",
+                ["=", ["rlimitExceeded", "?u", "?l"], false],
+                ["number/greaterThan", "?u", "?l"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "nextRlimitUsed is monotonic for all non-negative step costs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?u", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThan", ["nextRlimitUsed", "?u", "?c"], "?u"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "arenaNextSize never shrinks and grows by at most 1, staying invariant on duplicate intern",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?s"],
+          [
+            "and",
+            ["schema/fits?", "?s", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?s", 0],
+            [
+              "or",
+              ["not", ["=", ["arenaNextSize", "?s", true], "?s"]],
+              ["not", ["=", ["arenaNextSize", "?s", false], ["number/add", "?s", 1]]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

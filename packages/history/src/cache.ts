@@ -29,10 +29,13 @@ import type { Pages } from "./pages.ts";
 import type { Probe, Said } from "./probes.ts";
 import { RESEARCH } from "./research.ts";
 
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 const READ_OPS = new Set(["repo/read", "repo/json", "repo/files"]);
 const SKIPPED_DIRS = new Set([".cache", ".claude", ".git", "node_modules"]);
 const CORE_SRC = "packages/core/src";
+const CORE_DIST = "packages/core/dist";
+const CLI_DIST = "packages/cli/dist";
+const RUNTIME_INPUTS = [CORE_SRC, CORE_DIST, CLI_DIST] as const;
 const HAS_GLOB = /[*?]/;
 const LEADING_DOT_SLASH = /^\.\//;
 const HISTORY_GENERATED_PAGES = new Set([
@@ -88,16 +91,28 @@ const collectTermPaths = (term: unknown, paths: Set<string>): boolean => {
 };
 
 /**
- * Extracts the static repository paths a probe program reads. Returns
+ * Extracts the static repository paths a probe program reads, always including
+ * `@lionlang/core` source + compiled `dist` and `@lionlang/cli` `dist` so
+ * post-merge rebuilds invalidate cached probes automatically. Returns
  * `undefined` when the probe calls `repo/run` or computes a dynamic path so
  * callers run it fresh without caching.
  */
 export const probeInputPaths = (
   program: unknown
 ): readonly string[] | undefined => {
-  const paths = new Set<string>([CORE_SRC]);
+  const paths = new Set<string>(RUNTIME_INPUTS);
   return collectTermPaths(program, paths) ? [...paths].sort() : undefined;
 };
+
+/**
+ * Only non-error observations with a valid `says` claim are cacheable.
+ * Failed/error probe outcomes (such as a pre-build `UnboundNameError`) must
+ * never be pinned in `probes.json`.
+ */
+export const shouldCacheProbeObservation = (observation: {
+  readonly is: string;
+  readonly says: Said | undefined;
+}): boolean => observation.is !== "error" && observation.says !== undefined;
 
 const globBaseDir = (pattern: string): string => {
   const parts = pattern.replace(LEADING_DOT_SLASH, "").split("/");

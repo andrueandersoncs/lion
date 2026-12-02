@@ -185,8 +185,8 @@ const SCHEME_CASE_MUTATIONS: readonly Mutation[] = [
   {
     name: "func/apply passes its last argument as it is",
     file: core("modules/func.ts"),
-    find: "        ...args.slice(0, -1),\n        ...last,\n",
-    replace: "        ...args.slice(0, -1),\n        last,\n",
+    find: "[...(args.slice(0, -1)), ...(last)]",
+    replace: "[...(args.slice(0, -1)), last]",
     tests: ["src/modules/tests/models.test.ts"],
   },
   {
@@ -405,7 +405,7 @@ const SCALING: readonly Mutation[] = [
   {
     name: "a refused change to facts is not taken back",
     file: core("logic/database.ts"),
-    find: "          undo(log ?? []);",
+    find: "undo((log ?? []));",
     replace: "          undo([]);",
     tests: ["src/logic/tests/invariants.test.ts"],
   },
@@ -426,7 +426,7 @@ const SCALING: readonly Mutation[] = [
   {
     name: "a failed assertion shows the first answer found",
     file: core("logic/query-options.ts"),
-    find: "  rows.reduce((least, row) => (compareValues(row, least) < 0 ? row : least));",
+    find: "rows.reduce(((least, row) => compareValues(row, least) < 0 ? row : least));",
     replace: "  rows[0];",
     tests: BATCH_TESTS,
   },
@@ -508,11 +508,7 @@ const SCALING: readonly Mutation[] = [
     ),
     tests: MAINTAINED_TESTS,
   },
-  maintained(
-    "what the upkeep read counts as read",
-    "    model.read.clear();\n",
-    ""
-  ),
+  maintained("what the upkeep read counts as read", "model.read.clear();", ""),
   {
     name: "nothing a model derives counts as read",
     file: core("logic/model.ts"),
@@ -565,7 +561,7 @@ const SCALING: readonly Mutation[] = [
   {
     name: "a refused change whose rows broke a key is followed back through the groups it set aside",
     file: core("logic/maintain.ts"),
-    find: "  const behind = new Set(back ? model.behind : []);",
+    find: "const behind = new Set((back ? model.behind : []));",
     replace: "  const behind = new Set<string>();",
     tests: ["src/logic/tests/weights.test.ts", ...MAINTAINED_TESTS],
   },
@@ -579,7 +575,7 @@ const SCALING: readonly Mutation[] = [
   {
     name: "a group that reads a group set aside is followed through a change",
     file: core("logic/maintain.ts"),
-    find: "    (unread.size > 0 && readsOther(stratum, (name) => unread.has(name))) ||",
+    find: "((unread.size > 0) && readsOther(stratum, ((name) => unread.has(name)))) ||",
     replace: "    false ||",
     tests: ["src/logic/tests/weights.test.ts", ...MAINTAINED_TESTS],
   },
@@ -593,7 +589,7 @@ const SCALING: readonly Mutation[] = [
   {
     name: "a new rule forgets everything derived",
     file: core("logic/database.ts"),
-    find: "    if (before === undefined || running) {\n      return Effect.void;",
+    find: "if ((before === undefined) || running) {\n    return Effect.void;",
     replace: "    if (true) {\n      return Effect.void;",
     tests: MAINTAINED_TESTS,
   },
@@ -625,7 +621,7 @@ const weighed = (
 const WEIGHTS: readonly Mutation[] = [
   weighed(
     "a row that lost its candidates stays",
-    "    homeOf(run, entry).deleteKeyed(entry.key);\n",
+    "(homeOf(run, entry)).deleteKeyed(entry.key);",
     ""
   ),
   weighed(
@@ -712,18 +708,18 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "a running total ignores how many candidates a value lost or gained",
-    "      kept.total = sum(kept.total, product(by, value as LionNumber));",
+    "kept.total = sum(kept.total, product(by, (value as LionNumber)));",
     "      kept.total = sum(kept.total, value as LionNumber);"
   ),
   weighed(
     "an answer several rules with one head find counts once for each",
-    "    if (!run.shared.has(rule.head)) {",
+    "if (!(run.shared.has(rule.head))) {",
     "    if (rule.head) {",
     ["src/logic/tests/aggregates.test.ts"]
   ),
   weighed(
     "an equality rule makes no unknowns one",
-    "    for (const [a, b] of pairsOf(left, right, pairs) ? pairs : []) {",
+    "for (const [a, b] of pairsOf(left, right, pairs) ? pairs : []) {",
     "    for (const [a, b] of pairs) {"
   ),
   weighed(
@@ -733,7 +729,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "a rule that invents does so even when its head holds already",
-    "      const holds = due && (yield* givenBy(run, asking, endOf(stage)));",
+    "const holds = due && (yield* givenBy(run, asking, endOf(stage)));",
     "      const holds = due && (yield* givenBy(run, asking, endOf(stage))) && false;"
   ),
   weighed(
@@ -748,19 +744,19 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "a key keeps the unknown that sorts last",
-    "  return ((free ? depthOf(a) - depthOf(b) : 0) || compareValues(a, b)) < 0;",
+    "return ((free ? (depthOf(a) - depthOf(b)) : 0) || compareValues(a, b)) < 0;",
     "  return ((free ? depthOf(a) - depthOf(b) : 0) || compareValues(b, a)) < 0;",
     LEAST_MEMBER_TESTS
   ),
   weighed(
     "a key keeps the unknown that sorts first, though another nests fewer unknowns",
-    "  return ((free ? depthOf(a) - depthOf(b) : 0) || compareValues(a, b)) < 0;",
+    "return ((free ? (depthOf(a) - depthOf(b)) : 0) || compareValues(a, b)) < 0;",
     "  return compareValues(a, b) < 0;",
     LEAST_MEMBER_TESTS
   ),
   weighed(
     "a key keeps the unknown that nests the most unknowns",
-    "  return ((free ? depthOf(a) - depthOf(b) : 0) || compareValues(a, b)) < 0;",
+    "return ((free ? (depthOf(a) - depthOf(b)) : 0) || compareValues(a, b)) < 0;",
     "  return ((free ? depthOf(b) - depthOf(a) : 0) || compareValues(a, b)) < 0;",
     LEAST_MEMBER_TESTS
   ),
@@ -816,7 +812,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "an unknown a fact holds is written as another value",
-    "  !givenOf(run.model).has(value.key);",
+    "!((givenOf(run.model)).has(value.key));",
     "  true;"
   ),
   weighed(
@@ -869,7 +865,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "why explains a row by the first answer found, not the least",
-    "      const [vars] = first.sort((a, b) => compareAnswers(rule, a, b));",
+    "const [vars] = first.sort(((a, b) => compareAnswers(rule, a, b)));",
     "      const [vars] = first;",
     TOLD_TESTS
   ),
@@ -881,7 +877,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "a value a head computes names the row it gives",
-    "rule.aggregates.includes(position) || holdsSome(arg) || !isPattern(arg)",
+    "(rule.aggregates.includes(position) || holdsSome(arg)) || !(isPattern(arg))",
     "rule.aggregates.includes(position) || holdsSome(arg)",
     TOLD_TESTS
   ),
@@ -893,7 +889,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "why explains an invented row as given in the stage of its answer",
-    "            ? afterStage(asking)\n",
+    "? afterStage(asking)",
     "            ? asking.from\n",
     [...EXISTENTIAL_TESTS, ...TOLD_TESTS]
   ),
@@ -1018,7 +1014,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "plain code adds decimals as JavaScript does, so 0.1 + 0.2 is 0.30000000000000004",
     file: core("numbers/exact.ts"),
-    find: "    const result = a + b;\n    if (\n      Number.isSafeInteger(a) &&\n      Number.isSafeInteger(b) &&\n      Number.isSafeInteger(result)\n    ) {",
+    find: "const result = a + b;\n    if ((Number.isSafeInteger(a) && Number.isSafeInteger(b)) && Number.isSafeInteger(result)) {",
     replace: "    const result = a + b;\n    if (Number.isFinite(result)) {",
     package: "metrics",
     tests: ["src/tests/oracle.test.ts"],
@@ -1104,8 +1100,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a key that repeats a column is told as the columns would be",
     file: core("logic/query-options.ts"),
-    find: 'repeats(name, repeated, " in its key")',
-    replace: 'repeats(name, repeated, "")',
+    find: 'repeats(name, (res.column as string), " in its key")',
+    replace: 'repeats(name, (res.column as string), "")',
     tests: [WORDING_TESTS],
   },
   {
@@ -1399,8 +1395,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a try's message is lost when it is read back",
     file: "packages/metrics/src/corpus-agents.ts",
-    find: 'return [typeof error === "string" ? { error, ok } : { ok }];',
-    replace: "return [{ ok }];",
+    find: '...(typeof error === "string" ? { error } : {}),',
+    replace: "",
     package: "metrics",
     tests: ["src/tests/corpus-agents.test.ts"],
   },
@@ -1520,7 +1516,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "an equality rule never runs, and only holds as its invariant",
     file: core("logic/strata.ts"),
-    find: "): string | undefined => inventorsReaching(rules, rule)[0];",
+    find: "): string | undefined =>\n  (inventorsReaching(rules, rule))[0];",
     replace: "): string | undefined => undefined;",
     tests: EXISTENTIAL_TESTS,
   },
@@ -1559,7 +1555,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a value made in a cycle of columns is allowed",
     file: core("logic/database.ts"),
-    find: "      made &&\n      component.get(from) !== undefined &&",
+    find: "(made && (component.get(from) !== undefined)) &&",
     replace: "      false &&\n      component.get(from) !== undefined &&",
     tests: [
       ...EXISTENTIAL_TESTS,
@@ -1602,7 +1598,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a question has no variables of its own",
     file: core("logic/compile.ts"),
-    find: "    return term.variables.filter((name) => scope.has(name));",
+    find: "return term.variables.filter(((name) => scope.has(name)));",
     replace: "    return term.variables;",
   },
   {
@@ -1614,7 +1610,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a lambda runs before a question in its argument is asked",
     file: core("evaluation/special-forms/function.ts"),
-    find: "    if (args.some(asks) && lambdaInfo(fn) !== undefined) {",
+    find: "if (args.some(asks) && (lambdaInfo(fn) !== undefined)) {",
     replace: "    if (false && lambdaInfo(fn) !== undefined) {",
   },
   {
@@ -1785,7 +1781,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a rule works out a question while it is being written",
     file: core("evaluation/special-forms/function.ts"),
-    find: "    return closed.slice(1).some(isLive)",
+    find: "return (closed.slice(1)).some(isLive)",
     replace: "    return closed.slice(1).some(() => false)",
   },
   {
@@ -1833,7 +1829,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "assuming keeps the invariant an assumed equality rule holds as",
     file: core("logic/database.ts"),
-    find: "    return Effect.flatMap(compileRule(head, body), (rules) =>\n      addRules(database, rules)\n    );",
+    find: "return Effect.flatMap(compileRule(head, body), ((rules) => addRules(database, rules)));",
     replace: "    return addRule(database, head, body);",
     tests: ASSUMING_TESTS,
   },
@@ -1888,7 +1884,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a fact of a relation that merges replaces the fact its key has",
     file: core("logic/database.ts"),
-    find: "  if (key !== undefined && merge === undefined) {",
+    find: "if ((key !== undefined) && (merge === undefined)) {",
     replace: "  if (key !== undefined) {",
     tests: MERGE_TESTS,
   },
@@ -1910,7 +1906,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a plain head of a relation that merges does not merge",
     file: core("logic/compile.ts"),
-    find: "      return kind === undefined ||",
+    find: "return (kind === undefined) ||",
     replace: "      return true ||",
     tests: MERGE_TESTS,
   },
@@ -2040,7 +2036,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "choosing one case of each builds every way before it checks how many",
     file: core("logic/symbols.ts"),
-    find: "        // Stops at the first way past the most, before making the rest.\n        if (next.length > MOST_WAYS) {",
+    find: "if (next.length > MOST_WAYS) {",
     replace:
       "        // Stops at the first way past the most, before making the rest.\n        if (false) {",
     tests: SOLVING_TESTS,
@@ -2132,7 +2128,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a schema closed over a lambda is listed when it runs, never solved for",
     file: core("logic/compile.ts"),
-    find: "      ? second.variables.length > 0 || !(first instanceof LogicVariable)",
+    find: "? ((second.variables.length > 0) || !((first instanceof LogicVariable)))",
     replace: "      ? true",
     tests: SOLVING_TESTS,
   },
@@ -2225,8 +2221,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a listed record always has a key whose schema is optional",
     file: core("logic/listing.ts"),
-    find: '        builtAs(part, "schema/optional") !== undefined',
-    replace: "        false",
+    find: '"optional": inner !== undefined,',
+    replace: '"optional": false,',
     tests: LISTING_TESTS,
   },
   {
@@ -2429,7 +2425,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a string that is a name is written like the name",
     file: core("logic/fit.ts"),
-    find: "  return (schema: unknown) => expression(schema, (text) => names.has(text));",
+    find: "return (schema: unknown) => expression(schema, ((text) => names.has(text)));",
     replace: "  return (schema: unknown) => expression(schema);",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
@@ -2505,7 +2501,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a rule may ask through a built schema about its own head",
     file: core("logic/strata.ts"),
-    find: "      return buildOf(term)?.args ?? NONE;",
+    find: "return (buildOf(term))?.args ?? NONE;",
     replace: "      return NONE;",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
@@ -2816,21 +2812,21 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "retract takes back facts alone",
     file: core("logic/database.ts"),
-    find: "    const forms = items.filter((item) => item instanceof LogicForm);",
+    find: "const forms = items.filter(((item) => item instanceof LogicForm));",
     replace: "    const forms = items.filter(() => false);",
     tests: [CANDIDATE_TESTS, ...ASSUMING_TESTS],
   },
   {
     name: "a retract of facts and rules keeps what was derived from the facts",
     file: core("logic/database.ts"),
-    find: "            touched.size > 0\n              ? Effect.sync(() => touch(database))\n              : renew(database, before)",
+    find: "touched.size > 0 ? Effect.sync((() => touch(database))) : renew(database, before)",
     replace: "            renew(database, before)",
     tests: ["src/logic/tests/invariants.test.ts"],
   },
   {
     name: "a merge takes only lattice aggregates",
     file: core("logic/query-options.ts"),
-    find: "const MERGES = Object.keys(AGGREGATORS).map(",
+    find: "const MERGES = (Object.keys(AGGREGATORS)).map(",
     replace: 'const MERGES = ["min", "max", "shortest", "union"].map(',
     tests: [CANDIDATE_TESTS],
   },
@@ -2867,8 +2863,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a body does not declare the names it defines",
     file: core("evaluation/hoisting.ts"),
-    find: "  walk(body);\n  return [...new Set(names)];",
-    replace: "  return [];",
+    find: "names.push(form[1]);\n  }\n  return false;\n}));\n  return [...(new Set(names))];",
+    replace: "names.push(form[1]);\n  }\n  return false;\n}));\n  return [];",
     tests: [SCOPE_TESTS],
   },
   {
@@ -2952,14 +2948,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a snapshot writes schemas that name each other in forms of their own",
     file: core("logic/snapshot.ts"),
-    find: "    const group = schemaOf(schema)?.group ?? [];",
-    replace: '    const group = [schemaOf(schema)?.name ?? ""];',
+    find: "const group = (schemaOf(sch))?.group ?? [];",
+    replace: 'const group = [(schemaOf(sch))?.name ?? ""];',
     tests: ["src/logic/tests/groups.test.ts"],
   },
   {
     name: "a function from the host inside a goal or a schema is not seen",
     file: core("logic/strata.ts"),
-    find: "  const opaque = !isData || parts.some((part) => holdsOpaque(part, open));",
+    find: "const opaque = !(isData) || (parts).some(((part) => holdsOpaque(part, open)));",
     replace: "  const opaque = !isData;",
     tests: [
       "src/logic/tests/incremental.test.ts",
@@ -3023,7 +3019,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a goal-directed query fails on a schema that a variable holds",
     file: core("logic/database.ts"),
-    find: "        (error) => error === UNDIRECTED,",
+    find: "((error) => error === UNDIRECTED),",
     replace: "        () => false,",
     tests: ["src/logic/tests/patterns.test.ts"],
   },
@@ -3037,7 +3033,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a relation call cannot run until the variables in a schema among its arguments are bound",
     file: core("logic/compile.ts"),
-    find: "    (arg, position) => (free(arg, true) && position >= inputs) || known(arg)",
+    find: "(arg, position) => (free(arg, true) && (position >= inputs)) || known(arg)",
     replace:
       "    (arg, position) => (free(arg) && position >= inputs) || known(arg)",
     tests: ["src/logic/tests/patterns.test.ts"],
@@ -3087,7 +3083,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a relation call holds a lambda among its arguments as it is, and not closed",
     file: core("evaluation/special-forms/function.ts"),
-    find: "    return relationOf(fn) === undefined || args.every(isHeld)",
+    find: "return (relationOf(fn) === undefined) || args.every(isHeld)",
     replace: "    return true",
     tests: ["src/logic/tests/patterns.test.ts"],
   },
@@ -3171,7 +3167,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the analysis reads a string a scope declares as data",
     file: core("analysis/analyze.ts"),
-    find: '  if (binding !== undefined) {\n    return [{ kind: "name", binding }];',
+    find: 'if (binding !== undefined) {\n    return [{ "kind": "name", binding }];',
     replace:
       '  if (binding === null) {\n    return [{ kind: "name", binding }];',
     tests: [ANALYSIS_TESTS],
@@ -3186,7 +3182,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the analysis leaves out what the program defines at its top",
     file: core("analysis/analyze.ts"),
-    find: "    new Set([...host.bindings.keys(), ...defined, ...declared]),",
+    find: "new Set([...(host.bindings.keys()), ...(defined), ...(declared)]),",
     replace: "    new Set([...host.bindings.keys(), ...declared]),",
     tests: [ANALYSIS_TESTS],
   },
@@ -3263,7 +3259,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "arithmetic on several numbers leaves out the last",
     file: core("modules/number.ts"),
-    find: "      for (let at = 1; at < values.length && result !== undefined; at += 1) {",
+    find: "for (let at = 1; (at < values.length) && (result !== undefined); at += 1) {",
     replace:
       "      for (let at = 1; at < Math.min(values.length, 2) && result !== undefined; at += 1) {",
     tests: ["src/modules/tests/arity.test.ts"],
@@ -3278,7 +3274,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "number/toString writes a number as JSON does not",
     file: core("modules/number.ts"),
-    find: "      numberText(n).replace(WHOLE, (digits) =>",
+    find: "numberText(n)).replace(WHOLE, ((digits) =>",
     replace: "      String(Number(String(n))).replace(WHOLE, (digits) =>",
     tests: [
       "src/modules/tests/models.test.ts",
@@ -3355,7 +3351,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a fact that holds a lambda is said to wait for a logic variable",
     file: core("logic/database.ts"),
-    find: "termVariables(arg).length > 0",
+    find: "(termVariables(arg)).length > 0",
     replace: "arg instanceof LogicValue",
     tests: ["src/logic/tests/fact-data.test.ts"],
   },
@@ -3729,7 +3725,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why leaves out the arithmetic a rule did",
     file: core("logic/explain.ts"),
-    find: "        { check: instantiate(goal, vars) },",
+    find: '{ "check": instantiate(goal, vars) },',
     replace:
       '        isForm(goal, "=", "in") ? {} : { check: instantiate(goal, vars) },',
     tests: ["src/logic/tests/explain.test.ts"],
@@ -3737,7 +3733,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why shows a check without the answer's values in it",
     file: core("logic/explain.ts"),
-    find: "        { check: instantiate(goal, vars) },",
+    find: '{ "check": instantiate(goal, vars) },',
     replace: "        { check: instantiate(goal, NO_VARS) },",
     tests: ["src/logic/tests/explain.test.ts"],
   },
@@ -3779,8 +3775,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a number read from text may have any number of digits",
     file: core("numbers/exact.ts"),
-    find: "    significant + Math.max(0, power) > DIGITS ||",
-    replace: "    false ||",
+    find: "((significant + Math.max(0, power)) > DIGITS)",
+    replace: "false",
     tests: ["src/numbers/tests/exact.test.ts"],
   },
   {
@@ -3876,8 +3872,8 @@ export const MUTATIONS: readonly Mutation[] = [
   ),
   research(
     "spacing at the start of a saved text counts when a quote is looked for",
-    '(out === "" || out.endsWith(" "))',
-    'out.endsWith(" ")',
+    "    .trim();",
+    "    .trimEnd();",
     "scripts/check-quotes.mjs"
   ),
   research(
@@ -3970,8 +3966,8 @@ export const MUTATIONS: readonly Mutation[] = [
     [
       "a list's guard accepts a list with too few items",
       "lib/guard.ts",
-      "      value.length < items.length ||\n",
-      "",
+      "(!(Array.isArray(value)) || (value.length < items.length))",
+      "!(Array.isArray(value))",
     ],
     [
       "a list's guard accepts a list with too many items",
@@ -4006,7 +4002,7 @@ export const MUTATIONS: readonly Mutation[] = [
     [
       "a list with an optional item gets a guard",
       "lib/guard.ts",
-      "    ast.rest.length > 1 ||\n    ast.elements.some((element) => element.context?.isOptional)",
+      "(ast.rest.length > 1) || ast.elements.some(((element) => element.context?.isOptional))",
       "    ast.rest.length > 1",
     ],
   ].map(
@@ -4250,8 +4246,8 @@ export const MUTATIONS: readonly Mutation[] = [
   researchScript(
     "the quote finder keeps searching the first text it indexed",
     "check-quotes.mjs",
-    "  if (text !== lastText) {",
-    "  if (lastText === undefined) {"
+    "  const cached = indexCache.get(text);",
+    "  const cached = indexCache.values().next().value;"
   ),
   researchScript(
     "the page check leaves out a lookup's answer",
@@ -4448,7 +4444,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a fact form that repeats a key writes every row it gives the key",
     file: core("logic/database.ts"),
-    find: "    return kept === undefined || valueKey(kept) === valueKey(tuple);",
+    find: "return (kept === undefined) || (valueKey(kept) === valueKey(tuple));",
     replace: "    return true;",
     tests: [
       "src/logic/tests/keys.test.ts",
@@ -4473,7 +4469,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why lists an aggregate's matches in the order they were found",
     file: core("logic/explain.ts"),
-    find: "        : [...derivation.matches].sort(compareMatches(telling.model.rules));",
+    find: ": ([...(derivation.matches)]).sort(compareMatches(telling.model.rules));",
     replace: "        : derivation.matches;",
     tests: TOLD_TESTS,
   },
@@ -4522,7 +4518,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why tells the ways of an absent fact in the order rows were added",
     file: core("logic/explain.ts"),
-    find: "      stopped.sort(([a], [b]) => (a < b ? -1 : Number(a > b)));",
+    find: "stopped.sort((([a], [b]) => a < b ? -1 : Number((a > b))));",
     replace: "",
     tests: WHY_NOT_TESTS,
   },
@@ -4543,35 +4539,35 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why never says that a goal is assumed",
     file: core("logic/explain.ts"),
-    find: "  assumed ? { ...node, assumed: true } : node;",
+    find: 'assumed ? { ...(node), "assumed": true } : node;',
     replace: "  node;",
     tests: WHY_NOT_TESTS,
   },
   {
     name: "a goal is not assumed when a row that holds an unknown could match it",
     file: core("logic/explain.ts"),
-    find: "    return calls.some((call) => couldMatch(telling, call, vars));",
+    find: "return calls.some(((call) => couldMatch(telling, call, vars)));",
     replace: "    return false;",
     tests: WHY_NOT_TESTS,
   },
   {
     name: "a goal is not assumed when only a rule could come to give it",
     file: core("logic/explain.ts"),
-    find: "    for (const route of open ? [] : yield* routes(telling.model, goal, vars)) {",
+    find: "for (const route of open ? [] : (yield* routes(telling.model, goal, vars))) {",
     replace: "    for (const route of [] as Route[]) {",
     tests: WHY_NOT_TESTS,
   },
   {
     name: "a row with an unknown where a goal asks for a value cannot match it",
     file: core("logic/explain.ts"),
-    find: "!isData(value) || isOpen(tuple[at]) || sameValue(tuple[at], value)",
+    find: "(!(isData(value)) || isOpen(tuple[at])) || sameValue(tuple[at], value)",
     replace: "!isData(value) || sameValue(tuple[at], value)",
     tests: WHY_NOT_TESTS,
   },
   {
     name: "a check that computes with an unknown is not assumed",
     file: core("logic/explain.ts"),
-    find: "        !comparesValues(goal) &&",
+    find: "!(comparesValues(goal)) &&",
     replace: "        false &&",
     tests: WHY_NOT_TESTS,
   },
@@ -4795,7 +4791,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a quotient of whole numbers is the double JavaScript gives",
     file: core("numbers/exact.ts"),
-    find: "  if (isSafe(a) && isSafe(b) && b !== 0 && a % b === 0) {",
+    find: "if (((isSafe(a) && isSafe(b)) && (b !== 0)) && ((a % b) === 0)) {",
     replace: "  if (isSafe(a) && isSafe(b) && b !== 0) {",
     tests: ["src/numbers/tests/exact.test.ts"],
   },
@@ -4873,7 +4869,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "integer arithmetic past the exact integers rounds without a word",
     file: core("numbers/exact.ts"),
-    find: "      Number.isSafeInteger(result)\n    ) {\n      return result;\n    }\n    const scaled = scaledSum(a, b, 1);",
+    find: "Number.isSafeInteger(result)) {\n      return result;\n    }\n    const scaled = scaledSum(a, b, 1);",
     replace:
       "      Number.isInteger(result)\n    ) {\n      return result;\n    }\n    const scaled = scaledSum(a, b, 1);",
     tests: ["src/numbers/tests/exact.test.ts"],
@@ -4881,7 +4877,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a number of 16 or 17 digits a double writes is not kept as that double",
     file: core("numbers/exact.ts"),
-    find: "  if (count <= 17 && Number.isFinite(near) && same(toRational(near), a)) {",
+    find: "if (((count <= 17) && Number.isFinite(near)) && same(toRational(near), a)) {",
     replace: "  if (false) {",
     tests: ["src/numbers/tests/exact.test.ts"],
   },
@@ -4912,8 +4908,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "object/get ignores the value given for a missing key",
     file: core("modules/object.ts"),
-    find: "      if (missing.length > 0) {",
-    replace: "      if (missing.length > 1) {",
+    find: "return missing.length > 0 ? Effect.succeed(missing[0]) :",
+    replace: "return missing.length > 1 ? Effect.succeed(missing[0]) :",
     tests: ["src/modules/tests/models.test.ts"],
   },
   {
@@ -4947,7 +4943,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a call's scope is not newer than a rule that runs it",
     file: core("evaluation/special-forms/lambda.ts"),
-    find: "    made: makingScope(),",
+    find: '"made": makingScope(),',
     replace: "    made: 0,",
     tests: ["src/evaluation/tests/ordered-effects.test.ts"],
   },
@@ -4990,7 +4986,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the analysis warns of no case a match cannot reach",
     file: core("analysis/analyze.ts"),
-    find: "      return at <= 0 || earlier < 0",
+    find: "return (at <= 0) || (earlier < 0)",
     replace: "      return true",
     tests: ["src/analysis/tests/match-cases.test.ts"],
   },
@@ -5004,8 +5000,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a schema does not include itself",
     file: core("logic/inclusion.ts"),
-    find: "  inner === outer || sameWritten(inner, outer)",
-    replace: "  inner === outer",
+    find: "  if (innerKey === outerKey) {",
+    replace: "  if (false && innerKey === outerKey) {",
     tests: [
       "src/analysis/tests/match-cases.test.ts",
       "src/logic/tests/inclusion.test.ts",
@@ -5214,9 +5210,9 @@ export const MUTATIONS: readonly Mutation[] = [
   },
   {
     name: "schema inclusion across kinds disables broad shapes",
-    file: core("logic/inclusion.ts"),
-    find: "      broad: true,",
-    replace: "      broad: false,",
+    file: core("logic/symbolic.ts"),
+    find: '"broad": true, checkIncludes,',
+    replace: '"broad": false, checkIncludes,',
     tests: [
       "src/logic/tests/inclusion.test.ts",
       "src/analysis/tests/match-cases.test.ts",
@@ -5282,10 +5278,17 @@ export const MUTATIONS: readonly Mutation[] = [
     tests: ["src/logic/tests/inclusion.test.ts"],
   },
   {
+    name: "schema/includes? aliases named predicates with quoted strings via show instead of logicKey",
+    file: core("logic/inclusion.ts"),
+    find: "  const text = logicKey(schema);",
+    replace: "  const text = show(schema);",
+    tests: ["src/logic/tests/inclusion.test.ts"],
+  },
+  {
     name: "uninhabited recursive schema is not treated as empty in inclusion",
     file: core("logic/symbols.ts"),
-    find: "    if (broad && isStructurallyUninhabited(schema)) {",
-    replace: "    if (false && broad && isStructurallyUninhabited(schema)) {",
+    find: "if (ctx.broad && isStructurallyUninhabited(schema)) {",
+    replace: "if (false && ctx.broad && isStructurallyUninhabited(schema)) {",
     tests: ["src/logic/tests/inclusion.test.ts"],
   },
   {
@@ -5398,7 +5401,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "static analysis skips special-form diagnostics",
     file: core("analysis/analyze.ts"),
-    find: "    const diagnostic =\n      arityDiagnostic(node, expression, environment, arities) ??\n      formDiagnostic(node, expression, {\n        environment,\n        inAssuming,\n        inScope,\n        relationColumns,\n      });",
+    find: "const diagnostic = arityDiagnostic(node, expression, environment, arities) ?? formDiagnostic(node, expression, { environment, inAssuming, inScope, relationColumns });",
     replace:
       "    const diagnostic = arityDiagnostic(node, expression, environment, arities);",
     tests: ["src/analysis/tests/checks.test.ts"],
@@ -5406,8 +5409,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "static analysis skips unreachable cond warnings",
     file: core("analysis/checks.ts"),
-    find: '    if (child.node.children[0]?.node.meaning?.kind === "keyword") {',
-    replace: "    if (false) {",
+    find: 'if (child.node.children[0]?.node?.meaning?.kind === "keyword") {',
+    replace: "if (false) {",
     tests: ["src/analysis/tests/checks.test.ts"],
   },
   {
@@ -5464,14 +5467,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "graph/cycles ignores single-node self-loops",
     file: core("modules/graph.ts"),
-    find: "      memberKeys.length > 1 ||\n      (memberKeys.length === 1 &&\n        (targets.get(memberKeys[0] as string) ?? []).includes(\n          memberKeys[0] as string\n        ));",
-    replace: "      memberKeys.length > 1;",
+    find: "isCyclicScc(memberKeys.length, ((memberKeys.length === 1) && Boolean((targets.get((memberKeys[0] as string)))?.has((memberKeys[0] as string)))))",
+    replace: "memberKeys.length > 1",
     tests: ["src/logic/tests/graph.test.ts"],
   },
   {
     name: "graph/transitiveReduction keeps redundant shortcut edges",
     file: core("modules/graph.ts"),
-    find: "    if (w !== v && reach.get(w)?.has(v)) {\n      return true;\n    }",
+    find: "if ((w !== v) && (reach.get(w))?.has(v)) {\n      return true;\n    }",
     replace:
       "    if (false && w !== v && reach.get(w)?.has(v)) {\n      return true;\n    }",
     tests: ["src/logic/tests/graph.test.ts"],
@@ -5510,8 +5513,9 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "time/parse skips calendar date validation",
     file: core("modules/time.ts"),
-    find: "    return validParts(year, month, day, 0, 0, 0, 0, 0)\n      ? toEpochMs(year, month, day, 0, 0, 0, 0, 0)\n      : null;",
-    replace: "    return toEpochMs(year, month, day, 0, 0, 0, 0, 0);",
+    find: "return validParts(year, month, day, hour, minute, second, ms, offsetMinutes) ? toEpochMs(year, month, day, hour, minute, second, ms, offsetMinutes) : null;",
+    replace:
+      "return toEpochMs(year, month, day, hour, minute, second, ms, offsetMinutes);",
     tests: ["src/modules/tests/time.test.ts"],
   },
   {
@@ -5754,5 +5758,50 @@ export const MUTATIONS: readonly Mutation[] = [
     find: "    if (hasNegativeOccurrence(fields, name)) {",
     replace: "    if (false) {",
     tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
+  },
+  {
+    name: "strata: mockAllowed permits mock construction outside testMode",
+    file: core("modules/lib/mock-kernel.ts"),
+    find: "export const mockAllowed = (testMode: boolean): boolean =>\n  testMode === true;",
+    replace:
+      "export const mockAllowed = (_testMode: boolean): boolean =>\n  true;",
+    tests: ["src/logic/tests/strata-mechanisms.test.ts"],
+  },
+  {
+    name: "strata: virtualClockAdvance allows time to move backwards",
+    file: core("modules/lib/mock-kernel.ts"),
+    find: "  targetMs > nowMs ? targetMs : nowMs;",
+    replace: "  targetMs;",
+    tests: ["src/logic/tests/strata-mechanisms.test.ts"],
+  },
+  {
+    name: "strata: shouldElideSite elides unproven sites when elision is enabled",
+    file: core("evaluation/contract-elision-kernel.ts"),
+    find: "  (siteProven === true) && (elisionEnabled === true);",
+    replace: "  elisionEnabled === true;",
+    tests: ["src/logic/tests/strata-mechanisms.test.ts"],
+  },
+  {
+    name: "strata: meetsRequireProven accepts fuzzed verdict code 3",
+    file: core("logic/verify-kernel.ts"),
+    find: "  (verdictCode === 4) || ((verdictCode === 2) && (allowAssumed === true));",
+    replace:
+      "  (verdictCode >= 3) || ((verdictCode === 2) && (allowAssumed === true));",
+    tests: ["src/logic/tests/strata-mechanisms.test.ts"],
+  },
+  {
+    name: "strata: rlimitExceeded ignores budget exhaustion",
+    file: core("logic/smt-arena-kernel.ts"),
+    find: "export const rlimitExceeded = (used: number, limit: number): boolean =>\n  used > limit;",
+    replace:
+      "export const rlimitExceeded = (_used: number, _limit: number): boolean =>\n  false;",
+    tests: ["src/logic/tests/strata-mechanisms.test.ts"],
+  },
+  {
+    name: "strata: verifyReleaseCertificate ignores artifact hash mismatch",
+    file: core("logic/verify.ts"),
+    find: "  if ((artifactText !== undefined) && (fnvHash(artifactText) !== certificate.artifactHash)) {",
+    replace: "  if (false) {",
+    tests: ["src/logic/tests/strata-mechanisms.test.ts"],
   },
 ];

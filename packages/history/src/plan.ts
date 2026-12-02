@@ -11,8 +11,15 @@
  * `plan_complete` holds, the work is verified complete and the exact same file
  * already serves as the decision record & changelog.
  */
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
@@ -30,6 +37,7 @@ export interface PlanAssertion {
 export interface PendingAssertion {
   readonly actual: string;
   readonly expected: boolean | string;
+  readonly hint?: string | undefined;
   readonly kind: "behavior" | "feature";
   readonly subject: string;
 }
@@ -51,30 +59,125 @@ const FRAME_PATH = join(
   import.meta.dirname,
   "../../../history/research/steps/01-frame.src.json"
 );
+const RECORD_CORE_PATH = join(
+  import.meta.dirname,
+  "../../../history/core.json"
+);
 
 const planRules = (): readonly unknown[] =>
   (JSON.parse(readFileSync(RULES_PATH, "utf8")) as unknown[]).slice(1);
 
 let cachedFrameSchemaForms: readonly unknown[] | undefined;
+let cachedRecordSchemaForms: readonly unknown[] | undefined;
 
-const frameSchemaForms = (): readonly unknown[] => {
-  if (cachedFrameSchemaForms !== undefined) {
-    return cachedFrameSchemaForms;
-  }
-  const forms = (
-    JSON.parse(readFileSync(FRAME_PATH, "utf8")) as unknown[]
-  ).slice(1);
-  cachedFrameSchemaForms = forms.filter(
+const schemaAndDefineFormsFrom = (filePath: string): readonly unknown[] => {
+  const forms = (JSON.parse(readFileSync(filePath, "utf8")) as unknown[]).slice(
+    1
+  );
+  return forms.filter(
     (form) =>
       Array.isArray(form) && (form[0] === "define" || form[0] === "schema")
   );
+};
+
+const frameSchemaForms = (): readonly unknown[] => {
+  if (cachedFrameSchemaForms === undefined) {
+    cachedFrameSchemaForms = schemaAndDefineFormsFrom(FRAME_PATH);
+  }
   return cachedFrameSchemaForms;
+};
+
+const recordSchemaForms = (): readonly unknown[] => {
+  if (cachedRecordSchemaForms === undefined) {
+    cachedRecordSchemaForms = schemaAndDefineFormsFrom(RECORD_CORE_PATH);
+  }
+  return cachedRecordSchemaForms;
+};
+
+const recordNotesKeys = (): readonly string[] => {
+  for (const form of recordSchemaForms()) {
+    if (!Array.isArray(form) || form[0] !== "schema") {
+      continue;
+    }
+    for (let i = 1; i + 1 < form.length; i += 2) {
+      if (form[i] === "Notes" && isRecord(form[i + 1])) {
+        return Object.keys(form[i + 1] as Record<string, unknown>);
+      }
+    }
+  }
+  return [];
+};
+
+/**
+ * Formats an actionable error when a plan note fails the `Notes` schema from
+ * `history/core.json`, highlighting unexpected top-level keys (such as `date`)
+ * and listing the allowed `Notes` fields.
+ */
+export const formatNotesSchemaError = (notes: unknown): string => {
+  const allowed = recordNotesKeys();
+  const allowedSet = new Set(allowed);
+  const unexpected = isRecord(notes)
+    ? Object.keys(notes).filter((key) => !allowedSet.has(key))
+    : [];
+  const extraDetail =
+    unexpected.length > 0
+      ? `unexpected field(s): ${unexpected.map((k) => JSON.stringify(k)).join(", ")}; `
+      : "";
+  return `note does not fit Notes schema in history/core.json (${extraDetail}allowed Notes fields: ${allowed.join(", ")}; scaffold a valid note with \`bun run history new-note <topic>\`)`;
 };
 
 const quoted = (value: unknown) => ["quote", value];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+const frameEnumValues = (schemaName: "Area" | "FeatureKind"): string[] => {
+  for (const form of frameSchemaForms()) {
+    if (!Array.isArray(form) || form[0] !== "schema") {
+      continue;
+    }
+    for (let i = 1; i + 1 < form.length; i += 2) {
+      if (form[i] === schemaName && Array.isArray(form[i + 1])) {
+        const union = form[i + 1] as unknown[];
+        return union
+          .slice(1)
+          .filter(
+            (item): item is ["quote", string] =>
+              Array.isArray(item) &&
+              item[0] === "quote" &&
+              typeof item[1] === "string"
+          )
+          .map((item) => item[1]);
+      }
+    }
+  }
+  return [];
+};
+
+/**
+ * Formats an actionable minimal valid JSON shape hint from `01-frame.src.json`
+ * for a plan claim `says` object that failed `Says` schema validation.
+ */
+export const formatSaysSchemaHint = (says: unknown): string => {
+  if (isRecord(says)) {
+    if ("rule" in says) {
+      return 'expected shape: {"rule": "<word>", "holds": true, "statement": "<text>", "area": "<Area>", "predicts": [{"behavior": "<word>", "is": "<word>"}]}';
+    }
+    if ("behavior" in says) {
+      return 'expected shape: {"behavior": "<word>", "is": "<word>", "area": "<Area>"}';
+    }
+    if ("feature" in says) {
+      return 'expected shape: {"feature": "<word>", "kind": "<FeatureKind>", "present": true}';
+    }
+    if ("decision" in says) {
+      return 'expected shape: {"decision": "<word>", "chose": "<word>", "area": "<Area>", "over": ["<word>"], "because": "<text>"}';
+    }
+    if ("measured" in says) {
+      return 'expected shape: {"measured": "<word>", "after": 0, "area": "<Area>", "before": 0}';
+    }
+  }
+  return 'expected shape: one of {"rule", "holds", "statement", "area"} | {"behavior", "is", "area"} | {"feature", "kind", "present"} | {"decision", "chose", "area"} | {"measured", "after", "area"}';
+};
 
 /** Extracts all expected behavior/feature assertions from a plan note's claims. */
 export const extractAssertions = (notes: Notes): readonly PlanAssertion[] => {
@@ -169,23 +272,76 @@ const factsForObservation = (
   ];
 };
 
+const containsFormHead = (expr: unknown, head: string): boolean => {
+  if (Array.isArray(expr)) {
+    return (
+      expr[0] === head || expr.some((item) => containsFormHead(item, head))
+    );
+  }
+  if (isRecord(expr)) {
+    return Object.values(expr).some((value) => containsFormHead(value, head));
+  }
+  return false;
+};
+
+/**
+ * Formats an actionable diagnostic hint for a pending plan probe:
+ * - When a probe throws (`actual === "error"`), surfaces the observed error line.
+ * - When a failing file-reading probe uses `string/matches?`, reminds the author
+ *   to prefer `string/includes` for literal substring checks on files.
+ */
+export const probeFailureHint = (
+  probe: Probe,
+  actual: string,
+  observedLine?: string
+): string | undefined => {
+  if (
+    actual === "error" &&
+    observedLine !== undefined &&
+    observedLine.length > 0
+  ) {
+    return observedLine;
+  }
+  if (
+    containsFormHead(probe.program, "repo/read") &&
+    containsFormHead(probe.program, "string/matches?")
+  ) {
+    return 'prefer ["string/includes", text, literal] for literal substring checks on files (string/matches? uses regex syntax)';
+  }
+  return undefined;
+};
+
 const observeNeededProbes = (
   neededKeys: ReadonlySet<string>,
   probeMap: ReadonlyMap<string, Probe>,
   environment: Record<string, unknown>
-): Effect.Effect<readonly unknown[]> =>
+): Effect.Effect<{
+  readonly facts: readonly unknown[];
+  readonly linesByKey: ReadonlyMap<string, string>;
+}> =>
   Effect.gen(function* () {
     const facts: unknown[] = [];
+    const linesByKey = new Map<string, string>();
     for (const key of neededKeys) {
       const probe = probeMap.get(key);
       if (probe === undefined) {
         continue;
       }
       const obs = yield* observe(probe, environment);
+      linesByKey.set(key, obs.line);
       facts.push(...factsForObservation(probe, obs));
     }
-    return facts;
+    return { facts, linesByKey };
   });
+
+const formatProbeSchemaError = (
+  probe: Probe,
+  allowedAreas: readonly string[],
+  allowedKinds: readonly string[]
+): string =>
+  "feature" in probe
+    ? `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (valid FeatureKind: ${allowedKinds.join(", ")})`
+    : `behavior probe "${probe.case}" has invalid area "${probe.area}" (valid Area: ${allowedAreas.join(", ")})`;
 
 const checkClaimsAndProbesSchema = (
   notes: Notes,
@@ -205,8 +361,10 @@ const checkClaimsAndProbesSchema = (
     const program = [
       "begin",
       ...frameSchemaForms(),
+      ...recordSchemaForms(),
       {
         claims: ["array/make", ...claimChecks],
+        note: ["schema/fits?", quoted(notes), "Notes"],
         probes: ["array/make", ...probeChecks],
       },
     ];
@@ -214,34 +372,297 @@ const checkClaimsAndProbesSchema = (
       database: new LogicDatabase(),
     })) as {
       readonly claims: readonly boolean[];
+      readonly note: boolean;
       readonly probes: readonly boolean[];
     };
 
     const errors: string[] = [];
+    if (!checked.note) {
+      errors.push(formatNotesSchemaError(notes));
+    }
     for (const [idx, fits] of checked.claims.entries()) {
       if (!fits) {
         const says = notes.claims[idx]?.says;
         errors.push(
-          `claim #${idx + 1} does not fit Says schema (check area/kind/fields against 01-frame.src.json): ${JSON.stringify(says)}`
+          `claim #${idx + 1} does not fit Says schema (${formatSaysSchemaHint(says)}): ${JSON.stringify(says)}`
         );
       }
     }
+    const allowedKinds = frameEnumValues("FeatureKind");
+    const allowedAreas = frameEnumValues("Area");
     for (const [idx, fits] of checked.probes.entries()) {
-      if (!fits) {
-        const probe = probes[idx];
-        if (probe && "feature" in probe) {
-          errors.push(
-            `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (must fit FeatureKind in 01-frame.src.json)`
-          );
-        } else if (probe) {
-          errors.push(
-            `behavior probe "${probe.case}" has invalid area "${probe.area}" (must fit Area in 01-frame.src.json)`
-          );
-        }
+      const probe = probes[idx];
+      if (!fits && probe !== undefined) {
+        errors.push(formatProbeSchemaError(probe, allowedAreas, allowedKinds));
       }
     }
     return errors;
   });
+
+const STRING_ARG_OPS = new Set([
+  "repo/includes-normalized?",
+  "repo/includes-tokens?",
+  "string/endsWith",
+  "string/includes",
+  "string/startsWith",
+]);
+
+const probeSubjectLabel = (probe: Probe): string =>
+  "feature" in probe ? `feature:${probe.feature}` : `behavior:${probe.case}`;
+
+const extractParamNames = (params: unknown): readonly string[] =>
+  Array.isArray(params)
+    ? params.filter((item): item is string => typeof item === "string")
+    : [];
+
+const scanBindingList = (
+  bindings: unknown,
+  locals: ReadonlySet<string>,
+  env: Readonly<Record<string, unknown>>,
+  subject: string,
+  errors: string[]
+): Set<string> => {
+  const nextLocals = new Set(locals);
+  if (!Array.isArray(bindings)) {
+    return nextLocals;
+  }
+  for (const pair of bindings) {
+    if (Array.isArray(pair) && typeof pair[0] === "string") {
+      scanUnquotedBindings(pair[1], nextLocals, env, subject, errors);
+      nextLocals.add(pair[0]);
+    }
+  }
+  return nextLocals;
+};
+
+const scanBeginForm = (
+  stmts: readonly unknown[],
+  locals: ReadonlySet<string>,
+  env: Readonly<Record<string, unknown>>,
+  subject: string,
+  errors: string[]
+): void => {
+  const seqLocals = new Set(locals);
+  for (const stmt of stmts) {
+    if (
+      Array.isArray(stmt) &&
+      stmt[0] === "define" &&
+      typeof stmt[1] === "string"
+    ) {
+      scanUnquotedBindings(stmt[2], seqLocals, env, subject, errors);
+      seqLocals.add(stmt[1]);
+    } else {
+      scanUnquotedBindings(stmt, seqLocals, env, subject, errors);
+    }
+  }
+};
+
+const scanCallArgs = (
+  op: unknown,
+  args: readonly unknown[],
+  locals: ReadonlySet<string>,
+  env: Readonly<Record<string, unknown>>,
+  subject: string,
+  errors: string[]
+): void => {
+  const checkArgs = typeof op === "string" && STRING_ARG_OPS.has(op);
+  for (const arg of args) {
+    if (
+      checkArgs &&
+      typeof arg === "string" &&
+      !locals.has(arg) &&
+      Object.hasOwn(env, arg) &&
+      typeof env[arg] !== "string"
+    ) {
+      errors.push(
+        `probe ${subject}: unquoted argument "${arg}" in ${op} resolves to a ${typeof env[arg]} binding in probeEnvironment; wrap it in ["quote", "${arg}"]`
+      );
+    } else {
+      scanUnquotedBindings(arg, locals, env, subject, errors);
+    }
+  }
+};
+
+const scanUnquotedBindings = (
+  expr: unknown,
+  locals: ReadonlySet<string>,
+  env: Readonly<Record<string, unknown>>,
+  subject: string,
+  errors: string[]
+): void => {
+  if (!Array.isArray(expr) || expr.length === 0) {
+    return;
+  }
+  const op = expr[0];
+  if (op === "quote") {
+    return;
+  }
+  if (op === "begin") {
+    scanBeginForm(expr.slice(1), locals, env, subject, errors);
+    return;
+  }
+  if (op === "let") {
+    const bodyLocals = scanBindingList(expr[1], locals, env, subject, errors);
+    for (const form of expr.slice(2)) {
+      scanUnquotedBindings(form, bodyLocals, env, subject, errors);
+    }
+    return;
+  }
+  if (op === "lambda") {
+    const bodyLocals = new Set([...locals, ...extractParamNames(expr[1])]);
+    for (const form of expr.slice(2)) {
+      scanUnquotedBindings(form, bodyLocals, env, subject, errors);
+    }
+    return;
+  }
+  scanCallArgs(op, expr.slice(1), locals, env, subject, errors);
+};
+
+/**
+ * Flags unquoted string arguments inside string-expecting probe calls that
+ * collide with non-string bindings in `env` (such as `repo/includes-normalized?`
+ * or stdlib functions) unless shadowed by a local `define`, `let`, or `lambda`.
+ */
+export const findUnquotedProbeBindingErrors = (
+  probes: readonly Probe[],
+  env: Readonly<Record<string, unknown>>
+): readonly string[] => {
+  const errors: string[] = [];
+  for (const probe of probes) {
+    scanUnquotedBindings(
+      probe.program,
+      new Set(),
+      env,
+      probeSubjectLabel(probe),
+      errors
+    );
+  }
+  return errors;
+};
+
+export interface CommitSummary {
+  readonly hash: string;
+  readonly subject: string;
+}
+
+const CONVENTIONAL_FEAT_FIX_RE = /^(feat|fix)(?:\([^)]+\))?!?:/;
+
+/**
+ * Returns `feat:` and `fix:` commits not covered by any explicit claim `commits`
+ * prefix or by a commit that added/updated a `history/notes/*.json` file.
+ */
+export const findUnclaimedCommits = (
+  commits: readonly CommitSummary[],
+  claimedPrefixes: ReadonlySet<string>,
+  noteTouchedCommits: ReadonlySet<string>
+): readonly CommitSummary[] => {
+  const prefixes = [...claimedPrefixes].filter((p) => p.length > 0);
+  return commits.filter((commit) => {
+    if (!CONVENTIONAL_FEAT_FIX_RE.test(commit.subject)) {
+      return false;
+    }
+    if (noteTouchedCommits.has(commit.hash)) {
+      return false;
+    }
+    return !prefixes.some((prefix) => commit.hash.startsWith(prefix));
+  });
+};
+
+/** Formats a grounded (non-vacuous) claim scaffold for an unclaimed commit. */
+export const formatClaimScaffold = (commit: CommitSummary): string => {
+  const shortHash = commit.hash.slice(0, 7);
+  const template = {
+    commits: [shortHash],
+    quote: "<copy exact sentence from note prose>",
+    says: {
+      area: "<Area>",
+      behavior: `<behavior-case-for-${shortHash}>`,
+      is: "fixed",
+    },
+  };
+  return `${shortHash} ${commit.subject}\n${JSON.stringify(template, null, 2)}`;
+};
+
+const collectClaimedCommitPrefixes = (repository: string): Set<string> => {
+  const notesDir = join(repository, "history", "notes");
+  const prefixes = new Set<string>();
+  if (!existsSync(notesDir)) {
+    return prefixes;
+  }
+  for (const file of readdirSync(notesDir)) {
+    if (!file.endsWith(".json")) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(
+        readFileSync(join(notesDir, file), "utf8")
+      ) as Partial<Notes>;
+      for (const claim of parsed.claims ?? []) {
+        for (const prefix of claim.commits ?? []) {
+          if (typeof prefix === "string" && prefix.length > 0) {
+            prefixes.add(prefix);
+          }
+        }
+      }
+    } catch {
+      // Ignore malformed draft notes; history check reports them separately.
+    }
+  }
+  return prefixes;
+};
+
+/** Fast branch-local check for unclaimed `feat:` / `fix:` commits since `baseRef`. */
+export const checkUnclaimedCommits = (
+  repository: string,
+  baseRef = "main"
+): { readonly ok: boolean; readonly text: string } => {
+  const range = `${baseRef}..HEAD`;
+  const logRes = spawnSync(
+    "git",
+    ["log", "--no-merges", "--format=%H\t%s", range],
+    { cwd: repository, encoding: "utf8" }
+  );
+  if (logRes.status !== 0) {
+    return {
+      ok: false,
+      text: `Could not inspect commits in ${range}: ${logRes.stderr.trim()}`,
+    };
+  }
+  const commits: CommitSummary[] = logRes.stdout
+    .split("\n")
+    .filter((line) => line.length > 0)
+    .map((line) => {
+      const tab = line.indexOf("\t");
+      return {
+        hash: tab === -1 ? line : line.slice(0, tab),
+        subject: tab === -1 ? "" : line.slice(tab + 1),
+      };
+    });
+  const noteLogRes = spawnSync(
+    "git",
+    ["log", "--no-merges", "--format=%H", range, "--", "history/notes/"],
+    { cwd: repository, encoding: "utf8" }
+  );
+  const noteTouched = new Set(
+    noteLogRes.status === 0
+      ? noteLogRes.stdout.split("\n").filter((line) => line.length > 0)
+      : []
+  );
+  const claimedPrefixes = collectClaimedCommitPrefixes(repository);
+  const unclaimed = findUnclaimedCommits(commits, claimedPrefixes, noteTouched);
+  if (unclaimed.length === 0) {
+    return {
+      ok: true,
+      text: `0 unclaimed feat/fix commits in ${range} (${commits.length} non-merge commits checked).`,
+    };
+  }
+  const lines = [
+    `Found ${unclaimed.length} unclaimed feat/fix commit(s) in ${range}. Add a grounded claim (with matching executable probe) to history/notes/:`,
+    "",
+    ...unclaimed.map(formatClaimScaffold),
+  ];
+  return { ok: false, text: lines.join("\n") };
+};
 
 /**
  * Evaluates a plan note against the given probes and Lion environment using
@@ -266,13 +687,16 @@ export const evaluatePlan = (
         neededProbes.push(probe);
       }
     }
-    const schemaErrors = yield* checkClaimsAndProbesSchema(notes, neededProbes);
-    const probeFacts = yield* observeNeededProbes(
+    const schemaErrors = [
+      ...(yield* checkClaimsAndProbesSchema(notes, neededProbes)),
+      ...findUnquotedProbeBindingErrors(neededProbes, environment),
+    ];
+    const observed = yield* observeNeededProbes(
       neededKeys,
       probeMap,
       environment
     );
-    const facts = [...expectedFactsOf(assertions), ...probeFacts];
+    const facts = [...expectedFactsOf(assertions), ...observed.facts];
     const program = [
       "begin",
       ...planRules(),
@@ -306,12 +730,24 @@ export const evaluatePlan = (
       kind: row.kind as "behavior" | "feature",
       subject: String(row.subject),
     }));
-    const pending: PendingAssertion[] = result.pending.map((row) => ({
-      actual: String(row.actual),
-      expected: row.expected as boolean | string,
-      kind: row.kind as "behavior" | "feature",
-      subject: String(row.subject),
-    }));
+    const pending: PendingAssertion[] = result.pending.map((row) => {
+      const kind = row.kind as "behavior" | "feature";
+      const subject = String(row.subject);
+      const actual = String(row.actual);
+      const key = `${kind}:${subject}`;
+      const probe = probeMap.get(key);
+      const hint =
+        probe === undefined
+          ? undefined
+          : probeFailureHint(probe, actual, observed.linesByKey.get(key));
+      return {
+        actual,
+        expected: row.expected as boolean | string,
+        ...(hint === undefined ? {} : { hint }),
+        kind,
+        subject,
+      };
+    });
     const unprobed = result.unprobed.map((row) => ({
       kind: row.kind as "behavior" | "feature",
       subject: String(row.subject),
@@ -360,6 +796,9 @@ export const formatPlanReport = (topic: string, report: PlanReport): string => {
     lines.push(
       `[TODO] ${item.kind} ${item.subject}: expected ${String(item.expected)}, got ${item.actual}`
     );
+    if (item.hint !== undefined) {
+      lines.push(`  hint: ${item.hint}`);
+    }
   }
   for (const item of report.unprobed) {
     lines.push(
@@ -383,6 +822,233 @@ export const formatPlanReport = (topic: string, report: PlanReport): string => {
   return lines.join("\n");
 };
 
+const FRICTION_SOURCES = new Set(["human", "agent"]);
+const FRICTION_STATUSES = new Set(["open", "promoted", "wontfix"]);
+
+const isSafeRelativePath = (ref: string): boolean =>
+  ref.length > 0 && !ref.startsWith("/") && !ref.split("/").includes("..");
+
+const readPolicyViolationKinds = (repository: string): Set<string> => {
+  const kinds = new Set<string>();
+  const policyPath = join(repository, "policy/repo-invariants.json");
+  if (!existsSync(policyPath)) {
+    return kinds;
+  }
+  try {
+    const program = JSON.parse(readFileSync(policyPath, "utf8")) as unknown;
+    if (!Array.isArray(program)) {
+      return kinds;
+    }
+    for (const stmt of program.slice(1)) {
+      if (
+        Array.isArray(stmt) &&
+        stmt[0] === "rule" &&
+        Array.isArray(stmt[1]) &&
+        stmt[1][0] === "policy_violation" &&
+        typeof stmt[1][1] === "string"
+      ) {
+        kinds.add(stmt[1][1]);
+      }
+    }
+  } catch {
+    return kinds;
+  }
+  return kinds;
+};
+
+const extractFrictionIdsFromFile = (filePath: string): string[] => {
+  try {
+    const program = JSON.parse(readFileSync(filePath, "utf8")) as unknown;
+    if (!Array.isArray(program)) {
+      return [];
+    }
+    const ids: string[] = [];
+    for (const stmt of program.slice(1)) {
+      if (!Array.isArray(stmt) || stmt[0] !== "fact") {
+        continue;
+      }
+      for (const atom of stmt.slice(1)) {
+        if (
+          Array.isArray(atom) &&
+          atom[0] === "friction_lesson" &&
+          typeof atom[1] === "string"
+        ) {
+          ids.push(atom[1]);
+        }
+      }
+    }
+    return ids;
+  } catch {
+    return [];
+  }
+};
+
+const readPeerFrictionIds = (
+  repository: string,
+  excludePath: string
+): Set<string> => {
+  const ids = new Set<string>();
+  const candidates: string[] = [];
+  const legacyPath = join(repository, "policy/friction.json");
+  if (existsSync(legacyPath) && legacyPath !== excludePath) {
+    candidates.push(legacyPath);
+  }
+  const dirPath = join(repository, "policy/friction");
+  if (existsSync(dirPath)) {
+    for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
+      if (!(entry.isFile() && entry.name.endsWith(".json"))) {
+        continue;
+      }
+      const fullPath = join(dirPath, entry.name);
+      if (fullPath !== excludePath) {
+        candidates.push(fullPath);
+      }
+    }
+  }
+  for (const candidate of candidates) {
+    for (const id of extractFrictionIdsFromFile(candidate)) {
+      ids.add(id);
+    }
+  }
+  return ids;
+};
+
+const isFrictionGateVerified = (
+  ref: string,
+  repository: string,
+  policyKinds: ReadonlySet<string>,
+  probeIds: ReadonlySet<string>
+): boolean => {
+  if (ref.startsWith("policy:")) {
+    return policyKinds.has(ref.slice("policy:".length));
+  }
+  if (ref.startsWith("probe:")) {
+    return probeIds.has(ref.slice("probe:".length));
+  }
+  return isSafeRelativePath(ref) && existsSync(join(repository, ref));
+};
+
+const validateFrictionAtom = (
+  atom: unknown,
+  relPath: string,
+  ctx: {
+    readonly peerIds: ReadonlySet<string>;
+    readonly policyKinds: ReadonlySet<string>;
+    readonly probeIds: ReadonlySet<string>;
+    readonly repository: string;
+    readonly seenIds: Set<string>;
+  }
+): string[] => {
+  if (
+    !Array.isArray(atom) ||
+    atom[0] !== "friction_lesson" ||
+    atom.length !== 7
+  ) {
+    return [
+      `friction ledger ${relPath}: expected ["friction_lesson", id, source, category, status, surface, gate_ref], got ${JSON.stringify(atom)}`,
+    ];
+  }
+  const [, id, source, category, status, surface, gateRef] = atom;
+  if (
+    typeof id !== "string" ||
+    id.length === 0 ||
+    typeof source !== "string" ||
+    typeof category !== "string" ||
+    typeof status !== "string" ||
+    typeof surface !== "string" ||
+    typeof gateRef !== "string"
+  ) {
+    return [
+      `friction ledger ${relPath}: friction_lesson fields must be strings with a non-empty id: ${JSON.stringify(atom)}`,
+    ];
+  }
+  const errors: string[] = [];
+  if (!FRICTION_SOURCES.has(source)) {
+    errors.push(
+      `friction ledger ${relPath}: lesson "${id}" has invalid source "${source}" (expected "human" or "agent")`
+    );
+  }
+  if (!FRICTION_STATUSES.has(status)) {
+    errors.push(
+      `friction ledger ${relPath}: lesson "${id}" has invalid status "${status}" (expected "open", "promoted", or "wontfix")`
+    );
+  }
+  if (ctx.seenIds.has(id) || ctx.peerIds.has(id)) {
+    errors.push(
+      `friction ledger ${relPath}: duplicate friction_lesson id "${id}"`
+    );
+  }
+  ctx.seenIds.add(id);
+  if (
+    status === "promoted" &&
+    !isFrictionGateVerified(
+      gateRef,
+      ctx.repository,
+      ctx.policyKinds,
+      ctx.probeIds
+    )
+  ) {
+    errors.push(
+      `friction ledger ${relPath}: promoted lesson "${id}" has unbacked gate "${gateRef}"`
+    );
+  }
+  return errors;
+};
+
+/**
+ * Validates `policy/friction/<topic>.json` (when present) for JSON syntax,
+ * `friction_lesson` atom shape, valid `source`/`status`, cross-file duplicate
+ * IDs, and backed gates for `promoted` entries without running a full repo
+ * policy scan.
+ */
+export const validateTopicFrictionLedger = (
+  repository: string,
+  topic: string,
+  probes: readonly Probe[]
+): readonly string[] => {
+  const stem = topic.endsWith(".json")
+    ? basename(topic, ".json")
+    : basename(topic);
+  const relPath = `policy/friction/${stem}.json`;
+  const filePath = join(repository, relPath);
+  if (!existsSync(filePath)) {
+    return [];
+  }
+  let program: unknown;
+  try {
+    program = JSON.parse(readFileSync(filePath, "utf8")) as unknown;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return [`friction ledger ${relPath} is not valid JSON: ${detail}`];
+  }
+  if (!Array.isArray(program) || program[0] !== "begin") {
+    return [`friction ledger ${relPath} must be a Lion ["begin", ...] program`];
+  }
+  const probeIds = new Set<string>(
+    probes.map((probe) => ("feature" in probe ? probe.feature : probe.case))
+  );
+  const ctx = {
+    peerIds: readPeerFrictionIds(repository, filePath),
+    policyKinds: readPolicyViolationKinds(repository),
+    probeIds,
+    repository,
+    seenIds: new Set<string>(),
+  };
+  const errors: string[] = [];
+  for (const stmt of program.slice(1)) {
+    if (!Array.isArray(stmt) || stmt[0] !== "fact") {
+      errors.push(
+        `friction ledger ${relPath}: expected ["fact", ...] statement, got ${JSON.stringify(stmt)}`
+      );
+      continue;
+    }
+    for (const atom of stmt.slice(1)) {
+      errors.push(...validateFrictionAtom(atom, relPath, ctx));
+    }
+  }
+  return errors;
+};
+
 /** Evaluates a plan file against the live repository and returns CLI outcome. */
 export const checkPlan = (
   repository: string,
@@ -399,9 +1065,228 @@ export const checkPlan = (
     const notes = JSON.parse(readFileSync(filePath, "utf8")) as Notes;
     const probes = readProbes(repository, RESEARCH);
     const env = probeEnvironment(repository);
-    const report = yield* evaluatePlan(notes, probes, env);
+    const rawReport = yield* evaluatePlan(notes, probes, env);
+    const frictionErrors = validateTopicFrictionLedger(
+      repository,
+      basename(filePath, ".json"),
+      probes
+    );
+    const report: PlanReport =
+      frictionErrors.length === 0
+        ? rawReport
+        : {
+            ...rawReport,
+            complete: false,
+            schemaErrors: [...rawReport.schemaErrors, ...frictionErrors],
+          };
     return {
       ok: report.complete,
       text: formatPlanReport(topicOrPath, report),
     };
   });
+
+const TOPIC_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
+const WORD_RE = /^[A-Za-z0-9_-]+$/;
+
+/** Valid `Area` enum values read directly from `history/research/steps/01-frame.src.json`. */
+export const validPlanAreas = (): readonly string[] => frameEnumValues("Area");
+
+export interface PlanScaffoldOptions {
+  readonly area?: string | undefined;
+  readonly behavior?: string | undefined;
+  readonly title?: string | undefined;
+  readonly topic: string;
+}
+
+export interface PlanScaffold {
+  readonly area: string;
+  readonly behavior: string;
+  readonly note: Notes;
+  readonly probes: readonly Probe[];
+  readonly topic: string;
+}
+
+const NEW_NOTE_FLAGS = ["area", "behavior", "title"] as const;
+type NewNoteFlag = (typeof NEW_NOTE_FLAGS)[number];
+
+const matchNewNoteFlag = (
+  arg: string,
+  next: string | undefined
+):
+  | {
+      readonly consumedNext: boolean;
+      readonly key: NewNoteFlag;
+      readonly value: string;
+    }
+  | undefined => {
+  for (const key of NEW_NOTE_FLAGS) {
+    if (arg === `--${key}` && next !== undefined) {
+      return { consumedNext: true, key, value: next };
+    }
+    const prefix = `--${key}=`;
+    if (arg.startsWith(prefix)) {
+      return { consumedNext: false, key, value: arg.slice(prefix.length) };
+    }
+  }
+  return undefined;
+};
+
+/** Parses CLI flags for `bun run history new-note <topic> [--area <area>] [--behavior <word>] [--title <title>]`. */
+export const parseNewNoteArgs = (
+  argv: readonly string[]
+): PlanScaffoldOptions | undefined => {
+  let topic: string | undefined;
+  const flags: Partial<Record<NewNoteFlag, string>> = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i] ?? "";
+    const matched = matchNewNoteFlag(arg, argv[i + 1]);
+    if (matched !== undefined) {
+      flags[matched.key] = matched.value;
+      if (matched.consumedNext) {
+        i += 1;
+      }
+    } else if (!arg.startsWith("--") && topic === undefined) {
+      topic = arg;
+    }
+  }
+  return topic === undefined
+    ? undefined
+    : {
+        area: flags.area,
+        behavior: flags.behavior,
+        title: flags.title,
+        topic,
+      };
+};
+
+/**
+ * Builds a schema-valid starter `Notes` document and matching `[TODO]` probe
+ * validated against `history/research/steps/01-frame.src.json`.
+ */
+export const buildPlanScaffold = (
+  options: PlanScaffoldOptions
+):
+  | { readonly ok: true; readonly scaffold: PlanScaffold }
+  | { readonly error: string; readonly ok: false } => {
+  const topic = options.topic.trim();
+  if (!TOPIC_SLUG_RE.test(topic)) {
+    return {
+      error: `Invalid topic ${JSON.stringify(options.topic)}: expected lowercase slug matching ${TOPIC_SLUG_RE.source}`,
+      ok: false,
+    };
+  }
+  const areas = validPlanAreas();
+  const area = (options.area ?? "record").trim();
+  if (!areas.includes(area)) {
+    return {
+      error: `Invalid area ${JSON.stringify(area)}. Valid Area values from 01-frame.src.json: ${areas.join(", ")}`,
+      ok: false,
+    };
+  }
+  const behavior = (options.behavior ?? `${topic}-ready`).trim();
+  if (!WORD_RE.test(behavior)) {
+    return {
+      error: `Invalid behavior ${JSON.stringify(behavior)}: expected a single word without spaces`,
+      ok: false,
+    };
+  }
+  const title = (options.title ?? `Implement ${topic}`).trim();
+  const quoteText = `implement ${behavior} for ${topic}`;
+  const note: Notes = {
+    alternatives: [
+      {
+        option: `Leave ${topic} unchanged`,
+        rejected: `Does not satisfy ${behavior}.`,
+      },
+    ],
+    claims: [
+      {
+        quote: quoteText,
+        says: {
+          area,
+          because: `${topic} requires verified ${behavior} behavior`,
+          chose: behavior,
+          decision: `${topic}-design`,
+          over: [`skip-${topic}`],
+        },
+      },
+      {
+        quote: quoteText,
+        says: {
+          area,
+          holds: true,
+          predicts: [{ behavior, is: "supported" }],
+          rule: `${topic}-invariant`,
+          statement: `The ${topic} change satisfies ${behavior}`,
+        },
+      },
+      {
+        quote: quoteText,
+        says: {
+          area,
+          behavior,
+          is: "supported",
+        },
+      },
+    ],
+    consequences: `Verifies ${behavior} via an executable probe in history/research/probes/${topic}.json.`,
+    context: `Plan for ${topic} (area: ${area}). Replace this context with the concrete problem statement.`,
+    decision: `We will ${quoteText} and verify it with property-based tests and Lion probes.`,
+    title,
+  };
+  const probes: readonly Probe[] = [
+    {
+      area,
+      case: behavior,
+      program: [
+        "cond",
+        [
+          ["=", 1, 2],
+          ["quote", "supported"],
+        ],
+        ["else", ["quote", "missing"]],
+      ],
+    },
+  ];
+  return { ok: true, scaffold: { area, behavior, note, probes, topic } };
+};
+
+/** Writes a new starter plan note + probe pair under `repository` without overwriting existing files. */
+export const writePlanScaffold = (
+  repository: string,
+  options: PlanScaffoldOptions
+): { readonly ok: boolean; readonly text: string } => {
+  const built = buildPlanScaffold(options);
+  if (!built.ok) {
+    return { ok: false, text: built.error };
+  }
+  const { note, probes, topic } = built.scaffold;
+  const notesDir = join(repository, "history", "notes");
+  const probesDir = join(repository, "history", "research", "probes");
+  const notePath = join(notesDir, `${topic}.json`);
+  const probePath = join(probesDir, `${topic}.json`);
+  if (existsSync(notePath)) {
+    return {
+      ok: false,
+      text: `Refusing to overwrite existing plan note: ${notePath}`,
+    };
+  }
+  if (existsSync(probePath)) {
+    return {
+      ok: false,
+      text: `Refusing to overwrite existing probe file: ${probePath}`,
+    };
+  }
+  mkdirSync(notesDir, { recursive: true });
+  mkdirSync(probesDir, { recursive: true });
+  writeFileSync(notePath, `${JSON.stringify(note, null, 2)}\n`, "utf8");
+  writeFileSync(probePath, `${JSON.stringify(probes, null, 2)}\n`, "utf8");
+  return {
+    ok: true,
+    text: [
+      `Created history/notes/${topic}.json`,
+      `Created history/research/probes/${topic}.json`,
+      `Next: bun run history plan ${topic}`,
+    ].join("\n"),
+  };
+};

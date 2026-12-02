@@ -17,3 +17,12 @@ docs/playground.html merge=lion-generated
 docs/artifacts/*.html merge=lion-generated
 docs/lion-worker.js merge=lion-generated
 docs/lion-artifact-runtime.js merge=lion-generated
+
+# Append-only hand-authored research run index: union-merge keeps rows from
+# concurrent research branches instead of conflicting or discarding either side.
+research/README.md merge=union
+
+# Append-only friction lesson ledgers: semantically union-merged by lesson id
+# via `lion-generated` (concurrent additions merge cleanly; same-id edits still conflict).
+policy/friction.json merge=lion-generated
+policy/friction/*.json merge=lion-generated

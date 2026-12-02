@@ -38,6 +38,7 @@ import {
   isHistoryCacheDisabled,
   probeFingerprint,
   readProbeCache,
+  shouldCacheProbeObservation,
   writeProbeCache,
 } from "./cache.ts";
 import { readCommands, repositoryFunctions } from "./repo.ts";
@@ -384,7 +385,11 @@ export const writeObservations = (
         ? probeFingerprint(repository, probe, hashMemo)
         : undefined;
       const hit = fingerprint === undefined ? undefined : priorCache[id];
-      if (hit !== undefined && hit.fingerprint === fingerprint) {
+      if (
+        hit !== undefined &&
+        hit.fingerprint === fingerprint &&
+        shouldCacheProbeObservation(hit)
+      ) {
         nextCache[id] = hit;
         return Effect.succeed<Observation>({
           is: hit.is,
@@ -396,7 +401,10 @@ export const writeObservations = (
       return observe(probe, environment).pipe(
         Effect.tap((observation) =>
           Effect.sync(() => {
-            if (fingerprint !== undefined) {
+            if (
+              fingerprint !== undefined &&
+              shouldCacheProbeObservation(observation)
+            ) {
               nextCache[id] = {
                 fingerprint,
                 is: observation.is,

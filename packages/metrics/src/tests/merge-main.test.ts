@@ -1,3 +1,14 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
@@ -7,15 +18,28 @@ import {
 } from "../../../../vitest.shared.ts";
 import { runMergeMain } from "../../merge-main.ts";
 import {
+  classifyPostMergeDirtyFiles,
+  DEFAULT_MERGE_RETRIES,
+  decideFastForwardRetry,
+  detectInProgressOp,
   evaluateMergeReadiness,
+  findAccidentalBareMainWorktree,
   findMainWorktree,
+  findMissingResearchReadmeRuns,
   type InProgressGitOp,
   isTransientMainBlocker,
+  MAX_MERGE_RETRIES,
   type MergeBlockerCode,
+  type MergeConflictKind,
   parseMergeMainArgs,
+  parsePorcelainPath,
+  parseUnclaimedCommitsOutput,
   parseWorktreeList,
+  planPreCommitMergeRegen,
   type WorktreeGitState,
 } from "../merge-main.ts";
+import { STATIC_GENERATED_FILES } from "../regen.ts";
+import { REPOSITORY } from "../sources.ts";
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -195,6 +219,266 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
   );
 
   it.prop(
+    "classifyPostMergeDirtyFiles separates generated-only porcelain lines from handwritten paths",
+    {
+      genFlag: bool,
+      handFlag: bool,
+      name: branchName,
+      statusPrefix: Arbitrary.schema(
+        Schema.Literals([" M ", "M  ", "MM ", "?? ", "A  "])
+      ),
+    },
+    ({ genFlag, handFlag, name, statusPrefix }) => {
+      const genPath = "CHANGELOG.md";
+      const handPath = `packages/metrics/src/${name}.ts`;
+      const generatedPaths = new Set([genPath, "DECISIONS.md", "AGENTS.md"]);
+      const lines: string[] = [];
+      if (genFlag) {
+        lines.push(`${statusPrefix}${genPath}`);
+      }
+      if (handFlag) {
+        lines.push(`${statusPrefix}${handPath}`);
+      }
+      expect(parsePorcelainPath(`R  old.ts -> ${handPath}`)).toBe(handPath);
+      expect(classifyPostMergeDirtyFiles(lines, generatedPaths)).toEqual({
+        generated: genFlag ? [genPath] : [],
+        handwritten: handFlag ? [handPath] : [],
+      });
+    },
+    { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "parseMergeMainArgs parses --check/--dry-run and clamps --retries into [0, MAX_MERGE_RETRIES]",
+    {
+      checkFlag: int(0, 2),
+      inlineFormat: bool,
+      rawRetries: int(-3, 12),
+      specifyRetries: bool,
+    },
+    ({ checkFlag, inlineFormat, rawRetries, specifyRetries }) => {
+      const argv: string[] = [];
+      if (checkFlag === 1) {
+        argv.push("--check");
+      } else if (checkFlag === 2) {
+        argv.push("--dry-run");
+      }
+      if (specifyRetries) {
+        if (inlineFormat) {
+          argv.push(`--retries=${rawRetries}`);
+        } else {
+          argv.push("--retries", String(rawRetries));
+        }
+      }
+      const parsed = parseMergeMainArgs(argv);
+      expect(parsed.checkOnly).toBe(checkFlag > 0);
+      const expectedRetries =
+        specifyRetries && rawRetries >= 0
+          ? Math.min(MAX_MERGE_RETRIES, rawRetries)
+          : DEFAULT_MERGE_RETRIES;
+      expect(parsed.maxRetries).toBe(expectedRetries);
+      expect(parsed.maxRetries).toBeGreaterThanOrEqual(0);
+      expect(parsed.maxRetries).toBeLessThanOrEqual(MAX_MERGE_RETRIES);
+    },
+    { arbitrary: { runs: 80 } }
+  );
+
+  it.prop(
+    "decideFastForwardRetry aborts immediately on handwritten conflicts or busy main and retries ff races only while attempt < maxRetries",
+    {
+      attempt: int(0, 8),
+      conflictIdx: int(0, 2),
+      ffSucceeded: bool,
+      mainReadyAfter: bool,
+      maxRetries: int(0, 8),
+    },
+    ({ attempt, conflictIdx, ffSucceeded, mainReadyAfter, maxRetries }) => {
+      const kinds: readonly MergeConflictKind[] = [
+        "none",
+        "generated",
+        "handwritten",
+      ];
+      const mergeConflictKind = kinds[conflictIdx] ?? "none";
+      const decision = decideFastForwardRetry({
+        attempt,
+        ffSucceeded,
+        mainReadyAfter,
+        maxRetries,
+        mergeConflictKind,
+      });
+      const bounded = Math.min(MAX_MERGE_RETRIES, maxRetries);
+      if (mergeConflictKind === "handwritten") {
+        expect(decision).toBe("abort-handwritten-conflict");
+      } else if (!mainReadyAfter) {
+        expect(decision).toBe("abort-main-busy");
+      } else if (ffSucceeded) {
+        expect(decision).toBe("complete");
+      } else if (attempt < bounded) {
+        expect(decision).toBe("retry");
+      } else {
+        expect(decision).toBe("abort-max-retries");
+      }
+    },
+    { arbitrary: { runs: 100 } }
+  );
+
+  it.prop(
+    "detectInProgressOp flags active rebase only for rebase-merge/rebase-apply and ignores stale REBASE_HEAD",
+    {
+      hasCherryPick: bool,
+      hasRebaseApply: bool,
+      hasRebaseHead: bool,
+      hasRebaseMerge: bool,
+    },
+    ({ hasCherryPick, hasRebaseApply, hasRebaseHead, hasRebaseMerge }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-merge-op-"));
+      try {
+        if (hasRebaseHead) {
+          writeFileSync(join(root, "REBASE_HEAD"), "1234567890abcdef\n");
+        }
+        if (hasRebaseMerge) {
+          mkdirSync(join(root, "rebase-merge"));
+        }
+        if (hasRebaseApply) {
+          mkdirSync(join(root, "rebase-apply"));
+        }
+        if (hasCherryPick) {
+          writeFileSync(join(root, "CHERRY_PICK_HEAD"), "abcdef1234567890\n");
+        }
+        const detected = detectInProgressOp(root, root);
+        if (hasRebaseMerge || hasRebaseApply) {
+          expect(detected.inProgressOp).toBe("rebase");
+        } else if (hasCherryPick) {
+          expect(detected.inProgressOp).toBe("cherry-pick");
+        } else {
+          expect(detected.inProgressOp).toBeUndefined();
+        }
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 32 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen separates handwritten conflicts, requests build for core/cli/specs changes, and schedules docs/history regen from conflicts + sentinel",
+    {
+      coreChanged: bool,
+      docsSentinel: bool,
+      handwrittenConflict: bool,
+      historyConflict: bool,
+    },
+    ({ coreChanged, docsSentinel, handwrittenConflict, historyConflict }) => {
+      const conflicted = [
+        ...(historyConflict ? ["CHANGELOG.md"] : []),
+        ...(handwrittenConflict ? ["packages/metrics/src/foo.ts"] : []),
+      ];
+      const sentinelPaths = docsSentinel ? ["AGENTS.md"] : [];
+      const changedFiles = coreChanged
+        ? ["packages/core/src/modules/db.ts"]
+        : ["packages/metrics/src/merge-main.ts"];
+      const plan = planPreCommitMergeRegen({
+        changedFiles,
+        conflicted,
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths,
+      });
+
+      expect(plan.handwrittenConflicts).toEqual(
+        handwrittenConflict ? ["packages/metrics/src/foo.ts"] : []
+      );
+      expect(plan.needsBuild).toBe(coreChanged);
+      expect(plan.needsDocs).toBe(docsSentinel);
+      expect(plan.needsHistory).toBe(historyConflict);
+      if (historyConflict) {
+        expect(plan.generatedPathsToStage).toContain("CHANGELOG.md");
+      }
+      if (docsSentinel) {
+        expect(plan.generatedPathsToStage).toContain("AGENTS.md");
+      }
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen triggers needsHistory on clean merges of history sources and needsBuild for all compiled workspace packages",
+    {
+      buildFile: Arbitrary.schema(
+        Schema.Literals([
+          "packages/core/src/logic/database.ts",
+          "packages/cli/src/index.ts",
+          "packages/ui/src/vdom.ts",
+          "packages/typesafe-ai/src/index.ts",
+          "specs/mod-db.lion.json",
+          "README.md",
+        ])
+      ),
+      historySource: Arbitrary.schema(
+        Schema.Literals([
+          "history/notes/topic.json",
+          "history/releases/2026-12-02-core.json",
+          "history/research/probes/record.json",
+          "history/core.json",
+          "history/outputs.json",
+          "packages/metrics/src/merge-main.ts",
+        ])
+      ),
+    },
+    ({ buildFile, historySource }) => {
+      const plan = planPreCommitMergeRegen({
+        changedFiles: [buildFile, historySource],
+        conflicted: [],
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths: [],
+      });
+      expect(plan.needsBuild).toBe(buildFile !== "README.md");
+      expect(plan.needsHistory).toBe(
+        historySource !== "packages/metrics/src/merge-main.ts"
+      );
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "findMissingResearchReadmeRuns reports exactly the runs absent from the markdown table, and the live repository research/README.md covers every run report",
+    {
+      includeA: bool,
+      includeB: bool,
+      runA: branchName,
+      runB: branchName,
+    },
+    ({ includeA, includeB, runA, runB }) => {
+      const distinctB = runB === runA ? `${runB}-b` : runB;
+      const lines = [
+        "| Run | Steps | Summary |",
+        ...(includeA ? [`| \`${runA}\` (2026-12-02) | 01 | A |`] : []),
+        ...(includeB ? [`| \`${distinctB}\` (2026-12-02) | 02 | B |`] : []),
+      ];
+      const missing = findMissingResearchReadmeRuns(lines.join("\n"), [
+        runA,
+        distinctB,
+      ]);
+      const expected = [
+        ...(includeA ? [] : [runA]),
+        ...(includeB ? [] : [distinctB]),
+      ].sort();
+      expect(missing).toEqual(expected);
+
+      // Live repository invariant: every research/runs/<name>/report.md is listed.
+      const readme = readFileSync(
+        join(REPOSITORY, "research/README.md"),
+        "utf8"
+      );
+      const runsDir = join(REPOSITORY, "research/runs");
+      const liveRuns = readdirSync(runsDir).filter((name) =>
+        existsSync(join(runsDir, name, "report.md"))
+      );
+      expect(findMissingResearchReadmeRuns(readme, liveRuns)).toEqual([]);
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
     "classifies only main-in-progress-op and main-index-locked as transient waitable blockers",
     {
       code: Arbitrary.schema(
@@ -208,6 +492,7 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
           "main-index-locked",
           "main-worktree-missing",
           "on-main-branch",
+          "unclaimed-commits",
         ])
       ),
     },
@@ -251,5 +536,105 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
         expect(parseMergeMainArgs(["--wait"]).waitSeconds).toBe(120);
       }
     }
+  );
+
+  it.prop(
+    "findAccidentalBareMainWorktree and evaluateMergeReadiness report main-bare-config with recovery hint iff main checkout is marked bare",
+    {
+      hasCheckout: bool,
+      mainMarkedBare: bool,
+    },
+    ({ hasCheckout, mainMarkedBare }) => {
+      const entries = parseWorktreeList(
+        [
+          `worktree /tmp/lion-main\n${mainMarkedBare ? "bare" : "HEAD 1111111\nbranch refs/heads/main"}`,
+          "worktree /tmp/lion-wt\nHEAD 2222222\nbranch refs/heads/feat-x",
+        ].join("\n\n")
+      );
+      const bareEntry = findAccidentalBareMainWorktree(
+        entries,
+        (path) => path === "/tmp/lion-main" && hasCheckout
+      );
+      expect(bareEntry?.path).toBe(
+        mainMarkedBare && hasCheckout ? "/tmp/lion-main" : undefined
+      );
+
+      const readiness = evaluateMergeReadiness({
+        ...(bareEntry === undefined ? {} : { bareMainPath: bareEntry.path }),
+        current: {
+          branch: "feat-x",
+          dirtyFiles: [],
+          indexLocked: false,
+          path: "/tmp/lion-wt",
+        },
+        main: mainMarkedBare
+          ? undefined
+          : {
+              branch: "main",
+              dirtyFiles: [],
+              indexLocked: false,
+              path: "/tmp/lion-main",
+            },
+      });
+      if (!mainMarkedBare) {
+        expect(readiness.ready).toBe(true);
+      } else if (hasCheckout) {
+        expect(readiness.ready).toBe(false);
+        expect(readiness.blockers[0]?.code).toBe("main-bare-config");
+        expect(readiness.blockers[0]?.detail).toContain(
+          "git config core.bare false"
+        );
+      } else {
+        expect(readiness.ready).toBe(false);
+        expect(readiness.blockers[0]?.code).toBe("main-worktree-missing");
+      }
+    }
+  );
+
+  it.prop(
+    "evaluateMergeReadiness blocks with unclaimed-commits iff unclaimedCommits is non-empty, and parseUnclaimedCommitsOutput extracts commit hashes",
+    {
+      hashes: Arbitrary.schema(
+        Schema.Array(
+          Schema.Literals(["a1b2c3d", "98c5267", "f7a9847", "1234567"])
+        )
+      ),
+    },
+    ({ hashes }) => {
+      const unique = [...new Set(hashes)];
+      const output = [
+        `Found ${unique.length} unclaimed feat/fix commit(s) in main..HEAD:`,
+        "",
+        ...unique.map(
+          (h) => `${h} fix(metrics): sample commit\n{\n  "commits": ["${h}"]\n}`
+        ),
+      ].join("\n");
+      expect(parseUnclaimedCommitsOutput(output)).toEqual(unique);
+
+      const cleanState: WorktreeGitState = {
+        branch: "feature-work",
+        dirtyFiles: [],
+        indexLocked: false,
+        path: "/tmp/wt-feature",
+      };
+      const mainState: WorktreeGitState = {
+        branch: "main",
+        dirtyFiles: [],
+        indexLocked: false,
+        path: "/tmp/wt-main",
+      };
+      const res = evaluateMergeReadiness({
+        current: cleanState,
+        main: mainState,
+        unclaimedCommits: unique,
+      });
+      expect(res.ready).toBe(unique.length === 0);
+      if (unique.length > 0) {
+        expect(res.blockers.some((b) => b.code === "unclaimed-commits")).toBe(
+          true
+        );
+      }
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

@@ -1046,8 +1046,42 @@ const ensureKernelProof = (tree: unknown): unknown => {
   return tree;
 };
 
+/** Whether a non-vacuous universal proof discharged a negated postcondition using only schema/fits? premises (tautological postcondition implied by schemas alone). */
+const isTrivialSchemaImplication = (treeRecord: Record<string, unknown> | undefined): boolean => {
+  if ((treeRecord === undefined) || (treeRecord.vacuous === true)) {
+    return false;
+  }
+  const absent = treeRecord.absent;
+  if (!(Array.isArray(absent)) || (absent[0] !== "exists")) {
+    return false;
+  }
+  const body = absent[2];
+  if (!(Array.isArray(body)) || (body[0] !== "and")) {
+    return false;
+  }
+  let hasSchema = false;
+  let hasNeg = false;
+  for (let i = 1; i < body.length; i += 1) {
+    (() => {
+  const part = body[i];
+  if (!(Array.isArray(part))) {
+    return false;
+  }
+  const hd = part[0];
+  if (hd === "schema/fits?") {
+    hasSchema = true;
+  } else if (hd === "not") {
+    hasNeg = true;
+  } else {
+    return false;
+  }
+})();
+  }
+  return hasSchema && hasNeg;
+};
+
 const heldProofRecord = (proof: unknown, treeRecord: Record<string, unknown> | undefined, facts: readonly unknown[], assumptions: readonly unknown[], example: Record<string, unknown> | undefined): Record<string, unknown> =>
-  ({ "proved": true, proof, ...(optionalField("vacuous", ((treeRecord?.vacuous === true) || undefined))), ...(optionalField("contradicting", (Array.isArray(treeRecord?.contradicting) ? treeRecord.contradicting : undefined))), ...(optionalField("facts", (facts.length > 0 ? facts : undefined))), ...(optionalField("assumptions", (assumptions.length > 0 ? assumptions : undefined))), ...(optionalField("example", example)) });
+  ({ "proved": true, proof, ...(optionalField("vacuous", ((treeRecord?.vacuous === true) || undefined))), ...(optionalField("trivial", (isTrivialSchemaImplication(treeRecord) || undefined))), ...(optionalField("contradicting", (Array.isArray(treeRecord?.contradicting) ? treeRecord.contradicting : undefined))), ...(optionalField("facts", (facts.length > 0 ? facts : undefined))), ...(optionalField("assumptions", (assumptions.length > 0 ? assumptions : undefined))), ...(optionalField("example", example)) });
 
 const unprovedRecord = (counterexample: Record<string, unknown> | undefined, treeRecord: Record<string, unknown> | undefined, assumptions: readonly unknown[]): Record<string, unknown> =>
   ({ "proved": false, ...(optionalField("counterexample", counterexample)), ...(optionalField("reason", treeRecord)), ...(optionalField("assumptions", (assumptions.length > 0 ? assumptions : undefined))) });
@@ -1620,11 +1654,34 @@ export const certifyMergeAci = (fn: unknown, body: unknown, domain: unknown, fal
   return provedAny;
 });
 
+const verifyLawBundleProof = (proof: Record<string, unknown>): boolean => {
+  if (proof.proved !== true) {
+    return false;
+  }
+  const laws = proof.laws;
+  if (!(isPlainObject(laws))) {
+    return false;
+  }
+  const entries = Object.values(laws);
+  if (entries.length === 0) {
+    return false;
+  }
+  for (const entry of entries) {
+    if (!(isPlainObject(entry))) {
+      return false;
+    }
+    if (!(verifyProof(((entry as Record<string, unknown>)).result))) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const BOUND_VAR = "__bound__";
 
 const KINDED_PROOF_VERIFIERS: Readonly<
   Record<string, (proof: Record<string, unknown>) => boolean>
-> = { "adt-axiom": checkAdtAxiomCertificate, "array-axiom": checkArrayAxiomCertificate, "array-ext": checkArrayExtCertificate, "bmc": (proof) => verifyBmcKernel(proof, verifyProofValue), "calc": (proof) => checkCalcCertificate(proof, verifyProofValue), "cases": (proof) => verifyCasesProof(proof, verifyProofValue), "congruence": checkCongruenceCertificate, "dpll-t": checkDpllTCertificate, "forall-inst": checkForallInstCertificate, "inductive-invariant": (proof) => verifyInductiveInvariantKernel(proof, verifyProofValue), "induction": (proof) => verifyInductionKernel(proof, verifyProofValue), "k-induction": (proof) => verifyKInductionKernel(proof, verifyProofValue), "lemma": (proof) => verifyLemmaProof(proof, verifyProofValue), "linear": checksProof, "liveness": checkLivenessCertificate, "ltl": checkLtlCertificate, "optimize": verifyOptimizeCertificate, "refinement": (proof) => checkRefinementCertificate(proof, verifyProofValue), "rewrite": checkRewriteCertificate, "rewrite-eq": checkRewriteCertificate, "rup": checkRupCertificate, "sos": checkSosCertificate, "split": checksProof, "symbolic-liveness": (proof) => checkSymbolicLivenessCertificate(proof, verifyProofValue), "trace": checkTraceCertificate, "trivial": verifyTrivialProof, "transport": (proof) => verifyTransportCertificate(proof, verifyProofValue) };
+> = { "adt-axiom": checkAdtAxiomCertificate, "array-axiom": checkArrayAxiomCertificate, "array-ext": checkArrayExtCertificate, "bmc": (proof) => verifyBmcKernel(proof, verifyProofValue), "calc": (proof) => checkCalcCertificate(proof, verifyProofValue), "cases": (proof) => verifyCasesProof(proof, verifyProofValue), "congruence": checkCongruenceCertificate, "dpll-t": checkDpllTCertificate, "forall-inst": checkForallInstCertificate, "inductive-invariant": (proof) => verifyInductiveInvariantKernel(proof, verifyProofValue), "induction": (proof) => verifyInductionKernel(proof, verifyProofValue), "k-induction": (proof) => verifyKInductionKernel(proof, verifyProofValue), "law-bundle": verifyLawBundleProof, "lemma": (proof) => verifyLemmaProof(proof, verifyProofValue), "linear": checksProof, "liveness": checkLivenessCertificate, "ltl": checkLtlCertificate, "optimize": verifyOptimizeCertificate, "refinement": (proof) => checkRefinementCertificate(proof, verifyProofValue), "rewrite": checkRewriteCertificate, "rewrite-eq": checkRewriteCertificate, "rup": checkRupCertificate, "sos": checkSosCertificate, "split": checksProof, "symbolic-liveness": (proof) => checkSymbolicLivenessCertificate(proof, verifyProofValue), "trace": checkTraceCertificate, "trivial": verifyTrivialProof, "transport": (proof) => verifyTransportCertificate(proof, verifyProofValue) };
 
 const BOUND_CLAIM_KEYS = new Set(["atLeast", "above", "atMost", "below", "min", "max", "unsat"]);
 

@@ -10,8 +10,11 @@
 import { spawnSync } from "node:child_process";
 import {
   classifyConflicts,
+  FRICTION_LEDGER_FILE,
   generatedPathsOf,
   HISTORY_OUTPUT_FILES,
+  mergeFrictionJson,
+  resolveFrictionConflictInRepo,
   shouldRetryHistoryWrite,
   snapshotFileHashes,
 } from "./src/regen.ts";
@@ -61,6 +64,19 @@ if (resolveGenerated) {
     runStep("git", ["rm", "-f", "history/research/probes.json"]);
     runStep("git", ["add", "history/research/probes"]);
     conflicted = conflicted.filter((f) => f !== "history/research/probes.json");
+  }
+  if (conflicted.includes(FRICTION_LEDGER_FILE)) {
+    console.log(
+      `Auto-merging conflicted ${FRICTION_LEDGER_FILE} by friction_lesson id...`
+    );
+    const merged = resolveFrictionConflictInRepo(REPOSITORY, mergeFrictionJson);
+    if (merged.resolved) {
+      conflicted = conflicted.filter((f) => f !== FRICTION_LEDGER_FILE);
+    } else {
+      console.error(
+        `Could not auto-merge ${FRICTION_LEDGER_FILE}: ${merged.error ?? "unknown error"}`
+      );
+    }
   }
   const generatedTargets = generatedPathsOf(REPOSITORY);
   const { generated, handwritten } = classifyConflicts(

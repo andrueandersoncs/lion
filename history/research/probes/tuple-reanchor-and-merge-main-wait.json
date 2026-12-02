@@ -5,14 +5,47 @@
     "program": [
       "begin",
       ["define", "mut", ["repo/read", "packages/metrics/src/mutation.ts"]],
-      ["define", "pol", ["repo/read", "policy/repo-invariants.json"]],
+      ["define", "pol", ["repo/json", "policy/repo-invariants.json"]],
+      [
+        "define",
+        "ceiling_ok",
+        [
+          "array/some?",
+          "pol",
+          [
+            "lambda",
+            ["form"],
+            [
+              "and",
+              ["value/array?", "form"],
+              ["number/greaterThan", ["array/length", "form"], 1],
+              ["=", ["array/head", "form"], ["quote", "fact"]],
+              [
+                "array/some?",
+                ["array/tail", "form"],
+                [
+                  "lambda",
+                  ["row"],
+                  [
+                    "and",
+                    ["value/array?", "row"],
+                    ["number/greaterThan", ["array/length", "row"], 1],
+                    ["=", ["array/head", "row"], ["quote", "mutation_stale_ceiling"]],
+                    ["boolean/not", ["number/greaterThan", ["array/head", ["array/tail", "row"]], 172]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
             ["string/includes", "mut", "reanchorEditFromArray"],
-            ["string/includes", "pol", "[\"mutation_stale_ceiling\", 172]"]
+            "ceiling_ok"
           ],
           ["quote", "ratcheted-172"]
         ],

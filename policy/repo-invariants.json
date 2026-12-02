@@ -189,6 +189,16 @@
   ],
   [
     "relation",
+    "doc_stdlib_entry",
+    ["name"],
+    {
+      "certified": true,
+      "description": "Standard library function documented in docs-model/pages/reference/standard-library.json",
+      "key": ["name"]
+    }
+  ],
+  [
+    "relation",
     "doc_release_guide",
     ["pkg", "version"],
     {
@@ -485,6 +495,16 @@
     }
   ],
   [
+    "relation",
+    "duplicate_friction_lesson",
+    ["id"],
+    {
+      "certified": true,
+      "description": "Friction lesson id defined in more than one policy/friction ledger file",
+      "key": ["id"]
+    }
+  ],
+  [
     "fact",
     ["forbidden_io_target", "fs"],
     ["forbidden_io_target", "http"],
@@ -561,7 +581,7 @@
     ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
     ["complexity_ceiling", 14],
     ["spec_coverage_floor", 37, 379, 110],
-    ["mutation_stale_ceiling", 172]
+    ["mutation_stale_ceiling", 98]
   ],
   ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
   [
@@ -704,6 +724,17 @@
       "packages/core/src/modules/tests/arity.test.ts"
     ],
     ["missing_stdlib_arity", "?name"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "undocumented-stdlib-fn",
+      "?name",
+      "docs-model/pages/reference/standard-library.json"
+    ],
+    ["stdlib_fn", "?name"],
+    ["not", ["doc_stdlib_entry", "?name"]]
   ],
   [
     "rule",
@@ -1034,5 +1065,15 @@
     ["policy_violation", "unbacked-friction-gate", "?id", "?gate"],
     ["friction_lesson", "?id", "?_", "?_", "promoted", "?_", "?gate"],
     ["not", ["verified_gate", "?gate"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "duplicate-friction-lesson",
+      "?id",
+      "defined in multiple friction ledger files"
+    ],
+    ["duplicate_friction_lesson", "?id"]
   ]
 ]

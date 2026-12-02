@@ -468,6 +468,11 @@
         ],
         [
           "kv",
+          "law-bundle",
+          "verifyLawBundleProof"
+        ],
+        [
+          "kv",
           "lemma",
           [
             "lambda",
@@ -12507,6 +12512,69 @@
       ]
     },
     {
+      "name": "isTrivialSchemaImplication",
+      "doc": "Whether a non-vacuous universal proof discharged a negated postcondition using only schema/fits? premises (tautological postcondition implied by schemas alone).",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "treeRecord",
+          "Record<string, unknown> | undefined"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["=", "treeRecord", ["undefined"]], ["=", [".", "treeRecord", "vacuous"], true]],
+          ["return", false]
+        ],
+        ["define", "absent", [".", "treeRecord", "absent"]],
+        [
+          "if",
+          ["or", ["not", [".call", ["global", "Array"], "isArray", "absent"]], ["not", ["=", ["index", "absent", 0], ["quote", "exists"]]]],
+          ["return", false]
+        ],
+        ["define", "body", ["index", "absent", 2]],
+        [
+          "if",
+          ["or", ["not", [".call", ["global", "Array"], "isArray", "body"]], ["not", ["=", ["index", "body", 0], ["quote", "and"]]]],
+          ["return", false]
+        ],
+        ["let", "hasSchema", false],
+        ["let", "hasNeg", false],
+        [
+          "for",
+          ["let", "i", 1],
+          ["number/lessThan", "i", [".", "body", "length"]],
+          ["assign", "i", "+=", 1],
+          [
+            "begin",
+            ["define", "part", ["index", "body", "i"]],
+            [
+              "if",
+              ["not", [".call", ["global", "Array"], "isArray", "part"]],
+              ["return", false]
+            ],
+            ["define", "hd", ["index", "part", 0]],
+            [
+              "if",
+              ["=", "hd", ["quote", "schema/fits?"]],
+              ["assign", "hasSchema", "=", true],
+              [
+                "if",
+                ["=", "hd", ["quote", "not"]],
+                ["assign", "hasNeg", "=", true],
+                ["return", false]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["and", "hasSchema", "hasNeg"]]
+      ]
+    },
+    {
       "name": "heldProofRecord",
       "export": false,
       "runtimeOnly": true,
@@ -12565,6 +12633,29 @@
                   ],
                   true
                 ],
+                true
+              ],
+              [
+                "else",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "...",
+          [
+            "optionalField",
+            [
+              "quote",
+              "trivial"
+            ],
+            [
+              "cond",
+              [
+                ["isTrivialSchemaImplication", "treeRecord"],
                 true
               ],
               [
@@ -19409,6 +19500,58 @@
           "return",
           "provedAny"
         ]
+      ]
+    },
+    {
+      "name": "verifyLawBundleProof",
+      "export": false,
+      "params": [
+        ["proof", "Record<string, unknown>"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["=", [".", "proof", "proved"], true]],
+          ["return", false]
+        ],
+        [
+          "define",
+          "laws",
+          [".", "proof", "laws"]
+        ],
+        [
+          "if",
+          ["not", ["isPlainObject", "laws"]],
+          ["return", false]
+        ],
+        [
+          "define",
+          "entries",
+          ["object/values", "laws"]
+        ],
+        [
+          "if",
+          ["=", [".", "entries", "length"], 0],
+          ["return", false]
+        ],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "if",
+            ["not", ["isPlainObject", "entry"]],
+            ["return", false]
+          ],
+          [
+            "if",
+            ["not", ["verifyProof", [".", ["as", "entry", "Record<string, unknown>"], "result"]]],
+            ["return", false]
+          ]
+        ],
+        ["return", true]
       ]
     }
   ],

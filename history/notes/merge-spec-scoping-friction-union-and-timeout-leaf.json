@@ -1,0 +1,76 @@
+{
+  "title": "Scope extract --changed during 2-parent merges, auto union-merge policy/friction.json by id, and decouple grid/skill tests from reach.ts via timeout.ts",
+  "context": "Three concrete sources of merge and pre-commit latency appeared while landing 0a13144: (1) listChangedSpecFiles() in packages/metrics/src/extract-ts.ts diffed solely against HEAD without checking MERGE_HEAD, so merging a main commit that touched packages/metrics/src/extract-ts.ts or 14 specs forced pre-commit to re-verify up to all 150 specs and 219 kernel-checked theorems even when our branch touched zero specs and zero compiler files; (2) concurrent branches appending distinct friction_lesson rows to policy/friction.json caused both merge-main and regen --resolve-generated to abort with a manual conflict even though rows are uniquely keyed by id; and (3) heavy tests (grid.test.ts, grid-shard-2/3/4.test.ts via grid-shared.ts, reasoning-skill.test.ts, research-skill.test.ts) imported loadScaledTimeout/scaledTestTimeout/traceTimeoutScale from the 1,145-line packages/metrics/src/reach.ts module, pulling 30-45s grid shards into every reach.ts edit.",
+  "decision": "Resolve all three cleanly. First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure. Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated. Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts. Record all three promoted lessons in policy/friction.json.",
+  "consequences": "Non-spec merge commits verify 0 specs instead of 14-150 specs (saving minutes per merge) while remaining 100% sound for conflict resolutions and cross-branch spec/compiler interactions; concurrent policy/friction.json additions auto-merge cleanly inside merge-main and regen --resolve-generated; and reach.ts edits no longer pull 30-45s grid shards or skill suites into pre-commit.",
+  "alternatives": [
+    {
+      "option": "Skip extract --changed --check entirely during merge commits",
+      "rejected": "Unsound when a merge resolves spec conflicts or combines compiler changes on one branch with spec changes on the other."
+    },
+    {
+      "option": "Always accept --theirs or --ours on policy/friction.json conflicts",
+      "rejected": "Silently drops concurrent friction lessons from one branch instead of preserving both branches' distinct id-keyed rows."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Resolve all three cleanly. First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure. Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated. Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts. Record all three promoted lessons in policy/friction.json.",
+      "says": {
+        "decision": "merge-spec-scoping-friction-union-and-timeout-leaf",
+        "chose": "3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf",
+        "over": [
+          "skip-extract-on-merges",
+          "ours-or-theirs-friction-overwrite"
+        ],
+        "area": "metrics",
+        "because": "3-way merge spec scoping eliminates redundant re-verification of already-verified MERGE_HEAD specs without losing soundness, 3-way id-keyed union merge keeps concurrent friction_lesson rows automatically, and a leaf timeout.ts severs grid/skill test coupling from reach.ts"
+      }
+    },
+    {
+      "quote": "First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure.",
+      "says": {
+        "rule": "extract-changed-uses-3-way-merge-spec-scoping",
+        "holds": true,
+        "statement": "listChangedSpecFiles() uses selectMergeSpecFiles() and MERGE_HEAD detection so 2-parent merge commits only verify conflicted or cross-branch-interacting specs instead of re-verifying MERGE_HEAD-only specs.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "extract-changed-3-way-merge-scoping",
+            "is": "scoped"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated.",
+      "says": {
+        "rule": "merge-main-and-regen-union-merge-friction-json",
+        "holds": true,
+        "statement": "packages/metrics/src/regen.ts exports mergeFrictionJson() and both merge-main.ts and regen.ts --resolve-generated auto-union-merge policy/friction.json by friction_lesson id.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "friction-json-3-way-union-merge",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts.",
+      "says": {
+        "rule": "heavy-metrics-tests-import-timeout-leaf-not-reach",
+        "holds": true,
+        "statement": "Timeout scaling helpers live in leaf module packages/metrics/src/timeout.ts and grid/skill tests import them directly from timeout.ts instead of reach.ts.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "timeout-leaf-decouples-grid-from-reach",
+            "is": "decoupled"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -118,6 +118,8 @@ export interface RepoFacts {
   readonly docGuaranteeErrors?: readonly GuaranteeErrorFact[];
   readonly docGuaranteeLimits?: readonly GuaranteeLimitFact[];
   readonly docReleaseGuides?: readonly (readonly [string, string])[];
+  readonly docStdlibEntries?: readonly string[];
+  readonly duplicateFrictionLessons?: readonly string[];
   readonly fileImports: readonly FileImportFact[];
   readonly frictionLessons?: readonly FrictionLessonFact[];
   readonly httpRoutes?: readonly string[];
@@ -392,6 +394,8 @@ const MCP_TOOL_RE = /name:\s*"(lion_[a-z_]+)"/g;
 const HTTP_ROUTE_RE = /(?:case\s+|pathname\s*===\s*)"(\/v1\/[a-z0-9/-]+)"/g;
 const DATA_RELEASE_RE = /data-release="([^"]+)"/g;
 const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/g;
+const STDLIB_DATA_ENTRY_RE = /data-entry="([^"]+)"/g;
+const STDLIB_DT_CODE_RE = /<dt><code>([^<]+)<\/code><\/dt>/g;
 
 const pushCsvVersions = (raw: string, pkg: string, out: [string, string][]) => {
   for (const v of raw
@@ -462,6 +466,32 @@ const extractReleaseGuidesFromModel = (relDoc: string): [string, string][] => {
   return out;
 };
 
+const extractStdlibEntriesFromModel = (stdlibDoc: string): string[] => {
+  const parsed = stdlibDoc ? (JSON.parse(stdlibDoc) as unknown) : null;
+  if (!Array.isArray(parsed)) {
+    return [];
+  }
+  const entries = new Set<string>();
+  for (const stmt of parsed.slice(1)) {
+    const block = unwrapDocBlock(stmt);
+    if (block?.kind !== "html" || typeof block.payload.html !== "string") {
+      continue;
+    }
+    const html = block.payload.html;
+    for (const match of html.matchAll(STDLIB_DATA_ENTRY_RE)) {
+      if (match[1] !== undefined) {
+        entries.add(match[1]);
+      }
+    }
+    for (const match of html.matchAll(STDLIB_DT_CODE_RE)) {
+      if (match[1] !== undefined) {
+        entries.add(match[1]);
+      }
+    }
+  }
+  return [...entries].sort();
+};
+
 const readIfExists = (filePath: string): string =>
   existsSync(filePath) ? readFileSync(filePath, "utf8") : "";
 
@@ -474,6 +504,9 @@ const collectDocsCoverageData = (repoRoot: string) => {
   );
   const relDoc = readIfExists(
     join(repoRoot, "docs-model/pages/reference/releases.json")
+  );
+  const stdlibDoc = readIfExists(
+    join(repoRoot, "docs-model/pages/reference/standard-library.json")
   );
 
   const cliSubcommands = [
@@ -506,6 +539,7 @@ const collectDocsCoverageData = (repoRoot: string) => {
     cliSubcommands,
     docCliMentions,
     docReleaseGuides: extractReleaseGuidesFromModel(relDoc),
+    docStdlibEntries: extractStdlibEntriesFromModel(stdlibDoc),
     httpRoutes,
     mcpTools,
   };
@@ -979,23 +1013,85 @@ const isGateVerified = (
   return isSafeRelativePath(ref) && existsSync(join(repoRoot, ref));
 };
 
-const collectFrictionLedgerData = (repoRoot: string) => {
-  const ledgerPath = join(repoRoot, "policy/friction.json");
-  if (!existsSync(ledgerPath)) {
-    return { frictionLessons: [], verifiedGates: [] };
+/**
+ * Lists all friction ledger files present under `repoRoot`: the legacy
+ * `policy/friction.json` file (if present) plus every `*.json` file in
+ * `policy/friction/` in deterministic lexicographical order.
+ */
+export const collectFrictionLedgerFiles = (
+  repoRoot: string
+): readonly string[] => {
+  const files: string[] = [];
+  const legacyPath = join(repoRoot, "policy/friction.json");
+  if (existsSync(legacyPath)) {
+    files.push(legacyPath);
   }
-  const frictionLessons = readFrictionLessons(
-    readJsonFile<unknown>(ledgerPath)
+  const dirPath = join(repoRoot, "policy/friction");
+  if (existsSync(dirPath)) {
+    const entries = readdirSync(dirPath, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
+      .map((entry) => entry.name)
+      .sort();
+    for (const name of entries) {
+      files.push(join(dirPath, name));
+    }
+  }
+  return files;
+};
+
+/**
+ * Deterministically merges `friction_lesson` lists from multiple ledger files,
+ * sorting lessons by `id` and reporting any duplicate `id`s encountered across
+ * sources.
+ */
+export const mergeFrictionLessonSources = (
+  sources: readonly (readonly FrictionLessonFact[])[]
+): {
+  readonly duplicates: readonly string[];
+  readonly lessons: readonly FrictionLessonFact[];
+} => {
+  const byId = new Map<string, FrictionLessonFact>();
+  const duplicateSet = new Set<string>();
+  for (const source of sources) {
+    for (const lesson of source) {
+      if (byId.has(lesson.id)) {
+        duplicateSet.add(lesson.id);
+      } else {
+        byId.set(lesson.id, lesson);
+      }
+    }
+  }
+  const lessons = [...byId.values()].sort((a, b) => a.id.localeCompare(b.id));
+  const duplicates = [...duplicateSet].sort();
+  return { duplicates, lessons };
+};
+
+const collectFrictionLedgerData = (repoRoot: string) => {
+  const ledgerFiles = collectFrictionLedgerFiles(repoRoot);
+  if (ledgerFiles.length === 0) {
+    return {
+      duplicateFrictionLessons: [],
+      frictionLessons: [],
+      verifiedGates: [],
+    };
+  }
+  const sources = ledgerFiles.map((filePath) =>
+    readFrictionLessons(readJsonFile<unknown>(filePath))
   );
+  const { duplicates, lessons } = mergeFrictionLessonSources(sources);
   const policyKinds = collectPolicyViolationKinds(repoRoot);
   const probeIds = collectHistoryProbeIds(repoRoot);
   const verifiedSet = new Set<string>();
-  for (const lesson of frictionLessons) {
+  for (const lesson of lessons) {
     if (isGateVerified(lesson.gateRef, repoRoot, policyKinds, probeIds)) {
       verifiedSet.add(lesson.gateRef);
     }
   }
-  return { frictionLessons, verifiedGates: [...verifiedSet].sort() };
+  return {
+    duplicateFrictionLessons: duplicates,
+    frictionLessons: lessons,
+    verifiedGates: [...verifiedSet].sort(),
+  };
 };
 
 /** Collects workspace architecture and release facts from disk. */
@@ -1025,6 +1121,8 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     docGuaranteeErrors: guaranteeData.docGuaranteeErrors,
     docGuaranteeLimits: guaranteeData.docGuaranteeLimits,
     docReleaseGuides: docsData.docReleaseGuides,
+    docStdlibEntries: docsData.docStdlibEntries,
+    duplicateFrictionLessons: frictionData.duplicateFrictionLessons,
     fileImports: srcData.fileImports,
     frictionLessons: frictionData.frictionLessons,
     httpRoutes: docsData.httpRoutes,
@@ -1093,6 +1191,7 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
     ]);
   }
   pushUnary(atoms, "verified_gate", facts.verifiedGates);
+  pushUnary(atoms, "duplicate_friction_lesson", facts.duplicateFrictionLessons);
 };
 
 const pushGuaranteeAtoms = (atoms: unknown[], facts: RepoFacts): void => {
@@ -1147,6 +1246,7 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
   pushUnary(atoms, "mcp_tool", facts.mcpTools);
   pushUnary(atoms, "http_route", facts.httpRoutes);
   pushUnary(atoms, "doc_cli_mentions", facts.docCliMentions);
+  pushUnary(atoms, "doc_stdlib_entry", facts.docStdlibEntries);
   for (const [pkg, ver] of facts.docReleaseGuides ?? []) {
     atoms.push(["doc_release_guide", q(pkg), q(ver)]);
   }
@@ -1450,4 +1550,26 @@ export const readPolicyThresholds = (
       verifiedKernels: typeof floorRow?.[1] === "number" ? floorRow[1] : 0,
     },
   };
+};
+
+/**
+ * Returns an actionable copy-paste remediation hint for common policy violations
+ * (such as unmapped `@lionlang/core` error messages or unbacked friction gates).
+ */
+export const formatPolicyHint = (
+  violation: Pick<PolicyViolation, "detail" | "kind" | "subject">
+): string | undefined => {
+  if (violation.kind === "unread-message-rule") {
+    return `add ["reads", ["quote", ${JSON.stringify(violation.subject)}], ["quote", "<rule-name>"]] to packages/metrics/src/message-rules.json`;
+  }
+  if (violation.kind === "unbacked-friction-gate") {
+    return `ensure gate "${violation.detail}" exists as a file path, "policy:<kind>" invariant, or "probe:<case>" probe (or set status to "open")`;
+  }
+  if (violation.kind === "duplicate-friction-lesson") {
+    return `deduplicate friction_lesson id "${violation.subject}" across policy/friction.json and policy/friction/*.json`;
+  }
+  if (violation.kind === "guarantee-limit-drift") {
+    return "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`";
+  }
+  return undefined;
 };

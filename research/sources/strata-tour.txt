@@ -1,0 +1,49 @@
+← Strata
+GitHub →
+Strata
+An experimental language: contracts are proven, code is stored as its syntax tree, and every edit is checked before it is stored.
+→ or space to begin
+The problem
+the agent's terminal
+An illustration of a typical agent session in a codebase of text files.
+What Strata does about it
+Three ideas.
+Proving over testing
+Proven, fuzzed or refuted.
+$ strata verify · examples/math.strata illustrative
+The code is the AST
+illustrative
+The code is the AST
+Strata stores the graph.
+orders.strata · rendered as text
+Structural changes
+$ git diff · examples/tasks illustrative
+✗ line diff
+git diff illustrative
+✓ structural change
+strata diff illustrative
+The code is the AST
+~/shop illustrative
+piped into strata edit
+The code is the AST
+Several agents at once.
+agent A, on main illustrative
+agent B, on agent-b illustrative
+agent B: strata sync main illustrative
+The code is the AST
+illustrative
+The code is the AST
+illustrative
+Under the hood
+Compiled, and written in Strata.
+std.regex, written in Strata
+~/regex illustrative
+Try it
+Try it.
+terminal
+Learn Strata in Y minutes → The language on one page, as one valid file. Give it to an agent before it writes Strata.
+Verification → What strata verify proves, and how it says so.
+Tools → The command line, packages and git.
+GitHub → The code, the docs and the examples.
+Outputs marked illustrative are written by hand, for syntax the current compiler doesn't run yet. The others were recorded from strata by site/build.mjs .
+← →

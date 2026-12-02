@@ -398,8 +398,13 @@ export interface PackageRunPlan {
 
 /** Purely groups picked tests/checks by package into ordered runnable command invocations. */
 export const planPackageRuns = (
-  tests: readonly Reached[]
+  tests: readonly Reached[],
+  options?: { readonly maxWorkers?: number }
 ): PackageRunPlan[] => {
+  const workerArgs =
+    options?.maxWorkers !== undefined && options.maxWorkers >= 1
+      ? [`--maxWorkers=${Math.floor(options.maxWorkers)}`]
+      : [];
   const folders = [...new Set(tests.map((t) => t.package))].sort();
   return folders.flatMap((folder) => {
     const mine = tests.filter((t) => t.package === folder);
@@ -412,7 +417,7 @@ export const planPackageRuns = (
     const commands: (readonly [string, ...string[]])[] = [
       ...(files.length === 0
         ? []
-        : ([["bunx", "vitest", "run", ...files]] as const)),
+        : ([["bunx", "vitest", "run", ...workerArgs, ...files]] as const)),
       ...shellCommands.map((command) => ["sh", "-c", command] as const),
     ];
     return commands.length === 0 ? [] : [{ commands, folder }];
@@ -441,31 +446,79 @@ export const runWithConcurrency = async <T, R>(
   return results;
 };
 
+const ANSI_ESCAPE_RE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+const FAIL_LINE_RE = /^\s*FAIL\s+(.+)$/;
+const REPLAY_LINE_RE = /^\s*Replay:\s*(\[[^\n]+\])\s*$/;
+const LINE_SPLIT_RE = /\r?\n/;
+
+/**
+ * Extracts unique Vitest `FAIL` test headers and fast-check `Replay:` tokens
+ * from command output (stripping ANSI escapes) so `affected --run` can surface
+ * reproducible failure seeds in its final summary.
+ */
+export const extractFailureHighlights = (
+  output: string
+): {
+  readonly failedTests: readonly string[];
+  readonly replays: readonly string[];
+} => {
+  const failedTests = new Set<string>();
+  const replays = new Set<string>();
+  const clean = output.replace(ANSI_ESCAPE_RE, "");
+  for (const line of clean.split(LINE_SPLIT_RE)) {
+    const failMatch = FAIL_LINE_RE.exec(line);
+    if (failMatch?.[1] !== undefined) {
+      failedTests.add(failMatch[1].trim());
+    }
+    const replayMatch = REPLAY_LINE_RE.exec(line);
+    if (replayMatch?.[1] !== undefined) {
+      replays.add(replayMatch[1].trim());
+    }
+  }
+  return {
+    failedTests: [...failedTests],
+    replays: [...replays],
+  };
+};
+
 const spawnAsync = (
   program: string,
   words: readonly string[],
   cwd: string,
-  buffered: boolean
+  buffered: boolean,
+  extraEnv?: Readonly<Record<string, string>>
 ): Promise<{ readonly output: string; readonly status: number }> =>
   new Promise((resolve) => {
     const child = spawn(program, [...words], {
       cwd,
-      stdio: buffered ? ["ignore", "pipe", "pipe"] : "inherit",
+      env: extraEnv ? { ...process.env, ...extraEnv } : process.env,
+      stdio: ["ignore", "pipe", "pipe"],
     });
     let output = "";
-    if (buffered) {
-      child.stdout?.on("data", (chunk: Buffer) => {
-        output += chunk.toString("utf8");
-      });
-      child.stderr?.on("data", (chunk: Buffer) => {
-        output += chunk.toString("utf8");
-      });
-    }
+    child.stdout?.on("data", (chunk: Buffer) => {
+      const text = chunk.toString("utf8");
+      output += text;
+      if (!buffered) {
+        process.stdout.write(text);
+      }
+    });
+    child.stderr?.on("data", (chunk: Buffer) => {
+      const text = chunk.toString("utf8");
+      output += text;
+      if (!buffered) {
+        process.stderr.write(text);
+      }
+    });
     child.on("close", (code) => {
       resolve({ output, status: code ?? 1 });
     });
     child.on("error", (err) => {
-      resolve({ output: `${output}${err.message}\n`, status: 1 });
+      const text = `${err.message}\n`;
+      output += text;
+      if (!buffered) {
+        process.stderr.write(text);
+      }
+      resolve({ output, status: 1 });
     });
   });
 
@@ -515,6 +568,48 @@ export const selectAffectedConcurrency = (
   return Math.min(3, Math.max(1, Math.floor(safeCpus / 4)));
 };
 
+/**
+ * Selects a per-package vitest `--maxWorkers` budget for `affected --run`:
+ * - Honors an explicit positive integer `envValue` (`LION_VITEST_MAX_WORKERS`).
+ * - Returns `undefined` when `packageConcurrency <= 1` and no env override is set,
+ *   letting single-package runs keep vitest's default worker pool.
+ * - Otherwise divides `cpuCount` across `packageConcurrency` (`max(1, floor(cpuCount / packageConcurrency))`)
+ *   so concurrent packages do not oversubscribe host cores.
+ */
+export const selectVitestMaxWorkers = (
+  cpuCount: number,
+  packageConcurrency: number,
+  envValue?: string
+): number | undefined => {
+  if (envValue !== undefined && envValue !== "") {
+    const parsed = Number(envValue);
+    if (Number.isFinite(parsed) && parsed >= 1) {
+      return Math.floor(parsed);
+    }
+  }
+  const safePackages = Math.max(1, Math.floor(packageConcurrency));
+  if (safePackages <= 1) {
+    return undefined;
+  }
+  const safeCpus = Math.max(1, Math.floor(cpuCount));
+  return Math.max(1, Math.floor(safeCpus / safePackages));
+};
+
+/**
+ * Selects `LION_TRACE_TIMEOUT_SCALE` for child test processes under multi-package
+ * concurrency so CPU/I/O contention does not trigger spurious timeout failures.
+ */
+export const selectContentionTimeoutScale = (
+  packageConcurrency: number,
+  envValue?: string
+): string | undefined => {
+  if (envValue !== undefined && envValue !== "") {
+    return envValue;
+  }
+  const safePackages = Math.max(1, Math.floor(packageConcurrency));
+  return safePackages > 1 ? String(safePackages) : undefined;
+};
+
 const defaultAffectedConcurrency = (): number =>
   selectAffectedConcurrency(
     cpus().length,
@@ -527,55 +622,235 @@ const isCleanAgainstIndex = (): boolean =>
   git("diff", "--name-only").length === 0 &&
   git("ls-files", "--others", "--exclude-standard").length === 0;
 
+interface FailedCheckSummary {
+  readonly check: string;
+  readonly failedTests: readonly string[];
+  readonly replays: readonly string[];
+}
+
+const printFailureSummary = (
+  failedChecks: readonly FailedCheckSummary[]
+): void => {
+  if (failedChecks.length === 0) {
+    return;
+  }
+  console.error(`\nFailing checks summary (${failedChecks.length}):`);
+  for (const item of failedChecks) {
+    console.error(`  - ${item.check}`);
+    for (const test of item.failedTests) {
+      console.error(`      FAIL: ${test}`);
+    }
+    for (const replay of item.replays) {
+      console.error(`      Replay: ${replay}`);
+    }
+  }
+};
+
+export interface ParallelProgressDetails {
+  readonly check: string;
+  readonly index: number;
+  readonly passed?: boolean | undefined;
+  readonly seconds?: number | undefined;
+  readonly total: number;
+  readonly tree?: string | undefined;
+}
+
+/** Formats one-line live progress updates for parallel `runPicked` commands. */
+export const formatParallelProgress = (
+  event: "cached" | "done" | "start",
+  details: ParallelProgressDetails
+): string => {
+  const prefix = `[${details.index}/${details.total}`;
+  if (event === "start") {
+    return `${prefix} start] ${details.check}`;
+  }
+  if (event === "cached") {
+    const shortTree = (details.tree ?? "unknown").slice(0, 7);
+    return `${prefix} CACHED ${shortTree}] ${details.check}`;
+  }
+  const verdict = details.passed ? "PASS" : "FAIL";
+  const duration = `${(details.seconds ?? 0).toFixed(1)}s`;
+  return `${prefix} ${verdict} ${duration}] ${details.check}`;
+};
+
+const runPickedCommand = async (input: {
+  readonly buffered: boolean;
+  readonly cachedPasses: ReadonlySet<string>;
+  readonly cmdIndex: number;
+  readonly extraEnv?: Readonly<Record<string, string>>;
+  readonly folder: string;
+  readonly program: string;
+  readonly totalCommands: number;
+  readonly tree: string;
+  readonly words: readonly string[];
+}): Promise<FailedCheckSummary | undefined> => {
+  const {
+    buffered,
+    cachedPasses,
+    cmdIndex,
+    extraEnv,
+    folder,
+    program,
+    totalCommands,
+    tree,
+    words,
+  } = input;
+  const check = `${folder}: ${[program, ...words].join(" ")}`;
+  if (cachedPasses.has(check)) {
+    console.log(
+      buffered
+        ? formatParallelProgress("cached", {
+            check,
+            index: cmdIndex,
+            total: totalCommands,
+            tree,
+          })
+        : `CACHED (${tree.slice(0, 7)}): ${check}`
+    );
+    return undefined;
+  }
+  if (buffered) {
+    console.log(
+      formatParallelProgress("start", {
+        check,
+        index: cmdIndex,
+        total: totalCommands,
+      })
+    );
+  }
+  const started = performance.now();
+  const ran = await spawnAsync(
+    program,
+    words,
+    join(REPOSITORY, folder),
+    buffered,
+    extraEnv
+  );
+  const elapsed = Math.round((performance.now() - started) / 100) / 10;
+  const passed = ran.status === 0;
+  if (buffered) {
+    console.log(
+      formatParallelProgress("done", {
+        check,
+        index: cmdIndex,
+        passed,
+        seconds: elapsed,
+        total: totalCommands,
+      })
+    );
+    if (ran.output.length > 0) {
+      process.stdout.write(`\n--- ${check} ---\n${ran.output}`);
+    }
+  }
+  logCheck({
+    check,
+    passed,
+    seconds: elapsed,
+    tree,
+  });
+  return passed
+    ? undefined
+    : { check, ...extractFailureHighlights(ran.output) };
+};
+
+/** Exact `affected --run` check identifier for `packages/site-runtime` docs verification. */
+export const PRECOMMIT_DOCS_CHECK =
+  "packages/site-runtime: sh -c bun run build-docs.ts --check";
+
+/**
+ * Returns checks already verified on the exact same staged `tree` earlier in
+ * `.husky/pre-commit` (e.g. `docs --check` via `LION_DOCS_CHECKED_TREE`) so
+ * `affected --run` does not execute the identical check twice.
+ */
+export const preVerifiedChecksForTree = (
+  tree: string,
+  env: Readonly<Record<string, string | undefined>> = process.env
+): ReadonlySet<string> => {
+  const passed = new Set<string>();
+  if (
+    tree.length > 0 &&
+    tree !== "unknown" &&
+    env.LION_DOCS_CHECKED_TREE === tree
+  ) {
+    passed.add(PRECOMMIT_DOCS_CHECK);
+  }
+  return passed;
+};
+
 /** Runs picked packages concurrently (bounded), reusing clean-tree passing telemetry unless `noCache`. */
 const runPicked = async (tests: readonly Reached[], noCache = false) => {
   const tree = git("write-tree")[0] ?? "unknown";
-  const cachedPasses =
-    !noCache && tree !== "unknown" && isCleanAgainstIndex()
-      ? readPassedChecksForTree(tree)
-      : new Set<string>();
-  const plans = planPackageRuns(tests);
-  const concurrency = Math.min(defaultAffectedConcurrency(), plans.length || 1);
+  const cachedPasses = new Set<string>();
+  if (!noCache && tree !== "unknown") {
+    if (isCleanAgainstIndex()) {
+      for (const check of readPassedChecksForTree(tree)) {
+        cachedPasses.add(check);
+      }
+    }
+    for (const check of preVerifiedChecksForTree(tree)) {
+      cachedPasses.add(check);
+    }
+  }
+  const packageCount = new Set(tests.map((t) => t.package)).size || 1;
+  const concurrency = Math.min(defaultAffectedConcurrency(), packageCount);
+  const maxWorkers = selectVitestMaxWorkers(
+    cpus().length,
+    concurrency,
+    process.env.LION_VITEST_MAX_WORKERS
+  );
+  const timeoutScale = selectContentionTimeoutScale(
+    concurrency,
+    process.env.LION_TRACE_TIMEOUT_SCALE
+  );
+  const extraEnv =
+    timeoutScale === undefined
+      ? undefined
+      : { LION_TRACE_TIMEOUT_SCALE: timeoutScale };
+  const plans = planPackageRuns(
+    tests,
+    maxWorkers === undefined ? undefined : { maxWorkers }
+  );
+  const totalCommands = plans.reduce(
+    (sum, plan) => sum + plan.commands.length,
+    0
+  );
   const buffered = concurrency > 1;
   if (buffered) {
+    const workerNote =
+      maxWorkers === undefined ? "" : ` (--maxWorkers=${maxWorkers})`;
     console.log(
-      `Running ${plans.length} affected packages with concurrency ${concurrency}...`
+      `Running ${plans.length} affected packages (${totalCommands} commands) with concurrency ${concurrency}${workerNote}...`
     );
   }
-  const failures = await runWithConcurrency(
+  let commandCursor = 0;
+  const failedGroups = await runWithConcurrency(
     plans,
     concurrency,
     async (plan) => {
-      let failed = 0;
+      const failedChecks: FailedCheckSummary[] = [];
       for (const [program, ...words] of plan.commands) {
-        const check = `${plan.folder}: ${[program, ...words].join(" ")}`;
-        if (cachedPasses.has(check)) {
-          console.log(`CACHED (${tree.slice(0, 7)}): ${check}`);
-          continue;
-        }
-        const started = performance.now();
-        const ran = await spawnAsync(
+        commandCursor += 1;
+        const failure = await runPickedCommand({
+          buffered,
+          cachedPasses,
+          cmdIndex: commandCursor,
+          ...(extraEnv === undefined ? {} : { extraEnv }),
+          folder: plan.folder,
           program,
-          words,
-          join(REPOSITORY, plan.folder),
-          buffered
-        );
-        if (buffered && ran.output.length > 0) {
-          process.stdout.write(`\n--- ${check} ---\n${ran.output}`);
-        }
-        failed += ran.status === 0 ? 0 : 1;
-        logCheck({
-          check,
-          passed: ran.status === 0,
-          seconds: Math.round((performance.now() - started) / 100) / 10,
+          totalCommands,
           tree,
+          words,
         });
+        if (failure !== undefined) {
+          failedChecks.push(failure);
+        }
       }
-      return failed;
+      return failedChecks;
     }
   );
-  const totalFailed = failures.reduce((sum, n) => sum + n, 0);
-  process.exitCode = totalFailed === 0 ? 0 : 1;
+  const allFailed = failedGroups.flat();
+  printFailureSummary(allFailed);
+  process.exitCode = allFailed.length === 0 ? 0 : 1;
 };
 
 /** Queries affected tests via persistent on-disk LsmSpine semi-join pushdown (`--spine`). */

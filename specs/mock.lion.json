@@ -1,0 +1,306 @@
+{
+  "module": "mock",
+  "target": "packages/core/src/modules/lib/mock.ts",
+  "tier": "compiled-module",
+  "description": "Typed holes (`func/hole`), test-only contract/model mock synthesizer (`func/mock`), and deterministic auto-advancing `VirtualClock` (`time/virtual-clock`).",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": ["logicError", "takes"]
+    },
+    {
+      "from": "@/evaluation/special-forms/function",
+      "names": ["call"]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": ["show"]
+    },
+    {
+      "from": "@/modules/lib/mock-kernel",
+      "fromSpec": "specs/mock-kernel.lion.json",
+      "names": ["mockAllowed", "virtualClockAdvance"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isPlainRecord",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "value is Record<string, unknown>",
+      "body": [
+        "and",
+        ["not", ["=", "value", null]],
+        ["=", ["typeof", "value"], "object"],
+        ["not", [".call", ["global", "Array"], "isArray", "value"]]
+      ]
+    },
+    {
+      "name": "specProp",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["rec", "unknown"],
+        ["key", "string"]
+      ],
+      "returns": "unknown",
+      "body": [
+        "cond",
+        [["isPlainRecord", "rec"], ["index", "rec", "key"]],
+        ["else", ["undefined"]]
+      ]
+    },
+    {
+      "name": "drainTimers",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["timers", "Array<{ readonly at: number; readonly label: string; readonly value: unknown }>"],
+        ["nowMs", "number"]
+      ],
+      "returns": "Array<{ readonly at: number; readonly label: string; readonly value: unknown }>",
+      "body": [
+        "begin",
+        ["define", "fired", ["as", ["array/make"], "Array<{ readonly at: number; readonly label: string; readonly value: unknown }>"]],
+        ["define", "remaining", ["as", ["array/make"], "Array<{ readonly at: number; readonly label: string; readonly value: unknown }>"]],
+        [
+          "for-of",
+          "item",
+          "timers",
+          [
+            "cond",
+            [["number/lessThanOrEqualTo", [".", "item", "at"], "nowMs"], [".call", "fired", "push", "item"]],
+            ["else", [".call", "remaining", "push", "item"]]
+          ]
+        ],
+        ["assign", [".", "timers", "length"], "=", 0],
+        ["for-of", "item", "remaining", [".call", "timers", "push", "item"]],
+        ["return", "fired"]
+      ]
+    },
+    {
+      "name": "runHole",
+      "doc": "Fails cleanly at runtime when an unfilled typed, pending-change, or merge-conflict hole is reached.",
+      "runtimeOnly": true,
+      "params": [
+        ["name", "unknown"],
+        ["expected?", "unknown"],
+        ["meta?", "unknown"]
+      ],
+      "returns": "",
+      "body": [
+        "begin",
+        ["define", "label", ["cond", [["=", ["typeof", "name"], "string"], "name"], ["else", ["show", "name"]]]],
+        ["define", "expPart", ["cond", [["=", "expected", ["undefined"]], ""], ["else", ["template", ["quote", " (expected "], ["show", "expected"], ["quote", ")"]]]]],
+        ["define", "metaPart", ["cond", [["=", "meta", ["undefined"]], ""], ["else", ["template", ["quote", " "], ["show", "meta"]]]]],
+        ["return", ["logicError", ["template", ["quote", "Unfilled hole \""], "label", ["quote", "\""], "expPart", "metaPart", ["quote", "."]]]]
+      ]
+    },
+    {
+      "name": "createContractMock",
+      "doc": "Synthesizes a test-only in-memory mock from an abstract model and method contracts (`requires`, `update`, `returns`, `ensures`). Refuses instantiation outside `testMode: true`.",
+      "runtimeOnly": true,
+      "params": [["spec", "unknown"]],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["isPlainRecord", "spec"]],
+          ["return", ["logicError", "func/mock expects a specification record with testMode, model, and methods."]]
+        ],
+        [
+          "if",
+          ["not", ["mockAllowed", ["=", [".", "spec", "testMode"], true]]],
+          ["return", ["logicError", "func/mock may only be instantiated in test mode (set testMode: true)."]]
+        ],
+        ["let", "state", ["as", ["cond", [["in-op", ["quote", "model"], "spec"], [".", "spec", "model"]], ["else", ["object/spread"]]], "unknown"]],
+        ["define", "methods", ["cond", [["isPlainRecord", [".", "spec", "methods"]], [".", "spec", "methods"]], ["else", ["as", ["object/spread"], "Record<string, unknown>"]]]],
+        ["define", "out", ["as", ["object/spread"], "Record<string, unknown>"]],
+        [
+          "assign",
+          ["index", "out", ["quote", "_state"]],
+          "=",
+          ["takes", 0, ["lambda", [], [".call", "Effect", "sync", ["lambda", [], "state"]]]]
+        ],
+        [
+          "for-of",
+          "entry",
+          [".call", ["global", "Object"], "entries", "methods"],
+          [
+            "begin",
+            ["define", "mName", ["index", "entry", 0]],
+            ["define", "mSpec", ["index", "entry", 1]],
+            [
+              "assign",
+              ["index", "out", "mName"],
+              "=",
+              [
+                "lambda",
+                [["...args", "unknown[]"]],
+                [
+                  "effect/gen",
+                  ["define", "prev", "state"],
+                  ["define", "reqFn", ["specProp", "mSpec", "requires"]],
+                  [
+                    "if",
+                    ["not", ["=", "reqFn", ["undefined"]]],
+                    [
+                      "if",
+                      ["not", ["yield*", ["call", "reqFn", "prev", "args"]]],
+                      ["return", ["yield*", ["logicError", ["template", ["quote", "Mock method \""], "mName", ["quote", "\" requires contract failed."]]]]]
+                    ]
+                  ],
+                  ["define", "updFn", ["specProp", "mSpec", "update"]],
+                  [
+                    "if",
+                    ["not", ["=", "updFn", ["undefined"]]],
+                    ["assign", "state", "=", ["yield*", ["call", "updFn", "prev", "args"]]]
+                  ],
+                  ["define", "retFn", ["specProp", "mSpec", "returns"]],
+                  ["define", "res", ["cond", [["not", ["=", "retFn", ["undefined"]]], ["yield*", ["call", "retFn", "state", "args"]]], ["else", "state"]]],
+                  ["define", "ensFn", ["specProp", "mSpec", "ensures"]],
+                  [
+                    "if",
+                    ["not", ["=", "ensFn", ["undefined"]]],
+                    [
+                      "if",
+                      ["not", ["yield*", ["call", "ensFn", "prev", "state", "res", "args"]]],
+                      ["return", ["yield*", ["logicError", ["template", ["quote", "Mock method \""], "mName", ["quote", "\" ensures contract failed."]]]]]
+                    ]
+                  ],
+                  ["return", "res"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", [".call", "Effect", "succeed", "out"]]
+      ]
+    },
+    {
+      "name": "createVirtualClock",
+      "doc": "Creates a deterministic VirtualClock starting at startMs (default 0) that auto-advances to the nearest scheduled deadline.",
+      "runtimeOnly": true,
+      "params": [["startMs?", "unknown"]],
+      "returns": "",
+      "body": [
+        "begin",
+        ["let", "nowMs", ["cond", [["=", "startMs", ["undefined"]], 0], ["else", ["ts/call", ["global", "Number"], "startMs"]]]],
+        [
+          "if",
+          ["not", [".call", ["global", "Number"], "isFinite", "nowMs"]],
+          ["return", ["logicError", "time/virtual-clock expects a finite starting millisecond timestamp."]]
+        ],
+        ["define", "timers", ["as", ["array/make"], "Array<{ readonly at: number; readonly label: string; readonly value: unknown }>"]],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            [
+              "object/spread",
+              [
+                "kv",
+                "now",
+                ["takes", 0, ["lambda", [], [".call", "Effect", "sync", ["lambda", [], "nowMs"]]]]
+              ],
+              [
+                "kv",
+                "pending",
+                ["takes", 0, ["lambda", [], [".call", "Effect", "sync", ["lambda", [], [".call", "timers", "map", ["lambda", ["t"], ["object/spread", ["kv", "at", [".", "t", "at"]], ["kv", "label", [".", "t", "label"]], ["kv", "value", [".", "t", "value"]]]]]]]]]
+              ],
+              [
+                "kv",
+                "schedule",
+                [
+                  "takes",
+                  ["array/make", 1, 3],
+                  [
+                    "lambda",
+                    [["delayMs", "unknown"], ["label?", "unknown"], ["value?", "unknown"]],
+                    [
+                      "begin",
+                      ["define", "d", ["ts/call", ["global", "Number"], "delayMs"]],
+                      [
+                        "if",
+                        ["or", ["not", [".call", ["global", "Number"], "isFinite", "d"]], ["number/lessThan", "d", 0]],
+                        ["return", ["logicError", "VirtualClock schedule expects a non-negative delay in ms."]]
+                      ],
+                      ["define", "at", ["number/add", "nowMs", "d"]],
+                      ["define", "lbl", ["cond", [["=", ["typeof", "label"], "string"], "label"], ["else", "timer"]]],
+                      [".call", "timers", "push", ["object/spread", ["kv", "at", "at"], ["kv", "label", "lbl"], ["kv", "value", ["cond", [["=", "value", ["undefined"]], null], ["else", "value"]]]]],
+                      ["return", [".call", "Effect", "succeed", ["object/spread", ["kv", "at", "at"], ["kv", "label", "lbl"]]]]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "kv",
+                "advanceTo",
+                [
+                  "takes",
+                  1,
+                  [
+                    "lambda",
+                    [["target", "unknown"]],
+                    [
+                      "begin",
+                      ["define", "tNum", ["ts/call", ["global", "Number"], "target"]],
+                      [
+                        "if",
+                        ["not", [".call", ["global", "Number"], "isFinite", "tNum"]],
+                        ["return", ["logicError", "VirtualClock advanceTo expects a finite timestamp."]]
+                      ],
+                      ["assign", "nowMs", "=", ["virtualClockAdvance", "nowMs", "tNum"]],
+                      ["define", "fired", ["drainTimers", "timers", "nowMs"]],
+                      ["return", [".call", "Effect", "succeed", ["object/spread", ["kv", "now", "nowMs"], ["kv", "fired", "fired"]]]]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "kv",
+                "advanceNext",
+                [
+                  "takes",
+                  0,
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "begin",
+                      ["define", "firstTimer", ["index", "timers", 0]],
+                      [
+                        "if",
+                        ["=", "firstTimer", ["undefined"]],
+                        ["return", [".call", "Effect", "succeed", ["object/spread", ["kv", "now", "nowMs"], ["kv", "fired", ["array/make"]]]]]
+                      ],
+                      ["let", "nearest", [".", "firstTimer", "at"]],
+                      [
+                        "for-of",
+                        "item",
+                        "timers",
+                        ["if", ["number/lessThan", [".", "item", "at"], "nearest"], ["assign", "nearest", "=", [".", "item", "at"]]]
+                      ],
+                      ["assign", "nowMs", "=", ["virtualClockAdvance", "nowMs", "nearest"]],
+                      ["define", "fired", ["drainTimers", "timers", "nowMs"]],
+                      ["return", [".call", "Effect", "succeed", ["object/spread", ["kv", "now", "nowMs"], ["kv", "fired", "fired"]]]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}
