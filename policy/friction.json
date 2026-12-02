@@ -154,6 +154,15 @@
       "promoted",
       "research/README.md",
       "probe:research-readme-union-merge-and-run-coverage"
+    ],
+    [
+      "friction_lesson",
+      "only-trace-new-file-fanout",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/reach.ts",
+      "probe:reach-map-known-files-preserves-only-scope"
     ]
   ]
 ]

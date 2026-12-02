@@ -38,6 +38,7 @@ import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
 import {
   type CommandInvocation,
+  knownFilesForMap,
   loadScaledTimeout,
   mergeReachMap,
   type PackageCheckpoint,
@@ -1830,5 +1831,116 @@ describe("load-aware affected concurrency and early pre-commit docs guard", () =
         );
       }
     }
+  );
+});
+
+describe("knownFilesForMap preserves incremental --map --only scope", () => {
+  it.prop(
+    "unions commit files with non-command traced test files and their reaches, returning undefined if commit files are unknown",
+    {
+      commitFiles: someOf(FILES),
+      hasCommitFiles: boolean,
+      tracedFile: element([
+        "packages/a/src/new-helper.ts",
+        "packages/b/src/new-cli.ts",
+      ]),
+      tracedTest: element([
+        "packages/a/src/tests/new-helper.test.ts",
+        "packages/b/src/tests/new-cli.test.ts",
+      ]),
+    },
+    ({ commitFiles, hasCommitFiles, tracedFile, tracedTest }) => {
+      const raw: Pick<ReachMap, "tests"> = {
+        tests: [
+          {
+            package: tracedTest.split("/").slice(0, 2).join("/"),
+            packages: [],
+            reaches: [tracedFile, tracedTest],
+            repository: false,
+            seconds: 1,
+            test: tracedTest,
+          },
+          {
+            package: "packages/history",
+            packages: [],
+            reaches: [],
+            repository: true,
+            seconds: 2,
+            test: "packages/history: bun run history.ts check",
+          },
+        ],
+      };
+      const result = knownFilesForMap(
+        raw,
+        hasCommitFiles ? commitFiles : undefined
+      );
+      if (!hasCommitFiles) {
+        expect(result).toBeUndefined();
+        return;
+      }
+      expect(result).toContain(tracedFile);
+      expect(result).toContain(tracedTest);
+      expect(result).not.toContain(
+        "packages/history: bun run history.ts check"
+      );
+      for (const f of commitFiles) {
+        expect(result).toContain(f);
+      }
+      expect(result).toStrictEqual([...new Set(result)].sort());
+    }
+  );
+
+  it.effect.prop(
+    "editing a file traced via --map --only picks only the tracing test while genuinely untraced new files still fan out to the whole package",
+    {
+      tracedOnly: boolean,
+    },
+    ({ tracedOnly }) =>
+      Effect.gen(function* () {
+        const newSrc = "packages/a/src/newly-added.ts";
+        const newTest = "packages/a/src/tests/newly-added.test.ts";
+        const oldTest = "packages/a/src/tests/existing-heavy.test.ts";
+        const raw: ReachMap = {
+          commit: "old-commit",
+          tests: [
+            {
+              package: "packages/a",
+              packages: [],
+              reaches: ["packages/a/src/old.ts", oldTest],
+              repository: false,
+              seconds: 60,
+              test: oldTest,
+            },
+            ...(tracedOnly
+              ? [
+                  {
+                    package: "packages/a",
+                    packages: [],
+                    reaches: [newSrc, newTest],
+                    repository: false,
+                    seconds: 1,
+                    test: newTest,
+                  },
+                ]
+              : []),
+          ],
+        };
+        const files = knownFilesForMap(raw, ["packages/a/src/old.ts", oldTest]);
+        const evaluator = yield* Effect.promise(() => lion);
+        const got = yield* pick(
+          evaluator,
+          { ...raw, ...(files === undefined ? {} : { files }) },
+          [{ files: [newSrc], id: "edit" }],
+          []
+        );
+        if (tracedOnly) {
+          expect(got.tests.edit ?? []).toStrictEqual([newTest]);
+          expect(got.unmapped.edit ?? []).toStrictEqual([]);
+        } else {
+          expect(got.tests.edit ?? []).toContain(oldTest);
+          expect(got.unmapped.edit ?? []).toContain(newSrc);
+        }
+      }),
+    { arbitrary: { runs: 10 } }
   );
 });
