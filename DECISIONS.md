@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 410 questions have been decided, 210 records explain them, and of what the records assert, 1104 hold when Lion is run, 0 are broken, 581 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 412 questions have been decided, 211 records explain them, and of what the records assert, 1106 hold when Lion is run, 0 are broken, 583 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -416,6 +416,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`lockfile-synced-vitest-cache-invalidation`](#lockfile-synced-vitest-cache-invalidation) | `hash-gated-vitest-cache-sync-in-install-hooks-and-merge-main` | [Unify semantic 3-way Lion fact-document merging into one declarative registry and invalidate stale Vitest module caches automatically when bun.lock changes](#unify-semantic-merge-engine-and-vitest-cache-sync) |
 | 2026-12-02 | [`unified-semantic-fact-merge-registry`](#unified-semantic-fact-merge-registry) | `generic-mergeLionFactDocJson-and-declarative-SEMANTIC_MERGE_RULES` | [Unify semantic 3-way Lion fact-document merging into one declarative registry and invalidate stale Vitest module caches automatically when bun.lock changes](#unify-semantic-merge-engine-and-vitest-cache-sync) |
 | 2026-12-02 | [`auto-trace-reach-map-timing-summary-and-declarative-policy-hints`](#auto-trace-reach-map-timing-summary-and-declarative-policy-hints) | `auto-trace-untraced-reach-map-timing-summary-and-declarative-policy-hints` | [Auto-trace untraced reach-map tests concurrently, emit affected --run slowest-check summaries, and replace append-only formatPolicyHint branches with declarative policy_hint facts](#auto-trace-reach-map-timing-summary-and-declarative-policy-hints) |
+| 2026-12-02 | [`history-auto-fresh-dist-and-dynamic-dist-cache`](#history-auto-fresh-dist-and-dynamic-dist-cache) | `dynamic-dist-staleness-auto-build-and-fingerprint` | [Eliminate stale-dist history failures via dynamic built-package freshness checks and catch direct at-risk probe regressions automatically inside history plan](#history-auto-fresh-dist-and-plan-at-risk-preflight) |
+| 2026-12-02 | [`history-plan-checks-direct-at-risk-probes-automatically`](#history-plan-checks-direct-at-risk-probes-automatically) | `inline-direct-at-risk-regression-check-in-checkPlan` | [Eliminate stale-dist history failures via dynamic built-package freshness checks and catch direct at-risk probe regressions automatically inside history plan](#history-auto-fresh-dist-and-plan-at-risk-preflight) |
 
 <a id="program-representation"></a>
 
@@ -9568,3 +9570,42 @@ Recorded 2026-12-02 in `history/notes/auto-trace-reach-map-timing-summary-and-de
 - Holds when Lion is run: rule `affected-auto-traces-untraced-tests-atomically` holds. "First, make reach map writes atomic and concurrent-union-safe in packages/metrics/src/reach.ts, export findUntracedTests() and partitionPickedForAutoTrace(), add bun run affected --map --untraced, and auto-trace picked untraced vitest files during affected --run (merging only passing runs into out/reach/map.json and .git/lion-reach-map.json while preserving rawMap.commit) so newly added tests never accumulate as repository:true across worktrees."
 - Holds when Lion is run: rule `affected-run-prints-slowest-check-summary` holds. "Second, export formatAffectedTimingSummary() in packages/metrics/src/affected-cli.ts and print a concise slowest-check summary at the end of affected --run so slow checks are always visible."
 - Holds when Lion is run: rule `policy-hints-are-declarative-and-complete` holds. "Third, declare policy_hint and policy_violation_kind relations in policy/repo-invariants.json with declarative policy_hint facts for every policy_violation kind, enforce a self-checking missing-policy-hint invariant with kernel-verified why proofs, and replace the hardcoded formatPolicyHint() if-chain in packages/metrics/src/policy.ts with a pure generic template renderer driven by extractPolicyHints()."
+
+<a id="history-auto-fresh-dist-and-dynamic-dist-cache"></a>
+
+## history-auto-fresh-dist-and-dynamic-dist-cache
+
+Now: `dynamic-dist-staleness-auto-build-and-fingerprint`.
+
+- 2026-12-02 `history-auto-fresh-dist-and-dynamic-dist-cache`: `dynamic-dist-staleness-auto-build-and-fingerprint` over `hardcoded-core-cli-dist-list-and-manual-build`: "Export discoverDistBuiltPackages(), findStaleBuiltPackages(), and distFreshnessDigest() in packages/history/src/cache.ts so probeInputPaths/probeFingerprint dynamically include every dist-producing workspace package and historyFingerprint() incorporates dist freshness, and export ensureBuiltPackagesFresh() in packages/history/history.ts so history write and history check automatically run bun run build whenever any compiled package dist/ is missing or older than its non-test src/ files." (`history-auto-fresh-dist-and-plan-at-risk-preflight.json`)
+
+<a id="history-auto-fresh-dist-and-plan-at-risk-preflight"></a>
+
+### Eliminate stale-dist history failures via dynamic built-package freshness checks and catch direct at-risk probe regressions automatically inside history plan
+
+Recorded 2026-12-02 in `history/notes/history-auto-fresh-dist-and-plan-at-risk-preflight.json`.
+
+**Context.** Two recurring failure classes repeatedly disrupted development and post-merge verification. First, packages/history/src/cache.ts hardcoded only packages/core/dist and packages/cli/dist (omitting packages/ui/dist and future compiled packages), historyFingerprint() omitted compiled dist/ state, and bun run history write/check never verified whether workspace dist/ artifacts were stale relative to src/, causing batches of false findings after fast-forward merges or source edits. Second, although bun run history at-risk existed as a separate optional command, bun run history plan <topic> did not check existing file-reading probes referencing edited working-tree files, allowing refactors that broke legacy probes to report COMPLETE in history plan and fail 40 seconds later in history write.
+
+**Decision.** Export discoverDistBuiltPackages(), findStaleBuiltPackages(), and distFreshnessDigest() in packages/history/src/cache.ts so probeInputPaths/probeFingerprint dynamically include every dist-producing workspace package and historyFingerprint() incorporates dist freshness, and export ensureBuiltPackagesFresh() in packages/history/history.ts so history write and history check automatically run bun run build whenever any compiled package dist/ is missing or older than its non-test src/ files. Simultaneously export findDirectAtRiskProbes() and wire automatic sub-second direct file-reading at-risk probe regression checking (excluding repo/run commands and the current plan's own assertions) into checkPlan() in packages/history/src/plan.ts so history plan fails immediately with [AT-RISK] diagnostics whenever a working-tree edit breaks an existing repo probe.
+
+**Consequences.** history write and history check can no longer emit false findings from stale packages/core/dist, packages/ui/dist, packages/cli/dist, or future compiled workspace packages, and refactoring any file referenced by an existing repo probe surfaces regressions in ~2 seconds inside history plan instead of 40 seconds later in history write.
+
+**Alternatives considered.**
+
+- Remind developers in AGENTS.md to manually run bun run build and bun run history at-risk before history write. Leaves both failure classes recurring whenever anyone forgets an optional manual step after a pull, fast-forward merge, or refactor.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `history-auto-fresh-dist-and-dynamic-dist-cache`: `dynamic-dist-staleness-auto-build-and-fingerprint`. "Export discoverDistBuiltPackages(), findStaleBuiltPackages(), and distFreshnessDigest() in packages/history/src/cache.ts so probeInputPaths/probeFingerprint dynamically include every dist-producing workspace package and historyFingerprint() incorporates dist freshness, and export ensureBuiltPackagesFresh() in packages/history/history.ts so history write and history check automatically run bun run build whenever any compiled package dist/ is missing or older than its non-test src/ files."
+- Holds when Lion is run: rule `history-auto-rebuilds-stale-dist-and-tracks-all-built-dists` holds. "Export discoverDistBuiltPackages(), findStaleBuiltPackages(), and distFreshnessDigest() in packages/history/src/cache.ts so probeInputPaths/probeFingerprint dynamically include every dist-producing workspace package and historyFingerprint() incorporates dist freshness, and export ensureBuiltPackagesFresh() in packages/history/history.ts so history write and history check automatically run bun run build whenever any compiled package dist/ is missing or older than its non-test src/ files."
+- Stated, not checked by running Lion: decided `history-plan-checks-direct-at-risk-probes-automatically`: `inline-direct-at-risk-regression-check-in-checkPlan`. "Simultaneously export findDirectAtRiskProbes() and wire automatic sub-second direct file-reading at-risk probe regression checking (excluding repo/run commands and the current plan's own assertions) into checkPlan() in packages/history/src/plan.ts so history plan fails immediately with [AT-RISK] diagnostics whenever a working-tree edit breaks an existing repo probe."
+- Holds when Lion is run: rule `history-plan-catches-direct-at-risk-probe-regressions` holds. "Simultaneously export findDirectAtRiskProbes() and wire automatic sub-second direct file-reading at-risk probe regression checking (excluding repo/run commands and the current plan's own assertions) into checkPlan() in packages/history/src/plan.ts so history plan fails immediately with [AT-RISK] diagnostics whenever a working-tree edit breaks an existing repo probe."
+
+<a id="history-plan-checks-direct-at-risk-probes-automatically"></a>
+
+## history-plan-checks-direct-at-risk-probes-automatically
+
+Now: `inline-direct-at-risk-regression-check-in-checkPlan`.
+
+- 2026-12-02 `history-plan-checks-direct-at-risk-probes-automatically`: `inline-direct-at-risk-regression-check-in-checkPlan` over `separate-optional-history-at-risk-command-only`: "Simultaneously export findDirectAtRiskProbes() and wire automatic sub-second direct file-reading at-risk probe regression checking (excluding repo/run commands and the current plan's own assertions) into checkPlan() in packages/history/src/plan.ts so history plan fails immediately with [AT-RISK] diagnostics whenever a working-tree edit breaks an existing repo probe." (`history-auto-fresh-dist-and-plan-at-risk-preflight.json`)
