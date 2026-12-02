@@ -5163,6 +5163,14 @@ export const MUTATIONS: readonly Mutation[] = [
     tests: ["src/tests/affected.test.ts"],
   },
   {
+    name: "a non-runtime root file that no test reached picks every test",
+    file: "packages/metrics/src/affected.json",
+    find: '    ["not", ["non_runtime_root", "?f"]],\n',
+    replace: "",
+    package: "metrics",
+    tests: ["src/tests/affected.test.ts"],
+  },
+  {
     name: "a built file of a package counts as its source of the same name even where none is",
     file: "packages/metrics/src/reach.ts",
     find: "  return exists(source) ? { file: source } : { package: built[1] as string };",
