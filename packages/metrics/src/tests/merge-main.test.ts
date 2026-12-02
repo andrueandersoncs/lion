@@ -1,4 +1,13 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
@@ -10,12 +19,17 @@ import {
 import { runMergeMain } from "../../merge-main.ts";
 import {
   classifyPostMergeDirtyFiles,
+  DEFAULT_MERGE_RETRIES,
+  decideFastForwardRetry,
+  detectInProgressOp,
   evaluateMergeReadiness,
   findMainWorktree,
   findMissingResearchReadmeRuns,
   type InProgressGitOp,
   isTransientMainBlocker,
+  MAX_MERGE_RETRIES,
   type MergeBlockerCode,
+  type MergeConflictKind,
   parseMergeMainArgs,
   parsePorcelainPath,
   parseWorktreeList,
@@ -230,6 +244,118 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       });
     },
     { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "parseMergeMainArgs parses --check/--dry-run and clamps --retries into [0, MAX_MERGE_RETRIES]",
+    {
+      checkFlag: int(0, 2),
+      inlineFormat: bool,
+      rawRetries: int(-3, 12),
+      specifyRetries: bool,
+    },
+    ({ checkFlag, inlineFormat, rawRetries, specifyRetries }) => {
+      const argv: string[] = [];
+      if (checkFlag === 1) {
+        argv.push("--check");
+      } else if (checkFlag === 2) {
+        argv.push("--dry-run");
+      }
+      if (specifyRetries) {
+        if (inlineFormat) {
+          argv.push(`--retries=${rawRetries}`);
+        } else {
+          argv.push("--retries", String(rawRetries));
+        }
+      }
+      const parsed = parseMergeMainArgs(argv);
+      expect(parsed.checkOnly).toBe(checkFlag > 0);
+      const expectedRetries =
+        specifyRetries && rawRetries >= 0
+          ? Math.min(MAX_MERGE_RETRIES, rawRetries)
+          : DEFAULT_MERGE_RETRIES;
+      expect(parsed.maxRetries).toBe(expectedRetries);
+      expect(parsed.maxRetries).toBeGreaterThanOrEqual(0);
+      expect(parsed.maxRetries).toBeLessThanOrEqual(MAX_MERGE_RETRIES);
+    },
+    { arbitrary: { runs: 80 } }
+  );
+
+  it.prop(
+    "decideFastForwardRetry aborts immediately on handwritten conflicts or busy main and retries ff races only while attempt < maxRetries",
+    {
+      attempt: int(0, 8),
+      conflictIdx: int(0, 2),
+      ffSucceeded: bool,
+      mainReadyAfter: bool,
+      maxRetries: int(0, 8),
+    },
+    ({ attempt, conflictIdx, ffSucceeded, mainReadyAfter, maxRetries }) => {
+      const kinds: readonly MergeConflictKind[] = [
+        "none",
+        "generated",
+        "handwritten",
+      ];
+      const mergeConflictKind = kinds[conflictIdx] ?? "none";
+      const decision = decideFastForwardRetry({
+        attempt,
+        ffSucceeded,
+        mainReadyAfter,
+        maxRetries,
+        mergeConflictKind,
+      });
+      const bounded = Math.min(MAX_MERGE_RETRIES, maxRetries);
+      if (mergeConflictKind === "handwritten") {
+        expect(decision).toBe("abort-handwritten-conflict");
+      } else if (!mainReadyAfter) {
+        expect(decision).toBe("abort-main-busy");
+      } else if (ffSucceeded) {
+        expect(decision).toBe("complete");
+      } else if (attempt < bounded) {
+        expect(decision).toBe("retry");
+      } else {
+        expect(decision).toBe("abort-max-retries");
+      }
+    },
+    { arbitrary: { runs: 100 } }
+  );
+
+  it.prop(
+    "detectInProgressOp flags active rebase only for rebase-merge/rebase-apply and ignores stale REBASE_HEAD",
+    {
+      hasCherryPick: bool,
+      hasRebaseApply: bool,
+      hasRebaseHead: bool,
+      hasRebaseMerge: bool,
+    },
+    ({ hasCherryPick, hasRebaseApply, hasRebaseHead, hasRebaseMerge }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-merge-op-"));
+      try {
+        if (hasRebaseHead) {
+          writeFileSync(join(root, "REBASE_HEAD"), "1234567890abcdef\n");
+        }
+        if (hasRebaseMerge) {
+          mkdirSync(join(root, "rebase-merge"));
+        }
+        if (hasRebaseApply) {
+          mkdirSync(join(root, "rebase-apply"));
+        }
+        if (hasCherryPick) {
+          writeFileSync(join(root, "CHERRY_PICK_HEAD"), "abcdef1234567890\n");
+        }
+        const detected = detectInProgressOp(root, root);
+        if (hasRebaseMerge || hasRebaseApply) {
+          expect(detected.inProgressOp).toBe("rebase");
+        } else if (hasCherryPick) {
+          expect(detected.inProgressOp).toBe("cherry-pick");
+        } else {
+          expect(detected.inProgressOp).toBeUndefined();
+        }
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 32 } }
   );
 
   it.prop(

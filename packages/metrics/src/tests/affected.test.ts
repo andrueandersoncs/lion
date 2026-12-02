@@ -28,6 +28,7 @@ import {
 import {
   extractFailureHighlights,
   findRuntimeFilesMissingDocs,
+  formatParallelProgress,
   formatReachMapStatus,
   planPackageRuns,
   runWithConcurrency,
@@ -1826,6 +1827,44 @@ describe("load-aware affected concurrency and early pre-commit docs guard", () =
       });
     },
     { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "formatParallelProgress formats start, cached, and pass/fail done lines with command index, verdict, and short tree",
+    {
+      check: word,
+      event: element(["start", "cached", "done"] as const),
+      index: between(1, 20),
+      passed: boolean,
+      tenths: between(0, 999),
+      totalOffset: between(0, 20),
+      tree: element(["abcdef1234567890", "0123456789abcdef"]),
+    },
+    ({ check, event, index, passed, tenths, totalOffset, tree }) => {
+      const total = index + totalOffset;
+      const seconds = tenths / 10;
+      const line = formatParallelProgress(event, {
+        check,
+        index,
+        passed,
+        seconds,
+        total,
+        tree,
+      });
+      expect(line.startsWith(`[${index}/${total} `)).toBe(true);
+      expect(line.endsWith(`] ${check}`)).toBe(true);
+      if (event === "start") {
+        expect(line).toBe(`[${index}/${total} start] ${check}`);
+      } else if (event === "cached") {
+        expect(line).toBe(
+          `[${index}/${total} CACHED ${tree.slice(0, 7)}] ${check}`
+        );
+      } else {
+        expect(line).toBe(
+          `[${index}/${total} ${passed ? "PASS" : "FAIL"} ${seconds.toFixed(1)}s] ${check}`
+        );
+      }
+    }
   );
 });
 

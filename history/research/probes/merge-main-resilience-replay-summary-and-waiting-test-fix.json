@@ -16,7 +16,7 @@
             ["number/lessThanOrEqualTo", "lines", 200],
             ["string/includes", "agents", "bun run merge-main"],
             ["string/includes", "lib", "classifyPostMergeDirtyFiles"],
-            ["string/includes", "cli", "MAX_FF_ATTEMPTS"],
+            ["string/includes", "cli", "decideFastForwardRetry"],
             ["string/includes", "cli", "classifyPostMergeDirtyFiles"]
           ],
           ["quote", "resilient"]
