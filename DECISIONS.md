@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 417 questions have been decided, 215 records explain them, and of what the records assert, 1131 hold when Lion is run, 0 are broken, 589 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 419 questions have been decided, 216 records explain them, and of what the records assert, 1133 hold when Lion is run, 0 are broken, 591 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -423,6 +423,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`precommit-staged-at-risk-probe-gate`](#precommit-staged-at-risk-probe-gate) | `staged-at-risk-preflight-in-precommit-after-ultracite` | [Monorepo-wide cycle detection, stale dist fail-fast guard, pre-commit at-risk probe gate, and single-source repo path ops](#monorepo-cycle-dist-freshness-and-precommit-at-risk) |
 | 2026-12-02 | [`single-source-repo-path-ops-and-glob-base-dir`](#single-source-repo-path-ops-and-glob-base-dir) | `shared-repo-path-ops-and-glob-base-dir-in-repo-ts` | [Monorepo-wide cycle detection, stale dist fail-fast guard, pre-commit at-risk probe gate, and single-source repo path ops](#monorepo-cycle-dist-freshness-and-precommit-at-risk) |
 | 2026-12-02 | [`stale-dist-failfast-and-early-precommit-build`](#stale-dist-failfast-and-early-precommit-build) | `freshness-guard-in-history-plus-early-precommit-build` | [Monorepo-wide cycle detection, stale dist fail-fast guard, pre-commit at-risk probe gate, and single-source repo path ops](#monorepo-cycle-dist-freshness-and-precommit-at-risk) |
+| 2026-12-02 | [`history-auto-fresh-dist-and-dynamic-dist-cache`](#history-auto-fresh-dist-and-dynamic-dist-cache) | `dynamic-dist-staleness-auto-build-and-fingerprint` | [Eliminate stale-dist history failures via dynamic built-package freshness checks and catch direct at-risk probe regressions automatically inside history plan](#history-auto-fresh-dist-and-plan-at-risk-preflight) |
+| 2026-12-02 | [`history-plan-checks-direct-at-risk-probes-automatically`](#history-plan-checks-direct-at-risk-probes-automatically) | `inline-direct-at-risk-regression-check-in-checkPlan` | [Eliminate stale-dist history failures via dynamic built-package freshness checks and catch direct at-risk probe regressions automatically inside history plan](#history-auto-fresh-dist-and-plan-at-risk-preflight) |
 
 <a id="program-representation"></a>
 
@@ -9768,3 +9770,42 @@ Now: `shared-repo-path-ops-and-glob-base-dir-in-repo-ts`.
 Now: `freshness-guard-in-history-plus-early-precommit-build`.
 
 - 2026-12-02 `stale-dist-failfast-and-early-precommit-build`: `freshness-guard-in-history-plus-early-precommit-build` over `manual-remember-to-rebuild-before-history`: "add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts` (`write`, `check`, `plan`, `at-risk`) so stale or missing `packages/core/dist` / `packages/cli/dist` fails fast in under 5ms with `Run: bun run build`, and trigger early `bunx turbo build` in `.husky/pre-commit` whenever `packages/(core|cli)/src/` or `specs/` are staged" (`monorepo-cycle-dist-freshness-and-precommit-at-risk.json`)
+
+<a id="history-auto-fresh-dist-and-dynamic-dist-cache"></a>
+
+## history-auto-fresh-dist-and-dynamic-dist-cache
+
+Now: `dynamic-dist-staleness-auto-build-and-fingerprint`.
+
+- 2026-12-02 `history-auto-fresh-dist-and-dynamic-dist-cache`: `dynamic-dist-staleness-auto-build-and-fingerprint` over `hardcoded-core-cli-dist-list-and-manual-build`: "Export discoverDistBuiltPackages(), findStaleBuiltPackages(), and distFreshnessDigest() in packages/history/src/cache.ts so probeInputPaths/probeFingerprint dynamically include every dist-producing workspace package and historyFingerprint() incorporates dist freshness, and export ensureBuiltPackagesFresh() in packages/history/history.ts so history write and history check automatically run bun run build whenever any compiled package dist/ is missing or older than its non-test src/ files." (`history-auto-fresh-dist-and-plan-at-risk-preflight.json`)
+
+<a id="history-auto-fresh-dist-and-plan-at-risk-preflight"></a>
+
+### Eliminate stale-dist history failures via dynamic built-package freshness checks and catch direct at-risk probe regressions automatically inside history plan
+
+Recorded 2026-12-02 in `history/notes/history-auto-fresh-dist-and-plan-at-risk-preflight.json`.
+
+**Context.** Two recurring failure classes repeatedly disrupted development and post-merge verification. First, packages/history/src/cache.ts hardcoded only packages/core/dist and packages/cli/dist (omitting packages/ui/dist and future compiled packages), historyFingerprint() omitted compiled dist/ state, and bun run history write/check never verified whether workspace dist/ artifacts were stale relative to src/, causing batches of false findings after fast-forward merges or source edits. Second, although bun run history at-risk existed as a separate optional command, bun run history plan <topic> did not check existing file-reading probes referencing edited working-tree files, allowing refactors that broke legacy probes to report COMPLETE in history plan and fail 40 seconds later in history write.
+
+**Decision.** Export discoverDistBuiltPackages(), findStaleBuiltPackages(), and distFreshnessDigest() in packages/history/src/cache.ts so probeInputPaths/probeFingerprint dynamically include every dist-producing workspace package and historyFingerprint() incorporates dist freshness, and export ensureBuiltPackagesFresh() in packages/history/history.ts so history write and history check automatically run bun run build whenever any compiled package dist/ is missing or older than its non-test src/ files. Simultaneously export findDirectAtRiskProbes() and wire automatic sub-second direct file-reading at-risk probe regression checking (excluding repo/run commands and the current plan's own assertions) into checkPlan() in packages/history/src/plan.ts so history plan fails immediately with [AT-RISK] diagnostics whenever a working-tree edit breaks an existing repo probe.
+
+**Consequences.** history write and history check can no longer emit false findings from stale packages/core/dist, packages/ui/dist, packages/cli/dist, or future compiled workspace packages, and refactoring any file referenced by an existing repo probe surfaces regressions in ~2 seconds inside history plan instead of 40 seconds later in history write.
+
+**Alternatives considered.**
+
+- Remind developers in AGENTS.md to manually run bun run build and bun run history at-risk before history write. Leaves both failure classes recurring whenever anyone forgets an optional manual step after a pull, fast-forward merge, or refactor.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `history-auto-fresh-dist-and-dynamic-dist-cache`: `dynamic-dist-staleness-auto-build-and-fingerprint`. "Export discoverDistBuiltPackages(), findStaleBuiltPackages(), and distFreshnessDigest() in packages/history/src/cache.ts so probeInputPaths/probeFingerprint dynamically include every dist-producing workspace package and historyFingerprint() incorporates dist freshness, and export ensureBuiltPackagesFresh() in packages/history/history.ts so history write and history check automatically run bun run build whenever any compiled package dist/ is missing or older than its non-test src/ files."
+- Holds when Lion is run: rule `history-auto-rebuilds-stale-dist-and-tracks-all-built-dists` holds. "Export discoverDistBuiltPackages(), findStaleBuiltPackages(), and distFreshnessDigest() in packages/history/src/cache.ts so probeInputPaths/probeFingerprint dynamically include every dist-producing workspace package and historyFingerprint() incorporates dist freshness, and export ensureBuiltPackagesFresh() in packages/history/history.ts so history write and history check automatically run bun run build whenever any compiled package dist/ is missing or older than its non-test src/ files."
+- Stated, not checked by running Lion: decided `history-plan-checks-direct-at-risk-probes-automatically`: `inline-direct-at-risk-regression-check-in-checkPlan`. "Simultaneously export findDirectAtRiskProbes() and wire automatic sub-second direct file-reading at-risk probe regression checking (excluding repo/run commands and the current plan's own assertions) into checkPlan() in packages/history/src/plan.ts so history plan fails immediately with [AT-RISK] diagnostics whenever a working-tree edit breaks an existing repo probe."
+- Holds when Lion is run: rule `history-plan-catches-direct-at-risk-probe-regressions` holds. "Simultaneously export findDirectAtRiskProbes() and wire automatic sub-second direct file-reading at-risk probe regression checking (excluding repo/run commands and the current plan's own assertions) into checkPlan() in packages/history/src/plan.ts so history plan fails immediately with [AT-RISK] diagnostics whenever a working-tree edit breaks an existing repo probe."
+
+<a id="history-plan-checks-direct-at-risk-probes-automatically"></a>
+
+## history-plan-checks-direct-at-risk-probes-automatically
+
+Now: `inline-direct-at-risk-regression-check-in-checkPlan`.
+
+- 2026-12-02 `history-plan-checks-direct-at-risk-probes-automatically`: `inline-direct-at-risk-regression-check-in-checkPlan` over `separate-optional-history-at-risk-command-only`: "Simultaneously export findDirectAtRiskProbes() and wire automatic sub-second direct file-reading at-risk probe regression checking (excluding repo/run commands and the current plan's own assertions) into checkPlan() in packages/history/src/plan.ts so history plan fails immediately with [AT-RISK] diagnostics whenever a working-tree edit breaks an existing repo probe." (`history-auto-fresh-dist-and-plan-at-risk-preflight.json`)

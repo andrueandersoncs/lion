@@ -10,6 +10,7 @@
  *   bun run history merge-probes <ref>  fold legacy probes.json from <ref> into probes/*.json
  *   bun run history ask <lion>          evaluate a Lion expression, or a file holding one, against the model
  */
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
@@ -17,6 +18,7 @@ import { stdlib } from "@lionlang/core/modules";
 import { Cause, Effect, Exit } from "effect";
 import {
   checkCachedPages,
+  findStaleBuiltPackages,
   historyFingerprint,
   isHistoryCacheDisabled,
   readReportCache,
@@ -49,6 +51,13 @@ interface Outcome {
 const withFreshDist = (
   runCommand: () => Effect.Effect<Outcome, unknown>
 ): Effect.Effect<Outcome, unknown> => {
+  const rebuilt = ensureBuiltPackagesFresh(REPOSITORY);
+  if (!rebuilt.ok) {
+    return Effect.succeed({
+      ok: false,
+      text: `Failed to rebuild stale workspace package(s): ${rebuilt.rebuilt.join(", ")}`,
+    });
+  }
   const freshness = checkBuiltDistFreshness(REPOSITORY);
   if (!freshness.ok) {
     return Effect.succeed({
@@ -97,6 +106,56 @@ const cachedCheckOutcome = (
   };
 };
 
+/**
+ * Automatically runs `bun run build` whenever any `dist/`-producing workspace
+ * package is missing `dist/` or older than its non-test `src/` files so
+ * `history write` and `history check` never emit false findings from stale
+ * compiled outputs. Set `LION_SKIP_AUTO_BUILD=1` to bypass.
+ */
+export const ensureBuiltPackagesFresh = (
+  repository: string,
+  runBuild: (cwd: string) => boolean = (cwd) =>
+    spawnSync("bun", ["run", "build"], { cwd, stdio: "inherit" }).status === 0
+): { readonly ok: boolean; readonly rebuilt: readonly string[] } => {
+  if (process.env.LION_SKIP_AUTO_BUILD === "1") {
+    return { ok: true, rebuilt: [] };
+  }
+  const stale = findStaleBuiltPackages(repository);
+  if (stale.length === 0) {
+    return { ok: true, rebuilt: [] };
+  }
+  console.error(
+    `[history] Rebuilding ${stale.length} stale workspace package(s) (${stale.join(", ")}) before evaluating the model...`
+  );
+  return { ok: runBuild(repository), rebuilt: stale };
+};
+
+const cachedWriteOutcome = (
+  fingerprint: string | undefined
+): Outcome | undefined => {
+  if (
+    fingerprint === undefined ||
+    !existsSync(join(REPOSITORY, RESEARCH, "model.json"))
+  ) {
+    return undefined;
+  }
+  const cached = readReportCache(REPOSITORY);
+  if (
+    cached === undefined ||
+    cached.fingerprint !== fingerprint ||
+    !cached.ok
+  ) {
+    return undefined;
+  }
+  const written = writePages(cached.pages, REPOSITORY);
+  return {
+    ok: true,
+    text: [...written.map((page) => `wrote ${page}`), cached.writeText].join(
+      "\n"
+    ),
+  };
+};
+
 const COMMANDS: Record<
   string,
   (args: readonly string[]) => Effect.Effect<Outcome, unknown>
@@ -116,6 +175,13 @@ const COMMANDS: Record<
   check: () =>
     withFreshDist(() =>
       Effect.gen(function* () {
+        const fresh = ensureBuiltPackagesFresh(REPOSITORY);
+        if (!fresh.ok) {
+          return {
+            ok: false,
+            text: `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`,
+          };
+        }
         const fingerprint = isHistoryCacheDisabled()
           ? undefined
           : historyFingerprint(REPOSITORY);
@@ -170,29 +236,19 @@ const COMMANDS: Record<
   write: () =>
     withFreshDist(() =>
       Effect.gen(function* () {
-        const useCache = !isHistoryCacheDisabled();
-        const fingerprint = useCache
-          ? historyFingerprint(REPOSITORY)
-          : undefined;
-        const modelExists = existsSync(
-          join(REPOSITORY, RESEARCH, "model.json")
-        );
-        if (fingerprint !== undefined && modelExists) {
-          const cached = readReportCache(REPOSITORY);
-          if (
-            cached !== undefined &&
-            cached.fingerprint === fingerprint &&
-            cached.ok
-          ) {
-            const written = writePages(cached.pages, REPOSITORY);
-            return {
-              ok: true,
-              text: [
-                ...written.map((page) => `wrote ${page}`),
-                cached.writeText,
-              ].join("\n"),
-            };
-          }
+        const fresh = ensureBuiltPackagesFresh(REPOSITORY);
+        if (!fresh.ok) {
+          return {
+            ok: false,
+            text: `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`,
+          };
+        }
+        const fingerprint = isHistoryCacheDisabled()
+          ? undefined
+          : historyFingerprint(REPOSITORY);
+        const cached = cachedWriteOutcome(fingerprint);
+        if (cached !== undefined) {
+          return cached;
         }
         const built = yield* buildModel(REPOSITORY);
         if (built.problems.length > 0) {
