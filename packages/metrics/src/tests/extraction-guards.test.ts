@@ -11,6 +11,7 @@ import {
   type LionModuleSpec,
   type LionParamSpec,
 } from "../extract-ts-core.ts";
+import { HISTORY_OUTPUT_FILES } from "../generated-paths.ts";
 import { emitModuleRaw as emitStage1Raw } from "../lion-compiler.ts";
 import {
   MIN_TRACE_TEST_TIMEOUT_MS,
@@ -22,7 +23,6 @@ import {
 import {
   classifyConflicts,
   generatedPathsOf,
-  HISTORY_OUTPUT_FILES,
   shouldRetryHistoryWrite,
 } from "../regen.ts";
 

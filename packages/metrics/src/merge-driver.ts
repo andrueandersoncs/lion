@@ -23,8 +23,8 @@ import {
   GENERATED_PREFIXES,
   HISTORY_OUTPUT_FILES,
   STATIC_GENERATED_FILES,
-} from "./regen.ts";
-import { REPOSITORY } from "./sources.ts";
+} from "./generated-paths.ts";
+import { gitEnvForCwd } from "./git-env.ts";
 
 export const GENERATED_MERGE_DRIVER_NAME = "lion-generated";
 export const GENERATED_MERGE_DRIVER_CMD =
@@ -51,36 +51,6 @@ export const isFrictionLedgerPath = (repoPath: string): boolean => {
   const rest = repoPath.slice(FRICTION_LEDGER_PREFIX.length);
   return rest.length > ".json".length && !rest.includes("/");
 };
-
-/** Git environment variables exported by hooks that override `cwd` repository discovery. */
-export const REPO_GIT_ENV_KEYS: ReadonlySet<string> = new Set([
-  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-  "GIT_COMMON_DIR",
-  "GIT_DIR",
-  "GIT_INDEX_FILE",
-  "GIT_OBJECT_DIRECTORY",
-  "GIT_WORK_TREE",
-]);
-
-/** Returns a copy of `env` stripped of repository-pinning `GIT_*` hook variables. */
-export const cleanGitEnv = (
-  env: NodeJS.ProcessEnv = process.env
-): NodeJS.ProcessEnv =>
-  Object.fromEntries(
-    Object.entries(env).filter(([key]) => !REPO_GIT_ENV_KEYS.has(key))
-  );
-
-/**
- * Returns `env` sanitized for spawning `git` in `cwd`: strips outer hook
- * `GIT_DIR` / `GIT_INDEX_FILE` / `GIT_WORK_TREE` variables whenever `cwd`
- * points outside `repoRoot` (such as a temp repo in tests or another worktree).
- */
-export const gitEnvForCwd = (
-  cwd: string,
-  repoRoot: string = REPOSITORY,
-  env: NodeJS.ProcessEnv = process.env
-): NodeJS.ProcessEnv =>
-  resolve(cwd) === resolve(repoRoot) ? env : cleanGitEnv(env);
 
 const isHistoryOutputPath = (path: string): boolean =>
   (HISTORY_OUTPUT_FILES as readonly string[]).includes(path);

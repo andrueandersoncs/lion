@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 402 questions have been decided, 206 records explain them, and of what the records assert, 1089 hold when Lion is run, 0 are broken, 573 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 406 questions have been decided, 207 records explain them, and of what the records assert, 1097 hold when Lion is run, 0 are broken, 577 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -400,6 +400,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`univalent-proof-transport`](#univalent-proof-transport) | `zero-solver-kernel-checked-proof-transport` | [Adopt all five type-theoretic mechanisms from Shulman's From Set Theory to Type Theory](#set-theory-type-theory-adoptions) |
 | 2026-12-02 | [`systemic-renderer-copyof-and-vitest-policy`](#systemic-renderer-copyof-and-vitest-policy) | `systemic-class-elimination-with-policy-gates` | [Systemically eliminate optional-field renderer crashes, repeated static LogicDatabase rebuilds, and Vitest test-script drift](#systemic-outputs-null-safety-copyof-and-vitest-policy) |
 | 2026-12-02 | [`structural-anti-recurrence-history-speed-dynamic-build-and-zero-auto-stale`](#structural-anti-recurrence-history-speed-dynamic-build-and-zero-auto-stale) | `indexed-datalog-static-gate-manifest-driven-build-triggers-and-zero-auto-stale-policy` | [Eliminate O(N^2) history Datalog scans with a static anti-recurrence gate, derive merge-main build triggers from package manifests, and enforce zero auto-recoverable stale mutations in policy](#structural-anti-recurrence-history-speed-dynamic-build-and-zero-auto-stale) |
+| 2026-12-02 | [`grid-meta-single-pass-consolidation`](#grid-meta-single-pass-consolidation) | `single-pass-grid-meta-plus-shard-skip-assertions` | [Structural anti-recurrence guards: policy module-cycle gate, shared worktree git-health check, history at-risk probe preflight, and single-pass grid-meta](#structural-anti-recurrence-guards) |
+| 2026-12-02 | [`history-at-risk-probe-preflight`](#history-at-risk-probe-preflight) | `canonical-repo-read-ops-and-history-at-risk-subcommand` | [Structural anti-recurrence guards: policy module-cycle gate, shared worktree git-health check, history at-risk probe preflight, and single-pass grid-meta](#structural-anti-recurrence-guards) |
+| 2026-12-02 | [`policy-module-import-cycle-gate`](#policy-module-import-cycle-gate) | `leaf-git-env-and-datalog-module-cycle-policy` | [Structural anti-recurrence guards: policy module-cycle gate, shared worktree git-health check, history at-risk probe preflight, and single-pass grid-meta](#structural-anti-recurrence-guards) |
+| 2026-12-02 | [`shared-worktree-git-health-guard`](#shared-worktree-git-health-guard) | `centralized-worktree-git-health-guard-across-hooks-and-clis` | [Structural anti-recurrence guards: policy module-cycle gate, shared worktree git-health check, history at-risk probe preflight, and single-pass grid-meta](#structural-anti-recurrence-guards) |
 | 2026-12-02 | [`history-plan-runs-core-record-rules-directly`](#history-plan-runs-core-record-rules-directly) | `evaluate-history-core-rules-in-plan` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
 | 2026-12-02 | [`single-canonical-friction-merger-across-metrics`](#single-canonical-friction-merger-across-metrics) | `one-mergeFrictionJson-and-shared-conflict-resolver` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
 | 2026-12-02 | [`precommit-runs-ultracite-before-affected-tests`](#precommit-runs-ultracite-before-affected-tests) | `fail-fast-ultracite-before-typecheck-and-affected` | [Fail-fast pre-commit Ultracite lint, merge-main lockfile install sync, keyword-safe mutation.test.ts generator, and shared cleanGitEnv test reuse](#precommit-failfast-lint-lockfile-install-and-test-hygiene) |
@@ -9218,6 +9222,71 @@ Recorded 2026-12-02 in `history/notes/structural-anti-recurrence-history-speed-d
 - Holds when Lion is run: rule `history-models-avoid-unindexed-negated-schema-scans` holds. "First, extract indexed raw_prediction in history/research/steps/01-frame.src.json, deduplicating named_prefix and contains-anchored covers in history/core.json, coalesce all base facts into one fact form in packages/history/src/record.ts, reorder shipped_in ahead of names in packages/history/src/tests/repository.test.ts, and export findUnindexedNegatedSchemaScans() in packages/history/src/record.ts enforced by tests across all history and research logic models so O(N^2) unindexed schema/open scans inside not cannot be reintroduced."
 - Holds when Lion is run: rule `merge-main-derives-build-triggers-from-package-manifests` holds. "Second, export discoverBuiltPackagePrefixes(repoRoot) in packages/metrics/src/merge-main.ts to derive build-trigger prefixes dynamically from every packages/*/package.json with scripts.build (plus specs/) and wire it into planPreCommitMergeRegen() and merge-main.ts so no compiled workspace package can ever be omitted."
 - Holds when Lion is run: rule `policy-enforces-zero-auto-recoverable-stale-mutations` holds. "Third, emit auto_recoverable_mutations facts in packages/metrics/src/policy.ts and enforce a zero-auto-recoverable policy rule (auto-recoverable-mutations) in policy/repo-invariants.json, normalize optional-chaining QuestionDotToken in packages/metrics/src/mutation.ts tokenizeAst(), apply the 4 newly recovered anchors with bun run mutate --reanchor --write, and ratchet mutation_stale_ceiling from 98 to 94."
+
+<a id="grid-meta-single-pass-consolidation"></a>
+
+## grid-meta-single-pass-consolidation
+
+Now: `single-pass-grid-meta-plus-shard-skip-assertions`.
+
+- 2026-12-02 `grid-meta-single-pass-consolidation`: `single-pass-grid-meta-plus-shard-skip-assertions` over `reduce-grid-meta-run-count`: "enforce cell-level `skipped` exactness inside `assertGridShard` across all four parallel shards (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) while consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness" (`structural-anti-recurrence-guards.json`)
+
+<a id="structural-anti-recurrence-guards"></a>
+
+### Structural anti-recurrence guards: policy module-cycle gate, shared worktree git-health check, history at-risk probe preflight, and single-pass grid-meta
+
+Recorded 2026-12-02 in `history/notes/structural-anti-recurrence-guards.json`.
+
+**Context.** Four recurring classes of workflow failures surfaced across recent sessions: (1) circular runtime imports (`regen.ts` <-> `merge-driver.ts`) caused top-level TDZ crashes depending on import order, with no automated policy gate catching cycles outside workspace-package edges; (2) accidental `core.bare = true` in shared `.git/config` broke git commands across linked worktrees, yet only `merge-main` had a guard; (3) refactoring or splitting source files silently broke existing `history/research/probes/*.json` probes because `at-risk.ts` missed `repo/includes-normalized?` / `repo/includes-tokens?` and `bun run history` lacked a sub-second `at-risk` probe check; and (4) `grid-meta.test.ts` evaluated the full 2,182-cell interop grid in two separate sequential loops inside one Vitest worker (202-463s), dominating `packages/metrics` pre-commit latency.
+
+**Decision.** Eliminate each failure class structurally rather than patching symptoms: (1) extract leaf `packages/metrics/src/git-env.ts` to break the `regen.ts` <-> `merge-driver.ts` cycle, collect `runtime_import` facts for non-test `.ts` modules in `packages/metrics/src`, `packages/history/src`, and `packages/cli/src` in `packages/metrics/src/policy.ts`, and add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`; (2) centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` and invoke them in `.husky/pre-commit`, `merge-main.ts`, `affected-cli.ts`, and `extract.ts`; (3) export canonical `REPO_READ_OPS` from `packages/history/src/repo.ts`, sync `packages/metrics/src/at-risk.ts` with all six `repo/*` read helpers, add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`, and surface regressed at-risk probes directly in `checkPlan`; and (4) enforce cell-level `skipped` exactness inside `assertGridShard` across all four parallel shards (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) while consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness.
+
+**Consequences.** Runtime circular-import TDZ bugs in tooling packages fail `bun run policy` in under a second with a kernel-checked `why` proof; accidental `core.bare = true` fails fast in 5ms across hooks and CLIs with the exact recovery command; refactoring any file immediately catches broken `repo/*` probes via `bun run history at-risk` and `history plan`; and `grid-meta.test.ts` halves its single-worker CPU/wall time while increasing total `skipped`-cell property coverage.
+
+**Alternatives considered.**
+
+- Fix only the `HISTORY_OUTPUT_SET` TDZ line without banning runtime import cycles in policy. Leaves the `regen.ts` <-> `merge-driver.ts` cycle intact and allows future circular-import TDZ crashes to slip into `metrics`, `history`, or `cli`.
+- Keep `core.bare` detection only inside `merge-main`. Other repo tools (`affected`, `extract`, `.husky/pre-commit`) still fail with cryptic git errors when `core.bare = true` corrupts shared worktree config.
+- Reduce `grid-meta.test.ts` property run count instead of eliminating redundant full-grid evaluation. Weakens test coverage instead of eliminating the duplicate `gridOf` loop and leveraging the four parallel shard workers.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `policy-module-import-cycle-gate`: `leaf-git-env-and-datalog-module-cycle-policy`. "extract leaf `packages/metrics/src/git-env.ts` to break the `regen.ts` <-> `merge-driver.ts` cycle, collect `runtime_import` facts for non-test `.ts` modules in `packages/metrics/src`, `packages/history/src`, and `packages/cli/src` in `packages/metrics/src/policy.ts`, and add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`"
+- Holds when Lion is run: `shared-worktree-git-health-guard` is `supported`. "centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts`"
+- Holds when Lion is run: `history-at-risk-probe-preflight` is `supported`. "add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`"
+- Holds when Lion is run: `grid-meta-single-pass-and-shard-skips` is `supported`. "consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness"
+- Stated, not checked by running Lion: decided `shared-worktree-git-health-guard`: `centralized-worktree-git-health-guard-across-hooks-and-clis`. "centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` and invoke them in `.husky/pre-commit`, `merge-main.ts`, `affected-cli.ts`, and `extract.ts`"
+- Stated, not checked by running Lion: decided `history-at-risk-probe-preflight`: `canonical-repo-read-ops-and-history-at-risk-subcommand`. "export canonical `REPO_READ_OPS` from `packages/history/src/repo.ts`, sync `packages/metrics/src/at-risk.ts` with all six `repo/*` read helpers, add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`"
+- Stated, not checked by running Lion: decided `grid-meta-single-pass-consolidation`: `single-pass-grid-meta-plus-shard-skip-assertions`. "enforce cell-level `skipped` exactness inside `assertGridShard` across all four parallel shards (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) while consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness"
+- Holds when Lion is run: rule `policy-bans-tooling-runtime-import-cycles` holds. "extract leaf `packages/metrics/src/git-env.ts` to break the `regen.ts` <-> `merge-driver.ts` cycle, collect `runtime_import` facts for non-test `.ts` modules in `packages/metrics/src`, `packages/history/src`, and `packages/cli/src` in `packages/metrics/src/policy.ts`, and add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`"
+- Holds when Lion is run: rule `all-repo-tools-guard-accidental-bare-worktree` holds. "centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` and invoke them in `.husky/pre-commit`, `merge-main.ts`, `affected-cli.ts`, and `extract.ts`"
+- Holds when Lion is run: rule `history-at-risk-preflight-tracks-all-repo-read-ops` holds. "export canonical `REPO_READ_OPS` from `packages/history/src/repo.ts`, sync `packages/metrics/src/at-risk.ts` with all six `repo/*` read helpers, add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`"
+- Holds when Lion is run: rule `grid-meta-avoids-duplicate-full-grid-pass` holds. "enforce cell-level `skipped` exactness inside `assertGridShard` across all four parallel shards (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) while consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness"
+- Holds when Lion is run: `policy-runtime-module-import-cycle-guard` is `supported`. "add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`"
+
+<a id="history-at-risk-probe-preflight"></a>
+
+## history-at-risk-probe-preflight
+
+Now: `canonical-repo-read-ops-and-history-at-risk-subcommand`.
+
+- 2026-12-02 `history-at-risk-probe-preflight`: `canonical-repo-read-ops-and-history-at-risk-subcommand` over `manual-probe-grep-after-history-write`: "export canonical `REPO_READ_OPS` from `packages/history/src/repo.ts`, sync `packages/metrics/src/at-risk.ts` with all six `repo/*` read helpers, add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`" (`structural-anti-recurrence-guards.json`)
+
+<a id="policy-module-import-cycle-gate"></a>
+
+## policy-module-import-cycle-gate
+
+Now: `leaf-git-env-and-datalog-module-cycle-policy`.
+
+- 2026-12-02 `policy-module-import-cycle-gate`: `leaf-git-env-and-datalog-module-cycle-policy` over `tdz-workaround-only`: "extract leaf `packages/metrics/src/git-env.ts` to break the `regen.ts` <-> `merge-driver.ts` cycle, collect `runtime_import` facts for non-test `.ts` modules in `packages/metrics/src`, `packages/history/src`, and `packages/cli/src` in `packages/metrics/src/policy.ts`, and add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`" (`structural-anti-recurrence-guards.json`)
+
+<a id="shared-worktree-git-health-guard"></a>
+
+## shared-worktree-git-health-guard
+
+Now: `centralized-worktree-git-health-guard-across-hooks-and-clis`.
+
+- 2026-12-02 `shared-worktree-git-health-guard`: `centralized-worktree-git-health-guard-across-hooks-and-clis` over `merge-main-only-bare-check`: "centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` and invoke them in `.husky/pre-commit`, `merge-main.ts`, `affected-cli.ts`, and `extract.ts`" (`structural-anti-recurrence-guards.json`)
 
 <a id="history-plan-runs-core-record-rules-directly"></a>
 

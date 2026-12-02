@@ -18,7 +18,8 @@ import {
   MAX_LOAD_SCALE,
 } from "../../../../vitest.shared.ts";
 import { runMergeMain } from "../../merge-main.ts";
-import { cleanGitEnv } from "../merge-driver.ts";
+import { STATIC_GENERATED_FILES } from "../generated-paths.ts";
+import { cleanGitEnv } from "../git-env.ts";
 import {
   classifyPostMergeDirtyFiles,
   DEFAULT_MERGE_RETRIES,
@@ -45,7 +46,6 @@ import {
   planPreCommitMergeRegen,
   type WorktreeGitState,
 } from "../merge-main.ts";
-import { STATIC_GENERATED_FILES } from "../regen.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const int = (minimum: number, maximum: number) =>

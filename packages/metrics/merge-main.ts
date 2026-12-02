@@ -15,6 +15,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { HISTORY_OUTPUT_FILES } from "./src/generated-paths.ts";
+import { assertWorktreeGitHealthy } from "./src/git-env.ts";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
@@ -39,7 +41,6 @@ import {
 } from "./src/merge-main.ts";
 import {
   generatedPathsOf,
-  HISTORY_OUTPUT_FILES,
   resolveFrictionConflictsInRepo,
 } from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
@@ -412,6 +413,7 @@ const attemptMergeAndFastForward = (input: {
 export const runMergeMain = (
   argv: readonly string[] = process.argv.slice(2)
 ): void => {
+  assertWorktreeGitHealthy(REPOSITORY);
   const { checkOnly, maxRetries, waitSeconds } = parseMergeMainArgs(argv);
   const initial = waitForReadiness(waitSeconds, true);
   if (!initial.ok) {

@@ -11,10 +11,19 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
+  GENERATED_PREFIXES,
+  HISTORY_OUTPUT_FILES,
+  STATIC_GENERATED_FILES,
+} from "../generated-paths.ts";
+import {
   cleanGitEnv,
+  evaluateWorktreeGitHealth,
+  gitEnvForCwd,
+  REPO_GIT_ENV_KEYS,
+} from "../git-env.ts";
+import {
   consumeMergedGeneratedPaths,
   FRICTION_LEDGER_PATH,
-  gitEnvForCwd,
   installMergeDriver,
   isFrictionLedgerPath,
   isMessageRulesPath,
@@ -24,7 +33,6 @@ import {
   mergeFrictionLessonsJson,
   mergeMessageRulesJson,
   parseHeadParentCount,
-  REPO_GIT_ENV_KEYS,
   regenActionsFor,
   resolveGeneratedMerge,
   resolveGitDir,
@@ -33,13 +41,10 @@ import {
 import {
   classifyConflicts,
   extractSpecTarget,
-  GENERATED_PREFIXES,
   generatedPathsOf,
-  HISTORY_OUTPUT_FILES,
   isGeneratedPath,
   resolveFrictionConflictInRepo,
   resolveFrictionConflictsInRepo,
-  STATIC_GENERATED_FILES,
 } from "../regen.ts";
 import { REPOSITORY } from "../sources.ts";
 
@@ -648,6 +653,29 @@ describe("policy/friction.json 3-way union merge", () => {
       expect(cleaned.GIT_DIR).toBeUndefined();
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "evaluateWorktreeGitHealth flags accidental core.bare=true iff coreBare is true on a working checkout",
+    {
+      coreBare: Arbitrary.schema(
+        Schema.Literals(["true", "true\n", "false", "", "undefined"])
+      ),
+      hasWorkingCheckout: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ coreBare, hasWorkingCheckout }) => {
+      const health = evaluateWorktreeGitHealth({
+        coreBare: coreBare === "undefined" ? undefined : coreBare,
+        hasWorkingCheckout,
+        repoRoot: "/tmp/lion-wt",
+      });
+      const shouldFail = coreBare.trim() === "true" && hasWorkingCheckout;
+      expect(health.ok).toBe(!shouldFail);
+      if (!health.ok) {
+        expect(health.bareConfig).toBe(true);
+        expect(health.message).toContain("git config core.bare false");
+      }
+    }
   );
 
   it.prop(
