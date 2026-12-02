@@ -49,8 +49,6 @@ export const renderIndexHtml = ({
   const flagship = artifacts.filter((a) => a.group === "flagship");
   const buildingBlocks = artifacts.filter((a) => a.group === "building-blocks");
   const flagshipCount = flagship.length;
-  const totalCount = artifacts.length;
-  const otherCount = totalCount - flagshipCount;
   const oddFlagship = flagshipCount % 2 === 1;
 
   const proofCards = flagship
@@ -114,7 +112,7 @@ export const renderIndexHtml = ({
         <div class="hero-content">
           <a class="hero-badge" href="changelog.html">
             <span class="pulse-dot" aria-hidden="true"></span>
-            @lionlang/core ${escapeHtml(shortMinor(packageVersions.core))} · @lionlang/cli ${escapeHtml(shortMinor(packageVersions.cli))} · @lionlang/ui ${escapeHtml(shortMinor(packageVersions.ui))} — Built-in proofs, verified interfaces &amp; ${totalCount} live apps
+            @lionlang/core ${escapeHtml(shortMinor(packageVersions.core))} · @lionlang/cli ${escapeHtml(shortMinor(packageVersions.cli))} · @lionlang/ui ${escapeHtml(shortMinor(packageVersions.ui))} — Built-in proofs, verified interfaces &amp; live apps
             <span aria-hidden="true">→</span>
           </a>
           <h1 class="hero-title">
@@ -151,7 +149,7 @@ export const renderIndexHtml = ({
 
           <div class="hero-actions hero-actions-calm">
             <a href="playground.html" class="btn btn-primary">
-              Open Studio · ${totalCount} Live Apps →
+              Open Lion Studio →
             </a>
             <a href="docs.html" class="btn btn-secondary">Read the docs →</a>
             <a
@@ -169,7 +167,7 @@ export const renderIndexHtml = ({
         <div class="section-header">
           <span class="section-badge">Live in Your Browser</span>
           <h2 class="section-title">
-            ${flagshipCount} flagship proof apps — no server required, verified live
+            Flagship proof apps — no server required, verified live
           </h2>
           <p class="section-description">
             Each interactive app below is a single plain JSON file — combining
@@ -185,14 +183,13 @@ ${proofCards}
 
         <aside class="studio-banner" aria-label="Explore all Lion Studio apps">
           <div class="studio-banner-copy">
-            <span class="demo-kicker">Lion Studio · ${totalCount} Interactive Apps</span>
-            <h3>Edit, share, or export ${otherCount} more apps &amp; starter examples</h3>
+            <span class="demo-kicker">Lion Studio · Interactive Apps</span>
+            <h3>Edit, share, or export more apps &amp; starter examples</h3>
             <p>
-              Alongside the ${flagshipCount} proof apps above, Lion Studio
-              includes ${buildingBlocks.length} starter building blocks,
-              knowledge-graph workspaces, hardware budgets, and verified
-              protocols — all editable right in your browser and exportable as
-              standalone HTML files.
+              Alongside the proof apps above, Lion Studio includes starter
+              building blocks, knowledge-graph workspaces, hardware budgets,
+              and verified protocols — all editable right in your browser and
+              exportable as standalone HTML files.
             </p>
             <div class="studio-chip-row">
               ${buildingBlockLinks}
@@ -200,7 +197,7 @@ ${proofCards}
           </div>
           <div class="studio-banner-actions">
             <a href="playground.html" class="btn btn-primary btn-sm">
-              Browse all ${totalCount} apps in Studio →
+              Browse all apps in Studio →
             </a>
             <a href="docs.html" class="btn btn-secondary btn-sm">
               Read the docs →
@@ -378,7 +375,7 @@ ${proofCards}
         <div class="footer-links">
           <div class="footer-column">
             <h4>Resources</h4>
-            <a href="playground.html">Studio (${totalCount} apps)</a>
+            <a href="playground.html">Lion Studio</a>
             <a href="#proof-apps">Proof Apps</a>
             <a href="docs.html">Documentation</a>
             <a href="llms.txt">llms.txt</a>

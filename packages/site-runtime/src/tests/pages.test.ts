@@ -319,9 +319,9 @@ describe("the unified site navigation and generated landing page", () => {
         uiPrimitiveCount: primitives,
       });
 
-      expect(html).toContain(`${flagship.length} flagship proof apps`);
-      expect(html).toContain(`${artifacts.length} Live Apps`);
-      expect(html).toContain(`${artifacts.length} apps in Studio`);
+      expect(html).toContain("Flagship proof apps");
+      expect(html).toContain("Open Lion Studio");
+      expect(html).toContain("Browse all apps in Studio");
       expect(html).toContain(`${primitives} pure JSON UI primitives`);
       expect(html).not.toContain("ui-stage.js");
 
