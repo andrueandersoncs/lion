@@ -1326,6 +1326,41 @@ describe("the research skill's quote check", () => {
       }),
     OPTIONS
   );
+
+  it.effect.prop(
+    "caches source reads per distinct source across interleaved claims so textOf runs at most once per source",
+    {
+      order: Arbitrary.array(between(0, 2), { maxLength: 18, minLength: 4 }),
+      words: Arbitrary.array(word, { maxLength: 8, minLength: 3 }),
+    },
+    ({ order, words }) =>
+      Effect.gen(function* () {
+        const { checkQuotes } = yield* Effect.promise(() => checker);
+        const texts: Record<string, string> = {
+          s0: `alpha ${words.join(" ")} omega`,
+          s1: `beta ${words.join("  ")} delta`,
+          s2: `gamma\n${words.join("\t")} sigma`,
+        };
+        const reads = new Map<string, number>();
+        const claims = order.map((idx, i) => ({
+          id: `c-${i}`,
+          quote: words.join(" "),
+          source: `s${idx}`,
+        }));
+        const res = checkQuotes(claims, (src) => {
+          reads.set(src, (reads.get(src) ?? 0) + 1);
+          return texts[src];
+        });
+        expect(res.found).toHaveLength(claims.length);
+        expect(res.missing).toEqual([]);
+        const uniqueSources = new Set(claims.map((c) => c.source));
+        expect(reads.size).toBe(uniqueSources.size);
+        for (const count of reads.values()) {
+          expect(count).toBe(1);
+        }
+      }),
+    { arbitrary: { runs: 25 } }
+  );
 });
 
 const locator = scripts<{

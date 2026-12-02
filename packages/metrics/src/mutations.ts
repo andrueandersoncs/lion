@@ -3876,8 +3876,8 @@ export const MUTATIONS: readonly Mutation[] = [
   ),
   research(
     "spacing at the start of a saved text counts when a quote is looked for",
-    '(out === "" || out.endsWith(" "))',
-    'out.endsWith(" ")',
+    "    .trim();",
+    "    .trimEnd();",
     "scripts/check-quotes.mjs"
   ),
   research(
@@ -4250,8 +4250,8 @@ export const MUTATIONS: readonly Mutation[] = [
   researchScript(
     "the quote finder keeps searching the first text it indexed",
     "check-quotes.mjs",
-    "  if (text !== lastText) {",
-    "  if (lastText === undefined) {"
+    "  const cached = indexCache.get(text);",
+    "  const cached = indexCache.values().next().value;"
   ),
   researchScript(
     "the page check leaves out a lookup's answer",

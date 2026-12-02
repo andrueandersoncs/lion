@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 347 questions have been decided, 175 records explain them, and of what the records assert, 919 hold when Lion is run, 0 are broken, 518 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 348 questions have been decided, 176 records explain them, and of what the records assert, 923 hold when Lion is run, 0 are broken, 519 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -353,6 +353,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`load-aware-affected-concurrency`](#load-aware-affected-concurrency) | `drop-affected-concurrency-to-one-when-host-load-reaches-cpu-count` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`staged-tree-telemetry-check-cache`](#staged-tree-telemetry-check-cache) | `reuse-latest-passing-telemetry-checks-for-identical-clean-git-tree` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`utf8-byte-equivalence-in-probe-fingerprint-test`](#utf8-byte-equivalence-in-probe-fingerprint-test) | `compare-utf8-buffers-for-written-probe-files` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
+| 2026-12-02 | [`extract-preemit-spec-lint-and-stage-parity`](#extract-preemit-spec-lint-and-stage-parity) | `fail-fast-spec-lint-and-stage-parity` | [Pre-emit spec lint and Stage-0 parity in extract, Map-cached quote verification, and actionable hints in history plan and policy](#extract-lint-quote-cache-and-diagnostic-hints) |
 
 <a id="program-representation"></a>
 
@@ -8091,3 +8092,31 @@ Now: `reuse-latest-passing-telemetry-checks-for-identical-clean-git-tree`.
 Now: `compare-utf8-buffers-for-written-probe-files`.
 
 - 2026-12-02 `utf8-byte-equivalence-in-probe-fingerprint-test`: `compare-utf8-buffers-for-written-probe-files` over `compare-utf16-js-strings-with-lone-surrogates`: "Compare UTF-8 encoded byte equality (`Buffer.from(a1, "utf8").equals(Buffer.from(a2, "utf8"))`) in `packages/history/src/tests/model.test.ts` so `probeFingerprint` property checks match on-disk UTF-8 semantics even for lone UTF-16 surrogates." (`load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test.json`)
+
+<a id="extract-preemit-spec-lint-and-stage-parity"></a>
+
+## extract-preemit-spec-lint-and-stage-parity
+
+Now: `fail-fast-spec-lint-and-stage-parity`.
+
+- 2026-12-02 `extract-preemit-spec-lint-and-stage-parity`: `fail-fast-spec-lint-and-stage-parity` over `late-typecheck-and-bootstrap-only`: "Extend validateSpecExpressions and verifyAndExtractSpec in packages/metrics/src/extract-ts.ts to reject raw literal-headed arrays, generic call heads, and bare unary minus with actionable replacement hints and verify Stage-0 === Stage-1 parity on every extracted spec." (`extract-lint-quote-cache-and-diagnostic-hints.json`)
+
+<a id="extract-lint-quote-cache-and-diagnostic-hints"></a>
+
+### Pre-emit spec lint and Stage-0 parity in extract, Map-cached quote verification, and actionable hints in history plan and policy
+
+Recorded 2026-12-02 in `history/notes/extract-lint-quote-cache-and-diagnostic-hints.json`.
+
+**Context.** Implementing the Kosha hardening work surfaced three recurring agent-friction traps. First, specs/*.lion.json mistakes such as raw numeric-headed arrays ([3, 4] compiling as 3(4)), generic call heads (fn<T> instead of ts/call-t), bare unary minus (["-", x]), and Stage-0 vs self-hosted Stage-1 divergences were only discovered late during typecheck or full bootstrap tests instead of immediately during bun run extract --changed. Second, skills/lion-research/scripts/check-quotes.mjs only cached a single lastText index and re-read source files on every claim, causing interleaved multi-source models to re-run NFKC grapheme indexing repeatedly for over a minute. Third, schema mismatches in bun run history plan and unread-message-rule violations in bun run policy reported raw failures without printing the minimal valid JSON shape or copy-paste message-rules.json snippet.
+
+**Decision.** Extend validateSpecExpressions and verifyAndExtractSpec in packages/metrics/src/extract-ts.ts to reject raw literal-headed arrays, generic call heads, and bare unary minus with actionable replacement hints and verify Stage-0 === Stage-1 parity on every extracted spec. Replace single-entry caching in skills/lion-research/scripts/check-quotes.mjs with a bounded Map index cache and per-source file read cache. Add formatSaysSchemaHint in packages/history/src/plan.ts so history plan prints minimal valid JSON shapes and valid Area/FeatureKind enums on mismatch, and add formatPolicyHint in packages/metrics/src/policy.ts (wired into packages/metrics/policy.ts) so policy prints copy-paste message-rules.json snippets for unread-message-rule violations. Record all three recurring lessons in policy/friction.json backed by verified probes.
+
+**Consequences.** Spec authoring errors and compiler parity bugs fail fast during bun run extract --changed with copy-paste fixes, check-quotes.mjs verifies 2,100+ interleaved claims in seconds instead of minutes, and history plan / policy failures immediately show the exact schema or message-rules.json snippet needed.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `extract-preemit-spec-lint-and-stage-parity`: `fail-fast-spec-lint-and-stage-parity`. "Extend validateSpecExpressions and verifyAndExtractSpec in packages/metrics/src/extract-ts.ts to reject raw literal-headed arrays, generic call heads, and bare unary minus with actionable replacement hints and verify Stage-0 === Stage-1 parity on every extracted spec."
+- Holds when Lion is run: rule `extract-rejects-spec-syntax-traps-and-stage-drift` holds. "Extend validateSpecExpressions and verifyAndExtractSpec in packages/metrics/src/extract-ts.ts to reject raw literal-headed arrays, generic call heads, and bare unary minus with actionable replacement hints and verify Stage-0 === Stage-1 parity on every extracted spec."
+- Holds when Lion is run: rule `check-quotes-caches-sources-and-indexes-in-map` holds. "Replace single-entry caching in skills/lion-research/scripts/check-quotes.mjs with a bounded Map index cache and per-source file read cache."
+- Holds when Lion is run: rule `history-plan-prints-minimal-valid-schema-hints` holds. "Add formatSaysSchemaHint in packages/history/src/plan.ts so history plan prints minimal valid JSON shapes and valid Area/FeatureKind enums on mismatch"
+- Holds when Lion is run: rule `policy-prints-message-rules-snippet-hints` holds. "add formatPolicyHint in packages/metrics/src/policy.ts (wired into packages/metrics/policy.ts) so policy prints copy-paste message-rules.json snippets for unread-message-rule violations."
