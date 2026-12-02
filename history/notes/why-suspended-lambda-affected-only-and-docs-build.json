@@ -1,0 +1,107 @@
+{
+  "title": "Fix why with suspended lambdas (db/as-of), add affected --map --only, scale grid.test.ts timeout under load, and auto-build dependencies in bun run docs",
+  "context": "Three concrete issues surfaced during development: (1) pairs.test.ts falsified db/as-of nested inside why (why of a row of db/as-of temporal view) with 'Facts may only contain data ... which waits for a logic variable' because hasUnbound() in specs/model.lion.json returned false for plain Function values, isQuestion, and some, but did not return false for a suspended lambda (DeferredCall with callee === 'lambda'), causing explained() to misclassify a lambda's own inner logic variables as unbound outer variables and skip evaluating the argument; (2) adding a targeted test file like regen.test.ts could not update the reach map without re-tracing hundreds of files via --map --changed, while grid.test.ts hit its fixed 300s timeout under concurrent worktree CPU load; and (3) bun run docs invoked build-docs.ts directly without ensuring @lionlang/core/dist was rebuilt after pulling new stdlib functions.",
+  "decision": "Resolve all three from first principles without adding exceptions. First, update hasUnbound() in specs/model.lion.json so a suspended lambda (DeferredCall with callee === 'lambda') is treated like a plain Function value (returning false, since lambdas own their inner logic variables and resolve captured outer bindings when called), while preserving the data-only error for truly unbound argument terms such as ['why', ['note', ['number/add', '?x', 1]]], and regenerate packages/core/src/logic/model.ts via bun run extract --changed so why composes cleanly with db/as-of, db/since, db/filter, and any suspended lambda. Second, add --only <files> to bun run affected --map (parseOnlyTargets and preserveCommit in packages/metrics/src/reach.ts plus --only wiring in packages/metrics/affected.ts) so newly added or edited tests update the reach map in seconds without falsifying the map commit, and scale grid.test.ts's 300s timeout under high host CPU load via loadScaledTimeout. Third, declare a docs task with dependsOn [\"^build\"] in turbo.json (removing stale ../../docs/lion-ui.js) and route root package.json's docs script through turbo run docs --filter=@lionlang/site-runtime so @lionlang/core is always fresh before generating docs.",
+  "consequences": "why evaluates nested db/as-of, db/since, db/filter, and suspended lambdas identically in plain code, queries, rules, and find with zero new grid exceptions while keeping the existing data-only error contract for truly unbound why arguments; affected --map --only updates reach entries for specific tests in seconds; grid.test.ts no longer flakes on 300s wall-clock limits under heavy host load; and bun run docs never fails with stale-dist UnboundNameError after pulling new stdlib additions.",
+  "alternatives": [
+    {
+      "option": "Add db/as-of inside why to KNOWN grid exceptions in grid-cases.ts",
+      "rejected": "Masks a genuine composition bug in hasUnbound()/explained() instead of treating suspended lambdas uniformly with plain functions."
+    },
+    {
+      "option": "Remove hasUnbound() and always evaluate why arguments via tupleOf()",
+      "rejected": "Breaks the existing fact-data.test.ts contract for ['why', ['note', ['number/add', '?x', 1]]] in plain code, which expects 'Facts may only contain data ... which waits for a logic variable' rather than a type error from number/add."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Resolve all three from first principles without adding exceptions. First, update hasUnbound() in specs/model.lion.json so a suspended lambda (DeferredCall with callee === 'lambda') is treated like a plain Function value (returning false, since lambdas own their inner logic variables and resolve captured outer bindings when called), while preserving the data-only error for truly unbound argument terms such as ['why', ['note', ['number/add', '?x', 1]]], and regenerate packages/core/src/logic/model.ts via bun run extract --changed so why composes cleanly with db/as-of, db/since, db/filter, and any suspended lambda. Second, add --only <files> to bun run affected --map (parseOnlyTargets and preserveCommit in packages/metrics/src/reach.ts plus --only wiring in packages/metrics/affected.ts) so newly added or edited tests update the reach map in seconds without falsifying the map commit, and scale grid.test.ts's 300s timeout under high host CPU load via loadScaledTimeout. Third, declare a docs task with dependsOn [\"^build\"] in turbo.json (removing stale ../../docs/lion-ui.js) and route root package.json's docs script through turbo run docs --filter=@lionlang/site-runtime so @lionlang/core is always fresh before generating docs.",
+      "says": {
+        "decision": "why-suspended-lambda-affected-only-and-docs-build",
+        "chose": "treat-suspended-lambdas-like-functions-in-has-unbound-plus-affected-only-and-turbo-docs",
+        "over": [
+          "add-grid-exception-for-why-db-as-of",
+          "remove-has-unbound-and-break-fact-data-error"
+        ],
+        "area": "logic",
+        "because": "treating suspended lambdas like plain functions in hasUnbound makes db/as-of and all suspended lambdas compose identically inside why without breaking the data-only error for unbound why arguments, --only avoids full reach re-traces, loadScaledTimeout prevents CPU-load timeouts, and Turbo docs prevents stale-dist failures"
+      }
+    },
+    {
+      "quote": "First, update hasUnbound() in specs/model.lion.json so a suspended lambda (DeferredCall with callee === 'lambda') is treated like a plain Function value (returning false, since lambdas own their inner logic variables and resolve captured outer bindings when called), while preserving the data-only error for truly unbound argument terms such as ['why', ['note', ['number/add', '?x', 1]]], and regenerate packages/core/src/logic/model.ts via bun run extract --changed so why composes cleanly with db/as-of, db/since, db/filter, and any suspended lambda.",
+      "says": {
+        "rule": "why-evaluates-suspended-lambdas-like-plain-code",
+        "holds": true,
+        "statement": "why evaluates arguments containing db/as-of, db/since, db/filter, or any suspended lambda identically inside queries, rules, and plain code.",
+        "area": "logic",
+        "predicts": [
+          {
+            "behavior": "why-with-db-as-of-lambda",
+            "is": "same-as-plain-code"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Second, add --only <files> to bun run affected --map (parseOnlyTargets and preserveCommit in packages/metrics/src/reach.ts plus --only wiring in packages/metrics/affected.ts) so newly added or edited tests update the reach map in seconds without falsifying the map commit",
+      "says": {
+        "feature": "affected-map-only",
+        "kind": "option",
+        "present": true
+      }
+    },
+    {
+      "quote": "Second, add --only <files> to bun run affected --map (parseOnlyTargets and preserveCommit in packages/metrics/src/reach.ts plus --only wiring in packages/metrics/affected.ts) so newly added or edited tests update the reach map in seconds without falsifying the map commit",
+      "says": {
+        "rule": "affected-map-supports-only-filter",
+        "holds": true,
+        "statement": "bun run affected --map --only <files> traces only the named test files and merges them into the reach map while preserving the map's base commit.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "affected-map-only-option",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "and scale grid.test.ts's 300s timeout under high host CPU load via loadScaledTimeout.",
+      "says": {
+        "rule": "grid-test-scales-timeout-under-cpu-load",
+        "holds": true,
+        "statement": "packages/metrics/src/tests/grid.test.ts scales its base timeout using loadScaledTimeout when host CPU load exceeds core count.",
+        "area": "tests",
+        "predicts": [
+          {
+            "behavior": "grid-test-load-scaled-timeout",
+            "is": "scaled"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Third, declare a docs task with dependsOn [\"^build\"] in turbo.json (removing stale ../../docs/lion-ui.js) and route root package.json's docs script through turbo run docs --filter=@lionlang/site-runtime so @lionlang/core is always fresh before generating docs.",
+      "says": {
+        "feature": "turbo-docs-depends-on-build",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "Third, declare a docs task with dependsOn [\"^build\"] in turbo.json (removing stale ../../docs/lion-ui.js) and route root package.json's docs script through turbo run docs --filter=@lionlang/site-runtime so @lionlang/core is always fresh before generating docs.",
+      "says": {
+        "rule": "docs-script-builds-dependencies-via-turbo",
+        "holds": true,
+        "statement": "bun run docs runs through Turbo with dependsOn [\"^build\"] so @lionlang/core/dist is always up to date before build-docs.ts executes.",
+        "area": "build",
+        "predicts": [
+          {
+            "behavior": "docs-script-dependency-build",
+            "is": "turbo-built"
+          }
+        ]
+      }
+    }
+  ]
+}

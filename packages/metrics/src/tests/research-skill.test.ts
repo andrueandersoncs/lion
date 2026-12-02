@@ -22,6 +22,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { canonical, evaluate, load } from "../lion.ts";
+import { loadScaledTimeout } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { between, element, oneOf, text } from "./generators.ts";
 
@@ -33,7 +34,10 @@ const TRACE_SCALE = Math.max(
 );
 // Each property runs a whole skill model 200 times, which takes seconds
 // alone, and longer beside the grid when every package's tests run at once.
-const OPTIONS = { timeout: 60_000 * TRACE_SCALE, arbitrary: { runs: 200 } };
+const OPTIONS = {
+  timeout: loadScaledTimeout(120_000 * TRACE_SCALE),
+  arbitrary: { runs: 200 },
+};
 
 const asset = (name: string): unknown =>
   JSON.parse(readFileSync(join(SKILL, "assets", name), "utf8"));
@@ -2246,6 +2250,9 @@ describe("the research skill's frozen eval", () => {
           );
         }
       }),
-    { timeout: 60_000 * TRACE_SCALE, arbitrary: { runs: 12 } }
+    {
+      timeout: loadScaledTimeout(120_000 * TRACE_SCALE),
+      arbitrary: { runs: 12 },
+    }
   );
 });

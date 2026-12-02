@@ -15,7 +15,9 @@ import {
 import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
 import {
+  loadScaledTimeout,
   mergeReachMap,
+  parseOnlyTargets,
   refusedMap,
   repositoryPath,
   sourceOf,
@@ -726,6 +728,67 @@ describe("the reach map", () => {
         expect(merged.tests.find((t) => t.test === retraceNew.test)).toEqual(
           retraceNew
         );
+      }
+    }
+  );
+
+  it.prop(
+    "parseOnlyTargets resolves exact paths, ./ prefixes, and unique suffixes while flagging unknown or ambiguous entries",
+    {
+      picked: someOf(TESTS),
+      prefixDot: boolean,
+      unknowns: Arbitrary.array(word, { maxLength: 3 }),
+      useSuffix: boolean,
+    },
+    ({ picked, prefixDot, unknowns, useSuffix }) => {
+      const presentWithCollision = [
+        ...TESTS,
+        "packages/c/src/tests/shared.test.ts",
+        "packages/d/src/tests/shared.test.ts",
+      ];
+      const formattedPicked = picked.map((path) => {
+        const base = useSuffix ? (path.split("/").at(-1) ?? path) : path;
+        return prefixDot ? `./${base}` : base;
+      });
+      const safeUnknowns = unknowns.map((u) => `missing-${u}.test.ts`);
+      const raw = [
+        ...formattedPicked,
+        ...formattedPicked.slice(0, 1),
+        ...safeUnknowns,
+        "shared.test.ts",
+      ].join(", ");
+      const result = parseOnlyTargets(raw, presentWithCollision);
+
+      expect(result.matched).toStrictEqual([...new Set(picked)].sort());
+      expect(result.unknown).toStrictEqual([...safeUnknowns, "shared.test.ts"]);
+    }
+  );
+
+  it.prop(
+    "loadScaledTimeout keeps baseMs when load <= cpus, is monotonic in load, and stays within [baseMs, ceil(baseMs * maxScale)]",
+    {
+      baseMs: between(1000, 600_000),
+      cpuCount: between(1, 64),
+      loadA: between(0, 250),
+      loadB: between(0, 250),
+      maxScale: between(1, 5),
+    },
+    ({ baseMs, cpuCount, loadA, loadB, maxScale }) => {
+      const low = Math.min(loadA, loadB);
+      const high = Math.max(loadA, loadB);
+      const tLow = loadScaledTimeout(baseMs, low, cpuCount, maxScale);
+      const tHigh = loadScaledTimeout(baseMs, high, cpuCount, maxScale);
+      const upper = Math.ceil(baseMs * maxScale);
+
+      expect(tLow).toBeGreaterThanOrEqual(baseMs);
+      expect(tLow).toBeLessThanOrEqual(upper);
+      expect(tHigh).toBeGreaterThanOrEqual(tLow);
+      expect(tHigh).toBeLessThanOrEqual(upper);
+      if (low <= cpuCount) {
+        expect(tLow).toBe(baseMs);
+      }
+      if (high >= cpuCount * maxScale) {
+        expect(tHigh).toBe(upper);
       }
     }
   );

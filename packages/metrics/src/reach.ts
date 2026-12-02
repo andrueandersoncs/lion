@@ -16,6 +16,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
+import { cpus, loadavg } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Reached, ReachMap } from "./affected.ts";
@@ -402,6 +403,67 @@ const packageHasVitest = (root: string, folder: string): boolean => {
 };
 
 /**
+ * Scales a test timeout upward when host 1-minute CPU load exceeds the logical
+ * core count, preventing wall-clock flakes under concurrent worktree runs.
+ * Returns `baseMs` unchanged whenever load is at or below `cpuCount`.
+ */
+export const loadScaledTimeout = (
+  baseMs: number,
+  loadAvg1m: number = loadavg()[0] ?? 0,
+  cpuCount: number = Math.max(1, cpus().length),
+  maxScale = 3
+): number => {
+  const safeBase = Math.max(0, baseMs);
+  const safeCpus = Math.max(1, cpuCount);
+  const safeMax = Math.max(1, maxScale);
+  if (!Number.isFinite(loadAvg1m) || loadAvg1m <= safeCpus) {
+    return safeBase;
+  }
+  const factor = Math.min(safeMax, loadAvg1m / safeCpus);
+  return Math.ceil(safeBase * factor);
+};
+
+const LEADING_DOT_SLASH = /^\.\//;
+
+/**
+ * Parses a comma-separated `--only` list of test paths (or unique
+ * path suffixes) against the repository's known `present` test files.
+ */
+export const parseOnlyTargets = (
+  raw: string,
+  present: readonly string[]
+): {
+  readonly matched: readonly string[];
+  readonly unknown: readonly string[];
+} => {
+  const presentSet = new Set(present);
+  const matched = new Set<string>();
+  const unknown: string[] = [];
+  for (const part of raw.split(",")) {
+    const cleaned = part.trim().replace(LEADING_DOT_SLASH, "");
+    if (cleaned.length === 0) {
+      continue;
+    }
+    if (presentSet.has(cleaned)) {
+      matched.add(cleaned);
+      continue;
+    }
+    const suffixMatches = present.filter((file) =>
+      file.endsWith(`/${cleaned}`)
+    );
+    if (suffixMatches.length === 1 && suffixMatches[0] !== undefined) {
+      matched.add(suffixMatches[0]);
+    } else {
+      unknown.push(cleaned);
+    }
+  }
+  return {
+    matched: [...matched].sort(),
+    unknown,
+  };
+};
+
+/**
  * Incrementally refreshes the reach map by re-tracing only `targetTests`
  * (grouped by package) and merging them into `existing` via `mergeReachMap`.
  */
@@ -409,7 +471,8 @@ export const mapReachChanged = (
   root: string,
   existing: ReachMap,
   targetTests: readonly string[],
-  log: (line: string) => void = console.log
+  log: (line: string) => void = console.log,
+  options?: { readonly preserveCommit?: boolean }
 ): ReachMap | { readonly refused: string } => {
   mkdirSync(REACH, { recursive: true });
   const present = new Set(testFiles(root));
@@ -439,10 +502,13 @@ export const mapReachChanged = (
   if (refused !== undefined) {
     return { refused };
   }
-  const commit = spawnSync("git", ["rev-parse", "HEAD"], {
-    cwd: root,
-    encoding: "utf8",
-  }).stdout.trim();
+  const commit =
+    options?.preserveCommit === true && existing.commit.length > 0
+      ? existing.commit
+      : spawnSync("git", ["rev-parse", "HEAD"], {
+          cwd: root,
+          encoding: "utf8",
+        }).stdout.trim();
   const merged = mergeReachMap(existing, updated, present, commit);
   writeReachMap(root, merged);
   return merged;

@@ -6,6 +6,9 @@
 //   bun run affected --map --changed incrementally re-trace only test files
 //                                    affected by changes since the map's commit
 //                                    (or --against <ref>) and merge into the map
+//   bun run affected --map --only f  re-trace only comma-separated test files
+//                                    and merge into the map without advancing
+//                                    its base commit
 //   bun run affected --status        show local and shared reach map status
 //   bun run affected                 the test files and mutations the working
 //                                    tree's changes since HEAD can reach, and
@@ -28,7 +31,7 @@
 // named functions, or in imports, types, comments, and constants of its own,
 // picks only the tests that ran one of those functions.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import {
@@ -52,6 +55,7 @@ import {
   filesAt,
   mapReach,
   mapReachChanged,
+  parseOnlyTargets,
   reachMapStatus,
   readMap,
   readRawMap,
@@ -66,7 +70,11 @@ import {
 } from "./src/spine-reach.ts";
 import { logCheck } from "./src/telemetry.ts";
 
-const args = readArguments(process.argv.slice(2), ["against", "replay"]);
+const args = readArguments(process.argv.slice(2), [
+  "against",
+  "only",
+  "replay",
+]);
 
 /**
  * Whether changes are read by function: when the map holds the named
@@ -448,6 +456,15 @@ const now = async ({ ask, byTest, checked, map }: Context) => {
   }
 };
 
+/** Rebuilds the optional LsmSpine index when `--spine` is set, otherwise invalidates stale metadata. */
+const syncSpilledReachIndex = async (map: ReachMap) => {
+  if (args.flag("spine")) {
+    await Effect.runPromise(saveSpilledReachIndex(map, SPINE_DIR));
+  } else {
+    rmSync(join(SPINE_DIR, "meta.json"), { force: true });
+  }
+};
+
 const refreshMapChanged = async () => {
   const raw = readRawMap();
   if (raw === undefined) {
@@ -503,9 +520,46 @@ const refreshMapChanged = async () => {
     process.exitCode = 1;
     return;
   }
-  await Effect.runPromise(saveSpilledReachIndex(merged, SPINE_DIR));
+  await syncSpilledReachIndex(merged);
   console.log(
-    `\nIncrementally refreshed ${targets.length} of ${merged.tests.length} test files and checks at ${merged.commit.slice(0, 7)}: ${Math.round(seconds(merged.tests))} s in all (persisted LsmSpine index in out/reach/spine/).`
+    `\nIncrementally refreshed ${targets.length} of ${merged.tests.length} test files and checks at ${merged.commit.slice(0, 7)}: ${Math.round(seconds(merged.tests))} s in all.`
+  );
+};
+
+const refreshMapOnly = async (onlyRaw: string) => {
+  const raw = readRawMap();
+  if (raw === undefined) {
+    console.error(
+      "There is no existing reach map to merge into. Make one first with: bun run affected --map"
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const present = testFiles();
+  const { matched, unknown } = parseOnlyTargets(onlyRaw, present);
+  if (unknown.length > 0 || matched.length === 0) {
+    console.error(
+      unknown.length > 0
+        ? `Unknown or ambiguous test file(s) for --only: ${unknown.join(", ")}`
+        : "No test files specified for --only."
+    );
+    process.exitCode = 1;
+    return;
+  }
+  console.log(
+    `Targeted reach map refresh for ${matched.length} test file(s) (preserving base commit ${raw.commit.slice(0, 7)}): ${matched.join(", ")}`
+  );
+  const merged = mapReachChanged(REPOSITORY, raw, matched, console.log, {
+    preserveCommit: true,
+  });
+  if ("refused" in merged) {
+    console.error(`\n${merged.refused}`);
+    process.exitCode = 1;
+    return;
+  }
+  await syncSpilledReachIndex(merged);
+  console.log(
+    `\nRefreshed ${matched.length} of ${merged.tests.length} test files and checks (base commit ${merged.commit.slice(0, 7)}): ${Math.round(seconds(merged.tests))} s in all.`
   );
 };
 
@@ -528,6 +582,11 @@ const main = async () => {
     return;
   }
   if (args.flag("map")) {
+    const onlyRaw = args.option("only");
+    if (onlyRaw !== undefined) {
+      await refreshMapOnly(onlyRaw);
+      return;
+    }
     if (args.flag("changed")) {
       await refreshMapChanged();
       return;

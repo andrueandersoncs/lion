@@ -21,7 +21,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { canonical, evaluate, load } from "../lion.ts";
-import { scaledTestTimeout } from "../reach.ts";
+import { loadScaledTimeout, scaledTestTimeout } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { between, element, oneOf, text, word } from "./generators.ts";
 
@@ -29,7 +29,7 @@ const SKILL = join(REPOSITORY, "skills/lion-reasoning");
 // Each property runs a whole skill model 200 times, which takes seconds
 // alone, and longer beside the grid when every package's tests run at once.
 const OPTIONS = {
-  timeout: scaledTestTimeout(120_000),
+  timeout: loadScaledTimeout(scaledTestTimeout(120_000)),
   arbitrary: { runs: 200 },
 };
 
