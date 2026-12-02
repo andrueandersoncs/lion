@@ -114,6 +114,7 @@ bun run mutate
 # The tests, checks, and mutations a change can reach, from a map of what each test reached (--status shows local/shared map)
 bun run affected --map
 bun run affected --map --changed
+bun run affected --map --only <files>
 bun run affected --run
 bun run mutate --affected
 

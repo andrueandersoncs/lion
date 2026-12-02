@@ -21,7 +21,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { canonical, evaluate, load } from "../lion.ts";
+import {
+  canonical,
+  cloneDatabase,
+  evaluate,
+  load,
+  preloadDatabase,
+} from "../lion.ts";
+import { loadScaledTimeout } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { between, element, oneOf, text } from "./generators.ts";
 
@@ -33,7 +40,10 @@ const TRACE_SCALE = Math.max(
 );
 // Each property runs a whole skill model 200 times, which takes seconds
 // alone, and longer beside the grid when every package's tests run at once.
-const OPTIONS = { timeout: 60_000 * TRACE_SCALE, arbitrary: { runs: 200 } };
+const OPTIONS = {
+  timeout: loadScaledTimeout(120_000 * TRACE_SCALE),
+  arbitrary: { runs: 200 },
+};
 
 const asset = (name: string): unknown =>
   JSON.parse(readFileSync(join(SKILL, "assets", name), "utf8"));
@@ -41,12 +51,25 @@ const core = asset("core.json");
 const utcMinutes = asset("utc-minutes.json");
 const utcText = asset("utc-text.json");
 const lion = Effect.runPromise(load(join(REPOSITORY, CORE)));
+const baseCore = lion.then((evaluator) =>
+  Effect.runPromise(preloadDatabase(evaluator, core))
+);
 
 const answerOf = (program: unknown) =>
-  Effect.flatMap(
-    Effect.promise(() => lion),
-    (evaluator) => evaluate(evaluator, program)
-  );
+  Effect.gen(function* () {
+    const evaluator = yield* Effect.promise(() => lion);
+    if (
+      Array.isArray(program) &&
+      program[0] === "begin" &&
+      program[1] === core
+    ) {
+      const base = yield* Effect.promise(() => baseCore);
+      return yield* evaluate(evaluator, ["begin", ...program.slice(2)], {
+        database: cloneDatabase(evaluator, base),
+      });
+    }
+    return yield* evaluate(evaluator, program);
+  });
 
 interface Claim {
   readonly id: string;
@@ -2246,6 +2269,9 @@ describe("the research skill's frozen eval", () => {
           );
         }
       }),
-    { timeout: 60_000 * TRACE_SCALE, arbitrary: { runs: 12 } }
+    {
+      timeout: loadScaledTimeout(120_000 * TRACE_SCALE),
+      arbitrary: { runs: 12 },
+    }
   );
 });

@@ -1,0 +1,42 @@
+[
+  "begin",
+  ["relation", "message", ["seq", "role", "content", "tokens"]],
+  ["relation", "compaction_cutoff", ["cutoff"]],
+  ["relation", "safe_pending_tool", ["id", "turn_seq", "tool", "args"]],
+  ["relation", "needs_compaction", ["up_to", "tokens"]],
+  ["relation", "awaiting_inference_role", ["role"]],
+  ["relation", "act_done", ["id", "result"]],
+  ["relation", "act_failed", ["id", "error"]],
+  ["fact",
+    ["compaction_cutoff", 0],
+    ["awaiting_inference_role", "user"],
+    ["awaiting_inference_role", "tool"],
+    ["message", 1, "user", "Solve 2x - 7 = 9 for x", 8]
+  ],
+  ["relation", "latest_msg_seq", ["seq"]],
+  ["rule", ["latest_msg_seq", ["aggregate/max", "?s"]], ["message", "?s", "?_", "?_", "?_"]],
+  ["relation", "needs_inference", ["turn_seq"]],
+  ["rule", ["needs_inference", "?seq"],
+    ["latest_msg_seq", "?seq"],
+    ["message", "?seq", "?role", "?_", "?_"],
+    ["awaiting_inference_role", "?role"],
+    ["not", ["needs_compaction", "?_", "?_"]],
+    ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
+    ["=", "?iid", ["string/concat", "infer:", ["object/json-stringify", "?seq"]]],
+    ["not", ["act_done", "?iid", "?_"]],
+    ["not", ["act_failed", "?iid", "?_"]]],
+
+  ["relation", "want_act", ["id", "kind", "payload"]],
+  ["rule", ["want_act", ["string/concat", "infer:", ["object/json-stringify", "?seq"]], "infer", {"turn_seq": "?seq"}],
+    ["needs_inference", "?seq"]],
+
+  ["relation", "codelet_fire", ["codelet", "turn_seq", "priority", "derived"]],
+  ["rule", ["codelet_fire", "linear-eq-solver", "?seq", 95, {"x": 8}],
+    ["message", "?seq", "user", "?txt", "?_"],
+    ["string/includes", "?txt", "2x - 7 = 9"]],
+
+  {
+    "current_harness_want_acts": ["query", ["want_act", "?id", "?kind", "?payload"]],
+    "prototype_codelet_fires_on_context": ["query", ["codelet_fire", "?codelet", "?seq", "?priority", "?derived"]]
+  }
+]

@@ -6,6 +6,7 @@ import { Arbitrary, Effect, Schema } from "effect";
 import {
   type Change,
   type Checked,
+  classifyScopedRootChange,
   isRuntimeRootFile,
   NON_RUNTIME_ROOT_FILES,
   pick,
@@ -15,12 +16,17 @@ import {
 import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
 import {
+  type CommandInvocation,
+  loadScaledTimeout,
   mergeReachMap,
+  parseOnlyTargets,
+  reachedOf,
   refusedMap,
   repositoryPath,
   sourceOf,
   testFiles,
   testScript,
+  touchesRepository,
   withTestFiles,
 } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
@@ -729,6 +735,262 @@ describe("the reach map", () => {
       }
     }
   );
+
+  it.prop(
+    "parseOnlyTargets resolves exact paths, ./ prefixes, and unique suffixes while flagging unknown or ambiguous entries",
+    {
+      picked: someOf(TESTS),
+      prefixDot: boolean,
+      unknowns: Arbitrary.array(word, { maxLength: 3 }),
+      useSuffix: boolean,
+    },
+    ({ picked, prefixDot, unknowns, useSuffix }) => {
+      const presentWithCollision = [
+        ...TESTS,
+        "packages/c/src/tests/shared.test.ts",
+        "packages/d/src/tests/shared.test.ts",
+      ];
+      const formattedPicked = picked.map((path) => {
+        const base = useSuffix ? (path.split("/").at(-1) ?? path) : path;
+        return prefixDot ? `./${base}` : base;
+      });
+      const safeUnknowns = unknowns.map((u) => `missing-${u}.test.ts`);
+      const raw = [
+        ...formattedPicked,
+        ...formattedPicked.slice(0, 1),
+        ...safeUnknowns,
+        "shared.test.ts",
+      ].join(", ");
+      const result = parseOnlyTargets(raw, presentWithCollision);
+
+      expect(result.matched).toStrictEqual([...new Set(picked)].sort());
+      expect(result.unknown).toStrictEqual([...safeUnknowns, "shared.test.ts"]);
+    }
+  );
+
+  it.prop(
+    "loadScaledTimeout keeps baseMs when load <= cpus, is monotonic in load, and stays within [baseMs, ceil(baseMs * maxScale)]",
+    {
+      baseMs: between(1000, 600_000),
+      cpuCount: between(1, 64),
+      loadA: between(0, 250),
+      loadB: between(0, 250),
+      maxScale: between(1, 5),
+    },
+    ({ baseMs, cpuCount, loadA, loadB, maxScale }) => {
+      const low = Math.min(loadA, loadB);
+      const high = Math.max(loadA, loadB);
+      const tLow = loadScaledTimeout(baseMs, low, cpuCount, maxScale);
+      const tHigh = loadScaledTimeout(baseMs, high, cpuCount, maxScale);
+      const upper = Math.ceil(baseMs * maxScale);
+
+      expect(tLow).toBeGreaterThanOrEqual(baseMs);
+      expect(tLow).toBeLessThanOrEqual(upper);
+      expect(tHigh).toBeGreaterThanOrEqual(tLow);
+      expect(tHigh).toBeLessThanOrEqual(upper);
+      if (low <= cpuCount) {
+        expect(tLow).toBe(baseMs);
+      }
+      if (high >= cpuCount * maxScale) {
+        expect(tHigh).toBe(upper);
+      }
+    }
+  );
+
+  it.prop(
+    "marks repository true only when a git invocation targets the repository or its git common dir, never for isolated temp-folder git calls",
+    {
+      commonSub: word,
+      gitCommand: element(["git", "/usr/bin/git", "node", "bun"]),
+      mode: element([
+        "cwd-outside",
+        "cwd-inside",
+        "cwd-common",
+        "flag-C-inside",
+        "flag-C-outside",
+        "flag-git-dir-inside",
+        "flag-work-tree-common",
+        "positional-inside",
+        "env-inside",
+        "env-common",
+        "env-decoy",
+        "shell-outside",
+        "shell-redirect",
+        "shell-inside",
+        "legacy-no-invocations",
+      ]),
+      repoSub: word,
+      tempName: word,
+    },
+    ({ commonSub, gitCommand, mode, repoSub, tempName }) => {
+      const root = `/workspace/repo-${repoSub}`;
+      const commonDir = `/shared-git/${commonSub}.git`;
+      const tempDir = `/tmp/isolated-${tempName}`;
+      const decoyDir = `/tmp/decoy-${tempName}/.git`;
+      const isGit = gitCommand === "git" || gitCommand === "/usr/bin/git";
+
+      if (mode === "legacy-no-invocations") {
+        const traced = {
+          commands: [gitCommand],
+          read: [],
+          scripts: [],
+          test: `${root}/packages/a/src/tests/t.test.ts`,
+        };
+        const expected = gitCommand === "git";
+        expect(touchesRepository(root, traced, commonDir)).toBe(expected);
+        expect(
+          reachedOf(root, "packages/a", traced, 1, () => false, commonDir)
+            .repository
+        ).toBe(expected);
+        return;
+      }
+
+      const cases: Record<
+        Exclude<typeof mode, "legacy-no-invocations">,
+        {
+          readonly expected: boolean;
+          readonly invocation: CommandInvocation;
+        }
+      > = {
+        "cwd-common": {
+          expected: isGit,
+          invocation: {
+            args: ["rev-parse", "--git-dir"],
+            command: gitCommand,
+            cwd: commonDir,
+          },
+        },
+        "cwd-inside": {
+          expected: isGit,
+          invocation: {
+            args: ["rev-parse", "HEAD"],
+            command: gitCommand,
+            cwd: `${root}/packages/history`,
+          },
+        },
+        "cwd-outside": {
+          expected: false,
+          invocation: {
+            args: ["init", "-q"],
+            command: gitCommand,
+            cwd: tempDir,
+          },
+        },
+        "env-common": {
+          expected: isGit,
+          invocation: {
+            args: ["status"],
+            command: gitCommand,
+            cwd: tempDir,
+            gitEnv: { GIT_COMMON_DIR: commonDir },
+          },
+        },
+        "env-decoy": {
+          expected: false,
+          invocation: {
+            args: ["status"],
+            command: gitCommand,
+            cwd: tempDir,
+            gitEnv: {
+              GIT_DIR: decoyDir,
+              GIT_INDEX_FILE: `${decoyDir}/index`,
+            },
+          },
+        },
+        "env-inside": {
+          expected: isGit,
+          invocation: {
+            args: ["status"],
+            command: gitCommand,
+            cwd: tempDir,
+            gitEnv: { GIT_DIR: `${root}/.git` },
+          },
+        },
+        "flag-C-inside": {
+          expected: isGit,
+          invocation: {
+            args: ["-C", root, "status"],
+            command: gitCommand,
+            cwd: tempDir,
+          },
+        },
+        "flag-C-outside": {
+          expected: false,
+          invocation: {
+            args: ["-C", decoyDir, "status"],
+            command: gitCommand,
+            cwd: tempDir,
+          },
+        },
+        "flag-git-dir-inside": {
+          expected: isGit,
+          invocation: {
+            args: [`--git-dir=${root}/.git`, "status"],
+            command: gitCommand,
+            cwd: tempDir,
+          },
+        },
+        "flag-work-tree-common": {
+          expected: isGit,
+          invocation: {
+            args: ["--work-tree", commonDir, "status"],
+            command: gitCommand,
+            cwd: tempDir,
+          },
+        },
+        "positional-inside": {
+          expected: isGit,
+          invocation: {
+            args: ["clone", root, `${tempDir}/clone`],
+            command: gitCommand,
+            cwd: tempDir,
+          },
+        },
+        "shell-inside": {
+          expected: isGit,
+          invocation: {
+            command: `${gitCommand} status`,
+            cwd: root,
+            shell: true,
+          },
+        },
+        "shell-outside": {
+          expected: false,
+          invocation: {
+            command: `${gitCommand} init -q`,
+            cwd: tempDir,
+            shell: true,
+          },
+        },
+        "shell-redirect": {
+          expected: isGit,
+          invocation: {
+            command: `${gitCommand} -C ${decoyDir} status`,
+            cwd: tempDir,
+            shell: true,
+          },
+        },
+      };
+
+      const entry = cases[mode];
+      if (entry === undefined) {
+        throw new Error(`Unexpected mode: ${mode}`);
+      }
+      const { expected, invocation } = entry;
+      const traced = {
+        commands: [gitCommand],
+        invocations: [invocation],
+        read: [],
+        scripts: [],
+        test: `${root}/packages/a/src/tests/t.test.ts`,
+      };
+      expect(touchesRepository(root, traced, commonDir)).toBe(expected);
+      expect(
+        reachedOf(root, "packages/a", traced, 1, () => false, commonDir)
+          .repository
+      ).toBe(expected);
+    }
+  );
 });
 
 describe("non-runtime root files", () => {
@@ -786,5 +1048,132 @@ describe("non-runtime root files", () => {
         expect(got.tests["runtime-root"] ?? []).toEqual(allTests);
       }),
     { arbitrary: { runs: 60 } }
+  );
+
+  it.effect.prop(
+    "scoped root JSON edits in package.json and turbo.json pick only referenced packages and repo-reading tests, while global edits still pick every test",
+    {
+      m: map,
+      pkgIdx: element([0, 1] as const),
+      scriptName: word,
+    },
+    ({ m, pkgIdx, scriptName }) =>
+      Effect.gen(function* () {
+        const packages = ["packages/a", "packages/b"];
+        const pkgName = pkgIdx === 0 ? "a" : "b";
+        const targetPkg = `packages/${pkgName}`;
+        const safeScript = `custom-${scriptName}`;
+        const beforePkg = JSON.stringify({
+          dependencies: { turbo: "2.0.0" },
+          scripts: {
+            [safeScript]: `bun run --cwd packages/${pkgName} run`,
+            test: "turbo test",
+          },
+        });
+        const afterScopedPkg = JSON.stringify({
+          dependencies: { turbo: "2.0.0" },
+          scripts: {
+            [safeScript]: `turbo run ${safeScript} --filter=@lionlang/${pkgName}`,
+            test: "turbo test",
+          },
+        });
+        const afterGlobalPkg = JSON.stringify({
+          dependencies: { turbo: "3.0.0" },
+          scripts: {
+            [safeScript]: `bun run --cwd packages/${pkgName} run`,
+            test: "turbo test",
+          },
+        });
+        const scopedPkgResult = classifyScopedRootChange(
+          "package.json",
+          beforePkg,
+          afterScopedPkg,
+          packages
+        );
+        expect(scopedPkgResult).toEqual({
+          packages: [targetPkg],
+          scoped: true,
+        });
+        expect(
+          classifyScopedRootChange(
+            "package.json",
+            beforePkg,
+            afterGlobalPkg,
+            packages
+          )
+        ).toEqual({ scoped: false });
+
+        const beforeTurbo = JSON.stringify({
+          tasks: {
+            [`@lionlang/${pkgName}#build`]: { outputs: ["dist/**"] },
+            build: { dependsOn: ["^build"] },
+            dev: { persistent: true },
+          },
+        });
+        const afterScopedTurbo = JSON.stringify({
+          tasks: {
+            [`@lionlang/${pkgName}#build`]: {
+              outputs: ["dist/**", "extra/**"],
+            },
+            build: { dependsOn: ["^build"] },
+            dev: { cache: false, persistent: true },
+          },
+        });
+        const afterGlobalTurbo = JSON.stringify({
+          tasks: {
+            [`@lionlang/${pkgName}#build`]: { outputs: ["dist/**"] },
+            build: { cache: false, dependsOn: ["^build"] },
+            dev: { persistent: true },
+          },
+        });
+        expect(
+          classifyScopedRootChange(
+            "turbo.json",
+            beforeTurbo,
+            afterScopedTurbo,
+            packages
+          )
+        ).toEqual({ packages: [targetPkg], scoped: true });
+        expect(
+          classifyScopedRootChange(
+            "turbo.json",
+            beforeTurbo,
+            afterGlobalTurbo,
+            packages
+          )
+        ).toEqual({ scoped: false });
+
+        const unmappedMap: ReachMap = {
+          ...m,
+          tests: m.tests.map((t) => ({
+            ...t,
+            reaches: t.reaches.filter(
+              (f) => f !== "package.json" && f !== "turbo.json"
+            ),
+          })),
+        };
+        const evaluator = yield* Effect.promise(() => lion);
+        const got = yield* pick(
+          evaluator,
+          unmappedMap,
+          [
+            {
+              files: ["package.json"],
+              id: "scoped",
+              scopedRoot: [["package.json", [targetPkg]]],
+            },
+            { files: ["package.json"], id: "unscoped" },
+          ],
+          []
+        );
+        const expectedScoped = unmappedMap.tests
+          .filter((t) => t.repository || t.package === targetPkg)
+          .map((t) => t.test)
+          .sort();
+        const allTests = unmappedMap.tests.map((t) => t.test).sort();
+        expect(got.tests.scoped ?? []).toEqual(expectedScoped);
+        expect(got.tests.unscoped ?? []).toEqual(allTests);
+      }),
+    { arbitrary: { runs: 40 } }
   );
 });

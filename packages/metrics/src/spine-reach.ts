@@ -10,13 +10,18 @@ import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { ObjectStoreBlockStore } from "@lionlang/core/logic/object-store";
-import { type BlockStore, MemoryBlockStore } from "@lionlang/core/logic/prolly";
+import {
+  type BlockStore,
+  MemoryBlockStore,
+  type ProllyOptions,
+} from "@lionlang/core/logic/prolly";
 import {
   type LsmSpine,
   loadSpineFromObjectStore,
   saveSpineToObjectStore,
   spillRelation,
 } from "@lionlang/core/logic/spine";
+import { valueKey } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { FsObjectStore } from "../../cli/src/storage.ts";
@@ -74,24 +79,44 @@ const REACH_SCHEMA: readonly unknown[] = [
   ],
 ];
 
-const collectReachFacts = (map: ReachMap) => {
-  const facts: unknown[] = [];
+/** Default memtable floor for bulk reach-map spilling (avoids tiny-run compactions). */
+export const DEFAULT_REACH_MEMTABLE_LIMIT = 4096;
+
+/** Coarse Prolly chunk bounds for reach-map spines (~100x fewer disk blocks than 32-entry chunks). */
+export const DEFAULT_REACH_PROLLY_OPTIONS: ProllyOptions = {
+  minChunkEntries: 128,
+  targetChunkEntries: 512,
+};
+
+const populateReachFacts = (db: LogicDatabase, map: ReachMap): string[] => {
+  const fileSet = db.facts.get("reached_file");
+  const fnSet = db.facts.get("reached_fn");
+  const pkgSet = db.facts.get("reached_pkg");
   const repoTests: string[] = [];
   for (const entry of map.tests) {
     if (entry.repository) {
       repoTests.push(entry.test);
     }
-    for (const file of entry.reaches) {
-      facts.push(["reached_file", q(file), q(entry.test)]);
+    if (fileSet !== undefined) {
+      for (const file of entry.reaches) {
+        const tuple = [file, entry.test] as const;
+        fileSet.addKeyed(valueKey(tuple), tuple);
+      }
     }
-    for (const pkg of entry.packages) {
-      facts.push(["reached_pkg", q(pkg), q(entry.test)]);
+    if (pkgSet !== undefined) {
+      for (const pkg of entry.packages) {
+        const tuple = [pkg, entry.test] as const;
+        pkgSet.addKeyed(valueKey(tuple), tuple);
+      }
     }
-    for (const [file, fn] of entry.functions ?? []) {
-      facts.push(["reached_fn", q(file), q(fn), q(entry.test)]);
+    if (fnSet !== undefined) {
+      for (const [file, fn] of entry.functions ?? []) {
+        const tuple = [file, fn, entry.test] as const;
+        fnSet.addKeyed(valueKey(tuple), tuple);
+      }
     }
   }
-  return { facts, repoTests: [...new Set(repoTests)].sort() };
+  return [...new Set(repoTests)].sort();
 };
 
 /**
@@ -104,24 +129,27 @@ export const buildSpilledReachIndex = (
   options: {
     readonly blockStore?: BlockStore;
     readonly memtableLimit?: number;
+    readonly prollyOptions?: ProllyOptions;
   } = {}
 ): Effect.Effect<SpilledReachIndex, unknown> =>
   Effect.gen(function* () {
     const blockStore = options.blockStore ?? new MemoryBlockStore();
-    const memtableLimit = options.memtableLimit ?? 32;
+    const prollyOptions = options.prollyOptions ?? DEFAULT_REACH_PROLLY_OPTIONS;
     const db = new LogicDatabase();
-    const { facts, repoTests } = collectReachFacts(map);
-    const setup: unknown[] = [
-      "begin",
-      ...REACH_SCHEMA,
-      ...(facts.length > 0 ? [["fact", ...facts]] : []),
-    ];
-    yield* run(setup, stdlib, { database: db });
+    yield* run(["begin", ...REACH_SCHEMA], stdlib, { database: db });
+    const repoTests = populateReachFacts(db, map);
 
     const spilledRelations: string[] = [];
     for (const rel of ["reached_file", "reached_fn", "reached_pkg"]) {
-      if ((db.facts.get(rel)?.size ?? 0) > 0) {
-        yield* spillRelation(db, rel, blockStore, { memtableLimit });
+      const rowCount = db.facts.get(rel)?.size ?? 0;
+      if (rowCount > 0) {
+        const memtableLimit =
+          options.memtableLimit ??
+          Math.max(DEFAULT_REACH_MEMTABLE_LIMIT, rowCount);
+        yield* spillRelation(db, rel, blockStore, {
+          memtableLimit,
+          prollyOptions,
+        });
         spilledRelations.push(rel);
       }
     }
@@ -156,7 +184,10 @@ interface PersistedReachMeta {
 export const saveSpilledReachIndex = (
   map: ReachMap,
   dir: string,
-  options: { readonly memtableLimit?: number } = {}
+  options: {
+    readonly memtableLimit?: number;
+    readonly prollyOptions?: ProllyOptions;
+  } = {}
 ): Effect.Effect<SpilledReachIndex, unknown> =>
   Effect.gen(function* () {
     mkdirSync(dir, { recursive: true });
@@ -167,6 +198,9 @@ export const saveSpilledReachIndex = (
       ...(options.memtableLimit === undefined
         ? {}
         : { memtableLimit: options.memtableLimit }),
+      ...(options.prollyOptions === undefined
+        ? {}
+        : { prollyOptions: options.prollyOptions }),
     });
     for (const rel of index.spilledRelations) {
       const spine = index.db.spines.get(rel) as LsmSpine | undefined;

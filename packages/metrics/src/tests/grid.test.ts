@@ -23,18 +23,22 @@ import {
   X,
 } from "../grid-cases.ts";
 import { load } from "../lion.ts";
-import { scaledTestTimeout, traceTimeoutScale } from "../reach.ts";
+import {
+  loadScaledTimeout,
+  scaledTestTimeout,
+  traceTimeoutScale,
+} from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { between, element, oneOf, word } from "./generators.ts";
 
 const GRID_SHARDS = 4;
 const EXPRESSION_SHARDS = partitionExpressions(EXPRESSIONS, GRID_SHARDS);
 const SHARD_OPTIONS = {
-  timeout: scaledTestTimeout(180_000),
+  timeout: loadScaledTimeout(scaledTestTimeout(180_000)),
   arbitrary: { runs: 100 },
 };
 const FULL_OPTIONS = {
-  timeout: scaledTestTimeout(180_000),
+  timeout: loadScaledTimeout(scaledTestTimeout(180_000)),
   arbitrary: { runs: 20 },
 };
 
