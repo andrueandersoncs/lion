@@ -25,7 +25,12 @@ import { valueKey } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { FsObjectStore } from "../../cli/src/storage.ts";
-import type { ReachMap } from "./affected.ts";
+import {
+  matchesRepositoryScope,
+  READS_SCOPE_MAP,
+  type ReachMap,
+  RUNS_PROBES_TESTS,
+} from "./affected.ts";
 
 export interface ReachTestMeta {
   readonly package: string;
@@ -267,6 +272,31 @@ const addHits = (
     }
   });
 
+const repoTestMatches = (
+  test: string,
+  files: readonly string[],
+  probePaths: readonly string[] | undefined
+): boolean => {
+  if (files.length === 0) {
+    return false;
+  }
+  const staticScopes = READS_SCOPE_MAP.get(test);
+  const runsProbes = RUNS_PROBES_TESTS.has(test);
+  if (
+    (staticScopes === undefined && !runsProbes) ||
+    (runsProbes && probePaths === undefined)
+  ) {
+    return true;
+  }
+  const allScopes = [
+    ...(staticScopes ?? []),
+    ...(runsProbes ? (probePaths ?? []) : []),
+  ];
+  return files.some((file) =>
+    allScopes.some((scope) => matchesRepositoryScope(file, scope))
+  );
+};
+
 /**
  * Finds tests reaching any of `changedFiles` (or `changedFunctions` when given)
  * by running a Lion `in` + semi-join query pushed straight into `LsmSpine`
@@ -278,10 +308,21 @@ export const querySpilledAffected = (
     readonly files: readonly string[];
     readonly functions?: readonly (readonly [string, string])[];
     readonly packages?: readonly string[];
+    readonly probePaths?: readonly string[];
   }
 ): Effect.Effect<SpilledReachResult, unknown> =>
   Effect.gen(function* () {
-    const picked = new Set<string>(index.repoTests);
+    const changedFiles = [
+      ...new Set([
+        ...query.files,
+        ...(query.functions ?? []).map(([file]) => file),
+      ]),
+    ];
+    const picked = new Set<string>(
+      index.repoTests.filter((test) =>
+        repoTestMatches(test, changedFiles, query.probePaths)
+      )
+    );
 
     if (query.files.length > 0) {
       yield* addHits(

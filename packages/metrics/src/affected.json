@@ -5,6 +5,14 @@
   ["relation", "reaches", ["test", "file"]],
   ["relation", "reaches_package", ["test", "package"]],
   ["relation", "reads_repository", ["test"]],
+  ["relation", "reads_scope", ["test", "path"]],
+  ["relation", "runs_probes", ["test"]],
+  ["relation", "has_scope", ["test"]],
+  ["relation", "path_watched", ["path"]],
+  ["relation", "probe_reads", ["case", "path"]],
+  ["relation", "predicts", ["rule", "case"]],
+  ["relation", "protects", ["rule", "path"]],
+  ["relation", "under", ["change", "file", "path"]],
   ["relation", "changed", ["change", "file"]],
   ["relation", "mutation", ["mutation", "file"]],
   ["relation", "mutation_test", ["mutation", "test"]],
@@ -62,9 +70,78 @@
   ],
   [
     "rule",
+    ["reads_scope", "?t", "?p"],
+    ["runs_probes", "?t"],
+    ["probe_reads", "?_", "?p"]
+  ],
+  [
+    "rule",
+    ["has_scope", "?t"],
+    ["reads_scope", "?t", "?_"]
+  ],
+  [
+    "rule",
+    ["path_watched", "?p"],
+    ["protects", "?_", "?p"]
+  ],
+  [
+    "rule",
+    ["path_watched", "?p"],
+    ["reads_scope", "?_", "?p"]
+  ],
+  [
+    "fact",
+    ["reads_scope", ["quote", "packages/history/src/tests/repository.test.ts"], ["quote", "history"]],
+    ["reads_scope", ["quote", "packages/history/src/tests/repository.test.ts"], ["quote", "packages/history"]],
+    ["reads_scope", ["quote", "packages/history/src/tests/repository.test.ts"], ["quote", "packages/core"]],
+    ["reads_scope", ["quote", "packages/history/src/tests/repository.test.ts"], ["quote", "skills/lion-research"]],
+
+    ["runs_probes", ["quote", "packages/history: bun run history.ts check"]],
+    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "history"]],
+    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "packages/history"]],
+    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "packages/core"]],
+    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "skills/lion-research"]],
+    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "CHANGELOG.md"]],
+    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "DECISIONS.md"]],
+    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "docs/changelog.html"]],
+    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "README.md"]],
+    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "AGENTS.md"]],
+    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "CLAUDE.md"]],
+    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "guidelines"]],
+
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/site-runtime"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/examples"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/ui"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/core"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "docs/artifacts"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "docs/playground.html"]],
+
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "docs-model"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/site-runtime"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/core"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/cli"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/ui/package.json"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/typesafe-ai/package.json"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "history/releases"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "docs"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "README.md"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "AGENTS.md"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "CLAUDE.md"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "guidelines"]]
+  ],
+  [
+    "rule",
     ["picked", "?c", "?t"],
     ["changed", "?c", "?_"],
-    ["reads_repository", "?t"]
+    ["reads_repository", "?t"],
+    ["not", ["has_scope", "?t"]]
+  ],
+  [
+    "rule",
+    ["picked", "?c", "?t"],
+    ["reads_repository", "?t"],
+    ["under", "?c", "?_", "?p"],
+    ["reads_scope", "?t", "?p"]
   ],
   [
     "rule",
@@ -85,6 +162,7 @@
   [
     "fact",
     ["non_runtime_root", ["quote", "biome.jsonc"]],
+    ["non_runtime_root", ["quote", ".gitattributes"]],
     ["non_runtime_root", ["quote", ".gitignore"]],
     ["non_runtime_root", ["quote", ".mcp.json"]],
     ["non_runtime_root", ["quote", "LICENSE"]],
@@ -152,7 +230,8 @@
     "rule",
     ["picked", "?c", "?t"],
     ["touched", "?c", "?_"],
-    ["reads_repository", "?t"]
+    ["reads_repository", "?t"],
+    ["not", ["has_scope", "?t"]]
   ],
   [
     "rule",
@@ -161,21 +240,17 @@
     ["test", "?t", "?_", "?_"]
   ],
 
-  ["relation", "probe_reads", ["case", "path"]],
-  ["relation", "predicts", ["rule", "case"]],
-  ["relation", "protects", ["rule", "path"]],
   [
     "rule",
     ["protects", "?r", "?p"],
     ["predicts", "?r", "?c"],
     ["probe_reads", "?c", "?p"]
   ],
-  ["relation", "under", ["change", "file", "path"]],
   [
     "rule",
     ["under", "?c", "?f", "?p"],
     ["changed", "?c", "?f"],
-    ["protects", "?_", "?p"],
+    ["path_watched", "?p"],
     [
       "or",
       ["=", "?f", "?p"],
@@ -187,7 +262,7 @@
     "rule",
     ["under", "?c", "?f", "?p"],
     ["touched", "?c", "?f"],
-    ["protects", "?_", "?p"],
+    ["path_watched", "?p"],
     [
       "or",
       ["=", "?f", "?p"],

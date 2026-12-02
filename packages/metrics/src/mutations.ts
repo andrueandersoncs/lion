@@ -4321,8 +4321,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a build runs its probes without the repository's functions",
     file: "packages/history/src/probes.ts",
-    find: "      observe(probe, environment)",
-    replace: "      observe(probe)",
+    find: "      return observe(probe, environment).pipe(",
+    replace: "      return observe(probe).pipe(",
     package: "history",
     tests: ["src/tests/probes.test.ts"],
   },
@@ -5178,6 +5178,15 @@ export const MUTATIONS: readonly Mutation[] = [
     file: "packages/metrics/src/affected.json",
     find: '    ["not", ["non_runtime_root", "?f"]],\n',
     replace: "",
+    package: "metrics",
+    tests: ["src/tests/affected.test.ts"],
+  },
+  {
+    name: "a scoped repository test is never picked when its watched scope changes",
+    file: "packages/metrics/src/affected.json",
+    find: '    ["reads_repository", "?t"],\n    ["under", "?c", "?_", "?p"],\n    ["reads_scope", "?t", "?p"]',
+    replace:
+      '    ["reads_repository", "?t"],\n    ["under", "?c", "?_", "?p"],\n    ["reads_scope", "?c", "?p"]',
     package: "metrics",
     tests: ["src/tests/affected.test.ts"],
   },
