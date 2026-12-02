@@ -11,7 +11,7 @@ import { ConflictError, LogicError } from "@/errors/evaluation";
 import { run, type RunOptions, runWithMetrics } from "@/evaluation/evaluate";
 import { countBaseFacts, type DatabasePermissions, type ExecutionLimits, type ExecutionMetrics } from "@/evaluation/sandbox";
 import { decodeWire, encodeWire, stringifyWire } from "@/evaluation/wire";
-import { copyOf, exciseDatabase, type ExcisionRecord, listenDatabase, LogicDatabase, type TxDatom, type TxReport } from "@/logic/database";
+import { copyOf, exciseDatabase, type ExcisionRecord, listenDatabase, LogicDatabase, type TxDatom, type TxRecord, type TxReport } from "@/logic/database";
 import { entryInRange, forkedCheckpointCap, forkedOverlayAfter, forkedParentReadCap, hasRevisionConflict, shouldReadOverlay } from "@/logic/journal-kernel";
 import type { Tuple } from "@/logic/model";
 import { type BlockStore, loadDatabaseFromProlly, MemoryBlockStore, type ProllyNode, type ProllyRoot, snapshotDatabaseToProlly } from "@/logic/prolly";
@@ -45,6 +45,11 @@ export interface JournalEntry {
   readonly timestampMs: number;
 }
 
+export interface CompactOptions {
+  /** When true, persists per-transaction `db/tx-log` metadata and historical retractions inside the checkpoint so they survive reopen (default false for bounded storage). */
+  readonly retainHistory?: boolean;
+}
+
 export interface JournalCheckpoint {
   /** Persisted idempotency receipts up to `revision` so dedup survives compaction. */
   readonly idempotency?: Readonly<Record<string, IdempotencyRecord>>;
@@ -54,6 +59,8 @@ export interface JournalCheckpoint {
   /** Wire-encoded Lion snapshot program produced by `saveDatabase` (legacy/in-memory fallback). */
   readonly snapshot?: unknown;
   readonly timestampMs: number;
+  /** Opt-in wire-encoded `TxRecord[]` history preserved across compaction when `retainHistory: true` (scrubbed by `excise`). */
+  readonly txHistory?: unknown;
 }
 
 export interface JournalStore {
@@ -202,6 +209,21 @@ const replayIntoDatabase = (store: JournalStore, environment: Record<string, unk
     } else {
       const snapshot = yield* decodeWire(checkpoint.snapshot);
       database = yield* loadDatabase(snapshot, environment);
+    }
+    if (checkpoint.txHistory !== undefined) {
+      const decodedTx = yield* decodeWire(checkpoint.txHistory);
+      if (Array.isArray(decodedTx)) {
+        database.txLog = [...((decodedTx as readonly TxRecord[]))];
+        let maxTx = 0;
+        for (const rec of database.txLog) {
+          if (rec.tx > maxTx) {
+            maxTx = rec.tx;
+          }
+        }
+        if (maxTx >= database.nextTxId) {
+          database.nextTxId = maxTx + 1;
+        }
+      }
     }
     if (checkpoint.idempotency !== undefined) {
       for (const [key, rec] of Object.entries(checkpoint.idempotency)) {
@@ -561,18 +583,19 @@ export class JournaledDatabase extends JournalView {
 });
   }
 
-  /** Saves a compacted checkpoint at the current revision. When `store` exposes a content-addressed `blockStore`, writes an incremental structurally shared Prolly checkpoint instead of a monolithic JSON blob. */
-  compact(): Effect.Effect<JournalCheckpoint, LogicError> {
+  /** Saves a compacted checkpoint at the current revision. When `store` exposes a content-addressed `blockStore`, writes an incremental structurally shared Prolly checkpoint instead of a monolithic JSON blob. Pass `{ retainHistory: true }` to persist `db/tx-log` metadata and historical retractions across reopen. */
+  compact(options: CompactOptions = {  }): Effect.Effect<JournalCheckpoint, LogicError> {
     return Effect.gen({ self: this }, function* () {
   const isBound = (name: string) => Object.hasOwn(this.environment, name);
   const idempotency = (this._idempotency).size === 0 ? undefined : Object.fromEntries(this._idempotency);
+  const txHistory = options.retainHistory === true ? encodeWire(this._database.txLog) : undefined;
   let checkpoint: JournalCheckpoint;
   if (this.store.blockStore === undefined) {
     const snapshot = yield* saveDatabase(this._database, { isBound });
-    checkpoint = { ...((idempotency === undefined ? {  } : { idempotency })), "revision": this._revision, "snapshot": encodeWire(snapshot), "timestampMs": Date.now() };
+    checkpoint = { ...((idempotency === undefined ? {  } : { idempotency })), "revision": this._revision, "snapshot": encodeWire(snapshot), "timestampMs": Date.now(), ...((txHistory === undefined ? {  } : { txHistory })) };
   } else {
     const prollyRoot = yield* snapshotDatabaseToProlly(this._database, this.store.blockStore, { isBound });
-    checkpoint = { ...((idempotency === undefined ? {  } : { idempotency })), prollyRoot, "revision": this._revision, "timestampMs": Date.now() };
+    checkpoint = { ...((idempotency === undefined ? {  } : { idempotency })), prollyRoot, "revision": this._revision, "timestampMs": Date.now(), ...((txHistory === undefined ? {  } : { txHistory })) };
   }
   yield* this.store.saveCheckpoint(checkpoint);
   return checkpoint;
@@ -630,16 +653,18 @@ export class JournaledDatabase extends JournalView {
   this._revision += 1;
   this._merkle.invalidate();
   const isBound = (name: string) => Object.hasOwn(this.environment, name);
+  const prevCheckpoint = yield* this.store.latestCheckpoint();
+  const scrubbedTxHistory = (prevCheckpoint !== undefined) && (prevCheckpoint.txHistory !== undefined) ? encodeWire(this._database.txLog) : undefined;
   let checkpoint: JournalCheckpoint;
   if (this.store.blockStore === undefined) {
     {
       const snapshot = yield* saveDatabase(this._database, { isBound });
-      checkpoint = { "revision": this._revision, "snapshot": encodeWire(snapshot), "timestampMs": Date.now() };
+      checkpoint = { "revision": this._revision, "snapshot": encodeWire(snapshot), "timestampMs": Date.now(), ...((scrubbedTxHistory === undefined ? {  } : { "txHistory": scrubbedTxHistory })) };
     }
   } else {
     {
       const prollyRoot = yield* snapshotDatabaseToProlly(this._database, this.store.blockStore, { isBound });
-      checkpoint = { prollyRoot, "revision": this._revision, "timestampMs": Date.now() };
+      checkpoint = { prollyRoot, "revision": this._revision, "timestampMs": Date.now(), ...((scrubbedTxHistory === undefined ? {  } : { "txHistory": scrubbedTxHistory })) };
     }
   }
   if (this.store.replaceHistory !== undefined) {

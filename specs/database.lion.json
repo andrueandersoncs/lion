@@ -221,6 +221,12 @@
       ]
     },
     {
+      "from": "@/services/database",
+      "names": [
+        "LionDatabaseService"
+      ]
+    },
+    {
       "from": "@/services/evaluation",
       "typeNames": [
         "LionEnvironmentService"
@@ -1330,6 +1336,63 @@
                         ".",
                         "source",
                         "certified"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "source",
+                      "fulltext"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "fulltext",
+                      [
+                        "cond",
+                        [
+                          "clone",
+                          [
+                            "array/make",
+                            [
+                              "spread",
+                              [
+                                ".",
+                                "source",
+                                "fulltext"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            ".",
+                            "source",
+                            "fulltext"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -14995,19 +15058,30 @@
                 [
                   "return",
                   [
-                    "withAsker",
+                    ".call",
                     [
-                      ".",
-                      "database",
-                      "model"
-                    ],
-                    [
-                      "use",
+                      "withAsker",
                       [
                         ".",
                         "database",
                         "model"
+                      ],
+                      [
+                        "use",
+                        [
+                          ".",
+                          "database",
+                          "model"
+                        ]
                       ]
+                    ],
+                    "pipe",
+                    [
+                      ".call",
+                      "Effect",
+                      "provideService",
+                      "LionDatabaseService",
+                      "database"
                     ]
                   ]
                 ]
