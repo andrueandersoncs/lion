@@ -21,7 +21,10 @@ import {
   readGeneratedArtifactsManifest,
 } from "./generated-paths.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
-import { SEMANTIC_UNION_MERGERS } from "./merge-driver.ts";
+import {
+  SEMANTIC_MERGE_RULES,
+  SEMANTIC_UNION_MERGERS,
+} from "./merge-driver.ts";
 import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
 import { POLICY_EXTENSIONS } from "./policy/extensions.ts";
@@ -165,6 +168,11 @@ export interface ManifestDuplicateKeyFact {
   readonly key: string;
 }
 
+export interface GitattributesMergeDriverFact {
+  readonly driver: string;
+  readonly pattern: string;
+}
+
 export interface ScopeOwnerOverlapFact {
   readonly check: string;
   readonly foreignPath: string;
@@ -197,6 +205,7 @@ export interface RepoFacts {
   readonly frictionSurfaceCounts?: readonly FrictionSurfaceCountFact[];
   readonly gitattributeMerges?: readonly GitattributeMergeFact[];
   readonly gitattributesDrivers?: readonly ArtifactDriverFact[];
+  readonly gitattributesMergeDrivers?: readonly GitattributesMergeDriverFact[];
   readonly httpRoutes?: readonly string[];
   readonly legacyFrictionCount?: number;
   readonly lockfileWorkspaceDeps?: readonly WorkspaceDepRangeFact[];
@@ -209,6 +218,7 @@ export interface RepoFacts {
   readonly readMessages?: readonly string[];
   readonly runtimeImports?: readonly RuntimeImportFact[];
   readonly scopeOwnerOverlaps?: readonly ScopeOwnerOverlapFact[];
+  readonly semanticMergeTargets?: readonly string[];
   readonly semanticUnionPatterns?: readonly SemanticUnionPatternFact[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly specModules?: readonly SpecModuleFact[];
@@ -1703,6 +1713,35 @@ const readReachMapForPolicy = (repoRoot: string): ReachMapLike | undefined => {
   }
 };
 
+const GITATTR_MERGE_RE = /^(\S+)\s+.*\bmerge=(\S+)/;
+
+/** Parses `merge=<driver>` attribute lines from `.gitattributes`. */
+export const parseGitattributesMergeDrivers = (
+  text: string
+): GitattributesMergeDriverFact[] => {
+  const out: GitattributesMergeDriverFact[] = [];
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    if (line.length === 0 || line.startsWith("#")) {
+      continue;
+    }
+    const match = GITATTR_MERGE_RE.exec(line);
+    if (match?.[1] !== undefined && match[2] !== undefined) {
+      out.push({ driver: match[2], pattern: match[1] });
+    }
+  }
+  return out;
+};
+
+const collectGitattributesMergeDrivers = (
+  repoRoot: string
+): GitattributesMergeDriverFact[] => {
+  const file = join(repoRoot, ".gitattributes");
+  return existsSync(file)
+    ? parseGitattributesMergeDrivers(readFileSync(file, "utf8"))
+    : [];
+};
+
 const TRAILING_SLASH_RE = /\/+$/;
 
 const normalizeScope = (path: string): string =>
@@ -1850,6 +1889,10 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const turboData = collectTurboConfigData(repoRoot);
   const mergeAttrData = collectGitattributeMergeData(repoRoot);
   const manifestDuplicateKeys = collectManifestDuplicateKeys(repoRoot);
+  const gitattributesMergeDrivers = collectGitattributesMergeDrivers(repoRoot);
+  const semanticMergeTargets = SEMANTIC_MERGE_RULES.flatMap(
+    (rule) => rule.gitattributesPatterns
+  );
   const scopeOwnerOverlaps = collectScopeOwnerOverlaps(repoRoot);
   const rawWallClockAssertions = collectRawWallClockAssertions(repoRoot);
   const extraAtoms = POLICY_EXTENSIONS.flatMap((ext) =>
@@ -1880,6 +1923,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     frictionSurfaceCounts: frictionData.frictionSurfaceCounts,
     gitattributeMerges: mergeAttrData.gitattributeMerges,
     gitattributesDrivers: artifactData.gitattributesDrivers,
+    gitattributesMergeDrivers,
     httpRoutes: docsData.httpRoutes,
     legacyFrictionCount: frictionData.legacyFrictionCount,
     lockfileWorkspaceDeps: lockData.lockfileWorkspaceDeps,
@@ -1892,6 +1936,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     readMessages: collectReadMessages(repoRoot),
     runtimeImports: collectWorkspaceRuntimeImports(repoRoot),
     scopeOwnerOverlaps,
+    semanticMergeTargets,
     semanticUnionPatterns: mergeAttrData.semanticUnionPatterns,
     sourceFiles: srcData.sourceFiles,
     specModules: specData.specModules,
@@ -1958,6 +2003,34 @@ const pushArtifactAndWorkspaceAtoms = (
   }
 };
 
+const pushGovernanceAtoms = (atoms: unknown[], facts: RepoFacts): void => {
+  pushUnary(atoms, "semantic_merge_target", facts.semanticMergeTargets);
+  for (const entry of facts.gitattributesMergeDrivers ?? []) {
+    atoms.push([
+      "gitattributes_merge_driver",
+      q(entry.pattern),
+      q(entry.driver),
+    ]);
+  }
+  for (const overlap of facts.scopeOwnerOverlaps ?? []) {
+    atoms.push([
+      "scope_owner_overlap",
+      q(overlap.check),
+      q(overlap.scope),
+      q(overlap.foreignPath),
+    ]);
+  }
+  for (const raw of facts.rawWallClockAssertions ?? []) {
+    atoms.push(["raw_wall_clock_assertion", q(raw.path), q(raw.detail)]);
+  }
+  for (const entry of facts.semanticUnionPatterns ?? []) {
+    atoms.push(["semantic_union_pattern", q(entry.id), q(entry.pattern)]);
+  }
+  for (const attr of facts.gitattributeMerges ?? []) {
+    atoms.push(["gitattribute_merge", q(attr.pattern), q(attr.driver)]);
+  }
+};
+
 const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   for (const dep of facts.workspaceDeclaredDeps ?? []) {
     atoms.push([
@@ -1997,23 +2070,7 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
     atoms.push(["friction_surface_count", q(entry.surface), entry.count]);
   }
   pushArtifactAndWorkspaceAtoms(atoms, facts);
-  for (const overlap of facts.scopeOwnerOverlaps ?? []) {
-    atoms.push([
-      "scope_owner_overlap",
-      q(overlap.check),
-      q(overlap.scope),
-      q(overlap.foreignPath),
-    ]);
-  }
-  for (const raw of facts.rawWallClockAssertions ?? []) {
-    atoms.push(["raw_wall_clock_assertion", q(raw.path), q(raw.detail)]);
-  }
-  for (const entry of facts.semanticUnionPatterns ?? []) {
-    atoms.push(["semantic_union_pattern", q(entry.id), q(entry.pattern)]);
-  }
-  for (const attr of facts.gitattributeMerges ?? []) {
-    atoms.push(["gitattribute_merge", q(attr.pattern), q(attr.driver)]);
-  }
+  pushGovernanceAtoms(atoms, facts);
 };
 
 const pushGuaranteeAtoms = (atoms: unknown[], facts: RepoFacts): void => {

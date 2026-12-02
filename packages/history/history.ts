@@ -17,6 +17,10 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { stdlib } from "@lionlang/core/modules";
 import { Cause, Effect, Exit } from "effect";
 import {
+  findStaleBuiltPackages as findStaleDistPackages,
+  refreshStaleBuiltPackages,
+} from "../metrics/src/dist-freshness.ts";
+import {
   checkCachedPages,
   findStaleBuiltPackages,
   historyFingerprint,
@@ -349,10 +353,49 @@ export const unexpectedNoArgCommandError = (
   return undefined;
 };
 
+const DIST_SENSITIVE_COMMANDS = new Set([
+  "ask",
+  "at-risk",
+  "check",
+  "plan",
+  "write",
+]);
+
+/** True when a `history` CLI subcommand evaluates Lion probes/models against built `dist/`. */
+export const needsFreshDistForCommand = (command: string): boolean =>
+  DIST_SENSITIVE_COMMANDS.has(command);
+
 if (import.meta.main) {
   const [command = "", ...args] = process.argv.slice(2);
   const extraError = unexpectedNoArgCommandError(command, args);
   const chosen = COMMANDS[command];
+  if (
+    extraError === undefined &&
+    chosen !== undefined &&
+    needsFreshDistForCommand(command) &&
+    process.env.LION_DIST_REFRESHED !== "1" &&
+    process.env.LION_AUTO_BUILD_DIST !== "0"
+  ) {
+    const stale = findStaleDistPackages(REPOSITORY);
+    if (stale.length > 0) {
+      console.log(
+        `[history] Rebuilding ${stale.length} stale dist package(s) before "${command}": ${stale.map((p) => p.name).join(", ")}...`
+      );
+      const refreshed = refreshStaleBuiltPackages(REPOSITORY, stale);
+      if (!refreshed.ok) {
+        console.error(
+          `Failed to rebuild stale built packages (${stale.map((p) => p.name).join(", ")}). Run \`bun run build\` and retry.`
+        );
+        process.exit(1);
+      }
+      const rerun = spawnSync(process.execPath, process.argv.slice(1), {
+        cwd: process.cwd(),
+        env: { ...process.env, LION_DIST_REFRESHED: "1" },
+        stdio: "inherit",
+      });
+      process.exit(rerun.status ?? 1);
+    }
+  }
   let effect: Effect.Effect<Outcome, unknown>;
   if (extraError !== undefined) {
     effect = Effect.succeed({ ok: false, text: extraError });

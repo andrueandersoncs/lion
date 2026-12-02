@@ -940,6 +940,31 @@
   ],
   [
     "relation",
+    "scope_owner_overlap",
+    [
+      "check",
+      "scope",
+      "foreign_path"
+    ],
+    {
+      "certified": true,
+      "description": "reads_scope entry in affected.json whose path shadows or matches an output owned by a different generator"
+    }
+  ],
+  [
+    "relation",
+    "raw_wall_clock_assertion",
+    [
+      "path",
+      "detail"
+    ],
+    {
+      "certified": true,
+      "description": "Test or build script asserting a raw unscaled performance.now() / Date.now() millisecond literal"
+    }
+  ],
+  [
+    "relation",
     "semantic_union_pattern",
     [
       "id",
@@ -2483,6 +2508,47 @@
     "rule",
     [
       "policy_violation",
+      "scope-owner-overlap",
+      "?check",
+      "?detail"
+    ],
+    [
+      "scope_owner_overlap",
+      "?check",
+      "?scope",
+      "?foreign"
+    ],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "scope \"",
+        "?scope",
+        "\" shadows foreign generator output \"",
+        "?foreign",
+        "\""
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "unscaled-wall-clock-assertion",
+      "?path",
+      "?detail"
+    ],
+    [
+      "raw_wall_clock_assertion",
+      "?path",
+      "?detail"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
       "missing-policy-hint",
       "?kind",
       "add a declarative policy_hint fact for this violation kind in policy/repo-invariants.json"
@@ -3252,69 +3318,32 @@
   ],
   [
     "relation",
-    "scope_owner_overlap",
+    "semantic_merge_target",
     [
-      "check",
-      "scope",
-      "foreign_path"
+      "pattern"
     ],
     {
       "certified": true,
-      "description": "reads_scope entry in affected.json whose path shadows or matches an output owned by a different generator"
+      "description": "Gitattributes pattern declared in SEMANTIC_MERGE_RULES requiring merge=lion-generated",
+      "key": [
+        "pattern"
+      ]
     }
   ],
   [
     "relation",
-    "raw_wall_clock_assertion",
+    "gitattributes_merge_driver",
     [
-      "path",
-      "detail"
+      "pattern",
+      "driver"
     ],
     {
       "certified": true,
-      "description": "Test or build script asserting a raw unscaled performance.now() / Date.now() millisecond literal"
-    }
-  ],
-  [
-    "rule",
-    [
-      "policy_violation",
-      "scope-owner-overlap",
-      "?check",
-      "?detail"
-    ],
-    [
-      "scope_owner_overlap",
-      "?check",
-      "?scope",
-      "?foreign"
-    ],
-    [
-      "=",
-      "?detail",
-      [
-        "string/concat",
-        "scope \"",
-        "?scope",
-        "\" shadows foreign generator output \"",
-        "?foreign",
-        "\""
+      "description": "Merge driver mapping declared in .gitattributes",
+      "key": [
+        "pattern"
       ]
-    ]
-  ],
-  [
-    "rule",
-    [
-      "policy_violation",
-      "unscaled-wall-clock-assertion",
-      "?path",
-      "?detail"
-    ],
-    [
-      "raw_wall_clock_assertion",
-      "?path",
-      "?detail"
-    ]
+    }
   ],
   [
     "fact",
@@ -3420,11 +3449,6 @@
     ],
     [
       "policy_hint",
-      "scope-owner-overlap",
-      "narrow reads_scope for {subject} in packages/metrics/src/affected.json ({detail}) to list only paths owned by that generator"
-    ],
-    [
-      "policy_hint",
       "spec-coverage-ratchet",
       "restore {subject} ({detail}) at or above spec_coverage_floor by adding verified theorems/functions in specs/*.lion.json"
     ],
@@ -3495,11 +3519,6 @@
     ],
     [
       "policy_hint",
-      "unscaled-wall-clock-assertion",
-      "replace raw wall-clock literal in {subject} ({detail}) with loadScaledBudgetMs(...) from vitest.shared.ts"
-    ],
-    [
-      "policy_hint",
       "vacuous-spec-theorem",
       "replace trivial/vacuous theorem {detail} in {subject} with a grounded property over its function"
     ],
@@ -3522,6 +3541,42 @@
       "policy_hint",
       "version-drift",
       "align {subject} version declarations ({detail}) to a single consistent version"
+    ],
+    [
+      "policy_hint",
+      "unregistered-semantic-merge-target",
+      "add `{subject} merge=lion-generated` to .gitattributes"
+    ],
+    [
+      "policy_hint",
+      "scope-owner-overlap",
+      "narrow reads_scope for {subject} in packages/metrics/src/affected.json ({detail}) to list only paths owned by that generator"
+    ],
+    [
+      "policy_hint",
+      "unscaled-wall-clock-assertion",
+      "replace raw wall-clock literal in {subject} ({detail}) with loadScaledBudgetMs(...) from vitest.shared.ts"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "unregistered-semantic-merge-target",
+      "?pattern",
+      "missing `merge=lion-generated` entry in .gitattributes"
+    ],
+    [
+      "semantic_merge_target",
+      "?pattern"
+    ],
+    [
+      "not",
+      [
+        "gitattributes_merge_driver",
+        "?pattern",
+        "lion-generated"
+      ]
     ]
   ]
 ]

@@ -1,0 +1,76 @@
+[
+  {
+    "case": "semantic-lion-program-merge-and-gitattributes-gate",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "md", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["define", "ga", ["repo/read", ".gitattributes"]],
+      ["define", "pol", ["repo/read", "policy/repo-invariants.json"]],
+      ["define", "fric", ["repo/read", "policy/friction/semantic-program-merge-and-history-cache.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "md", "export const mergeLionProgramJson"],
+            ["string/includes", "ga", "policy/repo-invariants.json merge=lion-generated"],
+            ["string/includes", "ga", "packages/metrics/src/affected.json merge=lion-generated"],
+            ["string/includes", "ga", "history/core.json merge=lion-generated"],
+            ["string/includes", "pol", "unregistered-semantic-merge-target"],
+            ["string/includes", "fric", "multi-block-lion-program-tail-conflicts"]
+          ],
+          ["quote", "universal"]
+        ],
+        ["else", ["quote", "narrow"]]
+      ]
+    ]
+  },
+  {
+    "case": "history-cache-staging-invariant",
+    "area": "record",
+    "program": [
+      "begin",
+      ["define", "cache", ["repo/read", "packages/history/src/cache.ts"]],
+      ["define", "fric", ["repo/read", "policy/friction/semantic-program-merge-and-history-cache.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "cache", "export const filterStagedHistoryRenames"],
+            ["string/includes", "cache", "--diff-filter=R"],
+            ["string/includes", "fric", "history-cache-busted-by-git-add"]
+          ],
+          ["quote", "preserved"]
+        ],
+        ["else", ["quote", "busted"]]
+      ]
+    ]
+  },
+  {
+    "case": "history-probes-parallel-async",
+    "area": "record",
+    "program": [
+      "begin",
+      ["define", "repo", ["repo/read", "packages/history/src/repo.ts"]],
+      ["define", "probes", ["repo/read", "packages/history/src/probes.ts"]],
+      ["define", "fric", ["repo/read", "policy/friction/semantic-program-merge-and-history-cache.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "repo", "spawn("],
+            ["string/includes", "repo", "inFlight"],
+            ["string/includes", "probes", "concurrency:"],
+            ["string/includes", "probes", "writeIfChanged"],
+            ["string/includes", "fric", "sequential-spawn-sync-history-probes"]
+          ],
+          ["quote", "concurrent"]
+        ],
+        ["else", ["quote", "sequential"]]
+      ]
+    ]
+  }
+]
