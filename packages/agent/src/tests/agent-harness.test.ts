@@ -340,4 +340,153 @@ describe("@lionlang/agent declarative reactive harness", () => {
       }),
     { arbitrary: { runs: 20 } }
   );
+
+  it.effect.prop(
+    "runs deterministic codelet_fact derivations and invariant-gated opt-in reflex acts strictly before infer without mutating decisions",
+    {
+      highPrio: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 50, maximum: 100 }))
+      ),
+      lowPrio: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 49 }))
+      ),
+      payloadWord: word,
+    },
+    ({ highPrio, lowPrio, payloadWord }) =>
+      Effect.promise(async () => {
+        const reflexCalls: string[] = [];
+        let seenCodelets: readonly {
+          readonly codelet: string;
+          readonly priority: number;
+          readonly topic: string;
+        }[] = [];
+        let seenNotes: readonly {
+          readonly content: string;
+          readonly topic: string;
+        }[] = [];
+
+        const host = await Effect.runPromise(
+          createAgentHost({
+            codelet: {
+              runReflex: (req) =>
+                Effect.sync(() => {
+                  reflexCalls.push(req.reflex);
+                  return { content: `reflex:${req.reflex}:${req.prompt}` };
+                }),
+            },
+            model: {
+              generate: (req) =>
+                Effect.sync(() => {
+                  seenCodelets = (req.codelets ?? []).map((c) => ({
+                    codelet: c.codelet,
+                    priority: c.priority,
+                    topic: c.topic,
+                  }));
+                  seenNotes = req.notes.map((n) => ({
+                    content: n.content,
+                    topic: n.topic,
+                  }));
+                  return { text: `done:${req.turnSeq}` };
+                }),
+              summarize: () => Effect.succeed("summary"),
+            },
+            workspace: createMemoryWorkspace(),
+          })
+        );
+
+        // Register two deterministic pure-Lion codelet rules + one active reflex + one disabled reflex.
+        const setup = host.commitMemory([
+          "begin",
+          [
+            "rule",
+            [
+              "codelet_fact",
+              "?seq",
+              "low-codelet",
+              lowPrio,
+              "hint-low",
+              "low-info",
+            ],
+            ["message", "?seq", "user", "?txt", "?_"],
+            ["string/includes", "?txt", quoteData(payloadWord)],
+          ],
+          [
+            "rule",
+            [
+              "codelet_fact",
+              "?seq",
+              "high-codelet",
+              highPrio,
+              "hint-high",
+              "high-info",
+            ],
+            ["message", "?seq", "user", "?txt", "?_"],
+            ["string/includes", "?txt", quoteData(payloadWord)],
+          ],
+          [
+            "fact",
+            [
+              "codelet_reflex",
+              "jev-urgent",
+              "system-one",
+              quoteData(payloadWord),
+              90,
+            ],
+            [
+              "codelet_reflex",
+              "disabled-reflex",
+              "system-one",
+              quoteData(payloadWord),
+              99,
+            ],
+            [
+              "codelet_reflex_disabled",
+              "disabled-reflex",
+              "failed-held-out-credit",
+            ],
+            [
+              "codelet_reflex",
+              "blocked-kind-reflex",
+              "../unsafe",
+              quoteData(payloadWord),
+              99,
+            ],
+          ],
+        ]);
+        expect(setup.ok).toBe(true);
+
+        const turn = await host.submitUserMessage(
+          `please check ${payloadWord}`
+        );
+        expect(turn.phase).toBe("idle");
+        // Reflex act fired strictly before infer; disabled and policy-blocked reflexes never fired.
+        expect(turn.executedActs.map((a) => a.kind)).toEqual([
+          "codelet",
+          "infer",
+        ]);
+        expect(reflexCalls).toEqual(["jev-urgent"]);
+
+        // Deterministic priority ordering (-priority, codelet, topic) passed to inference.
+        expect(seenCodelets).toEqual([
+          { codelet: "high-codelet", priority: highPrio, topic: "hint-high" },
+          { codelet: "low-codelet", priority: lowPrio, topic: "hint-low" },
+        ]);
+
+        // Reflex output recorded strictly as an advisory agent_note, never an agent_decision.
+        expect(
+          seenNotes.some(
+            (n) =>
+              n.topic === "codelet:jev-urgent" &&
+              n.content.includes(payloadWord)
+          )
+        ).toBe(true);
+        const decisions = host.queryMemory([
+          "find",
+          "?id",
+          ["active_decision", "?id", "?_", "?_"],
+        ]);
+        expect(decisions.value).toEqual([]);
+      }),
+    { arbitrary: { runs: 20 } }
+  );
 });

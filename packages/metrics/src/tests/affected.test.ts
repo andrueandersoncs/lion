@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -14,6 +20,7 @@ import {
   READS_SCOPE_MAP,
   type Reached,
   type ReachMap,
+  readWorkingTreeEntry,
 } from "../affected.ts";
 import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
@@ -734,6 +741,35 @@ describe("the reach map", () => {
         expect(merged.tests.find((t) => t.test === retraceNew.test)).toEqual(
           retraceNew
         );
+      }
+    }
+  );
+
+  it.prop(
+    "readWorkingTreeEntry returns symlink targets (including directory symlinks), file contents, and undefined for directories or missing paths",
+    {
+      body: word,
+      dirName: word,
+      fileName: word,
+      linkName: word,
+    },
+    ({ body, dirName, fileName, linkName }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-affected-entry-"));
+      try {
+        const dirPath = join(root, `dir-${dirName}`);
+        const filePath = join(root, `file-${fileName}.txt`);
+        const dirLinkPath = join(root, `link-dir-${linkName}`);
+        const missingPath = join(root, `missing-${fileName}`);
+        mkdirSync(dirPath, { recursive: true });
+        writeFileSync(filePath, body, "utf8");
+        symlinkSync(`dir-${dirName}`, dirLinkPath);
+
+        expect(readWorkingTreeEntry(filePath)).toBe(body);
+        expect(readWorkingTreeEntry(dirLinkPath)).toBe(`dir-${dirName}`);
+        expect(readWorkingTreeEntry(dirPath)).toBeUndefined();
+        expect(readWorkingTreeEntry(missingPath)).toBeUndefined();
+      } finally {
+        rmSync(root, { force: true, recursive: true });
       }
     }
   );

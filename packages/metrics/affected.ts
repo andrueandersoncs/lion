@@ -45,6 +45,7 @@ import {
   pick,
   type Reached,
   type ReachMap,
+  readWorkingTreeEntry,
 } from "./src/affected.ts";
 import { probeReads, rulePredictions } from "./src/at-risk.ts";
 import { copyWorkingTree, removeCheckout } from "./src/checkout.ts";
@@ -89,7 +90,7 @@ const git = (...words: string[]) =>
     .filter((line) => line !== "");
 
 /** Maps any changed `specs/*.lion.json` file to its declared generated target `.ts` path. */
-const expandSpecTargets = (files: readonly string[]): string[] => {
+export const expandSpecTargets = (files: readonly string[]): string[] => {
   const expanded = new Set(files);
   for (const file of files) {
     if (!(file.startsWith("specs/") && file.endsWith(".lion.json"))) {
@@ -132,11 +133,9 @@ const shown = (ref: string, path: string): string | undefined => {
   return ran.status === 0 ? ran.stdout : undefined;
 };
 
-/** A file's text in the working tree, or none where it is gone. */
-const onDisk = (path: string): string | undefined => {
-  const full = join(REPOSITORY, path);
-  return existsSync(full) ? readFileSync(full, "utf8") : undefined;
-};
+/** A file's text in the working tree, or symlink target / none where absent. */
+const onDisk = (path: string): string | undefined =>
+  readWorkingTreeEntry(join(REPOSITORY, path));
 
 /** Classifies root JSON config edits (`package.json`, `turbo.json`) whose diff is scoped to specific packages. */
 const scopedRootsOf = (
@@ -300,7 +299,7 @@ const check = async ({ ask, checked }: Context) => {
   process.exitCode = unsound === 0 ? 0 : 1;
 };
 
-const mapPackagesOf = (map: ReachMap): string[] => [
+export const mapPackagesOf = (map: ReachMap): string[] => [
   ...new Set([
     ...map.tests.map((t) => t.package),
     ...map.tests.flatMap((t) => t.packages),
@@ -706,4 +705,6 @@ const main = async () => {
   }
 };
 
-await main();
+if (import.meta.main) {
+  await main();
+}

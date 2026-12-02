@@ -28,6 +28,11 @@
   ],
   [
     "schema",
+    "ProseText",
+    ["schema/anyOf", "value/string?", ["schema/arrayOf", "value/string?"]]
+  ],
+  [
+    "schema",
     "DocPageRow",
     {
       "id": "value/string?",

@@ -1,0 +1,322 @@
+[
+  {
+    "feature": "agent-global-workspace-codelets",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "harness", ["repo/read", "packages/agent/src/harness.json"]],
+      ["define", "runtime", ["repo/read", "packages/agent/src/runtime.ts"]],
+      [
+        "and",
+        ["string/includes", "harness", "codelet_fact"],
+        ["string/includes", "harness", "codelet_reflex"],
+        ["string/includes", "harness", "safe_pending_codelet_reflex"],
+        ["string/includes", "harness", "\"reflexing\""],
+        ["string/includes", "runtime", "CodeletAdapter"]
+      ]
+    ]
+  },
+  {
+    "case": "agent-harness-codelets-phase",
+    "area": "packages",
+    "program": [
+      "begin",
+      ["define", "harness", ["repo/read", "packages/agent/src/harness.json"]],
+      ["define", "runtime", ["repo/read", "packages/agent/src/runtime.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "harness", "codelet_fact"],
+            ["string/includes", "harness", "safe_pending_codelet_reflex"],
+            ["string/includes", "harness", "codelet_reflex_blocked"],
+            ["string/includes", "harness", "\"reflexing\""],
+            ["string/includes", "runtime", "CodeletAdapter"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "feature": "codelet-on-off-credit-assignment",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/codelet-credit.ts"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "begin",
+            ["define", "src", ["repo/read", "packages/metrics/src/codelet-credit.ts"]],
+            [
+              "and",
+              ["string/includes", "src", "evaluateCodeletCredit"],
+              ["string/includes", "src", "heldOutLift"],
+              ["string/includes", "src", "overfitWarning"]
+            ]
+          ]
+        ],
+        ["else", false]
+      ]
+    ]
+  },
+  {
+    "case": "metrics-codelet-credit-assignment",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/codelet-credit.ts"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "begin",
+            ["define", "src", ["repo/read", "packages/metrics/src/codelet-credit.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "src", "evaluateCodeletCredit"],
+                  ["string/includes", "src", "heldOutLift"],
+                  ["string/includes", "src", "overfitWarning"]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "incomplete"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "feature": "bongard-rule-induction-library",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/bongard-induce.ts"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "begin",
+            ["define", "src", ["repo/read", "packages/metrics/src/bongard-induce.ts"]],
+            [
+              "and",
+              ["string/includes", "src", "induceBongardRules"],
+              ["string/includes", "src", "findRuleDivergence"]
+            ]
+          ]
+        ],
+        ["else", false]
+      ]
+    ]
+  },
+  {
+    "case": "metrics-bongard-rule-induction",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/bongard-induce.ts"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "begin",
+            ["define", "src", ["repo/read", "packages/metrics/src/bongard-induce.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "src", "induceBongardRules"],
+                  ["string/includes", "src", "findRuleDivergence"]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "incomplete"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "feature": "bayesian-posterior-abstain-library",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/bayesian-posterior.ts"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "begin",
+            ["define", "src", ["repo/read", "packages/metrics/src/bayesian-posterior.ts"]],
+            [
+              "and",
+              ["string/includes", "src", "approximateBayesianPosterior"],
+              ["string/includes", "src", "decideWithAbstention"]
+            ]
+          ]
+        ],
+        ["else", false]
+      ]
+    ]
+  },
+  {
+    "case": "metrics-bayesian-posterior-abstain",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/bayesian-posterior.ts"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "begin",
+            ["define", "src", ["repo/read", "packages/metrics/src/bayesian-posterior.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "src", "approximateBayesianPosterior"],
+                  ["string/includes", "src", "decideWithAbstention"]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "incomplete"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "feature": "host-metered-island-evolution",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/evolution-search.ts"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "begin",
+            ["define", "src", ["repo/read", "packages/metrics/src/evolution-search.ts"]],
+            [
+              "and",
+              ["string/includes", "src", "runIslandEvolution"],
+              ["string/includes", "src", "levinScore"]
+            ]
+          ]
+        ],
+        ["else", false]
+      ]
+    ]
+  },
+  {
+    "case": "metrics-host-metered-evolution",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/evolution-search.ts"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "begin",
+            ["define", "src", ["repo/read", "packages/metrics/src/evolution-search.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "src", "runIslandEvolution"],
+                  ["string/includes", "src", "levinScore"]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "incomplete"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "feature": "offline-ast-library-condensation",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/ast-condense.ts"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "begin",
+            ["define", "src", ["repo/read", "packages/metrics/src/ast-condense.ts"]],
+            [
+              "and",
+              ["string/includes", "src", "condenseLionCorpus"],
+              ["string/includes", "src", "analyze"],
+              ["string/includes", "src", "lint"]
+            ]
+          ]
+        ],
+        ["else", false]
+      ]
+    ]
+  },
+  {
+    "case": "metrics-offline-ast-condensation",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/ast-condense.ts"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "begin",
+            ["define", "src", ["repo/read", "packages/metrics/src/ast-condense.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "src", "condenseLionCorpus"],
+                  ["string/includes", "src", "analyze"],
+                  ["string/includes", "src", "lint"]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "incomplete"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
