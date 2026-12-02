@@ -6,7 +6,13 @@
  * gives the same text.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { readHistory, WORKING_TREE } from "./git.ts";
 import {
@@ -104,10 +110,10 @@ export const writeCommitSources = (
     rmSync(join(repository, folder, "notes", old), { force: true });
   }
   for (const commit of commits) {
-    writeFileSync(
-      join(sources, `${sourceId(commit.hash)}.txt`),
-      commitText(repository, commit.hash)
-    );
+    const outPath = join(sources, `${sourceId(commit.hash)}.txt`);
+    if (!existsSync(outPath)) {
+      writeFileSync(outPath, commitText(repository, commit.hash));
+    }
   }
   mkdirSync(join(sources, "notes"), { recursive: true });
   for (const entry of readEntries(repository, "history")) {

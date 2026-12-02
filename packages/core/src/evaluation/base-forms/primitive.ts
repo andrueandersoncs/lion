@@ -8,7 +8,7 @@
 import { Effect, Exit } from "effect";
 import { UnboundNameError, UndefinedYetError } from "@/errors/evaluation";
 import { type Compiled, Pending } from "@/evaluation/compiled";
-import { nearestNameInSorted } from "@/evaluation/edit-distance-kernel";
+import { nearestCrossModuleName, nearestNameInSorted } from "@/evaluation/edit-distance-kernel";
 import { boundNames, declares, lookup, type Scope, UNASSIGNED, UNBOUND } from "@/evaluation/environment";
 import { isLogicVariableName, isNamespacedName, LogicVariable } from "@/logic/terms";
 import type { JsonPrimitiveType } from "@/schemas/json-primitive";
@@ -25,7 +25,8 @@ export const nameOrString = (scope: Scope, name: string): Exit.Exit<string, Unbo
   const module = name.slice(0, (name.indexOf("/") + 1));
   const inModule = names.some(((candidate) => candidate.startsWith(module)));
   const nearest = nearestName(name, names, MAX_EDITS);
-  return inModule || (nearest !== null) ? Exit.fail(new UnboundNameError({ nearest, "unbound": name })) : Exit.succeed(name);
+  const suggestion = (nearest === null) && inModule ? nearestCrossModuleName(name, ([...(names)]).sort()) : nearest;
+  return inModule || (nearest !== null) ? Exit.fail(new UnboundNameError({ "nearest": suggestion, "unbound": name })) : Exit.succeed(name);
 };
 
 /** True when a string is read as a name where it is written: a `?name` wherever it stands, or a name a scope around it declares. */

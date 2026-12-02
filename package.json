@@ -11,6 +11,7 @@
     "fix": "ultracite fix",
     "build": "turbo build",
     "docs": "bun run --cwd packages/site-runtime docs",
+    "regen": "bun run extract --changed && bun run build && bun run docs && bun run history write",
     "typecheck": "turbo typecheck",
     "measure": "bun run --cwd packages/metrics measure",
     "bench": "bun run --cwd packages/metrics bench",

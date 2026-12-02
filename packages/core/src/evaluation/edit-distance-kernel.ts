@@ -6,6 +6,7 @@
  * - [prove] exceedsEditLimit is symmetric and false for equal lengths, and bareSuggestionMaxEdits is bounded in [1, 2] and monotone (proved: true, proof/valid?: true)
  * - [prove] editCellCost obeys match <= mismatch <= match + 1 and is bounded above by all three transition costs for all integers (proved: true, proof/valid?: true)
  * - [prove] editDistance satisfies identity, symmetry, pruning cutoff, and nearestNameInSorted deterministic selection (proved: true, proof/valid?: true)
+ * - [prove] nearestCrossModuleName matches normalized cross-module suffixes and rejects unrelated names (proved: true, proof/valid?: true)
  */
 
 /** Maximum edit distance allowed for bare call-head spelling suggestions (`2` for names of length >= 5, `1` otherwise). */
@@ -93,3 +94,41 @@ const nearestNameLoop = (name: string, candidates: readonly string[], __init_idx
 /** Selects the closest name in a pre-sorted candidate list within `maxEdits`, or null if none is close. */
 export const nearestNameInSorted = (name: string, sortedCandidates: readonly string[], maxEdits: number): string | null =>
   nearestNameLoop(name, sortedCandidates, 0, maxEdits, null, (maxEdits + 1));
+
+/** Normalizes a symbol suffix by lowercasing and stripping hyphens, underscores, and question marks. */
+const normalizeSymbolPart = (s: string): string =>
+  ((((s).toLowerCase()).replaceAll("-", "")).replaceAll("_", "")).replaceAll("?", "");
+
+/** Returns the part of a namespaced symbol after the first `/`, or `""` if there is no slash. */
+const symbolSuffix = (name: string): string => {
+  const slash = (name).indexOf("/");
+  if (slash < 0) {
+    return "";
+  }
+  return (name).slice((slash + 1), (name).length);
+};
+
+/** Tail-recursive scan finding the first sorted candidate whose normalized suffix exactly matches `target`. */
+const nearestCrossModuleLoop = (target: string, candidates: readonly string[], __init_idx: number): string | null => {
+  let idx = __init_idx;
+  while (true) {
+    if (idx >= (candidates).length) {
+      return null;
+    }
+    const cand = (candidates).at(idx) ?? "";
+    const candNorm = normalizeSymbolPart(symbolSuffix(cand));
+    if (candNorm === target) {
+      return cand;
+    }
+    idx += 1;
+  }
+};
+
+/** Finds the first sorted namespaced candidate in another module whose normalized suffix (length >= 3) exactly matches `name`'s suffix, returning `null` otherwise. */
+export const nearestCrossModuleName = (name: string, candidates: readonly string[]): string | null => {
+  const norm = normalizeSymbolPart(symbolSuffix(name));
+  if ((norm).length < 3) {
+    return null;
+  }
+  return nearestCrossModuleLoop(norm, candidates, 0);
+};

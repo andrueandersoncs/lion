@@ -1670,6 +1670,139 @@
           "agg_name"
         ],
         [
+          "rel",
+          "rule_rel",
+          [
+            "quote",
+            "rule"
+          ],
+          [
+            "quote",
+            "rel"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "rule_rel",
+            "?r",
+            "?rel"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?r",
+            [
+              "q",
+              [
+                "quote",
+                "rule"
+              ]
+            ]
+          ],
+          [
+            "notQuoted",
+            "?r"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?r",
+            1,
+            "?h"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?h",
+            "?rel"
+          ]
+        ],
+        [
+          "rel",
+          "mixed_aggregate_relation",
+          [
+            "quote",
+            "at"
+          ],
+          [
+            "quote",
+            "rel"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "mixed_aggregate_relation",
+            "?r2",
+            "?rel"
+          ],
+          [
+            "array/make",
+            "rule_rel",
+            "?r1",
+            "?rel"
+          ],
+          [
+            "array/make",
+            "head_agg",
+            "?r1",
+            "?_",
+            "?agg"
+          ],
+          [
+            "array/make",
+            "in",
+            "?agg",
+            [
+              "q",
+              [
+                "array/make",
+                "aggregate/count",
+                "aggregate/countUnique"
+              ]
+            ]
+          ],
+          [
+            "array/make",
+            "rule_rel",
+            "?r2",
+            "?rel"
+          ],
+          [
+            "array/make",
+            "not",
+            [
+              "array/make",
+              "head_agg",
+              "?r2",
+              "?_",
+              "?_"
+            ]
+          ],
+          [
+            "array/make",
+            "not",
+            [
+              "array/make",
+              "=",
+              "?r1",
+              "?r2"
+            ]
+          ]
+        ],
+        [
           "rule",
           [
             "array/make",
@@ -3650,6 +3783,26 @@
               ],
               [
                 "kv",
+                "mixedAgg",
+                [
+                  "array/make",
+                  "find",
+                  [
+                    "array/make",
+                    "array/make",
+                    "?p",
+                    "?r"
+                  ],
+                  [
+                    "array/make",
+                    "mixed_aggregate_relation",
+                    "?p",
+                    "?r"
+                  ]
+                ]
+              ],
+              [
+                "kv",
                 "proxyLength",
                 [
                   "array/make",
@@ -4103,7 +4256,7 @@
                 [
                   "as",
                   "raw",
-                  "{\n        readonly bareVarFact: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly listAsCall: [string, string][];\n        readonly multiGoal: [string, string][];\n        readonly proxyLength: [string, string][];\n      }"
+                  "{\n        readonly bareVarFact: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly listAsCall: [string, string][];\n        readonly mixedAgg: [string, string][];\n        readonly multiGoal: [string, string][];\n        readonly proxyLength: [string, string][];\n      }"
                 ]
               ],
               [
@@ -4323,6 +4476,36 @@
                             [
                               "quote",
                               "]."
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "pairWarnings",
+                        [
+                          ".",
+                          "found",
+                          "mixedAgg"
+                        ],
+                        [
+                          "lambda",
+                          [
+                            "_at",
+                            "rel"
+                          ],
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "Relation \""
+                            ],
+                            "rel",
+                            [
+                              "quote",
+                              "\" mixes an aggregating rule with a non-aggregating rule; compute the aggregate in a separate helper relation."
                             ]
                           ]
                         ]

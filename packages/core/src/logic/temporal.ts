@@ -8,6 +8,7 @@
 import { Effect } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
+import { lambdaOf } from "@/evaluation/special-forms/lambda";
 import { optionsObjectError } from "@/logic/bmc";
 import { compileQuery } from "@/logic/compile";
 import { type LogicDatabase, queryDatabase } from "@/logic/database";
@@ -404,6 +405,15 @@ const readRelationRows = (database: LogicDatabase, relation: RelationInfo) =>
 const maxStatesError = (caller: string, maxStates: number) =>
   logicError(`${caller} exceeded maxStates (${maxStates}) during state-space exploration.`);
 
+/** Validates upfront that a Lion lambda passed as a transition `step` function matches the expected parameter count. */
+const validateRefinesStepArity = (caller: string, step: unknown, expected: number, signature: string): Effect.Effect<void, EvaluationError> => {
+  const info = lambdaOf(step);
+  if ((info !== undefined) && !(info.rest) && (info.parameters.length !== expected)) {
+    return logicError(`${caller} expects a ${expected}-argument ${signature} step function, but found a lambda taking ${info.parameters.length} argument(s).`);
+  }
+  return Effect.void;
+};
+
 const stepColumnsError = (caller: string, name: string) =>
   logicError(`${caller} step relation "${name}" must have 2 (from, to) or 3 (from, action, to) columns.`);
 
@@ -489,7 +499,7 @@ const makeSuccessorFn = (database: LogicDatabase, step: unknown, actions: readon
     return logicError(`${caller} expects "step" to be a function or a 2/3-column relation, but found ${show(step)}.`);
   }
   if (actions !== undefined) {
-    return Effect.succeed(((state: unknown) => Effect.gen(function* () {
+    return (validateRefinesStepArity(caller, step, 2, "(state, action)")).pipe(Effect.as(((state: unknown) => Effect.gen(function* () {
   const out: TransitionStep[] = [];
   for (const action of actions) {
     const next = yield* call(step, state, action);
@@ -498,7 +508,7 @@ const makeSuccessorFn = (database: LogicDatabase, step: unknown, actions: readon
     }
   }
   return out;
-})));
+}))));
   }
   return Effect.succeed(((state: unknown) => Effect.flatMap(call(step, state), ((raw) => Array.isArray(raw) ? Effect.succeed(raw.map(normalizeTransitionItem)) : logicError(`${caller} step function without "actions" must return an array of transitions, but returned ${show(raw)}.`)))));
 };
@@ -705,6 +715,7 @@ const makeAbstractStepChecker = (database: LogicDatabase, abstractSpec: Record<s
     return yield* logicError(`proof/refines expects abstract.step to be a predicate/step function or relation, but found ${show(step)}.`);
   }
   if (actions !== undefined) {
+    yield* validateRefinesStepArity("proof/refines abstract", step, 2, "(state, action)");
     return (aFrom: unknown, aTo: unknown) => Effect.gen(function* () {
   for (const action of actions) {
     const next = yield* call(step, aFrom, action);

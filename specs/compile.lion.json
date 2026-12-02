@@ -6538,7 +6538,11 @@
             "isForm",
             "question",
             "proof/prove",
-            "proof/sensitivity"
+            "proof/sensitivity",
+            [
+              "quote",
+              "query"
+            ]
           ],
           [
             "begin",

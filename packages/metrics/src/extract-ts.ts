@@ -13,9 +13,17 @@
  * or when a `verified-kernel` spec lacks theorems or contains `runtimeOnly` code.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import { join, relative } from "node:path";
 import { Effect } from "effect";
+import ts from "typescript";
+import { measureSource } from "./code.ts";
 import {
   emitModuleRaw as emitStage0Raw,
   type LionModuleSpec,
@@ -27,6 +35,7 @@ import { emitModuleRaw as emitSelfHostedRaw } from "./lion-compiler.ts";
 
 export interface ExtractionResult {
   readonly code?: string;
+  readonly diagnostics?: readonly string[];
   readonly module: string;
   readonly ok: boolean;
   readonly specPath: string;
@@ -44,6 +53,94 @@ export interface BootstrapReport {
   readonly stage2Bytes: number;
   readonly theoremCount: number;
 }
+
+const CORE_COMPLEXITY_CEILING = 14;
+
+const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = {
+  "!": 'use ["not", x]',
+  "!=": 'use ["not", ["=", a, b]]',
+  "!==": 'use ["not", ["=", a, b]]',
+  "&&": 'use ["and", ...]',
+  "==": 'use ["=", a, b]',
+  "===": 'use ["=", a, b]',
+  "||": 'use ["or", ...]',
+};
+
+const walkSpecExpr = (expr: unknown, where: string, errors: string[]): void => {
+  if (!Array.isArray(expr) || expr.length === 0) {
+    return;
+  }
+  const head = expr[0];
+  if (head === "quote" || head === "regex") {
+    return;
+  }
+  if (typeof head === "string" && Object.hasOwn(INVALID_OPERATOR_HINTS, head)) {
+    errors.push(
+      `${where}: invalid Lion spec operator "${head}" (${INVALID_OPERATOR_HINTS[head]})`
+    );
+  }
+  for (let i = 1; i < expr.length; i += 1) {
+    walkSpecExpr(expr[i], where, errors);
+  }
+};
+
+/** Validates spec expressions for disallowed operator heads before compiling TypeScript. */
+export const validateSpecExpressions = (
+  spec: LionModuleSpec
+): readonly string[] => {
+  const errors: string[] = [];
+  for (const fn of spec.functions) {
+    walkSpecExpr(fn.body, `function ${fn.name}`, errors);
+  }
+  for (const c of spec.constants ?? []) {
+    walkSpecExpr(c.value, `constant ${c.name}`, errors);
+  }
+  for (const cls of spec.classes ?? []) {
+    for (const m of cls.methods ?? []) {
+      walkSpecExpr(m.body, `method ${cls.name}.${m.name}`, errors);
+    }
+  }
+  return errors;
+};
+
+/** Parses emitted TypeScript and returns syntax diagnostics so broken code is never written. */
+export const validateEmittedTypeScript = (
+  code: string,
+  target: string
+): readonly string[] => {
+  const sf = ts.createSourceFile(
+    target,
+    code,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS
+  ) as ts.SourceFile & { readonly parseDiagnostics?: readonly ts.Diagnostic[] };
+  const parseDiags = sf.parseDiagnostics ?? [];
+  return parseDiags.map((d) => {
+    const pos =
+      d.start === undefined
+        ? ""
+        : `:${sf.getLineAndCharacterOfPosition(d.start).line + 1}`;
+    const msg = ts.flattenDiagnosticMessageText(d.messageText, " ");
+    return `${target}${pos}: syntax error: ${msg}`;
+  });
+};
+
+const checkCoreComplexityCeiling = (
+  code: string,
+  target: string
+): readonly string[] => {
+  if (!target.startsWith("packages/core/src/")) {
+    return [];
+  }
+  const metrics = measureSource(target, code);
+  if (metrics.worst.cyclomatic > CORE_COMPLEXITY_CEILING) {
+    return [
+      `${target}: function "${metrics.worst.name}" has cyclomatic complexity ${metrics.worst.cyclomatic} (ceiling ${CORE_COMPLEXITY_CEILING})`,
+    ];
+  }
+  return [];
+};
 
 const normalizeTrailingNewline = (raw: string): string =>
   raw.endsWith("\n") ? raw : `${raw}\n`;
@@ -219,7 +316,36 @@ export const verifyAndExtractSpec = (
       };
     }
 
+    const specErrors = validateSpecExpressions(spec);
+    if (specErrors.length > 0) {
+      return {
+        diagnostics: specErrors,
+        module: spec.module,
+        ok: false,
+        specPath: specRelPath,
+        target: spec.target,
+        theorems,
+      };
+    }
+
     const code = emitModuleTs(spec, specRelPath, theorems);
+    const syntaxErrors = validateEmittedTypeScript(code, spec.target);
+    const complexityErrors =
+      syntaxErrors.length === 0
+        ? checkCoreComplexityCeiling(code, spec.target)
+        : [];
+    const diagnostics = [...syntaxErrors, ...complexityErrors];
+    if (diagnostics.length > 0) {
+      return {
+        diagnostics,
+        module: spec.module,
+        ok: false,
+        specPath: specRelPath,
+        target: spec.target,
+        theorems,
+      };
+    }
+
     return {
       code,
       module: spec.module,
@@ -340,7 +466,9 @@ const applyExtractedOutput = (
 ): void => {
   const targetAbs = join(repoRoot, target);
   if (!checkOnly) {
-    writeFileSync(targetAbs, code, "utf8");
+    const tmpAbs = `${targetAbs}.tmp.${process.pid}`;
+    writeFileSync(tmpAbs, code, "utf8");
+    renameSync(tmpAbs, targetAbs);
     return;
   }
   const existing = existsSync(targetAbs) ? readFileSync(targetAbs, "utf8") : "";

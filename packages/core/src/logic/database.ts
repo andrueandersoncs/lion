@@ -17,7 +17,7 @@ import { factsName, originalName } from "@/logic/magic-kernel";
 import { maintain, type Pass, type Rows } from "@/logic/maintain";
 import { addNet, aggregateKind, answer, answerKey, type Change, changedAnswers, each, EMPTY, forgetBehind, found, isHomeQuestion, keyColumns, type LogicEffect, Model, type NetCounts, readable, type Sink, splitNet, term, type Tuple, tupleOf, TupleSet, UNDIRECTED, undo, type Vars } from "@/logic/model";
 import { boundsGoal, proveGoal, sensitivityGoal } from "@/logic/proof";
-import { type Assertion, assertionProblem, exampleOf, validateRelationParts } from "@/logic/query-options";
+import { applyQueryOptions, type Assertion, assertionProblem, exampleOf, parseQueryOptions, validateRelationParts } from "@/logic/query-options";
 import { tryBuildSpilledPushdownModel } from "@/logic/spine-pushdown";
 import { asked, components, dependencyEdges, equalityHome, type Flow, flowsOf, forbiddenQuestions, isOpaque, mentioned, reachableFrom, stronglyConnected } from "@/logic/strata";
 import { Atom, compareValues, type CustomMerge, type DeferredCall, getOrSet, isData, isForm, isGroundValue, type LionFunction, LogicForm, logicKey, LogicValue, LogicVariable, makeRelationValue, memoWeak, mergeKey, type MergeKind, mergeLabel, nameOf, pushMap, type RelationInfo, type RelationMetadata, relationOf, render, replaceVariables, schemaOf, show, termVariables, valueKey } from "@/logic/terms";
@@ -1146,8 +1146,20 @@ const modelOf = (database: LogicDatabase) => {
   model.prove = (goal, vars, options) => proveGoal(model, goal, vars, options);
   model.bounds = (target, goal, vars) => boundsGoal(model, target, goal, vars);
   model.sensitivity = (goal, vars) => sensitivityGoal(database, model, goal, vars);
+  model.query = (goal, options, vars) => queryIn(database, goal, options, vars);
   return model;
 };
+
+/** Evaluates a query form (with options and assertions) against `database`, substituting any bound outer variables in `vars`. */
+export const queryIn = (database: LogicDatabase, goal: unknown, options: unknown, vars: Vars): LogicEffect<unknown> =>
+  Effect.gen(function* () {
+  const resolved = vars.size > 0 ? replaceVariables(goal, ((v) => vars.get(v.name))) : goal;
+  const compiled = yield* compileQuery(resolved);
+  const parsed = yield* parseQueryOptions(options, compiled.outputs);
+  const rows = yield* queryDatabase(database, compiled);
+  yield* checkAssertion(database, "query", parsed.assert, rows, resolved);
+  return applyQueryOptions(rows, parsed);
+});
 
 /** Reads the database's model. While `use` runs, the model also answers the questions that waiting forms ask when they run. */
 const reading = <A>(database: LogicDatabase, use: (model: Model) => LogicEffect<A>): LogicEffect<A> =>

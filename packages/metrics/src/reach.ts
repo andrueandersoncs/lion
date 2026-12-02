@@ -14,7 +14,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Reached, ReachMap } from "./affected.ts";
 import { plainName } from "./functions.ts";
@@ -25,6 +25,20 @@ export const REACH = join(REPOSITORY, "out/reach");
 /** The map `bun run affected` reads. */
 export const MAP = join(REACH, "map.json");
 const TRACER = join(import.meta.dirname, "reach-trace.ts");
+
+/** Shared cross-worktree reach map stored in git's common dir when available. */
+export const sharedReachMapPath = (
+  root: string = REPOSITORY
+): string | undefined => {
+  const res = spawnSync("git", ["rev-parse", "--git-common-dir"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  const commonDir = res.status === 0 ? res.stdout.trim() : "";
+  return commonDir.length > 0
+    ? join(resolve(root, commonDir), "lion-reach-map.json")
+    : undefined;
+};
 
 /** What the tracer wrote for one test file. */
 export interface Traced {
@@ -311,7 +325,16 @@ export const mapReach = (
       (a, b) => Number(a.test > b.test) - Number(a.test < b.test)
     ),
   };
-  writeFileSync(MAP, `${JSON.stringify(map, null, 2)}\n`);
+  const serialized = `${JSON.stringify(map, null, 2)}\n`;
+  writeFileSync(MAP, serialized);
+  const shared = sharedReachMapPath(root);
+  if (shared !== undefined) {
+    try {
+      writeFileSync(shared, serialized);
+    } catch {
+      // Ignore read-only git common dir; local MAP is already written.
+    }
+  }
   return map;
 };
 
@@ -398,12 +421,21 @@ export const filesAt = (commit: string): string[] | undefined => {
  * The map the last `--map` wrote, with the test files there are now and the
  * files its commit held, or undefined when there is none.
  */
+const resolveMapPath = (): string | undefined => {
+  if (existsSync(MAP)) {
+    return MAP;
+  }
+  const shared = sharedReachMapPath(REPOSITORY);
+  return shared !== undefined && existsSync(shared) ? shared : undefined;
+};
+
 export const readMap = (): ReachMap | undefined => {
-  if (!existsSync(MAP)) {
+  const mapPath = resolveMapPath();
+  if (mapPath === undefined) {
     return;
   }
   const map = withTestFiles(
-    JSON.parse(readFileSync(MAP, "utf8")) as ReachMap,
+    JSON.parse(readFileSync(mapPath, "utf8")) as ReachMap,
     testFiles()
   );
   const files = filesAt(map.commit);

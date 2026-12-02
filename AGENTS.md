@@ -68,6 +68,9 @@ bun run build
 # Rebuild all docs (site, llms.txt, READMEs, AGENTS.md, CLAUDE.md, guidelines/) from docs-model/
 bun run docs
 
+# Regenerate extracted specs, builds, docs, and project history in one shot (e.g. after a rebase)
+bun run regen
+
 # Verify specs/*.lion.json and regenerate or check generated TS (core + self-hosted compiler)
 bun run extract --changed
 bun run extract --check
@@ -165,6 +168,7 @@ turbo typecheck --filter=@lionlang/core
 - After a change to something people see, such as the graph editor, the website, or a rendered page, **capture a screen recording** of the changed interaction working end to end, and provide it with the final response. Screenshots and logs may supplement the recording but never replace it. Do not commit proof into git.
 - For a change to the language, the CLI, the tools, or the docs' text, the proof is what ran: the properties that fail without the change, the output of `bun run compare` for the programs the change affects, and the measurements. Report them as they are in the final response.
 - Do not claim completion without the proof the change calls for.
+- **Friction & improvement reflection**: When you finish your work, include an answer to the following in your summary/response: what were your highest sources of friction during development? what can we do in Lion project itself to make it easier/faster/better/increased correctness/etc?
 
 ---
 

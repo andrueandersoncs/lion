@@ -130,7 +130,7 @@ export type Change = readonly [
 export type Derivation = | Match
   | { readonly rule: CompiledRule; readonly matches: readonly Match[] };
 
-type HomeMethod = "assume" | "bounds" | "explain" | "prove" | "sensitivity";
+type HomeMethod = "assume" | "bounds" | "explain" | "prove" | "query" | "sensitivity";
 
 type Found = Exclude<ReturnType<typeof candidates>, string>;
 
@@ -1447,7 +1447,7 @@ export const splitNet = (counts: NetCounts): {
 };
 
 export const isHomeQuestion = (value: unknown): value is LogicForm =>
-  isForm(value, "assuming", "why", "proof/prove") || isForm(value, "proof/bounds", "proof/optimize", "proof/sensitivity");
+  isForm(value, "assuming", "why", "query", "proof/prove") || isForm(value, "proof/bounds", "proof/optimize", "proof/sensitivity");
 
 /** Every answer of a body, for a body with few: they are all held at once. */
 export const matches = (model: Model, body: readonly Literal[], start: Vars = NO_VARS, optimistic = false) => {
@@ -2300,6 +2300,9 @@ export class Model {
   /** Computes all-derivations sensitivity & minimal retraction cut-sets for a goal. */
   sensitivity?: (goal: unknown, vars: Vars) => LogicEffect<unknown>;
 
+  /** Evaluates a query form (with options and assertions) against the active model's database. */
+  query?: (goal: unknown, options: unknown, vars: Vars) => LogicEffect<unknown>;
+
   constructor(facts: ReadonlyMap<string, TupleSet>, rules: readonly CompiledRule[], base?: Model) {
     this.facts = facts;
     this.rules = rules;
@@ -2326,7 +2329,7 @@ const FORM_TERMS: Readonly<
     string,
     (model: Model, form: LogicForm, vars: Vars) => LogicEffect<unknown>
   >
-> = { "assuming": (model, form, vars) => assumed(model, form, vars), "find": (model, form, vars) => findAll(model, form, vars), "proof/bounds": (model, q, vars) => withHome(model, q, vars, "bounds", ((bounds) => bounds(q.parts[0], q.parts[1], vars))), "proof/optimize": (model, q, vars) => withHome(model, q, vars, "bounds", ((bounds) => Effect.map(bounds(q.parts[1], q.parts[2], vars), ((res) => formatOptimizeResult((q.parts[0] === "max" ? "max" : "min"), res))))), "proof/prove": (model, q, vars) => withHome(model, q, vars, "prove", ((prove) => q.parts.length > 1 ? Effect.flatMap(term(model, q.parts[1], vars), ((opts) => prove(q.parts[0], vars, opts))) : prove(q.parts[0], vars))), "proof/sensitivity": (model, q, vars) => withHome(model, q, vars, "sensitivity", ((sensitivity) => sensitivity(q.parts[0], vars))), "some": (model, form, vars) => unknownOf(model, form, vars), "why": (model, form, vars) => explained(model, form, vars) };
+> = { "assuming": (model, form, vars) => assumed(model, form, vars), "find": (model, form, vars) => findAll(model, form, vars), "query": (model, q, vars) => withHome(model, q, vars, "query", ((runQuery) => runQuery(q.parts[0], q.parts[1], vars))), "proof/bounds": (model, q, vars) => withHome(model, q, vars, "bounds", ((bounds) => bounds(q.parts[0], q.parts[1], vars))), "proof/optimize": (model, q, vars) => withHome(model, q, vars, "bounds", ((bounds) => Effect.map(bounds(q.parts[1], q.parts[2], vars), ((res) => formatOptimizeResult((q.parts[0] === "max" ? "max" : "min"), res))))), "proof/prove": (model, q, vars) => withHome(model, q, vars, "prove", ((prove) => q.parts.length > 1 ? Effect.flatMap(term(model, q.parts[1], vars), ((opts) => prove(q.parts[0], vars, opts))) : prove(q.parts[0], vars))), "proof/sensitivity": (model, q, vars) => withHome(model, q, vars, "sensitivity", ((sensitivity) => sensitivity(q.parts[0], vars))), "some": (model, form, vars) => unknownOf(model, form, vars), "why": (model, form, vars) => explained(model, form, vars) };
 
 /** A model with no rows, for terms that ask no question. */
 let nothingDerived: Model | undefined;

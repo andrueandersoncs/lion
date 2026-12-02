@@ -524,12 +524,21 @@ export const EXPRESSIONS: readonly Expression[] = [
     boolean: true,
   },
   { name: "find", form: ["find", "?y", ["link", X, "?y"]] },
+  { name: "query", form: ["query", ["link", X, "?y"], { order: "?y" }] },
   {
     name: "assuming",
     form: [
       "assuming",
       ["fact", ["link", X, 9]],
       ["find", "?y", ["link", X, "?y"]],
+    ],
+  },
+  {
+    name: "assuming a query",
+    form: [
+      "assuming",
+      ["fact", ["link", X, 9]],
+      ["query", ["link", X, "?y"], { order: "?y" }],
     ],
   },
   {

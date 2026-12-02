@@ -170,6 +170,26 @@ const BINARY_OPS: Readonly<Record<string, string>> = {
   "value/equals?": "===",
 };
 
+const STATEMENT_FORMS = new Set([
+  "if",
+  "while",
+  "for",
+  "for-of",
+  "for-range",
+  "switch",
+  "try",
+  "throw",
+  "return",
+  "set!",
+  "set-prop!",
+  "set-index!",
+]);
+
+const isStatementForm = (expr: unknown): boolean =>
+  Array.isArray(expr) &&
+  typeof expr[0] === "string" &&
+  STATEMENT_FORMS.has(expr[0]);
+
 const isKnownIdent = (name: string, env: CompileEnv): boolean =>
   env.locals.has(name) || env.siblings.has(name) || env.imported.has(name);
 
@@ -544,6 +564,9 @@ const emitFnLikeBody = (
   const asyncPrefix = kind === "async-lambda" ? "async " : "";
   if (Array.isArray(body) && body[0] === "begin" && body.length >= 2) {
     return `(${asyncPrefix}${tpStr}(${paramList})${retAnn} => {\n${emitBlockBody(body.slice(1), bodyEnv, "  ")}\n})`;
+  }
+  if (isStatementForm(body)) {
+    return `(${asyncPrefix}${tpStr}(${paramList})${retAnn} => {\n${emitBlockBody([body], bodyEnv, "  ")}\n})`;
   }
   if (
     Array.isArray(body) &&
@@ -2300,6 +2323,9 @@ const emitArrowFunctionBody = (
   }
   if (Array.isArray(fn.body) && fn.body[0] === "begin" && fn.body.length >= 2) {
     return `${header} {\n${emitBlockBody(fn.body.slice(1), env, "  ")}\n};`;
+  }
+  if (isStatementForm(fn.body)) {
+    return `${header} {\n${emitBlockBody([fn.body], env, "  ")}\n};`;
   }
   const exprTs = coerceReturnExpr(
     fn.body,

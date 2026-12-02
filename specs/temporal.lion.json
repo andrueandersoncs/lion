@@ -23,6 +23,12 @@
       ]
     },
     {
+      "from": "@/evaluation/special-forms/lambda",
+      "names": [
+        "lambdaOf"
+      ]
+    },
+    {
       "from": "@/logic/bmc",
       "names": [
         "optionsObjectError"
@@ -3197,6 +3203,127 @@
       ]
     },
     {
+      "name": "validateRefinesStepArity",
+      "doc": "Validates upfront that a Lion lambda passed as a transition `step` function matches the expected parameter count.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "caller",
+          "string"
+        ],
+        [
+          "step",
+          "unknown"
+        ],
+        [
+          "expected",
+          "number"
+        ],
+        [
+          "signature",
+          "string"
+        ]
+      ],
+      "returns": "Effect.Effect<void, EvaluationError>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "info",
+          [
+            "lambdaOf",
+            "step"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "info",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                ".",
+                "info",
+                "rest"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "info",
+                    "parameters"
+                  ],
+                  "length"
+                ],
+                "expected"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "logicError",
+              [
+                "template",
+                "caller",
+                [
+                  "quote",
+                  " expects a "
+                ],
+                "expected",
+                [
+                  "quote",
+                  "-argument "
+                ],
+                "signature",
+                [
+                  "quote",
+                  " step function, but found a lambda taking "
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "info",
+                    "parameters"
+                  ],
+                  "length"
+                ],
+                [
+                  "quote",
+                  " argument(s)."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".",
+            "Effect",
+            "void"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "stepColumnsError",
       "export": false,
       "runtimeOnly": true,
@@ -4275,94 +4402,105 @@
               "return",
               [
                 ".call",
-                "Effect",
-                "succeed",
                 [
-                  "lambda",
+                  "validateRefinesStepArity",
+                  "caller",
+                  "step",
+                  2,
+                  "(state, action)"
+                ],
+                "pipe",
+                [
+                  ".call",
+                  "Effect",
+                  "as",
                   [
+                    "lambda",
                     [
-                      "state",
-                      "unknown"
-                    ]
-                  ],
-                  [
-                    "effect/gen",
-                    [
-                      "define",
-                      "out",
                       [
-                        "array/make"
-                      ],
-                      "TransitionStep[]"
+                        "state",
+                        "unknown"
+                      ]
                     ],
                     [
-                      "for-of",
-                      "action",
-                      "actions",
+                      "effect/gen",
                       [
                         "define",
-                        "next",
+                        "out",
                         [
-                          "yield*",
-                          [
-                            "call",
-                            "step",
-                            "state",
-                            "action"
-                          ]
-                        ]
+                          "array/make"
+                        ],
+                        "TransitionStep[]"
                       ],
                       [
-                        "if",
+                        "for-of",
+                        "action",
+                        "actions",
                         [
-                          "and",
+                          "define",
+                          "next",
                           [
-                            "not",
+                            "yield*",
                             [
-                              "=",
-                              "next",
-                              [
-                                "null"
-                              ]
-                            ]
-                          ],
-                          [
-                            "not",
-                            [
-                              "=",
-                              "next",
-                              [
-                                "undefined"
-                              ]
+                              "call",
+                              "step",
+                              "state",
+                              "action"
                             ]
                           ]
                         ],
                         [
-                          "begin",
+                          "if",
                           [
-                            ".call",
-                            "out",
-                            "push",
+                            "and",
                             [
-                              "object/spread",
+                              "not",
                               [
-                                "kv",
-                                "action",
-                                "action"
-                              ],
+                                "=",
+                                "next",
+                                [
+                                  "null"
+                                ]
+                              ]
+                            ],
+                            [
+                              "not",
                               [
-                                "kv",
-                                "to",
-                                "next"
+                                "=",
+                                "next",
+                                [
+                                  "undefined"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "begin",
+                            [
+                              ".call",
+                              "out",
+                              "push",
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "action",
+                                  "action"
+                                ],
+                                [
+                                  "kv",
+                                  "to",
+                                  "next"
+                                ]
                               ]
                             ]
                           ]
                         ]
+                      ],
+                      [
+                        "return",
+                        "out"
                       ]
-                    ],
-                    [
-                      "return",
-                      "out"
                     ]
                   ]
                 ]
@@ -6852,6 +6990,16 @@
           ],
           [
             "begin",
+            [
+              "yield*",
+              [
+                "validateRefinesStepArity",
+                "proof/refines abstract",
+                "step",
+                2,
+                "(state, action)"
+              ]
+            ],
             [
               "return",
               [

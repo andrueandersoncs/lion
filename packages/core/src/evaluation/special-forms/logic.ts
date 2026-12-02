@@ -13,11 +13,11 @@ import { boundNames, declares, type Environment, lookup, madeNow, makeEnvironmen
 import { compile, compileAll, evaluate } from "@/evaluation/evaluate";
 import { dataStrings, lambdaOf, suspend } from "@/evaluation/special-forms/lambda";
 import { compileQuery } from "@/logic/compile";
-import { addInvariant, addRule, assertFacts, checkAssertion, declareRelation, declareSchemas, type LogicDatabase, queryDatabase, relationValue, retract, retractWhere, type SchemaDeclaration } from "@/logic/database";
+import { addInvariant, addRule, assertFacts, declareRelation, declareSchemas, type LogicDatabase, queryIn, relationValue, retract, retractWhere, type SchemaDeclaration } from "@/logic/database";
 import { makeSchema } from "@/logic/fit";
 import { plainValue } from "@/logic/model";
 import { certifyMergeAci } from "@/logic/proof";
-import { applyQueryOptions, isMergeLambdaForm, parseInvariantOptions, parseQueryOptions, parseRelationOptions, parseRetractOptions, validateRelationParts } from "@/logic/query-options";
+import { isMergeLambdaForm, parseInvariantOptions, parseRelationOptions, parseRetractOptions, validateRelationParts } from "@/logic/query-options";
 import { saveDatabase } from "@/logic/snapshot";
 import { Atom, callsOf, type CustomMerge, DeferredCall, type Goal, invoke, isForm, isGoal, isLogicVariableName, isPlainObject, isQuestion, isWaitingForm, lambdaInfo, type LionFunction, LogicForm, LogicValue, LogicVariable, type RelationInfo, render, replaceVariables, sameValue, schemaOf, show, termVariables } from "@/logic/terms";
 import { tellWatchers } from "@/logic/watch";
@@ -317,16 +317,15 @@ export const evaluateRetract = ([_, ...parts]: typeof RetractFormSchema.Type, pa
   return yield* mutateDatabase(((db) => retract(db, [...(values), ...(forms)])));
 });
 
-/** ["query", goal, options?]; options are read as written, not evaluated. */
+/** ["query", goal, options?]; options are read as written, not evaluated. Outside of rules/assuming it runs right away; inside rules, find, or assuming it evaluates against the active (or hypothetical) database. */
 export const evaluateQuery = ([_, goal, options]: typeof QueryFormSchema.Type, part: Part = evaluate) =>
   Effect.gen(function* () {
   const goalValue = yield* writing(part(goal));
-  const query = yield* compileQuery(goalValue);
-  const parsed = yield* parseQueryOptions(options, query.outputs);
+  if (yield* isWriting) {
+    return new LogicForm("query", [goalValue, options]);
+  }
   const store = yield* database;
-  const rows = yield* queryDatabase(store, query);
-  yield* checkAssertion(store, "query", parsed.assert, rows, goalValue);
-  return applyQueryOptions(rows, parsed);
+  return yield* queryIn(store, goalValue, options, new Map());
 });
 
 /** ["find", template, goal] is the template's value for every match of the goal, as a sorted list. Outside of rules it is asked right away. In a rule, query, or other find it is part of what is written: it is asked for each answer of the rule, with the variables the rule has bound. */

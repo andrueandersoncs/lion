@@ -142,6 +142,7 @@ export type FormName = | "not"
   | "="
   | "in"
   | "find"
+  | "query"
   | "assuming"
   | "why"
   | "proof/prove"
@@ -254,7 +255,7 @@ export const isRelational = (value: unknown): boolean =>
 
 /** True for a question: a value that the engine answers. A goal with a relation in it, or with variables of its own, as `exists` has, is true when it has a match and false when it has none, and a find is the list of what it found. */
 export const isQuestion = (value: unknown): boolean =>
-  ((isForm(value, "find", "exists", "assuming", "why") || isForm(value, "proof/prove", "proof/bounds", "proof/optimize", "proof/sensitivity")) || (value instanceof Atom)) || (isForm(value, "not", "and", "or", "was") && value.parts.some(isQuestion));
+  (((isForm(value, "find", "exists", "assuming", "why") || isForm(value, "query")) || isForm(value, "proof/prove", "proof/bounds", "proof/optimize", "proof/sensitivity")) || (value instanceof Atom)) || (isForm(value, "not", "and", "or", "was") && value.parts.some(isQuestion));
 
 /** True for a value that is not known until logic variables are bound: a variable, a waiting call, or a goal with no relation in it, which is true or false once its variables are. */
 export const isWaiting = (value: unknown): boolean =>
@@ -448,6 +449,9 @@ const writeLogicForm = (item: LogicForm, inner: (value: unknown) => unknown): un
   const [goal, assert] = item.parts;
   if (item.form === "invariant") {
     return ["invariant", inner(goal), { assert }];
+  }
+  if (item.form === "query") {
+    return assert === undefined ? ["query", inner(goal)] : ["query", inner(goal), assert];
   }
   if (item.form === "where") {
     return { "where": inner(goal) };

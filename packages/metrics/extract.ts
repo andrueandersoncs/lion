@@ -50,6 +50,23 @@ const resolveSpecArgs = (argv: readonly string[]): string[] => {
   return out;
 };
 
+const reportSingleSpec = (res: ExtractionResult): void => {
+  const status = res.ok ? "VERIFIED" : "FAILED";
+  console.log(
+    `[${status}] ${res.specPath} -> ${res.target} (${res.theorems.length} theorems)`
+  );
+  for (const t of res.theorems) {
+    if (!(t.proved && t.proofValid)) {
+      console.error(
+        `  FAIL [${t.kind}] ${t.name}: proved=${t.proved}, proof/valid?=${t.proofValid}${t.error ? ` (${t.error})` : ""}`
+      );
+    }
+  }
+  for (const diag of res.diagnostics ?? []) {
+    console.error(`  ERROR ${diag}`);
+  }
+};
+
 const reportExtractionResults = (
   results: readonly ExtractionResult[],
   drift: readonly string[],
@@ -59,17 +76,7 @@ const reportExtractionResults = (
   let totalTheorems = 0;
   for (const res of results) {
     totalTheorems += res.theorems.length;
-    const status = res.ok ? "VERIFIED" : "FAILED";
-    console.log(
-      `[${status}] ${res.specPath} -> ${res.target} (${res.theorems.length} theorems)`
-    );
-    for (const t of res.theorems) {
-      if (!(t.proved && t.proofValid)) {
-        console.error(
-          `  FAIL [${t.kind}] ${t.name}: proved=${t.proved}, proof/valid?=${t.proofValid}${t.error ? ` (${t.error})` : ""}`
-        );
-      }
-    }
+    reportSingleSpec(res);
   }
   for (const target of drift) {
     console.error(

@@ -52,6 +52,48 @@ const inside = (repository: string, path: string) => {
 /** Folders no probe looks into: git's own, agent worktrees, and installed packages. */
 const SKIPPED = new Set([".claude", ".git", "node_modules"]);
 
+const HAS_GLOB = /[*?]/;
+const LEADING_DOT_SLASH = /^\.\//;
+
+/** Compiles a repository-relative glob (`*`, `**`, `?`) into a RegExp matching POSIX paths. */
+const globToRegex = (pattern: string): RegExp => {
+  let out = "^";
+  for (let i = 0; i < pattern.length; i += 1) {
+    const ch = pattern[i] ?? "";
+    if (ch === "*" && pattern[i + 1] === "*") {
+      if (pattern[i + 2] === "/") {
+        out += "(?:.*/)?";
+        i += 2;
+      } else {
+        out += ".*";
+        i += 1;
+      }
+    } else if (ch === "*") {
+      out += "[^/]*";
+    } else if (ch === "?") {
+      out += "[^/]";
+    } else if ("\\^$+?.()|[]{}".includes(ch)) {
+      out += `\\${ch}`;
+    } else {
+      out += ch;
+    }
+  }
+  return new RegExp(`${out}$`);
+};
+
+/** Non-glob directory prefix of a glob pattern (or `"."` when the first segment has a glob). */
+const globBaseDir = (pattern: string): string => {
+  const parts = pattern.split("/");
+  const base: string[] = [];
+  for (const part of parts) {
+    if (HAS_GLOB.test(part)) {
+      break;
+    }
+    base.push(part);
+  }
+  return base.length === 0 ? "." : base.join("/");
+};
+
 /**
  * The files at a path, as paths from the repository: the file itself, every
  * file under a folder, or none when nothing is there. A link is not followed.
@@ -130,6 +172,17 @@ export const repositoryFunctions = (
   };
   return {
     "repo/files": overEffect([Schema.String], (path) => {
+      if (HAS_GLOB.test(path)) {
+        const base = globBaseDir(path);
+        const fullBase = inside(repository, base);
+        if (fullBase === undefined) {
+          return logicError(`repo/files: "${path}" is outside the repository.`);
+        }
+        const matcher = globToRegex(path.replace(LEADING_DOT_SLASH, ""));
+        return Effect.succeed(
+          filesAt(repository, fullBase).filter((f) => matcher.test(f))
+        );
+      }
       const full = inside(repository, path);
       return full === undefined
         ? logicError(`repo/files: "${path}" is outside the repository.`)

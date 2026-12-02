@@ -5,6 +5,19 @@
       "dependsOn": ["^build"],
       "outputs": [".output/**", "dist/**"]
     },
+    "@lionlang/site-runtime#build": {
+      "dependsOn": ["^build"],
+      "outputs": [
+        "../../docs/lion-worker.js",
+        "../../docs/lion-ui.js",
+        "../../docs/lion-artifact-runtime.js",
+        "../../docs/docs.html",
+        "../../docs/llms.txt",
+        "../../docs/llms-full.txt",
+        "../../docs/index.html",
+        "../../docs/artifacts/**"
+      ]
+    },
     "typecheck": {
       "dependsOn": ["^typecheck", "^build"]
     },

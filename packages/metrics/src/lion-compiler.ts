@@ -51,6 +51,10 @@ const isRecvTailLoop = (s: unknown, idx: unknown): boolean => {
 const wrapRecv = (expr: unknown): string =>
   (((((expr as unknown as string)).length > 0) && ((IDENT_START as unknown as string)).includes((((expr as unknown as string)).slice(0, 1) as unknown as string)) && isRecvTailLoop(expr, 1) ? expr : `${"("}${expr}${")"}`) as unknown as string);
 
+/** True when `expr` is a statement-only Lion compiler form (if/while/for/switch/try/throw/return/set!) that must compile inside a block. */
+const isStatementForm = (expr: unknown): boolean =>
+  Array.isArray(expr) && (typeof (((expr as unknown as readonly unknown[])).at(0)) === "string") && ((["if","while","for","for-of","for-range","switch","try","throw","return","set!","set-prop!","set-index!"] as unknown as readonly unknown[])).includes(((expr as unknown as readonly unknown[])).at(0));
+
 /** Whether a TypeScript expression string is a simple bigint literal like 0n or -1n. */
 const isBigintLiteralStr = (text: unknown): boolean => {
   if (!(((text as unknown as string)).endsWith("n")) || (((text as unknown as string)).length < 2)) {
@@ -502,6 +506,9 @@ const emitFnLikeBody = (kind: unknown, tpStr: unknown, paramList: unknown, retAn
   const asyncPre = kind === "async-lambda" ? "async " : "";
   if (Array.isArray(body) && (((body as unknown as readonly unknown[])).at(0) === "begin") && (((body as unknown as readonly unknown[])).length >= 2)) {
     return `${"("}${asyncPre}${tpStr}${"("}${paramList}${")"}${retAnn}${" => {\n"}${emitBlockBody(((body as unknown as readonly unknown[])).slice(1), bodyEnv, "  ", null)}${"\n})"}`;
+  }
+  if (isStatementForm(body)) {
+    return `${"("}${asyncPre}${tpStr}${"("}${paramList}${")"}${retAnn}${" => {\n"}${emitBlockBody([body], bodyEnv, "  ", null)}${"\n})"}`;
   }
   if (Array.isArray(body) && (((body as unknown as readonly unknown[])).at(0) === "cond") && ((((body as unknown as readonly unknown[])).length >= 4) || hasNestedControl(((body as unknown as readonly unknown[])).slice(1)))) {
     return `${"("}${asyncPre}${tpStr}${"("}${paramList}${")"}${retAnn}${" => {\n"}${emitCondStatements(((body as unknown as readonly unknown[])).slice(1), bodyEnv, "  ", null)}${"\n})"}`;
@@ -2068,6 +2075,9 @@ const emitFunction = (fn: unknown, siblings: unknown, imported: unknown, modNumM
   }
   if (Array.isArray(fnBody) && (((fnBody as unknown as readonly unknown[])).at(0) === "begin") && (((fnBody as unknown as readonly unknown[])).length >= 2)) {
     return `${header}${" {\n"}${emitBlockBody(((fnBody as unknown as readonly unknown[])).slice(1), env, "  ", undefined)}${"\n};"}`;
+  }
+  if (isStatementForm(fnBody)) {
+    return `${header}${" {\n"}${emitBlockBody([fnBody], env, "  ", undefined)}${"\n};"}`;
   }
   const exprTs = coerceReturnExpr(fnBody, stripOuterParens(compileExpr(fnBody, env)), env);
   const safeExpr = (exprTs).startsWith("{") ? `${"("}${exprTs}${")"}` : exprTs;

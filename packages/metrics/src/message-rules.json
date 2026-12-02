@@ -4483,6 +4483,31 @@
         "quote",
         "each names a distinct monotonic column, key-widening, rule-reference, or backfill data invariant"
       ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… expects a …-argument … step function, but found a lambda taking … argument(s)."
+      ],
+      "proof-temporal-spec"
+    ],
+    [
+      "stated",
+      "aggregate-mixed-relation",
+      "aggregates",
+      [
+        "quote",
+        "A relation should not mix a non-lattice aggregating rule with a non-aggregating rule"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Relation \"…\" mixes an aggregating rule with a non-aggregating rule; compute the aggregate in a separate helper relation."
+      ],
+      "aggregate-mixed-relation"
     ]
   ]
 ]

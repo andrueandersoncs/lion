@@ -129,15 +129,37 @@ const failure = (program: unknown, environment: Record<string, unknown>) =>
     Effect.catch((error) => Effect.succeed(error as Failure))
   );
 
+const normalizePart = (s: string) =>
+  s.toLowerCase().replaceAll("-", "").replaceAll("_", "").replaceAll("?", "");
+
+const suffixOf = (name: string) => {
+  const slash = name.indexOf("/");
+  return slash < 0 ? "" : name.slice(slash + 1);
+};
+
 /**
  * The name a misspelling should suggest: the bound name the fewest edits
- * away, two at most, and the first of those in order. Null when none is.
+ * away, two at most, and the first of those in order; or, for a known module
+ * prefix with no close full-name match, the first sorted cross-module symbol
+ * with an identical normalized suffix (length >= 3). Null when none is.
  */
 const nearestTo = (name: string): string | null => {
   const [nearest] = NAMES.map((other) => ({ edits: edits(name, other), other }))
     .filter((each) => each.edits <= 2)
     .sort((a, b) => a.edits - b.edits || (a.other < b.other ? -1 : 1));
-  return nearest?.other ?? null;
+  if (nearest !== undefined) {
+    return nearest.other;
+  }
+  const inKnown = NAMES.some((other) => other.startsWith(moduleOf(name)));
+  const norm = normalizePart(suffixOf(name));
+  if (!inKnown || norm.length < 3) {
+    return null;
+  }
+  return (
+    [...NAMES]
+      .sort()
+      .find((other) => normalizePart(suffixOf(other)) === norm) ?? null
+  );
 };
 
 const moduleOf = (name: string) => name.slice(0, name.indexOf("/") + 1);

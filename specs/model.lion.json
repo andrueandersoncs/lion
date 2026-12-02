@@ -237,7 +237,7 @@
     "LogicEffect<A>": "Effect.Effect<\n  A,\n  EvaluationError,\n  LionEnvironmentService\n>",
     "Change": "readonly [\n  set: TupleSet,\n  tuple: Tuple,\n  slot: number,\n  added: boolean,\n]",
     "Derivation": "| Match\n  | { readonly rule: CompiledRule; readonly matches: readonly Match[] }",
-    "private:HomeMethod": "\"assume\" | \"bounds\" | \"explain\" | \"prove\" | \"sensitivity\"",
+    "private:HomeMethod": "\"assume\" | \"bounds\" | \"explain\" | \"prove\" | \"query\" | \"sensitivity\"",
     "private:Found": "Exclude<ReturnType<typeof candidates>, string>",
     "Sink": "(answers: readonly Vars[]) => LogicEffect<void>",
     "private:Meet": "(tuple: Tuple, vars: Vars, fresh: boolean) => Vars | undefined",
@@ -368,6 +368,56 @@
               "model",
               "form",
               "vars"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "query",
+          [
+            "lambda",
+            [
+              "model",
+              "q",
+              "vars"
+            ],
+            [
+              "withHome",
+              "model",
+              "q",
+              "vars",
+              [
+                "quote",
+                "query"
+              ],
+              [
+                "lambda",
+                [
+                  "runQuery"
+                ],
+                [
+                  "runQuery",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "q",
+                      "parts"
+                    ],
+                    0
+                  ],
+                  [
+                    "index",
+                    [
+                      ".",
+                      "q",
+                      "parts"
+                    ],
+                    1
+                  ],
+                  "vars"
+                ]
+              ]
             ]
           ]
         ],
@@ -3654,6 +3704,12 @@
           "doc": "Computes all-derivations sensitivity & minimal retraction cut-sets for a goal.",
           "optional": true,
           "type": "(goal: unknown, vars: Vars) => LogicEffect<unknown>"
+        },
+        {
+          "name": "query",
+          "doc": "Evaluates a query form (with options and assertions) against the active model's database.",
+          "optional": true,
+          "type": "(goal: unknown, options: unknown, vars: Vars) => LogicEffect<unknown>"
         }
       ],
       "methods": [
@@ -19445,6 +19501,10 @@
           [
             "quote",
             "why"
+          ],
+          [
+            "quote",
+            "query"
           ],
           "proof/prove"
         ],

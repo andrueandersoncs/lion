@@ -86,10 +86,9 @@
         "addInvariant",
         "addRule",
         "assertFacts",
-        "checkAssertion",
         "declareRelation",
         "declareSchemas",
-        "queryDatabase",
+        "queryIn",
         "relationValue",
         "retract",
         "retractWhere"
@@ -120,10 +119,8 @@
     {
       "from": "@/logic/query-options",
       "names": [
-        "applyQueryOptions",
         "isMergeLambdaForm",
         "parseInvariantOptions",
-        "parseQueryOptions",
         "parseRelationOptions",
         "parseRetractOptions",
         "validateRelationParts"
@@ -4004,7 +4001,7 @@
     },
     {
       "name": "evaluateQuery",
-      "doc": "[\"query\", goal, options?]; options are read as written, not evaluated.",
+      "doc": "[\"query\", goal, options?]; options are read as written, not evaluated. Outside of rules/assuming it runs right away; inside rules, find, or assuming it evaluates against the active (or hypothetical) database.",
       "localNames": [
         "_",
         "goal",
@@ -4041,28 +4038,24 @@
           ]
         ],
         [
-          "define",
-          "query",
+          "if",
           [
             "yield*",
-            [
-              "compileQuery",
-              "goalValue"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "parsed",
+            "isWriting"
+          ],
           [
-            "yield*",
+            "return",
             [
-              "parseQueryOptions",
-              "options",
+              "new",
+              "LogicForm",
               [
-                ".",
-                "query",
-                "outputs"
+                "quote",
+                "query"
+              ],
+              [
+                "array/make",
+                "goalValue",
+                "options"
               ]
             ]
           ]
@@ -4076,41 +4069,19 @@
           ]
         ],
         [
-          "define",
-          "rows",
+          "return",
           [
             "yield*",
             [
-              "queryDatabase",
+              "queryIn",
               "store",
-              "query"
+              "goalValue",
+              "options",
+              [
+                "new",
+                "Map"
+              ]
             ]
-          ]
-        ],
-        [
-          "yield*",
-          [
-            "checkAssertion",
-            "store",
-            [
-              "quote",
-              "query"
-            ],
-            [
-              ".",
-              "parsed",
-              "assert"
-            ],
-            "rows",
-            "goalValue"
-          ]
-        ],
-        [
-          "return",
-          [
-            "applyQueryOptions",
-            "rows",
-            "parsed"
           ]
         ]
       ]

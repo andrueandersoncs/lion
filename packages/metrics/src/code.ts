@@ -111,6 +111,33 @@ const operatorOf = (node: ts.Node) =>
 const isDecision = (node: ts.Node) =>
   DECISIONS.has(node.kind) || SHORT_CIRCUITS.has(operatorOf(node));
 
+/** Walks up from an anonymous function to find the nearest named enclosing function, method, or binding. */
+const enclosingNameOf = (
+  node: ts.Node,
+  source: ts.SourceFile
+): string | undefined => {
+  let cursor: ts.Node | undefined = node.parent;
+  while (cursor !== undefined) {
+    if (
+      (ts.isFunctionDeclaration(cursor) ||
+        ts.isMethodDeclaration(cursor) ||
+        ts.isGetAccessorDeclaration(cursor) ||
+        ts.isSetAccessorDeclaration(cursor)) &&
+      cursor.name !== undefined
+    ) {
+      return cursor.name.getText(source);
+    }
+    if (ts.isConstructorDeclaration(cursor)) {
+      return "constructor";
+    }
+    if (ts.isVariableDeclaration(cursor) || ts.isPropertyAssignment(cursor)) {
+      return cursor.name.getText(source);
+    }
+    cursor = cursor.parent;
+  }
+  return undefined;
+};
+
 /** The name a function is known by, for reports. */
 const nameOf = (node: ts.Node, source: ts.SourceFile): string => {
   const own = (node as ts.FunctionDeclaration).name;
@@ -118,9 +145,11 @@ const nameOf = (node: ts.Node, source: ts.SourceFile): string => {
     return own.getText(source);
   }
   const { parent } = node;
-  return ts.isVariableDeclaration(parent) || ts.isPropertyAssignment(parent)
-    ? parent.name.getText(source)
-    : "(anonymous)";
+  if (ts.isVariableDeclaration(parent) || ts.isPropertyAssignment(parent)) {
+    return parent.name.getText(source);
+  }
+  const enclosing = enclosingNameOf(node, source);
+  return enclosing === undefined ? "(anonymous)" : `${enclosing} (anonymous)`;
 };
 
 interface Tally {

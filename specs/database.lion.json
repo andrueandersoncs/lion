@@ -138,8 +138,10 @@
     {
       "from": "@/logic/query-options",
       "names": [
+        "applyQueryOptions",
         "assertionProblem",
         "exampleOf",
+        "parseQueryOptions",
         "validateRelationParts"
       ],
       "typeNames": [
@@ -13637,8 +13639,162 @@
           ]
         ],
         [
+          "set-prop!",
+          "model",
+          "query",
+          [
+            "lambda",
+            [
+              "goal",
+              "options",
+              "vars"
+            ],
+            [
+              "queryIn",
+              "database",
+              "goal",
+              "options",
+              "vars"
+            ]
+          ]
+        ],
+        [
           "return",
           "model"
+        ]
+      ]
+    },
+    {
+      "name": "queryIn",
+      "doc": "Evaluates a query form (with options and assertions) against `database`, substituting any bound outer variables in `vars`.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "goal",
+          "unknown"
+        ],
+        [
+          "options",
+          "unknown"
+        ],
+        [
+          "vars",
+          "Vars"
+        ]
+      ],
+      "returns": "LogicEffect<unknown>",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "resolved",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "vars",
+                  "size"
+                ],
+                0
+              ],
+              [
+                "replaceVariables",
+                "goal",
+                [
+                  "lambda",
+                  [
+                    "v"
+                  ],
+                  [
+                    ".call",
+                    "vars",
+                    "get",
+                    [
+                      ".",
+                      "v",
+                      "name"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              "goal"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "compiled",
+          [
+            "yield*",
+            [
+              "compileQuery",
+              "resolved"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "parsed",
+          [
+            "yield*",
+            [
+              "parseQueryOptions",
+              "options",
+              [
+                ".",
+                "compiled",
+                "outputs"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rows",
+          [
+            "yield*",
+            [
+              "queryDatabase",
+              "database",
+              "compiled"
+            ]
+          ]
+        ],
+        [
+          "yield*",
+          [
+            "checkAssertion",
+            "database",
+            [
+              "quote",
+              "query"
+            ],
+            [
+              ".",
+              "parsed",
+              "assert"
+            ],
+            "rows",
+            "resolved"
+          ]
+        ],
+        [
+          "return",
+          [
+            "applyQueryOptions",
+            "rows",
+            "parsed"
+          ]
         ]
       ]
     },

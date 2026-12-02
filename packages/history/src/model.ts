@@ -223,21 +223,58 @@ const expandSteps = (repository: string, steps: string, scripts: Scripts) => {
   }
 };
 
-/** Runs every step, in order, into one database. */
+const runStepForm = (name: string, program: unknown, database: LogicDatabase) =>
+  run(program as never, stdlib, { database }).pipe(
+    Effect.mapError((error) => new Error(`steps/${name}: ${messageOf(error)}`))
+  );
+
+const splitStepProgram = (
+  name: string,
+  program: unknown,
+  deferredInvariants: { readonly form: unknown; readonly name: string }[]
+): unknown | undefined => {
+  if (!(Array.isArray(program) && program[0] === "begin")) {
+    return program;
+  }
+  const body: unknown[] = [];
+  for (const form of program.slice(1)) {
+    if (Array.isArray(form) && form[0] === "invariant") {
+      deferredInvariants.push({ form, name });
+    } else {
+      body.push(form);
+    }
+  }
+  return body.length > 0 ? ["begin", ...body] : undefined;
+};
+
+/**
+ * Runs every step, in order, into one database. Invariants declared in early
+ * steps are deferred and checked once after all steps finish loading so rules
+ * and facts are not re-validated across dozens of intermediate states.
+ */
 const runSteps = (steps: string, database: LogicDatabase) =>
   Effect.gen(function* () {
     const ran: string[] = [];
-    for (const name of readdirSync(steps)
+    const deferredInvariants: {
+      readonly form: unknown;
+      readonly name: string;
+    }[] = [];
+    const files = readdirSync(steps)
       .filter((file) => file.endsWith(".json") && !SOURCE.test(file))
-      .sort()) {
-      yield* run(readJson(join(steps, name)) as never, stdlib, {
-        database,
-      }).pipe(
-        Effect.mapError(
-          (error) => new Error(`steps/${name}: ${messageOf(error)}`)
-        )
+      .sort();
+    for (const name of files) {
+      const program = splitStepProgram(
+        name,
+        readJson(join(steps, name)),
+        deferredInvariants
       );
+      if (program !== undefined) {
+        yield* runStepForm(name, program, database);
+      }
       ran.push(name);
+    }
+    for (const { form, name } of deferredInvariants) {
+      yield* runStepForm(name, form, database);
     }
     return ran;
   });

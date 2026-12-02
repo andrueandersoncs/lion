@@ -702,7 +702,7 @@ const planQuestion = (question: LogicValue, outer: readonly string[]) => {
   if (isForm(question, "why")) {
     return planWhy(question, outer);
   }
-  if (isForm(question, "proof/prove", "proof/sensitivity")) {
+  if (isForm(question, "proof/prove", "proof/sensitivity", "query")) {
     const [goal] = question.parts;
     return (typeof goal) === "boolean" ? [{ "body": [], "bound": new Set(outer) }] : plan(goal, outer, NOTHING);
   }

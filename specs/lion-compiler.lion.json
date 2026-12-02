@@ -269,6 +269,58 @@
       ]
     },
     {
+      "name": "isStatementForm",
+      "doc": "True when `expr` is a statement-only Lion compiler form (if/while/for/switch/try/throw/return/set!) that must compile inside a block.",
+      "export": false,
+      "params": [
+        [
+          "expr",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "value/array?",
+          "expr"
+        ],
+        [
+          "value/string?",
+          [
+            "array/at",
+            "expr",
+            0
+          ]
+        ],
+        [
+          "array/includes?",
+          [
+            "quote",
+            [
+              "if",
+              "while",
+              "for",
+              "for-of",
+              "for-range",
+              "switch",
+              "try",
+              "throw",
+              "return",
+              "set!",
+              "set-prop!",
+              "set-index!"
+            ]
+          ],
+          [
+            "array/at",
+            "expr",
+            0
+          ]
+        ]
+      ]
+    },
+    {
       "name": "isBigintLiteralStr",
       "doc": "Whether a TypeScript expression string is a simple bigint literal like 0n or -1n.",
       "export": false,
@@ -4225,6 +4277,34 @@
                       "array/slice",
                       "body",
                       1
+                    ],
+                    "bodyEnv",
+                    "  ",
+                    null
+                  ],
+                  "\n})"
+                ]
+              ],
+              [
+                [
+                  "isStatementForm",
+                  "body"
+                ],
+                [
+                  "string/concat",
+                  "(",
+                  "asyncPre",
+                  "tpStr",
+                  "(",
+                  "paramList",
+                  ")",
+                  "retAnn",
+                  " => {\n",
+                  [
+                    "emitBlockBody",
+                    [
+                      "array/make",
+                      "body"
                     ],
                     "bodyEnv",
                     "  ",
@@ -20707,6 +20787,28 @@
                               "array/slice",
                               "fnBody",
                               1
+                            ],
+                            "env",
+                            "  ",
+                            null
+                          ],
+                          "\n};"
+                        ]
+                      ],
+                      [
+                        [
+                          "isStatementForm",
+                          "fnBody"
+                        ],
+                        [
+                          "string/concat",
+                          "header",
+                          " {\n",
+                          [
+                            "emitBlockBody",
+                            [
+                              "array/make",
+                              "fnBody"
                             ],
                             "env",
                             "  ",

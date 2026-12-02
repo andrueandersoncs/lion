@@ -602,6 +602,225 @@
           1
         ]
       ]
+    },
+    {
+      "name": "normalizeSymbolPart",
+      "doc": "Normalizes a symbol suffix by lowercasing and stripping hyphens, underscores, and question marks.",
+      "export": false,
+      "params": [
+        [
+          "s",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "string/replaceAll",
+        [
+          "string/replaceAll",
+          [
+            "string/replaceAll",
+            [
+              "string/toLowerCase",
+              "s"
+            ],
+            "-",
+            ""
+          ],
+          "_",
+          ""
+        ],
+        "?",
+        ""
+      ]
+    },
+    {
+      "name": "symbolSuffix",
+      "doc": "Returns the part of a namespaced symbol after the first `/`, or `\"\"` if there is no slash.",
+      "export": false,
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "slash",
+          [
+            "string/indexOf",
+            "name",
+            "/"
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "number/lessThan",
+              "slash",
+              0
+            ],
+            ""
+          ],
+          [
+            "else",
+            [
+              "string/slice",
+              "name",
+              [
+                "number/add",
+                "slash",
+                1
+              ],
+              [
+                "string/length",
+                "name"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "nearestCrossModuleLoop",
+      "doc": "Tail-recursive scan finding the first sorted candidate whose normalized suffix exactly matches `target`.",
+      "export": false,
+      "params": [
+        [
+          "target",
+          "string"
+        ],
+        [
+          "candidates",
+          "readonly string[]"
+        ],
+        [
+          "idx",
+          "number"
+        ]
+      ],
+      "returns": "string | null",
+      "body": [
+        "cond",
+        [
+          [
+            "number/greaterThanOrEqualTo",
+            "idx",
+            [
+              "array/length",
+              "candidates"
+            ]
+          ],
+          null
+        ],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "cand",
+              [
+                "array/at",
+                "candidates",
+                "idx",
+                ""
+              ]
+            ],
+            [
+              "define",
+              "candNorm",
+              [
+                "normalizeSymbolPart",
+                [
+                  "symbolSuffix",
+                  "cand"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "string/equals?",
+                  "candNorm",
+                  "target"
+                ],
+                "cand"
+              ],
+              [
+                "else",
+                [
+                  "nearestCrossModuleLoop",
+                  "target",
+                  "candidates",
+                  [
+                    "number/add",
+                    "idx",
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "nearestCrossModuleName",
+      "doc": "Finds the first sorted namespaced candidate in another module whose normalized suffix (length >= 3) exactly matches `name`'s suffix, returning `null` otherwise.",
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "candidates",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "string | null",
+      "body": [
+        "begin",
+        [
+          "define",
+          "norm",
+          [
+            "normalizeSymbolPart",
+            [
+              "symbolSuffix",
+              "name"
+            ]
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "number/lessThan",
+              [
+                "string/length",
+                "norm"
+              ],
+              3
+            ],
+            null
+          ],
+          [
+            "else",
+            [
+              "nearestCrossModuleLoop",
+              "norm",
+              "candidates",
+              0
+            ]
+          ]
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -906,6 +1125,79 @@
               "lambda"
             ],
             2
+          ],
+          null
+        ]
+      ]
+    },
+    {
+      "name": "nearestCrossModuleName matches normalized cross-module suffixes and rejects unrelated names",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "value/equals?",
+          [
+            "nearestCrossModuleName",
+            [
+              "quote",
+              "value/to-string"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "array/map"
+              ],
+              [
+                "quote",
+                "number/toString"
+              ],
+              [
+                "quote",
+                "object/keys"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "number/toString"
+          ]
+        ],
+        [
+          "value/equals?",
+          [
+            "nearestCrossModuleName",
+            [
+              "quote",
+              "value/zzzzzz"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "array/map"
+              ],
+              [
+                "quote",
+                "number/toString"
+              ]
+            ]
+          ],
+          null
+        ],
+        [
+          "value/equals?",
+          [
+            "nearestCrossModuleName",
+            "noslash",
+            [
+              "array/make",
+              [
+                "quote",
+                "number/toString"
+              ]
+            ]
           ],
           null
         ]

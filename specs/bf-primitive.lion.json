@@ -31,6 +31,7 @@
       "from": "@/evaluation/edit-distance-kernel",
       "fromSpec": "specs/edit-distance-kernel.lion.json",
       "names": [
+        "nearestCrossModuleName",
         "nearestNameInSorted"
       ]
     },
@@ -196,6 +197,45 @@
           ]
         ],
         [
+          "define",
+          "suggestion",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "=",
+                  "nearest",
+                  [
+                    "null"
+                  ]
+                ],
+                "inModule"
+              ],
+              [
+                "nearestCrossModuleName",
+                "name",
+                [
+                  ".call",
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      "names"
+                    ]
+                  ],
+                  "sort"
+                ]
+              ]
+            ],
+            [
+              "else",
+              "nearest"
+            ]
+          ]
+        ],
+        [
           "return",
           [
             "cond",
@@ -226,7 +266,7 @@
                     [
                       "kv",
                       "nearest",
-                      "nearest"
+                      "suggestion"
                     ],
                     [
                       "kv",

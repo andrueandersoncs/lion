@@ -41,7 +41,7 @@
   "types": {
     "LionFunction": "(...args: unknown[]) => unknown",
     "MergeKind": "string | CustomMerge",
-    "FormName": "| \"not\"\n  | \"was\"\n  | \"and\"\n  | \"or\"\n  | \"=\"\n  | \"in\"\n  | \"find\"\n  | \"assuming\"\n  | \"why\"\n  | \"proof/prove\"\n  | \"proof/bounds\"\n  | \"proof/optimize\"\n  | \"proof/sensitivity\"\n  | \"fact\"\n  | \"retract\"\n  | \"where\"\n  | \"rule\"\n  | \"invariant\"\n  | \"exists\"\n  | \"some\"\n  | \"schema/fits?\"",
+    "FormName": "| \"not\"\n  | \"was\"\n  | \"and\"\n  | \"or\"\n  | \"=\"\n  | \"in\"\n  | \"find\"\n  | \"query\"\n  | \"assuming\"\n  | \"why\"\n  | \"proof/prove\"\n  | \"proof/bounds\"\n  | \"proof/optimize\"\n  | \"proof/sensitivity\"\n  | \"fact\"\n  | \"retract\"\n  | \"where\"\n  | \"rule\"\n  | \"invariant\"\n  | \"exists\"\n  | \"some\"\n  | \"schema/fits?\"",
     "Goal": "Atom | LogicForm | DeferredCall | LogicVariable | boolean"
   },
   "constants": [
@@ -2143,12 +2143,20 @@
           [
             "or",
             [
-              "isForm",
-              "value",
-              "find",
-              "exists",
-              "assuming",
-              "why"
+              "or",
+              [
+                "isForm",
+                "value",
+                "find",
+                "exists",
+                "assuming",
+                "why"
+              ],
+              [
+                "isForm",
+                "value",
+                "query"
+              ]
             ],
             [
               "isForm",
@@ -4346,6 +4354,65 @@
                   [
                     "kv",
                     "assert",
+                    "assert"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "item",
+              "form"
+            ],
+            [
+              "quote",
+              "query"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "assert",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "query"
+                    ],
+                    [
+                      "inner",
+                      "goal"
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "query"
+                    ],
+                    [
+                      "inner",
+                      "goal"
+                    ],
                     "assert"
                   ]
                 ]

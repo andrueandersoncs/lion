@@ -1,0 +1,152 @@
+{
+  "title": "Developer ergonomics, extraction safety, deep query-in-assuming integration, and fast verification tooling",
+  "context": "Real-world feature work across `@lionlang/core`, `@lionlang/cli`, `@lionlang/agent`, and `specs/*.lion.json` surfaced five high-friction bottlenecks: (1) `bun run extract` overwrote `packages/core/src/*.ts` without syntax-checking emitted TypeScript or rejecting invalid operators (`!=`) or bare statement roots (`if`), allowing a broken spec to brick the self-hosted extractor, while `packages/metrics/src/code.ts` reported nested `Effect.gen` closures as `(anonymous)` during complexity ceiling checks; (2) `query` evaluated eagerly inside `assuming` instead of emitting a `LogicForm` like `find`, mixing an `aggregate/*` rule with a non-aggregate fallback rule on the same relation had no static lint, unbound names inside known stdlib modules (such as `value/to-string`) lacked cross-module suffix suggestions, and `proof/refines` gave opaque errors when `step` had the wrong arity; (3) `bun run history write` and `check` spent 34s spawning 1,300+ redundant `git show` processes for immutable commits and 155s re-evaluating 13 invariants across intermediate steps, `build-docs.ts` flaked on cold-JIT CPU load against `SLOW_EXAMPLE_MS`, `turbo.json` lacked `outputs` for `@lionlang/site-runtime#build`, and fresh git worktrees lacked a shared `affected` reach map; (4) rebasing across worktrees repeatedly required regenerating generated artifacts and exact-file probes in `history/research/probes.json` broke when tools moved between files in the same package; and (5) `AGENTS.md` did not ask agents to report development friction and actionable Lion improvements upon finishing work.",
+  "decision": "Harden self-hosted extraction in `packages/metrics/src/extract-ts.ts`, `packages/metrics/src/extract-ts-core.ts`, `specs/lion-compiler.lion.json`, and `packages/metrics/src/code.ts` with atomic syntax-checked writes, upfront validation rejecting invalid operators like `!=`, bare statement-root compilation (`if`/`while`/`for-of`/`for-range`/`for`/`switch`/`try`) in both Stage 0 and Stage 1, inline core complexity ceiling diagnostics, and enclosing-function naming for anonymous closures. Integrate `query` deeply via `emitQuestion` and `askDatabase` in `specs/sf-logic.lion.json`, `specs/database.lion.json`, and `specs/terms.lion.json` so `query` evaluates hypothetically inside `assuming` (and rules/`find`) just like `find`; add a static lint in `specs/analysis-lint.lion.json` warning when a relation mixes aggregate and non-aggregate rules; add cross-module suffix suggestions for unknown symbols in known stdlib modules in `specs/bf-primitive.lion.json` and `specs/edit-distance-kernel.lion.json`; and validate `proof/refines` `step` arity upfront in `specs/temporal.lion.json`. Speed up verification loops by caching immutable commit sources in `packages/history/src/research.ts` and batching invariant checks once at the end of `runSteps` in `packages/history/src/model.ts`, warming up and retrying cold timing spikes in `packages/site-runtime/build-docs.ts` while declaring `@lionlang/site-runtime#build` outputs in `turbo.json`, and resolving a shared cross-worktree reach map via `git rev-parse --git-common-dir` in `packages/metrics/src/reach.ts`. Add a unified `bun run regen` script in `package.json`, add glob pattern support to `repo/files` in `packages/history/src/repo.ts`, and update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to instruct agents to report their highest development friction and Lion improvement ideas at the end of every task.",
+  "consequences": "A malformed spec can no longer overwrite or brick the self-hosted extractor, bare statement roots compile cleanly at the exact Stage 1 === Stage 2 === Stage 0 fixed point, and complexity diagnostics identify their enclosing function or method. `query` inside `assuming` evaluates against the hypothetical database consistently with `find` and plain code, `lion check` flags mixed aggregate/non-aggregate relations, unknown symbols in known modules suggest cross-module matches without affecting unknown-prefix plain strings, and `proof/refines` reports step-arity mismatches clearly. `@lionlang/history` builds run over an order of magnitude faster, `build-docs.ts` no longer flakes on cold JIT load, `turbo` caches `@lionlang/site-runtime#build`, worktrees share the `affected` reach map, `bun run regen` refreshes generated outputs in one command, glob probes survive intra-package refactors, and every agent response surfaces actionable Lion friction.",
+  "alternatives": [
+    {
+      "option": "Only lint `query` inside `assuming` as a warning instead of making `query` suspend via `emitQuestion`",
+      "rejected": "Leaving `query` eager inside `assuming` would keep an unnecessary semantic exception between `query` and `find`, violating Lion's deep-integration principle."
+    },
+    {
+      "option": "Remove `SLOW_EXAMPLE_MS` from `build-docs.ts` or stop committing `docs/` to `main`",
+      "rejected": "Both are intentional constraints protecting browser responsiveness and GitHub Pages hosting; warming up JIT with a retry preserves the 400 ms budget without flakes, and `bun run regen` removes rebase toil without changing deployment."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Harden self-hosted extraction in `packages/metrics/src/extract-ts.ts`, `packages/metrics/src/extract-ts-core.ts`, `specs/lion-compiler.lion.json`, and `packages/metrics/src/code.ts` with atomic syntax-checked writes, upfront validation rejecting invalid operators like `!=`, bare statement-root compilation (`if`/`while`/`for-of`/`for-range`/`for`/`switch`/`try`) in both Stage 0 and Stage 1, inline core complexity ceiling diagnostics, and enclosing-function naming for anonymous closures.",
+      "says": {
+        "decision": "hardened-atomic-extraction-and-diagnostics",
+        "chose": "atomic-syntax-checked-extraction-with-statement-roots-and-enclosing-names",
+        "over": [
+          "unchecked-in-place-overwrite-with-anonymous-complexity-reports"
+        ],
+        "area": "build",
+        "because": "syntax-checking before atomic rename prevents broken specs from bricking the self-hosted compiler, bare statement roots remove a recurring spec authoring footgun, and enclosing names make complexity reports immediately actionable"
+      }
+    },
+    {
+      "quote": "Integrate `query` deeply via `emitQuestion` and `askDatabase` in `specs/sf-logic.lion.json`, `specs/database.lion.json`, and `specs/terms.lion.json` so `query` evaluates hypothetically inside `assuming` (and rules/`find`) just like `find`; add a static lint in `specs/analysis-lint.lion.json` warning when a relation mixes aggregate and non-aggregate rules; add cross-module suffix suggestions for unknown symbols in known stdlib modules in `specs/bf-primitive.lion.json` and `specs/edit-distance-kernel.lion.json`; and validate `proof/refines` `step` arity upfront in `specs/temporal.lion.json`.",
+      "says": {
+        "decision": "deep-query-in-assuming-and-ergonomic-diagnostics",
+        "chose": "emit-question-for-query-plus-aggregate-lint-cross-module-suggestions-and-refines-arity-check",
+        "over": ["lint-only-warning-for-query-in-assuming"],
+        "area": "logic",
+        "because": "making `query` obey `emitQuestion` removes a semantic surprise between `query` and `find`, while static lints and clearer diagnostics prevent silent logic mistakes"
+      }
+    },
+    {
+      "quote": "Speed up verification loops by caching immutable commit sources in `packages/history/src/research.ts` and batching invariant checks once at the end of `runSteps` in `packages/history/src/model.ts`, warming up and retrying cold timing spikes in `packages/site-runtime/build-docs.ts` while declaring `@lionlang/site-runtime#build` outputs in `turbo.json`, and resolving a shared cross-worktree reach map via `git rev-parse --git-common-dir` in `packages/metrics/src/reach.ts`.",
+      "says": {
+        "decision": "fast-deterministic-verification-loops",
+        "chose": "cached-commit-sources-batched-invariants-warmed-docs-and-shared-reach-map",
+        "over": ["removing-browser-budget-or-rebuilding-from-scratch"],
+        "area": "build",
+        "because": "eliminating redundant git spawns, intermediate invariant recomputations, cold-JIT build flakes, and cold worktree reach maps preserves every guarantee while cutting iteration time dramatically"
+      }
+    },
+    {
+      "quote": "Add a unified `bun run regen` script in `package.json`, add glob pattern support to `repo/files` in `packages/history/src/repo.ts`, and update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to instruct agents to report their highest development friction and Lion improvement ideas at the end of every task.",
+      "says": {
+        "decision": "regen-workflow-glob-probes-and-friction-feedback",
+        "chose": "one-command-regen-glob-repo-files-and-agents-friction-prompt",
+        "over": ["dropping-committed-docs-from-main"],
+        "area": "build",
+        "because": "a single regeneration command, glob-aware repository probes, and mandatory friction summaries make multi-worktree development resilient and continuously self-improving"
+      }
+    },
+    {
+      "quote": "Harden self-hosted extraction in `packages/metrics/src/extract-ts.ts`, `packages/metrics/src/extract-ts-core.ts`, `specs/lion-compiler.lion.json`, and `packages/metrics/src/code.ts` with atomic syntax-checked writes, upfront validation rejecting invalid operators like `!=`, bare statement-root compilation (`if`/`while`/`for-of`/`for-range`/`for`/`switch`/`try`) in both Stage 0 and Stage 1, inline core complexity ceiling diagnostics, and enclosing-function naming for anonymous closures.",
+      "says": {
+        "rule": "extract-validates-syntax-and-complexity-before-atomic-write",
+        "holds": true,
+        "statement": "Verified extraction validates spec operators and emitted TypeScript syntax before atomically writing generated files, compiles bare statement roots cleanly, and reports enclosing function names on complexity diagnostics",
+        "area": "build",
+        "predicts": [
+          {
+            "behavior": "extract-atomic-syntax-guard",
+            "is": "guarded"
+          },
+          {
+            "behavior": "compiler-statement-root-body",
+            "is": "supported"
+          },
+          {
+            "behavior": "complexity-names-enclosing-fn",
+            "is": "named"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Integrate `query` deeply via `emitQuestion` and `askDatabase` in `specs/sf-logic.lion.json`, `specs/database.lion.json`, and `specs/terms.lion.json` so `query` evaluates hypothetically inside `assuming` (and rules/`find`) just like `find`; add a static lint in `specs/analysis-lint.lion.json` warning when a relation mixes aggregate and non-aggregate rules; add cross-module suffix suggestions for unknown symbols in known stdlib modules in `specs/bf-primitive.lion.json` and `specs/edit-distance-kernel.lion.json`; and validate `proof/refines` `step` arity upfront in `specs/temporal.lion.json`.",
+      "says": {
+        "rule": "query-in-assuming-and-diagnostic-ergonomics",
+        "holds": true,
+        "statement": "`query` evaluates hypothetically inside `assuming`, `lion check` flags mixed aggregate/non-aggregate relations, unknown symbols in known stdlib modules suggest cross-module matches, and `proof/refines` validates step arity upfront",
+        "area": "logic",
+        "predicts": [
+          {
+            "behavior": "assuming-evaluates-query-hypothetically",
+            "is": "hypothetical"
+          },
+          {
+            "behavior": "lint-mixed-aggregate-relation",
+            "is": "linted"
+          },
+          {
+            "behavior": "unbound-module-cross-suggestion",
+            "is": "suggested"
+          },
+          {
+            "behavior": "proof-refines-step-arity-error",
+            "is": "clear-arity-error"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Speed up verification loops by caching immutable commit sources in `packages/history/src/research.ts` and batching invariant checks once at the end of `runSteps` in `packages/history/src/model.ts`, warming up and retrying cold timing spikes in `packages/site-runtime/build-docs.ts` while declaring `@lionlang/site-runtime#build` outputs in `turbo.json`, and resolving a shared cross-worktree reach map via `git rev-parse --git-common-dir` in `packages/metrics/src/reach.ts`.",
+      "says": {
+        "rule": "fast-verification-loops-and-shared-reach-map",
+        "holds": true,
+        "statement": "History caches immutable commit sources and batches invariant checks across steps, `build-docs.ts` warms up and retries cold timing spikes with Turbo outputs declared, and `affected` shares its reach map across git worktrees",
+        "area": "build",
+        "predicts": [
+          {
+            "behavior": "build-docs-warmup-and-turbo-outputs",
+            "is": "configured"
+          },
+          {
+            "behavior": "reach-map-shared-common-dir",
+            "is": "shared"
+          },
+          {
+            "behavior": "history-fast-incremental-build",
+            "is": "optimized"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Add a unified `bun run regen` script in `package.json`, add glob pattern support to `repo/files` in `packages/history/src/repo.ts`, and update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to instruct agents to report their highest development friction and Lion improvement ideas at the end of every task.",
+      "says": {
+        "rule": "regen-glob-probes-and-agents-friction-reflection",
+        "holds": true,
+        "statement": "Root `package.json` exposes `bun run regen`, `repo/files` supports glob patterns for refactor-resilient probes, and `AGENTS.md` instructs agents to summarize development friction and Lion improvements",
+        "area": "build",
+        "predicts": [
+          {
+            "behavior": "regen-script-and-glob-probes",
+            "is": "enabled"
+          },
+          {
+            "behavior": "agents-md-friction-reflection-instruction",
+            "is": "present"
+          }
+        ]
+      }
+    }
+  ]
+}
