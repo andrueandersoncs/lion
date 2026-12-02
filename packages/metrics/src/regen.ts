@@ -15,6 +15,8 @@ import {
   MESSAGE_RULES_PATH,
   mergeFrictionJson,
   mergeMessageRulesJson,
+  mergePolicyInvariantsJson,
+  POLICY_INVARIANTS_PATH,
   type SemanticMergeResult,
 } from "./merge-driver.ts";
 
@@ -211,10 +213,23 @@ export const resolveMessageRulesConflictInRepo = (
   resolveSemanticStageConflictInRepo(repoRoot, rulesPath, mergeFn, env);
 
 /**
+ * Resolves a conflicted `policy/repo-invariants.json` or
+ * `policy/invariants/*.json` in `repoRoot`.
+ */
+export const resolvePolicyInvariantsConflictInRepo = (
+  repoRoot: string,
+  mergeFn: typeof mergePolicyInvariantsJson = mergePolicyInvariantsJson,
+  env?: NodeJS.ProcessEnv,
+  invariantsPath: string = POLICY_INVARIANTS_PATH
+): { readonly error?: string; readonly resolved: boolean } =>
+  resolveSemanticStageConflictInRepo(repoRoot, invariantsPath, mergeFn, env);
+
+/**
  * Auto-merges every conflicted file matched by `SEMANTIC_MERGE_RULES`
- * (`policy/friction.json`, `policy/friction/*.json`, and
- * `packages/metrics/src/message-rules.json`), returning the resolved paths,
- * failures, and remaining conflicts.
+ * (`policy/friction.json`, `policy/friction/*.json`,
+ * `packages/metrics/src/message-rules.json`, `policy/repo-invariants.json`,
+ * and `policy/invariants/*.json`), returning the resolved paths, failures,
+ * and remaining conflicts.
  */
 export const resolveFrictionConflictsInRepo = (
   repoRoot: string,
