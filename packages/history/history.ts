@@ -175,13 +175,6 @@ const COMMANDS: Record<
   check: () =>
     withFreshDist(() =>
       Effect.gen(function* () {
-        const fresh = ensureBuiltPackagesFresh(REPOSITORY);
-        if (!fresh.ok) {
-          return {
-            ok: false,
-            text: `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`,
-          };
-        }
         const fingerprint = isHistoryCacheDisabled()
           ? undefined
           : historyFingerprint(REPOSITORY);
@@ -236,13 +229,6 @@ const COMMANDS: Record<
   write: () =>
     withFreshDist(() =>
       Effect.gen(function* () {
-        const fresh = ensureBuiltPackagesFresh(REPOSITORY);
-        if (!fresh.ok) {
-          return {
-            ok: false,
-            text: `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`,
-          };
-        }
         const fingerprint = isHistoryCacheDisabled()
           ? undefined
           : historyFingerprint(REPOSITORY);
