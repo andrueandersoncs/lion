@@ -2062,7 +2062,7 @@ To measure a change to the language, beside `main`: `bun run measure --against m
 turbo build --filter=@lionlang/site-runtime
 ```
 
-All Lion documentation is authored as **Lion programs** in [`docs-model/`](docs-model/), organized by the [Diátaxis](https://diataxis.fr/) framework into tutorials, how-to guides, reference, and explanation, and verified by Datalog rules in `docs-model/schema.json`. A single command evaluates the Lion docs model, runs every live example and `@lionlang/ui` widget block, enforces Diátaxis and symbol coverage, and generates [`docs/docs.html`](https://lionlang.dev/docs.html), `docs/llms.txt`, `docs/llms-full.txt`, [`README.md`](README.md), [`packages/core/README.md`](packages/core/README.md), [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), and [`guidelines/*.md`](guidelines/documentation.md):
+All Lion documentation is authored as **Lion programs** in [`docs-model/`](docs-model/), organized by the [Diátaxis](https://diataxis.fr/) framework into tutorials, how-to guides, reference, and explanation, and verified by Datalog rules in `docs-model/schema.json`. A single command evaluates the Lion docs model, runs every live example and `@lionlang/ui` widget block, enforces Diátaxis and symbol coverage, and generates [`docs/index.html`](https://lionlang.dev/), [`docs/docs.html`](https://lionlang.dev/docs.html), `docs/llms.txt`, `docs/llms-full.txt`, [`README.md`](README.md), [`packages/core/README.md`](packages/core/README.md), [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), and [`guidelines/*.md`](guidelines/documentation.md):
 
 ```bash
 bun run docs

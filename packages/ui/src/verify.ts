@@ -175,13 +175,16 @@ export interface UiViewSpec {
 }
 
 export interface UxBudgetsSpec extends CraftBudgetsSpec {
+  readonly gridMinTrackPx?: number;
   readonly maxNavDepth?: number;
   readonly maxNavItems?: number;
   readonly maxPrimaryCtas?: number;
   readonly maxSimultaneousDialogs?: number;
   readonly minBodyFontSize?: number;
+  readonly minGridContainerWidth?: number;
   readonly minTouchTarget?: number;
   readonly requireConfirmDestructive?: boolean;
+  readonly rigidGrid?: boolean;
   readonly spacingBase?: number;
 }
 
@@ -712,6 +715,125 @@ const lowerTokensToFacts = (
   );
 };
 
+const WHITESPACE_SPLIT_RE = /\s+/;
+
+const gapToPx = (gap: unknown): number => {
+  if (typeof gap === "number" && Number.isFinite(gap) && gap >= 0) {
+    return gap;
+  }
+  if (gap === "sm") {
+    return 9;
+  }
+  if (gap === "lg") {
+    return 20;
+  }
+  return 14;
+};
+
+const longestTokenLength = (text: string): number => {
+  let maxLen = 0;
+  for (const token of text.trim().split(WHITESPACE_SPLIT_RE)) {
+    if (token.length > maxLen) {
+      maxLen = token.length;
+    }
+  }
+  return maxLen;
+};
+
+const parseGridColumns = (props: Readonly<Record<string, unknown>>): number => {
+  const raw = props.columns ?? props.cols;
+  return typeof raw === "number" && Number.isFinite(raw) && raw >= 1
+    ? Math.trunc(raw)
+    : 2;
+};
+
+interface GridFitContext {
+  readonly cols: number;
+  readonly gapPx: number;
+  readonly id: string;
+  readonly rigid: boolean;
+}
+
+const emitMetricCellFitFact = (
+  viewId: string,
+  node: UiNode,
+  nodeId: string,
+  grid: GridFitContext,
+  containerPx: number,
+  defaultMinTrackPx: number,
+  facts: unknown[]
+): void => {
+  const valueText =
+    node.props.value === undefined || node.props.value === null
+      ? ""
+      : String(node.props.value);
+  const longestChars = longestTokenLength(valueText);
+  const charPx = grid.rigid ? 13 : 9.5;
+  const requiredPx = Math.ceil(longestChars * charPx) + 36;
+  const equalTrackPx = Math.floor(
+    (containerPx - (grid.cols - 1) * grid.gapPx) / grid.cols
+  );
+  const availablePx = grid.rigid
+    ? equalTrackPx
+    : Math.max(defaultMinTrackPx, equalTrackPx);
+  facts.push([
+    "ui_grid_cell_fit",
+    viewId,
+    grid.id,
+    nodeId,
+    grid.cols,
+    longestChars,
+    requiredPx,
+    availablePx,
+  ]);
+};
+
+const emitGridCellFitFacts = (
+  viewId: string,
+  root: UiNode,
+  budgets: UxBudgetsSpec | undefined,
+  facts: unknown[]
+): void => {
+  const containerPx = budgets?.minGridContainerWidth ?? 640;
+  const defaultMinTrackPx = budgets?.gridMinTrackPx ?? 175;
+  const defaultRigid = budgets?.rigidGrid === true;
+  let seq = 0;
+
+  const walk = (node: UiNode, grid: GridFitContext | undefined): void => {
+    seq += 1;
+    const nodeId =
+      typeof node.props.id === "string" && node.props.id.length > 0
+        ? node.props.id
+        : `${node.$ui}-${seq}`;
+    let activeGrid = grid;
+    if (node.$ui === "grid") {
+      activeGrid = {
+        cols: parseGridColumns(node.props),
+        gapPx: gapToPx(node.props.gap),
+        id: nodeId,
+        rigid: defaultRigid || node.props.rigid === true,
+      };
+    } else if (node.$ui === "metric" && grid && grid.cols >= 2) {
+      emitMetricCellFitFact(
+        viewId,
+        node,
+        nodeId,
+        grid,
+        containerPx,
+        defaultMinTrackPx,
+        facts
+      );
+    }
+    for (const child of node.children) {
+      if (isUiNode(child)) {
+        walk(child, activeGrid);
+      }
+    }
+  };
+
+  walk(root, undefined);
+};
+
 const lowerSpecToFacts = (spec: UiUxSpec): FlattenedFacts => {
   const facts: unknown[] = [];
   const contrastChecks: ContrastCheckRecord[] = [];
@@ -759,6 +881,7 @@ const lowerSpecToFacts = (spec: UiUxSpec): FlattenedFacts => {
       view,
     });
     emitLoweredVNodeFacts(view.id, lowerUiToVNode(view.tree), facts);
+    emitGridCellFitFacts(view.id, view.tree, spec.budgets, facts);
   }
 
   return { contrastChecks, facts, unverifiedBoundaries };
@@ -801,6 +924,11 @@ const buildDatalogProgram = (
   ],
   ["relation", "ui_nav", ["view", "id", "depth", "items"]],
   ["relation", "ui_touch_box", ["view", "id", "w", "h"]],
+  [
+    "relation",
+    "ui_grid_cell_fit",
+    ["view", "grid", "cell", "cols", "chars", "req_px", "avail_px"],
+  ],
   ["relation", "ui_color_use", ["view", "id", "token"]],
   ["relation", "ui_spacing_use", ["view", "id", "px"]],
   ["relation", "primary_cta_count", ["view", "n"]],
@@ -1153,10 +1281,101 @@ const buildDatalogProgram = (
     ["ui_button", "?v", "?id", "?_", 1, 0],
   ],
 
+  // 16. Layout: multi-column grid cell text must fit its minimum track width budget
+  [
+    "rule",
+    [
+      "raw_ux_violation",
+      "layout/grid-cell-text-overflow",
+      "?v",
+      "?cell",
+      "Grid cell text exceeds its minimum track width budget and risks overflowing the card.",
+    ],
+    ["ui_grid_cell_fit", "?v", "?_", "?cell", "?_", "?_", "?req", "?avail"],
+    ["number/greaterThan", "?req", "?avail"],
+  ],
+
   ...CRAFT_DATALOG_RULES,
   ...VDOM_DATALOG_RULES,
   ...customRules,
 ];
+
+export interface GridCellFitSmtSpec {
+  readonly cardPaddingPx?: number;
+  readonly charWidthPx?: number;
+  readonly columns: number;
+  readonly gap: number;
+  readonly longestTokenChars: number;
+  /** Minimum track width for responsive `auto-fit` grids (`0` models a rigid equal-column grid). */
+  readonly minTrackPx?: number;
+  readonly viewportMax: number;
+  readonly viewportMin: number;
+}
+
+/**
+ * Formally proves via Lion's DPLL(T) SMT solver (`proof/smt`) + independent
+ * proof kernel (`verifyProof`) that a grid cell's longest unbreakable token
+ * fits inside its track for every container width `w` in
+ * `[viewportMin, viewportMax]`, or returns a concrete counterexample width.
+ */
+export const verifyGridCellFitSmt = (
+  spec: GridCellFitSmtSpec
+): Effect.Effect<SymbolicLayoutProof, unknown> =>
+  Effect.gen(function* () {
+    const charW = spec.charWidthPx ?? 13;
+    const padPx = spec.cardPaddingPx ?? 36;
+    const requiredPx = Math.ceil(spec.longestTokenChars * charW) + padPx;
+    const minTrackPx = spec.minTrackPx ?? 0;
+    const cols = Math.max(1, Math.trunc(spec.columns));
+    const totalGap = (cols - 1) * spec.gap;
+
+    const badClause: unknown =
+      minTrackPx > 0
+        ? [
+            "or",
+            ["<", "w", requiredPx],
+            [
+              "and",
+              [">=", "w", minTrackPx],
+              ["<", minTrackPx, requiredPx],
+              ["<", ["-", "w", totalGap], cols * requiredPx],
+            ],
+          ]
+        : ["<", ["-", "w", totalGap], cols * requiredPx];
+
+    const formula: unknown = [
+      "and",
+      [">=", "w", spec.viewportMin],
+      ["<=", "w", spec.viewportMax],
+      badClause,
+    ];
+
+    const query = [
+      "proof/smt",
+      {
+        formula: ["quote", formula],
+        sorts: ["quote", { w: "real" }],
+      },
+    ];
+
+    const smtResult = (yield* run(query, { ...stdlib })) as Record<
+      string,
+      unknown
+    >;
+    const proved = smtResult.satisfiable === false;
+    const certificate = smtResult.proof ?? null;
+    const kernelValid = proved ? verifyProof(certificate) : false;
+
+    return {
+      certificate,
+      ...(smtResult.model === undefined
+        ? {}
+        : { counterexample: smtResult.model }),
+      kernelValid,
+      proved: proved && kernelValid,
+      query,
+    };
+  });
 
 // ---------------------------------------------------------------------------
 // Symbolic responsive layout verification (`proof/smt`) & synthesis (`proof/optimize`)

@@ -40992,7 +40992,7 @@
                   ],
                   [
                     "quote",
-                    "<script type=\"module\" src=\"ui-stage.js?v="
+                    "<script type=\"module\" src=\"script.js?v="
                   ]
                 ]
               ],
@@ -41068,7 +41068,7 @@
             ],
             [
               "quote",
-              "<script type=\"module\" src=\"ui-stage.js?v="
+              "<script type=\"module\" src=\"script.js?v="
             ]
           ]
         ],
@@ -65344,82 +65344,160 @@
   {
     "feature": "db/pull",
     "kind": "function",
-    "program": ["value/function?", "db/pull"]
+    "program": [
+      "value/function?",
+      "db/pull"
+    ]
   },
   {
     "feature": "db/tx-log",
     "kind": "function",
-    "program": ["value/function?", "db/tx-log"]
+    "program": [
+      "value/function?",
+      "db/tx-log"
+    ]
   },
   {
     "feature": "db/tx-range",
     "kind": "function",
-    "program": ["value/function?", "db/tx-range"]
+    "program": [
+      "value/function?",
+      "db/tx-range"
+    ]
   },
   {
     "feature": "db/tx-data",
     "kind": "function",
-    "program": ["value/function?", "db/tx-data"]
+    "program": [
+      "value/function?",
+      "db/tx-data"
+    ]
   },
   {
     "feature": "db/history",
     "kind": "function",
-    "program": ["value/function?", "db/history"]
+    "program": [
+      "value/function?",
+      "db/history"
+    ]
   },
   {
     "feature": "db/as-of",
     "kind": "function",
-    "program": ["value/function?", "db/as-of"]
+    "program": [
+      "value/function?",
+      "db/as-of"
+    ]
   },
   {
     "feature": "db/since",
     "kind": "function",
-    "program": ["value/function?", "db/since"]
+    "program": [
+      "value/function?",
+      "db/since"
+    ]
   },
   {
     "feature": "db/filter",
     "kind": "function",
-    "program": ["value/function?", "db/filter"]
+    "program": [
+      "value/function?",
+      "db/filter"
+    ]
   },
   {
     "feature": "db/excisions",
     "kind": "function",
-    "program": ["value/function?", "db/excisions"]
+    "program": [
+      "value/function?",
+      "db/excisions"
+    ]
   },
   {
     "case": "datomic-pull-projection",
     "area": "logic",
     "program": [
       "begin",
-      ["relation", "pokemon", ["id", "name"], { "key": "id" }],
+      [
+        "relation",
+        "pokemon",
+        [
+          "id",
+          "name"
+        ],
+        {
+          "key": "id"
+        }
+      ],
       [
         "relation",
         "category",
-        ["pokemon_id", "label"],
+        [
+          "pokemon_id",
+          "label"
+        ],
         {
           "key": "pokemon_id",
-          "references": { "pokemon_id": ["pokemon", "id"] }
+          "references": {
+            "pokemon_id": [
+              "pokemon",
+              "id"
+            ]
+          }
         }
       ],
       [
         "relation",
         "evolves_to",
-        ["from_id", "to_id"],
+        [
+          "from_id",
+          "to_id"
+        ],
         {
           "references": {
-            "from_id": ["pokemon", "id"],
-            "to_id": ["pokemon", "id"]
+            "from_id": [
+              "pokemon",
+              "id"
+            ],
+            "to_id": [
+              "pokemon",
+              "id"
+            ]
           }
         }
       ],
       [
         "fact",
-        ["pokemon", "p1", "Charmander"],
-        ["pokemon", "p2", "Charmeleon"],
-        ["pokemon", "p3", "Charizard"],
-        ["evolves_to", "p1", "p2"],
-        ["evolves_to", "p2", "p3"],
-        ["evolves_to", "p3", "p1"]
+        [
+          "pokemon",
+          "p1",
+          "Charmander"
+        ],
+        [
+          "pokemon",
+          "p2",
+          "Charmeleon"
+        ],
+        [
+          "pokemon",
+          "p3",
+          "Charizard"
+        ],
+        [
+          "evolves_to",
+          "p1",
+          "p2"
+        ],
+        [
+          "evolves_to",
+          "p2",
+          "p3"
+        ],
+        [
+          "evolves_to",
+          "p3",
+          "p1"
+        ]
       ],
       [
         "define",
@@ -65431,11 +65509,24 @@
           [
             "quote",
             [
-              { "attr": "name", "as": "label" },
-              { "ref": "_category", "attr": "label", "default": "normal" },
+              {
+                "attr": "name",
+                "as": "label"
+              },
+              {
+                "ref": "_category",
+                "attr": "label",
+                "default": "normal"
+              },
               {
                 "ref": "evolves_to",
-                "pattern": ["name", { "ref": "evolves_to", "depth": "..." }]
+                "pattern": [
+                  "name",
+                  {
+                    "ref": "evolves_to",
+                    "depth": "..."
+                  }
+                ]
               }
             ]
           ]
@@ -65446,21 +65537,69 @@
         [
           [
             "and",
-            ["=", ["object/get", "pulled", ["quote", "label"]], "Charmander"],
-            ["=", ["object/get", "pulled", ["quote", "category"]], "normal"],
-            ["value/array?", ["object/get", "pulled", ["quote", "evolves_to"]]],
+            [
+              "=",
+              [
+                "object/get",
+                "pulled",
+                [
+                  "quote",
+                  "label"
+                ]
+              ],
+              "Charmander"
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "pulled",
+                [
+                  "quote",
+                  "category"
+                ]
+              ],
+              "normal"
+            ],
+            [
+              "value/array?",
+              [
+                "object/get",
+                "pulled",
+                [
+                  "quote",
+                  "evolves_to"
+                ]
+              ]
+            ],
             [
               "=",
               [
                 "array/length",
-                ["object/get", "pulled", ["quote", "evolves_to"]]
+                [
+                  "object/get",
+                  "pulled",
+                  [
+                    "quote",
+                    "evolves_to"
+                  ]
+                ]
               ],
               1
             ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "broken"]]
+        [
+          "else",
+          [
+            "quote",
+            "broken"
+          ]
+        ]
       ]
     ]
   },
@@ -65469,20 +65608,92 @@
     "area": "logic",
     "program": [
       "begin",
-      ["relation", "ptype", ["pokemon", "type"]],
-      ["relation", "ephemeral", ["k", "v"], { "history": false }],
-      ["fact", ["ptype", "clefairy", "Normal"], ["ephemeral", "a", 1]],
-      ["retract", ["ptype", "clefairy", "Normal"]],
-      ["fact", ["ptype", "clefairy", "Fairy"]],
-      ["define", "log", ["db/tx-log"]],
-      ["define", "first_tx", ["object/get", ["array/head", "log"], "tx"]],
+      [
+        "relation",
+        "ptype",
+        [
+          "pokemon",
+          "type"
+        ]
+      ],
+      [
+        "relation",
+        "ephemeral",
+        [
+          "k",
+          "v"
+        ],
+        {
+          "history": false
+        }
+      ],
+      [
+        "fact",
+        [
+          "ptype",
+          "clefairy",
+          "Normal"
+        ],
+        [
+          "ephemeral",
+          "a",
+          1
+        ]
+      ],
+      [
+        "retract",
+        [
+          "ptype",
+          "clefairy",
+          "Normal"
+        ]
+      ],
+      [
+        "fact",
+        [
+          "ptype",
+          "clefairy",
+          "Fairy"
+        ]
+      ],
+      [
+        "define",
+        "log",
+        [
+          "db/tx-log"
+        ]
+      ],
+      [
+        "define",
+        "first_tx",
+        [
+          "object/get",
+          [
+            "array/head",
+            "log"
+          ],
+          "tx"
+        ]
+      ],
       [
         "define",
         "then_types",
         [
           "db/as-of",
           "first_tx",
-          ["lambda", [], ["find", "?t", ["ptype", "clefairy", "?t"]]]
+          [
+            "lambda",
+            [],
+            [
+              "find",
+              "?t",
+              [
+                "ptype",
+                "clefairy",
+                "?t"
+              ]
+            ]
+          ]
         ]
       ],
       [
@@ -65491,24 +65702,91 @@
         [
           "db/since",
           "first_tx",
-          ["lambda", [], ["find", "?t", ["ptype", "clefairy", "?t"]]]
+          [
+            "lambda",
+            [],
+            [
+              "find",
+              "?t",
+              [
+                "ptype",
+                "clefairy",
+                "?t"
+              ]
+            ]
+          ]
         ]
       ],
-      ["define", "hist", ["db/history", "ptype"]],
-      ["define", "eph_hist", ["db/history", "ephemeral"]],
+      [
+        "define",
+        "hist",
+        [
+          "db/history",
+          "ptype"
+        ]
+      ],
+      [
+        "define",
+        "eph_hist",
+        [
+          "db/history",
+          "ephemeral"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["=", "then_types", ["quote", ["Normal"]]],
-            ["=", "since_types", ["quote", ["Fairy"]]],
-            ["=", ["array/length", "hist"], 3],
-            ["=", ["array/length", "eph_hist"], 0]
+            [
+              "=",
+              "then_types",
+              [
+                "quote",
+                [
+                  "Normal"
+                ]
+              ]
+            ],
+            [
+              "=",
+              "since_types",
+              [
+                "quote",
+                [
+                  "Fairy"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                "array/length",
+                "hist"
+              ],
+              3
+            ],
+            [
+              "=",
+              [
+                "array/length",
+                "eph_hist"
+              ],
+              0
+            ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "broken"]]
+        [
+          "else",
+          [
+            "quote",
+            "broken"
+          ]
+        ]
       ]
     ]
   },
@@ -65517,11 +65795,29 @@
     "area": "logic",
     "program": [
       "begin",
-      ["relation", "user_attr", ["uid", "attr", "val"]],
+      [
+        "relation",
+        "user_attr",
+        [
+          "uid",
+          "attr",
+          "val"
+        ]
+      ],
       [
         "fact",
-        ["user_attr", "u1", "email", "ada@example.org"],
-        ["user_attr", "u1", "passwordHash", "secret"]
+        [
+          "user_attr",
+          "u1",
+          "email",
+          "ada@example.org"
+        ],
+        [
+          "user_attr",
+          "u1",
+          "passwordHash",
+          "secret"
+        ]
       ],
       [
         "define",
@@ -65530,31 +65826,95 @@
           "db/filter",
           [
             "lambda",
-            ["d"],
+            [
+              "d"
+            ],
             [
               "not",
               [
                 "=",
-                ["array/at", ["object/get", "d", "tuple"], 1],
+                [
+                  "array/at",
+                  [
+                    "object/get",
+                    "d",
+                    "tuple"
+                  ],
+                  1
+                ],
                 "passwordHash"
               ]
             ]
           ],
-          ["lambda", [], ["find", "?a", ["user_attr", "u1", "?a", "?_"]]]
+          [
+            "lambda",
+            [],
+            [
+              "find",
+              "?a",
+              [
+                "user_attr",
+                "u1",
+                "?a",
+                "?_"
+              ]
+            ]
+          ]
         ]
       ],
-      ["define", "still_all", ["find", "?a", ["user_attr", "u1", "?a", "?_"]]],
+      [
+        "define",
+        "still_all",
+        [
+          "find",
+          "?a",
+          [
+            "user_attr",
+            "u1",
+            "?a",
+            "?_"
+          ]
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["=", "safe", ["quote", ["email"]]],
-            ["=", "still_all", ["quote", ["email", "passwordHash"]]]
+            [
+              "=",
+              "safe",
+              [
+                "quote",
+                [
+                  "email"
+                ]
+              ]
+            ],
+            [
+              "=",
+              "still_all",
+              [
+                "quote",
+                [
+                  "email",
+                  "passwordHash"
+                ]
+              ]
+            ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "broken"]]
+        [
+          "else",
+          [
+            "quote",
+            "broken"
+          ]
+        ]
       ]
     ]
   },
@@ -65563,15 +65923,56 @@
     "area": "logic",
     "program": [
       "begin",
-      ["relation", "item", ["id", "price"], { "key": "id" }],
-      ["fact", ["item", "a", 10], ["item", "b", 50], ["item", "c", 100]],
+      [
+        "relation",
+        "item",
+        [
+          "id",
+          "price"
+        ],
+        {
+          "key": "id"
+        }
+      ],
+      [
+        "fact",
+        [
+          "item",
+          "a",
+          10
+        ],
+        [
+          "item",
+          "b",
+          50
+        ],
+        [
+          "item",
+          "c",
+          100
+        ]
+      ],
       [
         "define",
         "res",
         [
           "query",
-          ["and", ["item", "?id", "?p"], ["number/greaterThan", "?p", 20]],
-          { "stats": true }
+          [
+            "and",
+            [
+              "item",
+              "?id",
+              "?p"
+            ],
+            [
+              "number/greaterThan",
+              "?p",
+              20
+            ]
+          ],
+          {
+            "stats": true
+          }
         ]
       ],
       [
@@ -65579,23 +65980,59 @@
         [
           [
             "and",
-            ["=", ["array/length", ["object/get", "res", "rows"]], 2],
+            [
+              "=",
+              [
+                "array/length",
+                [
+                  "object/get",
+                  "res",
+                  "rows"
+                ]
+              ],
+              2
+            ],
             [
               "value/array?",
-              ["object/get", ["object/get", "res", "stats"], "clauses"]
+              [
+                "object/get",
+                [
+                  "object/get",
+                  "res",
+                  "stats"
+                ],
+                "clauses"
+              ]
             ],
             [
               "number/greaterThan",
               [
                 "array/length",
-                ["object/get", ["object/get", "res", "stats"], "clauses"]
+                [
+                  "object/get",
+                  [
+                    "object/get",
+                    "res",
+                    "stats"
+                  ],
+                  "clauses"
+                ]
               ],
               0
             ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "broken"]]
+        [
+          "else",
+          [
+            "quote",
+            "broken"
+          ]
+        ]
       ]
     ]
   },
@@ -65604,13 +66041,39 @@
     "area": "logic",
     "program": [
       "begin",
-      ["relation", "score", ["id", "val"], { "key": "id" }],
+      [
+        "relation",
+        "score",
+        [
+          "id",
+          "val"
+        ],
+        {
+          "key": "id"
+        }
+      ],
       [
         "fact",
-        ["score", "a", 1],
-        ["score", "b", 5],
-        ["score", "c", 10],
-        ["score", "d", 15]
+        [
+          "score",
+          "a",
+          1
+        ],
+        [
+          "score",
+          "b",
+          5
+        ],
+        [
+          "score",
+          "c",
+          10
+        ],
+        [
+          "score",
+          "d",
+          15
+        ]
       ],
       [
         "define",
@@ -65620,16 +66083,606 @@
           "?id",
           [
             "and",
-            ["score", "?id", "?v"],
-            ["number/greaterThan", "?v", 1],
-            ["number/lessThanOrEqualTo", "?v", 10]
+            [
+              "score",
+              "?id",
+              "?v"
+            ],
+            [
+              "number/greaterThan",
+              "?v",
+              1
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?v",
+              10
+            ]
           ]
         ]
       ],
       [
         "cond",
-        [["=", "ranged", ["quote", ["b", "c"]]], ["quote", "works"]],
-        ["else", ["quote", "broken"]]
+        [
+          [
+            "=",
+            "ranged",
+            [
+              "quote",
+              [
+                "b",
+                "c"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "works"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "broken"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "unified-site-navigation",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "idx",
+        [
+          "repo/read",
+          "docs/index.html"
+        ]
+      ],
+      [
+        "define",
+        "doc",
+        [
+          "repo/read",
+          "docs/docs.html"
+        ]
+      ],
+      [
+        "define",
+        "chg",
+        [
+          "repo/read",
+          "docs/changelog.html"
+        ]
+      ],
+      [
+        "define",
+        "pg",
+        [
+          "repo/read",
+          "docs/playground.html"
+        ]
+      ],
+      [
+        "define",
+        "art",
+        [
+          "repo/read",
+          "docs/artifacts/pricing-margin-guardrail.html"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "idx",
+          "href=\"playground.html\""
+        ],
+        [
+          "string/includes",
+          "doc",
+          "href=\"playground.html\""
+        ],
+        [
+          "string/includes",
+          "chg",
+          "href=\"playground.html\""
+        ],
+        [
+          "string/includes",
+          "chg",
+          "href=\"llms.txt\""
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "chg",
+            "index.html#features"
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "chg",
+            "index.html#logic"
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "chg",
+            "index.html#editor"
+          ]
+        ],
+        [
+          "string/includes",
+          "pg",
+          "href=\"./index.html\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "href=\"./docs.html\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "href=\"./llms.txt\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "href=\"./changelog.html\""
+        ],
+        [
+          "string/includes",
+          "art",
+          "href=\"../index.html\""
+        ],
+        [
+          "string/includes",
+          "art",
+          "href=\"../playground.html\""
+        ],
+        [
+          "string/includes",
+          "art",
+          "href=\"../docs.html\""
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "generated-index-html",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "idx",
+        [
+          "repo/read",
+          "docs/index.html"
+        ]
+      ],
+      [
+        "define",
+        "pg",
+        [
+          "repo/read",
+          "docs/playground.html"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "idx",
+          "Generated from Lion"
+        ],
+        [
+          "string/includes",
+          "idx",
+          "verified-ui-ux-studio"
+        ],
+        [
+          "string/includes",
+          "idx",
+          "playground.html#preset=verified-ui-ux-studio"
+        ],
+        [
+          "string/includes",
+          "idx",
+          "41 pure JSON UI primitives"
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "idx",
+            "14 live proof apps"
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "idx",
+            "36 pure JSON UI primitives"
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "pg",
+            "Explore 8 interactive"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "unified-studio-building-blocks",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "idx",
+        [
+          "repo/read",
+          "docs/index.html"
+        ]
+      ],
+      [
+        "define",
+        "pg",
+        [
+          "repo/read",
+          "docs/playground.html"
+        ]
+      ],
+      [
+        "define",
+        "stageFiles",
+        [
+          "repo/files",
+          "docs/ui-stage.js"
+        ]
+      ],
+      [
+        "and",
+        [
+          "number/equals?",
+          [
+            "array/length",
+            "stageFiles"
+          ],
+          0
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "idx",
+            "ui-stage.js"
+          ]
+        ],
+        [
+          "string/includes",
+          "pg",
+          "Building Blocks"
+        ],
+        [
+          "string/includes",
+          "pg",
+          "data-preset-id=\"research-stream\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "data-preset-id=\"booking-rules\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "data-preset-id=\"deploy-policy\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "data-preset-id=\"service-graph\""
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "site-nav-no-dead-anchors",
+    "area": "docs",
+    "program": [
+      "begin",
+      [
+        "define",
+        "idx",
+        [
+          "repo/read",
+          "docs/index.html"
+        ]
+      ],
+      [
+        "define",
+        "doc",
+        [
+          "repo/read",
+          "docs/docs.html"
+        ]
+      ],
+      [
+        "define",
+        "chg",
+        [
+          "repo/read",
+          "docs/changelog.html"
+        ]
+      ],
+      [
+        "define",
+        "anchors",
+        [
+          "array/concat",
+          [
+            "string/matchAll",
+            "doc",
+            "index\\.html#([a-z0-9-]+)"
+          ],
+          [
+            "string/matchAll",
+            "chg",
+            "index\\.html#([a-z0-9-]+)"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "dead",
+        [
+          "array/filter",
+          "anchors",
+          [
+            "lambda",
+            [
+              "m"
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "idx",
+                [
+                  "string/concat",
+                  "id=\"",
+                  [
+                    "array/head",
+                    [
+                      "object/get",
+                      "m",
+                      "groups"
+                    ]
+                  ],
+                  "\""
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "number/equals?",
+            [
+              "array/length",
+              "dead"
+            ],
+            0
+          ],
+          [
+            "quote",
+            "clean"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "dead-anchors"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "index-proof-app-count-matches-studio",
+    "area": "docs",
+    "program": [
+      "begin",
+      [
+        "define",
+        "idx",
+        [
+          "repo/read",
+          "docs/index.html"
+        ]
+      ],
+      [
+        "define",
+        "pg",
+        [
+          "repo/read",
+          "docs/playground.html"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "idx",
+              "Flagship proof apps"
+            ],
+            [
+              "string/includes",
+              "idx",
+              "playground.html#preset=pricing-margin-guardrail"
+            ],
+            [
+              "string/includes",
+              "idx",
+              "playground.html#preset=verified-ui-ux-studio"
+            ],
+            [
+              "string/includes",
+              "pg",
+              "<span>7 Apps</span>"
+            ],
+            [
+              "string/includes",
+              "pg",
+              "Explore 19 interactive Lion apps"
+            ]
+          ],
+          [
+            "quote",
+            "synced"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "drifted"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-responsive-grid-and-fluid-metric-css",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "css", ["repo/read", "packages/ui/src/styles.css"]],
+      [
+        "and",
+        ["string/includes", "css", "auto-fit"],
+        ["string/includes", "css", "container-type: inline-size"],
+        ["string/includes", "css", "clamp(0.95rem, 11cqi, 1.35rem)"],
+        ["string/includes", "css", ".lion-ui-metric-value"]
+      ]
+    ]
+  },
+  {
+    "case": "ui-metric-css-containment",
+    "area": "packages",
+    "program": [
+      "begin",
+      ["define", "css", ["repo/read", "packages/ui/src/styles.css"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "css", "auto-fit"],
+            ["string/includes", "css", "container-type: inline-size"],
+            ["string/includes", "css", "11cqi"],
+            ["string/includes", "css", "--ui-gap"]
+          ],
+          ["quote", "contained"]
+        ],
+        ["else", ["quote", "uncontained"]]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-grid-cell-text-fit-proof",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "v", ["repo/read", "packages/ui/src/verify.ts"]],
+      [
+        "and",
+        ["string/includes", "v", "layout/grid-cell-text-overflow"],
+        ["string/includes", "v", "export const verifyGridCellFitSmt"],
+        ["string/includes", "v", "ui_grid_cell_fit"]
+      ]
+    ]
+  },
+  {
+    "case": "ui-static-grid-cell-overflow-detection",
+    "area": "packages",
+    "program": [
+      "begin",
+      ["define", "v", ["repo/read", "packages/ui/src/verify.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "v", "layout/grid-cell-text-overflow"],
+            ["string/includes", "v", "verifyGridCellFitSmt"],
+            ["string/includes", "v", "ui_grid_cell_fit"]
+          ],
+          ["quote", "detected"]
+        ],
+        ["else", ["quote", "missed"]]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-oracle-container-overflow-rule",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "o", ["repo/read", "packages/ui/src/oracle.ts"]],
+      [
+        "and",
+        ["string/includes", "o", "browser/element-overflows-container"],
+        ["string/includes", "o", "dom_container_overflow"],
+        ["string/includes", "o", "scrollWidth"],
+        ["string/includes", "o", "parentRight"]
+      ]
+    ]
+  },
+  {
+    "case": "ui-oracle-container-overflow-detection",
+    "area": "packages",
+    "program": [
+      "begin",
+      ["define", "o", ["repo/read", "packages/ui/src/oracle.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "o", "browser/element-overflows-container"],
+            ["string/includes", "o", "dom_container_overflow"],
+            ["string/includes", "o", "clientWidth"],
+            ["string/includes", "o", "parentRight"]
+          ],
+          ["quote", "detected"]
+        ],
+        ["else", ["quote", "missed"]]
       ]
     ]
   },

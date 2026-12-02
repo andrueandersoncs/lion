@@ -1,0 +1,217 @@
+[
+  "begin",
+  ["relation", "edge", ["from", "to", "weight"]],
+  ["relation", "reaches", ["from", "to"]],
+  [
+    "fact",
+    ["edge", "checkout", "auth", 0.9],
+    ["edge", "billing", "auth", 0.8],
+    ["edge", "auth", "db", 0.85],
+    ["edge", "checkout", "cache", 0.25]
+  ],
+  ["rule", ["reaches", "?a", "?b"], ["edge", "?a", "?b", "?_"]],
+  [
+    "rule",
+    ["reaches", "?a", "?c"],
+    ["reaches", "?a", "?b"],
+    ["edge", "?b", "?c", "?_"]
+  ],
+  [
+    "define",
+    "view",
+    [
+      "lambda",
+      [],
+      [
+        "begin",
+        ["define", "has-failover", ["edge", "checkout", "auth-backup", 0.5]],
+        [
+          "define",
+          "spofs",
+          [
+            "find",
+            "?d",
+            [
+              "and",
+              ["graph/dominators", "edge", "checkout", "db", "?d"],
+              ["not", ["=", "?d", "checkout"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ranked",
+          [
+            "query",
+            ["graph/influence", "edge", "checkout", "?svc", "?score"],
+            { "order": "-score" }
+          ]
+        ],
+        [
+          "define",
+          "rows",
+          [
+            "array/map",
+            "ranked",
+            [
+              "lambda",
+              ["r"],
+              [
+                "array/make",
+                ["object/get", "r", "svc"],
+                [
+                  "string/concat",
+                  [
+                    "number/toString",
+                    [
+                      "number/round",
+                      ["number/multiply", ["object/get", "r", "score"], 100],
+                      1
+                    ]
+                  ],
+                  "%"
+                ],
+                [
+                  "cond",
+                  [
+                    ["array/includes?", "spofs", ["object/get", "r", "svc"]],
+                    ["ui/badge", { "tone": "warn" }, "bottleneck"]
+                  ],
+                  ["else", ["ui/badge", { "tone": "ok" }, "redundant"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "ui/stack",
+          { "gap": "lg" },
+          [
+            "ui/hero",
+            {
+              "eyebrow": "Building Block · Knowledge Graphs & SPOF",
+              "title": "Query dependencies, influence, and bottlenecks live",
+              "subtitle": "Toggle the failover route to eliminate auth as a single point of failure using built-in graph/dominators and graph/influence."
+            }
+          ],
+          [
+            "ui/grid",
+            { "columns": 2, "gap": "lg" },
+            [
+              "ui/card",
+              {
+                "title": "Service topology",
+                "subtitle": "Toggle edges & re-run graph algorithms live"
+              },
+              [
+                "ui/stack",
+                { "gap": "md" },
+                [
+                  "ui/toggle",
+                  {
+                    "id": "failover",
+                    "label": "Add auth-backup failover route to db",
+                    "checked": "has-failover",
+                    "onChange": [
+                      "quote",
+                      [
+                        "cond",
+                        [
+                          "value",
+                          [
+                            "fact",
+                            ["edge", "checkout", "auth-backup", 0.5],
+                            ["edge", "auth-backup", "db", 0.85]
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "retract",
+                            ["edge", "checkout", "auth-backup", 0.5],
+                            ["edge", "auth-backup", "db", 0.85]
+                          ]
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "ui/row",
+                  { "gap": "md" },
+                  [
+                    "ui/metric",
+                    {
+                      "label": "Reachable services",
+                      "value": [
+                        "array/length",
+                        ["find", "?t", ["reaches", "checkout", "?t"]]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/metric",
+                    {
+                      "label": "Checkout -> DB bottlenecks",
+                      "value": [
+                        "cond",
+                        [
+                          ["number/greaterThan", ["array/length", "spofs"], 0],
+                          ["string/join", "spofs", ", "]
+                        ],
+                        ["else", "none"]
+                      ],
+                      "tone": [
+                        "cond",
+                        [
+                          ["number/greaterThan", ["array/length", "spofs"], 0],
+                          "warn"
+                        ],
+                        ["else", "ok"]
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "cond",
+                  [
+                    ["number/greaterThan", ["array/length", "spofs"], 0],
+                    [
+                      "ui/alert",
+                      { "tone": "warn", "title": "Single point of failure" },
+                      "Every path from checkout to db passes through auth. Toggle failover to remove the bottleneck."
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "ui/alert",
+                      { "tone": "ok", "title": "Redundant path verified" },
+                      "Checkout can still reach db even if auth goes down."
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "ui/card",
+              {
+                "title": "Weighted influence from checkout",
+                "subtitle": "Derived by graph/influence & graph/dominators"
+              },
+              [
+                "ui/table",
+                {
+                  "columns": ["quote", ["Service", "Influence", "Resilience"]],
+                  "rows": "rows"
+                }
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    { "persist": true }
+  ],
+  ["view"]
+]

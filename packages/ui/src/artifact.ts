@@ -17,8 +17,12 @@ export interface PublicArtifactOptions {
   readonly css?: string;
   /** Short meta description for shared links. */
   readonly description?: string;
+  /** Optional link to documentation (e.g. `../docs.html`). */
+  readonly docsHref?: string;
   /** Optional link back to an artifact gallery (e.g. `../playground.html`). */
   readonly galleryHref?: string;
+  /** Optional link back to the main site home page (e.g. `../index.html`). */
+  readonly homeHref?: string;
   /** Optional inline JS bundle for 100% offline single-file HTML export. */
   readonly inlineRuntimeJs?: string;
   /** Lion program (parsed JSON value or raw JSON string). */
@@ -79,11 +83,18 @@ body {
 }
 .lion-artifact-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   font-size: 0.82rem;
   color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-nav-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 .lion-artifact-nav a {
   color: var(--lion-ui-muted, #a1a1aa);
@@ -95,6 +106,14 @@ body {
 .lion-artifact-nav a:hover {
   color: var(--lion-ui-fg, #fafafa);
   border-color: var(--lion-ui-border-strong, #3f3f46);
+}
+.lion-artifact-nav a.is-brand {
+  color: var(--lion-ui-fg, #fafafa);
+  font-weight: 600;
+}
+.lion-artifact-nav a.is-studio {
+  color: var(--lion-ui-accent-bright, #fbbf24);
+  border-color: rgba(245, 158, 11, 0.35);
 }
 .lion-artifact-footer {
   margin-top: 1.5rem;
@@ -187,11 +206,23 @@ export const buildPublicArtifactHtml = (
       ? `<script type="module" src="${escapeHtml(options.runtimeScriptUrl ?? "./lion-artifact-runtime.js")}"></script>`
       : `<script type="module">${options.inlineRuntimeJs.replaceAll("</script>", "<\\/script>")}</script>`;
 
+  const leftNavLinks = [
+    options.homeHref
+      ? `<a class="is-brand" href="${escapeHtml(options.homeHref)}">[ ] Lion</a>`
+      : "",
+    options.galleryHref
+      ? `<a href="${escapeHtml(options.galleryHref)}">&larr; All Lion Artifacts</a>`
+      : "",
+    options.docsHref
+      ? `<a href="${escapeHtml(options.docsHref)}">Docs</a>`
+      : "",
+  ].filter(Boolean);
+
   const navBar =
-    options.galleryHref || options.studioHref
-      ? `<nav class="lion-artifact-nav">
-      ${options.galleryHref ? `<a href="${escapeHtml(options.galleryHref)}">&larr; All Lion Artifacts</a>` : "<span></span>"}
-      ${options.studioHref ? `<a href="${escapeHtml(options.studioHref)}">Open in Live Studio &rarr;</a>` : ""}
+    leftNavLinks.length > 0 || options.studioHref
+      ? `<nav class="lion-artifact-nav" aria-label="Artifact navigation">
+      <div class="lion-artifact-nav-group">${leftNavLinks.join("\n        ")}</div>
+      ${options.studioHref ? `<a class="is-studio" href="${escapeHtml(options.studioHref)}">Open in Live Studio &rarr;</a>` : ""}
     </nav>`
       : "";
 

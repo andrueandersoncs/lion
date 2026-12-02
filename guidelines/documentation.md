@@ -23,7 +23,7 @@ Keep the four quadrants strictly separated: do not mix architectural essays into
 
 Lion dogfoods itself for all documentation. `docs-model/schema.json` declares the documentation ontology and Datalog violation rules (`doc_violation`), and `bun run docs` evaluates the Lion model to generate and verify every artifact:
 
-- `docs-model/pages/**/*.json` → `docs/docs.html`, `docs/llms.txt`, `docs/llms-full.txt` (including live `kind: "example"` programs and live `kind: "ui"` `@lionlang/ui` widgets rendered directly into the page)
+- `docs-model/pages/**/*.json` + `packages/site-runtime/src/site-catalog.ts` → `docs/index.html`, `docs/docs.html`, `docs/llms.txt`, `docs/llms-full.txt` (including live `kind: "example"` programs and live `kind: "ui"` `@lionlang/ui` widgets rendered directly into the page)
 - `docs-model/repo/readme.json` → `README.md` and `packages/core/README.md`
 - `docs-model/repo/agents.json` + `docs-model/repo/guidelines.json` → `AGENTS.md`, `CLAUDE.md`, and `guidelines/*.md` (computed by `docs-model/render-repo.json`)
 

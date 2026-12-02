@@ -1135,8 +1135,9 @@ main,
 
 .agent-card-head {
   display: flex;
-  gap: 0.75rem;
-  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
   justify-content: space-between;
 }
 
@@ -1147,10 +1148,12 @@ main,
 }
 
 .agent-pill {
+  flex-shrink: 0;
   padding: 0.15rem 0.6rem;
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--accent-bright);
+  white-space: nowrap;
   background: var(--accent-muted);
   border-radius: 100px;
 }
@@ -2898,6 +2901,113 @@ html:not(.js) .doc + .doc {
 
 .hero-actions-calm {
   margin-bottom: 0;
+}
+
+/* Proof Apps dual actions, featured closing card & Proof→Examples bridge */
+.calm-card-featured {
+  grid-column: 1 / -1;
+  background: linear-gradient(
+    135deg,
+    rgba(245, 158, 11, 0.08),
+    rgba(255, 255, 255, 0.025) 55%
+  );
+  border-color: rgba(245, 158, 11, 0.32);
+}
+
+.proof-app-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-top: auto;
+}
+
+.proof-app-secondary-link {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.proof-app-secondary-link:hover {
+  color: var(--foreground);
+}
+
+.studio-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1200px;
+  padding: 1.5rem 1.75rem;
+  margin: 2rem auto 0;
+  background: linear-gradient(
+    135deg,
+    rgba(245, 158, 11, 0.09),
+    rgba(17, 18, 24, 0.92) 60%
+  );
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-radius: var(--radius);
+}
+
+.studio-banner-copy {
+  flex: 1 1 420px;
+  max-width: 720px;
+}
+
+.studio-banner-copy h3 {
+  margin-bottom: 0.45rem;
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--foreground);
+  letter-spacing: -0.02em;
+}
+
+.studio-banner-copy p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.studio-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.9rem;
+}
+
+.studio-chip {
+  padding: 0.28rem 0.68rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--foreground);
+  white-space: nowrap;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-strong);
+  border-radius: 100px;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.studio-chip:hover {
+  color: var(--accent-bright);
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.42);
+}
+
+.studio-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
 }
 
 /* Live Interactive & Streaming UI Stage */
