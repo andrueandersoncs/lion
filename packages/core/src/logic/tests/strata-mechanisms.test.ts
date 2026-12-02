@@ -35,7 +35,7 @@ const ident = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]{0,8}$/))
 );
 
-const OPTIONS = { arbitrary: { runs: 40 }, timeout: 30_000 };
+const OPTIONS = { arbitrary: { runs: 40 } };
 
 describe("Strata verified kernels and core mechanisms", () => {
   it.prop(

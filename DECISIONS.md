@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 380 questions have been decided, 192 records explain them, and of what the records assert, 1024 hold when Lion is run, 0 are broken, 551 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 382 questions have been decided, 193 records explain them, and of what the records assert, 1028 hold when Lion is run, 0 are broken, 553 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -386,6 +386,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`history-query-cache-and-systematic-straggler-detection`](#history-query-cache-and-systematic-straggler-detection) | `content-addressed-history-query-cache-concurrent-grid-meta-and-straggler-analyzer` | [Class-level DevEx invariants: artifact manifest, frozen legacy friction ledger, history query cache, straggler detection, reach isolation, and symptom clustering](#class-level-devex-invariants) |
 | 2026-12-02 | [`reach-isolation-and-friction-symptom-clustering-policy`](#reach-isolation-and-friction-symptom-clustering-policy) | `declarative-policy-invariants-for-reach-isolation-and-surface-clustering` | [Class-level DevEx invariants: artifact manifest, frozen legacy friction ledger, history query cache, straggler detection, reach isolation, and symptom clustering](#class-level-devex-invariants) |
 | 2026-12-02 | [`unified-generated-artifact-manifest-and-frozen-legacy-friction`](#unified-generated-artifact-manifest-and-frozen-legacy-friction) | `manifest-driven-regen-single-friction-merger-and-frozen-legacy-ledger` | [Class-level DevEx invariants: artifact manifest, frozen legacy friction ledger, history query cache, straggler detection, reach isolation, and symptom clustering](#class-level-devex-invariants) |
+| 2026-12-02 | [`affected-map-unmapped-and-merge-main-advisory`](#affected-map-unmapped-and-merge-main-advisory) | `one-command-map-unmapped-with-advisory-and-opt-in-merge-main-tracing` | [One-command unmapped test tracing (--map --unmapped), merge-main unmapped advisory, and package-wide pure core Vitest concurrency](#unmapped-test-tracing-and-core-concurrency) |
+| 2026-12-02 | [`package-wide-bounded-core-vitest-concurrency`](#package-wide-bounded-core-vitest-concurrency) | `enable-bounded-sequence-concurrent-in-core-vitest-config` | [One-command unmapped test tracing (--map --unmapped), merge-main unmapped advisory, and package-wide pure core Vitest concurrency](#unmapped-test-tracing-and-core-concurrency) |
 
 <a id="program-representation"></a>
 
@@ -8855,3 +8857,45 @@ Now: `declarative-policy-invariants-for-reach-isolation-and-surface-clustering`.
 Now: `manifest-driven-regen-single-friction-merger-and-frozen-legacy-ledger`.
 
 - 2026-12-02 `unified-generated-artifact-manifest-and-frozen-legacy-friction`: `manifest-driven-regen-single-friction-merger-and-frozen-legacy-ledger` over `scattered-generated-lists-duplicate-mergers-and-unbounded-legacy-friction-appends`: "First, declare generated outputs and `.gitattributes` merge strategies once in `policy/generated-artifacts.json` (loaded by `packages/metrics/src/regen.ts`), deduplicate `packages/metrics/src/merge-driver.ts` onto `regen.ts`'s single canonical `mergeFrictionJson`, freeze legacy `policy/friction.json` via `legacy-friction-append` (`legacy_friction_ceiling = 37`) while enforcing `.gitattributes` coverage via `missing-gitattributes-driver` in `policy/repo-invariants.json`, and update `docs-model/repo/agents.json` so all new friction entries go into `policy/friction/<topic>.json`." (`class-level-devex-invariants.json`)
+
+<a id="affected-map-unmapped-and-merge-main-advisory"></a>
+
+## affected-map-unmapped-and-merge-main-advisory
+
+Now: `one-command-map-unmapped-with-advisory-and-opt-in-merge-main-tracing`.
+
+- 2026-12-02 `affected-map-unmapped-and-merge-main-advisory`: `one-command-map-unmapped-with-advisory-and-opt-in-merge-main-tracing` over `manual-copy-paste-only-lists-or-hard-blocking-worktrees-without-maps`: "First, add `--unmapped` to `bun run affected --map` (`packages/metrics/affected.ts` and `packages/metrics/src/affected-cli.ts`) to trace only `findUnmappedDiskTests(raw, testFiles())` while preserving the map's base commit, and add an advisory unmapped-test warning plus opt-in `--trace-unmapped` auto-tracing to `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts`." (`unmapped-test-tracing-and-core-concurrency.json`)
+
+<a id="unmapped-test-tracing-and-core-concurrency"></a>
+
+### One-command unmapped test tracing (--map --unmapped), merge-main unmapped advisory, and package-wide pure core Vitest concurrency
+
+Recorded 2026-12-02 in `history/notes/unmapped-test-tracing-and-core-concurrency.json`.
+
+**Context.** Running `bun run affected --stragglers` exposed two remaining class-level bottlenecks: (1) 9 newly added test files on disk were missing from `out/reach/map.json`, forcing `withTestFiles` to run them as `repository: true` on every unrelated commit until someone manually copied their paths into `--map --only`; and (2) top `@lionlang/core` straggler files (`weights.test.ts`, `induction.test.ts`, `maintained.test.ts`, `lattice.test.ts`, `custom-merge.test.ts`) ran their pure in-memory property tests serially inside each file because Vitest defaults to `sequence.concurrent: false`.
+
+**Decision.** Eliminate both classes structurally. First, add `--unmapped` to `bun run affected --map` (`packages/metrics/affected.ts` and `packages/metrics/src/affected-cli.ts`) to trace only `findUnmappedDiskTests(raw, testFiles())` while preserving the map's base commit, and add an advisory unmapped-test warning plus opt-in `--trace-unmapped` auto-tracing to `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts`. Second, enable bounded intra-file concurrency (`sequence: { concurrent: true }`, `maxConcurrency: 4`) in `packages/core/vitest.config.ts` for all pure `@lionlang/core` test suites (marking the single `console.log` spy suite in `packages/core/src/modules/tests/arity.test.ts` with `{ concurrent: false }`). Record both promoted lessons in `policy/friction/unmapped-tests-and-core-concurrency.json`.
+
+**Consequences.** Tracing newly added test files into the local and shared reach maps becomes a single zero-copy-paste command (`bun run affected --map --unmapped`) surfaced automatically in `merge-main --check` and runnable on demand via `merge-main --trace-unmapped`; every existing and future pure `@lionlang/core` test file runs its properties concurrently up to `maxConcurrency: 4` without manual per-file `describe.concurrent` or `*-shard-N.test.ts` splitting; and `@lionlang/core` runtime code and specs remain untouched.
+
+**Alternatives considered.**
+
+- Add `describe.concurrent` manually to only the top 5 core straggler files. Per-file annotations only fix today's 5 slow files and leave future slow core test files serial by default. Enabling `sequence: { concurrent: true }` with `maxConcurrency: 4` in `packages/core/vitest.config.ts` and marking the single stateful spy block `{ concurrent: false }` solves the entire class for `@lionlang/core`.
+- Make unmapped disk tests a hard merge blocker in `merge-main`. Worktrees intentionally lacking a reach map should not be blocked from fast-forwarding unrelated changes. Emitting an immediate advisory in `merge-main --check` plus opt-in `--trace-unmapped` keeps merges fast while making drift impossible to miss.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `affected-map-unmapped-and-merge-main-advisory`: `one-command-map-unmapped-with-advisory-and-opt-in-merge-main-tracing`. "First, add `--unmapped` to `bun run affected --map` (`packages/metrics/affected.ts` and `packages/metrics/src/affected-cli.ts`) to trace only `findUnmappedDiskTests(raw, testFiles())` while preserving the map's base commit, and add an advisory unmapped-test warning plus opt-in `--trace-unmapped` auto-tracing to `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts`."
+- Stated, not checked by running Lion: decided `package-wide-bounded-core-vitest-concurrency`: `enable-bounded-sequence-concurrent-in-core-vitest-config`. "Second, enable bounded intra-file concurrency (`sequence: { concurrent: true }`, `maxConcurrency: 4`) in `packages/core/vitest.config.ts` for all pure `@lionlang/core` test suites (marking the single `console.log` spy suite in `packages/core/src/modules/tests/arity.test.ts` with `{ concurrent: false }`)."
+- Holds when Lion is run: rule `affected-map-unmapped-and-merge-main-trace-unmapped-available` holds. "First, add `--unmapped` to `bun run affected --map` (`packages/metrics/affected.ts` and `packages/metrics/src/affected-cli.ts`) to trace only `findUnmappedDiskTests(raw, testFiles())` while preserving the map's base commit, and add an advisory unmapped-test warning plus opt-in `--trace-unmapped` auto-tracing to `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts`."
+- Holds when Lion is run: rule `core-vitest-bounded-concurrency-enabled` holds. "Second, enable bounded intra-file concurrency (`sequence: { concurrent: true }`, `maxConcurrency: 4`) in `packages/core/vitest.config.ts` for all pure `@lionlang/core` test suites (marking the single `console.log` spy suite in `packages/core/src/modules/tests/arity.test.ts` with `{ concurrent: false }`)."
+- Holds when Lion is run: `affected-map-unmapped-and-merge-main-advisory` is `enabled`. "First, add `--unmapped` to `bun run affected --map` (`packages/metrics/affected.ts` and `packages/metrics/src/affected-cli.ts`) to trace only `findUnmappedDiskTests(raw, testFiles())` while preserving the map's base commit, and add an advisory unmapped-test warning plus opt-in `--trace-unmapped` auto-tracing to `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts`."
+- Holds when Lion is run: `core-vitest-bounded-concurrency` is `enabled`. "Second, enable bounded intra-file concurrency (`sequence: { concurrent: true }`, `maxConcurrency: 4`) in `packages/core/vitest.config.ts` for all pure `@lionlang/core` test suites (marking the single `console.log` spy suite in `packages/core/src/modules/tests/arity.test.ts` with `{ concurrent: false }`)."
+
+<a id="package-wide-bounded-core-vitest-concurrency"></a>
+
+## package-wide-bounded-core-vitest-concurrency
+
+Now: `enable-bounded-sequence-concurrent-in-core-vitest-config`.
+
+- 2026-12-02 `package-wide-bounded-core-vitest-concurrency`: `enable-bounded-sequence-concurrent-in-core-vitest-config` over `manual-per-file-describe-concurrent-or-file-sharding`: "Second, enable bounded intra-file concurrency (`sequence: { concurrent: true }`, `maxConcurrency: 4`) in `packages/core/vitest.config.ts` for all pure `@lionlang/core` test suites (marking the single `console.log` spy suite in `packages/core/src/modules/tests/arity.test.ts` with `{ concurrent: false }`)." (`unmapped-test-tracing-and-core-concurrency.json`)

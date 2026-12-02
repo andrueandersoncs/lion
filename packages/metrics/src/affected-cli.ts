@@ -65,6 +65,7 @@ export interface AffectedCliOptions {
   readonly spine: boolean;
   readonly status: boolean;
   readonly stragglers?: boolean | undefined;
+  readonly unmapped?: boolean | undefined;
 }
 
 const SPINE_DIR = join(REPOSITORY, "out/reach/spine");
@@ -1160,6 +1161,40 @@ const refreshMapOnly = async (options: AffectedCliOptions, rawOnly: string) => {
   );
 };
 
+const refreshMapUnmapped = async (options: AffectedCliOptions) => {
+  const raw = readRawMap();
+  if (raw === undefined) {
+    console.error(
+      "Cannot use --map --unmapped without an existing reach map. Run `bun run affected --map` once first."
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const unmapped = findUnmappedDiskTests(raw, testFiles());
+  if (unmapped.length === 0) {
+    console.log("No unmapped disk tests to trace.");
+    return;
+  }
+  console.log(
+    `Tracing ${unmapped.length} unmapped disk test file(s) (preserving base commit ${raw.commit.slice(0, 7)}):`
+  );
+  for (const target of unmapped) {
+    console.log(`  ${target}`);
+  }
+  const merged = mapReachChanged(REPOSITORY, raw, unmapped, console.log, {
+    preserveCommit: true,
+  });
+  if ("refused" in merged) {
+    console.error(`\n${merged.refused}`);
+    process.exitCode = 1;
+    return;
+  }
+  const spineNote = await maybePersistSpine(merged, options.spine);
+  console.log(
+    `\nTraced ${unmapped.length} unmapped test file(s) into map at ${merged.commit.slice(0, 7)}: ${Math.round(seconds(merged.tests))} s in all (${spineNote}).`
+  );
+};
+
 /** Formats straggler, unmapped-test, and reach-isolation diagnostics from a raw reach map. */
 export const formatReachMapHealth = (
   raw: Pick<ReachMap, "tests">,
@@ -1179,7 +1214,9 @@ export const formatReachMapHealth = (
     for (const test of unmapped) {
       lines.push(`  - ${test}`);
     }
-    lines.push(`  fix: bun run affected --map --only ${unmapped.join(",")}`);
+    lines.push(
+      `  fix: bun run affected --map --unmapped (or: bun run affected --map --only ${unmapped.join(",")})`
+    );
   }
 
   if (stragglers.length === 0) {
@@ -1236,6 +1273,10 @@ export const runAffectedCli = async (
     return;
   }
   if (options.map) {
+    if (options.unmapped) {
+      await refreshMapUnmapped(options);
+      return;
+    }
     if (options.only !== undefined) {
       await refreshMapOnly(options, options.only);
       return;

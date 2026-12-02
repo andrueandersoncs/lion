@@ -2209,6 +2209,11 @@ describe("knownFilesForMap preserves incremental --map --only scope", () => {
       ]);
       expect(
         health.some((line) =>
+          line.includes("bun run affected --map --unmapped")
+        )
+      ).toBe(true);
+      expect(
+        health.some((line) =>
           line.includes(`bun run affected --map --only ${unmappedTest}`)
         )
       ).toBe(true);

@@ -23,6 +23,7 @@ import {
   decideFastForwardRetry,
   evaluateMergeReadiness,
   findMainWorktree,
+  formatUnmappedTestsAdvisory,
   inspectWorktreeGitState,
   isTransientMainBlocker,
   type MergeBlocker,
@@ -32,6 +33,7 @@ import {
   parseWorktreeList,
   planPreCommitMergeRegen,
 } from "./src/merge-main.ts";
+import { findUnmappedDiskTests, readRawMap, testFiles } from "./src/reach.ts";
 import {
   FRICTION_LEDGER_FILE,
   generatedPathsOf,
@@ -333,10 +335,43 @@ const attemptMergeAndFastForward = (input: {
   return "failed";
 };
 
+const reportOrTraceUnmappedTests = (
+  checkOnly: boolean,
+  traceUnmapped: boolean
+): void => {
+  const raw = readRawMap();
+  if (raw === undefined) {
+    return;
+  }
+  const unmapped = findUnmappedDiskTests(raw, testFiles());
+  if (unmapped.length === 0) {
+    return;
+  }
+  if (!checkOnly && traceUnmapped) {
+    console.log(
+      `Tracing ${unmapped.length} unmapped disk test(s) before merging...`
+    );
+    runChecked(REPOSITORY, "bun", [
+      "run",
+      "--cwd",
+      "packages/metrics",
+      "affected.ts",
+      "--map",
+      "--unmapped",
+    ]);
+    return;
+  }
+  const advisory = formatUnmappedTestsAdvisory(unmapped);
+  if (advisory !== undefined) {
+    console.log(advisory);
+  }
+};
+
 export const runMergeMain = (
   argv: readonly string[] = process.argv.slice(2)
 ): void => {
-  const { checkOnly, maxRetries, waitSeconds } = parseMergeMainArgs(argv);
+  const { checkOnly, maxRetries, traceUnmapped, waitSeconds } =
+    parseMergeMainArgs(argv);
   const initial = waitForReadiness(waitSeconds, true);
   if (!initial.ok) {
     console.error("merge-main BLOCKED:");
@@ -346,6 +381,7 @@ export const runMergeMain = (
     process.exitCode = 1;
     return;
   }
+  reportOrTraceUnmappedTests(checkOnly, traceUnmapped);
   if (checkOnly) {
     console.log(
       `merge-main READY: branch '${initial.branch}' (${REPOSITORY}) -> '${mainBranch}' (${initial.mainPath}), retries=${maxRetries}.`
