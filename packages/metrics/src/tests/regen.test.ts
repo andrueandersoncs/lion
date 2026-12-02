@@ -7,8 +7,10 @@ import { Arbitrary, Schema } from "effect";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
+  parseHeadParentCount,
   regenActionsFor,
   resolveGitDir,
+  shouldRegenerateAfterMerge,
 } from "../merge-driver.ts";
 import {
   classifyConflicts,
@@ -215,5 +217,24 @@ describe("lion-generated git merge driver", () => {
       }
     },
     { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "parseHeadParentCount and shouldRegenerateAfterMerge skip post-merge regeneration on fast-forward pulls (<2 parents) while allowing real merges and rebases",
+    {
+      kind: Arbitrary.schema(Schema.Literals(["merge", "rebase", "other"])),
+      parents: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 4 }))
+      ),
+    },
+    ({ kind, parents }) => {
+      const shas = Array.from({ length: parents + 1 }, (_, i) => `aaaa000${i}`);
+      expect(parseHeadParentCount(`${shas.join(" ")}\n`)).toBe(parents);
+      expect(parseHeadParentCount("")).toBe(0);
+      expect(shouldRegenerateAfterMerge({ kind, parentCount: parents })).toBe(
+        kind !== "merge" || parents >= 2
+      );
+    },
+    { arbitrary: { runs: 60 } }
   );
 });

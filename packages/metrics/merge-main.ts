@@ -212,6 +212,10 @@ const syncAndFastForwardOnce = (
   waitSeconds: number
 ): "done" | "failed" | "retry" => {
   if (!isAncestor(REPOSITORY, mainBranch, "HEAD")) {
+    const preGitDir = resolveGitDir(REPOSITORY);
+    if (preGitDir !== undefined) {
+      consumeMergedGeneratedPaths(preGitDir);
+    }
     console.log(
       `Merging '${mainBranch}' into '${branch}' (--no-commit --no-ff)...`
     );
