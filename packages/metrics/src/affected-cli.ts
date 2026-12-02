@@ -5,7 +5,7 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { cpus } from "node:os";
+import { cpus, loadavg } from "node:os";
 import { join } from "node:path";
 import { Effect } from "effect";
 import {
@@ -47,13 +47,14 @@ import {
   querySpilledAffected,
   saveSpilledReachIndex,
 } from "./spine-reach.ts";
-import { logCheck } from "./telemetry.ts";
+import { logCheck, readPassedChecksForTree } from "./telemetry.ts";
 
 export interface AffectedCliOptions {
   readonly against: string | undefined;
   readonly changed: boolean;
   readonly check: boolean;
   readonly map: boolean;
+  readonly noCache?: boolean | undefined;
   readonly only?: string | undefined;
   readonly replay: string | undefined;
   readonly resume: boolean;
@@ -464,17 +465,71 @@ const spawnAsync = (
     });
   });
 
-const defaultAffectedConcurrency = (): number => {
-  const fromEnv = Number(process.env.LION_AFFECTED_CONCURRENCY);
-  if (Number.isFinite(fromEnv) && fromEnv >= 1) {
-    return Math.floor(fromEnv);
+const RUNTIME_OR_SPEC_RE =
+  /^(packages\/(core|cli)\/src\/|specs\/.*\.lion\.json$)/;
+const TEST_FILE_RE = /(\.test\.ts|\/tests\/)/;
+const DOCS_MODEL_RE = /^docs-model\/.*\.json$/;
+
+/**
+ * Returns non-test runtime/spec staged files that require a `docs-model/*.json`
+ * update for `feat` commits, or `[]` once at least one `docs-model/*.json` file
+ * is staged (matching `.husky/commit-msg` and `.husky/pre-commit`).
+ */
+export const findRuntimeFilesMissingDocs = (
+  stagedFiles: readonly string[]
+): string[] => {
+  if (stagedFiles.some((file) => DOCS_MODEL_RE.test(file))) {
+    return [];
   }
-  return Math.min(3, Math.max(1, Math.floor(cpus().length / 4)));
+  return stagedFiles.filter(
+    (file) => RUNTIME_OR_SPEC_RE.test(file) && !TEST_FILE_RE.test(file)
+  );
 };
 
-/** Runs picked packages concurrently (bounded) and logs telemetry for each check. */
-const runPicked = async (tests: readonly Reached[]) => {
+/**
+ * Selects bounded package concurrency for `affected --run`:
+ * - Honors an explicit positive integer `envValue` (`LION_AFFECTED_CONCURRENCY`).
+ * - Drops to `1` when host 1-minute load (`load1m`) reaches or exceeds `cpuCount`
+ *   so saturated multi-worktree hosts do not thrash into wall-clock test timeouts.
+ * - Otherwise uses `min(3, max(1, floor(cpuCount / 4)))`.
+ */
+export const selectAffectedConcurrency = (
+  cpuCount: number,
+  load1m: number,
+  envValue?: string
+): number => {
+  if (envValue !== undefined && envValue !== "") {
+    const parsed = Number(envValue);
+    if (Number.isFinite(parsed) && parsed >= 1) {
+      return Math.floor(parsed);
+    }
+  }
+  const safeCpus = Math.max(1, Math.floor(cpuCount));
+  if (Number.isFinite(load1m) && load1m >= safeCpus) {
+    return 1;
+  }
+  return Math.min(3, Math.max(1, Math.floor(safeCpus / 4)));
+};
+
+const defaultAffectedConcurrency = (): number =>
+  selectAffectedConcurrency(
+    cpus().length,
+    loadavg()[0] ?? 0,
+    process.env.LION_AFFECTED_CONCURRENCY
+  );
+
+/** True when the working tree matches the staged git index with no untracked files. */
+const isCleanAgainstIndex = (): boolean =>
+  git("diff", "--name-only").length === 0 &&
+  git("ls-files", "--others", "--exclude-standard").length === 0;
+
+/** Runs picked packages concurrently (bounded), reusing clean-tree passing telemetry unless `noCache`. */
+const runPicked = async (tests: readonly Reached[], noCache = false) => {
   const tree = git("write-tree")[0] ?? "unknown";
+  const cachedPasses =
+    !noCache && tree !== "unknown" && isCleanAgainstIndex()
+      ? readPassedChecksForTree(tree)
+      : new Set<string>();
   const plans = planPackageRuns(tests);
   const concurrency = Math.min(defaultAffectedConcurrency(), plans.length || 1);
   const buffered = concurrency > 1;
@@ -489,6 +544,11 @@ const runPicked = async (tests: readonly Reached[]) => {
     async (plan) => {
       let failed = 0;
       for (const [program, ...words] of plan.commands) {
+        const check = `${plan.folder}: ${[program, ...words].join(" ")}`;
+        if (cachedPasses.has(check)) {
+          console.log(`CACHED (${tree.slice(0, 7)}): ${check}`);
+          continue;
+        }
         const started = performance.now();
         const ran = await spawnAsync(
           program,
@@ -497,13 +557,11 @@ const runPicked = async (tests: readonly Reached[]) => {
           buffered
         );
         if (buffered && ran.output.length > 0) {
-          process.stdout.write(
-            `\n--- ${plan.folder}: ${[program, ...words].join(" ")} ---\n${ran.output}`
-          );
+          process.stdout.write(`\n--- ${check} ---\n${ran.output}`);
         }
         failed += ran.status === 0 ? 0 : 1;
         logCheck({
-          check: `${plan.folder}: ${[program, ...words].join(" ")}`,
+          check,
           passed: ran.status === 0,
           seconds: Math.round((performance.now() - started) / 100) / 10,
           tree,
@@ -575,7 +633,7 @@ const nowSpine = async (options: AffectedCliOptions) => {
         test,
       };
     });
-    await runPicked(pickedReached);
+    await runPicked(pickedReached, options.noCache ?? false);
   }
 };
 
@@ -740,7 +798,7 @@ const now = async (
     console.log(`  ${test.test}`);
   }
   if (options.run) {
-    await runPicked(tests);
+    await runPicked(tests, options.noCache ?? false);
   }
 };
 

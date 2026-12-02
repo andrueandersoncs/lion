@@ -78,12 +78,13 @@ describe("metrics CLI entrypoints (affected.ts & extract.ts)", () => {
       expect([...mapPackagesOf(reachMap)].sort()).toEqual(
         [...new Set(pkgs)].sort()
       );
-      expect(parseAffectedArgs(["--run", "--only", "a.test.ts"])).toMatchObject(
-        {
-          only: "a.test.ts",
-          run: true,
-        }
-      );
+      expect(
+        parseAffectedArgs(["--run", "--no-cache", "--only", "a.test.ts"])
+      ).toMatchObject({
+        noCache: true,
+        only: "a.test.ts",
+        run: true,
+      });
     }
   );
 

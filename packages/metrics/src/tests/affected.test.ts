@@ -25,9 +25,11 @@ import {
   readWorkingTreeEntry,
 } from "../affected.ts";
 import {
+  findRuntimeFilesMissingDocs,
   formatReachMapStatus,
   planPackageRuns,
   runWithConcurrency,
+  selectAffectedConcurrency,
   selectRefreshTargets,
 } from "../affected-cli.ts";
 import { LION, pathsOf } from "../at-risk.ts";
@@ -1637,5 +1639,60 @@ describe("merge-commit diff scoping (merge_change)", () => {
         }
       }),
     { arbitrary: { runs: 60 } }
+  );
+});
+
+describe("load-aware affected concurrency and early pre-commit docs guard", () => {
+  it.prop(
+    "selectAffectedConcurrency drops to 1 whenever host load >= cpuCount unless overridden by a valid positive env value",
+    {
+      cpuCount: between(1, 32),
+      envOverride: element([undefined, "", "0", "-2", "abc", "1", "2", "5"]),
+      loadTenths: between(0, 640),
+    },
+    ({ cpuCount, envOverride, loadTenths }) => {
+      const load1m = loadTenths / 10;
+      const actual = selectAffectedConcurrency(cpuCount, load1m, envOverride);
+      const parsedEnv =
+        envOverride !== undefined && envOverride !== ""
+          ? Number(envOverride)
+          : Number.NaN;
+      if (Number.isFinite(parsedEnv) && parsedEnv >= 1) {
+        expect(actual).toBe(Math.floor(parsedEnv));
+      } else if (load1m >= cpuCount) {
+        expect(actual).toBe(1);
+      } else {
+        expect(actual).toBe(Math.min(3, Math.max(1, Math.floor(cpuCount / 4))));
+      }
+      expect(actual).toBeGreaterThanOrEqual(1);
+    }
+  );
+
+  it.prop(
+    "findRuntimeFilesMissingDocs flags non-test core/cli/spec files iff no docs-model/*.json file is staged",
+    {
+      hasDocs: boolean,
+      nonRuntime: someOf([
+        "packages/core/src/logic/tests/foo.test.ts",
+        "packages/cli/src/bar.test.ts",
+        "packages/metrics/src/affected-cli.ts",
+        "README.md",
+      ]),
+      runtime: someOf([
+        "packages/core/src/logic/model.ts",
+        "packages/cli/src/index.ts",
+        "specs/model.lion.json",
+      ]),
+    },
+    ({ hasDocs, nonRuntime, runtime }) => {
+      const staged = [
+        ...runtime,
+        ...nonRuntime,
+        ...(hasDocs ? ["docs-model/repo/agents.json"] : []),
+      ];
+      expect(findRuntimeFilesMissingDocs(staged)).toStrictEqual(
+        hasDocs ? [] : runtime
+      );
+    }
   );
 });

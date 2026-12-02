@@ -144,11 +144,15 @@ describe("history content-addressed cache", () => {
         const afterUnrelated = probeFingerprint(root, probe, new Map());
         expect(afterUnrelated).toBe(before);
 
-        // Changing the watched file invalidates static-read iff content changed,
+        // Changing the watched file invalidates static-read iff on-disk UTF-8 bytes
+        // changed (distinct lone UTF-16 surrogates encode to identical U+FFFD bytes),
         // and leaves pure-lion unchanged.
         writeFileSync(join(root, "watched.txt"), a2);
         const afterWatched = probeFingerprint(root, probe, new Map());
-        if (kind === "static-read" && a1 !== a2) {
+        const sameBytes = Buffer.from(a1, "utf8").equals(
+          Buffer.from(a2, "utf8")
+        );
+        if (kind === "static-read" && !sameBytes) {
           expect(afterWatched).not.toBe(before);
         } else {
           expect(afterWatched).toBe(before);
