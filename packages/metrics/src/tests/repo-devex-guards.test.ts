@@ -131,4 +131,21 @@ describe("repository DevEx guards (Vitest scaling, research index, pre-commit fa
     },
     { arbitrary: { runs: 12 } }
   );
+
+  it.prop(
+    "git tree-transition hooks (.husky/post-merge, post-rewrite, post-checkout) all invoke merge-generated.ts to keep caches and dist/ fresh",
+    {
+      hookName: Arbitrary.schema(
+        Schema.Literals(["post-merge", "post-rewrite", "post-checkout"])
+      ),
+    },
+    ({ hookName }) => {
+      const hookPath = join(REPOSITORY, ".husky", hookName);
+      expect(existsSync(hookPath)).toBe(true);
+      const hook = readFileSync(hookPath, "utf8");
+      expect(hook).toContain("packages/metrics/merge-generated.ts");
+      expect(hook).toContain(`--${hookName}`);
+    },
+    { arbitrary: { runs: 12 } }
+  );
 });
