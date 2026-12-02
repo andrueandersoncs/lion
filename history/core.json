@@ -358,10 +358,12 @@
       ]
     ]
   ],
+  ["relation", "named_prefix", ["prefix"]],
+  ["rule", ["named_prefix", "?prefix"], ["names", "?_", "?prefix"]],
   [
     "rule",
     ["resolved", "?prefix", "?hash"],
-    ["names", "?_", "?prefix"],
+    ["named_prefix", "?prefix"],
     ["commit", "?hash", "?_", "?_", "?_"],
     ["string/startsWith", "?hash", "?prefix"]
   ],
@@ -481,9 +483,9 @@
   [
     "rule",
     ["covers", "?r", "?c"],
-    ["release_at", "?r", "?_"],
     ["claim", "?c", "?_", "?_", "?_"],
-    ["made_by", "?c", "?_"],
+    ["made_by", "?c", "?first"],
+    ["contains", "?r", "?first"],
     [
       "not",
       ["and", ["made_by", "?c", "?hash"], ["not", ["contains", "?r", "?hash"]]]

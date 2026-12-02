@@ -681,7 +681,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "an answer that two goals find through one batch counts twice",
-    '      if (index < delta && batch?.ids.get(name ?? "")?.has(tuple)) {',
+    'if ((index < delta) && (batch?.ids?.get((name ?? "")))?.has(tuple)) {',
     "      if (index < -1) {"
   ),
   weighed(
@@ -859,7 +859,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "why tells a row of a group that made values one as if none were",
-    "    if ((support.chase?.history.size ?? 0) > 0) {",
+    "if ((support.chase?.history?.size ?? 0) > 0) {",
     "    if (support.chase === null) {",
     [...EXISTENTIAL_TESTS, ...TOLD_TESTS]
   ),
@@ -2927,7 +2927,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a name a shape uses as a string can be declared later",
     file: core("logic/database.ts"),
-    find: "    if (schemaOf(schema)?.strings.has(name)) {",
+    find: "if (((schemaOf(schema))?.strings)?.has(name)) {",
     replace: "    if (false) {",
     tests: ["src/logic/tests/groups.test.ts"],
   },

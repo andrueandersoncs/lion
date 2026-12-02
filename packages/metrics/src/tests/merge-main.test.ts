@@ -22,6 +22,7 @@ import {
   DEFAULT_MERGE_RETRIES,
   decideFastForwardRetry,
   detectInProgressOp,
+  discoverBuiltPackagePrefixes,
   evaluateMergeReadiness,
   findMainWorktree,
   findMissingResearchReadmeRuns,
@@ -582,5 +583,74 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       }
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "discoverBuiltPackagePrefixes derives build triggers dynamically from packages/*/package.json scripts.build plus specs/",
+    {
+      hasBuildA: bool,
+      hasBuildB: bool,
+      pkgA: branchName,
+      pkgB: branchName,
+    },
+    ({ hasBuildA, hasBuildB, pkgA, pkgB }) => {
+      const nameA = `a-${pkgA}`;
+      const nameB = `b-${pkgB}`;
+      const root = mkdtempSync(join(tmpdir(), "lion-built-prefixes-"));
+      try {
+        mkdirSync(join(root, "packages", nameA), { recursive: true });
+        mkdirSync(join(root, "packages", nameB), { recursive: true });
+        writeFileSync(
+          join(root, "packages", nameA, "package.json"),
+          JSON.stringify({
+            name: `@test/${nameA}`,
+            scripts: hasBuildA
+              ? { build: "bun run build" }
+              : { test: "vitest" },
+          })
+        );
+        writeFileSync(
+          join(root, "packages", nameB, "package.json"),
+          JSON.stringify({
+            name: `@test/${nameB}`,
+            scripts: hasBuildB ? { build: "vite build" } : {},
+          })
+        );
+        const prefixes = discoverBuiltPackagePrefixes(root);
+        const expected = [
+          ...(hasBuildA ? [`packages/${nameA}/`] : []),
+          ...(hasBuildB ? [`packages/${nameB}/`] : []),
+          "specs/",
+        ].sort();
+        expect(prefixes).toEqual(expected);
+
+        const planA = planPreCommitMergeRegen({
+          buildPrefixes: prefixes,
+          changedFiles: [`packages/${nameA}/src/index.ts`],
+          conflicted: [],
+          generatedTargets: STATIC_GENERATED_FILES,
+          sentinelPaths: [],
+        });
+        expect(planA.needsBuild).toBe(hasBuildA);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+
+      const livePrefixes = discoverBuiltPackagePrefixes(REPOSITORY);
+      expect(livePrefixes).toContain("packages/core/");
+      expect(livePrefixes).toContain("packages/cli/");
+      expect(livePrefixes).toContain("packages/site-runtime/");
+      expect(livePrefixes).toContain("specs/");
+      expect(
+        planPreCommitMergeRegen({
+          buildPrefixes: livePrefixes,
+          changedFiles: ["packages/site-runtime/src/index.ts"],
+          conflicted: [],
+          generatedTargets: STATIC_GENERATED_FILES,
+          sentinelPaths: [],
+        }).needsBuild
+      ).toBe(true);
+    },
+    { arbitrary: { runs: 25 } }
   );
 });

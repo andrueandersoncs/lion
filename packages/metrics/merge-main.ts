@@ -21,6 +21,7 @@ import {
 import {
   classifyPostMergeDirtyFiles,
   decideFastForwardRetry,
+  discoverBuiltPackagePrefixes,
   evaluateMergeReadiness,
   findMainWorktree,
   inspectWorktreeGitState,
@@ -180,6 +181,7 @@ const finalizeStagedMerge = (): {
   );
   const changedFiles = gitLines(REPOSITORY, ["diff", "--name-only", "HEAD"]);
   const plan = planPreCommitMergeRegen({
+    buildPrefixes: discoverBuiltPackagePrefixes(REPOSITORY),
     changedFiles,
     conflicted,
     generatedTargets: generatedPathsOf(REPOSITORY),

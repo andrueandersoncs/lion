@@ -458,6 +458,15 @@
   ],
   [
     "relation",
+    "auto_recoverable_mutations",
+    ["count"],
+    {
+      "certified": true,
+      "description": "Count of stale mutations in packages/metrics/src/mutations.ts recoverable automatically via bun run mutate --reanchor --write"
+    }
+  ],
+  [
+    "relation",
     "workspace_declared_dep",
     ["dir", "section", "pkg", "range"],
     {
@@ -580,7 +589,7 @@
     ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
     ["complexity_ceiling", 14],
     ["spec_coverage_floor", 37, 379, 110],
-    ["mutation_stale_ceiling", 98]
+    ["mutation_stale_ceiling", 93]
   ],
   ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
   [
@@ -982,6 +991,26 @@
         " (total ",
         ["number/toString", "?total"],
         ")"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "auto-recoverable-mutations",
+      "packages/metrics/src/mutations.ts",
+      "?detail"
+    ],
+    ["auto_recoverable_mutations", "?count"],
+    ["number/greaterThan", "?count", 0],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?count"],
+        " auto-recoverable stale anchor(s); run bun run mutate --reanchor --write"
       ]
     ]
   ],
