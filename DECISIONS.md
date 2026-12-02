@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 363 questions have been decided, 184 records explain them, and of what the records assert, 988 hold when Lion is run, 0 are broken, 534 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 365 questions have been decided, 185 records explain them, and of what the records assert, 990 hold when Lion is run, 0 are broken, 536 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -369,6 +369,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`extract-preemit-spec-lint-and-stage-parity`](#extract-preemit-spec-lint-and-stage-parity) | `fail-fast-spec-lint-and-stage-parity` | [Pre-emit spec lint and Stage-0 parity in extract, Map-cached quote verification, and actionable hints in history plan and policy](#extract-lint-quote-cache-and-diagnostic-hints) |
 | 2026-12-02 | [`ast-reanchor-reach-known-files-and-mutate-ignore-stale`](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) | `known-files-for-map-ast-reanchor-111-and-mutate-ignore-stale` | [Fix affected --map --only fan-out via knownFilesForMap, switch mutation re-anchoring to TypeScript AST tokenization (ratcheting ceiling to 111), and add mutate --ignore-stale](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) |
 | 2026-12-02 | [`post-merge-ff-sentinel-guard`](#post-merge-ff-sentinel-guard) | `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep` | [Skip post-merge generated regeneration on fast-forward pulls and clear stale sentinels before merge-main](#post-merge-ff-sentinel-guard) |
+| 2026-12-02 | [`friction-ledger-semantic-union-merge`](#friction-ledger-semantic-union-merge) | `semantic-id-keyed-union-in-lion-generated` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
+| 2026-12-02 | [`plan-validates-outer-notes-schema`](#plan-validates-outer-notes-schema) | `validate-notes-against-history-core` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
 
 <a id="program-representation"></a>
 
@@ -8498,3 +8500,38 @@ Recorded 2026-12-02 in `history/notes/post-merge-ff-sentinel-guard.json`.
 - Holds when Lion is run: rule `post-merge-skips-fast-forward-and-clears-stale-sentinels` holds. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`"
 - Holds when Lion is run: `post-merge-ff-sentinel-guard` is `supported`. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`"
 - Holds when Lion is run: `post-merge-ff-sentinel-guard` exists. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts`"
+
+<a id="friction-ledger-semantic-union-merge"></a>
+
+## friction-ledger-semantic-union-merge
+
+Now: `semantic-id-keyed-union-in-lion-generated`.
+
+- 2026-12-02 `friction-ledger-semantic-union-merge`: `semantic-id-keyed-union-in-lion-generated` over `manual-json-merge-conflicts`: "Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes." (`plan-notes-schema-and-friction-union-merge.json`)
+
+<a id="plan-notes-schema-and-friction-union-merge"></a>
+
+### Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json
+
+Recorded 2026-12-02 in `history/notes/plan-notes-schema-and-friction-union-merge.json`.
+
+**Context.** Two concrete agent-friction gaps surfaced during the previous improvement run. First, bun run history plan validated each claim's says object against Says in 01-frame.src.json, but did not validate the outer note object against the Notes schema in history/core.json; adding an unexpected top-level field such as date passed history plan cleanly and only failed later during bun run history write. Second, concurrent multi-worktree merges into main conflicted on policy/friction.json whenever two branches appended new friction_lesson facts.
+
+**Decision.** Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys. Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes. Record both lessons as promoted gates in policy/friction.json.
+
+**Consequences.** Malformed decision notes fail immediately at step 1 in bun run history plan with exact allowed-key hints, and concurrent worktrees promoting friction lessons merge cleanly without manual conflict resolution while preserving conflict detection on true same-id edits.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `plan-validates-outer-notes-schema`: `validate-notes-against-history-core`. "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys."
+- Holds when Lion is run: rule `history-plan-validates-outer-notes-schema` holds. "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys."
+- Stated, not checked by running Lion: decided `friction-ledger-semantic-union-merge`: `semantic-id-keyed-union-in-lion-generated`. "Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes."
+- Holds when Lion is run: rule `friction-ledger-uses-semantic-union-merge-driver` holds. "Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes."
+
+<a id="plan-validates-outer-notes-schema"></a>
+
+## plan-validates-outer-notes-schema
+
+Now: `validate-notes-against-history-core`.
+
+- 2026-12-02 `plan-validates-outer-notes-schema`: `validate-notes-against-history-core` over `validate-says-only`: "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys." (`plan-notes-schema-and-friction-union-merge.json`)

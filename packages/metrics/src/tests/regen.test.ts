@@ -1,5 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -7,6 +13,7 @@ import { Arbitrary, Schema } from "effect";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
+  mergeFrictionLessonsJson,
   parseHeadParentCount,
   regenActionsFor,
   resolveGitDir,
@@ -217,6 +224,153 @@ describe("lion-generated git merge driver", () => {
       }
     },
     { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "mergeFrictionLessonsJson union-merges disjoint additions, respects single-side edits/deletions, and flags true same-id conflicts",
+    {
+      deleteBase: Schema.Boolean,
+      oursId: Arbitrary.schema(Schema.Literals(["ours-a", "ours-b", "ours-c"])),
+      sameIdConflict: Schema.Boolean,
+      theirsId: Arbitrary.schema(
+        Schema.Literals(["theirs-x", "theirs-y", "theirs-z"])
+      ),
+    },
+    ({ deleteBase, oursId, sameIdConflict, theirsId }) => {
+      const lesson = (id: string, status: string) => [
+        "friction_lesson",
+        id,
+        "agent",
+        "metrics",
+        status,
+        "AGENTS.md",
+        `probe:${id}`,
+      ];
+      const doc = (items: unknown[][]) =>
+        `${JSON.stringify(["begin", ["fact", ...items]], null, 2)}\n`;
+
+      const baseItems = [
+        lesson("base-1", "open"),
+        lesson("base-2", "promoted"),
+      ];
+      const oursItems = [
+        ...(deleteBase ? [] : [lesson("base-1", "open")]),
+        lesson("base-2", sameIdConflict ? "wontfix" : "promoted"),
+        lesson(oursId, "promoted"),
+      ];
+      const theirsItems = [
+        lesson("base-1", "open"),
+        lesson("base-2", sameIdConflict ? "open" : "promoted"),
+        lesson(theirsId, "promoted"),
+      ];
+
+      const merged = mergeFrictionLessonsJson(
+        doc(baseItems),
+        doc(oursItems),
+        doc(theirsItems)
+      );
+      if (sameIdConflict) {
+        expect(merged).toBeUndefined();
+        return;
+      }
+      expect(merged).toBeDefined();
+      const parsed = JSON.parse(merged as string) as [
+        string,
+        [string, ...unknown[][]],
+      ];
+      const ids = parsed[1].slice(1).map((atom) => atom[1]);
+      expect(ids).toContain(oursId);
+      expect(ids).toContain(theirsId);
+      expect(ids).toContain("base-2");
+      expect(ids.includes("base-1")).toBe(!deleteBase);
+      expect(new Set(ids).size).toBe(ids.length);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "git merge with lion-generated cleanly union-merges concurrent additions to policy/friction.json",
+    {
+      branchSuffix: Arbitrary.schema(Schema.Literals(["alpha", "beta"])),
+      mainSuffix: Arbitrary.schema(Schema.Literals(["gamma", "delta"])),
+    },
+    ({ branchSuffix, mainSuffix }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-friction-merge-"));
+      const env = cleanGitEnv();
+      const git = (...args: string[]) =>
+        spawnSync("git", args, { cwd: root, encoding: "utf8", env });
+      const lesson = (id: string) => [
+        "friction_lesson",
+        id,
+        "agent",
+        "metrics",
+        "promoted",
+        "AGENTS.md",
+        `probe:${id}`,
+      ];
+      const writeFriction = (items: unknown[][]) => {
+        mkdirSync(join(root, "policy"), { recursive: true });
+        writeFileSync(
+          join(root, "policy/friction.json"),
+          `${JSON.stringify(["begin", ["fact", ...items]], null, 2)}\n`
+        );
+      };
+
+      try {
+        expect(git("init", "-q", "-b", "main").status).toBe(0);
+        expect(git("config", "user.email", "test@lion.local").status).toBe(0);
+        expect(git("config", "user.name", "Lion Test").status).toBe(0);
+
+        const driverScript = join(
+          REPOSITORY,
+          "packages/metrics/merge-generated.ts"
+        );
+        expect(
+          installMergeDriver(root, `bun run ${driverScript} %O %A %B %P`, env)
+        ).toBe(true);
+
+        writeFileSync(
+          join(root, ".gitattributes"),
+          "policy/friction.json merge=lion-generated\n"
+        );
+        const baseLesson = lesson("base-lesson");
+        writeFriction([baseLesson]);
+        git("add", "-A");
+        expect(git("commit", "-q", "-m", "base").status).toBe(0);
+
+        expect(git("checkout", "-q", "-b", "feature").status).toBe(0);
+        writeFriction([baseLesson, lesson(`branch-${branchSuffix}`)]);
+        git("add", "-A");
+        expect(git("commit", "-q", "-m", "feature").status).toBe(0);
+
+        expect(git("checkout", "-q", "main").status).toBe(0);
+        writeFriction([baseLesson, lesson(`main-${mainSuffix}`)]);
+        git("add", "-A");
+        expect(git("commit", "-q", "-m", "main").status).toBe(0);
+
+        expect(git("checkout", "-q", "feature").status).toBe(0);
+        const merged = git("merge", "--no-edit", "main");
+        expect(merged.status).toBe(0);
+        const content = readFileSync(
+          join(root, "policy/friction.json"),
+          "utf8"
+        );
+        expect(content).not.toContain("<<<<<<<");
+        const parsed = JSON.parse(content) as [
+          string,
+          [string, ...unknown[][]],
+        ];
+        const ids = parsed[1].slice(1).map((atom) => atom[1]);
+        expect(ids).toEqual([
+          "base-lesson",
+          `branch-${branchSuffix}`,
+          `main-${mainSuffix}`,
+        ]);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 4 } }
   );
 
   it.prop(
