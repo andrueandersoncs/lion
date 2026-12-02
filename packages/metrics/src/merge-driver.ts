@@ -31,6 +31,21 @@ export const GENERATED_MERGE_DRIVER_CMD =
   "bun run packages/metrics/merge-generated.ts %O %A %B %P";
 export const MERGED_SENTINEL_NAME = "lion-generated-merged";
 export const FRICTION_LEDGER_PATH = "policy/friction.json";
+export const FRICTION_LEDGER_PREFIX = "policy/friction/";
+
+/** True for `policy/friction.json` or any top-level `policy/friction/<topic>.json` ledger file. */
+export const isFrictionLedgerPath = (repoPath: string): boolean => {
+  if (repoPath === FRICTION_LEDGER_PATH) {
+    return true;
+  }
+  if (
+    !(repoPath.startsWith(FRICTION_LEDGER_PREFIX) && repoPath.endsWith(".json"))
+  ) {
+    return false;
+  }
+  const rest = repoPath.slice(FRICTION_LEDGER_PREFIX.length);
+  return rest.length > ".json".length && !rest.includes("/");
+};
 
 /** Git environment variables exported by hooks that override `cwd` repository discovery. */
 export const REPO_GIT_ENV_KEYS: ReadonlySet<string> = new Set([
