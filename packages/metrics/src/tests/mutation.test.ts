@@ -8,7 +8,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect } from "effect";
-import { checkAll, findStaleMutations, mutated } from "../mutation.ts";
+import {
+  checkAll,
+  findStaleMutations,
+  mutated,
+  reanchorMutation,
+} from "../mutation.ts";
 import { between, text } from "./generators.ts";
 
 // The text around a mutation never holds the letters the mutation looks for.
@@ -154,6 +159,39 @@ describe("findStaleMutations", () => {
             entry.matches !== 1
         );
       expect(stale).toEqual(expected);
+    }
+  );
+});
+
+const ident = text(/^[a-z]{2,6}$/);
+
+describe("reanchorMutation", () => {
+  it.prop(
+    "recovers unique formatting-drifted anchors (extra parens, quoted object keys, whitespace) and refuses ambiguous or broken replacements",
+    {
+      key: ident,
+      num: between(1, 50),
+      val: ident,
+    },
+    ({ key, num, val }) => {
+      const extracted = `export const f = (x: number) => {\n  if (((x === ${num}))) {\n    return { "${key}": "${val}" };\n  }\n  return null;\n};\n`;
+      const handWrittenFind = `if (x === ${num}) {\n    return { ${key}: '${val}' };`;
+      const replace = `if (x !== ${num}) {\n    return { ${key}: '${val}' };`;
+      const anchored = reanchorMutation(extracted, {
+        find: handWrittenFind,
+        replace,
+      });
+      expect(anchored).toBeDefined();
+      if (anchored !== undefined) {
+        const broken = mutated(extracted, { find: anchored, replace });
+        expect(broken).toBeDefined();
+        expect(broken).toContain(`x !== ${num}`);
+      }
+      // Ambiguous duplicate occurrence is refused
+      const duplicated = `${extracted}\n${extracted}`;
+      expect(
+        reanchorMutation(duplicated, { find: handWrittenFind, replace })
+      ).toBeUndefined();
     }
   );
 });

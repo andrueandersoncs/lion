@@ -372,7 +372,22 @@ describe("declarative Lion repo policy gate", () => {
         const hit = report.violations.find(
           (v) => v.kind === "stale-mutation-ratchet"
         );
-        if (stale > 353) {
+        const ceilingFact = (policyProgram as unknown[])
+          .filter(
+            (form): form is unknown[] =>
+              Array.isArray(form) && form[0] === "fact"
+          )
+          .flatMap((form) => form.slice(1))
+          .find(
+            (row): row is [string, number] =>
+              Array.isArray(row) &&
+              row[0] === "mutation_stale_ceiling" &&
+              typeof row[1] === "number"
+          );
+        const ceiling = ceilingFact?.[1];
+        expect(ceiling).toBeDefined();
+        expect(ceiling).toBeLessThanOrEqual(185);
+        if (stale > (ceiling as number)) {
           expect(report.ok).toBe(false);
           expect(hit).toBeDefined();
           expect(hit?.subject).toBe("packages/metrics/src/mutations.ts");
