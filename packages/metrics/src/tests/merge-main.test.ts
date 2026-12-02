@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
@@ -8,6 +11,7 @@ import {
 import {
   DEFAULT_MERGE_RETRIES,
   decideFastForwardRetry,
+  detectInProgressOp,
   evaluateMergeReadiness,
   findMainWorktree,
   type InProgressGitOp,
@@ -267,5 +271,43 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       }
     },
     { arbitrary: { runs: 100 } }
+  );
+
+  it.prop(
+    "detectInProgressOp flags active rebase only for rebase-merge/rebase-apply and ignores stale REBASE_HEAD",
+    {
+      hasCherryPick: bool,
+      hasRebaseApply: bool,
+      hasRebaseHead: bool,
+      hasRebaseMerge: bool,
+    },
+    ({ hasCherryPick, hasRebaseApply, hasRebaseHead, hasRebaseMerge }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-merge-op-"));
+      try {
+        if (hasRebaseHead) {
+          writeFileSync(join(root, "REBASE_HEAD"), "1234567890abcdef\n");
+        }
+        if (hasRebaseMerge) {
+          mkdirSync(join(root, "rebase-merge"));
+        }
+        if (hasRebaseApply) {
+          mkdirSync(join(root, "rebase-apply"));
+        }
+        if (hasCherryPick) {
+          writeFileSync(join(root, "CHERRY_PICK_HEAD"), "abcdef1234567890\n");
+        }
+        const detected = detectInProgressOp(root, root);
+        if (hasRebaseMerge || hasRebaseApply) {
+          expect(detected.inProgressOp).toBe("rebase");
+        } else if (hasCherryPick) {
+          expect(detected.inProgressOp).toBe("cherry-pick");
+        } else {
+          expect(detected.inProgressOp).toBeUndefined();
+        }
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 32 } }
   );
 });

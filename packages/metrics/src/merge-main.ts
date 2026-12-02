@@ -252,7 +252,13 @@ const runGit = (cwd: string, args: readonly string[]): string | undefined => {
   return res.status === 0 ? res.stdout.trim() : undefined;
 };
 
-const detectInProgressOp = (
+/**
+ * Detects an active git operation in `gitDir`. Matches git's `wt-status.c`:
+ * active rebases exist iff `rebase-merge/` or `rebase-apply/` is present
+ * (a stale `REBASE_HEAD` ref file left behind after a finished rebase does not
+ * indicate an active rebase).
+ */
+export const detectInProgressOp = (
   gitDir: string | undefined,
   cwd: string
 ): {
@@ -266,8 +272,7 @@ const detectInProgressOp = (
   if (
     gitDir !== undefined &&
     (existsSync(join(gitDir, "rebase-merge")) ||
-      existsSync(join(gitDir, "rebase-apply")) ||
-      existsSync(join(gitDir, "REBASE_HEAD")))
+      existsSync(join(gitDir, "rebase-apply")))
   ) {
     return { inProgressOp: "rebase" };
   }
