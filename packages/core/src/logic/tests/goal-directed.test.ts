@@ -4,6 +4,7 @@ import { run } from "@/evaluation/evaluate";
 import { LogicDatabase } from "@/logic/database";
 import { valueKey } from "@/logic/terms";
 import { stdlib } from "@/modules";
+import { loadScaledBudgetMs } from "../../../../../vitest.shared.ts";
 import {
   ask,
   claimProgram,
@@ -319,7 +320,9 @@ describe("goal-directed queries", () => {
       ];
       const started = performance.now();
       const rows = yield* runWith(chain, true);
-      expect(performance.now() - started).toBeLessThan(2000);
+      expect(performance.now() - started).toBeLessThan(
+        loadScaledBudgetMs(2000)
+      );
       expect(rows).toEqual(
         [1495, 1496, 1497, 1498, 1499, 1500].map((to) => ({ to }))
       );

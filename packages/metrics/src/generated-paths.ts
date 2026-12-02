@@ -1,7 +1,8 @@
 /**
- * Leaf catalog of generated output paths shared between `regen.ts`,
- * `merge-driver.ts`, and `policy.ts` without creating a runtime import cycle.
- * Loaded directly from `policy/generated-artifacts.json`.
+ * Leaf catalog of generated output paths partitioned by generator owner and
+ * shared across `regen.ts`, `merge-driver.ts`, and `policy.ts` without
+ * creating a runtime import cycle (with manifest helpers reading
+ * `policy/generated-artifacts.json`).
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -38,6 +39,33 @@ const DEFAULT_MANIFEST = readGeneratedArtifactsManifest(DEFAULT_REPO_ROOT);
 /** History-generated pages rewritten by `bun run history write`. */
 export const HISTORY_OUTPUT_FILES: readonly string[] =
   DEFAULT_MANIFEST.historyOutputs;
+
+/** Documentation pages rewritten by `bun run docs` (`packages/site-runtime/build-docs.ts`). */
+export const DOCS_OUTPUT_FILES = [
+  "AGENTS.md",
+  "CLAUDE.md",
+  "README.md",
+  "docs/docs.html",
+  "docs/index.html",
+  "docs/llms-full.txt",
+  "docs/llms.txt",
+  "packages/core/README.md",
+] as const;
+
+/** Directory prefixes rewritten by `bun run docs` (`packages/site-runtime/build-docs.ts`). */
+export const DOCS_OUTPUT_PREFIXES: readonly string[] = ["guidelines/"];
+
+/** Standalone interactive artifact pages rewritten by `build-artifacts.ts`. */
+export const ARTIFACT_OUTPUT_FILES = ["docs/playground.html"] as const;
+
+/** Directory prefixes rewritten by `build-artifacts.ts`. */
+export const ARTIFACT_OUTPUT_PREFIXES: readonly string[] = ["docs/artifacts/"];
+
+/** Browser runtime bundles copied into `docs/` by `@lionlang/cli` / `build-docs.ts`. */
+export const SITE_BUNDLE_OUTPUT_FILES = [
+  "docs/lion-artifact-runtime.js",
+  "docs/lion-worker.js",
+] as const;
 
 /** Generated doc, build, and project-record files rebuilt deterministically by `bun run regen`. */
 export const STATIC_GENERATED_FILES: ReadonlySet<string> = new Set(

@@ -3,7 +3,9 @@ import { Arbitrary, Schema } from "effect";
 import {
   effectiveExampleMs,
   HARD_WALL_EXAMPLE_MS,
+  MAX_EXAMPLE_LOAD_SCALE,
   SLOW_EXAMPLE_MS,
+  slowExampleBudgetMs,
 } from "../example-speed.ts";
 
 const int = (minimum: number, maximum: number) =>
@@ -41,5 +43,27 @@ describe("CPU-gated browser example speed budget", () => {
       expect(effectiveExampleMs(wallUnderCapMs, 0)).toBe(wallUnderCapMs);
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "slowExampleBudgetMs stays exact at SLOW_EXAMPLE_MS on idle hosts and scales monotonically up to MAX_EXAMPLE_LOAD_SCALE under load",
+    {
+      cpuCount: int(1, 32),
+      deltaLoad: int(1, 32),
+      load1m: int(0, 64),
+    },
+    ({ cpuCount, deltaLoad, load1m }) => {
+      const budget = slowExampleBudgetMs(load1m, cpuCount);
+      const higherBudget = slowExampleBudgetMs(load1m + deltaLoad, cpuCount);
+      expect(budget).toBeGreaterThanOrEqual(SLOW_EXAMPLE_MS);
+      expect(budget).toBeLessThanOrEqual(
+        SLOW_EXAMPLE_MS * MAX_EXAMPLE_LOAD_SCALE
+      );
+      expect(higherBudget).toBeGreaterThanOrEqual(budget);
+      if (load1m <= cpuCount) {
+        expect(budget).toBe(SLOW_EXAMPLE_MS);
+      }
+    },
+    { arbitrary: { runs: 50 } }
   );
 });

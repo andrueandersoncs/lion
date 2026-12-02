@@ -113,7 +113,8 @@
     ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/site-runtime"]],
     ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/examples"]],
     ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/ui"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/core"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/core/src"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/core/package.json"]],
     ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "docs/artifacts"]],
     ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "docs/playground.html"]],
 
@@ -124,8 +125,12 @@
     ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/ui/package.json"]],
     ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/typesafe-ai/package.json"]],
     ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "history/releases"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "docs"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "docs/index.html"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "docs/docs.html"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "docs/llms.txt"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "docs/llms-full.txt"]],
     ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "README.md"]],
+    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/core/README.md"]],
     ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "AGENTS.md"]],
     ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "CLAUDE.md"]],
     ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "guidelines"]]
