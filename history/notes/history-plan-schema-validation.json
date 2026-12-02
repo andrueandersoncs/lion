@@ -1,0 +1,64 @@
+{
+  "title": "Validate plan claims and probes against 01-frame.src.json in history plan and drop stale docs/lion-ui.js from regen",
+  "context": "Running bun run history plan <topic> only evaluated plan-rules.json and never checked claim says objects or referenced probe areas and kinds against history/research/steps/01-frame.src.json (Says, Area, FeatureKind), so schema typos like area \"ui\" passed history plan and only failed much later during bun run history write. Additionally, packages/metrics/src/regen.ts still listed the removed docs/lion-ui.js in STATIC_GENERATED_FILES.",
+  "decision": "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second, and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts.",
+  "consequences": "Plan claim and probe schema typos fail immediately in bun run history plan <topic> with clear [SCHEMA] diagnostics instead of late in bun run history write, and regen.ts tracks only live generated assets.",
+  "alternatives": [
+    {
+      "option": "Duplicate the Area and FeatureKind lists in TypeScript inside plan.ts",
+      "rejected": "Duplicates the source of truth in history/research/steps/01-frame.src.json and risks schema drift."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second, and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts.",
+      "says": {
+        "decision": "history-plan-schema-validation",
+        "chose": "validate-plan-claims-against-frame-schema",
+        "over": [
+          "duplicated-typescript-schema-lists"
+        ],
+        "area": "record",
+        "because": "validating plans directly against 01-frame.src.json catches schema typos in under a second without duplicating schema definitions"
+      }
+    },
+    {
+      "quote": "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second",
+      "says": {
+        "feature": "history-plan-schema-validation",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second",
+      "says": {
+        "rule": "history-plan-validates-says-and-area",
+        "holds": true,
+        "statement": "bun run history plan validates every plan claim and referenced probe against 01-frame.src.json (Says, Area, FeatureKind) and blocks plan_complete on schema errors.",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-plan-schema-check",
+            "is": "validated"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts.",
+      "says": {
+        "rule": "regen-lists-only-live-generated-files",
+        "holds": true,
+        "statement": "packages/metrics/src/regen.ts STATIC_GENERATED_FILES lists only live generated outputs and omits the removed docs/lion-ui.js.",
+        "area": "build",
+        "predicts": [
+          {
+            "behavior": "regen-static-generated-files",
+            "is": "clean"
+          }
+        ]
+      }
+    }
+  ]
+}

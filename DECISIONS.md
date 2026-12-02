@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 311 questions have been decided, 157 records explain them, and of what the records assert, 805 hold when Lion is run, 0 are broken, 482 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 312 questions have been decided, 158 records explain them, and of what the records assert, 808 hold when Lion is run, 0 are broken, 483 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -317,6 +317,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`lazy-fingerprint-validated-spine-index`](#lazy-fingerprint-validated-spine-index) | `rebuild-spine-lazily-on-spine-query-when-fingerprint-stale` | [Lazy LsmSpine indexing, reach-map checkpoints, Biome Bun global, and testable affected-cli with trace-scaled timeouts](#lazy-spine-trace-checkpoints-bun-global-and-affected-cli) |
 | 2026-12-02 | [`reach-map-fail-fast-commands-and-checkpoints`](#reach-map-fail-fast-commands-and-checkpoints) | `run-commands-first-and-persist-per-package-trace-checkpoints` | [Lazy LsmSpine indexing, reach-map checkpoints, Biome Bun global, and testable affected-cli with trace-scaled timeouts](#lazy-spine-trace-checkpoints-bun-global-and-affected-cli) |
 | 2026-12-02 | [`trace-scaled-test-timeouts-and-affected-cli-module`](#trace-scaled-test-timeouts-and-affected-cli-module) | `scale-explicit-test-timeouts-and-extract-testable-affected-cli` | [Lazy LsmSpine indexing, reach-map checkpoints, Biome Bun global, and testable affected-cli with trace-scaled timeouts](#lazy-spine-trace-checkpoints-bun-global-and-affected-cli) |
+| 2026-12-02 | [`history-plan-schema-validation`](#history-plan-schema-validation) | `validate-plan-claims-against-frame-schema` | [Validate plan claims and probes against 01-frame.src.json in history plan and drop stale docs/lion-ui.js from regen](#history-plan-schema-validation) |
 
 <a id="program-representation"></a>
 
@@ -7260,3 +7261,34 @@ Now: `run-commands-first-and-persist-per-package-trace-checkpoints`.
 Now: `scale-explicit-test-timeouts-and-extract-testable-affected-cli`.
 
 - 2026-12-02 `trace-scaled-test-timeouts-and-affected-cli-module`: `scale-explicit-test-timeouts-and-extract-testable-affected-cli` over `fixed-timeouts-and-unmapped-cli-entrypoint`: "Export `scaleTestTimeout` from `packages/metrics/src/reach.ts` for explicit per-test timeouts in `packages/metrics/src/tests/grid.test.ts` and `packages/metrics/src/tests/reasoning-skill.test.ts`, and extract CLI logic from `packages/metrics/affected.ts` into a unit-tested `packages/metrics/src/affected-cli.ts` module imported by `packages/metrics/src/tests/affected.test.ts`." (`lazy-spine-trace-checkpoints-bun-global-and-affected-cli.json`)
+
+<a id="history-plan-schema-validation"></a>
+
+## history-plan-schema-validation
+
+Now: `validate-plan-claims-against-frame-schema`.
+
+- 2026-12-02 `history-plan-schema-validation`: `validate-plan-claims-against-frame-schema` over `duplicated-typescript-schema-lists`: "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second, and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts." (`history-plan-schema-validation.json`)
+
+<a id="history-plan-schema-validation"></a>
+
+### Validate plan claims and probes against 01-frame.src.json in history plan and drop stale docs/lion-ui.js from regen
+
+Recorded 2026-12-02 in `history/notes/history-plan-schema-validation.json`.
+
+**Context.** Running bun run history plan <topic> only evaluated plan-rules.json and never checked claim says objects or referenced probe areas and kinds against history/research/steps/01-frame.src.json (Says, Area, FeatureKind), so schema typos like area "ui" passed history plan and only failed much later during bun run history write. Additionally, packages/metrics/src/regen.ts still listed the removed docs/lion-ui.js in STATIC_GENERATED_FILES.
+
+**Decision.** Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second, and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts.
+
+**Consequences.** Plan claim and probe schema typos fail immediately in bun run history plan <topic> with clear [SCHEMA] diagnostics instead of late in bun run history write, and regen.ts tracks only live generated assets.
+
+**Alternatives considered.**
+
+- Duplicate the Area and FeatureKind lists in TypeScript inside plan.ts. Duplicates the source of truth in history/research/steps/01-frame.src.json and risks schema drift.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `history-plan-schema-validation`: `validate-plan-claims-against-frame-schema`. "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second, and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts."
+- Holds when Lion is run: `history-plan-schema-validation` exists. "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second"
+- Holds when Lion is run: rule `history-plan-validates-says-and-area` holds. "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second"
+- Holds when Lion is run: rule `regen-lists-only-live-generated-files` holds. "and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts."
