@@ -71,14 +71,16 @@
     {
       "from": "@/logic/terms",
       "names": [
+        "Unknown",
         "allowedBy",
         "buildOf",
         "isPlainObject",
         "nameOf",
         "sameValue",
+        "scalarsetAtoms",
+        "scalarsetSpec",
         "schemaOf",
         "show",
-        "Unknown",
         "valueKey"
       ],
       "typeNames": [
@@ -101,6 +103,13 @@
       ],
       "typeNames": [
         "Rational"
+      ]
+    },
+    {
+      "from": "@/logic/fit",
+      "names": [
+        "isRecursiveInductive",
+        "mentionsInductiveName"
       ]
     }
   ],
@@ -8568,18 +8577,6 @@
           [
             "case",
             [
-              "schema/optional",
-              "schema/arrayOf",
-              "schema/recordOf"
-            ],
-            [
-              "return",
-              true
-            ]
-          ],
-          [
-            "case",
-            [
               "schema/open"
             ],
             [
@@ -8628,6 +8625,53 @@
                     "alive"
                   ]
                 ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              "schema/scalarset"
+            ],
+            [
+              "return",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    "scalarsetSpec",
+                    [
+                      ".",
+                      "built",
+                      "args"
+                    ]
+                  ],
+                  "size"
+                ],
+                0
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              "schema/dependent"
+            ],
+            [
+              "return",
+              [
+                "shapeInhabited",
+                [
+                  "index",
+                  [
+                    ".",
+                    "built",
+                    "args"
+                  ],
+                  1
+                ],
+                "alive"
               ]
             ]
           ],
@@ -12529,6 +12573,597 @@
       ]
     },
     {
+      "name": "shapeInductive",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ],
+        [
+          "path",
+          "string"
+        ],
+        [
+          "ctx",
+          "ShapeCtx"
+        ]
+      ],
+      "returns": "Shaped | Shapeless",
+      "body": [
+        "begin",
+        [
+          "define",
+          "indName",
+          [
+            "as",
+            [
+              "index",
+              "args",
+              0
+            ],
+            "string"
+          ]
+        ],
+        [
+          "define",
+          "ctors",
+          [
+            "as",
+            [
+              "index",
+              "args",
+              1
+            ],
+            "Record<string, Record<string, unknown>>"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "and",
+              [
+                "isRecursiveInductive",
+                "indName",
+                "ctors"
+              ],
+              [
+                "not",
+                [
+                  ".",
+                  "ctx",
+                  "broad"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "ctx",
+                "unfold"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "new",
+              "Shapeless",
+              [
+                "template",
+                [
+                  "quote",
+                  "\""
+                ],
+                "indName",
+                [
+                  "quote",
+                  "\" is recursive"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "variants",
+          [
+            "array/make"
+          ],
+          "(Shaped | Shapeless)[]"
+        ],
+        [
+          "for-of",
+          [
+            "ctorName",
+            "fields"
+          ],
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "entries",
+            "ctors"
+          ],
+          [
+            "define",
+            "recFields",
+            [
+              "object/spread",
+              [
+                "kv",
+                "tag",
+                "ctorName"
+              ]
+            ],
+            "Record<string, unknown>"
+          ],
+          [
+            "let",
+            "hasRec",
+            false,
+            "boolean"
+          ],
+          [
+            "for-of",
+            [
+              "fName",
+              "fSchema"
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "entries",
+              "fields"
+            ],
+            [
+              "if",
+              [
+                "=",
+                "fSchema",
+                "indName"
+              ],
+              [
+                "begin",
+                [
+                  "set!",
+                  "hasRec",
+                  true
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "set-index!",
+              "recFields",
+              "fName",
+              "fSchema"
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              "hasRec"
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "variants",
+                "push",
+                [
+                  "shapeInner",
+                  "recFields",
+                  [
+                    "template",
+                    "path",
+                    [
+                      "quote",
+                      "."
+                    ],
+                    "ctorName"
+                  ],
+                  "ctx"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              ".",
+              "ctx",
+              "broad"
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "base",
+                [
+                  "shapeInner",
+                  "recFields",
+                  [
+                    "template",
+                    "path",
+                    [
+                      "quote",
+                      "."
+                    ],
+                    "ctorName"
+                  ],
+                  "ctx"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "instanceof",
+                    "base",
+                    "Shapeless"
+                  ]
+                ],
+                [
+                  ".call",
+                  "variants",
+                  "push",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "cases",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "base",
+                          "cases"
+                        ],
+                        "map",
+                        [
+                          "lambda",
+                          [
+                            "c"
+                          ],
+                          [
+                            "begin",
+                            [
+                              "define",
+                              "fMap",
+                              [
+                                "new",
+                                "Map<string, Sym>",
+                                [
+                                  ".",
+                                  [
+                                    "as",
+                                    [
+                                      ".",
+                                      "c",
+                                      "sym"
+                                    ],
+                                    "Extract<Sym, { readonly kind: \"record\" }>"
+                                  ],
+                                  "fields"
+                                ]
+                              ]
+                            ],
+                            [
+                              "for-of",
+                              [
+                                "fName",
+                                "fSchema"
+                              ],
+                              [
+                                ".call",
+                                [
+                                  "global",
+                                  "Object"
+                                ],
+                                "entries",
+                                "fields"
+                              ],
+                              [
+                                "if",
+                                [
+                                  "=",
+                                  "fSchema",
+                                  "indName"
+                                ],
+                                [
+                                  ".call",
+                                  "fMap",
+                                  "set",
+                                  "fName",
+                                  [
+                                    "object/spread",
+                                    [
+                                      "kv",
+                                      "depth",
+                                      0
+                                    ],
+                                    [
+                                      "kv",
+                                      "kind",
+                                      [
+                                        "quote",
+                                        "inductive"
+                                      ]
+                                    ],
+                                    [
+                                      "kv",
+                                      "name",
+                                      [
+                                        "template",
+                                        "path",
+                                        [
+                                          "quote",
+                                          "."
+                                        ],
+                                        "ctorName",
+                                        [
+                                          "quote",
+                                          "."
+                                        ],
+                                        "fName"
+                                      ]
+                                    ],
+                                    [
+                                      "kv",
+                                      "schema",
+                                      "schema"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "return",
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "sym",
+                                  [
+                                    "object/spread",
+                                    [
+                                      "kv",
+                                      "fields",
+                                      "fMap"
+                                    ],
+                                    [
+                                      "kv",
+                                      "kind",
+                                      [
+                                        "quote",
+                                        "record"
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "kv",
+                                  "when",
+                                  [
+                                    ".",
+                                    "c",
+                                    "when"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "unknown",
+                      true
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "union",
+            "variants"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shapeExtraBuilt",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "name",
+          "string | undefined"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ],
+        [
+          "path",
+          "string"
+        ],
+        [
+          "ctx",
+          "ShapeCtx"
+        ]
+      ],
+      "returns": "Shaped | Shapeless | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "name",
+            [
+              "quote",
+              "schema/fn"
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [
+                [
+                  ".",
+                  "ctx",
+                  "broad"
+                ],
+                [
+                  "opaqueShape",
+                  [
+                    "quote",
+                    "function"
+                  ],
+                  "path",
+                  [
+                    ".",
+                    "ctx",
+                    "sorts"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "new",
+                  "Shapeless",
+                  [
+                    "quote",
+                    "schema/fn does not say which function values it accepts"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "name",
+            [
+              "quote",
+              "schema/dependent"
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [
+                [
+                  ".",
+                  "ctx",
+                  "broad"
+                ],
+                [
+                  "unknownShape",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "fields",
+                      [
+                        "new",
+                        "Map<string, Sym>"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "kind",
+                      [
+                        "quote",
+                        "record"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "new",
+                  "Shapeless",
+                  [
+                    "quote",
+                    "schema/dependent requires a concrete field value to determine the rest schema"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "name",
+            [
+              "quote",
+              "schema/inductive"
+            ]
+          ],
+          [
+            "return",
+            [
+              "shapeInductive",
+              "schema",
+              "args",
+              "path",
+              "ctx"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "shapeBuilt",
       "export": false,
       "runtimeOnly": true,
@@ -12754,7 +13389,104 @@
             ]
           ],
           [
+            "case",
+            [
+              "schema/scalarset"
+            ],
+            [
+              "define",
+              "spec",
+              [
+                "scalarsetSpec",
+                "args"
+              ]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "cases",
+                  [
+                    ".call",
+                    [
+                      "scalarsetAtoms",
+                      [
+                        ".",
+                        "spec",
+                        "domain"
+                      ],
+                      [
+                        ".",
+                        "spec",
+                        "size"
+                      ]
+                    ],
+                    "map",
+                    [
+                      "lambda",
+                      [
+                        "atom"
+                      ],
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "sym",
+                          [
+                            "fromValue",
+                            "atom"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "when",
+                          "TRUE"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "kv",
+                  "unknown",
+                  false
+                ]
+              ]
+            ]
+          ],
+          [
             "default",
+            [
+              "define",
+              "extra",
+              [
+                "shapeExtraBuilt",
+                "schema",
+                "name",
+                "args",
+                "path",
+                "ctx"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  "extra",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                "extra"
+              ]
+            ],
             [
               "return",
               [
@@ -12818,11 +13550,8 @@
             "schema"
           ],
           [
-            "begin",
-            [
-              "return",
-              true
-            ]
+            "return",
+            true
           ]
         ],
         [
@@ -12837,31 +13566,40 @@
           ]
         ],
         [
-          "return",
+          "if",
+          [
+            "=",
+            "built",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "define",
+          "bName",
+          [
+            "nameOf",
+            [
+              ".",
+              "built",
+              "by"
+            ]
+          ]
+        ],
+        [
+          "if",
           [
             "and",
             [
-              "and",
+              "=",
+              "bName",
               [
-                "not",
-                [
-                  "=",
-                  "built",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "=",
-                [
-                  "nameOf",
-                  [
-                    ".",
-                    "built",
-                    "by"
-                  ]
-                ],
+                "quote",
                 "schema/arrayOf"
               ]
             ],
@@ -12878,6 +13616,53 @@
               ],
               [
                 "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            true
+          ]
+        ],
+        [
+          "return",
+          [
+            "and",
+            [
+              "=",
+              "bName",
+              [
+                "quote",
+                "schema/inductive"
+              ]
+            ],
+            [
+              "isRecursiveInductive",
+              [
+                "as",
+                [
+                  "index",
+                  [
+                    ".",
+                    "built",
+                    "args"
+                  ],
+                  0
+                ],
+                "string"
+              ],
+              [
+                "as",
+                [
+                  "index",
+                  [
+                    ".",
+                    "built",
+                    "args"
+                  ],
+                  1
+                ],
+                "Record<string, unknown>"
               ]
             ]
           ]

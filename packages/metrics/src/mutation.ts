@@ -151,7 +151,9 @@ const tokenizeAst = (src: string): ReanchorToken[] => {
       continue;
     }
     let normalized = tok.text;
-    if (
+    if (tok.kind === ts.SyntaxKind.QuestionDotToken) {
+      normalized = ".";
+    } else if (
       next?.kind === ts.SyntaxKind.ColonToken &&
       tok.kind === ts.SyntaxKind.StringLiteral &&
       QUOTED_KEY_RE.test(normalized)

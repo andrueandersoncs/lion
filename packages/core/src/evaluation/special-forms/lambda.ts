@@ -41,6 +41,8 @@ interface Lambda {
 
 interface Contract {
   readonly checks: readonly unknown[];
+  readonly dependentChecks?: readonly (Compiled | undefined)[];
+  readonly dependentReturn?: Compiled;
   readonly returns?: unknown;
   readonly returnWritten?: LionExpressionType;
   readonly written?: readonly unknown[];
@@ -68,16 +70,36 @@ type References = Map<string, boolean>;
 
 const REFERENCES = new WeakMap<object, References>();
 
+const referencesAny = (form: unknown, names: readonly string[]): boolean => {
+  if (names.length === 0) {
+    return false;
+  }
+  const refs = references(form);
+  return names.some(((name) => refs.has(name)));
+};
+
 const collectLambda = (parameters: unknown, body: unknown, returnSchema: unknown, into: References) => {
   if (((typeof parameters) !== "string") && !(Array.isArray(parameters))) {
     return;
   }
   const names = parameterNames(parameters);
-  for (const schema of parameterSchemas(parameters)) {
-    collect(schema, false, into);
+  const schemas = parameterSchemas(parameters);
+  for (const [at, schema] of schemas.entries()) {
+    if (schema !== undefined) {
+      const earlier = names.slice(0, at);
+      for (const [name, isQuoted] of references(schema)) {
+        if (!(earlier.includes(name))) {
+          collect(name, isQuoted, into);
+        }
+      }
+    }
   }
   if (returnSchema !== undefined) {
-    collect(returnSchema, false, into);
+    for (const [name, isQuoted] of references(returnSchema)) {
+      if (!(names.includes(name))) {
+        collect(name, isQuoted, into);
+      }
+    }
   }
   for (const [name, isQuoted] of references(body)) {
     if (!(names.includes(name))) {
@@ -121,22 +143,44 @@ export const checkContractsWith = (assert: unknown) => {
   assertFit = assert;
 };
 
+const partialParamEnv = (lambda: Lambda, values: readonly unknown[], count: number): Environment => {
+  const bindings = new Map<string, unknown>();
+  for (const [at, parameter] of lambda.parameters.entries()) {
+    if (at < count) {
+      bindings.set(parameter, values[at]);
+    }
+  }
+  return { bindings, "body": true, "made": makingScope(), "parent": lambda.environment };
+};
+
+const checkParamSlot = (lambda: Lambda, contract: Contract, values: readonly unknown[], at: number, now: number): unknown => {
+  const dep = ((contract.dependentChecks ?? []))[at];
+  if (dep !== undefined) {
+    const env = partialParamEnv(lambda, values, at);
+    return andThen(dep(env, now), now, ((schema, later) => applyIn(assertFit, [values[at], schema], "schema/assert", lambda.environment, later)));
+  }
+  const schema = contract.checks[at];
+  if (schema === undefined) {
+    return values[at];
+  }
+  return applyIn(assertFit, [values[at], schema], "schema/assert", lambda.environment, now);
+};
+
 /** The arguments of a call, each that a contract covers checked as `schema/assert` checks it, where the call is made: a misfit fails before the body runs, so the failure leaves the caller first. A check of a value that waits for a logic variable waits too, as any call does. */
 const checked = (lambda: Lambda, contract: Contract, args: readonly unknown[], depth: number): unknown => {
   const values = [...(args)];
   const from = (start: number, now: number): unknown => {
-  for (let at = start; at < values.length; at += 1) {
-    const schema = contract.checks[at];
-    if (schema !== undefined) {
-      const result = applyIn(assertFit, [values[at], schema], "schema/assert", lambda.environment, now);
-      if (result instanceof Pending) {
-        return andThen(result, now, ((value, later) => {
+  let at: number = start;
+  while (at < values.length) {
+    const result = checkParamSlot(lambda, contract, values, at, now);
+    if (result instanceof Pending) {
+      return andThen(result, now, ((value, later) => {
   values[at] = value;
   return from((at + 1), later);
 }));
-      }
-      values[at] = result;
     }
+    values[at] = result;
+    at += 1;
   }
   return values;
 };
@@ -171,7 +215,7 @@ export const enter = (lambda: Lambda, args: readonly unknown[], depth: number, m
   if (!(rest) && (args.length !== parameters.length)) {
     return new Pending(Effect.fail(refused(lambda, args.length)));
   }
-  if (contract?.checks?.some(((c) => c !== undefined))) {
+  if ((contract !== undefined) && (contract.checks.some(((c) => c !== undefined)) || ((contract.dependentChecks !== undefined) && contract.dependentChecks.some(((c) => c !== undefined))))) {
     return andThen(checked(lambda, contract, args, depth), depth, ((values, now) => run(lambda, (values as readonly unknown[]), now, activeMeter)));
   }
   return run(lambda, args, depth, activeMeter);
@@ -190,6 +234,11 @@ const checkReturn = (lambda: Lambda, result: unknown, returnSchema: unknown, dep
 const run = (lambda: Lambda, args: readonly unknown[], depth: number, meter?: ExecutionMeter): unknown =>
   lambda.rest ? andThen(argumentList(args), depth, ((list, now) => runBody(lambda, [list], now, meter))) : runBody(lambda, args, depth, meter);
 
+const checkDependentReturn = (lambda: Lambda, result: unknown, depReturn: Compiled, scope: Environment, depth: number): unknown => {
+  const checkedResult = andThen(result, depth, ((value, now) => andThen(depReturn(scope, now), now, ((retSchema, later) => applyIn(assertFit, [value, retSchema], "schema/assert", scope, later)))));
+  return checkedResult instanceof Pending ? blameLambda(lambda, checkedResult) : checkedResult;
+};
+
 /** Runs a Lion function's body with its parameters bound to the values given. */
 const runBody = (lambda: Lambda, args: readonly unknown[], depth: number, meter?: ExecutionMeter): unknown => {
   const { parameters } = lambda;
@@ -204,6 +253,10 @@ const runBody = (lambda: Lambda, args: readonly unknown[], depth: number, meter?
   const returnSchema = lambda.contract?.returns;
   if ((returnSchema !== undefined) && !(shouldElideSite(((lambda.provenSites !== undefined) && lambda.provenSites.has("return")), true))) {
     return checkReturn(lambda, result, returnSchema, depth);
+  }
+  const depReturn = lambda.contract?.dependentReturn;
+  if (depReturn !== undefined) {
+    return checkDependentReturn(lambda, result, depReturn, scope, depth);
   }
   return (result instanceof Pending) && !((result instanceof Called)) ? blameLambda(lambda, result) : result;
 };
@@ -224,23 +277,49 @@ export const makeLambda = (parameters: readonly string[], body: LionExpressionTy
   return counted(fn, (rest ? atLeast(0) : parameters.length));
 };
 
+const compileParamSchemas = (names: readonly string[], schemas: readonly unknown[], scope: Scope | undefined): { readonly staticCompiled: readonly Compiled[]; readonly dependentChecks: readonly (Compiled | undefined)[]; readonly hasDependent: boolean } => {
+  const staticCompiled: Compiled[] = [];
+  const dependentChecks: (Compiled | undefined)[] = [];
+  let hasDependent: boolean = false;
+  for (const [at, schema] of schemas.entries()) {
+    if (schema === undefined) {
+      staticCompiled.push((() => undefined));
+      dependentChecks.push(undefined);
+      continue;
+    }
+    const earlier = names.slice(0, at);
+    if (referencesAny(schema, earlier)) {
+      hasDependent = true;
+      staticCompiled.push((() => undefined));
+      dependentChecks.push(compile((schema as LionExpressionType), scopeWith(earlier, scope)));
+      continue;
+    }
+    staticCompiled.push(compile((schema as LionExpressionType), scope));
+    dependentChecks.push(undefined);
+  }
+  return { dependentChecks, hasDependent, staticCompiled };
+};
+
 /** Makes a lambda that closes over the scope it is made in. Its body is compiled in a scope of its own, which declares its parameters and the names its body defines, inside the scope the form is written in. */
 export const compileLambda = ([_, parameters, body, returnSchema]: typeof LambdaFormSchema.Type, scope: Scope | undefined): Compiled => {
   const isRest = (typeof parameters) === "string";
   const names = parameterNames(parameters);
   const compiled = compile(body, scopeWith(bodyNames(names, body, scope), scope));
-  const compiledReturn = returnSchema === undefined ? undefined : compile(returnSchema, scope);
   const schemas = isRest ? [] : parameterSchemas(parameters);
   const hasParamChecks = schemas.some(((schema) => schema !== undefined));
-  if (!((hasParamChecks || (compiledReturn !== undefined)))) {
+  const returnIsDep = (returnSchema !== undefined) && referencesAny(returnSchema, names);
+  const compiledReturn = (returnSchema === undefined) || returnIsDep ? undefined : compile(returnSchema, scope);
+  const dependentReturn = returnIsDep ? compile((returnSchema as LionExpressionType), scopeWith(names, scope)) : undefined;
+  if (!((hasParamChecks || (returnSchema !== undefined)))) {
     return (environment) => makeLambda(names, body, environment, compiled, scope, undefined, isRest);
   }
-  const made: Compiled[] = [...((hasParamChecks ? schemas.map(((schema): Compiled => schema === undefined ? (() => undefined) : compile((schema as LionExpressionType), scope))) : [])), ...((compiledReturn === undefined ? [] : [compiledReturn]))];
+  const paramInfo = compileParamSchemas(names, schemas, scope);
+  const made: Compiled[] = [...((hasParamChecks ? paramInfo.staticCompiled : [])), ...((compiledReturn === undefined ? [] : [compiledReturn]))];
   return (environment, depth) => andThen(runAll(made, environment, depth), depth, ((evaluated) => {
   const all = evaluated as readonly unknown[];
   const checks = hasParamChecks ? all.slice(0, schemas.length) : [];
   const returns = compiledReturn === undefined ? undefined : all.at(-1);
-  return makeLambda(names, body, environment, compiled, scope, { checks, ...((hasParamChecks ? { "written": parameters as readonly unknown[] } : {  })), ...((returnSchema === undefined ? {  } : { returns, "returnWritten": returnSchema })) }, isRest);
+  return makeLambda(names, body, environment, compiled, scope, { checks, ...((paramInfo.hasDependent ? { "dependentChecks": paramInfo.dependentChecks } : {  })), ...((dependentReturn === undefined ? {  } : { dependentReturn })), ...((hasParamChecks ? { "written": parameters as readonly unknown[] } : {  })), ...((returnSchema === undefined ? {  } : { returns, "returnWritten": returnSchema })) }, isRest);
 }));
 };
 

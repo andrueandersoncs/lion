@@ -15,6 +15,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { HISTORY_OUTPUT_FILES } from "./src/generated-paths.ts";
 import { assertWorktreeGitHealthy } from "./src/git-env.ts";
 import {
   consumeMergedGeneratedPaths,
@@ -24,6 +25,7 @@ import {
 import {
   classifyPostMergeDirtyFiles,
   decideFastForwardRetry,
+  discoverBuiltPackagePrefixes,
   evaluateMergeReadiness,
   findAccidentalBareMainWorktree,
   findMainWorktree,
@@ -37,11 +39,8 @@ import {
   planPreCommitMergeRegen,
 } from "./src/merge-main.ts";
 import {
-  FRICTION_LEDGER_FILE,
   generatedPathsOf,
-  HISTORY_OUTPUT_FILES,
-  mergeFrictionJson,
-  resolveFrictionConflictInRepo,
+  resolveFrictionConflictsInRepo,
 } from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
@@ -165,20 +164,70 @@ const waitForReadiness = (
 const resolveAutoMergeableConflicts = (
   conflicted: readonly string[]
 ): readonly string[] => {
-  if (!conflicted.includes(FRICTION_LEDGER_FILE)) {
-    return conflicted;
-  }
-  console.log(
-    `Auto-merging conflicted ${FRICTION_LEDGER_FILE} by friction_lesson id...`
+  const { failed, remaining, resolved } = resolveFrictionConflictsInRepo(
+    REPOSITORY,
+    conflicted
   );
-  const merged = resolveFrictionConflictInRepo(REPOSITORY, mergeFrictionJson);
-  if (merged.resolved) {
-    return conflicted.filter((f) => f !== FRICTION_LEDGER_FILE);
+  for (const path of resolved) {
+    console.log(
+      `Auto-merged conflicted ${path} via semantic 3-way union merge.`
+    );
   }
-  console.error(
-    `Could not auto-merge ${FRICTION_LEDGER_FILE}: ${merged.error ?? "unknown error"}`
-  );
-  return conflicted;
+  for (const item of failed) {
+    console.error(`Could not auto-merge ${item.path}: ${item.error}`);
+  }
+  return remaining;
+};
+
+const runPreCommitRegenSteps = (
+  plan: ReturnType<typeof planPreCommitMergeRegen>
+): boolean => {
+  const steps: {
+    readonly args: readonly string[];
+    readonly message: string;
+    readonly run: boolean;
+  }[] = [
+    {
+      args: ["install", "--frozen-lockfile"],
+      message:
+        "Installing updated workspace dependencies (bun install --frozen-lockfile) before merge commit...",
+      run: plan.needsInstall,
+    },
+    {
+      args: ["run", "build"],
+      message:
+        "Rebuilding workspace before regenerating merged docs/history/mutation outputs...",
+      run:
+        plan.needsBuild &&
+        (plan.needsDocs || plan.needsHistory || plan.needsReanchor),
+    },
+    {
+      args: ["run", "mutate", "--reanchor", "--write"],
+      message:
+        "Auto-reanchoring any formatting-drift mutations before merge commit...",
+      run: plan.needsReanchor,
+    },
+    {
+      args: ["run", "docs"],
+      message: "Regenerating docs before merge commit...",
+      run: plan.needsDocs,
+    },
+    {
+      args: ["run", "history", "write"],
+      message: "Regenerating history outputs before merge commit...",
+      run: plan.needsHistory,
+    },
+  ];
+  for (const step of steps) {
+    if (!step.run) {
+      continue;
+    }
+    console.log(step.message);
+    if (!runChecked(REPOSITORY, "bun", step.args)) {
+      return false;
+    }
+  }
+  return true;
 };
 
 const finalizeStagedMerge = (): {
@@ -193,6 +242,7 @@ const finalizeStagedMerge = (): {
   );
   const changedFiles = gitLines(REPOSITORY, ["diff", "--name-only", "HEAD"]);
   const plan = planPreCommitMergeRegen({
+    buildPrefixes: discoverBuiltPackagePrefixes(REPOSITORY),
     changedFiles,
     conflicted,
     generatedTargets: generatedPathsOf(REPOSITORY),
@@ -205,29 +255,15 @@ const finalizeStagedMerge = (): {
     );
     return { conflictKind: "handwritten", ok: false };
   }
-  const hasGenerated = plan.generatedPathsToStage.length > 0;
-  const conflictKind: MergeConflictKind = hasGenerated ? "generated" : "none";
-  if (plan.needsBuild && (plan.needsDocs || plan.needsHistory)) {
-    console.log(
-      "Rebuilding workspace before regenerating merged docs/history outputs..."
-    );
-    if (!runChecked(REPOSITORY, "bun", ["run", "build"])) {
-      return { conflictKind, ok: false };
-    }
-  }
-  if (plan.needsDocs) {
-    console.log("Regenerating docs before merge commit...");
-    if (!runChecked(REPOSITORY, "bun", ["run", "docs"])) {
-      return { conflictKind, ok: false };
-    }
-  }
-  if (plan.needsHistory) {
-    console.log("Regenerating history outputs before merge commit...");
-    if (!runChecked(REPOSITORY, "bun", ["run", "history", "write"])) {
-      return { conflictKind, ok: false };
-    }
+  const conflictKind: MergeConflictKind =
+    plan.generatedPathsToStage.length > 0 ? "generated" : "none";
+  if (!runPreCommitRegenSteps(plan)) {
+    return { conflictKind, ok: false };
   }
   const toStage = new Set<string>(plan.generatedPathsToStage);
+  if (plan.needsReanchor) {
+    toStage.add("packages/metrics/src/mutations.ts");
+  }
   if (plan.needsHistory) {
     for (const file of HISTORY_OUTPUT_FILES) {
       toStage.add(file);

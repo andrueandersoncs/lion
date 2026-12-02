@@ -8,13 +8,11 @@
 //                                      files (--ours by default, or --theirs) and regenerate;
 //                                      refuses if handwritten files remain conflicted
 import { spawnSync } from "node:child_process";
+import { HISTORY_OUTPUT_FILES } from "./src/generated-paths.ts";
 import {
   classifyConflicts,
-  FRICTION_LEDGER_FILE,
   generatedPathsOf,
-  HISTORY_OUTPUT_FILES,
-  mergeFrictionJson,
-  resolveFrictionConflictInRepo,
+  resolveFrictionConflictsInRepo,
   shouldRetryHistoryWrite,
   snapshotFileHashes,
 } from "./src/regen.ts";
@@ -65,19 +63,17 @@ if (resolveGenerated) {
     runStep("git", ["add", "history/research/probes"]);
     conflicted = conflicted.filter((f) => f !== "history/research/probes.json");
   }
-  if (conflicted.includes(FRICTION_LEDGER_FILE)) {
-    console.log(
-      `Auto-merging conflicted ${FRICTION_LEDGER_FILE} by friction_lesson id...`
-    );
-    const merged = resolveFrictionConflictInRepo(REPOSITORY, mergeFrictionJson);
-    if (merged.resolved) {
-      conflicted = conflicted.filter((f) => f !== FRICTION_LEDGER_FILE);
-    } else {
-      console.error(
-        `Could not auto-merge ${FRICTION_LEDGER_FILE}: ${merged.error ?? "unknown error"}`
-      );
-    }
+  const frictionOutcome = resolveFrictionConflictsInRepo(
+    REPOSITORY,
+    conflicted
+  );
+  for (const path of frictionOutcome.resolved) {
+    console.log(`Auto-merged conflicted ${path} by friction_lesson id.`);
   }
+  for (const item of frictionOutcome.failed) {
+    console.error(`Could not auto-merge ${item.path}: ${item.error}`);
+  }
+  conflicted = [...frictionOutcome.remaining];
   const generatedTargets = generatedPathsOf(REPOSITORY);
   const { generated, handwritten } = classifyConflicts(
     conflicted,

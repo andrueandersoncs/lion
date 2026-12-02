@@ -26,3 +26,7 @@ research/README.md merge=union
 # via `lion-generated` (concurrent additions merge cleanly; same-id edits still conflict).
 policy/friction.json merge=lion-generated
 policy/friction/*.json merge=lion-generated
+
+# Append-only error-message rule catalog: semantically 3-way union-merged by
+# stated/kept rule name and reads message text via `lion-generated`.
+packages/metrics/src/message-rules.json merge=lion-generated

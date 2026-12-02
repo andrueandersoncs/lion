@@ -3389,14 +3389,10 @@
                 [
                   "as",
                   "value",
-                  "string[]"
+                  "LionExpressionType[]"
                 ],
                 "at",
-                [
-                  "=",
-                  "role",
-                  "variables"
-                ],
+                false,
                 [
                   "lambda",
                   [
@@ -3478,12 +3474,8 @@
                         [
                           "else",
                           [
-                            "variable",
-                            [
-                              "as",
-                              "name",
-                              "string"
-                            ],
+                            "existsBinder",
+                            "name",
                             [
                               "array/make",
                               [
@@ -3491,7 +3483,8 @@
                                 "at"
                               ],
                               "n"
-                            ]
+                            ],
+                            "context"
                           ]
                         ]
                       ]
@@ -3777,6 +3770,144 @@
                           "k"
                         ],
                         "around"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "existsBinder",
+      "doc": "An `exists` variable entry: either a variable name string or a `[variable, schema]` pair.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "written",
+          "LionExpressionType"
+        ],
+        [
+          "at",
+          "StructuralPath"
+        ],
+        [
+          "context",
+          "Context"
+        ]
+      ],
+      "returns": "SemanticNode",
+      "body": [
+        "cond",
+        [
+          [
+            "=",
+            [
+              "typeof",
+              "written"
+            ],
+            "string"
+          ],
+          [
+            "variable",
+            "written",
+            "at"
+          ]
+        ],
+        [
+          "else",
+          [
+            "arrayNode",
+            [
+              "as",
+              "written",
+              "LionExpressionType[]"
+            ],
+            "at",
+            false,
+            [
+              "lambda",
+              [
+                "part",
+                "k"
+              ],
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "role",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "k",
+                        0
+                      ],
+                      [
+                        "quote",
+                        "variable"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "contract"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "kv",
+                  "order",
+                  "k"
+                ],
+                [
+                  "kv",
+                  "node",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "k",
+                        0
+                      ],
+                      [
+                        "variable",
+                        [
+                          "as",
+                          "part",
+                          "string"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "spread",
+                            "at"
+                          ],
+                          "k"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "analyzeNode",
+                        "part",
+                        [
+                          "array/make",
+                          [
+                            "spread",
+                            "at"
+                          ],
+                          "k"
+                        ],
+                        "context"
                       ]
                     ]
                   ]

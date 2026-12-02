@@ -30,19 +30,27 @@
     {
       "from": "@/logic/terms",
       "names": [
+        "LogicValue",
+        "Unknown",
         "allowedBy",
         "buildOf",
         "isPlainObject",
-        "LogicValue",
         "nameOf",
         "relationOf",
+        "scalarsetAtoms",
+        "scalarsetSpec",
         "schemaOf",
         "show",
-        "Unknown",
         "valueKey"
       ],
       "typeNames": [
         "SchemaInfo"
+      ]
+    },
+    {
+      "from": "@/logic/fit",
+      "names": [
+        "isRecursiveInductive"
       ]
     }
   ],
@@ -1021,6 +1029,265 @@
       ]
     },
     {
+      "name": "extraBuiltListing",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string | undefined"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ],
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "path",
+          "Path"
+        ]
+      ],
+      "returns": "Listing | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "name",
+            [
+              "quote",
+              "schema/fn"
+            ]
+          ],
+          [
+            "return",
+            [
+              "new",
+              "Unlisted",
+              [
+                "template",
+                [
+                  "show",
+                  "schema"
+                ],
+                [
+                  "quote",
+                  " allows functions, which cannot be listed"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "name",
+            [
+              "quote",
+              "schema/dependent"
+            ]
+          ],
+          [
+            "return",
+            [
+              "new",
+              "Unlisted",
+              [
+                "template",
+                [
+                  "show",
+                  "schema"
+                ],
+                [
+                  "quote",
+                  " has a dependent schema that cannot be listed directly"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "name",
+            [
+              "quote",
+              "schema/inductive"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "indName",
+              [
+                "as",
+                [
+                  "index",
+                  "args",
+                  0
+                ],
+                "string"
+              ]
+            ],
+            [
+              "define",
+              "ctors",
+              [
+                "as",
+                [
+                  "index",
+                  "args",
+                  1
+                ],
+                "Record<string, Record<string, unknown>>"
+              ]
+            ],
+            [
+              "if",
+              [
+                "isRecursiveInductive",
+                "indName",
+                "ctors"
+              ],
+              [
+                "return",
+                [
+                  "new",
+                  "Unlisted",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "\""
+                    ],
+                    "indName",
+                    [
+                      "quote",
+                      "\" is a recursive inductive schema"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "variants",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Object"
+                  ],
+                  "entries",
+                  "ctors"
+                ],
+                "map",
+                [
+                  "lambda",
+                  [
+                    "entry"
+                  ],
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "tag",
+                      [
+                        "index",
+                        "entry",
+                        0
+                      ]
+                    ],
+                    [
+                      "...",
+                      [
+                        "index",
+                        "entry",
+                        1
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "parts",
+              [
+                "all",
+                [
+                  ".call",
+                  "variants",
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      "v"
+                    ],
+                    [
+                      "listing",
+                      "v",
+                      "path"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  [
+                    "instanceof",
+                    "parts",
+                    "Unlisted"
+                  ],
+                  "parts"
+                ],
+                [
+                  "else",
+                  [
+                    "lambda",
+                    [],
+                    [
+                      ".call",
+                      "parts",
+                      "flatMap",
+                      [
+                        "lambda",
+                        [
+                          "p"
+                        ],
+                        [
+                          "p"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "builtListing",
       "doc": "The values what a function of the `schema` module builds allows.",
       "export": false,
@@ -1379,11 +1646,49 @@
             ]
           ],
           [
+            "case",
+            [
+              "schema/scalarset"
+            ],
+            [
+              "define",
+              "spec",
+              [
+                "scalarsetSpec",
+                "args"
+              ]
+            ],
+            [
+              "return",
+              [
+                "lambda",
+                [],
+                [
+                  "scalarsetAtoms",
+                  [
+                    ".",
+                    "spec",
+                    "domain"
+                  ],
+                  [
+                    ".",
+                    "spec",
+                    "size"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
             "default",
             [
               "return",
               [
-                "undefined"
+                "extraBuiltListing",
+                "name",
+                "args",
+                "schema",
+                "path"
               ]
             ]
           ]

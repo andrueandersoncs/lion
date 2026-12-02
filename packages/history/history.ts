@@ -185,19 +185,42 @@ const COMMANDS: Record<
     }),
 };
 
-const [command = "", ...restArgs] = process.argv.slice(2);
-const chosen = COMMANDS[command];
-const exit = await Effect.runPromiseExit(
-  chosen === undefined
-    ? Effect.succeed({ ok: false, text: USAGE })
-    : chosen(restArgs)
-);
+/**
+ * Returns an actionable error when a zero-argument command (`check`, `write`)
+ * receives unexpected positional arguments (for example, when someone passes
+ * `-- src/tests/foo.test.ts` to `bun run --cwd packages/history test`, which
+ * forwards args after `&& bun run history.ts check`).
+ */
+export const unexpectedNoArgCommandError = (
+  command: string,
+  extraArgs: readonly string[]
+): string | undefined => {
+  if ((command === "check" || command === "write") && extraArgs.length > 0) {
+    return `Unexpected argument(s) for "history ${command}": ${extraArgs.join(" ")}\nHint: to run a single test file, use: bunx vitest run <path>`;
+  }
+  return undefined;
+};
 
-if (Exit.isSuccess(exit)) {
-  (exit.value.ok ? console.log : console.error)(exit.value.text);
-  process.exitCode = exit.value.ok ? 0 : 1;
-} else {
-  const error = Cause.squash(exit.cause);
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
+if (import.meta.main) {
+  const [command = "", ...args] = process.argv.slice(2);
+  const extraError = unexpectedNoArgCommandError(command, args);
+  const chosen = COMMANDS[command];
+  let effect: Effect.Effect<Outcome, unknown>;
+  if (extraError !== undefined) {
+    effect = Effect.succeed({ ok: false, text: extraError });
+  } else if (chosen === undefined) {
+    effect = Effect.succeed({ ok: false, text: USAGE });
+  } else {
+    effect = chosen(args);
+  }
+  const exit = await Effect.runPromiseExit(effect);
+
+  if (Exit.isSuccess(exit)) {
+    (exit.value.ok ? console.log : console.error)(exit.value.text);
+    process.exitCode = exit.value.ok ? 0 : 1;
+  } else {
+    const error = Cause.squash(exit.cause);
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
 }

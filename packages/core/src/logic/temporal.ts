@@ -15,7 +15,7 @@ import { type LogicDatabase, queryDatabase } from "@/logic/database";
 import { type BfsNode, bfsParents, buildTransitionAdj, checkGeneralLtl, computeEnabledSets, findFairAcceptingScc, isIndexList, isLtlSpec, isNonNegInt, isStringList, type LtlCheckResult, type LtlEdge, parseCertEdge, parseNegatedLtl, reconstructPath, shortestPath } from "@/logic/ltl";
 import { proveSymbolicLiveness, proveSymbolicRefinement, type SymbolicLivenessResult, type SymbolicRefinementResult } from "@/logic/symbolic-temporal";
 import { refinementCountsValid } from "@/logic/temporal-kernel";
-import { Atom, isPlainObject, LogicVariable, pushMap, type RelationInfo, relationOf, sameValue, show, valueKey } from "@/logic/terms";
+import { Atom, buildOf, canonicalizeScalarsets, isPlainObject, LogicVariable, nameOf, pushMap, type RelationInfo, relationOf, sameValue, show, valueKey } from "@/logic/terms";
 import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
 
@@ -524,14 +524,95 @@ const readStringArrayOption = (obj: Record<string, unknown>, key: string, caller
   return Effect.succeed(value);
 };
 
-const createStateInterner = <Extra = undefined>(symmetry: unknown, maxStates: number, caller: string, computeExtra?: (canonical: unknown) => Effect.Effect<Extra, EvaluationError>): StateInterner<Extra> => {
+const isScalarsetSymmetry = (symmetry: unknown): boolean => {
+  if ((symmetry === "scalarset") || (symmetry === true)) {
+    return true;
+  }
+  if ((typeof symmetry) !== "function") {
+    return false;
+  }
+  const built = buildOf(symmetry);
+  return (built !== undefined) && (nameOf(built.by) === "schema/scalarset");
+};
+
+const applySymmetryCanon = (symmetry: unknown, state: unknown): Effect.Effect<unknown, EvaluationError> => {
+  if (isScalarsetSymmetry(symmetry)) {
+    return Effect.succeed(canonicalizeScalarsets(state));
+  }
+  if ((typeof symmetry) === "function") {
+    return call(symmetry, state);
+  }
+  return Effect.succeed(state);
+};
+
+const canonicalStepSignatures = (steps: readonly TransitionStep[], symmetry: unknown): Effect.Effect<ReadonlySet<string>, EvaluationError> =>
+  Effect.gen(function* () {
+  const sigs = new Set<string>();
+  for (const step of steps) {
+    const toCanon = yield* applySymmetryCanon(symmetry, step.to);
+    sigs.add(`${step.action}|${valueKey(toCanon)}`);
+  }
+  return sigs;
+});
+
+const sameStringSet = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => {
+  if (a.size !== b.size) {
+    return false;
+  }
+  for (const item of a) {
+    if (!(b.has(item))) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const makeSymmetryVerifier = (symmetry: unknown, successors: (state: unknown) => Effect.Effect<readonly TransitionStep[], EvaluationError>, checkProp: ((state: unknown) => Effect.Effect<unknown, EvaluationError>) | undefined, caller: string): ((rawState: unknown, canonical: unknown) => Effect.Effect<void, EvaluationError>) | undefined => {
+  if (((typeof symmetry) !== "function") || isScalarsetSymmetry(symmetry)) {
+    return undefined;
+  }
+  const verifiedRaw = new Set<string>();
+  return (rawState: unknown, canonical: unknown) => Effect.gen(function* () {
+  if (sameValue(rawState, canonical)) {
+    return;
+  }
+  const rawKey = valueKey(rawState);
+  if (verifiedRaw.has(rawKey)) {
+    return;
+  }
+  verifiedRaw.add(rawKey);
+  const recanon = yield* applySymmetryCanon(symmetry, canonical);
+  if (!(sameValue(recanon, canonical))) {
+    return yield* logicError(`${caller} symmetry canonicalizer is not idempotent on ${show(canonical)}.`);
+  }
+  if (checkProp !== undefined) {
+    const rawVal = yield* checkProp(rawState);
+    const canVal = yield* checkProp(canonical);
+    if (!(sameValue(rawVal, canVal))) {
+      return yield* logicError(`${caller} symmetry canonicalizer does not preserve the checked property for state ${show(rawState)} and canonical ${show(canonical)}.`);
+    }
+  }
+  const rawSteps = yield* successors(rawState);
+  const canSteps = yield* successors(canonical);
+  const rawSigs = yield* canonicalStepSignatures(rawSteps, symmetry);
+  const canSigs = yield* canonicalStepSignatures(canSteps, symmetry);
+  if (!(sameStringSet(rawSigs, canSigs))) {
+    return yield* logicError(`${caller} symmetry canonicalizer is not step-equivariant for state ${show(rawState)} and canonical ${show(canonical)}.`);
+  }
+});
+};
+
+const createStateInterner = <Extra = undefined>(symmetry: unknown, maxStates: number, caller: string, computeExtra?: (canonical: unknown) => Effect.Effect<Extra, EvaluationError>, verifySymmetry?: (rawState: unknown, canonical: unknown) => Effect.Effect<void, EvaluationError>): StateInterner<Extra> => {
   const states: unknown[] = [];
   const extra: Extra[] = [];
   const indexByKey = new Map<string, number>();
   const parents = new Map<number, BfsNode>();
   const queue: number[] = [];
   const intern = (rawState: unknown, parent?: number, action?: string): Effect.Effect<number, EvaluationError> => Effect.gen(function* () {
-  const canonical = (typeof symmetry) === "function" ? (yield* call(symmetry, rawState)) : rawState;
+  const canonical = yield* applySymmetryCanon(symmetry, rawState);
+  if (verifySymmetry !== undefined) {
+    yield* verifySymmetry(rawState, canonical);
+  }
   const key = valueKey(canonical);
   const existing = indexByKey.get(key);
   if (existing !== undefined) {
@@ -556,9 +637,9 @@ const createStateInterner = <Extra = undefined>(symmetry: unknown, maxStates: nu
 /** Explores all reachable states via BFS, optionally quotienting by `symmetry`. */
 const exploreReachable = (initialStates: readonly unknown[], successors: (
     state: unknown
-  ) => Effect.Effect<readonly TransitionStep[], EvaluationError>, symmetry: unknown, maxStates: number, caller: string): Effect.Effect<ExploredGraph, EvaluationError> =>
+  ) => Effect.Effect<readonly TransitionStep[], EvaluationError>, symmetry: unknown, maxStates: number, caller: string, checkProp?: (state: unknown) => Effect.Effect<unknown, EvaluationError>): Effect.Effect<ExploredGraph, EvaluationError> =>
   Effect.gen(function* () {
-  const bfs = createStateInterner(symmetry, maxStates, caller);
+  const bfs = createStateInterner(symmetry, maxStates, caller, undefined, makeSymmetryVerifier(symmetry, successors, checkProp, caller));
   const initial: number[] = [];
   const edges: IndexedEdge[] = [];
   const edgeDedup = new Set<string>();
@@ -687,7 +768,7 @@ export const proveLiveness = (database: LogicDatabase, spec: unknown): Effect.Ef
   if ((spec.vars !== undefined) && (spec.variant !== undefined)) {
     return yield* proveSymbolicLiveness(database, spec);
   }
-  const symmetryReduced = (typeof spec.symmetry) === "function";
+  const symmetryReduced = ((typeof spec.symmetry) === "function") || isScalarsetSymmetry(spec.symmetry);
   const checksLiveness = ((spec.p !== undefined) || (spec.q !== undefined)) || isLtlSpec(spec);
   if (symmetryReduced && checksLiveness) {
     return yield* logicError("proof/liveness cannot combine symmetry reduction with temporal liveness checking (symmetry is sound for safety invariants only).");
@@ -696,7 +777,8 @@ export const proveLiveness = (database: LogicDatabase, spec: unknown): Effect.Ef
   const sf = (yield* readStringArrayOption(spec, "sf", "proof/liveness")) ?? [];
   const stuttering = (typeof spec.stuttering) === "boolean" ? spec.stuttering : true;
   const { initialStates, successors } = yield* loadTransitionSystem(database, spec, "proof/liveness");
-  const explored = yield* exploreReachable(initialStates, successors, spec.symmetry, parseMaxStates(spec), "proof/liveness");
+  const symInvCheck = symmetryReduced && (spec.invariant !== undefined) ? (yield* makeStateMatcher(database, spec.invariant, "proof/liveness invariant")) : undefined;
+  const explored = yield* exploreReachable(initialStates, successors, spec.symmetry, parseMaxStates(spec), "proof/liveness", symInvCheck);
   return yield* runFiniteLivenessCheck({ database, explored, sf, spec, stuttering, symmetryReduced, wf });
 });
 
@@ -785,7 +867,7 @@ const verifyConcreteTransitions = (bfs: StateInterner<unknown>, ctx: RefinementC
 /** Runs on-the-fly BFS refinement verification over concrete initial states and transitions. */
 const runRefinementBfs = (concreteInit: readonly unknown[], ctx: RefinementContext): Effect.Effect<RefinementResult, EvaluationError> =>
   Effect.gen(function* () {
-  const bfs = createStateInterner(ctx.symmetry, ctx.maxStates, "proof/refines", ((canonical) => call(ctx.mapFn, canonical)));
+  const bfs = createStateInterner(ctx.symmetry, ctx.maxStates, "proof/refines", ((canonical) => call(ctx.mapFn, canonical)), makeSymmetryVerifier(ctx.symmetry, ctx.concreteSucc, ((s) => call(ctx.mapFn, s)), "proof/refines"));
   const initialIndices: number[] = [];
   const abstractInitKeys = new Set<string>();
   for (const rawInit of concreteInit) {

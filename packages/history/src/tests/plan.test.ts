@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import { unexpectedNoArgCommandError } from "../../history.ts";
 import {
   buildPlanScaffold,
   type CommitSummary,
@@ -77,6 +78,16 @@ describe("plan evaluation in Lion", () => {
         const prose = "The pipeline uses the configured behavior and feature.";
         const notes: Notes = {
           claims: [
+            {
+              quote: prose,
+              says: {
+                area: "build",
+                because: "test fixture records a decision",
+                chose: "configured-behavior",
+                decision: "plan-test-decision",
+                over: ["default-behavior"],
+              },
+            },
             {
               quote: prose,
               says: {
@@ -209,6 +220,16 @@ describe("plan evaluation in Lion", () => {
         const prose = "The plan checks schemas early.";
         const notes: Notes = {
           claims: [
+            {
+              quote: prose,
+              says: {
+                area: "record",
+                because: "test fixture records a decision",
+                chose: "schema-check",
+                decision: "schema-validation-decision",
+                over: ["skip-schema-check"],
+              },
+            },
             {
               quote: prose,
               says: {
@@ -388,6 +409,16 @@ describe("plan evaluation in Lion", () => {
               quote: prose,
               says: {
                 area: "record",
+                because: "test fixture records a decision",
+                chose: "check-notes-schema",
+                decision: "outer-notes-decision",
+                over: ["skip-notes-schema"],
+              },
+            },
+            {
+              quote: prose,
+              says: {
+                area: "record",
                 behavior: "outer-notes-case",
                 is: "ok",
               },
@@ -442,6 +473,16 @@ describe("plan evaluation in Lion", () => {
         const prose = "The plan surfaces probe error lines and regex hints.";
         const notes: Notes = {
           claims: [
+            {
+              quote: prose,
+              says: {
+                area: "record",
+                because: "test fixture records a decision",
+                chose: "surface-probe-hints",
+                decision: "probe-hint-decision",
+                over: ["hide-probe-hints"],
+              },
+            },
             {
               quote: prose,
               says: {
@@ -749,5 +790,100 @@ describe("plan evaluation in Lion", () => {
           : []
       );
     }
+  );
+
+  it.effect.prop(
+    "evaluates history/core.json undecided_record and unknown_decision rules directly during evaluatePlan",
+    {
+      hasDecisionClaim: flagArb,
+      hasTitle: flagArb,
+      refKnown: flagArb,
+      refTarget: Arbitrary.schema(
+        Schema.Literals(["existing-rec", "other-rec", "missing-rec"])
+      ),
+    },
+    ({ hasDecisionClaim, hasTitle, refKnown, refTarget }) =>
+      Effect.gen(function* () {
+        const prose = "The plan checks history/core.json record invariants.";
+        const notes: Notes = {
+          claims: [
+            ...(hasDecisionClaim
+              ? [
+                  {
+                    quote: prose,
+                    says: {
+                      area: "record",
+                      because: "keeps record decided",
+                      chose: "core-rules",
+                      decision: "core-rules-check",
+                      over: ["ad-hoc"],
+                    },
+                  },
+                ]
+              : []),
+            {
+              decisions: [refTarget],
+              quote: prose,
+              says: {
+                area: "record",
+                behavior: "core-invariant-case",
+                is: "works",
+              },
+            },
+          ],
+          context: prose,
+          decision: prose,
+          ...(hasTitle ? { title: "Core rules invariant test" } : {}),
+        };
+        const probes: Probe[] = [
+          {
+            area: "record",
+            case: "core-invariant-case",
+            program: ["quote", "works"],
+          },
+        ];
+        const knownRecordIds = new Set<string>(refKnown ? [refTarget] : []);
+        const report = yield* evaluatePlan(notes, probes, undefined, {
+          knownRecordIds,
+          notePath: "history/notes/core-rules-demo.json",
+        });
+
+        const expectUndecided = hasTitle && !hasDecisionClaim;
+        const expectUnknownDecision = !refKnown;
+        expect(
+          report.schemaErrors.some((e) => e.includes("undecided_record"))
+        ).toBe(expectUndecided);
+        expect(
+          report.schemaErrors.some((e) => e.includes("unknown_decision"))
+        ).toBe(expectUnknownDecision);
+        expect(report.complete).toBe(
+          !(expectUndecided || expectUnknownDecision)
+        );
+      }),
+    { arbitrary: { runs: 24 } }
+  );
+
+  it.prop(
+    "unexpectedNoArgCommandError rejects stray positional args on check/write with a bunx vitest run hint and permits other commands",
+    {
+      arg: Arbitrary.schema(
+        Schema.Literals(["src/tests/plan.test.ts", "foo", "--watch"])
+      ),
+      command: Arbitrary.schema(
+        Schema.Literals(["check", "write", "plan", "ask", "merge-probes"])
+      ),
+      hasArgs: flagArb,
+    },
+    ({ arg, command, hasArgs }) => {
+      const err = unexpectedNoArgCommandError(command, hasArgs ? [arg] : []);
+      if ((command === "check" || command === "write") && hasArgs) {
+        expect(err).toBeDefined();
+        expect(err).toContain(arg);
+        expect(err).toContain("bunx vitest run");
+      } else {
+        expect(err).toBeUndefined();
+      }
+    },
+    { arbitrary: { runs: 25 } }
   );
 });

@@ -2,41 +2,43 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  GENERATED_PREFIXES,
+  HISTORY_OUTPUT_FILES,
+  STATIC_GENERATED_FILES,
+} from "./generated-paths.ts";
 import { gitEnvForCwd } from "./git-env.ts";
+import {
+  FRICTION_LEDGER_PATH,
+  isFrictionLedgerPath,
+  isMessageRulesPath,
+  MESSAGE_RULES_PATH,
+  mergeFrictionJson,
+  mergeMessageRulesJson,
+} from "./merge-driver.ts";
 
-/** Append-only Lion friction ledger auto-merged by `friction_lesson` id. */
-export const FRICTION_LEDGER_FILE = "policy/friction.json";
+const SPEC_TARGET_RE = /"target"\s*:\s*"([^"]+)"/;
 
-/** History-generated pages rewritten by `bun run history write`. */
-export const HISTORY_OUTPUT_FILES = [
-  "CHANGELOG.md",
-  "DECISIONS.md",
-  "docs/changelog.html",
-] as const;
-
-/** Generated doc, build, and project-record files rebuilt deterministically by `bun run regen`. */
-export const STATIC_GENERATED_FILES: ReadonlySet<string> = new Set([
-  "AGENTS.md",
-  "CHANGELOG.md",
-  "CLAUDE.md",
-  "DECISIONS.md",
-  "README.md",
-  "docs/changelog.html",
-  "docs/docs.html",
-  "docs/index.html",
-  "docs/lion-artifact-runtime.js",
-  "docs/lion-worker.js",
-  "docs/llms-full.txt",
-  "docs/llms.txt",
-  "docs/playground.html",
-  "packages/core/README.md",
-]);
-
-/** Directory prefixes whose files are fully generated from `docs-model/` or artifacts. */
-export const GENERATED_PREFIXES: readonly string[] = [
-  "docs/artifacts/",
-  "guidelines/",
-];
+/**
+ * Extracts the generated `"target"` path from a `specs/*.lion.json` source
+ * string, falling back to regex extraction when git merge conflict markers
+ * make the spec temporarily invalid JSON so generated `.ts` targets are never
+ * misclassified as handwritten conflicts.
+ */
+export const extractSpecTarget = (raw: string): string | undefined => {
+  try {
+    const parsed = JSON.parse(raw) as { readonly target?: unknown };
+    if (typeof parsed.target === "string" && parsed.target.length > 0) {
+      return parsed.target;
+    }
+  } catch {
+    const match = SPEC_TARGET_RE.exec(raw);
+    if (match?.[1] !== undefined && match[1].length > 0) {
+      return match[1];
+    }
+  }
+  return undefined;
+};
 
 /** Collects every generated target declared in `specs/*.lion.json` plus static generated outputs. */
 export const generatedPathsOf = (root: string): ReadonlySet<string> => {
@@ -47,15 +49,11 @@ export const generatedPathsOf = (root: string): ReadonlySet<string> => {
       if (!file.endsWith(".lion.json")) {
         continue;
       }
-      try {
-        const parsed = JSON.parse(
-          readFileSync(join(specsDir, file), "utf8")
-        ) as { readonly target?: unknown };
-        if (typeof parsed.target === "string" && parsed.target.length > 0) {
-          out.add(parsed.target);
-        }
-      } catch {
-        // Malformed spec JSON will be reported by `extract`.
+      const target = extractSpecTarget(
+        readFileSync(join(specsDir, file), "utf8")
+      );
+      if (target !== undefined) {
+        out.add(target);
       }
     }
   }
@@ -132,149 +130,6 @@ export const shouldRetryHistoryWrite = (
   return false;
 };
 
-type FrictionRow = readonly [string, string, ...unknown[]];
-
-export type FrictionMergeResult =
-  | { readonly merged: string; readonly ok: true }
-  | {
-      readonly conflicts: readonly string[];
-      readonly ok: false;
-      readonly reason: string;
-    };
-
-const parseFrictionRows = (
-  text: string
-): readonly FrictionRow[] | undefined => {
-  try {
-    const parsed = JSON.parse(text) as unknown;
-    if (
-      !Array.isArray(parsed) ||
-      parsed.length !== 2 ||
-      parsed[0] !== "begin" ||
-      !Array.isArray(parsed[1]) ||
-      parsed[1][0] !== "fact"
-    ) {
-      return undefined;
-    }
-    const rows: FrictionRow[] = [];
-    for (const entry of parsed[1].slice(1)) {
-      if (
-        !Array.isArray(entry) ||
-        entry.length < 7 ||
-        entry[0] !== "friction_lesson" ||
-        typeof entry[1] !== "string"
-      ) {
-        return undefined;
-      }
-      rows.push(entry as unknown as FrictionRow);
-    }
-    return rows;
-  } catch {
-    return undefined;
-  }
-};
-
-const indexFrictionRows = (
-  rows: readonly FrictionRow[]
-): {
-  readonly byId: ReadonlyMap<
-    string,
-    { readonly key: string; readonly row: FrictionRow }
-  >;
-  readonly order: readonly string[];
-} => {
-  const byId = new Map<
-    string,
-    { readonly key: string; readonly row: FrictionRow }
-  >();
-  const order: string[] = [];
-  for (const row of rows) {
-    const id = row[1];
-    if (!byId.has(id)) {
-      order.push(id);
-    }
-    byId.set(id, { key: JSON.stringify(row), row });
-  }
-  return { byId, order };
-};
-
-const mergeSingleFrictionId = (
-  b: { readonly key: string; readonly row: FrictionRow } | undefined,
-  o: { readonly key: string; readonly row: FrictionRow } | undefined,
-  t: { readonly key: string; readonly row: FrictionRow } | undefined
-): { readonly conflict: boolean; readonly row?: FrictionRow } => {
-  if (o?.key === t?.key) {
-    return o === undefined
-      ? { conflict: false }
-      : { conflict: false, row: o.row };
-  }
-  if (o?.key === b?.key) {
-    return t === undefined
-      ? { conflict: false }
-      : { conflict: false, row: t.row };
-  }
-  if (t?.key === b?.key) {
-    return o === undefined
-      ? { conflict: false }
-      : { conflict: false, row: o.row };
-  }
-  return { conflict: true };
-};
-
-/**
- * Pure 3-way union-merger for `policy/friction.json`, keyed by
- * `friction_lesson` `id`. Preserves order and cleanly merges disjoint additions,
- * updates, or deletions across branches; fails safely with conflicting `id`s if
- * both sides modified the same `id` to different values.
- */
-export const mergeFrictionJson = (
-  baseText: string | undefined,
-  oursText: string,
-  theirsText: string
-): FrictionMergeResult => {
-  const baseRows = baseText === undefined ? [] : parseFrictionRows(baseText);
-  const oursRows = parseFrictionRows(oursText);
-  const theirsRows = parseFrictionRows(theirsText);
-  if (
-    baseRows === undefined ||
-    oursRows === undefined ||
-    theirsRows === undefined
-  ) {
-    return {
-      conflicts: [],
-      ok: false,
-      reason: "invalid policy/friction.json structure",
-    };
-  }
-  const base = indexFrictionRows(baseRows);
-  const ours = indexFrictionRows(oursRows);
-  const theirs = indexFrictionRows(theirsRows);
-  const allIds = [...new Set([...base.order, ...ours.order, ...theirs.order])];
-  const mergedRows: FrictionRow[] = [];
-  const conflicts: string[] = [];
-  for (const id of allIds) {
-    const decision = mergeSingleFrictionId(
-      base.byId.get(id),
-      ours.byId.get(id),
-      theirs.byId.get(id)
-    );
-    if (decision.conflict) {
-      conflicts.push(id);
-    } else if (decision.row !== undefined) {
-      mergedRows.push(decision.row);
-    }
-  }
-  if (conflicts.length > 0) {
-    return {
-      conflicts,
-      ok: false,
-      reason: `conflicting edits to friction_lesson id(s): ${conflicts.join(", ")}`,
-    };
-  }
-  const doc = ["begin", ["fact", ...mergedRows]];
-  return { merged: `${JSON.stringify(doc, null, 2)}\n`, ok: true };
-};
-
 const readGitStage = (
   repoRoot: string,
   spec: string,
@@ -289,34 +144,24 @@ const readGitStage = (
 };
 
 /**
- * Resolves a conflicted `policy/friction.json` in `repoRoot` by reading git
- * index stages `:1:`, `:2:`, `:3:`, union-merging via `mergeFrictionJson`,
- * writing the merged ledger, and staging it with `git add`.
+ * Resolves a conflicted friction ledger (`policy/friction.json` or
+ * `policy/friction/<topic>.json`) in `repoRoot` by reading git index stages
+ * `:1:`, `:2:`, `:3:`, union-merging via `mergeFrictionJson`, writing the
+ * merged ledger, and staging it with `git add`.
  */
 export const resolveFrictionConflictInRepo = (
   repoRoot: string,
   mergeFn: typeof mergeFrictionJson = mergeFrictionJson,
-  env?: NodeJS.ProcessEnv
+  env?: NodeJS.ProcessEnv,
+  ledgerPath: string = FRICTION_LEDGER_PATH
 ): { readonly error?: string; readonly resolved: boolean } => {
   const effectiveEnv = env === undefined ? gitEnvForCwd(repoRoot) : env;
-  const base = readGitStage(
-    repoRoot,
-    `:1:${FRICTION_LEDGER_FILE}`,
-    effectiveEnv
-  );
-  const ours = readGitStage(
-    repoRoot,
-    `:2:${FRICTION_LEDGER_FILE}`,
-    effectiveEnv
-  );
-  const theirs = readGitStage(
-    repoRoot,
-    `:3:${FRICTION_LEDGER_FILE}`,
-    effectiveEnv
-  );
+  const base = readGitStage(repoRoot, `:1:${ledgerPath}`, effectiveEnv);
+  const ours = readGitStage(repoRoot, `:2:${ledgerPath}`, effectiveEnv);
+  const theirs = readGitStage(repoRoot, `:3:${ledgerPath}`, effectiveEnv);
   if (ours === undefined || theirs === undefined) {
     return {
-      error: `Missing :2: or :3: git stage for ${FRICTION_LEDGER_FILE}.`,
+      error: `Missing :2: or :3: git stage for ${ledgerPath}.`,
       resolved: false,
     };
   }
@@ -324,13 +169,98 @@ export const resolveFrictionConflictInRepo = (
   if (!result.ok) {
     return { error: result.reason, resolved: false };
   }
-  writeFileSync(join(repoRoot, FRICTION_LEDGER_FILE), result.merged, "utf8");
-  const staged = spawnSync("git", ["add", FRICTION_LEDGER_FILE], {
+  writeFileSync(join(repoRoot, ledgerPath), result.merged, "utf8");
+  const staged = spawnSync("git", ["add", ledgerPath], {
     cwd: repoRoot,
     env: effectiveEnv,
     stdio: "inherit",
   });
   return staged.status === 0
     ? { resolved: true }
-    : { error: `git add ${FRICTION_LEDGER_FILE} failed.`, resolved: false };
+    : { error: `git add ${ledgerPath} failed.`, resolved: false };
+};
+
+/**
+ * Resolves a conflicted `packages/metrics/src/message-rules.json` in `repoRoot`
+ * by reading git index stages `:1:`, `:2:`, `:3:`, semantically union-merging
+ * via `mergeMessageRulesJson`, writing the merged catalog, and staging it.
+ */
+export const resolveMessageRulesConflictInRepo = (
+  repoRoot: string,
+  mergeFn: typeof mergeMessageRulesJson = mergeMessageRulesJson,
+  env?: NodeJS.ProcessEnv,
+  rulesPath: string = MESSAGE_RULES_PATH
+): { readonly error?: string; readonly resolved: boolean } => {
+  const effectiveEnv = env === undefined ? gitEnvForCwd(repoRoot) : env;
+  const base = readGitStage(repoRoot, `:1:${rulesPath}`, effectiveEnv);
+  const ours = readGitStage(repoRoot, `:2:${rulesPath}`, effectiveEnv);
+  const theirs = readGitStage(repoRoot, `:3:${rulesPath}`, effectiveEnv);
+  if (ours === undefined || theirs === undefined) {
+    return {
+      error: `Missing :2: or :3: git stage for ${rulesPath}.`,
+      resolved: false,
+    };
+  }
+  const result = mergeFn(base, ours, theirs);
+  if (!result.ok || result.merged === undefined) {
+    return { error: result.reason ?? "merge conflict", resolved: false };
+  }
+  writeFileSync(join(repoRoot, rulesPath), result.merged, "utf8");
+  const staged = spawnSync("git", ["add", rulesPath], {
+    cwd: repoRoot,
+    env: effectiveEnv,
+    stdio: "inherit",
+  });
+  return staged.status === 0
+    ? { resolved: true }
+    : { error: `git add ${rulesPath} failed.`, resolved: false };
+};
+
+/**
+ * Auto-merges every conflicted friction ledger (`policy/friction.json` and
+ * `policy/friction/*.json`) and `packages/metrics/src/message-rules.json` in
+ * `conflicted`, returning the resolved paths, failures, and remaining conflicts.
+ */
+export const resolveFrictionConflictsInRepo = (
+  repoRoot: string,
+  conflicted: readonly string[],
+  mergeFn: typeof mergeFrictionJson = mergeFrictionJson,
+  env?: NodeJS.ProcessEnv
+): {
+  readonly failed: readonly { readonly error: string; readonly path: string }[];
+  readonly remaining: readonly string[];
+  readonly resolved: readonly string[];
+} => {
+  const resolved: string[] = [];
+  const failed: { readonly error: string; readonly path: string }[] = [];
+  const resolvedSet = new Set<string>();
+  for (const file of conflicted) {
+    let outcome: { readonly error?: string; readonly resolved: boolean };
+    if (isFrictionLedgerPath(file)) {
+      outcome = resolveFrictionConflictInRepo(repoRoot, mergeFn, env, file);
+    } else if (isMessageRulesPath(file)) {
+      outcome = resolveMessageRulesConflictInRepo(
+        repoRoot,
+        mergeMessageRulesJson,
+        env,
+        file
+      );
+    } else {
+      continue;
+    }
+    if (outcome.resolved) {
+      resolved.push(file);
+      resolvedSet.add(file);
+    } else {
+      failed.push({
+        error: outcome.error ?? "unknown error",
+        path: file,
+      });
+    }
+  }
+  return {
+    failed,
+    remaining: conflicted.filter((file) => !resolvedSet.has(file)),
+    resolved,
+  };
 };

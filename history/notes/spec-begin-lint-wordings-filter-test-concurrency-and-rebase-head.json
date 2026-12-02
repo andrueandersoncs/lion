@@ -1,0 +1,78 @@
+{
+  "title": "Pre-emit array/spread and nested begin control-flow lints, special-form-safe wordings generator, bounded root test concurrency, and stale REBASE_HEAD fix in merge-main",
+  "context": "Implementing and merging the bitter-lesson-agent-memory work surfaced four concrete DX and reliability traps. First, specs/*.lion.json allowed [\"array/spread\", ...] (which compiled as a broken call) and [\"begin\", ...] containing return/break/continue inside if/while/for-of statements (which compiled as an IIFE that silently trapped return or failed transpilation instead of using \"block\"). Second, packages/core/src/logic/tests/wordings.test.ts generated random 1..4-letter strings including Lion special form names like \"in\" and \"or\", triggering ~1/676 property-test flakes. Third, root package.json ran unbounded \"turbo test\", spawning 10 concurrent Vitest/Playwright worker pools that oversubscribed CPUs and caused false 120s timeouts. Fourth, packages/metrics/src/merge-main.ts treated a leftover REBASE_HEAD ref file (without rebase-merge/rebase-apply) as an active rebase, falsely blocking bun run merge-main on clean worktrees.",
+  "decision": "Extend validateSpecExpressions in packages/metrics/src/extract-ts.ts to reject \"array/spread\" (suggesting [\"array/make\", [\"spread\", ...]]) and nested [\"begin\", ...] forms inside if/while/for/for-of/for-range that directly contain return/break/continue (suggesting [\"block\", ...]). Filter Lion special form names from the relation-name generator in packages/core/src/logic/tests/wordings.test.ts. Cap root package.json \"test\" to \"turbo test --concurrency=2\". Remove the stale REBASE_HEAD check from detectInProgressOp in packages/metrics/src/merge-main.ts so active rebases match git status (rebase-merge or rebase-apply only). Record all four lessons in policy/friction.json backed by verified probes.",
+  "consequences": "Spec authoring catches array/spread and IIFE-trapped begin control flow before emitting TypeScript, wordings.test.ts never flakes on special-form relation names, bun run test completes reliably without CPU oversubscription timeouts, and bun run merge-main no longer blocks on clean worktrees carrying a stale REBASE_HEAD file.",
+  "claims": [
+    {
+      "quote": "Extend validateSpecExpressions in packages/metrics/src/extract-ts.ts to reject \"array/spread\" (suggesting [\"array/make\", [\"spread\", ...]]) and nested [\"begin\", ...] forms inside if/while/for/for-of/for-range that directly contain return/break/continue (suggesting [\"block\", ...]).",
+      "says": {
+        "decision": "extract-rejects-array-spread-and-nested-begin-control-flow",
+        "chose": "static-spec-guards-for-array-spread-and-begin-iife",
+        "over": ["silent-iife-return-trap-and-late-tsc-failure"],
+        "because": "Catching array/spread and nested begin control-flow traps during extract prevents silent IIFE return capture and broken generated modules",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Extend validateSpecExpressions in packages/metrics/src/extract-ts.ts to reject \"array/spread\" (suggesting [\"array/make\", [\"spread\", ...]]) and nested [\"begin\", ...] forms inside if/while/for/for-of/for-range that directly contain return/break/continue (suggesting [\"block\", ...]).",
+      "says": {
+        "rule": "extract-guards-array-spread-and-nested-begin-control-flow",
+        "holds": true,
+        "statement": "validateSpecExpressions rejects array/spread and nested begin forms containing return, break, or continue with actionable replacement hints",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "extract-array-spread-and-begin-control-flow-guards",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Filter Lion special form names from the relation-name generator in packages/core/src/logic/tests/wordings.test.ts.",
+      "says": {
+        "rule": "wordings-test-excludes-special-form-names",
+        "holds": true,
+        "statement": "wordings.test.ts filters Lion special form names out of its random identifier generator so relation-redeclaration properties never flake on \"in\" or \"or\"",
+        "area": "tests",
+        "predicts": [
+          {
+            "behavior": "wordings-test-special-form-filter",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Cap root package.json \"test\" to \"turbo test --concurrency=2\".",
+      "says": {
+        "rule": "root-test-script-bounds-turbo-concurrency",
+        "holds": true,
+        "statement": "The root package.json test script passes --concurrency=2 to turbo test so Vitest and Playwright worker pools do not oversubscribe CPU cores",
+        "area": "tests",
+        "predicts": [
+          {
+            "behavior": "root-test-bounded-concurrency",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Remove the stale REBASE_HEAD check from detectInProgressOp in packages/metrics/src/merge-main.ts so active rebases match git status (rebase-merge or rebase-apply only).",
+      "says": {
+        "rule": "merge-main-ignores-stale-rebase-head",
+        "holds": true,
+        "statement": "detectInProgressOp in packages/metrics/src/merge-main.ts only reports an active rebase when rebase-merge or rebase-apply exists, ignoring stale REBASE_HEAD files",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "merge-main-stale-rebase-head-ignored",
+            "is": "works"
+          }
+        ]
+      }
+    }
+  ]
+}

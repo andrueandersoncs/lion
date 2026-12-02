@@ -18,6 +18,12 @@
       "value": "$lion/escaped"
     },
     {
+      "name": "SCALARSET_TAG",
+      "doc": "Wire envelope tag for lossless scalarset atom values.",
+      "type": "string",
+      "value": "$lion/scalarset"
+    },
+    {
       "name": "WIRE_DIGITS",
       "type": "string",
       "export": false,
@@ -31,7 +37,7 @@
     }
   ],
   "types": {
-    "WireRecordKind": "\"escaped\" | \"plain\" | \"rational\"",
+    "WireRecordKind": "\"escaped\" | \"plain\" | \"rational\" | \"scalarset\"",
     "RationalPairStatus": "\"bad-pair\" | \"ok\" | \"too-many-digits\" | \"zero-denominator\""
   },
   "functions": [
@@ -86,6 +92,19 @@
             "ESCAPED_TAG"
           ],
           "escaped"
+        ],
+        [
+          [
+            "value/equals?",
+            [
+              "array/at",
+              "keys",
+              0,
+              ""
+            ],
+            "SCALARSET_TAG"
+          ],
+          "scalarset"
         ],
         [
           "else",
@@ -462,6 +481,22 @@
             ]
           ],
           "plain"
+        ],
+        [
+          "=",
+          [
+            "classifyWireKeys",
+            [
+              "object/keys",
+              [
+                "wrapWireRecord",
+                {
+                  "$lion/scalarset": 1
+                }
+              ]
+            ]
+          ],
+          "escaped"
         ]
       ]
     },

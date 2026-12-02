@@ -1,0 +1,72 @@
+{
+  "title": "Exclude test files from Turbo build inputs and enforce turbo.json duplicate-key and test-exclusion invariants in Lion policy",
+  "context": "Editing a test-only file such as `packages/core/src/logic/tests/waiting.test.ts` invalidated `@lionlang/core#build` (which hashed 149 test files out of 316 inputs, and 228 test files across all 10 packages) and cascaded unnecessary rebuilds of `@lionlang/ui`, `@lionlang/cli`, and `@lionlang/site-runtime` during every pre-commit `bunx turbo build`. Inspection of `turbo.json` also uncovered a duplicate `\"docs\"` task key left by concurrent merges that `JSON.parse` silently shadowed.",
+  "decision": "Exclude test files (`\"$TURBO_DEFAULT$\"`, `\"!src/**/*.test.ts\"`, `\"!src/**/*.test.tsx\"`, `\"!src/**/tests/**\"`) from `inputs` on both `tasks.build` and `tasks[\"@lionlang/site-runtime#build\"]` in `turbo.json`, and remove the duplicate `\"docs\"` key. Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`.",
+  "consequences": "Test-only edits keep `@lionlang/core#build` and all downstream package builds at 0 hashed test inputs and Turbo cache hits (removing 228 test files from build hashes across the monorepo), while `bun run policy` permanently prevents duplicate JSON keys or test-hashing regressions in `turbo.json` with kernel-verified `why` proofs.",
+  "alternatives": [
+    {
+      "option": "Exclude test files only in `tasks.build` without `@lionlang/site-runtime#build` or policy enforcement",
+      "rejected": "In Turborepo, package-specific task entries like `@lionlang/site-runtime#build` do not inherit root `tasks.build.inputs`, and without a declarative policy gate future merges could re-introduce duplicate keys or drop test exclusions silently."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Exclude test files (`\"$TURBO_DEFAULT$\"`, `\"!src/**/*.test.ts\"`, `\"!src/**/*.test.tsx\"`, `\"!src/**/tests/**\"`) from `inputs` on both `tasks.build` and `tasks[\"@lionlang/site-runtime#build\"]` in `turbo.json`, and remove the duplicate `\"docs\"` key. Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`.",
+      "says": {
+        "area": "build",
+        "because": "none of Lion's package builds import test files, so excluding tests from Turbo build inputs eliminates cascading rebuilds on test-only edits while Lion policy enforces both test exclusion and unique JSON keys",
+        "chose": "turbo-build-test-exclusions-and-policy-gates",
+        "decision": "turbo-build-test-exclusions-and-duplicate-key-policy",
+        "over": [
+          "root-build-only-without-policy"
+        ]
+      }
+    },
+    {
+      "quote": "Exclude test files (`\"$TURBO_DEFAULT$\"`, `\"!src/**/*.test.ts\"`, `\"!src/**/*.test.tsx\"`, `\"!src/**/tests/**\"`) from `inputs` on both `tasks.build` and `tasks[\"@lionlang/site-runtime#build\"]` in `turbo.json`, and remove the duplicate `\"docs\"` key.",
+      "says": {
+        "area": "build",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "turbo-build-excludes-tests-and-unique-keys",
+            "is": "clean"
+          }
+        ],
+        "rule": "turbo-build-excludes-tests-and-no-duplicate-keys",
+        "statement": "`turbo.json` has unique task keys and excludes `src/**/*.test.ts`, `src/**/*.test.tsx`, and `src/**/tests/**` from both `tasks.build` and `tasks[\"@lionlang/site-runtime#build\"]` inputs"
+      }
+    },
+    {
+      "quote": "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "policy-enforces-turbo-build-and-duplicate-keys",
+            "is": "enforced"
+          }
+        ],
+        "rule": "policy-enforces-turbo-build-and-duplicate-keys",
+        "statement": "Lion repo policy exports `findDuplicateJsonKeys`, enforces `turbo-duplicate-key` and `turbo-build-hashes-tests` in `policy/repo-invariants.json`, and promotes both lessons in `policy/friction.json`"
+      }
+    },
+    {
+      "quote": "Exclude test files (`\"$TURBO_DEFAULT$\"`, `\"!src/**/*.test.ts\"`, `\"!src/**/*.test.tsx\"`, `\"!src/**/tests/**\"`) from `inputs` on both `tasks.build` and `tasks[\"@lionlang/site-runtime#build\"]` in `turbo.json`, and remove the duplicate `\"docs\"` key.",
+      "says": {
+        "area": "build",
+        "behavior": "turbo-build-excludes-tests-and-unique-keys",
+        "is": "clean"
+      }
+    },
+    {
+      "quote": "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`.",
+      "says": {
+        "area": "metrics",
+        "behavior": "policy-enforces-turbo-build-and-duplicate-keys",
+        "is": "enforced"
+      }
+    }
+  ]
+}

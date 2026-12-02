@@ -251,7 +251,7 @@ const formPart = (form: SpecialFormName, expression: readonly LionExpressionType
   }
   if ((role === "parameters") || (role === "variables")) {
     const parameter = (name: string, place: StructuralPath) => site(name, place, context.scope.bindings.get(name));
-    return arrayNode((value as string[]), at, (role === "variables"), ((name, n) => ({ "role": role === "parameters" ? "parameter" : "variable", "order": n, "node": role === "parameters" ? contracted(name, [...(at), n], parameter, (context.around ?? context)) : variable((name as string), [...(at), n]) })));
+    return arrayNode((value as LionExpressionType[]), at, false, ((name, n) => ({ "role": role === "parameters" ? "parameter" : "variable", "order": n, "node": role === "parameters" ? contracted(name, [...(at), n], parameter, (context.around ?? context)) : existsBinder(name, [...(at), n], context) })));
   }
   if (role === "variable") {
     return variable((value as string), at);
@@ -272,6 +272,10 @@ const formPart = (form: SpecialFormName, expression: readonly LionExpressionType
 /** A lambda's parameter: a name it binds, or a name and the schema of its contract, which is read where the lambda is written. */
 const contracted = (written: LionExpressionType, at: StructuralPath, parameter: (name: string, place: StructuralPath) => SemanticNode, around: Context): SemanticNode =>
   (typeof written) === "string" ? parameter(written, at) : arrayNode((written as LionExpressionType[]), at, false, ((part, k) => ({ "role": k === 0 ? "parameter" : "contract", "order": k, "node": k === 0 ? parameter((part as string), [...(at), k]) : analyzeNode(part, [...(at), k], around) })));
+
+/** An `exists` variable entry: either a variable name string or a `[variable, schema]` pair. */
+const existsBinder = (written: LionExpressionType, at: StructuralPath, context: Context): SemanticNode =>
+  (typeof written) === "string" ? variable(written, at) : arrayNode((written as LionExpressionType[]), at, false, ((part, k) => ({ "role": k === 0 ? "variable" : "contract", "order": k, "node": k === 0 ? variable((part as string), [...(at), k]) : analyzeNode(part, [...(at), k], context) })));
 
 /** The parts of a well-formed special form, each read as the form reads it. */
 const formParts = (form: SpecialFormName, expression: readonly LionExpressionType[], path: StructuralPath, context: Context): SemanticChild[] => {
