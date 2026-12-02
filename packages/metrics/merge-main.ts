@@ -31,6 +31,7 @@ import {
   evaluateMergeReadiness,
   findAccidentalBareMainWorktree,
   findMainWorktree,
+  formatConflictRecoveryChecklist,
   formatUnmappedTestsAdvisory,
   inspectWorktreeGitState,
   isTransientMainBlocker,
@@ -288,8 +289,9 @@ const finalizeStagedMerge = (): {
   });
 
   if (plan.handwrittenConflicts.length > 0) {
+    const checklist = formatConflictRecoveryChecklist(plan);
     console.error(
-      `merge-main stopped: ${plan.handwrittenConflicts.length} handwritten conflict(s) require manual resolution:\n  ${plan.handwrittenConflicts.join("\n  ")}`
+      `merge-main stopped: ${plan.handwrittenConflicts.length} handwritten conflict(s) require manual resolution:\n  ${plan.handwrittenConflicts.join("\n  ")}\nNext steps:\n  ${checklist.join("\n  ")}`
     );
     return { conflictKind: "handwritten", ok: false };
   }

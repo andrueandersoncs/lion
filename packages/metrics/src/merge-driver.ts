@@ -35,10 +35,29 @@ export const MERGED_SENTINEL_NAME = "lion-generated-merged";
 export const FRICTION_LEDGER_PATH = "policy/friction.json";
 export const FRICTION_LEDGER_PREFIX = "policy/friction/";
 export const MESSAGE_RULES_PATH = "packages/metrics/src/message-rules.json";
+export const POLICY_INVARIANTS_PATH = "policy/repo-invariants.json";
+export const POLICY_INVARIANTS_PREFIX = "policy/invariants/";
 
 /** True for `packages/metrics/src/message-rules.json`. */
 export const isMessageRulesPath = (repoPath: string): boolean =>
   repoPath === MESSAGE_RULES_PATH;
+
+/** True for `policy/repo-invariants.json` or any top-level `policy/invariants/<topic>.json` file. */
+export const isPolicyInvariantsPath = (repoPath: string): boolean => {
+  if (repoPath === POLICY_INVARIANTS_PATH) {
+    return true;
+  }
+  if (
+    !(
+      repoPath.startsWith(POLICY_INVARIANTS_PREFIX) &&
+      repoPath.endsWith(".json")
+    )
+  ) {
+    return false;
+  }
+  const rest = repoPath.slice(POLICY_INVARIANTS_PREFIX.length);
+  return rest.length > ".json".length && !rest.includes("/");
+};
 
 /** True for `policy/friction.json` or any top-level `policy/friction/<topic>.json` ledger file. */
 export const isFrictionLedgerPath = (repoPath: string): boolean => {
@@ -466,6 +485,174 @@ export const resolveMessageRulesMerge = (options: {
 }): boolean =>
   resolveSemanticMergeFile({ ...options, repoPath: MESSAGE_RULES_PATH });
 
+/** Relative repository path to the research run index. */
+export const RESEARCH_README_PATH = "research/README.md";
+
+/** Returns `true` when `repoPath` is `research/README.md`. */
+export const isResearchReadmePath = (repoPath: string): boolean =>
+  repoPath === RESEARCH_README_PATH;
+
+const MARKDOWN_TABLE_SEP_RE = /^\|(?:\s*:?-+:?\s*\|)+$/;
+const RESEARCH_ROW_KEY_RE = /^\|\s*`([^`]+)`/;
+
+interface ParsedResearchReadme {
+  readonly prefix: string;
+  readonly rows: readonly { readonly key: string; readonly line: string }[];
+  readonly suffix: string | null;
+}
+
+const parseResearchReadme = (
+  text: string
+): ParsedResearchReadme | undefined => {
+  const lines = text.split("\n");
+  const runsHeadingIdx = lines.findIndex((line) => line.trim() === "## Runs");
+  if (runsHeadingIdx === -1) {
+    return undefined;
+  }
+  let headerIdx = -1;
+  for (let i = runsHeadingIdx + 1; i < lines.length - 1; i += 1) {
+    const line = lines[i] ?? "";
+    const next = lines[i + 1] ?? "";
+    if (
+      line.trimStart().startsWith("|") &&
+      MARKDOWN_TABLE_SEP_RE.test(next.trim())
+    ) {
+      headerIdx = i;
+      break;
+    }
+  }
+  if (headerIdx === -1) {
+    return undefined;
+  }
+  const sepIdx = headerIdx + 1;
+  let rowEndIdx = sepIdx + 1;
+  const rows: { readonly key: string; readonly line: string }[] = [];
+  const seenKeys = new Set<string>();
+  while (rowEndIdx < lines.length) {
+    const line = lines[rowEndIdx] ?? "";
+    if (!line.trimStart().startsWith("|")) {
+      break;
+    }
+    const match = RESEARCH_ROW_KEY_RE.exec(line.trimStart());
+    const key = match?.[1];
+    if (key === undefined || seenKeys.has(key)) {
+      return undefined;
+    }
+    seenKeys.add(key);
+    rows.push({ key, line });
+    rowEndIdx += 1;
+  }
+  return {
+    prefix: lines.slice(0, sepIdx + 1).join("\n"),
+    rows,
+    suffix: rowEndIdx < lines.length ? lines.slice(rowEndIdx).join("\n") : null,
+  };
+};
+
+/**
+ * Canonical 3-way semantic union-merger for `research/README.md`, keyed by
+ * Markdown run id (``| `<run>` ``) in the `## Runs` table.
+ */
+export const mergeResearchReadmeMarkdown = (
+  baseText: string | undefined,
+  oursText: string,
+  theirsText: string,
+  options?: { readonly preferOursOnConflict?: boolean }
+): SemanticMergeResult => {
+  const base =
+    baseText === undefined ? undefined : parseResearchReadme(baseText);
+  const ours = parseResearchReadme(oursText);
+  const theirs = parseResearchReadme(theirsText);
+  if (
+    (baseText !== undefined && base === undefined) ||
+    ours === undefined ||
+    theirs === undefined
+  ) {
+    return {
+      conflicts: [],
+      ok: false,
+      reason: "invalid research/README.md Runs table structure",
+    };
+  }
+
+  const preferOurs = options?.preferOursOnConflict === true;
+  const resolvedPrefix = resolveThreeWayItem(
+    base === undefined ? undefined : JSON.stringify(base.prefix),
+    ours.prefix,
+    theirs.prefix,
+    preferOurs
+  );
+  if (!resolvedPrefix.ok || resolvedPrefix.item === undefined) {
+    return {
+      conflicts: ["<prefix>"],
+      ok: false,
+      reason: "conflicting edits to research/README.md prose before ## Runs",
+    };
+  }
+
+  const resolvedSuffix = resolveThreeWayItem(
+    base === undefined ? undefined : JSON.stringify(base.suffix),
+    ours.suffix,
+    theirs.suffix,
+    preferOurs
+  );
+  if (!resolvedSuffix.ok || resolvedSuffix.item === undefined) {
+    return {
+      conflicts: ["<suffix>"],
+      ok: false,
+      reason: "conflicting edits to research/README.md prose after ## Runs",
+    };
+  }
+
+  const baseRows = base?.rows ?? [];
+  const baseMap = new Map<string, string>(
+    baseRows.map((row) => [row.key, JSON.stringify(row.line)])
+  );
+  const oursMap = new Map<string, string>(
+    ours.rows.map((row) => [row.key, row.line])
+  );
+  const theirsMap = new Map<string, string>(
+    theirs.rows.map((row) => [row.key, row.line])
+  );
+  const orderedKeys = [
+    ...new Set([...baseRows, ...ours.rows, ...theirs.rows].map((r) => r.key)),
+  ];
+
+  const mergedRows: string[] = [];
+  const conflicts: string[] = [];
+  for (const key of orderedKeys) {
+    const resolved = resolveThreeWayItem(
+      baseMap.get(key),
+      oursMap.get(key),
+      theirsMap.get(key),
+      preferOurs
+    );
+    if (!resolved.ok) {
+      conflicts.push(key);
+    } else if (resolved.item !== undefined) {
+      mergedRows.push(resolved.item);
+    }
+  }
+  if (conflicts.length > 0) {
+    return {
+      conflicts,
+      ok: false,
+      reason: `conflicting edits to research/README.md run(s): ${conflicts.join(", ")}`,
+    };
+  }
+
+  const parts = [
+    resolvedPrefix.item,
+    ...mergedRows,
+    ...(resolvedSuffix.item === null ? [] : [resolvedSuffix.item]),
+  ];
+  return {
+    conflicts: [],
+    merged: parts.join("\n"),
+    ok: true,
+  };
+};
+
 export interface SemanticMergeRule {
   readonly gitattributesPatterns: readonly string[];
   readonly match: (repoPath: string) => boolean;
@@ -478,6 +665,143 @@ export interface SemanticMergeRule {
   readonly name: string;
   readonly preferOursInGeneratedFallback?: boolean | undefined;
 }
+
+export type PolicyInvariantsMergeResult = SemanticMergeResult;
+
+const SINGLETON_RATCHET_RELATIONS = new Set([
+  "complexity_ceiling",
+  "mutation_stale_ceiling",
+  "spec_coverage_floor",
+]);
+
+const policyFormKey = (form: unknown): string => {
+  if (Array.isArray(form)) {
+    if (form[0] === "relation" && typeof form[1] === "string") {
+      return `relation:${form[1]}`;
+    }
+    if (
+      form[0] === "fact" &&
+      form.length === 2 &&
+      Array.isArray(form[1]) &&
+      typeof form[1][0] === "string" &&
+      SINGLETON_RATCHET_RELATIONS.has(form[1][0])
+    ) {
+      return `threshold:${form[1][0]}`;
+    }
+  }
+  return `form:${JSON.stringify(form)}`;
+};
+
+const parsePolicyProgramForms = (
+  text: string
+): readonly { readonly form: unknown; readonly key: string }[] | undefined => {
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (!Array.isArray(parsed) || parsed[0] !== "begin") {
+      return undefined;
+    }
+    const entries: { readonly form: unknown; readonly key: string }[] = [];
+    const seen = new Set<string>();
+    for (const form of parsed.slice(1)) {
+      const key = policyFormKey(form);
+      if (seen.has(key)) {
+        return undefined;
+      }
+      seen.add(key);
+      entries.push({ form, key });
+    }
+    return entries;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Semantic 3-way merger for `policy/repo-invariants.json` and
+ * `policy/invariants/*.json`. Preserves base order and cleanly merges disjoint
+ * concurrent additions/deletions of relations, facts, and rules; fails safely
+ * with conflict keys if both branches modify the same relation or ratchet
+ * threshold differently.
+ */
+export const mergePolicyInvariantsJson = (
+  baseText: string | undefined,
+  oursText: string,
+  theirsText: string
+): SemanticMergeResult => {
+  const base = baseText === undefined ? [] : parsePolicyProgramForms(baseText);
+  const ours = parsePolicyProgramForms(oursText);
+  const theirs = parsePolicyProgramForms(theirsText);
+  if (base === undefined || ours === undefined || theirs === undefined) {
+    return {
+      conflicts: [],
+      ok: false,
+      reason: "invalid policy invariants JSON structure",
+    };
+  }
+
+  const baseMap = new Map<string, string>(
+    base.map((entry) => [entry.key, JSON.stringify(entry.form)])
+  );
+  const oursMap = new Map<string, unknown>(
+    ours.map((entry) => [entry.key, entry.form])
+  );
+  const theirsMap = new Map<string, unknown>(
+    theirs.map((entry) => [entry.key, entry.form])
+  );
+  const orderedKeys = [
+    ...new Set([...base, ...ours, ...theirs].map((entry) => entry.key)),
+  ];
+
+  const mergedForms: unknown[] = [];
+  const conflicts: string[] = [];
+  for (const key of orderedKeys) {
+    const resolved = resolveThreeWayItem(
+      baseMap.get(key),
+      oursMap.get(key),
+      theirsMap.get(key)
+    );
+    if (!resolved.ok) {
+      conflicts.push(key);
+    } else if (resolved.item !== undefined) {
+      mergedForms.push(resolved.item);
+    }
+  }
+  if (conflicts.length > 0) {
+    return {
+      conflicts,
+      ok: false,
+      reason: `conflicting edits to policy invariant key(s): ${conflicts.join(", ")}`,
+    };
+  }
+  return {
+    conflicts: [],
+    merged: `${JSON.stringify(["begin", ...mergedForms], null, 2)}\n`,
+    ok: true,
+  };
+};
+
+/**
+ * Resolves a 3-way merge of `policy/repo-invariants.json` or
+ * `policy/invariants/*.json` in place by writing the semantically merged Lion
+ * program to `currentPath`. Returns `false` on a true same-key conflict so git
+ * falls back cleanly.
+ */
+export const resolvePolicyInvariantsMerge = (options: {
+  readonly basePath: string;
+  readonly currentPath: string;
+  readonly otherPath: string;
+}): boolean => {
+  const result = mergePolicyInvariantsJson(
+    readFileSync(options.basePath, "utf8"),
+    readFileSync(options.currentPath, "utf8"),
+    readFileSync(options.otherPath, "utf8")
+  );
+  if (!result.ok) {
+    return false;
+  }
+  writeFileSync(options.currentPath, result.merged, "utf8");
+  return true;
+};
 
 /**
  * Single declarative registry of all Lion fact files that support semantic
@@ -500,7 +824,73 @@ export const SEMANTIC_MERGE_RULES: readonly SemanticMergeRule[] = [
     merge: mergeMessageRulesJson,
     name: "message-rules",
   },
+  {
+    gitattributesPatterns: [RESEARCH_README_PATH],
+    match: isResearchReadmePath,
+    merge: mergeResearchReadmeMarkdown,
+    name: "research-readme",
+  },
+  {
+    gitattributesPatterns: [
+      POLICY_INVARIANTS_PATH,
+      `${POLICY_INVARIANTS_PREFIX}*.json`,
+    ],
+    match: isPolicyInvariantsPath,
+    merge: mergePolicyInvariantsJson,
+    name: "policy-invariants",
+  },
 ];
+
+export type SemanticUnionMergeResult = SemanticMergeResult;
+
+export interface SemanticUnionMerger {
+  readonly gitattributePatterns: readonly string[];
+  readonly id: string;
+  readonly match: (repoPath: string) => boolean;
+  readonly merge: (
+    baseText: string | undefined,
+    oursText: string,
+    theirsText: string
+  ) => SemanticMergeResult;
+}
+
+/** Unified view of `SEMANTIC_MERGE_RULES` for declarative policy & conflict-resolution callers. */
+export const SEMANTIC_UNION_MERGERS: readonly SemanticUnionMerger[] =
+  SEMANTIC_MERGE_RULES.map((rule) => ({
+    gitattributePatterns: rule.gitattributesPatterns,
+    id: rule.name,
+    match: rule.match,
+    merge: (baseText, oursText, theirsText) =>
+      rule.merge(baseText, oursText, theirsText),
+  }));
+
+/** Looks up the registered semantic-union merger matching `repoPath`, if any. */
+export const findSemanticUnionMerger = (
+  repoPath: string
+): SemanticUnionMerger | undefined =>
+  SEMANTIC_UNION_MERGERS.find((entry) => entry.match(repoPath));
+
+/** True when `repoPath` is handled by `SEMANTIC_UNION_MERGERS` / `SEMANTIC_MERGE_RULES`. */
+export const isSemanticUnionPath = (repoPath: string): boolean =>
+  findSemanticMergeRule(repoPath) !== undefined;
+
+/** Resolves a 3-way semantic union merge in place for any `SemanticUnionMerger`. */
+export const resolveSemanticUnionMerge = (options: {
+  readonly basePath: string;
+  readonly currentPath: string;
+  readonly merger: SemanticUnionMerger;
+  readonly otherPath: string;
+}): SemanticMergeResult => {
+  const result = options.merger.merge(
+    readFileSync(options.basePath, "utf8"),
+    readFileSync(options.currentPath, "utf8"),
+    readFileSync(options.otherPath, "utf8")
+  );
+  if (result.ok) {
+    writeFileSync(options.currentPath, result.merged, "utf8");
+  }
+  return result;
+};
 
 /** Looks up the semantic 3-way merge rule matching `repoPath`, if any. */
 export const findSemanticMergeRule = (

@@ -16,8 +16,10 @@ import {
   readGeneratedArtifactsManifest,
 } from "./generated-paths.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
+import { SEMANTIC_UNION_MERGERS } from "./merge-driver.ts";
 import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
+import { POLICY_EXTENSIONS } from "./policy/extensions.ts";
 import {
   findReachIsolationViolations,
   type ReachIsolationViolation,
@@ -143,6 +145,16 @@ export interface TurboBuildTaskFact {
   readonly task: string;
 }
 
+export interface SemanticUnionPatternFact {
+  readonly id: string;
+  readonly pattern: string;
+}
+
+export interface GitattributeMergeFact {
+  readonly driver: string;
+  readonly pattern: string;
+}
+
 export interface ManifestDuplicateKeyFact {
   readonly file: string;
   readonly key: string;
@@ -163,9 +175,11 @@ export interface RepoFacts {
   readonly docReleaseGuides?: readonly (readonly [string, string])[];
   readonly docStdlibEntries?: readonly string[];
   readonly duplicateFrictionLessons?: readonly string[];
+  readonly extraAtoms?: readonly unknown[];
   readonly fileImports: readonly FileImportFact[];
   readonly frictionLessons?: readonly FrictionLessonFact[];
   readonly frictionSurfaceCounts?: readonly FrictionSurfaceCountFact[];
+  readonly gitattributeMerges?: readonly GitattributeMergeFact[];
   readonly gitattributesDrivers?: readonly ArtifactDriverFact[];
   readonly httpRoutes?: readonly string[];
   readonly legacyFrictionCount?: number;
@@ -177,6 +191,7 @@ export interface RepoFacts {
   readonly reachIsolationViolations?: readonly ReachIsolationViolation[];
   readonly readMessages?: readonly string[];
   readonly runtimeImports?: readonly RuntimeImportFact[];
+  readonly semanticUnionPatterns?: readonly SemanticUnionPatternFact[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly specModules?: readonly SpecModuleFact[];
   readonly specTheorems?: readonly SpecTheoremFact[];
@@ -200,6 +215,22 @@ export interface PolicyViolation {
   readonly why: unknown;
 }
 
+/**
+ * Modular collector and remediation hint plugin registered in
+ * `packages/metrics/src/policy/extensions.ts` so new policy invariants live in
+ * standalone files alongside `policy/invariants/<topic>.json`.
+ */
+export interface PolicyExtension {
+  readonly collectAtoms: (
+    repoRoot: string,
+    workspacePkgs: readonly WorkspacePackageFact[]
+  ) => readonly unknown[];
+  readonly formatHint?: (
+    violation: Pick<PolicyViolation, "detail" | "kind" | "subject">
+  ) => string | undefined;
+  readonly name: string;
+}
+
 export interface PolicyReport {
   readonly factCount: number;
   readonly ok: boolean;
@@ -216,11 +247,7 @@ const IMPORT_RE =
   /^\s*(?:import|export)\s+(?:type\s+)?[\s\S]*?\bfrom\s+["']([^"']+)["']/gm;
 const VALUE_RELATIVE_IMPORT_RE =
   /^\s*(?:import|export)\s+(?!type\b)[\s\S]*?\bfrom\s+["'](\.[^"']+)["']/gm;
-const TOOLING_SRC_DIRS = [
-  "packages/metrics/src",
-  "packages/history/src",
-  "packages/cli/src",
-] as const;
+const SIDE_EFFECT_RELATIVE_IMPORT_RE = /^\s*import\s+["'](\.[^"']+)["']/gm;
 const CLI_VERSION_RE = /export\s+const\s+VERSION\s*=\s*"([^"]+)"/;
 const MCP_VERSION_RE = /version:\s*"([^"]+)"/;
 const TAKES_BLOCK_RE = /const\s+TAKES\b[\s\S]*?=\s*\{([\s\S]*?)\n\};/;
@@ -236,7 +263,11 @@ const walkTsFiles = (dir: string, out: string[] = []): string[] => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name !== "node_modules" && entry.name !== "dist") {
+      if (
+        entry.name !== "node_modules" &&
+        entry.name !== "dist" &&
+        entry.name !== ".tanstack"
+      ) {
         walkTsFiles(full, out);
       }
     } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
@@ -397,27 +428,84 @@ const collectReadMessages = (repoRoot: string): string[] => {
   return [...readSet];
 };
 
-const collectToolingRuntimeImports = (
+const isRuntimeCycleCandidate = (rel: string): boolean =>
+  (rel.endsWith(".ts") || rel.endsWith(".tsx")) &&
+  !rel.includes("/tests/") &&
+  !rel.endsWith(".test.ts") &&
+  !rel.endsWith(".test.tsx") &&
+  !rel.endsWith(".d.ts") &&
+  !rel.endsWith(".gen.ts");
+
+const resolveRelativeTsModule = (
+  fromAbs: string,
+  spec: string
+): string | undefined => {
+  const stripped = spec.endsWith(".js") ? spec.slice(0, -3) : spec;
+  const base = resolve(dirname(fromAbs), stripped);
+  const candidates = [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    join(base, "index.ts"),
+    join(base, "index.tsx"),
+  ];
+  return candidates.find(
+    (candidate) =>
+      existsSync(candidate) &&
+      !candidate.endsWith(".gen.ts") &&
+      !candidate.endsWith(".d.ts")
+  );
+};
+
+const extractRelativeValueSpecs = (text: string): string[] => {
+  const specs: string[] = [];
+  for (const match of text.matchAll(VALUE_RELATIVE_IMPORT_RE)) {
+    if (match[1]) {
+      specs.push(match[1]);
+    }
+  }
+  for (const match of text.matchAll(SIDE_EFFECT_RELATIVE_IMPORT_RE)) {
+    if (match[1]) {
+      specs.push(match[1]);
+    }
+  }
+  return specs;
+};
+
+/**
+ * Dynamically scans every non-core workspace package under `packages/*`
+ * (including top-level CLI scripts and `src/` modules, excluding tests and
+ * `.gen.ts`) for relative runtime value imports so `module-import-cycle` covers
+ * the entire monorepo without maintaining a hardcoded package list.
+ */
+export const collectWorkspaceRuntimeImports = (
   repoRoot: string
 ): RuntimeImportFact[] => {
+  const packagesDir = join(repoRoot, "packages");
+  if (!existsSync(packagesDir)) {
+    return [];
+  }
+  const pkgNames = readdirSync(packagesDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== "core")
+    .map((entry) => entry.name)
+    .sort();
   const edges: RuntimeImportFact[] = [];
-  for (const dirRel of TOOLING_SRC_DIRS) {
-    const dirAbs = join(repoRoot, dirRel);
-    for (const absPath of walkTsFiles(dirAbs)) {
+  for (const pkgName of pkgNames) {
+    for (const absPath of walkTsFiles(join(packagesDir, pkgName))) {
       const rel = relative(repoRoot, absPath).replaceAll("\\", "/");
-      if (rel.includes("/tests/") || rel.endsWith(".test.ts")) {
+      if (!isRuntimeCycleCandidate(rel)) {
         continue;
       }
-      const text = readFileSync(absPath, "utf8");
       const seen = new Set<string>();
-      for (const match of text.matchAll(VALUE_RELATIVE_IMPORT_RE)) {
-        const spec = match[1];
-        if (!spec) {
+      for (const spec of extractRelativeValueSpecs(
+        readFileSync(absPath, "utf8")
+      )) {
+        const hit = resolveRelativeTsModule(absPath, spec);
+        if (hit === undefined) {
           continue;
         }
-        const resolved = resolve(dirname(absPath), spec);
-        const targetRel = relative(repoRoot, resolved).replaceAll("\\", "/");
-        if (targetRel.endsWith(".ts") && !seen.has(targetRel)) {
+        const targetRel = relative(repoRoot, hit).replaceAll("\\", "/");
+        if (targetRel !== rel && !seen.has(targetRel)) {
           seen.add(targetRel);
           edges.push({ from: rel, to: targetRel });
         }
@@ -980,17 +1068,55 @@ const collectLockfileSyncData = (repoRoot: string) => {
   return { lockfileWorkspaceDeps, workspaceDeclaredDeps };
 };
 
+/**
+ * Lists all declarative policy program files under `repoRoot`: the legacy
+ * `policy/repo-invariants.json` file (if present) followed by every `*.json`
+ * file in `policy/invariants/` in deterministic lexicographical order.
+ */
+export const collectPolicyProgramFiles = (
+  repoRoot: string
+): readonly string[] => {
+  const files: string[] = [];
+  const legacyPath = join(repoRoot, "policy/repo-invariants.json");
+  if (existsSync(legacyPath)) {
+    files.push(legacyPath);
+  }
+  const dirPath = join(repoRoot, "policy/invariants");
+  if (existsSync(dirPath)) {
+    const entries = readdirSync(dirPath, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
+      .map((entry) => entry.name)
+      .sort();
+    for (const name of entries) {
+      files.push(join(dirPath, name));
+    }
+  }
+  return files;
+};
+
+/**
+ * Merges multiple `["begin", ...forms]` Lion policy programs into a single
+ * unified `["begin", ...allForms]` program preserving deterministic file order.
+ */
+export const mergePolicyPrograms = (
+  programs: readonly unknown[]
+): unknown[] => {
+  const forms: unknown[] = [];
+  for (const program of programs) {
+    if (Array.isArray(program) && program[0] === "begin") {
+      forms.push(...program.slice(1));
+    }
+  }
+  return ["begin", ...forms];
+};
+
 const collectPolicyViolationKinds = (repoRoot: string): Set<string> => {
   const kinds = new Set<string>();
-  const path = join(repoRoot, "policy/repo-invariants.json");
-  if (!existsSync(path)) {
+  const merged = loadPolicyProgram(repoRoot);
+  if (!Array.isArray(merged)) {
     return kinds;
   }
-  const program = readJsonFile<unknown>(path);
-  if (!Array.isArray(program)) {
-    return kinds;
-  }
-  for (const stmt of program.slice(1)) {
+  for (const stmt of merged.slice(1)) {
     if (
       Array.isArray(stmt) &&
       stmt[0] === "rule" &&
@@ -1179,14 +1305,19 @@ export const parseGitattributesDrivers = (
 };
 
 /**
- * Counts how many friction lessons target each `surface`, sorted by surface
- * name (used by the `friction-symptom-cluster` policy invariant).
+ * Counts unresolved (`status === "open"`) friction lessons targeting each
+ * `surface`, sorted by surface name (used by the `friction-symptom-cluster`
+ * policy invariant so promoted/gated historical lessons never trigger spurious
+ * ceiling bumps while unaddressed symptom accumulation is blocked).
  */
 export const countFrictionSurfaces = (
-  lessons: readonly Pick<FrictionLessonFact, "surface">[]
+  lessons: readonly Pick<FrictionLessonFact, "status" | "surface">[]
 ): readonly FrictionSurfaceCountFact[] => {
   const counts = new Map<string, number>();
   for (const lesson of lessons) {
+    if (lesson.status !== "open") {
+      continue;
+    }
     counts.set(lesson.surface, (counts.get(lesson.surface) ?? 0) + 1);
   }
   return [...counts.entries()]
@@ -1468,6 +1599,48 @@ const collectTurboConfigData = (repoRoot: string) => {
   return { turboBuildTasks, turboDuplicateKeys };
 };
 
+const GITATTRIBUTE_MERGE_TOKEN_RE = /^merge=(.+)$/;
+
+/** Parses `merge=<driver>` attributes declared in a `.gitattributes` file. */
+export const parseGitattributesMerges = (
+  text: string
+): readonly GitattributeMergeFact[] => {
+  const results: GitattributeMergeFact[] = [];
+  for (const rawLine of text.split("\n")) {
+    const trimmed = rawLine.trim();
+    if (trimmed.length === 0 || trimmed.startsWith("#")) {
+      continue;
+    }
+    const tokens = trimmed.split(WHITESPACE_RE);
+    const pattern = tokens[0];
+    if (pattern === undefined || tokens.length < 2) {
+      continue;
+    }
+    for (const token of tokens.slice(1)) {
+      const match = GITATTRIBUTE_MERGE_TOKEN_RE.exec(token);
+      if (match?.[1] !== undefined) {
+        results.push({ driver: match[1], pattern });
+      }
+    }
+  }
+  return results;
+};
+
+const collectGitattributeMergeData = (repoRoot: string) => {
+  const attrsPath = join(repoRoot, ".gitattributes");
+  const gitattributeMerges = existsSync(attrsPath)
+    ? parseGitattributesMerges(readFileSync(attrsPath, "utf8"))
+    : [];
+  const semanticUnionPatterns: SemanticUnionPatternFact[] =
+    SEMANTIC_UNION_MERGERS.flatMap((merger) =>
+      merger.gitattributePatterns.map((pattern) => ({
+        id: merger.id,
+        pattern,
+      }))
+    );
+  return { gitattributeMerges, semanticUnionPatterns };
+};
+
 /** Scans root `package.json` and every `packages/*\/package.json` for duplicate JSON keys. */
 export const collectManifestDuplicateKeys = (
   repoRoot: string
@@ -1531,7 +1704,11 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     pkgData.workspacePkgs
   );
   const turboData = collectTurboConfigData(repoRoot);
+  const mergeAttrData = collectGitattributeMergeData(repoRoot);
   const manifestDuplicateKeys = collectManifestDuplicateKeys(repoRoot);
+  const extraAtoms = POLICY_EXTENSIONS.flatMap((ext) =>
+    ext.collectAtoms(repoRoot, pkgData.workspacePkgs)
+  );
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -1551,9 +1728,11 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     docReleaseGuides: docsData.docReleaseGuides,
     docStdlibEntries: docsData.docStdlibEntries,
     duplicateFrictionLessons: frictionData.duplicateFrictionLessons,
+    extraAtoms,
     fileImports: srcData.fileImports,
     frictionLessons: frictionData.frictionLessons,
     frictionSurfaceCounts: frictionData.frictionSurfaceCounts,
+    gitattributeMerges: mergeAttrData.gitattributeMerges,
     gitattributesDrivers: artifactData.gitattributesDrivers,
     httpRoutes: docsData.httpRoutes,
     legacyFrictionCount: frictionData.legacyFrictionCount,
@@ -1564,7 +1743,8 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
     reachIsolationViolations,
     readMessages: collectReadMessages(repoRoot),
-    runtimeImports: collectToolingRuntimeImports(repoRoot),
+    runtimeImports: collectWorkspaceRuntimeImports(repoRoot),
+    semanticUnionPatterns: mergeAttrData.semanticUnionPatterns,
     sourceFiles: srcData.sourceFiles,
     specModules: specData.specModules,
     specTheorems: specData.specTheorems,
@@ -1669,6 +1849,12 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
     atoms.push(["friction_surface_count", q(entry.surface), entry.count]);
   }
   pushArtifactAndWorkspaceAtoms(atoms, facts);
+  for (const entry of facts.semanticUnionPatterns ?? []) {
+    atoms.push(["semantic_union_pattern", q(entry.id), q(entry.pattern)]);
+  }
+  for (const attr of facts.gitattributeMerges ?? []) {
+    atoms.push(["gitattribute_merge", q(attr.pattern), q(attr.driver)]);
+  }
 };
 
 const pushGuaranteeAtoms = (atoms: unknown[], facts: RepoFacts): void => {
@@ -1688,6 +1874,28 @@ const pushGuaranteeAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   }
   for (const err of facts.docGuaranteeErrors ?? []) {
     atoms.push(["guarantee_error", q(err.code), err.status, err.retryable]);
+  }
+};
+
+const pushMutationAndExtraAtoms = (
+  atoms: unknown[],
+  facts: RepoFacts
+): void => {
+  if (facts.mutationCatalog !== undefined) {
+    atoms.push([
+      "mutation_catalog",
+      facts.mutationCatalog.total,
+      facts.mutationCatalog.stale,
+    ]);
+    if (facts.mutationCatalog.autoRecoverable !== undefined) {
+      atoms.push([
+        "auto_recoverable_mutations",
+        facts.mutationCatalog.autoRecoverable,
+      ]);
+    }
+  }
+  if (facts.extraAtoms !== undefined && facts.extraAtoms.length > 0) {
+    atoms.push(...facts.extraAtoms);
   }
 };
 
@@ -1766,26 +1974,18 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
     ]);
   }
   pushGuaranteeAtoms(atoms, facts);
-  if (facts.mutationCatalog !== undefined) {
-    atoms.push([
-      "mutation_catalog",
-      facts.mutationCatalog.total,
-      facts.mutationCatalog.stale,
-    ]);
-    if (facts.mutationCatalog.autoRecoverable !== undefined) {
-      atoms.push([
-        "auto_recoverable_mutations",
-        facts.mutationCatalog.autoRecoverable,
-      ]);
-    }
-  }
   pushLockAndFrictionAtoms(atoms, facts);
+  pushMutationAndExtraAtoms(atoms, facts);
   return atoms;
 };
 
-/** Loads the declarative Lion policy program from `policy/repo-invariants.json`. */
+/** Loads the declarative Lion policy program from `policy/repo-invariants.json` and `policy/invariants/*.json`. */
 export const loadPolicyProgram = (repoRoot: string): unknown =>
-  readJsonFile<unknown>(join(repoRoot, "policy/repo-invariants.json"));
+  mergePolicyPrograms(
+    collectPolicyProgramFiles(repoRoot).map((filePath) =>
+      readJsonFile<unknown>(filePath)
+    )
+  );
 
 const policyErrorReport = (
   factCount: number,
@@ -2117,11 +2317,17 @@ export const formatPolicyHint = (
   hints: ReadonlyMap<string, string> = getDefaultPolicyHints()
 ): string | undefined => {
   const template = hints.get(violation.kind);
-  if (template === undefined) {
-    return undefined;
+  if (template !== undefined) {
+    return template
+      .replaceAll("{subject_json}", JSON.stringify(violation.subject))
+      .replaceAll("{subject}", violation.subject)
+      .replaceAll("{detail}", violation.detail);
   }
-  return template
-    .replaceAll("{subject_json}", JSON.stringify(violation.subject))
-    .replaceAll("{subject}", violation.subject)
-    .replaceAll("{detail}", violation.detail);
+  for (const ext of POLICY_EXTENSIONS) {
+    const extHint = ext.formatHint?.(violation);
+    if (extHint !== undefined) {
+      return extHint;
+    }
+  }
+  return undefined;
 };

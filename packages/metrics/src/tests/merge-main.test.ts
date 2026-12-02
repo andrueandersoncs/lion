@@ -11,6 +11,7 @@ import {
   evaluateMergeReadiness,
   findAccidentalBareMainWorktree,
   findMainWorktree,
+  formatConflictRecoveryChecklist,
   formatUnmappedTestsAdvisory,
   type InProgressGitOp,
   inspectWorktreeGitState,
@@ -376,5 +377,59 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       }
     },
     { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "formatConflictRecoveryChecklist emits ordered recovery prerequisites matching every plan flag when handwritten conflicts exist",
+    {
+      hasConflict: bool,
+      needsBuild: bool,
+      needsDocs: bool,
+      needsHistory: bool,
+      needsInstall: bool,
+      needsReanchor: bool,
+    },
+    ({
+      hasConflict,
+      needsBuild,
+      needsDocs,
+      needsHistory,
+      needsInstall,
+      needsReanchor,
+    }) => {
+      const steps = formatConflictRecoveryChecklist({
+        generatedPathsToStage: [],
+        handwrittenConflicts: hasConflict ? ["packages/metrics/src/x.ts"] : [],
+        needsBuild,
+        needsDocs,
+        needsHistory,
+        needsInstall,
+        needsReanchor,
+      });
+      if (!hasConflict) {
+        expect(steps).toEqual([]);
+        return;
+      }
+      const joined = steps.join("\n");
+      const has = (needle: string) => joined.includes(needle);
+      expect(steps[0]).toContain("packages/metrics/src/x.ts");
+      expect(has("bun install --frozen-lockfile")).toBe(needsInstall);
+      expect(has("bun run build")).toBe(needsBuild);
+      expect(has("bun run mutate --reanchor --write")).toBe(needsReanchor);
+      expect(has("bun run docs")).toBe(needsDocs);
+      expect(has("bun run history write")).toBe(needsHistory);
+      expect(steps.at(-1)).toContain("git commit --no-edit");
+      if (needsInstall && needsBuild) {
+        expect(joined.indexOf("bun install --frozen-lockfile")).toBeLessThan(
+          joined.indexOf("bun run build")
+        );
+      }
+      if (needsBuild && needsHistory) {
+        expect(joined.indexOf("bun run build")).toBeLessThan(
+          joined.indexOf("bun run history write")
+        );
+      }
+    },
+    { arbitrary: { runs: 64 } }
   );
 });

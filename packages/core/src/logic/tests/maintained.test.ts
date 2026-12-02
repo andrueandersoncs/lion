@@ -25,7 +25,7 @@ import { run } from "@/evaluation/evaluate";
 import { LogicDatabase } from "@/logic/database";
 import { loadDatabase, saveDatabase } from "@/logic/snapshot";
 import { stdlib } from "@/modules";
-import { attempt, element, oneOf } from "./programs";
+import { attempt, element, oneOf, scaledTestTimeoutMs } from "./programs";
 
 type Form = readonly unknown[];
 
@@ -304,7 +304,10 @@ const settled = (outcome: unknown) => {
 
 // A break in one kind of rule shows only when a change meets a relation of
 // that kind that was already derived, so the property runs often.
-const OPTIONS = { timeout: 300_000, arbitrary: { runs: 1000 } };
+const OPTIONS = {
+  arbitrary: { runs: 1000 },
+  timeout: scaledTestTimeoutMs(300_000),
+};
 
 describe("a database that keeps what it derived through changes", () => {
   it.effect.prop(
@@ -518,7 +521,7 @@ describe("what a change does with what was derived", () => {
           unread = false;
         }
       }),
-    { timeout: 300_000, arbitrary: { runs: 300 } }
+    { arbitrary: { runs: 300 }, timeout: scaledTestTimeoutMs(300_000) }
   );
 
   it.effect.prop(
@@ -581,7 +584,7 @@ describe("what a change does with what was derived", () => {
         expect(kept.model?.relations.get("path")).toBe(paths);
         expect(kept.model?.state.get("far")).toBe("done");
       }),
-    { timeout: 120_000 }
+    { timeout: scaledTestTimeoutMs(120_000) }
   );
 });
 
@@ -637,7 +640,7 @@ describe("a goal-directed query that keeps what it derived", () => {
           }
         }
       }),
-    { timeout: 300_000, arbitrary: { runs: 500 } }
+    { arbitrary: { runs: 500 }, timeout: scaledTestTimeoutMs(300_000) }
   );
 });
 
@@ -717,7 +720,7 @@ describe("a rule that holds a function from the host", () => {
           ).toEqual(settled(yield* attempt(question, fresh, hosting(fresh))));
         }
       }),
-    { timeout: 120_000, arbitrary: { runs: 300 } }
+    { arbitrary: { runs: 300 }, timeout: scaledTestTimeoutMs(120_000) }
   );
 });
 
@@ -835,6 +838,6 @@ describe("a goal-directed question", () => {
           );
         }
       }),
-    { timeout: 120_000, arbitrary: { runs: 200 } }
+    { arbitrary: { runs: 200 }, timeout: scaledTestTimeoutMs(120_000) }
   );
 });

@@ -48,7 +48,17 @@ if [ -n "$FORMAT_FILES" ]; then
 fi
 
 bun run typecheck || exit 1
+
+# Build compiled dist/ early when @lionlang/core, @lionlang/cli, or specs are
+# staged so policy, history at-risk, and docs --check never evaluate stale dist/.
+PRECOMMIT_BUILT=""
+if printf '%s\n' "$STAGED_FILES" | grep -qE '^(packages/(core|cli)/src/|specs/.*\.lion\.json$)'; then
+  bunx turbo build || exit 1
+  PRECOMMIT_BUILT=1
+fi
+
 bun run policy || exit 1
+bun run history at-risk --staged || exit 1
 
 # Early docs-model/ check before running affected tests so `feat` commits fail fast
 # instead of waiting for tests only to be rejected in commit-msg.
@@ -81,7 +91,9 @@ SHARED_REACH_MAP="$(git rev-parse --git-common-dir 2>/dev/null)/lion-reach-map.j
 if [ -n "$LION_FULL_TESTS" ]; then
   bunx turbo test --concurrency=1 || exit 1
 elif [ -f out/reach/map.json ] || [ -f "$SHARED_REACH_MAP" ]; then
-  bunx turbo build || exit 1
+  if [ -z "$PRECOMMIT_BUILT" ]; then
+    bunx turbo build || exit 1
+  fi
   bun run affected --run || exit 1
 elif [ -n "$LION_SEED_REACH_MAP" ]; then
   bunx turbo build --concurrency=1 || exit 1

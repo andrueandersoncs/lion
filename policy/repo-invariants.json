@@ -688,6 +688,25 @@
     }
   ],
   [
+    "relation",
+    "semantic_union_pattern",
+    ["id", "pattern"],
+    {
+      "certified": true,
+      "description": "Repository path pattern registered in SEMANTIC_UNION_MERGERS requiring merge=lion-generated in .gitattributes"
+    }
+  ],
+  [
+    "relation",
+    "gitattribute_merge",
+    ["pattern", "driver"],
+    {
+      "certified": true,
+      "description": "Merge driver attribute (merge=<driver>) declared for a pattern in .gitattributes",
+      "key": ["pattern"]
+    }
+  ],
+  [
     "fact",
     ["forbidden_io_target", "fs"],
     ["forbidden_io_target", "http"],
@@ -767,14 +786,7 @@
     ["mutation_stale_ceiling", 93],
     ["legacy_friction_ceiling", 46],
     ["friction_cluster_default_ceiling", 3],
-    ["friction_surface_ceiling", "packages/history/src/plan.ts", 8],
-    ["friction_surface_ceiling", "packages/metrics/merge-main.ts", 6],
-    ["friction_surface_ceiling", "packages/metrics/src/affected-cli.ts", 4],
-    ["friction_surface_ceiling", "packages/metrics/src/extract-ts.ts", 4],
-    ["friction_surface_ceiling", "packages/metrics/src/merge-driver.ts", 7],
-    ["friction_surface_ceiling", "packages/metrics/src/merge-main.ts", 6],
-    ["friction_surface_ceiling", "packages/metrics/src/policy.ts", 4],
-    ["friction_surface_ceiling", "policy/repo-invariants.json", 5]
+    ["friction_surface_ceiling", "packages/history/src/plan.ts", 4]
   ],
   ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
   [
@@ -1433,6 +1445,34 @@
   ],
   [
     "rule",
+    [
+      "policy_violation",
+      "unregistered-semantic-union-driver",
+      "?pattern",
+      "?detail"
+    ],
+    ["semantic_union_pattern", "?id", "?pattern"],
+    ["not", ["gitattribute_merge", "?pattern", "lion-generated"]],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "missing `",
+        "?pattern",
+        " merge=lion-generated` in .gitattributes (merger: ",
+        "?id",
+        ")"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "raw-git-union-merge", "?pattern", ".gitattributes"],
+    ["gitattribute_merge", "?pattern", "union"]
+  ],
+  [
+    "rule",
     ["policy_violation", "manifest-duplicate-key", "?file", "?key"],
     ["manifest_duplicate_key", "?file", "?key"]
   ],
@@ -1648,6 +1688,16 @@
       "policy_hint",
       "reach-isolation-violation",
       "decouple test \"{subject}\" from reaching \"{detail}\" (then refresh with `bun run affected --map --only {subject}`)"
+    ],
+    [
+      "policy_hint",
+      "raw-git-union-merge",
+      "replace `{subject} merge=union` in .gitattributes with a keyed entry in SEMANTIC_UNION_MERGERS + `merge=lion-generated`"
+    ],
+    [
+      "policy_hint",
+      "unregistered-semantic-union-driver",
+      "add `{subject} merge=lion-generated` to .gitattributes so git routes it through SEMANTIC_UNION_MERGERS"
     ],
     [
       "policy_hint",

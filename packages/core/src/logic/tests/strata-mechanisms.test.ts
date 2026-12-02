@@ -25,6 +25,7 @@ import {
   virtualClockAdvance,
 } from "@/modules/lib/mock-kernel";
 import type { LionExpressionType } from "@/schemas/lion-expression";
+import { scaledTestTimeoutMs } from "./programs";
 
 const intBetween = (min: number, max: number) =>
   Arbitrary.schema(
@@ -35,7 +36,10 @@ const ident = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]{0,8}$/))
 );
 
-const OPTIONS = { arbitrary: { runs: 40 } };
+const OPTIONS = {
+  arbitrary: { runs: 40 },
+  timeout: scaledTestTimeoutMs(30_000),
+};
 
 describe("Strata verified kernels and core mechanisms", () => {
   it.prop(
@@ -337,7 +341,7 @@ describe("Strata verified kernels and core mechanisms", () => {
         expect(res.proved).toBe(true);
         expect(res.valid).toBe(true);
       }),
-    { arbitrary: { runs: 15 }, timeout: 30_000 }
+    { arbitrary: { runs: 15 }, timeout: scaledTestTimeoutMs(30_000) }
   );
 
   it.effect.prop(
@@ -411,7 +415,7 @@ describe("Strata verified kernels and core mechanisms", () => {
         expect(realWithNeg.proved).toBe(true);
         expect(realWithNeg.trivial).not.toBe(true);
       }),
-    { arbitrary: { runs: 15 }, timeout: 30_000 }
+    { arbitrary: { runs: 15 }, timeout: scaledTestTimeoutMs(30_000) }
   );
 
   it.effect.prop(
@@ -459,7 +463,7 @@ describe("Strata verified kernels and core mechanisms", () => {
         expect([true, false, "unknown"]).toContain(capped.satisfiable);
         expect(typeof capped.rlimitUsed).toBe("number");
       }),
-    { arbitrary: { runs: 15 }, timeout: 30_000 }
+    { arbitrary: { runs: 15 }, timeout: scaledTestTimeoutMs(30_000) }
   );
 
   it.effect.prop(
@@ -504,7 +508,7 @@ describe("Strata verified kernels and core mechanisms", () => {
           verifyReleaseCertificate(cert, `{"id":"${payload}-tampered"}`).valid
         ).toBe(false);
       }),
-    { arbitrary: { runs: 20 }, timeout: 30_000 }
+    { arbitrary: { runs: 20 }, timeout: scaledTestTimeoutMs(30_000) }
   );
 
   it.effect.prop(
