@@ -12,7 +12,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
 import { measureSource } from "./code.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
-import { mutated } from "./mutation.ts";
+import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
 import type { Source } from "./sources.ts";
 import { messagesIn } from "./vocabulary.ts";
@@ -85,6 +85,7 @@ export interface GuaranteeErrorFact {
 }
 
 export interface MutationCatalogFact {
+  readonly autoRecoverable?: number;
   readonly stale: number;
   readonly total: number;
 }
@@ -784,20 +785,12 @@ const collectMutationCatalog = (
   if (!existsSync(join(repoRoot, "packages/metrics/src/mutations.ts"))) {
     return undefined;
   }
-  const cache = new Map<string, string | undefined>();
-  let stale = 0;
-  for (const mutation of MUTATIONS) {
-    let text = cache.get(mutation.file);
-    if (!cache.has(mutation.file)) {
-      const fullPath = join(repoRoot, mutation.file);
-      text = existsSync(fullPath) ? readFileSync(fullPath, "utf8") : undefined;
-      cache.set(mutation.file, text);
-    }
-    if (text === undefined || mutated(text, mutation) === undefined) {
-      stale += 1;
-    }
-  }
-  return { stale, total: MUTATIONS.length };
+  const plan = planMutationReanchors(MUTATIONS, repoRoot);
+  return {
+    autoRecoverable: plan.recoverable.length,
+    stale: plan.recoverable.length + plan.manual.length,
+    total: MUTATIONS.length,
+  };
 };
 
 const WHITESPACE_RE = /\s/;
@@ -1547,6 +1540,12 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
       facts.mutationCatalog.total,
       facts.mutationCatalog.stale,
     ]);
+    if (facts.mutationCatalog.autoRecoverable !== undefined) {
+      atoms.push([
+        "auto_recoverable_mutations",
+        facts.mutationCatalog.autoRecoverable,
+      ]);
+    }
   }
   pushLockAndFrictionAtoms(atoms, facts);
   return atoms;
@@ -1825,6 +1824,9 @@ export const formatPolicyHint = (
   }
   if (violation.kind === "guarantee-limit-drift") {
     return "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`";
+  }
+  if (violation.kind === "auto-recoverable-mutations") {
+    return "run `bun run mutate --reanchor --write` to apply auto-recoverable formatting-drift anchors";
   }
   if (violation.kind === "missing-vitest-project-config") {
     return `add ${violation.detail} importing sharedVitestTestConfig from ../../vitest.shared.ts`;
