@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 307 questions have been decided, 156 records explain them, and of what the records assert, 797 hold when Lion is run, 0 are broken, 478 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 308 questions have been decided, 157 records explain them, and of what the records assert, 800 hold when Lion is run, 0 are broken, 479 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -313,6 +313,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`ui-universal-overflow-containment-and-oracle-gate`](#ui-universal-overflow-containment-and-oracle-gate) | `universal-css-containment-plus-datalog-stylesheet-proof-glyph-oracle-and-all-apps-gate` | [Eliminate all UI text and container overflows permanently with universal CSS containment, static Datalog stylesheet proofs, universal text-glyph browser oracle, and an all-apps CI browser gate](#ui-universal-overflow-containment-and-oracle-gate) |
 | 2026-12-02 | [`reach-trace-timeout-scaling`](#reach-trace-timeout-scaling) | `scale-timeouts-only-under-v8-reach-tracing` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
 | 2026-12-02 | [`regen-history-convergence-pass`](#regen-history-convergence-pass) | `conditional-single-convergence-retry-when-history-outputs-changed` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
+| 2026-12-02 | [`history-plan-schema-validation`](#history-plan-schema-validation) | `validate-plan-claims-against-frame-schema` | [Validate plan claims and probes against 01-frame.src.json in history plan and drop stale docs/lion-ui.js from regen](#history-plan-schema-validation) |
 
 <a id="program-representation"></a>
 
@@ -7192,3 +7193,34 @@ Recorded 2026-12-02 in `history/notes/trace-timeout-scaling-and-regen-convergenc
 Now: `conditional-single-convergence-retry-when-history-outputs-changed`.
 
 - 2026-12-02 `regen-history-convergence-pass`: `conditional-single-convergence-retry-when-history-outputs-changed` over `unconditional-double-history-write`: "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`." (`trace-timeout-scaling-and-regen-convergence.json`)
+
+<a id="history-plan-schema-validation"></a>
+
+## history-plan-schema-validation
+
+Now: `validate-plan-claims-against-frame-schema`.
+
+- 2026-12-02 `history-plan-schema-validation`: `validate-plan-claims-against-frame-schema` over `duplicated-typescript-schema-lists`: "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second, and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts." (`history-plan-schema-validation.json`)
+
+<a id="history-plan-schema-validation"></a>
+
+### Validate plan claims and probes against 01-frame.src.json in history plan and drop stale docs/lion-ui.js from regen
+
+Recorded 2026-12-02 in `history/notes/history-plan-schema-validation.json`.
+
+**Context.** Running bun run history plan <topic> only evaluated plan-rules.json and never checked claim says objects or referenced probe areas and kinds against history/research/steps/01-frame.src.json (Says, Area, FeatureKind), so schema typos like area "ui" passed history plan and only failed much later during bun run history write. Additionally, packages/metrics/src/regen.ts still listed the removed docs/lion-ui.js in STATIC_GENERATED_FILES.
+
+**Decision.** Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second, and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts.
+
+**Consequences.** Plan claim and probe schema typos fail immediately in bun run history plan <topic> with clear [SCHEMA] diagnostics instead of late in bun run history write, and regen.ts tracks only live generated assets.
+
+**Alternatives considered.**
+
+- Duplicate the Area and FeatureKind lists in TypeScript inside plan.ts. Duplicates the source of truth in history/research/steps/01-frame.src.json and risks schema drift.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `history-plan-schema-validation`: `validate-plan-claims-against-frame-schema`. "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second, and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts."
+- Holds when Lion is run: `history-plan-schema-validation` exists. "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second"
+- Holds when Lion is run: rule `history-plan-validates-says-and-area` holds. "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second"
+- Holds when Lion is run: rule `regen-lists-only-live-generated-files` holds. "and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts."
