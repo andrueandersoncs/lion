@@ -445,7 +445,32 @@ export interface PreCommitMergeRegenPlan {
   readonly needsBuild: boolean;
   readonly needsDocs: boolean;
   readonly needsHistory: boolean;
+  readonly needsInstall: boolean;
+  readonly needsReanchor: boolean;
 }
+
+const WORKSPACE_PACKAGE_JSON_RE = /^packages\/[^/]+\/package\.json$/;
+
+/** True when `file` is a workspace manifest or lockfile requiring `bun install --frozen-lockfile`. */
+export const isDependencyManifestPath = (file: string): boolean =>
+  file === "bun.lock" ||
+  file === "package.json" ||
+  WORKSPACE_PACKAGE_JSON_RE.test(file);
+
+const MUTATION_ANCHOR_SOURCE_PREFIXES = [
+  "packages/core/src/",
+  "specs/",
+] as const;
+
+const MUTATION_ANCHOR_SOURCE_FILES = new Set([
+  "packages/metrics/src/message-rules.json",
+  "packages/metrics/src/mutations.ts",
+]);
+
+/** True when `file` can shift mutation anchors and warrants `bun run mutate --reanchor --write`. */
+export const isMutationAnchorSourcePath = (file: string): boolean =>
+  MUTATION_ANCHOR_SOURCE_FILES.has(file) ||
+  MUTATION_ANCHOR_SOURCE_PREFIXES.some((prefix) => file.startsWith(prefix));
 
 const DEFAULT_BUILD_TRIGGER_PREFIXES = [
   "packages/agent/",
@@ -542,12 +567,16 @@ export const planPreCommitMergeRegen = (input: {
   );
   const needsHistory =
     actions.history || input.changedFiles.some(isHistorySourcePath);
+  const needsInstall = input.changedFiles.some(isDependencyManifestPath);
+  const needsReanchor = input.changedFiles.some(isMutationAnchorSourcePath);
   return {
     generatedPathsToStage: allGenerated,
     handwrittenConflicts: handwritten,
     needsBuild,
     needsDocs: actions.docs,
     needsHistory,
+    needsInstall,
+    needsReanchor,
   };
 };
 
