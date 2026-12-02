@@ -1,16 +1,21 @@
 /**
  * Property-based tests for Lion's declarative repo architecture & release policy gate.
  */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { load } from "../lion.ts";
 import {
+  collectFrictionLedgerFiles,
   collectRepoFacts,
   diffRepoPolicy,
   evaluateRepoPolicy,
+  type FrictionLessonFact,
   formatPolicyHint,
   loadPolicyProgram,
+  mergeFrictionLessonSources,
   parseJsonWithTrailingCommas,
   type RepoFacts,
   readPolicyThresholds,
@@ -18,9 +23,10 @@ import {
 import { CORE, REPOSITORY } from "../sources.ts";
 
 const SEMVER_RANGE_RE = /^\^[0-9]\.[0-9]\.[0-9]$/;
-const identArb = Arbitrary.schema(
-  Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]{1,8}$/))
+const identSchema = Schema.String.check(
+  Schema.isPattern(/^[a-z][a-z0-9]{1,8}$/)
 );
+const identArb = Arbitrary.schema(identSchema);
 const ioTargetArb = Arbitrary.schema(
   Schema.Literals(["node:fs", "node:http", "bun:sqlite", "fs", "child_process"])
 );
@@ -646,6 +652,14 @@ describe("declarative Lion repo policy gate", () => {
       });
       expect(frictionHint).toContain(`probe:${detail}`);
 
+      const duplicateHint = formatPolicyHint({
+        detail: "defined in multiple friction ledger files",
+        kind: "duplicate-friction-lesson",
+        subject: detail,
+      });
+      expect(duplicateHint).toContain(detail);
+      expect(duplicateHint).toContain("policy/friction/*.json");
+
       const guaranteeHint = formatPolicyHint({
         detail: "100 vs 200",
         kind: "guarantee-limit-drift",
@@ -663,6 +677,126 @@ describe("declarative Lion repo policy gate", () => {
         })
       ).toBeUndefined();
     },
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "collectFrictionLedgerFiles returns optional legacy policy/friction.json followed by sorted policy/friction/*.json files only",
+    {
+      hasLegacy: Schema.Boolean,
+      names: Schema.Array(identSchema).check(Schema.isMaxLength(6)),
+    },
+    ({ hasLegacy, names }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-friction-ledger-"));
+      try {
+        mkdirSync(join(root, "policy/friction/nested"), { recursive: true });
+        if (hasLegacy) {
+          writeFileSync(join(root, "policy/friction.json"), '["begin"]\n');
+        }
+        const uniqueNames = [...new Set(names)].sort();
+        for (const name of uniqueNames) {
+          writeFileSync(
+            join(root, "policy/friction", `${name}.json`),
+            '["begin"]\n'
+          );
+        }
+        writeFileSync(join(root, "policy/friction/README.md"), "# ignored\n");
+        writeFileSync(join(root, "policy/friction/notes.txt"), "ignored\n");
+
+        const collected = collectFrictionLedgerFiles(root);
+        const expected = [
+          ...(hasLegacy ? [join(root, "policy/friction.json")] : []),
+          ...uniqueNames.map((name) =>
+            join(root, "policy/friction", `${name}.json`)
+          ),
+        ];
+        expect(collected).toEqual(expected);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+
+      const liveFiles = collectFrictionLedgerFiles(REPOSITORY);
+      expect(liveFiles).toContain(join(REPOSITORY, "policy/friction.json"));
+      expect(liveFiles).toContain(
+        join(REPOSITORY, "policy/friction/per-file-friction-ledger.json")
+      );
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "mergeFrictionLessonSources produces deterministic sorted union, order-invariant for disjoint sources, and reports exact duplicate IDs",
+    {
+      idsA: Schema.Array(identSchema).check(Schema.isMaxLength(6)),
+      idsB: Schema.Array(identSchema).check(Schema.isMaxLength(6)),
+    },
+    ({ idsA, idsB }) => {
+      const makeLesson = (id: string, suffix: string): FrictionLessonFact => ({
+        category: "merge",
+        gateRef: `probe:${id}`,
+        id,
+        source: "agent",
+        status: "promoted",
+        surface: `policy/friction/${suffix}.json`,
+      });
+      const sourceA = idsA.map((id) => makeLesson(id, "a"));
+      const sourceB = idsB.map((id) => makeLesson(id, "b"));
+
+      const merged = mergeFrictionLessonSources([sourceA, sourceB]);
+      const counts = new Map<string, number>();
+      for (const id of [...idsA, ...idsB]) {
+        counts.set(id, (counts.get(id) ?? 0) + 1);
+      }
+      const expectedUnique = [...counts.keys()].sort((a, b) =>
+        a.localeCompare(b)
+      );
+      const expectedDuplicates = [...counts.entries()]
+        .filter(([, count]) => count > 1)
+        .map(([id]) => id)
+        .sort();
+
+      expect(merged.lessons.map((lesson) => lesson.id)).toEqual(expectedUnique);
+      expect(merged.duplicates).toEqual(expectedDuplicates);
+
+      const disjointA = [...new Set(idsA)].map((id) =>
+        makeLesson(`a-${id}`, "a")
+      );
+      const disjointB = [...new Set(idsB)].map((id) =>
+        makeLesson(`b-${id}`, "b")
+      );
+      expect(mergeFrictionLessonSources([disjointA, disjointB])).toEqual(
+        mergeFrictionLessonSources([disjointB, disjointA])
+      );
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.effect.prop(
+    "flags duplicate-friction-lesson with kernel-verified why proofs when an ID appears in multiple ledger files",
+    {
+      duplicated: Schema.Boolean,
+      id: identArb,
+    },
+    ({ duplicated, id }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          duplicateFrictionLessons: duplicated ? [id] : [],
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const hit = report.violations.find(
+          (v) => v.kind === "duplicate-friction-lesson" && v.subject === id
+        );
+        if (duplicated) {
+          expect(report.ok).toBe(false);
+          expect(hit).toBeDefined();
+          expect(hit?.proofValid).toBe(true);
+        } else {
+          expect(hit).toBeUndefined();
+          expect(report.ok).toBe(true);
+        }
+      }),
     { arbitrary: { runs: 20 } }
   );
 });

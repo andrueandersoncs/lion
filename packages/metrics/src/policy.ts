@@ -119,6 +119,7 @@ export interface RepoFacts {
   readonly docGuaranteeLimits?: readonly GuaranteeLimitFact[];
   readonly docReleaseGuides?: readonly (readonly [string, string])[];
   readonly docStdlibEntries?: readonly string[];
+  readonly duplicateFrictionLessons?: readonly string[];
   readonly fileImports: readonly FileImportFact[];
   readonly frictionLessons?: readonly FrictionLessonFact[];
   readonly httpRoutes?: readonly string[];
@@ -1012,23 +1013,85 @@ const isGateVerified = (
   return isSafeRelativePath(ref) && existsSync(join(repoRoot, ref));
 };
 
-const collectFrictionLedgerData = (repoRoot: string) => {
-  const ledgerPath = join(repoRoot, "policy/friction.json");
-  if (!existsSync(ledgerPath)) {
-    return { frictionLessons: [], verifiedGates: [] };
+/**
+ * Lists all friction ledger files present under `repoRoot`: the legacy
+ * `policy/friction.json` file (if present) plus every `*.json` file in
+ * `policy/friction/` in deterministic lexicographical order.
+ */
+export const collectFrictionLedgerFiles = (
+  repoRoot: string
+): readonly string[] => {
+  const files: string[] = [];
+  const legacyPath = join(repoRoot, "policy/friction.json");
+  if (existsSync(legacyPath)) {
+    files.push(legacyPath);
   }
-  const frictionLessons = readFrictionLessons(
-    readJsonFile<unknown>(ledgerPath)
+  const dirPath = join(repoRoot, "policy/friction");
+  if (existsSync(dirPath)) {
+    const entries = readdirSync(dirPath, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
+      .map((entry) => entry.name)
+      .sort();
+    for (const name of entries) {
+      files.push(join(dirPath, name));
+    }
+  }
+  return files;
+};
+
+/**
+ * Deterministically merges `friction_lesson` lists from multiple ledger files,
+ * sorting lessons by `id` and reporting any duplicate `id`s encountered across
+ * sources.
+ */
+export const mergeFrictionLessonSources = (
+  sources: readonly (readonly FrictionLessonFact[])[]
+): {
+  readonly duplicates: readonly string[];
+  readonly lessons: readonly FrictionLessonFact[];
+} => {
+  const byId = new Map<string, FrictionLessonFact>();
+  const duplicateSet = new Set<string>();
+  for (const source of sources) {
+    for (const lesson of source) {
+      if (byId.has(lesson.id)) {
+        duplicateSet.add(lesson.id);
+      } else {
+        byId.set(lesson.id, lesson);
+      }
+    }
+  }
+  const lessons = [...byId.values()].sort((a, b) => a.id.localeCompare(b.id));
+  const duplicates = [...duplicateSet].sort();
+  return { duplicates, lessons };
+};
+
+const collectFrictionLedgerData = (repoRoot: string) => {
+  const ledgerFiles = collectFrictionLedgerFiles(repoRoot);
+  if (ledgerFiles.length === 0) {
+    return {
+      duplicateFrictionLessons: [],
+      frictionLessons: [],
+      verifiedGates: [],
+    };
+  }
+  const sources = ledgerFiles.map((filePath) =>
+    readFrictionLessons(readJsonFile<unknown>(filePath))
   );
+  const { duplicates, lessons } = mergeFrictionLessonSources(sources);
   const policyKinds = collectPolicyViolationKinds(repoRoot);
   const probeIds = collectHistoryProbeIds(repoRoot);
   const verifiedSet = new Set<string>();
-  for (const lesson of frictionLessons) {
+  for (const lesson of lessons) {
     if (isGateVerified(lesson.gateRef, repoRoot, policyKinds, probeIds)) {
       verifiedSet.add(lesson.gateRef);
     }
   }
-  return { frictionLessons, verifiedGates: [...verifiedSet].sort() };
+  return {
+    duplicateFrictionLessons: duplicates,
+    frictionLessons: lessons,
+    verifiedGates: [...verifiedSet].sort(),
+  };
 };
 
 /** Collects workspace architecture and release facts from disk. */
@@ -1059,6 +1122,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     docGuaranteeLimits: guaranteeData.docGuaranteeLimits,
     docReleaseGuides: docsData.docReleaseGuides,
     docStdlibEntries: docsData.docStdlibEntries,
+    duplicateFrictionLessons: frictionData.duplicateFrictionLessons,
     fileImports: srcData.fileImports,
     frictionLessons: frictionData.frictionLessons,
     httpRoutes: docsData.httpRoutes,
@@ -1127,6 +1191,7 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
     ]);
   }
   pushUnary(atoms, "verified_gate", facts.verifiedGates);
+  pushUnary(atoms, "duplicate_friction_lesson", facts.duplicateFrictionLessons);
 };
 
 const pushGuaranteeAtoms = (atoms: unknown[], facts: RepoFacts): void => {
@@ -1499,6 +1564,9 @@ export const formatPolicyHint = (
   }
   if (violation.kind === "unbacked-friction-gate") {
     return `ensure gate "${violation.detail}" exists as a file path, "policy:<kind>" invariant, or "probe:<case>" probe (or set status to "open")`;
+  }
+  if (violation.kind === "duplicate-friction-lesson") {
+    return `deduplicate friction_lesson id "${violation.subject}" across policy/friction.json and policy/friction/*.json`;
   }
   if (violation.kind === "guarantee-limit-drift") {
     return "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`";

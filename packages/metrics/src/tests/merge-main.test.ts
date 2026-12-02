@@ -399,6 +399,45 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
   );
 
   it.prop(
+    "planPreCommitMergeRegen triggers needsHistory on clean merges of history sources and needsBuild for all compiled workspace packages",
+    {
+      buildFile: Arbitrary.schema(
+        Schema.Literals([
+          "packages/core/src/logic/database.ts",
+          "packages/cli/src/index.ts",
+          "packages/ui/src/vdom.ts",
+          "packages/typesafe-ai/src/index.ts",
+          "specs/mod-db.lion.json",
+          "README.md",
+        ])
+      ),
+      historySource: Arbitrary.schema(
+        Schema.Literals([
+          "history/notes/topic.json",
+          "history/releases/2026-12-02-core.json",
+          "history/research/probes/record.json",
+          "history/core.json",
+          "history/outputs.json",
+          "packages/metrics/src/merge-main.ts",
+        ])
+      ),
+    },
+    ({ buildFile, historySource }) => {
+      const plan = planPreCommitMergeRegen({
+        changedFiles: [buildFile, historySource],
+        conflicted: [],
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths: [],
+      });
+      expect(plan.needsBuild).toBe(buildFile !== "README.md");
+      expect(plan.needsHistory).toBe(
+        historySource !== "packages/metrics/src/merge-main.ts"
+      );
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
     "findMissingResearchReadmeRuns reports exactly the runs absent from the markdown table, and the live repository research/README.md covers every run report",
     {
       includeA: bool,
