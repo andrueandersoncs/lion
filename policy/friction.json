@@ -370,6 +370,33 @@
       "promoted",
       "policy/repo-invariants.json",
       "policy:undocumented-stdlib-fn"
+    ],
+    [
+      "friction_lesson",
+      "history-new-note-manual-authoring",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/history.ts",
+      "probe:history-new-note-scaffolding"
+    ],
+    [
+      "friction_lesson",
+      "extract-orchestration-compiler-fanout",
+      "agent",
+      "build",
+      "promoted",
+      "packages/metrics/src/extract-batch.ts",
+      "probe:extract-batch-module-split"
+    ],
+    [
+      "friction_lesson",
+      "shared-worktree-accidental-core-bare",
+      "agent",
+      "process",
+      "promoted",
+      "packages/metrics/src/merge-main.ts",
+      "probe:merge-main-bare-config-diagnostic"
     ]
   ]
 ]
