@@ -320,10 +320,10 @@
       "synonyms": ["rule_prediction"]
     }
   ],
+  ["relation", "raw_prediction", ["rule", "case", "value", "claim", "time"]],
   [
     "rule",
-    ["predicted", "?r", "?case", "?v", "?c"],
-    ["in_force", "?r"],
+    ["raw_prediction", "?r", "?case", "?v", "?c", "?t"],
     [
       "claim",
       "?c",
@@ -346,35 +346,19 @@
       },
       "?ps"
     ],
-    ["source", "?s", "?_", "?_", "?_", "?_", "?t"],
+    ["source", "?s", "?_", "?_", "?_", "?_", "?t"]
+  ],
+  [
+    "rule",
+    ["predicted", "?r", "?case", "?v", "?c"],
+    ["in_force", "?r"],
+    ["raw_prediction", "?r", "?case", "?v", "?c", "?t"],
     [
       "not",
       [
         "and",
-        [
-          "claim",
-          "?_",
-          "?later",
-          "?_",
-          [
-            "schema/open",
-            {
-              "rule": "?r",
-              "holds": true,
-              "predicts": "?others"
-            }
-          ]
-        ],
-        [
-          "in",
-          {
-            "behavior": "?case",
-            "is": "?w"
-          },
-          "?others"
-        ],
+        ["raw_prediction", "?r", "?case", "?w", "?_", "?t2"],
         ["not", ["=", "?w", "?v"]],
-        ["source", "?later", "?_", "?_", "?_", "?_", "?t2"],
         ["number/lessThan", "?t", "?t2"]
       ]
     ]
