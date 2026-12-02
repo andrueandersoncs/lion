@@ -186,6 +186,9 @@ export const resolveSemanticStageConflictInRepo = (
     : { error: `git add ${filePath} failed.`, resolved: false };
 };
 
+export const resolveSemanticUnionConflictInRepo =
+  resolveSemanticStageConflictInRepo;
+
 /**
  * Resolves a conflicted friction ledger (`policy/friction.json` or
  * `policy/friction/<topic>.json`) in `repoRoot`.

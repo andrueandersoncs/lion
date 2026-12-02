@@ -24,6 +24,7 @@ import {
   loadPolicyProgram,
   mergeFrictionLessonSources,
   mergePolicyPrograms,
+  parseGitattributesMerges,
   parseJsonWithTrailingCommas,
   type RepoFacts,
   readPolicyThresholds,
@@ -1269,6 +1270,77 @@ describe("declarative Lion repo policy gate", () => {
         } else {
           expect(hit).toBeUndefined();
           expect(report.ok).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "enforces unregistered-semantic-union-driver and raw-git-union-merge with kernel-verified why proofs and parses .gitattributes cleanly",
+    {
+      driver: Arbitrary.schema(
+        Schema.Literals(["lion-generated", "union", "missing"])
+      ),
+      id: identArb,
+      suffix: identArb,
+    },
+    ({ driver, id, suffix }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const pattern = `data/${suffix}.json`;
+        const attrsText = [
+          "# comment line",
+          driver === "missing" ? "" : `${pattern} merge=${driver}`,
+          "other.md text",
+        ].join("\n");
+        const parsed = parseGitattributesMerges(attrsText);
+        if (driver === "missing") {
+          expect(parsed).toEqual([]);
+        } else {
+          expect(parsed).toEqual([{ driver, pattern }]);
+        }
+
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          gitattributeMerges: parsed,
+          semanticUnionPatterns: [{ id, pattern }],
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const unregisteredHit = report.violations.find(
+          (v) =>
+            v.kind === "unregistered-semantic-union-driver" &&
+            v.subject === pattern
+        );
+        const rawUnionHit = report.violations.find(
+          (v) => v.kind === "raw-git-union-merge" && v.subject === pattern
+        );
+
+        if (driver === "lion-generated") {
+          expect(unregisteredHit).toBeUndefined();
+        } else {
+          expect(unregisteredHit).toBeDefined();
+          expect(unregisteredHit?.proofValid).toBe(true);
+          expect(
+            formatPolicyHint({
+              detail: unregisteredHit?.detail ?? "",
+              kind: "unregistered-semantic-union-driver",
+              subject: pattern,
+            })
+          ).toContain("merge=lion-generated");
+        }
+
+        if (driver === "union") {
+          expect(rawUnionHit).toBeDefined();
+          expect(rawUnionHit?.proofValid).toBe(true);
+          expect(
+            formatPolicyHint({
+              detail: rawUnionHit?.detail ?? "",
+              kind: "raw-git-union-merge",
+              subject: pattern,
+            })
+          ).toContain("SEMANTIC_UNION_MERGERS");
+        } else {
+          expect(rawUnionHit).toBeUndefined();
         }
       }),
     { arbitrary: { runs: 25 } }
