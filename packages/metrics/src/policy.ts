@@ -12,6 +12,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
 import { measureSource } from "./code.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
+import { SEMANTIC_UNION_MERGERS } from "./merge-driver.ts";
 import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
 import type { Source } from "./sources.ts";
@@ -119,6 +120,16 @@ export interface TurboBuildTaskFact {
   readonly task: string;
 }
 
+export interface SemanticUnionPatternFact {
+  readonly id: string;
+  readonly pattern: string;
+}
+
+export interface GitattributeMergeFact {
+  readonly driver: string;
+  readonly pattern: string;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -136,11 +147,13 @@ export interface RepoFacts {
   readonly duplicateFrictionLessons?: readonly string[];
   readonly fileImports: readonly FileImportFact[];
   readonly frictionLessons?: readonly FrictionLessonFact[];
+  readonly gitattributeMerges?: readonly GitattributeMergeFact[];
   readonly httpRoutes?: readonly string[];
   readonly lockfileWorkspaceDeps?: readonly WorkspaceDepRangeFact[];
   readonly mcpTools?: readonly string[];
   readonly mutationCatalog?: MutationCatalogFact;
   readonly readMessages?: readonly string[];
+  readonly semanticUnionPatterns?: readonly SemanticUnionPatternFact[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly specModules?: readonly SpecModuleFact[];
   readonly specTheorems?: readonly SpecTheoremFact[];
@@ -1320,6 +1333,48 @@ const collectTurboConfigData = (repoRoot: string) => {
   return { turboBuildTasks, turboDuplicateKeys };
 };
 
+const GITATTRIBUTE_MERGE_TOKEN_RE = /^merge=(.+)$/;
+
+/** Parses `merge=<driver>` attributes declared in a `.gitattributes` file. */
+export const parseGitattributesMerges = (
+  text: string
+): readonly GitattributeMergeFact[] => {
+  const results: GitattributeMergeFact[] = [];
+  for (const rawLine of text.split("\n")) {
+    const trimmed = rawLine.trim();
+    if (trimmed.length === 0 || trimmed.startsWith("#")) {
+      continue;
+    }
+    const tokens = trimmed.split(WHITESPACE_RE);
+    const pattern = tokens[0];
+    if (pattern === undefined || tokens.length < 2) {
+      continue;
+    }
+    for (const token of tokens.slice(1)) {
+      const match = GITATTRIBUTE_MERGE_TOKEN_RE.exec(token);
+      if (match?.[1] !== undefined) {
+        results.push({ driver: match[1], pattern });
+      }
+    }
+  }
+  return results;
+};
+
+const collectGitattributeMergeData = (repoRoot: string) => {
+  const attrsPath = join(repoRoot, ".gitattributes");
+  const gitattributeMerges = existsSync(attrsPath)
+    ? parseGitattributesMerges(readFileSync(attrsPath, "utf8"))
+    : [];
+  const semanticUnionPatterns: SemanticUnionPatternFact[] =
+    SEMANTIC_UNION_MERGERS.flatMap((merger) =>
+      merger.gitattributePatterns.map((pattern) => ({
+        id: merger.id,
+        pattern,
+      }))
+    );
+  return { gitattributeMerges, semanticUnionPatterns };
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
@@ -1335,6 +1390,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     pkgData.workspacePkgs
   );
   const turboData = collectTurboConfigData(repoRoot);
+  const mergeAttrData = collectGitattributeMergeData(repoRoot);
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -1356,11 +1412,13 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     duplicateFrictionLessons: frictionData.duplicateFrictionLessons,
     fileImports: srcData.fileImports,
     frictionLessons: frictionData.frictionLessons,
+    gitattributeMerges: mergeAttrData.gitattributeMerges,
     httpRoutes: docsData.httpRoutes,
     lockfileWorkspaceDeps: lockData.lockfileWorkspaceDeps,
     mcpTools: docsData.mcpTools,
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
     readMessages: collectReadMessages(repoRoot),
+    semanticUnionPatterns: mergeAttrData.semanticUnionPatterns,
     sourceFiles: srcData.sourceFiles,
     specModules: specData.specModules,
     specTheorems: specData.specTheorems,
@@ -1439,6 +1497,12 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   pushUnary(atoms, "turbo_duplicate_key", facts.turboDuplicateKeys);
   for (const task of facts.turboBuildTasks ?? []) {
     atoms.push(["turbo_build_task", q(task.task), task.excludesTests]);
+  }
+  for (const entry of facts.semanticUnionPatterns ?? []) {
+    atoms.push(["semantic_union_pattern", q(entry.id), q(entry.pattern)]);
+  }
+  for (const attr of facts.gitattributeMerges ?? []) {
+    atoms.push(["gitattribute_merge", q(attr.pattern), q(attr.driver)]);
   }
 };
 
@@ -1833,6 +1897,12 @@ export const formatPolicyHint = (
   }
   if (violation.kind === "chained-vitest-test-script") {
     return `keep scripts.test ending with "vitest run" (move post-test checks into a separate script) so CLI file filters forward to Vitest`;
+  }
+  if (violation.kind === "unregistered-semantic-union-driver") {
+    return `add \`${violation.subject} merge=lion-generated\` to .gitattributes so git routes it through SEMANTIC_UNION_MERGERS`;
+  }
+  if (violation.kind === "raw-git-union-merge") {
+    return `replace \`${violation.subject} merge=union\` in .gitattributes with a keyed entry in SEMANTIC_UNION_MERGERS + \`merge=lion-generated\``;
   }
   return undefined;
 };

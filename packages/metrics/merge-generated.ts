@@ -11,15 +11,13 @@
 import { spawnSync } from "node:child_process";
 import {
   consumeMergedGeneratedPaths,
+  findSemanticUnionMerger,
   installMergeDriver,
-  isFrictionLedgerPath,
-  isMessageRulesPath,
   parseHeadParentCount,
   regenActionsFor,
-  resolveFrictionMerge,
   resolveGeneratedMerge,
   resolveGitDir,
-  resolveMessageRulesMerge,
+  resolveSemanticUnionMerge,
   shouldRegenerateAfterMerge,
 } from "./src/merge-driver.ts";
 import { generatedPathsOf, isGeneratedPath } from "./src/regen.ts";
@@ -131,22 +129,19 @@ if (mode === "--install") {
     );
     process.exit(1);
   }
+  const semanticMerger = findSemanticUnionMerger(repoPath);
   if (
-    isFrictionLedgerPath(repoPath) &&
+    semanticMerger !== undefined &&
     basePath !== undefined &&
     otherPath !== undefined
   ) {
-    const ok = resolveFrictionMerge({ basePath, currentPath, otherPath });
-    if (!ok) {
-      process.exit(1);
-    }
-  } else if (
-    isMessageRulesPath(repoPath) &&
-    basePath !== undefined &&
-    otherPath !== undefined
-  ) {
-    const ok = resolveMessageRulesMerge({ basePath, currentPath, otherPath });
-    if (!ok) {
+    const result = resolveSemanticUnionMerge({
+      basePath,
+      currentPath,
+      merger: semanticMerger,
+      otherPath,
+    });
+    if (!result.ok) {
       process.exit(1);
     }
   } else {

@@ -139,9 +139,9 @@ export const installMergeDriver = (
 
 /**
  * Resolves a conflicted generated file cleanly (or performs 3-way semantic
- * union merging for any `policy/friction.json` or `policy/friction/*.json`
- * ledger), recording generated outputs in `<gitDir>/lion-generated-merged`
- * for post-merge / post-rewrite regeneration.
+ * union merging for any file matched by `SEMANTIC_UNION_MERGERS`), recording
+ * generated outputs in `<gitDir>/lion-generated-merged` for post-merge /
+ * post-rewrite regeneration.
  */
 export const resolveGeneratedMerge = (options: {
   readonly basePath?: string | undefined;
@@ -150,29 +150,18 @@ export const resolveGeneratedMerge = (options: {
   readonly otherPath?: string | undefined;
   readonly repoPath: string;
 }): void => {
+  const merger = findSemanticUnionMerger(options.repoPath);
   if (
-    isFrictionLedgerPath(options.repoPath) &&
+    merger !== undefined &&
     options.basePath !== undefined &&
     options.otherPath !== undefined
   ) {
-    const merged = mergeFrictionJsonTexts(
-      readFileSync(options.basePath, "utf8"),
-      readFileSync(options.currentPath, "utf8"),
-      readFileSync(options.otherPath, "utf8")
-    );
-    writeFileSync(options.currentPath, merged, "utf8");
-    return;
-  }
-  if (
-    isMessageRulesPath(options.repoPath) &&
-    options.basePath !== undefined &&
-    options.otherPath !== undefined &&
-    resolveMessageRulesMerge({
+    resolveSemanticUnionMerge({
       basePath: options.basePath,
       currentPath: options.currentPath,
+      merger,
       otherPath: options.otherPath,
-    })
-  ) {
+    });
     return;
   }
   const content = readFileSync(options.currentPath);
@@ -580,6 +569,251 @@ export const resolveMessageRulesMerge = (options: {
   }
   writeFileSync(options.currentPath, result.merged, "utf8");
   return true;
+};
+
+/** Relative repository path to the research run index. */
+export const RESEARCH_README_PATH = "research/README.md";
+
+/** Returns `true` when `repoPath` is `research/README.md`. */
+export const isResearchReadmePath = (repoPath: string): boolean =>
+  repoPath === RESEARCH_README_PATH;
+
+const MARKDOWN_TABLE_SEP_RE = /^\|(?:\s*:?-+:?\s*\|)+$/;
+const RESEARCH_ROW_KEY_RE = /^\|\s*`([^`]+)`/;
+
+interface ParsedResearchReadme {
+  readonly prefix: string;
+  readonly rows: readonly { readonly key: string; readonly line: string }[];
+  readonly suffix: string | null;
+}
+
+const parseResearchReadme = (
+  text: string
+): ParsedResearchReadme | undefined => {
+  const lines = text.split("\n");
+  const runsHeadingIdx = lines.findIndex((line) => line.trim() === "## Runs");
+  if (runsHeadingIdx === -1) {
+    return undefined;
+  }
+  let headerIdx = -1;
+  for (let i = runsHeadingIdx + 1; i < lines.length - 1; i += 1) {
+    const line = lines[i] ?? "";
+    const next = lines[i + 1] ?? "";
+    if (
+      line.trimStart().startsWith("|") &&
+      MARKDOWN_TABLE_SEP_RE.test(next.trim())
+    ) {
+      headerIdx = i;
+      break;
+    }
+  }
+  if (headerIdx === -1) {
+    return undefined;
+  }
+  const sepIdx = headerIdx + 1;
+  let rowEndIdx = sepIdx + 1;
+  const rows: { readonly key: string; readonly line: string }[] = [];
+  const seenKeys = new Set<string>();
+  while (rowEndIdx < lines.length) {
+    const line = lines[rowEndIdx] ?? "";
+    if (!line.trimStart().startsWith("|")) {
+      break;
+    }
+    const match = RESEARCH_ROW_KEY_RE.exec(line.trimStart());
+    const key = match?.[1];
+    if (key === undefined || seenKeys.has(key)) {
+      return undefined;
+    }
+    seenKeys.add(key);
+    rows.push({ key, line });
+    rowEndIdx += 1;
+  }
+  return {
+    prefix: lines.slice(0, sepIdx + 1).join("\n"),
+    rows,
+    suffix: rowEndIdx < lines.length ? lines.slice(rowEndIdx).join("\n") : null,
+  };
+};
+
+/**
+ * Canonical 3-way semantic union-merger for `research/README.md`.
+ * Merges prose before and after the `## Runs` Markdown table cleanly on
+ * 1-sided edits, and merges table rows keyed by run id (``| `<run>` ``),
+ * preserving base order plus concurrent additions from both branches without
+ * duplicating or dropping rows, while failing safely on conflicting edits to
+ * the same run id.
+ */
+export const mergeResearchReadmeMarkdown = (
+  baseText: string | undefined,
+  oursText: string,
+  theirsText: string
+): SemanticUnionMergeResult => {
+  const base =
+    baseText === undefined ? undefined : parseResearchReadme(baseText);
+  const ours = parseResearchReadme(oursText);
+  const theirs = parseResearchReadme(theirsText);
+  if (
+    (baseText !== undefined && base === undefined) ||
+    ours === undefined ||
+    theirs === undefined
+  ) {
+    return {
+      conflicts: [],
+      ok: false,
+      reason: "invalid research/README.md Runs table structure",
+    };
+  }
+
+  const resolvedPrefix = resolveThreeWayItem(
+    base === undefined ? undefined : JSON.stringify(base.prefix),
+    ours.prefix,
+    theirs.prefix
+  );
+  if (!resolvedPrefix.ok || resolvedPrefix.item === undefined) {
+    return {
+      conflicts: ["<prefix>"],
+      ok: false,
+      reason: "conflicting edits to research/README.md prose before ## Runs",
+    };
+  }
+
+  const resolvedSuffix = resolveThreeWayItem(
+    base === undefined ? undefined : JSON.stringify(base.suffix),
+    ours.suffix,
+    theirs.suffix
+  );
+  if (!resolvedSuffix.ok || resolvedSuffix.item === undefined) {
+    return {
+      conflicts: ["<suffix>"],
+      ok: false,
+      reason: "conflicting edits to research/README.md prose after ## Runs",
+    };
+  }
+
+  const baseRows = base?.rows ?? [];
+  const baseMap = new Map<string, string>(
+    baseRows.map((row) => [row.key, JSON.stringify(row.line)])
+  );
+  const oursMap = new Map<string, string>(
+    ours.rows.map((row) => [row.key, row.line])
+  );
+  const theirsMap = new Map<string, string>(
+    theirs.rows.map((row) => [row.key, row.line])
+  );
+  const orderedKeys = [
+    ...new Set([...baseRows, ...ours.rows, ...theirs.rows].map((r) => r.key)),
+  ];
+
+  const mergedRows: string[] = [];
+  const conflicts: string[] = [];
+  for (const key of orderedKeys) {
+    const resolved = resolveThreeWayItem(
+      baseMap.get(key),
+      oursMap.get(key),
+      theirsMap.get(key)
+    );
+    if (!resolved.ok) {
+      conflicts.push(key);
+    } else if (resolved.item !== undefined) {
+      mergedRows.push(resolved.item);
+    }
+  }
+  if (conflicts.length > 0) {
+    return {
+      conflicts,
+      ok: false,
+      reason: `conflicting edits to research/README.md run(s): ${conflicts.join(", ")}`,
+    };
+  }
+
+  const parts = [
+    resolvedPrefix.item,
+    ...mergedRows,
+    ...(resolvedSuffix.item === null ? [] : [resolvedSuffix.item]),
+  ];
+  return {
+    conflicts: [],
+    merged: parts.join("\n"),
+    ok: true,
+  };
+};
+
+export interface SemanticUnionMergeResult {
+  readonly conflicts?: readonly string[];
+  readonly merged?: string;
+  readonly ok: boolean;
+  readonly reason?: string;
+}
+
+export interface SemanticUnionMerger {
+  readonly gitattributePatterns: readonly string[];
+  readonly id: string;
+  readonly match: (repoPath: string) => boolean;
+  readonly merge: (
+    baseText: string | undefined,
+    oursText: string,
+    theirsText: string
+  ) => SemanticUnionMergeResult;
+}
+
+/**
+ * Single declarative registry of all semantic 3-way union-merged repository
+ * files. Consumed by `resolveGeneratedMerge()`, `packages/metrics/merge-generated.ts`,
+ * `packages/metrics/src/regen.ts`, and `packages/metrics/src/policy.ts`
+ * (which verifies every declared pattern is mapped to `merge=lion-generated`
+ * in `.gitattributes`).
+ */
+export const SEMANTIC_UNION_MERGERS: readonly SemanticUnionMerger[] = [
+  {
+    gitattributePatterns: ["policy/friction.json", "policy/friction/*.json"],
+    id: "friction-ledger",
+    match: isFrictionLedgerPath,
+    merge: (baseText, oursText, theirsText) =>
+      mergeFrictionJson(baseText, oursText, theirsText),
+  },
+  {
+    gitattributePatterns: [MESSAGE_RULES_PATH],
+    id: "message-rules",
+    match: isMessageRulesPath,
+    merge: mergeMessageRulesJson,
+  },
+  {
+    gitattributePatterns: [RESEARCH_README_PATH],
+    id: "research-readme",
+    match: isResearchReadmePath,
+    merge: mergeResearchReadmeMarkdown,
+  },
+];
+
+/** Returns the registered semantic-union merger for `repoPath`, if any. */
+export const findSemanticUnionMerger = (
+  repoPath: string
+): SemanticUnionMerger | undefined =>
+  SEMANTIC_UNION_MERGERS.find((entry) => entry.match(repoPath));
+
+/** Returns `true` when `repoPath` is handled by `SEMANTIC_UNION_MERGERS`. */
+export const isSemanticUnionPath = (repoPath: string): boolean =>
+  findSemanticUnionMerger(repoPath) !== undefined;
+
+/**
+ * Resolves a 3-way semantic union merge in place for any registered
+ * `SemanticUnionMerger`, writing merged output to `currentPath` on success.
+ */
+export const resolveSemanticUnionMerge = (options: {
+  readonly basePath: string;
+  readonly currentPath: string;
+  readonly merger: SemanticUnionMerger;
+  readonly otherPath: string;
+}): SemanticUnionMergeResult => {
+  const result = options.merger.merge(
+    readFileSync(options.basePath, "utf8"),
+    readFileSync(options.currentPath, "utf8"),
+    readFileSync(options.otherPath, "utf8")
+  );
+  if (result.ok && result.merged !== undefined) {
+    writeFileSync(options.currentPath, result.merged, "utf8");
+  }
+  return result;
 };
 
 const WHITESPACE_RE = /\s+/;

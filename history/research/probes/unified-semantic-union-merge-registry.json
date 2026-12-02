@@ -1,0 +1,75 @@
+[
+  {
+    "case": "unified-semantic-union-registry",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "drv", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/merge-generated.ts"]],
+      ["define", "regen", ["repo/read", "packages/metrics/src/regen.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "drv", "export const SEMANTIC_UNION_MERGERS"],
+            ["string/includes", "drv", "export const findSemanticUnionMerger"],
+            ["string/includes", "drv", "export const resolveSemanticUnionMerge"],
+            ["string/includes", "cli", "findSemanticUnionMerger"],
+            ["string/includes", "regen", "findSemanticUnionMerger"],
+            ["string/includes", "regen", "resolveSemanticUnionConflictInRepo"]
+          ],
+          ["quote", "unified"]
+        ],
+        ["else", ["quote", "scattered"]]
+      ]
+    ]
+  },
+  {
+    "case": "research-readme-semantic-table-union-merge",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "drv", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["define", "attrs", ["repo/read", ".gitattributes"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "drv", "export const mergeResearchReadmeMarkdown"],
+            ["string/includes", "drv", "RESEARCH_README_PATH"],
+            ["string/includes", "attrs", "research/README.md merge=lion-generated"],
+            ["not", ["string/includes", "attrs", "research/README.md merge=union"]]
+          ],
+          ["quote", "enabled"]
+        ],
+        ["else", ["quote", "raw-union"]]
+      ]
+    ]
+  },
+  {
+    "case": "policy-semantic-union-gitattributes-parity",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "inv", ["repo/read", "policy/repo-invariants.json"]],
+      ["define", "pol", ["repo/read", "packages/metrics/src/policy.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "inv", "unregistered-semantic-union-driver"],
+            ["string/includes", "inv", "raw-git-union-merge"],
+            ["string/includes", "pol", "SEMANTIC_UNION_MERGERS"],
+            ["string/includes", "pol", "semantic_union_pattern"],
+            ["string/includes", "pol", "gitattribute_merge"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "unchecked"]]
+      ]
+    ]
+  }
+]

@@ -555,6 +555,25 @@
     }
   ],
   [
+    "relation",
+    "semantic_union_pattern",
+    ["id", "pattern"],
+    {
+      "certified": true,
+      "description": "Repository path pattern registered in SEMANTIC_UNION_MERGERS requiring merge=lion-generated in .gitattributes"
+    }
+  ],
+  [
+    "relation",
+    "gitattribute_merge",
+    ["pattern", "driver"],
+    {
+      "certified": true,
+      "description": "Merge driver attribute (merge=<driver>) declared for a pattern in .gitattributes",
+      "key": ["pattern"]
+    }
+  ],
+  [
     "fact",
     ["forbidden_io_target", "fs"],
     ["forbidden_io_target", "http"],
@@ -1168,5 +1187,33 @@
     "rule",
     ["policy_violation", "turbo-build-hashes-tests", "?task", "turbo.json"],
     ["turbo_build_task", "?task", false]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "unregistered-semantic-union-driver",
+      "?pattern",
+      "?detail"
+    ],
+    ["semantic_union_pattern", "?id", "?pattern"],
+    ["not", ["gitattribute_merge", "?pattern", "lion-generated"]],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "missing `",
+        "?pattern",
+        " merge=lion-generated` in .gitattributes (merger: ",
+        "?id",
+        ")"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "raw-git-union-merge", "?pattern", ".gitattributes"],
+    ["gitattribute_merge", "?pattern", "union"]
   ]
 ]

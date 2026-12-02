@@ -80,7 +80,7 @@
             "and",
             ["string/includes", "drv", "export const mergeMessageRulesJson"],
             ["string/includes", "drv", "export const resolveMessageRulesMerge"],
-            ["string/includes", "cli", "isMessageRulesPath"],
+            ["or", ["string/includes", "cli", "isMessageRulesPath"], ["string/includes", "cli", "findSemanticUnionMerger"]],
             ["string/includes", "attrs", "packages/metrics/src/message-rules.json merge=lion-generated"]
           ],
           ["quote", "enabled"]
