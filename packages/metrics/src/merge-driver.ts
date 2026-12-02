@@ -85,15 +85,30 @@ export const installMergeDriver = (
 };
 
 /**
- * Resolves a conflicted generated file cleanly (keeping `current` without
- * conflict markers) and records `path` in `<gitDir>/lion-generated-merged`
- * for post-merge / post-rewrite regeneration.
+ * Resolves a conflicted generated file cleanly (or performs 3-way semantic
+ * union merging for `policy/friction.json`), recording generated outputs in
+ * `<gitDir>/lion-generated-merged` for post-merge / post-rewrite regeneration.
  */
 export const resolveGeneratedMerge = (options: {
+  readonly basePath?: string | undefined;
   readonly currentPath: string;
   readonly gitDir?: string | undefined;
+  readonly otherPath?: string | undefined;
   readonly repoPath: string;
 }): void => {
+  if (
+    options.repoPath === FRICTION_LEDGER_PATH &&
+    options.basePath !== undefined &&
+    options.otherPath !== undefined
+  ) {
+    const merged = mergeFrictionJsonTexts(
+      readFileSync(options.basePath, "utf8"),
+      readFileSync(options.currentPath, "utf8"),
+      readFileSync(options.otherPath, "utf8")
+    );
+    writeFileSync(options.currentPath, merged, "utf8");
+    return;
+  }
   const content = readFileSync(options.currentPath);
   writeFileSync(options.currentPath, content);
   if (options.gitDir !== undefined && options.repoPath.length > 0) {
@@ -181,7 +196,8 @@ type LessonMergeOutcome =
 const resolveLessonEntry = (
   baseSerialized: string | undefined,
   ours: FrictionLessonAtom | undefined,
-  theirs: FrictionLessonAtom | undefined
+  theirs: FrictionLessonAtom | undefined,
+  preferOursOnConflict = false
 ): LessonMergeOutcome => {
   const oursSerialized = ours === undefined ? undefined : JSON.stringify(ours);
   const theirsSerialized =
@@ -195,6 +211,9 @@ const resolveLessonEntry = (
   if (oursSerialized === baseSerialized) {
     return { atom: theirs, ok: true };
   }
+  if (preferOursOnConflict) {
+    return { atom: ours ?? theirs, ok: true };
+  }
   return { ok: false };
 };
 
@@ -203,12 +222,14 @@ const resolveLessonEntry = (
  * `friction_lesson` id. Concurrent additions and non-overlapping edits or
  * deletions merge cleanly in deterministic order (`ours` order followed by new
  * `theirs` additions). Returns `undefined` when both sides diverge on the same
- * lesson id or when any input is malformed so git emits conflict markers.
+ * lesson id (unless `preferOursOnConflict` is enabled) or when any input is
+ * malformed so git emits conflict markers.
  */
 export const mergeFrictionLessonsJson = (
   baseText: string,
   oursText: string,
-  theirsText: string
+  theirsText: string,
+  options?: { readonly preferOursOnConflict?: boolean }
 ): string | undefined => {
   const base = parseFrictionLessons(baseText);
   const ours = parseFrictionLessons(oursText);
@@ -231,11 +252,13 @@ export const mergeFrictionLessonsJson = (
   ];
 
   const merged: FrictionLessonAtom[] = [];
+  const preferOurs = options?.preferOursOnConflict === true;
   for (const id of orderedIds) {
     const resolved = resolveLessonEntry(
       baseMap.get(id),
       oursMap.get(id),
-      theirsMap.get(id)
+      theirsMap.get(id),
+      preferOurs
     );
     if (!resolved.ok) {
       return undefined;
@@ -247,6 +270,19 @@ export const mergeFrictionLessonsJson = (
 
   return `${JSON.stringify(["begin", ["fact", ...merged]], null, 2)}\n`;
 };
+
+/**
+ * Convenience wrapper over `mergeFrictionLessonsJson` that prefers `ours` on
+ * same-id divergence and falls back to `oursText` on malformed JSON.
+ */
+export const mergeFrictionJsonTexts = (
+  baseText: string,
+  oursText: string,
+  theirsText: string
+): string =>
+  mergeFrictionLessonsJson(baseText, oursText, theirsText, {
+    preferOursOnConflict: true,
+  }) ?? oursText;
 
 /**
  * Resolves a 3-way merge of `policy/friction.json` in place by writing the

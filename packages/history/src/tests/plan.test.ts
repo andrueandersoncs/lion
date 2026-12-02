@@ -4,7 +4,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
+  type CommitSummary,
   evaluatePlan,
+  findUnclaimedCommits,
+  findUnquotedProbeBindingErrors,
+  formatClaimScaffold,
   formatNotesSchemaError,
   formatPlanReport,
   formatSaysSchemaHint,
@@ -33,6 +37,7 @@ const outcomeArb = Arbitrary.schema(
   Schema.Literals(["enabled", "disabled", "fast", "strict"])
 );
 const flagArb = Arbitrary.schema(Schema.Boolean);
+const HEX_SUFFIX_RE = /^[0-9a-f]{8}$/;
 
 describe("plan evaluation in Lion", () => {
   it.effect.prop(
@@ -271,6 +276,85 @@ describe("plan evaluation in Lion", () => {
       }
     },
     { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "findUnquotedProbeBindingErrors flags unquoted non-string env bindings inside string ops while allowing quoted literals and shadowed locals",
+    {
+      envSymbol: Arbitrary.schema(
+        Schema.Literals([
+          "repo/includes-normalized?",
+          "repo/includes-tokens?",
+          "string/includes",
+          "number/add",
+        ])
+      ),
+      op: Arbitrary.schema(
+        Schema.Literals([
+          "string/includes",
+          "repo/includes-normalized?",
+          "string/startsWith",
+        ])
+      ),
+      quoted: flagArb,
+      shadowed: flagArb,
+    },
+    ({ envSymbol, op, quoted, shadowed }) => {
+      const env: Record<string, unknown> = {
+        [envSymbol]: () => true,
+        plainText: "ok",
+      };
+      const arg = quoted ? ["quote", envSymbol] : envSymbol;
+      const program = shadowed
+        ? ["begin", ["define", envSymbol, ["quote", "local"]], [op, "src", arg]]
+        : ["begin", ["define", "src", ["quote", "hello"]], [op, "src", arg]];
+      const probe: Probe = {
+        area: "record",
+        case: "lint-binding-case",
+        program,
+      };
+      const errors = findUnquotedProbeBindingErrors([probe], env);
+      const shouldFlag = !(quoted || shadowed);
+      expect(errors.length === 1).toBe(shouldFlag);
+      if (shouldFlag) {
+        expect(errors[0]).toContain(`["quote", "${envSymbol}"]`);
+      }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "findUnclaimedCommits selects only feat/fix commits not covered by explicit prefixes or note-touching commits, and formatClaimScaffold includes short hash",
+    {
+      claimedByNote: flagArb,
+      claimedByPrefix: flagArb,
+      commitType: Arbitrary.schema(
+        Schema.Literals(["feat", "fix", "chore", "docs", "refactor", "perf"])
+      ),
+      hexSuffix: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(HEX_SUFFIX_RE))
+      ),
+      scoped: flagArb,
+    },
+    ({ claimedByNote, claimedByPrefix, commitType, hexSuffix, scoped }) => {
+      const hash = `abc${hexSuffix}0123456789`;
+      const subject = `${commitType}${scoped ? "(metrics)" : ""}: sample change`;
+      const commits: CommitSummary[] = [{ hash, subject }];
+      const prefixes = new Set<string>(
+        claimedByPrefix ? [hash.slice(0, 7)] : []
+      );
+      const noteTouched = new Set<string>(claimedByNote ? [hash] : []);
+      const unclaimed = findUnclaimedCommits(commits, prefixes, noteTouched);
+      const isFeatOrFix = commitType === "feat" || commitType === "fix";
+      const expectedUnclaimed =
+        isFeatOrFix && !claimedByPrefix && !claimedByNote;
+      expect(unclaimed.length === 1).toBe(expectedUnclaimed);
+      const scaffold = formatClaimScaffold(commits[0] as CommitSummary);
+      expect(scaffold).toContain(hash.slice(0, 7));
+      expect(scaffold).toContain('"commits"');
+      expect(scaffold).toContain("<copy exact sentence from note prose>");
+    },
+    { arbitrary: { runs: 50 } }
   );
 
   it.effect.prop(
