@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 311 questions have been decided, 159 records explain them, and of what the records assert, 806 hold when Lion is run, 0 are broken, 482 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 312 questions have been decided, 160 records explain them, and of what the records assert, 809 hold when Lion is run, 0 are broken, 483 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -317,6 +317,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`history-plan-schema-validation`](#history-plan-schema-validation) | `validate-plan-claims-against-frame-schema` | [Validate plan claims and probes against 01-frame.src.json in history plan and drop stale docs/lion-ui.js from regen](#history-plan-schema-validation) |
 | 2026-12-02 | [`affected-non-runtime-root-files`](#affected-non-runtime-root-files) | `exclude-declared-non-runtime-root-files-in-affected-rules` | [Exclude non-runtime root files from affected blast radius and shard interop grid tests](#affected-root-and-grid-sharding) |
 | 2026-12-02 | [`grid-sharding-and-slow-test-headroom`](#grid-sharding-and-slow-test-headroom) | `shard-grid-property-and-use-trace-scaled-timeouts` | [Exclude non-runtime root files from affected blast radius and shard interop grid tests](#affected-root-and-grid-sharding) |
+| 2026-12-02 | [`research-single-process-replay-and-ontology`](#research-single-process-replay-and-ontology) | `single-cli-batch-replay-and-decision-coupled-ontology` | [Single-process batch replay in lion-research and decision-coupled research ontology](#research-single-process-replay-and-ontology) |
 
 <a id="program-representation"></a>
 
@@ -7299,3 +7300,34 @@ Recorded 2026-12-02 in `history/notes/affected-root-and-grid-sharding.json`.
 Now: `shard-grid-property-and-use-trace-scaled-timeouts`.
 
 - 2026-12-02 `grid-sharding-and-slow-test-headroom`: `shard-grid-property-and-use-trace-scaled-timeouts` over `reduce-property-runs-to-fit-old-timeouts`: "Add `partitionExpressions` and `runGridFor` in `packages/metrics/src/grid.ts` to shard the 131-expression interop grid property in `packages/metrics/src/tests/grid.test.ts` across 4 balanced expression slices (preserving all 100 runs per slice across every expression and position), add `traceTimeoutScale` / `scaledTestTimeout` in `packages/metrics/src/reach.ts`, and give both `grid.test.ts` and `reasoning-skill.test.ts` load-safe, trace-scaled per-test timeouts." (`affected-root-and-grid-sharding.json`)
+
+<a id="research-single-process-replay-and-ontology"></a>
+
+## research-single-process-replay-and-ontology
+
+Now: `single-cli-batch-replay-and-decision-coupled-ontology`.
+
+- 2026-12-02 `research-single-process-replay-and-ontology`: `single-cli-batch-replay-and-decision-coupled-ontology` over `direct-core-import-in-replay-script`: "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`." (`research-single-process-replay-and-ontology.json`)
+
+<a id="research-single-process-replay-and-ontology"></a>
+
+### Single-process batch replay in lion-research and decision-coupled research ontology
+
+Recorded 2026-12-02 in `history/notes/research-single-process-replay-and-ontology.json`.
+
+**Context.** Replaying the 105-step `research/` model spawned 105 separate Lion CLI processes and serialized `model.json` 105 times (~4 minutes), even though `@lionlang/cli` already evaluates multiple positional program files in order against one in-memory `LogicDatabase`. In parallel, the shared research ontology (`research/steps/01-frame.src.json`) treated `caveat` as purely decorative, never coupling Lion's Goal #1 (deep-integration composability) or Goal #2 (avoiding dual-path complexity) into `verdict`, `to_build`, or `passed_over`.
+
+**Decision.** Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`.
+
+**Consequences.** Full 105-step `research/` replay drops from ~245 s to 4.42 s under Bun (~55x faster) with byte-identical `model.json` output, and future research runs automatically separate inherent limits, threshold-gated tradeoffs, dual-path complexity deferrals, and composability breaks.
+
+**Alternatives considered.**
+
+- Import `@lionlang/core` directly inside `skills/lion-research/scripts/replay.mjs`. Violates the recorded decision that skill scripts always invoke `LION_CLI` or published `@lionlang/cli` rather than coupling to a local copy of `@lionlang/core`.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-single-process-replay-and-ontology`: `single-cli-batch-replay-and-decision-coupled-ontology`. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
+- Holds when Lion is run: rule `research-replay-single-invocation-and-typed-ontology` holds. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
+- Holds when Lion is run: `research-replay-batch-mode` is `single-invocation`. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
+- Holds when Lion is run: `research-ontology-composability-complexity` is `decision-coupled`. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
