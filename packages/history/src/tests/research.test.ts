@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { run } from "@lionlang/core/evaluation/evaluate";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { copyOf, LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import { formsOf, REPOSITORY } from "../record.ts";
@@ -208,12 +208,27 @@ const world: Arbitrary.Arbitrary<World> = Arbitrary.flatMap(
 const RECORD_CORE = join(REPOSITORY, "history/core.json");
 const LINKS = join(REPOSITORY, "history/research/steps/05-links.src.json");
 
-const programOf = (w: World, question: unknown) => [
+/** Preloaded base database holding the static skill core, frame, record core, and links rules. */
+const frameBaseDbPromise: Promise<LogicDatabase> = Effect.runPromise(
+  Effect.gen(function* () {
+    const db = new LogicDatabase();
+    yield* run(
+      [
+        "begin",
+        ...read(SKILL_CORE),
+        ...read(FRAME),
+        ...read(RECORD_CORE),
+        ...read(LINKS),
+      ] as never,
+      stdlib,
+      { database: db }
+    );
+    return db;
+  })
+);
+
+const worldDeltaProgram = (w: World, question: unknown) => [
   "begin",
-  ...read(SKILL_CORE),
-  ...read(FRAME),
-  ...read(RECORD_CORE),
-  ...read(LINKS),
   [
     "fact",
     ...w.sources.map((s) => [
@@ -554,9 +569,12 @@ describe("the research frame", () => {
     { w: world },
     ({ w }) =>
       Effect.gen(function* () {
-        const answers = (yield* run(programOf(w, QUESTIONS) as never, stdlib, {
-          database: new LogicDatabase(),
-        })) as Record<string, string[]>;
+        const baseDb = yield* Effect.promise(() => frameBaseDbPromise);
+        const answers = (yield* run(
+          worldDeltaProgram(w, QUESTIONS) as never,
+          stdlib,
+          { database: copyOf(baseDb, [], true) }
+        )) as Record<string, string[]>;
         const expected = model(w);
         for (const [name, rows] of Object.entries(expected)) {
           expect(
@@ -611,10 +629,11 @@ describe("a chain of figures", () => {
     { w: chain },
     ({ w }) =>
       Effect.gen(function* () {
+        const baseDb = yield* Effect.promise(() => frameBaseDbPromise);
         const answers = (yield* run(
-          programOf(w, { chainBreak: QUESTIONS.chainBreak }) as never,
+          worldDeltaProgram(w, { chainBreak: QUESTIONS.chainBreak }) as never,
           stdlib,
-          { database: new LogicDatabase() }
+          { database: copyOf(baseDb, [], true) }
         )) as { chainBreak: string[] };
         expect([...new Set(answers.chainBreak.map(unquote))].sort()).toEqual(
           model(w).chainBreak.map(unquote)
@@ -648,7 +667,31 @@ const keys = (pairs: readonly Pair[]) => pairs.map(key).sort();
 const minus = (pairs: readonly Pair[], away: readonly Pair[]) =>
   pairs.filter((pair) => !away.some((other) => key(other) === key(pair)));
 
-const findingsProgram = (sets: {
+const findingsBaseDbPromise: Promise<LogicDatabase> = Effect.runPromise(
+  Effect.gen(function* () {
+    const db = new LogicDatabase();
+    yield* run(
+      [
+        "begin",
+        ...read(SKILL_CORE),
+        ...read(FINDINGS),
+        [
+          "fact",
+          ...ASSUMPTIONS.map((id) => [
+            "assumption",
+            ["quote", id],
+            ["quote", `the statement of ${id}`],
+          ]),
+        ],
+      ] as never,
+      stdlib,
+      { database: db }
+    );
+    return db;
+  })
+);
+
+const findingsDeltaProgram = (sets: {
   accepted: readonly Pair[];
   known: readonly Pair[];
   violated: readonly Pair[];
@@ -674,16 +717,6 @@ const findingsProgram = (sets: {
   ];
   return [
     "begin",
-    ...read(SKILL_CORE),
-    ...read(FINDINGS),
-    [
-      "fact",
-      ...ASSUMPTIONS.map((id) => [
-        "assumption",
-        ["quote", id],
-        ["quote", `the statement of ${id}`],
-      ]),
-    ],
     ...facts("violated", sets.violated, []),
     ...facts("accepted", sets.accepted, [["quote", "a reason"]]),
     ...facts("known", sets.known, [["quote", "a note"]]),
@@ -701,10 +734,11 @@ describe("the research's findings", () => {
     { accepted: someOf, known: someOf, violated: someOf },
     ({ accepted, known, violated }) =>
       Effect.gen(function* () {
+        const baseDb = yield* Effect.promise(() => findingsBaseDbPromise);
         const got = (yield* run(
-          findingsProgram({ accepted, known, violated }) as never,
+          findingsDeltaProgram({ accepted, known, violated }) as never,
           stdlib,
-          { database: new LogicDatabase() }
+          { database: copyOf(baseDb, [], true) }
         )) as Record<string, string[]>;
         const open = minus(violated, accepted).filter(
           (pair) => pair.assumption !== "every-commit-read"
