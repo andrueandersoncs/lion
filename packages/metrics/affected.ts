@@ -25,24 +25,28 @@
 //                                    test it names picked for it?
 //   bun run affected --replay 30     the last 30 commits: what picking would
 //                                    have run, beside everything
-import { runAffectedCli } from "./src/affected-cli.ts";
+import { type AffectedCliOptions, runAffectedCli } from "./src/affected-cli.ts";
 import { readArguments } from "./src/report.ts";
 
-const args = readArguments(process.argv.slice(2), [
-  "against",
-  "only",
-  "replay",
-]);
+/** Parses CLI argv into structured options for `runAffectedCli`. */
+export const parseAffectedArgs = (
+  argv: readonly string[]
+): AffectedCliOptions => {
+  const args = readArguments(argv, ["against", "only", "replay"]);
+  return {
+    against: args.option("against"),
+    changed: args.flag("changed"),
+    check: args.flag("check"),
+    map: args.flag("map"),
+    only: args.option("only"),
+    replay: args.option("replay"),
+    resume: args.flag("resume"),
+    run: args.flag("run"),
+    spine: args.flag("spine"),
+    status: args.flag("status"),
+  };
+};
 
-await runAffectedCli({
-  against: args.option("against"),
-  changed: args.flag("changed"),
-  check: args.flag("check"),
-  map: args.flag("map"),
-  only: args.option("only"),
-  replay: args.option("replay"),
-  resume: args.flag("resume"),
-  run: args.flag("run"),
-  spine: args.flag("spine"),
-  status: args.flag("status"),
-});
+if (import.meta.main) {
+  await runAffectedCli(parseAffectedArgs(process.argv.slice(2)));
+}

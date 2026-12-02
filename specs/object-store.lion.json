@@ -40,16 +40,27 @@
         "ProllyNode",
         "ProllyRoot"
       ]
+    },
+    {
+      "from": "@/logic/envelope",
+      "names": [
+        "sha256Hex"
+      ]
     }
   ],
   "interfaces": {
-    "ObjectStore": "{\n  readonly delete: (path: string) => Effect.Effect<void, LogicError>;\n  readonly get: (\n    path: string\n  ) => Effect.Effect<Uint8Array | undefined, LogicError>;\n  readonly list: (\n    prefix: string\n  ) => Effect.Effect<readonly string[], LogicError>;\n  readonly put: (\n    path: string,\n    data: Uint8Array\n  ) => Effect.Effect<void, LogicError>;\n  /**\n   * Atomic create-if-not-exists (`If-None-Match: *`). Fails with\n   * `ConflictError` if an object already exists at `path`.\n   */\n  readonly putIfNotExists: (\n    path: string,\n    data: Uint8Array\n  ) => Effect.Effect<void, ConflictError | LogicError>;\n}",
+    "ObjectStore": "{\n  readonly delete: (path: string) => Effect.Effect<void, LogicError>;\n  readonly get: (\n    path: string\n  ) => Effect.Effect<Uint8Array | undefined, LogicError>;\n  readonly list: (\n    prefix: string\n  ) => Effect.Effect<readonly string[], LogicError>;\n  readonly put: (\n    path: string,\n    data: Uint8Array\n  ) => Effect.Effect<void, LogicError>;\n  /**\n   * Atomic create-if-not-exists (`If-None-Match: *`). Fails with\n   * `ConflictError` if an object already exists at `path`.\n   */\n  readonly putIfNotExists: (\n    path: string,\n    data: Uint8Array\n  ) => Effect.Effect<void, ConflictError | LogicError>;\n  /** Optional object metadata used for orphan GC grace windows. */\n  readonly stat?: (\n    path: string\n  ) => Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError>;\n}",
     "CheckpointPointer": "{\n  readonly path: string;\n  readonly revision: number;\n  readonly timestampMs: number;\n}",
     "SnapshotPin": "{\n  readonly id: string;\n  readonly manifestId: number;\n  readonly revision: number;\n}",
-    "ObjectStoreManifest": "{\n  readonly checkpoints: readonly CheckpointPointer[];\n  readonly lastCompactedRevision: number;\n  readonly latestRevision: number;\n  readonly manifestId: number;\n  readonly pins: readonly SnapshotPin[];\n  readonly writerEpoch: number;\n}",
+    "ObjectStoreManifest": "{\n  readonly checkpoints: readonly CheckpointPointer[];\n  readonly lastCompactedRevision: number;\n  readonly latestRevision: number;\n  readonly manifestId: number;\n  readonly pins: readonly SnapshotPin[];\n  readonly retired?: readonly RetiredObject[];\n  readonly writerEpoch: number;\n}",
     "private:StoredWalRecord": "{\n  readonly entries?: readonly JournalEntry[];\n  readonly entry?: JournalEntry;\n  readonly writerEpoch: number;\n}",
-    "CompactionGcResult": "{\n  readonly deletedBlocks: number;\n  readonly deletedCheckpoints: number;\n  readonly deletedManifests: number;\n  readonly deletedWalObjects: number;\n  readonly manifestId: number;\n}",
-    "DurableObjectStorageLike": "{\n  readonly delete: (key: string) => Promise<boolean> | boolean;\n  readonly get: <T = Uint8Array>(\n    key: string\n  ) => Promise<T | undefined> | T | undefined;\n  readonly list: <T = Uint8Array>(options?: {\n    readonly prefix?: string;\n  }) => Promise<Map<string, T>> | Map<string, T>;\n  readonly put: (key: string, value: Uint8Array) => Promise<void> | void;\n  readonly transaction: <T>(\n    closure: (txn: DurableObjectStorageLike) => Promise<T>\n  ) => Promise<T>;\n}"
+    "CompactionGcResult": "{\n  readonly deletedBlocks: number;\n  readonly deletedCheckpoints: number;\n  readonly deletedManifests: number;\n  readonly deletedWalObjects: number;\n  readonly dryRun?: boolean;\n  readonly manifestId: number;\n  readonly skippedGrace?: number;\n}",
+    "DurableObjectStorageLike": "{\n  readonly delete: (key: string) => Promise<boolean> | boolean;\n  readonly get: <T = Uint8Array>(\n    key: string\n  ) => Promise<T | undefined> | T | undefined;\n  readonly list: <T = Uint8Array>(options?: {\n    readonly prefix?: string;\n  }) => Promise<Map<string, T>> | Map<string, T>;\n  readonly put: (key: string, value: Uint8Array) => Promise<void> | void;\n  readonly transaction: <T>(\n    closure: (txn: DurableObjectStorageLike) => Promise<T>\n  ) => Promise<T>;\n}",
+    "RetiredObject": "{\n  readonly path: string;\n  readonly retiredAtMs: number;\n  readonly retiredInManifest: number;\n}",
+    "CommitFileEntry": "{\n  readonly name: string;\n  readonly sha256: string;\n  readonly size: number;\n}",
+    "CommitMarker": "{\n  readonly files: readonly CommitFileEntry[];\n  readonly format: 1;\n}",
+    "GcOptions": "{\n  readonly dryRun?: boolean;\n  readonly graceMs?: number;\n  readonly nowMs?: number;\n  readonly orphanGraceMs?: number;\n  readonly sweepBlocks?: boolean;\n}",
+    "private:FailpointEntry": "{\n  hits: number;\n  readonly message: string;\n  readonly triggerAt: number;\n}"
   },
   "constants": [
     {
@@ -115,6 +126,33 @@
           0
         ]
       ]
+    },
+    {
+      "name": "COMMIT_MARKER_NAME",
+      "export": true,
+      "runtimeOnly": true,
+      "value": "_COMMIT"
+    },
+    {
+      "name": "DEFAULT_GC_GRACE_MS",
+      "export": true,
+      "runtimeOnly": true,
+      "value": 3600000
+    },
+    {
+      "name": "DEFAULT_GC_ORPHAN_GRACE_MS",
+      "export": true,
+      "runtimeOnly": true,
+      "value": 86400000
+    },
+    {
+      "name": "failpoints",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Map<string, FailpointEntry>"
+      ]
     }
   ],
   "classes": [
@@ -130,6 +168,14 @@
           "init": [
             "new",
             "Map<string, Uint8Array>"
+          ]
+        },
+        {
+          "name": "modifiedAt",
+          "modifiers": "private readonly",
+          "init": [
+            "new",
+            "Map<string, number>"
           ]
         }
       ],
@@ -236,6 +282,27 @@
                           "data"
                         ]
                       ]
+                    ],
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "modifiedAt"
+                        ],
+                        "set",
+                        "path",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Date"
+                          ],
+                          "now"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -310,6 +377,24 @@
                         "new",
                         "Uint8Array",
                         "data"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "modifiedAt"
+                      ],
+                      "set",
+                      "path",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
                       ]
                     ],
                     [
@@ -419,6 +504,113 @@
                         ],
                         "delete",
                         "path"
+                      ]
+                    ],
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "modifiedAt"
+                        ],
+                        "delete",
+                        "path"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "stat",
+          "params": [
+            [
+              "path",
+              "string"
+            ]
+          ],
+          "returns": "Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "sync",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "bytes",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "objects"
+                        ],
+                        "get",
+                        "path"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        "bytes",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "begin",
+                        [
+                          "return",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "modifiedAtMs",
+                          [
+                            "??",
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "this",
+                                "modifiedAt"
+                              ],
+                              "get",
+                              "path"
+                            ],
+                            0
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "size",
+                          [
+                            ".",
+                            "bytes",
+                            "byteLength"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -1201,60 +1393,70 @@
                   ]
                 ],
                 [
+                  "yield*",
+                  [
+                    "checkFailpoint",
+                    "wal.put.before"
+                  ]
+                ],
+                [
                   "define",
                   "record",
                   [
-                    "cond",
+                    "as",
                     [
+                      "cond",
                       [
-                        "=",
                         [
-                          ".",
-                          "entries",
-                          "length"
-                        ],
-                        1
-                      ],
-                      [
-                        "object/spread",
-                        [
-                          "kv",
-                          "entry",
-                          "last"
-                        ],
-                        [
-                          "kv",
-                          "writerEpoch",
+                          "=",
                           [
                             ".",
-                            "this",
-                            "_writerEpoch"
+                            "entries",
+                            "length"
+                          ],
+                          1
+                        ],
+                        [
+                          "object/spread",
+                          [
+                            "kv",
+                            "entry",
+                            "last"
+                          ],
+                          [
+                            "kv",
+                            "writerEpoch",
+                            [
+                              ".",
+                              "this",
+                              "_writerEpoch"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "object/spread",
+                          [
+                            "kv",
+                            "entries",
+                            "entries"
+                          ],
+                          [
+                            "kv",
+                            "writerEpoch",
+                            [
+                              ".",
+                              "this",
+                              "_writerEpoch"
+                            ]
                           ]
                         ]
                       ]
                     ],
-                    [
-                      "else",
-                      [
-                        "object/spread",
-                        [
-                          "kv",
-                          "entries",
-                          "entries"
-                        ],
-                        [
-                          "kv",
-                          "writerEpoch",
-                          [
-                            ".",
-                            "this",
-                            "_writerEpoch"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  "StoredWalRecord"
+                    "StoredWalRecord"
+                  ]
                 ],
                 [
                   "define",
@@ -1370,39 +1572,49 @@
                 [
                   "yield*",
                   [
-                    ".call",
-                    "this",
-                    "updateManifest",
+                    "checkFailpoint",
+                    "wal.put.after_before_manifest"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
                     [
-                      "lambda",
+                      ".call",
+                      "this",
+                      "updateManifest",
                       [
-                        "current"
-                      ],
-                      [
-                        "object/spread",
+                        "lambda",
                         [
-                          "...",
                           "current"
                         ],
                         [
-                          "kv",
-                          "latestRevision",
+                          "object/spread",
                           [
-                            ".call",
+                            "...",
+                            "current"
+                          ],
+                          [
+                            "kv",
+                            "latestRevision",
                             [
-                              "global",
-                              "Math"
-                            ],
-                            "max",
-                            [
-                              ".",
-                              "current",
-                              "latestRevision"
-                            ],
-                            [
-                              ".",
-                              "last",
-                              "revision"
+                              ".call",
+                              [
+                                "global",
+                                "Math"
+                              ],
+                              "max",
+                              [
+                                ".",
+                                "current",
+                                "latestRevision"
+                              ],
+                              [
+                                ".",
+                                "last",
+                                "revision"
+                              ]
                             ]
                           ]
                         ]
@@ -1751,16 +1963,20 @@
                   ]
                 ],
                 [
+                  "yield*",
+                  [
+                    "checkFailpoint",
+                    "checkpoint.put.before"
+                  ]
+                ],
+                [
                   "define",
                   "path",
                   [
                     ".call",
                     "this",
                     "seqPath",
-                    [
-                      "quote",
-                      "checkpoints"
-                    ],
+                    "checkpoints",
                     [
                       ".",
                       "checkpoint",
@@ -1788,40 +2004,143 @@
                 [
                   "yield*",
                   [
-                    ".call",
-                    "this",
-                    "updateManifest",
+                    "checkFailpoint",
+                    "checkpoint.put.after_before_manifest"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
                     [
-                      "lambda",
+                      ".call",
+                      "this",
+                      "updateManifest",
                       [
-                        "current"
-                      ],
-                      [
-                        "begin",
+                        "lambda",
                         [
-                          "define",
-                          "filtered",
+                          "current"
+                        ],
+                        [
+                          "begin",
                           [
-                            ".call",
+                            "define",
+                            "filtered",
                             [
-                              ".",
-                              "current",
-                              "checkpoints"
-                            ],
-                            "filter",
-                            [
-                              "lambda",
+                              ".call",
                               [
-                                "cp"
+                                ".",
+                                "current",
+                                "checkpoints"
+                              ],
+                              "filter",
+                              [
+                                "lambda",
+                                [
+                                  "cp"
+                                ],
+                                [
+                                  "not",
+                                  [
+                                    "=",
+                                    [
+                                      ".",
+                                      "cp",
+                                      "revision"
+                                    ],
+                                    [
+                                      ".",
+                                      "checkpoint",
+                                      "revision"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "return",
+                            [
+                              "object/spread",
+                              [
+                                "...",
+                                "current"
                               ],
                               [
-                                "not",
+                                "kv",
+                                "checkpoints",
                                 [
-                                  "=",
+                                  ".call",
+                                  [
+                                    "array/make",
+                                    [
+                                      "spread",
+                                      "filtered"
+                                    ],
+                                    [
+                                      "object/spread",
+                                      [
+                                        "kv",
+                                        "path",
+                                        "path"
+                                      ],
+                                      [
+                                        "kv",
+                                        "revision",
+                                        [
+                                          ".",
+                                          "checkpoint",
+                                          "revision"
+                                        ]
+                                      ],
+                                      [
+                                        "kv",
+                                        "timestampMs",
+                                        [
+                                          ".",
+                                          "checkpoint",
+                                          "timestampMs"
+                                        ]
+                                      ]
+                                    ]
+                                  ],
+                                  "sort",
+                                  [
+                                    "lambda",
+                                    [
+                                      "a",
+                                      "b"
+                                    ],
+                                    [
+                                      "number/subtract",
+                                      [
+                                        ".",
+                                        "a",
+                                        "revision"
+                                      ],
+                                      [
+                                        ".",
+                                        "b",
+                                        "revision"
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "kv",
+                                "lastCompactedRevision",
+                                [
+                                  ".call",
+                                  [
+                                    "global",
+                                    "Math"
+                                  ],
+                                  "max",
                                   [
                                     ".",
-                                    "cp",
-                                    "revision"
+                                    "current",
+                                    "lastCompactedRevision"
                                   ],
                                   [
                                     ".",
@@ -1829,120 +2148,27 @@
                                     "revision"
                                   ]
                                 ]
-                              ]
-                            ]
-                          ]
-                        ],
-                        [
-                          "return",
-                          [
-                            "object/spread",
-                            [
-                              "...",
-                              "current"
-                            ],
-                            [
-                              "kv",
-                              "checkpoints",
+                              ],
                               [
-                                ".call",
+                                "kv",
+                                "latestRevision",
                                 [
-                                  "array/make",
+                                  ".call",
                                   [
-                                    "spread",
-                                    "filtered"
+                                    "global",
+                                    "Math"
+                                  ],
+                                  "max",
+                                  [
+                                    ".",
+                                    "current",
+                                    "latestRevision"
                                   ],
                                   [
-                                    "object/spread",
-                                    [
-                                      "kv",
-                                      "path",
-                                      "path"
-                                    ],
-                                    [
-                                      "kv",
-                                      "revision",
-                                      [
-                                        ".",
-                                        "checkpoint",
-                                        "revision"
-                                      ]
-                                    ],
-                                    [
-                                      "kv",
-                                      "timestampMs",
-                                      [
-                                        ".",
-                                        "checkpoint",
-                                        "timestampMs"
-                                      ]
-                                    ]
+                                    ".",
+                                    "checkpoint",
+                                    "revision"
                                   ]
-                                ],
-                                "sort",
-                                [
-                                  "lambda",
-                                  [
-                                    "a",
-                                    "b"
-                                  ],
-                                  [
-                                    "number/subtract",
-                                    [
-                                      ".",
-                                      "a",
-                                      "revision"
-                                    ],
-                                    [
-                                      ".",
-                                      "b",
-                                      "revision"
-                                    ]
-                                  ]
-                                ]
-                              ]
-                            ],
-                            [
-                              "kv",
-                              "lastCompactedRevision",
-                              [
-                                ".call",
-                                [
-                                  "global",
-                                  "Math"
-                                ],
-                                "max",
-                                [
-                                  ".",
-                                  "current",
-                                  "lastCompactedRevision"
-                                ],
-                                [
-                                  ".",
-                                  "checkpoint",
-                                  "revision"
-                                ]
-                              ]
-                            ],
-                            [
-                              "kv",
-                              "latestRevision",
-                              [
-                                ".call",
-                                [
-                                  "global",
-                                  "Math"
-                                ],
-                                "max",
-                                [
-                                  ".",
-                                  "current",
-                                  "latestRevision"
-                                ],
-                                [
-                                  ".",
-                                  "checkpoint",
-                                  "revision"
                                 ]
                               ]
                             ]
@@ -2156,18 +2382,27 @@
           ]
         },
         {
-          "doc": "Deletes obsolete unpinned manifests, WAL objects, obsolete checkpoints, and (by default) sweeps unreachable content-addressed Prolly chunks in `blocks/` after marking every live checkpoint and persisted spine across the store.",
-          "name": "gc",
+          "name": "retireAndReapCheckpoints",
+          "modifiers": "private",
           "params": [
             [
-              "options",
-              "{ readonly sweepBlocks?: boolean }",
-              [
-                "object/spread"
-              ]
+              "manifest",
+              "ObjectStoreManifest"
+            ],
+            [
+              "graceMs",
+              "number"
+            ],
+            [
+              "nowMs",
+              "number"
+            ],
+            [
+              "dryRun",
+              "boolean"
             ]
           ],
-          "returns": "Effect.Effect<CompactionGcResult, LogicError>",
+          "returns": "Effect.Effect<{ readonly deletedCheckpoints: number; readonly manifest: ObjectStoreManifest; readonly skippedGrace: number }, LogicError>",
           "body": [
             "begin",
             [
@@ -2176,20 +2411,8 @@
                 "effect/gen-self",
                 "this",
                 [
-                  "let",
-                  "manifest",
-                  [
-                    "yield*",
-                    [
-                      ".call",
-                      "this",
-                      "readLatestManifest"
-                    ]
-                  ]
-                ],
-                [
                   "define",
-                  "retainedCheckpoints",
+                  "retained",
                   [
                     "retainedCheckpointsFor",
                     "manifest"
@@ -2197,7 +2420,7 @@
                 ],
                 [
                   "define",
-                  "obsoleteCheckpoints",
+                  "obsolete",
                   [
                     ".call",
                     [
@@ -2215,7 +2438,7 @@
                         "not",
                         [
                           ".call",
-                          "retainedCheckpoints",
+                          "retained",
                           "has",
                           [
                             ".",
@@ -2228,38 +2451,184 @@
                   ]
                 ],
                 [
+                  "define",
+                  "existingRetired",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "manifest",
+                      "retired"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "newlyRetired",
+                  [
+                    ".call",
+                    "obsolete",
+                    "map",
+                    [
+                      "lambda",
+                      [
+                        "cp"
+                      ],
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "path",
+                          [
+                            ".",
+                            "cp",
+                            "path"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "retiredAtMs",
+                          "nowMs"
+                        ],
+                        [
+                          "kv",
+                          "retiredInManifest",
+                          [
+                            ".",
+                            "manifest",
+                            "manifestId"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "allRetired",
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      "existingRetired"
+                    ],
+                    [
+                      "spread",
+                      "newlyRetired"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "due",
+                  [
+                    ".call",
+                    "allRetired",
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        "r"
+                      ],
+                      [
+                        "number/greaterThanOrEqualTo",
+                        [
+                          "number/subtract",
+                          "nowMs",
+                          [
+                            ".",
+                            "r",
+                            "retiredAtMs"
+                          ]
+                        ],
+                        "graceMs"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "keptRetired",
+                  [
+                    ".call",
+                    "allRetired",
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        "r"
+                      ],
+                      [
+                        "number/lessThan",
+                        [
+                          "number/subtract",
+                          "nowMs",
+                          [
+                            ".",
+                            "r",
+                            "retiredAtMs"
+                          ]
+                        ],
+                        "graceMs"
+                      ]
+                    ]
+                  ]
+                ],
+                [
                   "let",
-                  "deletedCheckpoints",
-                  0
+                  "nextManifest",
+                  "manifest"
                 ],
                 [
                   "if",
                   [
                     "and",
                     [
-                      "number/greaterThan",
-                      [
-                        ".",
-                        "obsoleteCheckpoints",
-                        "length"
-                      ],
-                      0
+                      "not",
+                      "dryRun"
                     ],
                     [
-                      "number/greaterThan",
+                      "and",
                       [
-                        ".",
-                        "manifest",
-                        "manifestId"
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "manifest",
+                          "manifestId"
+                        ],
+                        0
                       ],
-                      0
+                      [
+                        "or",
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "obsolete",
+                            "length"
+                          ],
+                          0
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "due",
+                            "length"
+                          ],
+                          0
+                        ]
+                      ]
                     ]
                   ],
                   [
                     "begin",
                     [
                       "set!",
-                      "manifest",
+                      "nextManifest",
                       [
                         "yield*",
                         [
@@ -2295,7 +2664,7 @@
                                     ],
                                     [
                                       ".call",
-                                      "retainedCheckpoints",
+                                      "retained",
                                       "has",
                                       [
                                         ".",
@@ -2305,38 +2674,58 @@
                                     ]
                                   ]
                                 ]
+                              ],
+                              [
+                                "kv",
+                                "retired",
+                                "keptRetired"
                               ]
                             ]
                           ]
                         ]
                       ]
+                    ]
+                  ]
+                ],
+                [
+                  "let",
+                  "deletedCheckpoints",
+                  0
+                ],
+                [
+                  "for-of",
+                  "r",
+                  "due",
+                  [
+                    "if",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "r",
+                        "path"
+                      ],
+                      "startsWith",
+                      [
+                        "template",
+                        [
+                          ".",
+                          "this",
+                          "prefix"
+                        ],
+                        [
+                          "quote",
+                          "checkpoints/"
+                        ]
+                      ]
                     ],
                     [
-                      "for-of",
-                      "cp",
-                      "obsoleteCheckpoints",
+                      "begin",
                       [
                         "if",
                         [
-                          ".call",
-                          [
-                            ".",
-                            "cp",
-                            "path"
-                          ],
-                          "startsWith",
-                          [
-                            "template",
-                            [
-                              ".",
-                              "this",
-                              "prefix"
-                            ],
-                            [
-                              "quote",
-                              "checkpoints/"
-                            ]
-                          ]
+                          "not",
+                          "dryRun"
                         ],
                         [
                           "begin",
@@ -2352,16 +2741,265 @@
                               "delete",
                               [
                                 ".",
-                                "cp",
+                                "r",
                                 "path"
                               ]
                             ]
-                          ],
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "deletedCheckpoints",
+                        [
+                          "number/add",
+                          "deletedCheckpoints",
+                          1
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "deletedCheckpoints",
+                      "deletedCheckpoints"
+                    ],
+                    [
+                      "kv",
+                      "manifest",
+                      "nextManifest"
+                    ],
+                    [
+                      "kv",
+                      "skippedGrace",
+                      [
+                        ".",
+                        "keptRetired",
+                        "length"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Deletes obsolete unpinned manifests, WAL objects, obsolete checkpoints, and (by default) sweeps unreachable content-addressed Prolly chunks in `blocks/` after marking every live checkpoint and persisted spine across the store.",
+          "name": "gc",
+          "params": [
+            [
+              "options",
+              "GcOptions",
+              [
+                "object/spread"
+              ]
+            ]
+          ],
+          "returns": "Effect.Effect<CompactionGcResult, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "graceMs",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "options",
+                      "graceMs"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "orphanGraceMs",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "options",
+                      "orphanGraceMs"
+                    ],
+                    "graceMs"
+                  ]
+                ],
+                [
+                  "define",
+                  "nowMs",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "options",
+                      "nowMs"
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Date"
+                      ],
+                      "now"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "dryRun",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "dryRun"
+                    ],
+                    true
+                  ]
+                ],
+                [
+                  "define",
+                  "initial",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "readLatestManifest"
+                    ]
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    "checkFailpoint",
+                    "gc.before_delete"
+                  ]
+                ],
+                [
+                  "define",
+                  "reaped",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "retireAndReapCheckpoints",
+                      "initial",
+                      "graceMs",
+                      "nowMs",
+                      "dryRun"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "manifest",
+                  [
+                    ".",
+                    "reaped",
+                    "manifest"
+                  ]
+                ],
+                [
+                  "define",
+                  "rechecked",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "readLatestManifest"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      "dryRun"
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "rechecked",
+                          "manifestId"
+                        ],
+                        [
+                          ".",
+                          "manifest",
+                          "manifestId"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "deletedBlocks",
+                          0
+                        ],
+                        [
+                          "kv",
+                          "deletedCheckpoints",
                           [
-                            "assign",
-                            "deletedCheckpoints",
-                            "+=",
-                            1
+                            ".",
+                            "reaped",
+                            "deletedCheckpoints"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "deletedManifests",
+                          0
+                        ],
+                        [
+                          "kv",
+                          "deletedWalObjects",
+                          0
+                        ],
+                        [
+                          "kv",
+                          "dryRun",
+                          "dryRun"
+                        ],
+                        [
+                          "kv",
+                          "manifestId",
+                          [
+                            ".",
+                            "rechecked",
+                            "manifestId"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "skippedGrace",
+                          [
+                            ".",
+                            "reaped",
+                            "skippedGrace"
                           ]
                         ]
                       ]
@@ -2417,7 +3055,7 @@
                 ],
                 [
                   "define",
-                  "deletedManifests",
+                  "manifestSweep",
                   [
                     "yield*",
                     [
@@ -2453,13 +3091,16 @@
                             "id"
                           ]
                         ]
-                      ]
+                      ],
+                      "dryRun",
+                      "graceMs",
+                      "nowMs"
                     ]
                   ]
                 ],
                 [
                   "define",
-                  "deletedWalObjects",
+                  "walSweep",
                   [
                     "yield*",
                     [
@@ -2491,7 +3132,10 @@
                           "rev",
                           "walCutoff"
                         ]
-                      ]
+                      ],
+                      "dryRun",
+                      "graceMs",
+                      "nowMs"
                     ]
                   ]
                 ],
@@ -2522,6 +3166,24 @@
                             ".",
                             "this",
                             "objectStore"
+                          ],
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "dryRun",
+                              "dryRun"
+                            ],
+                            [
+                              "kv",
+                              "nowMs",
+                              "nowMs"
+                            ],
+                            [
+                              "kv",
+                              "orphanGraceMs",
+                              "orphanGraceMs"
+                            ]
                           ]
                         ]
                       ]
@@ -2540,17 +3202,34 @@
                     [
                       "kv",
                       "deletedCheckpoints",
-                      "deletedCheckpoints"
+                      [
+                        ".",
+                        "reaped",
+                        "deletedCheckpoints"
+                      ]
                     ],
                     [
                       "kv",
                       "deletedManifests",
-                      "deletedManifests"
+                      [
+                        ".",
+                        "manifestSweep",
+                        "deleted"
+                      ]
                     ],
                     [
                       "kv",
                       "deletedWalObjects",
-                      "deletedWalObjects"
+                      [
+                        ".",
+                        "walSweep",
+                        "deleted"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "dryRun",
+                      "dryRun"
                     ],
                     [
                       "kv",
@@ -2559,6 +3238,31 @@
                         ".",
                         "manifest",
                         "manifestId"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "skippedGrace",
+                      [
+                        "number/add",
+                        [
+                          "number/add",
+                          [
+                            ".",
+                            "reaped",
+                            "skippedGrace"
+                          ],
+                          [
+                            ".",
+                            "manifestSweep",
+                            "skippedGrace"
+                          ]
+                        ],
+                        [
+                          ".",
+                          "walSweep",
+                          "skippedGrace"
+                        ]
                       ]
                     ]
                   ]
@@ -2924,71 +3628,143 @@
             [
               "return",
               [
-                ".call",
-                "Effect",
-                "map",
+                "effect/gen-self",
+                "this",
                 [
-                  "ts/call-t",
-                  "readJsonObject",
-                  "ProllyNode",
+                  "define",
+                  "node",
                   [
-                    ".",
-                    "this",
-                    "objectStore"
-                  ],
-                  [
-                    ".call",
-                    "this",
-                    "blockPath",
-                    "hash"
-                  ],
-                  [
-                    "template",
+                    "yield*",
                     [
-                      "quote",
-                      "Prolly block "
-                    ],
-                    "hash"
+                      "ts/call-t",
+                      "readJsonObject",
+                      "ProllyNode",
+                      [
+                        ".",
+                        "this",
+                        "objectStore"
+                      ],
+                      [
+                        ".call",
+                        "this",
+                        "blockPath",
+                        "hash"
+                      ],
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "Prolly block "
+                        ],
+                        "hash"
+                      ]
+                    ]
                   ]
                 ],
                 [
-                  "lambda",
+                  "if",
                   [
-                    "node"
+                    "=",
+                    "node",
+                    [
+                      "undefined"
+                    ]
                   ],
                   [
                     "begin",
                     [
-                      "if",
-                      [
-                        "not",
-                        [
-                          "=",
-                          "node",
-                          [
-                            "undefined"
-                          ]
-                        ]
-                      ],
-                      [
-                        "begin",
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "this",
-                            "known"
-                          ],
-                          "add",
-                          "hash"
-                        ]
-                      ]
-                    ],
-                    [
                       "return",
-                      "node"
+                      [
+                        "undefined"
+                      ]
                     ]
                   ]
+                ],
+                [
+                  "define",
+                  "actual",
+                  [
+                    "yield*",
+                    [
+                      "sha256Hex",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "stringify",
+                        "node"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "actual",
+                      "hash"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "fail",
+                          [
+                            "new",
+                            "LogicError",
+                            [
+                              "object/spread",
+                              [
+                                "kv",
+                                "message",
+                                [
+                                  "template",
+                                  [
+                                    "quote",
+                                    "Corrupt Prolly block \""
+                                  ],
+                                  "hash",
+                                  [
+                                    "quote",
+                                    "\": content hash mismatch (got "
+                                  ],
+                                  "actual",
+                                  [
+                                    "quote",
+                                    ")."
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "known"
+                  ],
+                  "add",
+                  "hash"
+                ],
+                [
+                  "return",
+                  "node"
                 ]
               ]
             ]
@@ -4563,6 +5339,13 @@
         [
           "objectStore",
           "ObjectStore"
+        ],
+        [
+          "options",
+          "{ readonly dryRun?: boolean; readonly nowMs?: number; readonly orphanGraceMs?: number }",
+          [
+            "object/spread"
+          ]
         ]
       ],
       "returns": "Effect.Effect<number, LogicError>",
@@ -4649,10 +5432,7 @@
               [
                 "hasDirSegment",
                 "path",
-                [
-                  "quote",
-                  "manifest"
-                ]
+                "manifest"
               ]
             ],
             [
@@ -4708,6 +5488,31 @@
                 "path"
               ]
             ]
+          ],
+          [
+            "for-of",
+            "ret",
+            [
+              "??",
+              [
+                "?.",
+                "manifest",
+                "retired"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              ".call",
+              "referencedCheckpoints",
+              "add",
+              [
+                ".",
+                "ret",
+                "path"
+              ]
+            ]
           ]
         ],
         [
@@ -4737,10 +5542,7 @@
             "objectStore",
             "blockStore",
             "referencedCheckpoints",
-            [
-              "quote",
-              "checkpoint"
-            ],
+            "checkpoint",
             [
               "lambda",
               [
@@ -4804,10 +5606,7 @@
                 ]
               ]
             ],
-            [
-              "quote",
-              "spine"
-            ],
+            "spine",
             [
               "lambda",
               [
@@ -4829,6 +5628,52 @@
           ]
         ],
         [
+          "define",
+          "orphanGraceMs",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "orphanGraceMs"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "nowMs",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "nowMs"
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Date"
+              ],
+              "now"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "dryRun",
+          [
+            "=",
+            [
+              ".",
+              "options",
+              "dryRun"
+            ],
+            true
+          ]
+        ],
+        [
           "let",
           "deletedBlocks",
           0
@@ -4846,14 +5691,21 @@
               "slice",
               [
                 ".",
-                "blocks/",
+                [
+                  "quote",
+                  "blocks/"
+                ],
                 "length"
               ],
               [
-                "number/negate",
+                "number/subtract",
+                0,
                 [
                   ".",
-                  ".json",
+                  [
+                    "quote",
+                    ".json"
+                  ],
                   "length"
                 ]
               ]
@@ -4862,13 +5714,42 @@
           [
             "if",
             [
-              "not",
+              ".call",
+              "liveHashes",
+              "has",
+              "hash"
+            ],
+            [
+              "begin",
               [
-                ".call",
-                "liveHashes",
-                "has",
-                "hash"
+                "continue"
               ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "yield*",
+              [
+                "isWithinOrphanGrace",
+                "objectStore",
+                "path",
+                "orphanGraceMs",
+                "nowMs"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              "dryRun"
             ],
             [
               "begin",
@@ -4880,13 +5761,16 @@
                   "delete",
                   "path"
                 ]
-              ],
-              [
-                "assign",
-                "deletedBlocks",
-                "+=",
-                1
               ]
+            ]
+          ],
+          [
+            "set!",
+            "deletedBlocks",
+            [
+              "number/add",
+              "deletedBlocks",
+              1
             ]
           ]
         ],
@@ -4990,14 +5874,41 @@
         [
           "shouldDelete",
           "(seq: number) => boolean"
+        ],
+        [
+          "dryRun",
+          "boolean",
+          false
+        ],
+        [
+          "graceMs",
+          "number",
+          0
+        ],
+        [
+          "nowMs",
+          "number",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
         ]
       ],
-      "returns": "Effect.Effect<number, LogicError>",
+      "returns": "Effect.Effect<{ readonly deleted: number; readonly skippedGrace: number }, LogicError>",
       "body": [
         "effect/gen",
         [
           "let",
           "deleted",
+          0
+        ],
+        [
+          "let",
+          "skippedGrace",
           0
         ],
         [
@@ -5029,26 +5940,136 @@
             [
               "begin",
               [
-                "yield*",
+                "if",
                 [
-                  ".call",
-                  "store",
-                  "delete",
-                  "path"
+                  "and",
+                  [
+                    "number/greaterThan",
+                    "graceMs",
+                    0
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "store",
+                        "stat"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "meta",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "store",
+                        "stat",
+                        "path"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        "not",
+                        [
+                          "=",
+                          "meta",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "number/lessThan",
+                        [
+                          "number/subtract",
+                          "nowMs",
+                          [
+                            ".",
+                            "meta",
+                            "modifiedAtMs"
+                          ]
+                        ],
+                        "graceMs"
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "set!",
+                        "skippedGrace",
+                        [
+                          "number/add",
+                          "skippedGrace",
+                          1
+                        ]
+                      ],
+                      [
+                        "continue"
+                      ]
+                    ]
+                  ]
                 ]
               ],
               [
-                "assign",
+                "if",
+                [
+                  "not",
+                  "dryRun"
+                ],
+                [
+                  "begin",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "store",
+                      "delete",
+                      "path"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "set!",
                 "deleted",
-                "+=",
-                1
+                [
+                  "number/add",
+                  "deleted",
+                  1
+                ]
               ]
             ]
           ]
         ],
         [
           "return",
-          "deleted"
+          [
+            "object/spread",
+            [
+              "kv",
+              "deleted",
+              "deleted"
+            ],
+            [
+              "kv",
+              "skippedGrace",
+              "skippedGrace"
+            ]
+          ]
         ]
       ]
     },
@@ -5155,6 +6176,759 @@
             "kv",
             "try",
             "fn"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "armFailpoint",
+      "doc": "Arms a named durability failpoint to fail with `LogicError` on its `triggerAt`-th hit (for crash-point durability tests).",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "triggerAt",
+          "number",
+          1
+        ],
+        [
+          "message",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          ".call",
+          "failpoints",
+          "set",
+          "name",
+          [
+            "object/spread",
+            [
+              "kv",
+              "hits",
+              0
+            ],
+            [
+              "kv",
+              "message",
+              [
+                "??",
+                "message",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "Failpoint triggered: "
+                  ],
+                  "name"
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "triggerAt",
+              "triggerAt"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clearFailpoints",
+      "doc": "Disarms all active durability failpoints.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          ".call",
+          "failpoints",
+          "clear"
+        ]
+      ]
+    },
+    {
+      "name": "failpointHits",
+      "doc": "Returns how many times an armed durability failpoint has been reached.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "return",
+          [
+            "??",
+            [
+              "?.",
+              [
+                ".call",
+                "failpoints",
+                "get",
+                "name"
+              ],
+              "hits"
+            ],
+            0
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkFailpoint",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "Effect.Effect<void, LogicError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "failpoints",
+              "size"
+            ],
+            0
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "Effect",
+                "void"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "fp",
+          [
+            ".call",
+            "failpoints",
+            "get",
+            "name"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "fp",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "Effect",
+                "void"
+              ]
+            ]
+          ]
+        ],
+        [
+          "set-prop!",
+          "fp",
+          "hits",
+          [
+            "number/add",
+            [
+              ".",
+              "fp",
+              "hits"
+            ],
+            1
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "fp",
+              "hits"
+            ],
+            [
+              ".",
+              "fp",
+              "triggerAt"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "fail",
+                [
+                  "new",
+                  "LogicError",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "message",
+                      [
+                        ".",
+                        "fp",
+                        "message"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".",
+            "Effect",
+            "void"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "writeCommitMarker",
+      "doc": "Writes a two-phase `_COMMIT` marker recording file sizes and SHA-256 digests after all data objects under `prefix` have been uploaded.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "store",
+          "ObjectStore"
+        ],
+        [
+          "prefix",
+          "string"
+        ],
+        [
+          "fileNames",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "Effect.Effect<CommitMarker, LogicError>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "norm",
+          [
+            "normalizePrefix",
+            "prefix"
+          ]
+        ],
+        [
+          "return",
+          [
+            "effect/gen",
+            [
+              "define",
+              "files",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "CommitFileEntry[]"
+              ]
+            ],
+            [
+              "for-of",
+              "name",
+              "fileNames",
+              [
+                "define",
+                "bytes",
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "store",
+                    "get",
+                    [
+                      "template",
+                      "norm",
+                      "name"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "bytes",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "LogicError",
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "message",
+                              [
+                                "template",
+                                [
+                                  "quote",
+                                  "Cannot commit missing object \""
+                                ],
+                                "norm",
+                                "name",
+                                [
+                                  "quote",
+                                  "\"."
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "digest",
+                [
+                  "yield*",
+                  [
+                    "sha256Hex",
+                    [
+                      ".call",
+                      "decoder",
+                      "decode",
+                      "bytes"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "files",
+                "push",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "name",
+                    "name"
+                  ],
+                  [
+                    "kv",
+                    "sha256",
+                    "digest"
+                  ],
+                  [
+                    "kv",
+                    "size",
+                    [
+                      ".",
+                      "bytes",
+                      "byteLength"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "marker",
+              [
+                "as",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "files",
+                    "files"
+                  ],
+                  [
+                    "kv",
+                    "format",
+                    [
+                      "as",
+                      1,
+                      "const"
+                    ]
+                  ]
+                ],
+                "CommitMarker"
+              ]
+            ],
+            [
+              "yield*",
+              [
+                "writeJsonObject",
+                "store",
+                [
+                  "template",
+                  "norm",
+                  "COMMIT_MARKER_NAME"
+                ],
+                "marker"
+              ]
+            ],
+            [
+              "return",
+              "marker"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyCommitMarker",
+      "doc": "Verifies that `${prefix}_COMMIT` exists and every listed file matches its recorded byte size and SHA-256 digest.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "store",
+          "ObjectStore"
+        ],
+        [
+          "prefix",
+          "string"
+        ]
+      ],
+      "returns": "Effect.Effect<boolean, LogicError>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "norm",
+          [
+            "normalizePrefix",
+            "prefix"
+          ]
+        ],
+        [
+          "return",
+          [
+            "effect/gen",
+            [
+              "define",
+              "marker",
+              [
+                "yield*",
+                [
+                  "ts/call-t",
+                  "readJsonObject",
+                  "CommitMarker",
+                  "store",
+                  [
+                    "template",
+                    "norm",
+                    "COMMIT_MARKER_NAME"
+                  ],
+                  [
+                    "quote",
+                    "commit marker"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "=",
+                  "marker",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "marker",
+                      "format"
+                    ],
+                    1
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  false
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "f",
+              [
+                ".",
+                "marker",
+                "files"
+              ],
+              [
+                "define",
+                "bytes",
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "store",
+                    "get",
+                    [
+                      "template",
+                      "norm",
+                      [
+                        ".",
+                        "f",
+                        "name"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "=",
+                    "bytes",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "bytes",
+                        "byteLength"
+                      ],
+                      [
+                        ".",
+                        "f",
+                        "size"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    false
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "digest",
+                [
+                  "yield*",
+                  [
+                    "sha256Hex",
+                    [
+                      ".call",
+                      "decoder",
+                      "decode",
+                      "bytes"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    "digest",
+                    [
+                      ".",
+                      "f",
+                      "sha256"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    false
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              true
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isWithinOrphanGrace",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "store",
+          "ObjectStore"
+        ],
+        [
+          "path",
+          "string"
+        ],
+        [
+          "orphanGraceMs",
+          "number"
+        ],
+        [
+          "nowMs",
+          "number"
+        ]
+      ],
+      "returns": "Effect.Effect<boolean, LogicError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "number/lessThanOrEqualTo",
+              "orphanGraceMs",
+              0
+            ],
+            [
+              "=",
+              [
+                ".",
+                "store",
+                "stat"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                false
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "map",
+            [
+              ".call",
+              "store",
+              "stat",
+              "path"
+            ],
+            [
+              "lambda",
+              [
+                "info"
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "info",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "number/lessThan",
+                  [
+                    "number/subtract",
+                    "nowMs",
+                    [
+                      ".",
+                      "info",
+                      "modifiedAtMs"
+                    ]
+                  ],
+                  "orphanGraceMs"
+                ]
+              ]
+            ]
           ]
         ]
       ]

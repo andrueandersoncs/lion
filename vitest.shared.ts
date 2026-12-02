@@ -1,21 +1,46 @@
 import { cpus, loadavg } from "node:os";
 
+export interface SharedVitestConfig {
+  readonly fsModuleCache: true;
+  readonly maxWorkers?: number;
+  readonly testTimeout: number;
+}
+
 /**
- * Shared Vitest test options for all Lion workspaces:
+ * Computes shared Vitest test options from host CPU load and logical core count:
  * - Persists transformed modules on disk across runs (`fsModuleCache: true`).
- * - Scales down `maxWorkers` when host CPU load exceeds 1.5x core count so
- *   concurrent worktrees do not thrash into wall-clock test timeouts.
+ * - Scales down `maxWorkers` when `loadAvg1m / cpuCount > 1.5` so concurrent
+ *   worktrees do not thrash into CPU contention.
+ * - Scales `testTimeout` upward monotonically (up to `maxTimeoutScale`x) when
+ *   `loadAvg1m > cpuCount` so tests relying on the default timeout do not flake
+ *   under multi-worktree saturation.
  */
-export const sharedVitestTestConfig = () => {
-  const cpuCount = Math.max(1, cpus().length);
-  const loadRatio = (loadavg()[0] ?? 0) / cpuCount;
+export const computeSharedVitestConfig = (
+  loadAvg1m: number,
+  cpuCount: number,
+  baseTimeoutMs = 120_000,
+  maxTimeoutScale = 3
+): SharedVitestConfig => {
+  const safeCpus = Math.max(1, cpuCount);
+  const safeBase = Math.max(0, baseTimeoutMs);
+  const safeMaxScale = Math.max(1, maxTimeoutScale);
+  const loadRatio = Number.isFinite(loadAvg1m)
+    ? Math.max(0, loadAvg1m) / safeCpus
+    : 0;
   const maxWorkers =
     loadRatio > 1.5
-      ? Math.max(2, Math.floor(cpuCount / Math.min(loadRatio, 4)))
+      ? Math.max(2, Math.floor(safeCpus / Math.min(loadRatio, 4)))
       : undefined;
+  const timeoutScale = loadRatio > 1 ? Math.min(safeMaxScale, loadRatio) : 1;
   return {
     fsModuleCache: true,
     ...(maxWorkers === undefined ? {} : { maxWorkers }),
-    testTimeout: 120_000,
+    testTimeout: Math.ceil(safeBase * timeoutScale),
   };
 };
+
+/**
+ * Shared Vitest test options for all Lion workspaces.
+ */
+export const sharedVitestTestConfig = (): SharedVitestConfig =>
+  computeSharedVitestConfig(loadavg()[0] ?? 0, cpus().length);

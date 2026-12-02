@@ -11,6 +11,7 @@ import {
   evaluateRepoPolicy,
   loadPolicyProgram,
   type RepoFacts,
+  readPolicyThresholds,
 } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 
@@ -262,11 +263,12 @@ describe("declarative Lion repo policy gate", () => {
     ({ overBy, slug }) =>
       Effect.gen(function* () {
         const lion = yield* load(join(REPOSITORY, CORE));
+        const { complexityCeiling } = readPolicyThresholds(policyProgram);
         const facts: RepoFacts = {
           ...emptyFacts(),
           coreHardestFunctions: [
             {
-              cyclomatic: 14 + overBy,
+              cyclomatic: complexityCeiling + overBy,
               fn: `complex_${slug}`,
               path: `packages/core/src/logic/${slug}.ts`,
             },
@@ -297,6 +299,7 @@ describe("declarative Lion repo policy gate", () => {
     ({ dropBy, slug }) =>
       Effect.gen(function* () {
         const lion = yield* load(join(REPOSITORY, CORE));
+        const { specCoverageFloor } = readPolicyThresholds(policyProgram);
         const facts: RepoFacts = {
           ...emptyFacts(),
           specModules: [
@@ -329,9 +332,9 @@ describe("declarative Lion repo policy gate", () => {
           ],
           specTotals: {
             groundedTheorems: 100,
-            universalTheorems: 110 - dropBy,
-            verifiableFns: 379 - dropBy,
-            verifiedKernels: 37 - dropBy,
+            universalTheorems: specCoverageFloor.universalTheorems - dropBy,
+            verifiableFns: specCoverageFloor.verifiableFns - dropBy,
+            verifiedKernels: specCoverageFloor.verifiedKernels - dropBy,
           },
         };
         const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
@@ -372,7 +375,9 @@ describe("declarative Lion repo policy gate", () => {
         const hit = report.violations.find(
           (v) => v.kind === "stale-mutation-ratchet"
         );
-        if (stale > 350) {
+        const { mutationStaleCeiling } = readPolicyThresholds(policyProgram);
+        expect(mutationStaleCeiling).toBeGreaterThan(0);
+        if (stale > mutationStaleCeiling) {
           expect(report.ok).toBe(false);
           expect(hit).toBeDefined();
           expect(hit?.subject).toBe("packages/metrics/src/mutations.ts");
@@ -383,5 +388,46 @@ describe("declarative Lion repo policy gate", () => {
         }
       }),
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "readPolicyThresholds extracts declared ceiling and floor facts from any Lion policy AST",
+    {
+      complexity: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 50 }))
+      ),
+      stale: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 500 }))
+      ),
+      theorems: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 500 }))
+      ),
+      verifiable: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1000 }))
+      ),
+      verified: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))
+      ),
+    },
+    ({ complexity, stale, theorems, verifiable, verified }) => {
+      const synthetic = [
+        "begin",
+        [
+          "fact",
+          ["complexity_ceiling", complexity],
+          ["spec_coverage_floor", verified, verifiable, theorems],
+          ["mutation_stale_ceiling", stale],
+        ],
+      ];
+      expect(readPolicyThresholds(synthetic)).toEqual({
+        complexityCeiling: complexity,
+        mutationStaleCeiling: stale,
+        specCoverageFloor: {
+          universalTheorems: theorems,
+          verifiableFns: verifiable,
+          verifiedKernels: verified,
+        },
+      });
+    }
   );
 });

@@ -228,7 +228,7 @@ const byFunction = (
   };
 };
 
-const mapPackagesOf = (map: ReachMap): string[] => [
+export const mapPackagesOf = (map: ReachMap): string[] => [
   ...new Set([
     ...map.tests.map((t) => t.package),
     ...map.tests.flatMap((t) => t.packages),
