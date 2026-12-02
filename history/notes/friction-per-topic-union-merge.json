@@ -1,0 +1,33 @@
+{
+  "title": "Extend semantic friction-lesson union merge driver to per-topic policy/friction/*.json files",
+  "context": "Commit f9a1917 added support for per-topic policy/friction/*.json files alongside policy/friction.json, while packages/metrics/merge-generated.ts and .gitattributes only routed the single root policy/friction.json file to the semantic friction_lesson union merge driver.",
+  "decision": "Export isFrictionLedgerPath in packages/metrics/src/merge-driver.ts matching both policy/friction.json and policy/friction/*.json, route matching paths through resolveFrictionMerge in packages/metrics/merge-generated.ts, and add policy/friction/*.json merge=lion-generated to .gitattributes.",
+  "consequences": "Both policy/friction.json and every per-topic policy/friction/*.json ledger file use the same semantic id-keyed 3-way union merge driver so concurrent edits to the same topic file merge cleanly without conflict markers while preserving true same-id conflict detection.",
+  "claims": [
+    {
+      "quote": "Export isFrictionLedgerPath in packages/metrics/src/merge-driver.ts matching both policy/friction.json and policy/friction/*.json, route matching paths through resolveFrictionMerge in packages/metrics/merge-generated.ts, and add policy/friction/*.json merge=lion-generated to .gitattributes.",
+      "says": {
+        "decision": "friction-per-topic-union-merge",
+        "chose": "route-all-friction-ledgers-via-isFrictionLedgerPath",
+        "over": ["root-friction-json-only"],
+        "because": "Matching both policy/friction.json and policy/friction/*.json in one predicate keeps all friction ledgers zero-conflict under lion-generated",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Export isFrictionLedgerPath in packages/metrics/src/merge-driver.ts matching both policy/friction.json and policy/friction/*.json, route matching paths through resolveFrictionMerge in packages/metrics/merge-generated.ts, and add policy/friction/*.json merge=lion-generated to .gitattributes.",
+      "says": {
+        "rule": "friction-union-merge-covers-per-topic-files",
+        "holds": true,
+        "statement": "The semantic friction_lesson union merge driver covers both policy/friction.json and per-topic policy/friction/*.json files via isFrictionLedgerPath and .gitattributes",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "friction-per-topic-union-merge",
+            "is": "works"
+          }
+        ]
+      }
+    }
+  ]
+}

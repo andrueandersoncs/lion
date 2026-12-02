@@ -3,10 +3,22 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/**/*.test.ts",
+        "!src/**/*.test.tsx",
+        "!src/**/tests/**"
+      ],
       "outputs": [".output/**", "dist/**"]
     },
     "@lionlang/site-runtime#build": {
       "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/**/*.test.ts",
+        "!src/**/*.test.tsx",
+        "!src/**/tests/**"
+      ],
       "outputs": [
         "../../docs/lion-worker.js",
         "../../docs/lion-artifact-runtime.js",
@@ -23,10 +35,6 @@
     },
     "typecheck": {
       "dependsOn": ["^typecheck", "^build"]
-    },
-    "docs": {
-      "dependsOn": ["^build"],
-      "cache": false
     },
     "dev": {
       "persistent": true,

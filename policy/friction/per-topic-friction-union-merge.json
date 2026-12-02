@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "per-topic-friction-files-missing-union-merge-driver",
+      "agent",
+      "merge",
+      "promoted",
+      "packages/metrics/src/merge-driver.ts",
+      "probe:friction-per-topic-union-merge"
+    ]
+  ]
+]

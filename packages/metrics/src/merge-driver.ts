@@ -31,6 +31,21 @@ export const GENERATED_MERGE_DRIVER_CMD =
   "bun run packages/metrics/merge-generated.ts %O %A %B %P";
 export const MERGED_SENTINEL_NAME = "lion-generated-merged";
 export const FRICTION_LEDGER_PATH = "policy/friction.json";
+export const FRICTION_LEDGER_PREFIX = "policy/friction/";
+
+/** True for `policy/friction.json` or any top-level `policy/friction/<topic>.json` ledger file. */
+export const isFrictionLedgerPath = (repoPath: string): boolean => {
+  if (repoPath === FRICTION_LEDGER_PATH) {
+    return true;
+  }
+  if (
+    !(repoPath.startsWith(FRICTION_LEDGER_PREFIX) && repoPath.endsWith(".json"))
+  ) {
+    return false;
+  }
+  const rest = repoPath.slice(FRICTION_LEDGER_PREFIX.length);
+  return rest.length > ".json".length && !rest.includes("/");
+};
 
 /** Git environment variables exported by hooks that override `cwd` repository discovery. */
 export const REPO_GIT_ENV_KEYS: ReadonlySet<string> = new Set([
@@ -62,7 +77,8 @@ export const gitEnvForCwd = (
 ): NodeJS.ProcessEnv =>
   resolve(cwd) === resolve(repoRoot) ? env : cleanGitEnv(env);
 
-const HISTORY_OUTPUT_SET = new Set<string>(HISTORY_OUTPUT_FILES);
+const isHistoryOutputPath = (path: string): boolean =>
+  (HISTORY_OUTPUT_FILES as readonly string[]).includes(path);
 
 /** Resolves the git directory for `repoRoot` (handles linked worktrees). */
 export const resolveGitDir = (
@@ -173,14 +189,14 @@ export interface RegenActions {
 }
 
 const isDocGeneratedPath = (path: string): boolean =>
-  !HISTORY_OUTPUT_SET.has(path) &&
+  !isHistoryOutputPath(path) &&
   (STATIC_GENERATED_FILES.has(path) ||
     GENERATED_PREFIXES.some((prefix) => path.startsWith(prefix)));
 
 /** Classifies which regenerator(s) need to run for the auto-merged generated paths. */
 export const regenActionsFor = (paths: readonly string[]): RegenActions => ({
   docs: paths.some(isDocGeneratedPath),
-  history: paths.some((path) => HISTORY_OUTPUT_SET.has(path)),
+  history: paths.some(isHistoryOutputPath),
 });
 
 type FrictionLessonAtom = readonly [string, string, ...unknown[]];
