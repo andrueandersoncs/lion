@@ -1,0 +1,312 @@
+[
+  "begin",
+  [
+    "fact",
+    ["concern", ["quote", "fuzzing must never execute extern or capability side effects and must respect abstract type invariants"]],
+    ["concern", ["quote", "eliding runtime checks by check name rather than AST site silently strips unproven checks"]],
+    ["concern", ["quote", "committed text verdicts without replayable proof terms trust the committer rather than replaying proofs"]],
+    ["concern", ["quote", "automatic mock generation fails on capability traits with complex match postconditions"]],
+    ["concern", ["quote", "state graphs drawn from contracts blow up in time and memory with mostly unknown moves"]],
+    ["concern", ["quote", "storing lowered cross-definition expansions goes stale when a record schema evolves"]],
+
+    [
+      "candidate",
+      "typed-holes-and-pending-edits",
+      [
+        "quote",
+        "Add first-class typed expression holes (hole form) with lion holes reporting goal schema, in-scope context, and contract obligations, plus pending-change refactoring holes and AST merge-conflict holes"
+      ]
+    ],
+    ["weighed_in", "typed-holes-and-pending-edits", "strata"],
+    ["uses", "typed-holes-and-pending-edits", ["quote", "typed holes, pending-change refactoring, and conflict holes"]],
+    ["offers", "typed-holes-and-pending-edits", ["quote", "typed expression holes with goal schema, in-scope context, and contract obligations for unfinished programs"]],
+    ["offers", "typed-holes-and-pending-edits", ["quote", "pending-change refactoring holes converting broken call sites on signature edits into atomic done or abort tasks"]],
+    ["offers", "typed-holes-and-pending-edits", ["quote", "AST-level merge-conflict holes preserving valid structured storage during 3-way merges"]],
+
+    [
+      "candidate",
+      "progressive-ast-views-and-slices",
+      [
+        "quote",
+        "Add progressive-disclosure views (lion view --level 0/1/2, slice:Name dependency slicing, default proof hiding with proof-preserving edits) and semantic definition/reference search (lion find and lion refs) with hash-stamped JSON-pointer AST locations"
+      ]
+    ],
+    ["weighed_in", "progressive-ast-views-and-slices", "strata"],
+    ["uses", "progressive-ast-views-and-slices", ["quote", "progressive AST views, proof-preserving edits, and semantic search"]],
+    ["offers", "progressive-ast-views-and-slices", ["quote", "progressive-disclosure AST views (level 0 map, level 1 interfaces and contracts, level 2 full source) with dependency slicing"]],
+    ["offers", "progressive-ast-views-and-slices", ["quote", "default proof-hiding views with proof-preserving edits that re-attach hidden proofs by AST structure"]],
+    ["offers", "progressive-ast-views-and-slices", ["quote", "semantic definition and reference search (find and refs) with hash-stamped structural AST locations"]],
+
+    [
+      "candidate",
+      "checked-structural-editing",
+      [
+        "quote",
+        "Add atomic check-before-write definition-level editing (lion edit saving rejected agent edits to disk for repair), semantic cross-module refactoring (lion rename and move), and definition-level 3-way JSON-AST merge"
+      ]
+    ],
+    ["weighed_in", "checked-structural-editing", "strata"],
+    ["uses", "checked-structural-editing", ["quote", "checked structural editing, semantic refactoring, and AST 3-way merge"]],
+    ["offers", "checked-structural-editing", ["quote", "atomic check-before-write definition-level editing saving rejected agent edits to disk for repair"]],
+    ["offers", "checked-structural-editing", ["quote", "semantic cross-module refactoring commands (rename and move) updating all resolved references"]],
+    ["offers", "checked-structural-editing", ["quote", "definition-level 3-way structural AST merge with package-wide static checking"]],
+
+    [
+      "candidate",
+      "solver-fuzzer-graduated-verdicts",
+      [
+        "quote",
+        "Pair Lion's exact solver with automatic builder-stepper and solver-seeded fuzzing fallback, graduated per-definition verdicts (proven, fuzzed, failed, incomplete, assumed) with --require policy gates, and always-on runtime cross-checking of proven functions"
+      ]
+    ],
+    ["weighed_in", "solver-fuzzer-graduated-verdicts", "strata"],
+    ["uses", "solver-fuzzer-graduated-verdicts", ["quote", "solver-plus-fuzzer graduated verification with proven cross-checking"]],
+    ["offers", "solver-fuzzer-graduated-verdicts", ["quote", "graduated per-definition verification verdicts (proven, fuzzed, failed, incomplete, assumed) with --require policy gates"]],
+    ["offers", "solver-fuzzer-graduated-verdicts", ["quote", "automatic solver-to-fuzzer fallback using program-built builder-stepper and solver-generated inputs when proofs are undecided"]],
+    ["offers", "solver-fuzzer-graduated-verdicts", ["quote", "always-on runtime cross-checking of proven functions on generated inputs to catch prover soundness bugs"]],
+
+    [
+      "candidate",
+      "unsat-core-proof-replay-and-certificates",
+      [
+        "quote",
+        "Add interface-split content-addressed incremental proof caching (code hash vs callee interface hash) with unsat-core proof replay and standalone replayable release proof certificates (--certify and check-certificate)"
+      ]
+    ],
+    ["weighed_in", "unsat-core-proof-replay-and-certificates", "strata"],
+    ["uses", "unsat-core-proof-replay-and-certificates", ["quote", "interface-split proof caching, unsat-core replay, and replayable release certificates"]],
+    ["offers", "unsat-core-proof-replay-and-certificates", ["quote", "content-addressed incremental proof caching split by code hash and callee interface hash so comment or body edits skip re-proving"]],
+    ["offers", "unsat-core-proof-replay-and-certificates", ["quote", "unsat-core proof replay re-checking edited proofs with only the minimal solver core before falling back"]],
+    ["offers", "unsat-core-proof-replay-and-certificates", ["quote", "standalone replayable release proof certificates (--certify and check-certificate) bound to artifact hashes"]],
+
+    [
+      "candidate",
+      "verified-check-elision",
+      [
+        "quote",
+        "Elide statically proven runtime contract and schema checks by AST site in Lion's compiled evaluator and extracted specs, with dual checked/unchecked entry points and optional verify-alongside hot-swapping"
+      ]
+    ],
+    ["weighed_in", "verified-check-elision", "strata"],
+    ["uses", "verified-check-elision", ["quote", "site-keyed verified-check elision and verify-alongside hot-swapping"]],
+    ["offers", "verified-check-elision", ["quote", "site-keyed static elision of proven runtime contract and schema checks with dual checked and unchecked entry points"]],
+    ["offers", "verified-check-elision", ["quote", "background verification alongside execution hot-swapping check-elided proven code mid-run"]],
+
+    [
+      "candidate",
+      "spec-meaning-and-prose-claim-lints",
+      [
+        "quote",
+        "Extend Lion's vacuity checking with tautological-postcondition detection (flagging ensures implied by schemas alone) and add a lion check --claims prose-claim linter flagging informal doc invariants to turn into checked contracts"
+      ]
+    ],
+    ["weighed_in", "spec-meaning-and-prose-claim-lints", "strata"],
+    ["uses", "spec-meaning-and-prose-claim-lints", ["quote", "spec-meaning triviality checks and prose-claim linting"]],
+    ["offers", "spec-meaning-and-prose-claim-lints", ["quote", "spec-meaning checks flagging tautological postconditions implied by schemas alone alongside unsatisfiable preconditions"]],
+    ["offers", "spec-meaning-and-prose-claim-lints", ["quote", "static prose-claim linting flagging informal doc or comment invariants to convert into checked contracts"]],
+
+    [
+      "candidate",
+      "trait-models-and-auto-mocks",
+      [
+        "quote",
+        "Add automatic contract-and-model-driven mock synthesis for capability interfaces (restricted to tests), deterministic auto-advancing VirtualClock for timeout tests, and static single-step shared-interface checking against read-then-write races"
+      ]
+    ],
+    ["weighed_in", "trait-models-and-auto-mocks", "strata"],
+    ["uses", "trait-models-and-auto-mocks", ["quote", "contract-driven automatic mocking, virtual clocks, and single-step shared interfaces"]],
+    ["offers", "trait-models-and-auto-mocks", ["quote", "automatic contract-and-model-driven mock generation for capability interfaces restricted strictly to tests"]],
+    ["offers", "trait-models-and-auto-mocks", ["quote", "deterministic virtual clock auto-advancing to the nearest deadline when all tasks wait"]],
+    ["offers", "trait-models-and-auto-mocks", ["quote", "static single-step shared-interface checking rejecting read-then-write races on external state"]],
+
+    [
+      "candidate",
+      "single-file-agent-onboarding-and-docs-cli",
+      [
+        "quote",
+        "Ship a single-file CI-verified executable Learn Lion in Y minutes onboarding program, offline lion doc lookup ending every stdlib entry with a measured Big-O Cost clause, and a built-in lion skill install command"
+      ]
+    ],
+    ["weighed_in", "single-file-agent-onboarding-and-docs-cli", "strata"],
+    ["uses", "single-file-agent-onboarding-and-docs-cli", ["quote", "single-file verified onboarding, offline cost-annotated CLI docs, and skill installer"]],
+    ["offers", "single-file-agent-onboarding-and-docs-cli", ["quote", "single-file CI-verified executable language onboarding guide plus built-in agent skill installer"]],
+    ["offers", "single-file-agent-onboarding-and-docs-cli", ["quote", "offline CLI documentation lookup ending every stdlib entry with a measured Big-O Cost clause"]],
+
+    [
+      "candidate",
+      "hash-consed-smt-and-rlimit",
+      [
+        "quote",
+        "Adopt hash-consed symbolic term arenas and deterministic resource-unit solver budgets (rlimit instead of wall-clock timeouts) in Lion's solver so queries avoid branch-merge blowup and cache reproducibly"
+      ]
+    ],
+    ["weighed_in", "hash-consed-smt-and-rlimit", "strata"],
+    ["uses", "hash-consed-smt-and-rlimit", ["quote", "hash-consed SMT term arenas and deterministic solver resource budgets"]],
+    ["offers", "hash-consed-smt-and-rlimit", ["quote", "deterministic resource-unit solver budgets (rlimit) instead of wall-clock timeouts so verdicts cache reproducibly"]],
+    ["offers", "hash-consed-smt-and-rlimit", ["quote", "hash-consed symbolic term arenas preventing exponential formula blowup across branches"]],
+
+    [
+      "candidate",
+      "resource-linearity",
+      [
+        "quote",
+        "Add static must-close linear resource checking in lion check so handles, channels, or transactions opened in a scope must be closed or returned on every control-flow path"
+      ]
+    ],
+    ["weighed_in", "resource-linearity", "strata"],
+    ["uses", "resource-linearity", ["quote", "static linear duty-to-close resource checking"]],
+    ["offers", "resource-linearity", ["quote", "static must-close linear resource checking rejecting unclosed branch paths, loop-body closes, and use-after-close"]],
+
+    [
+      "candidate",
+      "binary-ast-storage",
+      [
+        "quote",
+        "Replace JSON source files with Strata-style binary AST module files that refuse plain-text source files"
+      ]
+    ],
+    ["weighed_in", "binary-ast-storage", "strata"],
+    ["uses", "binary-ast-storage", ["quote", "binary-only AST module file format"]],
+    ["offers", "binary-ast-storage", ["quote", "header-first binary AST module storage refusing plain-text source files"]],
+
+    ["weighed_in", "exact-rationals", "strata"],
+    ["weighed_in", "typeclass-law-bundles", "strata"],
+    ["weighed_in", "action-properties", "strata"],
+    ["weighed_in", "checked-proofs", "strata"]
+  ],
+  [
+    "fact",
+    [
+      "assumption",
+      "st-lion-has-typed-holes",
+      ["quote", "Lion's lion check already supports typed expression holes reporting expected schema and obligations"]
+    ],
+    [
+      "assumption",
+      "st-lion-has-fuzzer-fallback",
+      ["quote", "Lion's proof/prove automatically falls back to fuzzing on nonlinear goals the solver cannot decide"]
+    ],
+    [
+      "assumption",
+      "st-lion-flags-trivial-post",
+      ["quote", "Lion's proof/prove already flags tautological postconditions implied by schemas alone alongside unsatisfiable preconditions"]
+    ],
+    [
+      "assumption",
+      "st-lion-elides-proven-contracts",
+      ["quote", "Lion's compiled evaluator already elides runtime lambda contract checks when statically provable"]
+    ],
+    [
+      "assumption",
+      "st-lion-checks-prose-claims",
+      ["quote", "Lion's lion check already warns when relation descriptions or docstrings make informal prose invariants"]
+    ],
+    [
+      "assumption",
+      "st-strata-ships-typed-holes",
+      ["quote", "Strata actually ships typed expression holes and pending-change refactoring in its working compiler rather than only designing them"]
+    ],
+    [
+      "assumption",
+      "st-binary-ast-fits-lion",
+      ["quote", "Strata's binary-only AST module format is compatible with Lion's core guarantees"]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "expects",
+      "st-lion-has-typed-holes",
+      ["quote", { "lion has": "typed expression holes with goal schema, in-scope context, and contract obligations for unfinished programs" }],
+      true
+    ],
+    [
+      "expects",
+      "st-lion-has-fuzzer-fallback",
+      ["quote", { "lion has": "automatic solver-to-fuzzer fallback using program-built builder-stepper and solver-generated inputs when proofs are undecided" }],
+      true
+    ],
+    [
+      "expects",
+      "st-lion-flags-trivial-post",
+      ["quote", { "lion has": "spec-meaning checks flagging tautological postconditions implied by schemas alone alongside unsatisfiable preconditions" }],
+      true
+    ],
+    [
+      "expects",
+      "st-lion-elides-proven-contracts",
+      ["quote", { "lion has": "site-keyed static elision of proven runtime contract and schema checks with dual checked and unchecked entry points" }],
+      true
+    ],
+    [
+      "expects",
+      "st-lion-checks-prose-claims",
+      ["quote", { "lion has": "static prose-claim linting flagging informal doc or comment invariants to convert into checked contracts" }],
+      true
+    ],
+    [
+      "expects",
+      "st-strata-ships-typed-holes",
+      ["quote", { "adopted": "typed holes, pending-change refactoring, and conflict holes", "in": "Strata" }],
+      true
+    ],
+    [
+      "expects_cover",
+      "st-binary-ast-fits-lion",
+      "binary-ast-storage",
+      ["quote", "every program is valid JSON"]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "lead",
+      "st-lead-verification",
+      ["quote", "Catalog Strata's shipped and rebuild verification mechanisms, empirical lab trial measurements, and soundness bugs"],
+      4
+    ],
+    [
+      "pursues",
+      "st-lead-verification",
+      ["quote", { "covers": "graduated per-definition verification verdicts (proven, fuzzed, failed, incomplete, assumed) with --require policy gates" }]
+    ],
+    [
+      "pursues",
+      "st-lead-verification",
+      ["quote", { "covers": "unsat-core proof replay re-checking edited proofs with only the minimal solver core before falling back" }]
+    ],
+    [
+      "lead",
+      "st-lead-agent-tooling",
+      ["quote", "Catalog Strata's AST-native agent tooling: typed holes, progressive views, checked structural editing, semantic search, and onboarding"],
+      4
+    ],
+    [
+      "pursues",
+      "st-lead-agent-tooling",
+      ["quote", { "covers": "typed expression holes with goal schema, in-scope context, and contract obligations for unfinished programs" }]
+    ],
+    [
+      "pursues",
+      "st-lead-agent-tooling",
+      ["quote", { "covers": "progressive-disclosure AST views (level 0 map, level 1 interfaces and contracts, level 2 full source) with dependency slicing" }]
+    ],
+    [
+      "lead",
+      "st-lead-language-rebuild",
+      ["quote", "Catalog Strata's capability mocks, resource linearity, exact numbers, and 32 prototype issues and dropped experiments"],
+      4
+    ],
+    [
+      "pursues",
+      "st-lead-language-rebuild",
+      ["quote", { "covers": "automatic contract-and-model-driven mock generation for capability interfaces restricted strictly to tests" }]
+    ],
+    [
+      "pursues",
+      "st-lead-language-rebuild",
+      ["quote", { "covers": "static must-close linear resource checking rejecting unclosed branch paths, loop-body closes, and use-after-close" }]
+    ]
+  ],
+  "strata framed"
+]
