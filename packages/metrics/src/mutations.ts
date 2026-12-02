@@ -681,7 +681,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "an answer that two goals find through one batch counts twice",
-    '      if (index < delta && batch?.ids.get(name ?? "")?.has(tuple)) {',
+    'if ((index < delta) && (batch?.ids?.get((name ?? "")))?.has(tuple)) {',
     "      if (index < -1) {"
   ),
   weighed(
@@ -859,7 +859,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "why tells a row of a group that made values one as if none were",
-    "    if ((support.chase?.history.size ?? 0) > 0) {",
+    "if ((support.chase?.history?.size ?? 0) > 0) {",
     "    if (support.chase === null) {",
     [...EXISTENTIAL_TESTS, ...TOLD_TESTS]
   ),
@@ -1171,7 +1171,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the messages by rule take a rule one message states for one stated in several wordings",
     file: "packages/metrics/src/message-rules.json",
-    find: '["number/greaterThan", ["array/length", "?ts"], 1]',
+    find: '[\n      "number/greaterThan",\n      [\n        "array/length",\n        "?ts"\n      ],\n      1\n    ]',
     replace: '["number/greaterThan", ["array/length", "?ts"], 0]',
     package: "metrics",
     tests: ["src/tests/message-rules.test.ts"],
@@ -1179,7 +1179,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the messages by rule offer to unify a rule kept in several wordings on purpose",
     file: "packages/metrics/src/message-rules.json",
-    find: '["several", "?r", "?k", "?s", "?ts"],\n    ["not", ["kept", "?r", "?_"]]',
+    find: '[\n      "several",\n      "?r",\n      "?k",\n      "?s",\n      "?ts"\n    ],\n    [\n      "not",\n      [\n        "kept",\n        "?r",\n        "?_"\n      ]\n    ]',
     replace:
       '["several", "?r", "?k", "?s", "?ts"],\n    ["not", ["kept", "?_", "?r"]]',
     package: "metrics",
@@ -2927,7 +2927,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a name a shape uses as a string can be declared later",
     file: core("logic/database.ts"),
-    find: "    if (schemaOf(schema)?.strings.has(name)) {",
+    find: "if (((schemaOf(schema))?.strings)?.has(name)) {",
     replace: "    if (false) {",
     tests: ["src/logic/tests/groups.test.ts"],
   },

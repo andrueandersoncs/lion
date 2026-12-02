@@ -1,0 +1,214 @@
+SubQ live API empirical probes for subq-agent against https://api.subq.ai/v1 (subq-savant-1.4) at commit 5605653, 2026-12-02.
+
+== live probe 0: GET /v1/models
+{
+  "status": 200,
+  "ms": 149,
+  "modelIds": [
+    "subq-savant-1.4",
+    "subq-savant-latest",
+    "subq-snap-1.1",
+    "subq-snap-1.2",
+    "subq-snap-latest",
+    "subq-snap-preview"
+  ]
+}
+
+== live probe 1: reasoning output format (non-streaming, streaming + include_usage, and reasoning_content round-trip)
+{
+  "nonStreamStatus": 200,
+  "nonStreamMs": 6234,
+  "rateLimitHeadersPresent": [],
+  "messageKeys": [
+    "content",
+    "reasoning",
+    "role"
+  ],
+  "hasReasoningField": true,
+  "hasReasoningContentField": false,
+  "reasoningIsEncryptedTrace": true,
+  "reasoningLength": 146,
+  "reasoningSample": "rt1.0.Kw+4F8FS89z3TBznctMhoQNnwv/kQfyW/O8WrlU1A+wL3Xv3tcrTIfvI9YuCOgdry0x1N+ZSgxOkYT2aFX8X3YsAKyFRvE4lLfmeU5zr7dvBGxpF8J",
+  "content": "90 days' written notice is required.",
+  "usage": {
+    "prompt_tokens": 128,
+    "completion_tokens": 24,
+    "total_tokens": 152,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 14
+    }
+  },
+  "streamed": {
+    "status": 200,
+    "ms": 5319,
+    "chunkCount": 7,
+    "sawDone": true,
+    "deltaKeys": [
+      "content",
+      "reasoning",
+      "role"
+    ],
+    "reasoningIsEncryptedTrace": true,
+    "reasoningLength": 102,
+    "reasoningSample": "rt1.0.cJUe02M9XhoBZLvDN/BtvbfCAba7dPX3dmD5wmfJOYZHIE0wfDXJY/ZATSIP9j25OzShcvllSq",
+    "contentSample": "OK-STREAM",
+    "finishReason": "stop",
+    "usage": {
+      "prompt_tokens": 108,
+      "completion_tokens": 16,
+      "total_tokens": 124,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 11
+      }
+    }
+  },
+  "roundTripWithReasoningContent": {
+    "status": 200,
+    "prompt_tokens": 164,
+    "cached_tokens": 0,
+    "content": "Written."
+  },
+  "roundTripOmitted": {
+    "status": 200,
+    "prompt_tokens": 150,
+    "cached_tokens": 0,
+    "content": "Written."
+  }
+}
+
+== live probe 2: restricted parameter rejection (temperature=0.2, reasoning_effort=none)
+{
+  "temperature02Status": 400,
+  "temperature02ErrorCode": "unsupported_value",
+  "temperature02ErrorType": "invalid_request_error",
+  "reasoningNoneStatus": 400,
+  "reasoningNoneErrorCode": "unsupported_value",
+  "reasoningNoneErrorType": "invalid_request_error"
+}
+
+== live probe 3: strict tool schemas, parallel tool calls, dangling tool_call_id vs synthetic policy denial
+{
+  "strictOptionalMissingFromRequiredStatus": 200,
+  "strictOptionalMissingFromRequiredError": null,
+  "step1Status": 200,
+  "step1Ms": 11020,
+  "step1FinishReason": "tool_calls",
+  "step1AssistantContent": null,
+  "step1ToolCallCount": 2,
+  "step1ToolCallNames": [
+    "read-file",
+    "read-file"
+  ],
+  "danglingToolCallIdTest": {
+    "status": 200,
+    "errorCode": null,
+    "errorMessage": null,
+    "content": "Here's what happened:\n\n- **`notes/hello.txt`** → read successfully: `hello from lion`\n- **`../secret.txt`** → returned n"
+  },
+  "pairedPolicyDenialTest": {
+    "status": 200,
+    "finishReason": "stop",
+    "content": "I called read-file on both paths in parallel:\n\n- **`notes/hello.txt`** — read successfully: `hello from lion`\n- **`../secret.txt`** — blocked by the path policy (reason: `..`); it can't be read from t"
+  }
+}
+
+== live probe 4: finish_reason=length reasoning exhaustion (max_tokens=32, reasoning_effort=high)
+{
+  "status": 200,
+  "ms": 9669,
+  "finishReason": "length",
+  "contentIsNull": true,
+  "content": null,
+  "hasReasoning": true,
+  "usage": {
+    "prompt_tokens": 121,
+    "completion_tokens": 32,
+    "total_tokens": 153,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 32
+    }
+  }
+}
+
+== live probe 5: prompt-cache cached_tokens (stable vs mutated system prefix) and reasoning_effort low vs high
+{
+  "turn1ColdLow": {
+    "status": 200,
+    "ms": 8292,
+    "usage": {
+      "prompt_tokens": 9904,
+      "completion_tokens": 53,
+      "total_tokens": 9957,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 9
+      }
+    }
+  },
+  "turn2StablePrefixLow": {
+    "status": 200,
+    "ms": 7904,
+    "usage": {
+      "prompt_tokens": 9961,
+      "completion_tokens": 44,
+      "total_tokens": 10005,
+      "prompt_tokens_details": {
+        "cached_tokens": 9856
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 20
+      }
+    }
+  },
+  "turn2MutatedPrefixLow": {
+    "status": 200,
+    "ms": 5374,
+    "usage": {
+      "prompt_tokens": 9978,
+      "completion_tokens": 40,
+      "total_tokens": 10018,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 16
+      }
+    }
+  },
+  "turn3StablePrefixHigh": {
+    "status": 200,
+    "ms": 17551,
+    "usage": {
+      "prompt_tokens": 9912,
+      "completion_tokens": 184,
+      "total_tokens": 10096,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 107
+      }
+    }
+  }
+}
+
+== live probe 6: combined tools + response_format behavior
+{
+  "status": 200,
+  "ms": 21271,
+  "finishReason": "stop",
+  "toolCallCount": 0,
+  "content": "{\"code\": \"<pending>\"}",
+  "error": null
+}
