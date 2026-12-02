@@ -1,0 +1,22 @@
+Lion host probe for Kosha comparison run with @lionlang/core 0.25.0 and @lionlang/cli 0.24.0 at commit af3e65f, 2026-12-02.
+
+== 1. ObjectStoreBlockStore content-hash integrity
+{"rootHashPrefix":"0c6f0b889a5f","detectedCorruption":false,"returnedTampered":true}
+
+== 2. ObjectStoreJournalStore GC grace period & orphan safety
+{"replicaOpenPinsCount":0,"gcDeletedCheckpoints":1,"gcDeletedWalObjects":2,"gcDeletedBlocks":2,"inflightOrphanBlockSurvivedGc":false,"replicaRevisionBeforeSync":1}
+
+== 3. CachedBlockStore scan resistance & S3 local disk cache
+{"hotCount":32,"hitsBeforeScan":320,"hotBlocksSurvivingOnePassScan":0,"evictionsTotal":64,"hasDiskReadThroughCacheForS3":false}
+
+== 4. LsmSpine negative lookup run skipping (8 flushed runs)
+{"runCount":8,"missingWeight":0,"blockGetsForMissingKey":7}
+
+== 5. ReadReplica consistency & staleness controls
+{"replicaSawBeforeSync":["a"],"replicaSawAfterSync":["a","b"],"serverHasConsistencyOrStalenessControls":false}
+
+== 6. lion serve auth, body limits, fair admission & error contract
+{"startedWithoutAuthToken":true,"healthStatus":200,"healthHasRequestIdHeader":false,"errorBodyKeys":["error"],"errorHasStableCodeField":false,"errorHasRetryableField":false,"errorHasRetryAfterHeader":false,"serverHasMaxBodyBytesCap":false,"serverHasFairTenantAdmission":false,"serverHasScopedTenantKeys":false}
+
+== 7. Guarantees verification & durability failpoint/fuzz coverage
+{"hasGuaranteesDoc":false,"policyChecksLimitsOrRetryability":false,"hasOpIndexFaultInjection":true,"hasNamedFailpoints":false,"hasByteCorruptionProptest":false}

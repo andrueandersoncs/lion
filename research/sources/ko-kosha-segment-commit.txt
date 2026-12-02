@@ -1,0 +1,35 @@
+//! Segment commit marker (`_COMMIT`) — the object that makes an uploaded
+//! segment count as durable in S3 (issue #231).
+//!
+//! A segment is a directory of independent S3 objects, and each `PutObject`
+//! is atomic on its own, but a segment upload is not: a process that dies
+//! after `doc_store.bin` and before `inverted.idx` leaves a prefix that
+//! *looks* like a segment. The old durability check ("any object exists
+//! under the prefix") treated that as durable, so the boot-time
+//! reconciliation sweep skipped re-uploading it.
+//!
+//! The fix is the usual commit-record pattern: upload every data file
+//! first, then write `_COMMIT` last. It lists each file with its size and
+//! CRC32. A segment is durable only when `_COMMIT` exists and every file it
+//! lists is present at the recorded size. Readers that fetch whole files can
+//! check the CRC to detect corruption.
+//!
+//! Segments uploaded before this marker existed have no `_COMMIT`. Re-uploading
+//! all of them at boot would be prohibitively expensive (staging alone has
+//! thousands), so they fall back to a weaker check: every file in
+//! `REQUIRED_SEGMENT_FILES` is present and non-empty. That is still strictly
+//! stronger than the old "any object" check.
+
+use serde::{Deserialize, Serialize};
+
+/// Object name of the commit marker inside a segment prefix. The leading
+/// underscore keeps it out of every segment-file name the readers know.
+pub const COMMIT_FILE: &str = "_COMMIT";
+
+/// Current `_COMMIT` format version.
+pub const COMMIT_FORMAT: u32 = 1;
+
+/// Files that must all be present for a segment to be usable by the searcher.
+/// `vector.idx` is intentionally excluded: lexical queries never load it, so
+/// its absence must not make a segment count as incomplete.
+///

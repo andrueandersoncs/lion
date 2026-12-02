@@ -1,0 +1,262 @@
+{
+  "sources": [
+    {
+      "id": "lion-probes-ko-2026-12-02",
+      "url": "https://github.com/andrueanderson/lion",
+      "title": "Lion language probes for Kosha comparison (af3e65f)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261202
+    },
+    {
+      "id": "lion-kosha-probe-2026-12-02",
+      "url": "https://github.com/andrueanderson/lion",
+      "title": "Lion host probe for Kosha comparison (af3e65f)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261202
+    }
+  ],
+  "claims": [
+    {
+      "id": "ko-l1",
+      "source": "lion-probes-ko-2026-12-02",
+      "where": "ko-conditional-write.json",
+      "quote": "\"r_stale\": \"skipped\",\n  \"r_fresh\": \"applied\",\n  \"r_new\": \"applied\"",
+      "says": {
+        "lion": "atomic optimistic concurrency and conditional mutation guards preventing stale or duplicate writes",
+        "has": true
+      }
+    },
+    {
+      "id": "ko-l2",
+      "source": "lion-probes-ko-2026-12-02",
+      "where": "ko-lexical-search.json",
+      "quote": "\"exact_substring_hits\": [\n    \"p1\"\n  ],\n  \"typo_substring_hits\": []",
+      "says": {
+        "lion": "inverted-index BM25 lexical search with block-max WAND pruning and typo-tolerant fuzzy term matching",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l3",
+      "source": "lion-probes-ko-2026-12-02",
+      "where": "ko-lexical-search.json",
+      "quote": "\"typo_substring_hits\": []",
+      "says": {
+        "lion": "global-statistics hybrid lexical-and-vector retrieval via Reciprocal Rank Fusion (RRF)",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l4",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "1. ObjectStoreBlockStore content-hash integrity",
+      "quote": "\"detectedCorruption\":false,\"returnedTampered\":true",
+      "says": {
+        "lion": "read-time cryptographic content-hash verification on stored Prolly blocks and WAL records",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l5",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "2. ObjectStoreJournalStore GC grace period & orphan safety",
+      "quote": "\"replicaOpenPinsCount\":0,\"gcDeletedCheckpoints\":1,\"gcDeletedWalObjects\":2,\"gcDeletedBlocks\":2,\"inflightOrphanBlockSurvivedGc\":false",
+      "says": {
+        "lion": "grace-windowed object-store garbage collection with manifest retirement records and orphan protection",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l6",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "2. ObjectStoreJournalStore GC grace period & orphan safety",
+      "quote": "\"inflightOrphanBlockSurvivedGc\":false",
+      "says": {
+        "lion": "two-phase commit-marker durability verification before treating multi-object uploads as complete",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l7",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "3. CachedBlockStore scan resistance & S3 local disk cache",
+      "quote": "\"hotCount\":32,\"hitsBeforeScan\":320,\"hotBlocksSurvivingOnePassScan\":0,\"evictionsTotal\":64,\"hasDiskReadThroughCacheForS3\":false",
+      "says": {
+        "lion": "scan-resistant cache eviction (SIEVE or S3-FIFO) preventing cold scans from thrashing hot blocks",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l8",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "3. CachedBlockStore scan resistance & S3 local disk cache",
+      "quote": "\"hotBlocksSurvivingOnePassScan\":0",
+      "says": {
+        "counted": "hot blocks surviving a one-pass cold scan in CachedBlockStore (out of 32)",
+        "n": 0
+      }
+    },
+    {
+      "id": "ko-l9",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "3. CachedBlockStore scan resistance & S3 local disk cache",
+      "quote": "\"hasDiskReadThroughCacheForS3\":false",
+      "says": {
+        "lion": "non-authoritative local disk read-through cache in front of remote object storage",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l10",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "3. CachedBlockStore scan resistance & S3 local disk cache",
+      "quote": "\"evictionsTotal\":64,\"hasDiskReadThroughCacheForS3\":false",
+      "says": {
+        "lion": "per-tenant fair cache quotas and active-read pinning against mid-query eviction",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l11",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "4. LsmSpine negative lookup run skipping (8 flushed runs)",
+      "quote": "\"runCount\":8,\"missingWeight\":0,\"blockGetsForMissingKey\":7",
+      "says": {
+        "lion": "per-run Bloom filters skipping non-matching LSM spine runs with zero block reads",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l12",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "4. LsmSpine negative lookup run skipping (8 flushed runs)",
+      "quote": "\"blockGetsForMissingKey\":7",
+      "says": {
+        "counted": "backing block reads for a missing key across 8 LsmSpine runs",
+        "n": 7
+      }
+    },
+    {
+      "id": "ko-l13",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "4. LsmSpine negative lookup run skipping (8 flushed runs)",
+      "quote": "\"runCount\":8,\"missingWeight\":0,\"blockGetsForMissingKey\":7",
+      "says": {
+        "lion": "per-run column min/max zone maps pruning non-overlapping runs before hydration",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l14",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "5. ReadReplica consistency & staleness controls",
+      "quote": "\"replicaSawBeforeSync\":[\"a\"],\"replicaSawAfterSync\":[\"a\",\"b\"],\"serverHasConsistencyOrStalenessControls\":false",
+      "says": {
+        "lion": "per-request strong read-your-writes and max-staleness consistency controls on SWMR read replicas",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l15",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "5. ReadReplica consistency & staleness controls",
+      "quote": "\"serverHasConsistencyOrStalenessControls\":false",
+      "says": {
+        "lion": "graceful last-known-good serving with explicit staleness and consistency-fallback diagnostics",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l16",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "6. lion serve auth, body limits, fair admission & error contract",
+      "quote": "\"serverHasFairTenantAdmission\":false",
+      "says": {
+        "lion": "deficit-round-robin per-tenant fair admission control with drop-from-longest-queue load shedding",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l17",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "6. lion serve auth, body limits, fair admission & error contract",
+      "quote": "\"healthHasRequestIdHeader\":false,\"errorBodyKeys\":[\"error\"],\"errorHasStableCodeField\":false,\"errorHasRetryableField\":false,\"errorHasRetryAfterHeader\":false",
+      "says": {
+        "lion": "unified machine-readable HTTP error contract with stable codes, retryable flags, Retry-After, and unknown-outcome guards",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l18",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "6. lion serve auth, body limits, fair admission & error contract",
+      "quote": "\"startedWithoutAuthToken\":true,\"healthStatus\":200,\"healthHasRequestIdHeader\":false,\"errorBodyKeys\":[\"error\"],\"errorHasStableCodeField\":false,\"errorHasRetryableField\":false,\"errorHasRetryAfterHeader\":false,\"serverHasMaxBodyBytesCap\":false,\"serverHasFairTenantAdmission\":false,\"serverHasScopedTenantKeys\":false",
+      "says": {
+        "lion": "fail-closed scoped tenant-bound hashed API keys with overlap rotation and non-escalating delegation",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l19",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "7. Guarantees verification & durability failpoint/fuzz coverage",
+      "quote": "\"hasNamedFailpoints\":false",
+      "says": {
+        "lion": "named write-path crash-point failpoint matrix verifying zero acknowledged-write loss across crash boundaries",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l20",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "7. Guarantees verification & durability failpoint/fuzz coverage",
+      "quote": "\"hasOpIndexFaultInjection\":true,\"hasNamedFailpoints\":false",
+      "says": {
+        "lion": "seeded randomized concurrency interleaving schedules over flush, compaction, and mutation paths",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l21",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "7. Guarantees verification & durability failpoint/fuzz coverage",
+      "quote": "\"hasByteCorruptionProptest\":false",
+      "says": {
+        "lion": "byte-mutation and truncation decoder property tests guaranteeing typed errors instead of uncaught crashes",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l22",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "7. Guarantees verification & durability failpoint/fuzz coverage",
+      "quote": "\"hasGuaranteesDoc\":false,\"policyChecksLimitsOrRetryability\":false",
+      "says": {
+        "lion": "machine-verified operational guarantees page binding documented limits, defaults, and retryability to runtime source constants",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l23",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "7. Guarantees verification & durability failpoint/fuzz coverage",
+      "quote": "\"hasGuaranteesDoc\":false",
+      "says": {
+        "lion": "explicit not-yet-measured discipline prohibiting unbacked latency or durability claims in documentation",
+        "has": false
+      }
+    },
+    {
+      "id": "ko-l24",
+      "source": "lion-kosha-probe-2026-12-02",
+      "where": "5. ReadReplica consistency & staleness controls",
+      "quote": "\"serverHasConsistencyOrStalenessControls\":false",
+      "says": {
+        "lion": "sub-5ms push manifest invalidation and O(1) pending-WAL discovery via Postgres control plane",
+        "has": false
+      }
+    }
+  ]
+}
