@@ -10,6 +10,7 @@ import { load } from "./src/lion.ts";
 import {
   collectRepoFacts,
   evaluateRepoPolicy,
+  formatPolicyHint,
   loadPolicyProgram,
 } from "./src/policy.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
@@ -34,6 +35,10 @@ const main = Effect.gen(function* () {
       console.error(
         `  [${v.kind}] ${v.subject} — ${v.detail} (proof/valid?: ${v.proofValid})`
       );
+      const hint = formatPolicyHint(v);
+      if (hint !== undefined) {
+        console.error(`    hint: ${hint}`);
+      }
     }
   }
 

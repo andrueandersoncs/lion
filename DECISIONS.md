@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 354 questions have been decided, 179 records explain them, and of what the records assert, 957 hold when Lion is run, 0 are broken, 525 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 355 questions have been decided, 180 records explain them, and of what the records assert, 961 hold when Lion is run, 0 are broken, 526 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -359,6 +359,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`utf8-byte-equivalence-in-probe-fingerprint-test`](#utf8-byte-equivalence-in-probe-fingerprint-test) | `compare-utf8-buffers-for-written-probe-files` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`tuple-reanchor-and-merge-main-wait`](#tuple-reanchor-and-merge-main-wait) | `tuple-aware-reanchor-ratchet-172-and-merge-main-wait-flag` | [Support tuple/value-matched mutation re-anchoring, ratchet stale ceiling to 172, add merge-main --wait for transient main locks, and harden test-time-limit probe](#tuple-reanchor-and-merge-main-wait) |
 | 2026-12-02 | [`probe-cache-merge-regen-and-research-index`](#probe-cache-merge-regen-and-research-index) | `dist-aware-error-free-probe-cache-precommit-merge-regen-and-union-research-readme` | [Dist-aware error-free history probe cache, zero-dirty-tree pre-commit merge regeneration, and union-merged research README index guard](#probe-cache-merge-regen-and-research-index) |
+| 2026-12-02 | [`extract-preemit-spec-lint-and-stage-parity`](#extract-preemit-spec-lint-and-stage-parity) | `fail-fast-spec-lint-and-stage-parity` | [Pre-emit spec lint and Stage-0 parity in extract, Map-cached quote verification, and actionable hints in history plan and policy](#extract-lint-quote-cache-and-diagnostic-hints) |
 | 2026-12-02 | [`ast-reanchor-reach-known-files-and-mutate-ignore-stale`](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) | `known-files-for-map-ast-reanchor-111-and-mutate-ignore-stale` | [Fix affected --map --only fan-out via knownFilesForMap, switch mutation re-anchoring to TypeScript AST tokenization (ratcheting ceiling to 111), and add mutate --ignore-stale](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) |
 
 <a id="program-representation"></a>
@@ -8248,6 +8249,34 @@ Recorded 2026-12-02 in `history/notes/probe-cache-merge-regen-and-research-index
 - Holds when Lion is run: `research-readme-union-merge-and-run-coverage` is `complete`. "add `research/README.md merge=union` to `.gitattributes`, restore the dropped `set-theory-type-theory` row in `research/README.md`, and export `findMissingResearchReadmeRuns` plus a standing Lion probe verifying every `research/runs/<name>` folder appears in `research/README.md`"
 - Holds when Lion is run: `history-probe-cache-dist-invalidation` exists. "include `packages/core/dist` and `packages/cli/dist` alongside `packages/core/src` in `probeInputPaths`"
 - Holds when Lion is run: `merge-main-precommit-regen` exists. "upgrade `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` with a pure `planPreCommitMergeRegen` planner and a `--no-commit --no-ff` merge flow"
+
+<a id="extract-preemit-spec-lint-and-stage-parity"></a>
+
+## extract-preemit-spec-lint-and-stage-parity
+
+Now: `fail-fast-spec-lint-and-stage-parity`.
+
+- 2026-12-02 `extract-preemit-spec-lint-and-stage-parity`: `fail-fast-spec-lint-and-stage-parity` over `late-typecheck-and-bootstrap-only`: "Extend validateSpecExpressions and verifyAndExtractSpec in packages/metrics/src/extract-ts.ts to reject raw literal-headed arrays, generic call heads, and bare unary minus with actionable replacement hints and verify Stage-0 === Stage-1 parity on every extracted spec." (`extract-lint-quote-cache-and-diagnostic-hints.json`)
+
+<a id="extract-lint-quote-cache-and-diagnostic-hints"></a>
+
+### Pre-emit spec lint and Stage-0 parity in extract, Map-cached quote verification, and actionable hints in history plan and policy
+
+Recorded 2026-12-02 in `history/notes/extract-lint-quote-cache-and-diagnostic-hints.json`.
+
+**Context.** Implementing the Kosha hardening work surfaced three recurring agent-friction traps. First, specs/*.lion.json mistakes such as raw numeric-headed arrays ([3, 4] compiling as 3(4)), generic call heads (fn<T> instead of ts/call-t), bare unary minus (["-", x]), and Stage-0 vs self-hosted Stage-1 divergences were only discovered late during typecheck or full bootstrap tests instead of immediately during bun run extract --changed. Second, skills/lion-research/scripts/check-quotes.mjs only cached a single lastText index and re-read source files on every claim, causing interleaved multi-source models to re-run NFKC grapheme indexing repeatedly for over a minute. Third, schema mismatches in bun run history plan and unread-message-rule violations in bun run policy reported raw failures without printing the minimal valid JSON shape or copy-paste message-rules.json snippet.
+
+**Decision.** Extend validateSpecExpressions and verifyAndExtractSpec in packages/metrics/src/extract-ts.ts to reject raw literal-headed arrays, generic call heads, and bare unary minus with actionable replacement hints and verify Stage-0 === Stage-1 parity on every extracted spec. Replace single-entry caching in skills/lion-research/scripts/check-quotes.mjs with a bounded Map index cache and per-source file read cache. Add formatSaysSchemaHint in packages/history/src/plan.ts so history plan prints minimal valid JSON shapes and valid Area/FeatureKind enums on mismatch, and add formatPolicyHint in packages/metrics/src/policy.ts (wired into packages/metrics/policy.ts) so policy prints copy-paste message-rules.json snippets for unread-message-rule violations. Record all three recurring lessons in policy/friction.json backed by verified probes.
+
+**Consequences.** Spec authoring errors and compiler parity bugs fail fast during bun run extract --changed with copy-paste fixes, check-quotes.mjs verifies 2,100+ interleaved claims in seconds instead of minutes, and history plan / policy failures immediately show the exact schema or message-rules.json snippet needed.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `extract-preemit-spec-lint-and-stage-parity`: `fail-fast-spec-lint-and-stage-parity`. "Extend validateSpecExpressions and verifyAndExtractSpec in packages/metrics/src/extract-ts.ts to reject raw literal-headed arrays, generic call heads, and bare unary minus with actionable replacement hints and verify Stage-0 === Stage-1 parity on every extracted spec."
+- Holds when Lion is run: rule `extract-rejects-spec-syntax-traps-and-stage-drift` holds. "Extend validateSpecExpressions and verifyAndExtractSpec in packages/metrics/src/extract-ts.ts to reject raw literal-headed arrays, generic call heads, and bare unary minus with actionable replacement hints and verify Stage-0 === Stage-1 parity on every extracted spec."
+- Holds when Lion is run: rule `check-quotes-caches-sources-and-indexes-in-map` holds. "Replace single-entry caching in skills/lion-research/scripts/check-quotes.mjs with a bounded Map index cache and per-source file read cache."
+- Holds when Lion is run: rule `history-plan-prints-minimal-valid-schema-hints` holds. "Add formatSaysSchemaHint in packages/history/src/plan.ts so history plan prints minimal valid JSON shapes and valid Area/FeatureKind enums on mismatch"
+- Holds when Lion is run: rule `policy-prints-message-rules-snippet-hints` holds. "add formatPolicyHint in packages/metrics/src/policy.ts (wired into packages/metrics/policy.ts) so policy prints copy-paste message-rules.json snippets for unread-message-rule violations."
 
 <a id="ast-reanchor-reach-known-files-and-mutate-ignore-stale"></a>
 
