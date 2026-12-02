@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 354 questions have been decided, 179 records explain them, and of what the records assert, 957 hold when Lion is run, 0 are broken, 525 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 356 questions have been decided, 180 records explain them, and of what the records assert, 959 hold when Lion is run, 0 are broken, 527 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -360,6 +360,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`tuple-reanchor-and-merge-main-wait`](#tuple-reanchor-and-merge-main-wait) | `tuple-aware-reanchor-ratchet-172-and-merge-main-wait-flag` | [Support tuple/value-matched mutation re-anchoring, ratchet stale ceiling to 172, add merge-main --wait for transient main locks, and harden test-time-limit probe](#tuple-reanchor-and-merge-main-wait) |
 | 2026-12-02 | [`probe-cache-merge-regen-and-research-index`](#probe-cache-merge-regen-and-research-index) | `dist-aware-error-free-probe-cache-precommit-merge-regen-and-union-research-readme` | [Dist-aware error-free history probe cache, zero-dirty-tree pre-commit merge regeneration, and union-merged research README index guard](#probe-cache-merge-regen-and-research-index) |
 | 2026-12-02 | [`extract-preemit-spec-lint-and-stage-parity`](#extract-preemit-spec-lint-and-stage-parity) | `fail-fast-spec-lint-and-stage-parity` | [Pre-emit spec lint and Stage-0 parity in extract, Map-cached quote verification, and actionable hints in history plan and policy](#extract-lint-quote-cache-and-diagnostic-hints) |
+| 2026-12-02 | [`friction-ledger-semantic-union-merge`](#friction-ledger-semantic-union-merge) | `semantic-id-keyed-union-in-lion-generated` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
+| 2026-12-02 | [`plan-validates-outer-notes-schema`](#plan-validates-outer-notes-schema) | `validate-notes-against-history-core` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
 
 <a id="program-representation"></a>
 
@@ -8276,3 +8278,38 @@ Recorded 2026-12-02 in `history/notes/extract-lint-quote-cache-and-diagnostic-hi
 - Holds when Lion is run: rule `check-quotes-caches-sources-and-indexes-in-map` holds. "Replace single-entry caching in skills/lion-research/scripts/check-quotes.mjs with a bounded Map index cache and per-source file read cache."
 - Holds when Lion is run: rule `history-plan-prints-minimal-valid-schema-hints` holds. "Add formatSaysSchemaHint in packages/history/src/plan.ts so history plan prints minimal valid JSON shapes and valid Area/FeatureKind enums on mismatch"
 - Holds when Lion is run: rule `policy-prints-message-rules-snippet-hints` holds. "add formatPolicyHint in packages/metrics/src/policy.ts (wired into packages/metrics/policy.ts) so policy prints copy-paste message-rules.json snippets for unread-message-rule violations."
+
+<a id="friction-ledger-semantic-union-merge"></a>
+
+## friction-ledger-semantic-union-merge
+
+Now: `semantic-id-keyed-union-in-lion-generated`.
+
+- 2026-12-02 `friction-ledger-semantic-union-merge`: `semantic-id-keyed-union-in-lion-generated` over `manual-json-merge-conflicts`: "Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes." (`plan-notes-schema-and-friction-union-merge.json`)
+
+<a id="plan-notes-schema-and-friction-union-merge"></a>
+
+### Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json
+
+Recorded 2026-12-02 in `history/notes/plan-notes-schema-and-friction-union-merge.json`.
+
+**Context.** Two concrete agent-friction gaps surfaced during the previous improvement run. First, bun run history plan validated each claim's says object against Says in 01-frame.src.json, but did not validate the outer note object against the Notes schema in history/core.json; adding an unexpected top-level field such as date passed history plan cleanly and only failed later during bun run history write. Second, concurrent multi-worktree merges into main conflicted on policy/friction.json whenever two branches appended new friction_lesson facts.
+
+**Decision.** Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys. Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes. Record both lessons as promoted gates in policy/friction.json.
+
+**Consequences.** Malformed decision notes fail immediately at step 1 in bun run history plan with exact allowed-key hints, and concurrent worktrees promoting friction lessons merge cleanly without manual conflict resolution while preserving conflict detection on true same-id edits.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `plan-validates-outer-notes-schema`: `validate-notes-against-history-core`. "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys."
+- Holds when Lion is run: rule `history-plan-validates-outer-notes-schema` holds. "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys."
+- Stated, not checked by running Lion: decided `friction-ledger-semantic-union-merge`: `semantic-id-keyed-union-in-lion-generated`. "Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes."
+- Holds when Lion is run: rule `friction-ledger-uses-semantic-union-merge-driver` holds. "Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes."
+
+<a id="plan-validates-outer-notes-schema"></a>
+
+## plan-validates-outer-notes-schema
+
+Now: `validate-notes-against-history-core`.
+
+- 2026-12-02 `plan-validates-outer-notes-schema`: `validate-notes-against-history-core` over `validate-says-only`: "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys." (`plan-notes-schema-and-friction-union-merge.json`)

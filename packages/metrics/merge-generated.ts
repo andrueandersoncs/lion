@@ -11,8 +11,10 @@
 import { spawnSync } from "node:child_process";
 import {
   consumeMergedGeneratedPaths,
+  FRICTION_LEDGER_PATH,
   installMergeDriver,
   regenActionsFor,
+  resolveFrictionMerge,
   resolveGeneratedMerge,
   resolveGitDir,
 } from "./src/merge-driver.ts";
@@ -106,16 +108,27 @@ if (mode === "--install") {
   const kind = argv[1] === "rebase" ? "rebase" : "other";
   regenerateMerged(kind);
 } else {
-  const [, currentPath, , repoPath = ""] = argv;
+  const [basePath, currentPath, otherPath, repoPath = ""] = argv;
   if (currentPath === undefined) {
     console.error(
       "Usage: merge-generated.ts --install | --post-merge | --post-rewrite <kind> | %O %A %B %P"
     );
     process.exit(1);
   }
-  resolveGeneratedMerge({
-    currentPath,
-    gitDir: resolveGitDir(activeRoot()),
-    repoPath,
-  });
+  if (
+    repoPath === FRICTION_LEDGER_PATH &&
+    basePath !== undefined &&
+    otherPath !== undefined
+  ) {
+    const ok = resolveFrictionMerge({ basePath, currentPath, otherPath });
+    if (!ok) {
+      process.exit(1);
+    }
+  } else {
+    resolveGeneratedMerge({
+      currentPath,
+      gitDir: resolveGitDir(activeRoot()),
+      repoPath,
+    });
+  }
 }

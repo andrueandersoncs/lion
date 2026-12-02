@@ -127,6 +127,24 @@
       "promoted",
       "research/README.md",
       "probe:research-readme-union-merge-and-run-coverage"
+    ],
+    [
+      "friction_lesson",
+      "history-plan-missing-notes-file-schema-check",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/plan.ts",
+      "probe:history-plan-validates-notes-schema"
+    ],
+    [
+      "friction_lesson",
+      "friction-ledger-concurrent-merge-conflicts",
+      "agent",
+      "merge",
+      "promoted",
+      "policy/friction.json",
+      "probe:friction-ledger-semantic-union-merge"
     ]
   ]
 ]
