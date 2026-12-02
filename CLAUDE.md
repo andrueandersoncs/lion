@@ -40,7 +40,7 @@ Record every change and every design decision as claims in `history/notes/`, in 
 
 ## Research
 
-Every research run adds to the one Lion model in `research/` and is committed with it, so runs compound instead of starting over.
+**Mandatory:** All Lion-relevant research — including evaluating external articles, papers, languages, systems, or design trade-offs ("what can we learn from X for Lion?") — MUST be run via `skills/lion-research/SKILL.md` and stored in `research/` (the project's internal research model/ontology) for future reference and documentation, never left as an ephemeral chat-only answer. Every research run adds to the one Lion model in `research/` and is committed with it, so runs compound instead of starting over.
 - **Before you search**, rebuild the model and ask it what earlier runs found.
 - **Reuse their names** for features, techniques, sources, and candidates.
 - **Prove each conclusion** with a rule, over claims that quote a source or the output of a Lion program in `research/probes/`.

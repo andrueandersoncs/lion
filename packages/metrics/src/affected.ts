@@ -12,7 +12,7 @@
  * would skip a test that catches it.
  */
 
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync, readlinkSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { evaluate, type Lion } from "./lion.ts";
@@ -161,6 +161,23 @@ export const isRuntimeRootFile = (file: string): boolean =>
 
 /** The folder of a package, from its name in a mutation: `packages/<name>`. */
 export const packageFolder = (name = "core") => `packages/${name}`;
+
+/**
+ * Reads a working-tree entry as text: symlink target for symlinks (including
+ * symlinks to directories, matching `git show`), UTF-8 contents for regular
+ * files, or `undefined` for directories and missing paths.
+ */
+export const readWorkingTreeEntry = (fullPath: string): string | undefined => {
+  try {
+    const stat = lstatSync(fullPath);
+    if (stat.isSymbolicLink()) {
+      return readlinkSync(fullPath, "utf8");
+    }
+    return stat.isFile() ? readFileSync(fullPath, "utf8") : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 /** A mutation's file and the tests that should catch it, from the repository root. */
 export const checkedOf = (mutation: Mutation): Checked => {
