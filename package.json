@@ -6,7 +6,7 @@
   ],
   "scripts": {
     "test": "turbo test",
-    "prepare": "husky",
+    "prepare": "husky && bun run packages/metrics/merge-generated.ts --install",
     "check": "ultracite check",
     "fix": "ultracite fix",
     "build": "turbo build",

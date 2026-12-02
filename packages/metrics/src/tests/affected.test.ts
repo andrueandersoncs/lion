@@ -8,8 +8,10 @@ import {
   type Checked,
   classifyScopedRootChange,
   isRuntimeRootFile,
+  matchesRepositoryScope,
   NON_RUNTIME_ROOT_FILES,
   pick,
+  READS_SCOPE_MAP,
   type Reached,
   type ReachMap,
 } from "../affected.ts";
@@ -1175,5 +1177,120 @@ describe("non-runtime root files", () => {
         expect(got.tests.unscoped ?? []).toEqual(allTests);
       }),
     { arbitrary: { runs: 40 } }
+  );
+});
+
+describe("scoped reads_repository checks", () => {
+  it.effect.prop(
+    "pick a scoped repository test iff a changed file falls under one of its scopes, while unscoped repository tests still run for every change",
+    {
+      changedFile: element([
+        "research/steps/88-es-sources.json",
+        "history/notes/foo.json",
+        "docs-model/pages/intro.json",
+        "packages/examples/demo.json",
+        "packages/history/src/record.ts",
+      ]),
+      scopes: someOf(["history", "docs-model", "packages/examples"]),
+    },
+    ({ changedFile, scopes }) =>
+      Effect.gen(function* () {
+        const scopedTest = "packages/x/src/tests/scoped.test.ts";
+        const unscopedTest = "packages/x/src/tests/unscoped.test.ts";
+        const m: ReachMap = {
+          commit: "c0",
+          tests: [
+            {
+              package: "packages/x",
+              packages: [],
+              reaches: [scopedTest],
+              repository: true,
+              scopes,
+              seconds: 5,
+              test: scopedTest,
+            },
+            {
+              package: "packages/x",
+              packages: [],
+              reaches: [unscopedTest],
+              repository: true,
+              seconds: 5,
+              test: unscopedTest,
+            },
+          ],
+        };
+        const got = yield* pick(
+          yield* Effect.promise(() => lion),
+          m,
+          [{ files: [changedFile], id: "c" }],
+          []
+        );
+        const picked = got.tests.c ?? [];
+        expect(picked).toContain(unscopedTest);
+        const shouldPickScoped =
+          scopes.length === 0 ||
+          scopes.some((s) => matchesRepositoryScope(changedFile, s));
+        expect(picked.includes(scopedTest)).toBe(shouldPickScoped);
+      }),
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.effect.prop(
+    "pick history.ts check via runs_probes whenever a file read by a probe changes, and skip all four scoped checks for unrelated research files",
+    {
+      probePath: element([
+        "research/steps/01-frame.src.json",
+        "packages/metrics/src/reach.ts",
+      ]),
+      unrelatedFile: element([
+        "research/runs/everystate/report.md",
+        "research/steps/88-es-sources.json",
+      ]),
+    },
+    ({ probePath, unrelatedFile }) =>
+      Effect.gen(function* () {
+        const historyCheck = "packages/history: bun run history.ts check";
+        const repoTest = "packages/history/src/tests/repository.test.ts";
+        const docsCheck =
+          "packages/site-runtime: bun run build-docs.ts --check";
+        const artifactsCheck =
+          "packages/site-runtime: bun run build-artifacts.ts --check";
+        const m: ReachMap = {
+          commit: "c0",
+          tests: [historyCheck, repoTest, docsCheck, artifactsCheck].map(
+            (test) => ({
+              package: test.startsWith("packages/history")
+                ? "packages/history"
+                : "packages/site-runtime",
+              packages: [],
+              reaches: [],
+              repository: true,
+              seconds: 5,
+              test,
+            })
+          ),
+        };
+        const evaluator = yield* Effect.promise(() => lion);
+        const got = yield* pick(
+          evaluator,
+          m,
+          [
+            { files: [probePath], id: "probed" },
+            { files: [unrelatedFile], id: "unrelated" },
+          ],
+          [],
+          [],
+          {
+            predicts: [["r1", "c1"]],
+            reads: [["c1", probePath]],
+          }
+        );
+        expect(got.tests.probed ?? []).toContain(historyCheck);
+        expect(got.tests.unrelated ?? []).toEqual([]);
+        expect(READS_SCOPE_MAP.has(repoTest)).toBe(true);
+        expect(READS_SCOPE_MAP.has(docsCheck)).toBe(true);
+        expect(READS_SCOPE_MAP.has(artifactsCheck)).toBe(true);
+      }),
+    { arbitrary: { runs: 20 } }
   );
 });

@@ -21,7 +21,36 @@ const git = (...args: string[]) =>
 
 const sources = readSources(REPOSITORY);
 
-const commitOf = (prefix: string) => git("rev-parse", `${prefix}^{commit}`);
+/** Resolves all referenced commit prefixes in a single batched `git rev-parse`. */
+const rawClaimRefs = sources.entries
+  .filter((entry) => entry.path.startsWith("history/notes/"))
+  .flatMap((entry) =>
+    claimsOf(entry.path, entry.data as Notes).flatMap((claim) =>
+      (claim.commits ?? []).map((ref) =>
+        typeof ref === "string" ? ref : ref.commit
+      )
+    )
+  );
+
+const rawReleaseRefs = sources.entries
+  .filter((entry) => entry.path.startsWith("history/releases/"))
+  .filter((entry) => (entry.data as { draft?: boolean }).draft !== true)
+  .flatMap((entry) => {
+    const named = (entry.data as { commit?: string }).commit;
+    return named === undefined ? [] : [named];
+  });
+
+const uniquePrefixes = [...new Set([...rawClaimRefs, ...rawReleaseRefs])];
+const resolvedCommits = new Map<string, string>(
+  uniquePrefixes.length === 0
+    ? []
+    : git("rev-parse", ...uniquePrefixes.map((p) => `${p}^{commit}`))
+        .split("\n")
+        .map((hash, at) => [uniquePrefixes[at] as string, hash] as const)
+);
+
+const commitOf = (prefix: string) =>
+  resolvedCommits.get(prefix) ?? git("rev-parse", `${prefix}^{commit}`);
 
 /** Every claim people wrote that names the commits that made it. */
 const claims = sources.entries

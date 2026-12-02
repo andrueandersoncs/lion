@@ -229,7 +229,7 @@
               ["string/matches?", "lionMjs", ["quote", "packages/cli/dist/bin.mjs"]],
               ["string/matches?", "replayMjs", ["quote", "stepPaths"]]
             ],
-            ["string/matches?", "affectedJson", ["quote", "research_artifact"]]
+            ["string/matches?", "affectedJson", ["quote", "reads_scope"]]
           ],
           ["quote", "works"]
         ],

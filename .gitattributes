@@ -1,0 +1,19 @@
+# Deterministic generated history, docs, and site outputs: resolved cleanly on
+# merge/rebase by the `lion-generated` merge driver (`bun run prepare`) and
+# regenerated automatically by `.husky/post-merge` and `.husky/post-rewrite`.
+CHANGELOG.md merge=lion-generated
+DECISIONS.md merge=lion-generated
+docs/changelog.html merge=lion-generated
+AGENTS.md merge=lion-generated
+CLAUDE.md merge=lion-generated
+README.md merge=lion-generated
+packages/core/README.md merge=lion-generated
+guidelines/*.md merge=lion-generated
+docs/index.html merge=lion-generated
+docs/docs.html merge=lion-generated
+docs/llms.txt merge=lion-generated
+docs/llms-full.txt merge=lion-generated
+docs/playground.html merge=lion-generated
+docs/artifacts/*.html merge=lion-generated
+docs/lion-worker.js merge=lion-generated
+docs/lion-artifact-runtime.js merge=lion-generated

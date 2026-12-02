@@ -1,0 +1,1 @@
+bun run packages/metrics/merge-generated.ts --post-rewrite "$1"

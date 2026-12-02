@@ -31,6 +31,7 @@ Every change aims for these:
 5. **Report what you measured.** Give the numbers as they are, including the complexity that grew, the benchmark that got slower, and the exception that remains, and say why.
 6. **Start from first principles.** For every task, reason from what it is for, not from what already exists. No format, file, kind, rule, or tool stays only because it is there: keep it when it still earns its place, and replace it when something simpler serves the goal better.
 7. **Ask before undoing an intentional constraint.** When a change would undo something that looks deliberate, such as a recorded decision, a documented rule, a schema, or a format others rely on, ask the user first. Ask a short question with your recommendation; do not write a long plan for approval.
+8. **State caveats and tradeoffs upfront.** Whenever you suggest adopting a feature, architecture, or change, automatically state its concrete caveats and Lion-specific impacts — `@lionlang/core` spec/complexity cost, performance/memory/storage overhead, exactness/determinism limits, composability (`assuming`, `db/*`, `why`, `proof/*`, `excise`, `LsmSpine`, `Prolly`, `CALM`), safety/sandboxing risks, and package placement (`@lionlang/core` vs outer packages) — without waiting to be asked.
 
 ## Guidelines
 
