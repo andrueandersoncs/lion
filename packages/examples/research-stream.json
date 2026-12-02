@@ -1,0 +1,266 @@
+[
+  "begin",
+  ["relation", "claim", ["source", "metric", "value", "quote"]],
+  ["relation", "depends", ["service", "on"]],
+  ["relation", "range", ["metric", "lo", "hi"], { "key": ["metric"] }],
+  ["relation", "disputed", ["metric", "values"]],
+  [
+    "fact",
+    ["claim", "q4-filing", "uptime", 99.4, "Q4 availability was 99.4%"],
+    ["claim", "blog-post", "uptime", 99.9, "Nearly 99.9% uptime all quarter"],
+    ["depends", "checkout", "auth"],
+    ["depends", "billing", "auth"],
+    ["depends", "auth", "db"],
+    ["depends", "checkout", "cache"],
+    ["range", "revenue", 120, 150],
+    ["range", "cost", 90, 105]
+  ],
+  [
+    "rule",
+    ["disputed", "?m", ["aggregate/unique", "?v"]],
+    ["claim", "?s1", "?m", "?v", "?_"],
+    ["claim", "?s2", "?m", "?v2", "?_"],
+    ["not", ["=", "?v", "?v2"]]
+  ],
+  [
+    "define",
+    "view",
+    [
+      "lambda",
+      [],
+      [
+        "begin",
+        [
+          "define",
+          "claims",
+          [
+            "find",
+            [
+              "array/make",
+              "?s",
+              "?m",
+              ["string/concat", ["number/toString", "?v"], "%"],
+              "?q"
+            ],
+            ["claim", "?s", "?m", "?v", "?q"]
+          ]
+        ],
+        ["define", "has-blog", ["claim", "blog-post", "?_", "?_", "?_"]],
+        ["define", "has-dispute", ["disputed", "uptime", "?_"]],
+        [
+          "define",
+          "spofs",
+          [
+            "find",
+            "?d",
+            [
+              "and",
+              ["graph/dominators", "depends", "checkout", "db", "?d"],
+              ["not", ["=", "?d", "checkout"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rlo",
+          ["array/head", ["find", "?lo", ["range", "revenue", "?lo", "?_"]]]
+        ],
+        [
+          "define",
+          "rhi",
+          ["array/head", ["find", "?hi", ["range", "revenue", "?_", "?hi"]]]
+        ],
+        [
+          "define",
+          "clo",
+          ["array/head", ["find", "?lo", ["range", "cost", "?lo", "?_"]]]
+        ],
+        [
+          "define",
+          "chi",
+          ["array/head", ["find", "?hi", ["range", "cost", "?_", "?hi"]]]
+        ],
+        [
+          "define",
+          "bounds",
+          [
+            "proof/bounds",
+            "?m",
+            [
+              "and",
+              ["schema/fits?", "?rev", "value/number?"],
+              ["schema/fits?", "?cost", "value/number?"],
+              ["number/greaterThanOrEqualTo", "?rev", "rlo"],
+              ["number/lessThanOrEqualTo", "?rev", "rhi"],
+              ["number/greaterThanOrEqualTo", "?cost", "clo"],
+              ["number/lessThanOrEqualTo", "?cost", "chi"],
+              [
+                "=",
+                "?m",
+                ["number/divide", ["number/subtract", "?rev", "?cost"], "?rev"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "ui/stack",
+          { "gap": "lg" },
+          [
+            "ui/hero",
+            {
+              "eyebrow": "Building Block · Streaming Evidence",
+              "title": "Ingest facts into a reactive Datalog + bounds UI",
+              "subtitle": "Contradiction alerts, graph bottlenecks, and exact proof/bounds financial intervals update live as claims are asserted or retracted."
+            }
+          ],
+          [
+            "ui/row",
+            { "gap": "md" },
+            [
+              "ui/metric",
+              {
+                "label": "Sources ingested",
+                "value": ["array/length", "claims"]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "label": "Disputes",
+                "value": ["cond", ["has-dispute", "1"], ["else", "0"]],
+                "tone": ["cond", ["has-dispute", "warn"], ["else", "ok"]]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "label": "Single point of failure",
+                "value": [
+                  "cond",
+                  [
+                    ["number/greaterThan", ["array/length", "spofs"], 0],
+                    ["array/head", "spofs"]
+                  ],
+                  ["else", "none"]
+                ],
+                "tone": [
+                  "cond",
+                  [
+                    ["number/greaterThan", ["array/length", "spofs"], 0],
+                    "warn"
+                  ],
+                  ["else", "ok"]
+                ]
+              }
+            ]
+          ],
+          [
+            "cond",
+            [
+              "has-dispute",
+              [
+                "ui/alert",
+                {
+                  "tone": "warn",
+                  "title": "Source contradiction detected"
+                },
+                "q4-filing reports 99.4% uptime while blog-post claims 99.9%."
+              ]
+            ],
+            [
+              "else",
+              [
+                "ui/alert",
+                {
+                  "tone": "ok",
+                  "title": "All ingested claims agree"
+                },
+                "No conflicting uptime figures remain in the database."
+              ]
+            ]
+          ],
+          [
+            "ui/row",
+            { "gap": "sm" },
+            [
+              "cond",
+              [
+                "has-blog",
+                [
+                  "ui/button",
+                  {
+                    "label": "Retract unverified blog-post claim",
+                    "tone": "secondary",
+                    "onClick": [
+                      "quote",
+                      [
+                        "retract",
+                        [
+                          "claim",
+                          "blog-post",
+                          "uptime",
+                          99.9,
+                          "Nearly 99.9% uptime all quarter"
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "else",
+                [
+                  "ui/button",
+                  {
+                    "label": "Re-ingest conflicting blog-post claim",
+                    "tone": "primary",
+                    "onClick": [
+                      "quote",
+                      [
+                        "fact",
+                        [
+                          "claim",
+                          "blog-post",
+                          "uptime",
+                          99.9,
+                          "Nearly 99.9% uptime all quarter"
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [
+            "ui/card",
+            {
+              "title": "Ingested claims",
+              "subtitle": "Verbatim quotes queried directly from the LogicDatabase"
+            },
+            [
+              "ui/table",
+              {
+                "columns": [
+                  "quote",
+                  ["Source", "Metric", "Value", "Verbatim quote"]
+                ],
+                "rows": "claims"
+              }
+            ]
+          ],
+          [
+            "ui/proof",
+            {
+              "title": "Streamed financial margin bounds (>= 10% check)",
+              "valid": ["proof/valid?", "bounds", { "atLeast": 0.1 }]
+            },
+            "bounds"
+          ]
+        ]
+      ]
+    ],
+    { "persist": true }
+  ],
+  ["view"]
+]

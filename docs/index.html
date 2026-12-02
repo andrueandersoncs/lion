@@ -6,33 +6,25 @@
     <title>Lion — Executable JSON, Verifiable Logic</title>
     <meta
       name="description"
-      content="Lion is a JSON-based Lisp with a Datalog engine, exact symbolic solver, and declarative UI runtime. Ship dynamic app rules, verifiable policies, knowledge graphs, and streaming UIs as plain JSON."
+      content="A JSON Lisp with an in-memory Datalog database, exact arithmetic, SAT/SMT solving, and Lean/TLA+-style proofs — runnable anywhere, explained with why, and checked by a small proof kernel."
     >
     <meta name="theme-color" content="#09090b">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://lionlang.dev/">
-    <meta
-      property="og:title"
-      content="Lion — Executable JSON, Verifiable Logic"
-    >
+    <meta property="og:title" content="Lion — Executable JSON, Verifiable Logic">
     <meta
       property="og:description"
-      content="Store lambdas, Datalog rules, formal proofs, and streaming interactive UIs as plain JSON. Evaluable in memory, built for humans and coding agents."
+      content="A JSON Lisp with an in-memory Datalog database, exact arithmetic, SAT/SMT solving, and Lean/TLA+-style proofs — runnable anywhere, explained with why, and checked by a small proof kernel."
     >
     <meta name="twitter:card" content="summary_large_image">
-    <link
-      rel="alternate"
-      type="text/markdown"
-      href="llms.txt"
-      title="Lion for LLMs and agents"
-    >
+    <link rel="alternate" type="text/markdown" href="llms.txt" title="Lion for LLMs and agents">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     >
-    <link rel="stylesheet" href="styles.css?v=9a138a0f19">
+    <link rel="stylesheet" href="styles.css?v=78ea949d07">
     <link
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>"
@@ -41,10 +33,10 @@
     "use strict";
     document.documentElement.classList.add("js");
     </script>
-    <script type="module" src="script.js?v=9a138a0f19"></script>
-    <script type="module" src="ui-stage.js?v=9a138a0f19"></script>
+    <script type="module" src="script.js?v=78ea949d07"></script>
   </head>
   <body class="landing-page">
+    <!-- Generated from Lion site catalog & docs-model/ by `bun run docs`. Edit `packages/site-runtime/src/render-index.ts` or `site-catalog.ts`, not this file. -->
     <div class="ambient-glow" aria-hidden="true"></div>
 
     <nav class="nav">
@@ -56,39 +48,14 @@
         <div class="nav-links">
           <a href="playground.html">Studio</a>
           <a href="#proof-apps">Proof Apps</a>
-          <a href="#examples">Examples</a>
           <a href="#agents">For agents</a>
           <a href="#packages">Packages</a>
           <a href="docs.html">Docs</a>
           <a href="llms.txt" class="nav-llms">llms.txt</a>
           <a href="changelog.html">Changelog</a>
-          <a
-            href="https://github.com/andrueandersoncs/lion"
-            target="_blank"
-            rel="noopener"
-            class="nav-github"
-          >
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path
-                d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"
-              />
-            </svg>
-            GitHub
-          </a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
         </div>
-        <button
-          type="button"
-          class="mobile-menu-btn"
-          aria-label="Toggle menu"
-          aria-expanded="false"
-          aria-controls="mobile-menu"
-        >
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
           <span></span>
           <span></span>
           <span></span>
@@ -97,18 +64,12 @@
       <div class="mobile-menu" id="mobile-menu">
         <a href="playground.html">Studio</a>
         <a href="#proof-apps">Proof Apps</a>
-        <a href="#examples">Examples</a>
         <a href="#agents">For agents</a>
         <a href="#packages">Packages</a>
         <a href="docs.html">Docs</a>
         <a href="llms.txt">llms.txt</a>
         <a href="changelog.html">Changelog</a>
-        <a
-          href="https://github.com/andrueandersoncs/lion"
-          target="_blank"
-          rel="noopener"
-          >GitHub</a
-        >
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
       </div>
     </nav>
 
@@ -117,25 +78,22 @@
         <div class="hero-content">
           <a class="hero-badge" href="changelog.html">
             <span class="pulse-dot" aria-hidden="true"></span>
-            @lionlang/core 0.25 · @lionlang/cli 0.24 · @lionlang/ui 0.2 — SMT
-            forall, PDR, proof/optimize &amp; 14 live proof apps
+            @lionlang/core 0.25 · @lionlang/cli 0.24 · @lionlang/ui 0.2 — SMT forall, PDR, UI/UX verification &amp; 19 live apps
             <span aria-hidden="true">→</span>
           </a>
           <h1 class="hero-title">
             Executable JSON.<br><span class="shine">Verifiable logic.</span>
           </h1>
           <p class="hero-description">
-            Use Lion to store dynamic app rules, verifiable policies, queryable
-            knowledge bases, and streaming interactive UIs as plain JSON —
-            evaluated in memory, explained with <code>why</code>, and formally
-            proved across all inputs.
+            A JSON Lisp with an in-memory Datalog database, exact arithmetic,
+            SAT/SMT solving, and Lean/TLA+-style proofs — runnable anywhere,
+            explained with <code>why</code>, and checked by a small proof
+            kernel.
           </p>
 
           <div class="agent-prompt-bar">
             <div class="agent-prompt-bar-head">
-              <span class="agent-prompt-label"
-                >Copy into your coding agent</span
-              >
+              <span class="agent-prompt-label">Copy into your coding agent</span>
               <a href="llms.txt" class="prompt-meta-link">llms.txt →</a>
             </div>
             <div class="agent-prompt-bar-body">
@@ -157,10 +115,7 @@
 
           <div class="hero-actions hero-actions-calm">
             <a href="playground.html" class="btn btn-primary">
-              Open Studio · 6 Lion-Only Proof Apps →
-            </a>
-            <a href="#examples" class="btn btn-secondary">
-              See live examples ↓
+              Open Studio · 19 Live Apps →
             </a>
             <a href="docs.html" class="btn btn-secondary">Read the docs →</a>
             <a
@@ -178,15 +133,15 @@
         <div class="section-header">
           <span class="section-badge">What Only Lion Can Prove</span>
           <h2 class="section-title">
-            6 flagship proof apps — zero backend, kernel-verified in browser
+            7 flagship proof apps — zero backend, kernel-verified in browser
           </h2>
           <p class="section-description">
             Each interactive artifact below is a single plain JSON file
             combining Datalog, exact rationals, DPLL(T) SMT, CDCL SAT, TLA+
-            liveness, and duality-certified optimization with a live generated
-            UI. Open any app standalone or inspect and edit all 14 blueprints in
-            the
+            liveness, duality-certified optimization, and formal UI/UX
+            verification. Open any app in the editable
             <a href="playground.html">Lion Studio →</a>
+            or launch it standalone.
           </p>
         </div>
         <div class="packages-grid packages-grid-2x2">
@@ -195,449 +150,113 @@
               <h3>Promo &amp; Margin Guardrail</h3>
               <span class="agent-pill">proof/smt + optimize</span>
             </div>
-            <p>
-              Proves across every cart ($100–$5k) whether stackable promos bleed
-              below COGS ($324k/yr exposure → $0k certified) and computes the
-              exact duality-certified maximum safe discount cap.
-            </p>
-            <a
-              class="package-link"
-              href="artifacts/pricing-margin-guardrail.html"
-              >Launch live proof app →</a
-            >
+            <p>Proves across every cart ($100–$5k) whether stackable promos bleed below COGS ($324k/yr exposure → $0k certified) and computes the exact duality-certified maximum safe discount cap.</p>
+            <div class="proof-app-actions">
+              <a class="package-link" href="playground.html#preset=pricing-margin-guardrail">Open in Studio &rarr;</a>
+              <a class="proof-app-secondary-link" href="artifacts/pricing-margin-guardrail.html">Standalone &rarr;</a>
+            </div>
           </article>
 
           <article class="calm-card">
             <div class="agent-card-head">
-              <h3>Zero-Trust IAM &amp; SPOF Auditor</h3>
+              <h3>Zero-Trust IAM &amp; SPOF</h3>
               <span class="agent-pill">dominators + SAT RUP</span>
             </div>
-            <p>
-              Pinpoints hidden single-point-of-failure chokepoints ($480k/hr
-              blast radius) via <code>graph/dominators</code>, traces transitive
-              IAM escalation with <code>why</code>, and seals fixes with RUP
-              SAT.
-            </p>
-            <a class="package-link" href="artifacts/cloud-iam-spof-auditor.html"
-              >Launch live proof app →</a
-            >
+            <p>Pinpoints hidden single-point-of-failure chokepoints ($480k/hr blast radius) via <code>graph/dominators</code>, traces transitive IAM escalation with <code>why</code>, and seals fixes with RUP SAT.</p>
+            <div class="proof-app-actions">
+              <a class="package-link" href="playground.html#preset=cloud-iam-spof-auditor">Open in Studio &rarr;</a>
+              <a class="proof-app-secondary-link" href="artifacts/cloud-iam-spof-auditor.html">Standalone &rarr;</a>
+            </div>
           </article>
 
           <article class="calm-card">
             <div class="agent-card-head">
-              <h3>Treasury Ledger Conservation</h3>
+              <h3>Treasury Conservation</h3>
               <span class="agent-pill">exact rationals + BMC</span>
             </div>
-            <p>
-              Eliminates floating-point penny drift with exact rationals, proves
-              unbounded double-entry conservation via
-              <code>proof/invariant</code>, and synthesizes live exploit traces
-              under fault injection.
-            </p>
-            <a
-              class="package-link"
-              href="artifacts/treasury-ledger-conservation.html"
-              >Launch live proof app →</a
-            >
+            <p>Eliminates floating-point penny drift with exact rationals, proves unbounded double-entry conservation via <code>proof/invariant</code>, and synthesizes live exploit traces under fault injection.</p>
+            <div class="proof-app-actions">
+              <a class="package-link" href="playground.html#preset=treasury-ledger-conservation">Open in Studio &rarr;</a>
+              <a class="proof-app-secondary-link" href="artifacts/treasury-ledger-conservation.html">Standalone &rarr;</a>
+            </div>
           </article>
 
           <article class="calm-card">
             <div class="agent-card-head">
-              <h3>Compliance &amp; Policy Deadlock</h3>
+              <h3>Compliance &amp; Deadlock</h3>
               <span class="agent-pill">Datalog + SAT Catch-22</span>
             </div>
-            <p>
-              Executable GDPR, HIPAA, and EU AI Act rules computing real-time
-              fine exposure ($5M → $0M), <code>why</code> audit trails, and
-              formal SAT proofs when legal mandates contradict.
-            </p>
-            <a
-              class="package-link"
-              href="artifacts/regulatory-compliance-prover.html"
-              >Launch live proof app →</a
-            >
+            <p>Executable GDPR, HIPAA, and EU AI Act rules computing real-time fine exposure ($5M → $0M), <code>why</code> audit trails, and formal SAT proofs when legal mandates contradict.</p>
+            <div class="proof-app-actions">
+              <a class="package-link" href="playground.html#preset=regulatory-compliance-prover">Open in Studio &rarr;</a>
+              <a class="proof-app-secondary-link" href="artifacts/regulatory-compliance-prover.html">Standalone &rarr;</a>
+            </div>
           </article>
 
           <article class="calm-card">
             <div class="agent-card-head">
-              <h3>Consensus Liveness &amp; WAL Refinement</h3>
+              <h3>Consensus &amp; WAL Proof</h3>
               <span class="agent-pill">proof/liveness + refines</span>
             </div>
-            <p>
-              Toggle Weak Fairness to switch between synthesized lasso
-              starvation counterexamples and kernel-checked quorum progress
-              proofs, plus stuttering-invariant buffered WAL refinement.
-            </p>
-            <a
-              class="package-link"
-              href="artifacts/consensus-liveness-refinement.html"
-              >Launch live proof app →</a
-            >
+            <p>Toggle Weak Fairness to switch between synthesized lasso starvation counterexamples and kernel-checked quorum progress proofs, plus stuttering-invariant buffered WAL refinement.</p>
+            <div class="proof-app-actions">
+              <a class="package-link" href="playground.html#preset=consensus-liveness-refinement">Open in Studio &rarr;</a>
+              <a class="proof-app-secondary-link" href="artifacts/consensus-liveness-refinement.html">Standalone &rarr;</a>
+            </div>
           </article>
 
           <article class="calm-card">
             <div class="agent-card-head">
-              <h3>SLA-Verified Cloud Cost Optimizer</h3>
+              <h3>Cloud Cost Optimizer</h3>
               <span class="agent-pill">proof/optimize MILP</span>
             </div>
-            <p>
-              Solves mixed-integer cluster sizing for throughput, RAM, and
-              Multi-AZ Zero-SPOF constraints — emitting a Farkas /
-              Chvátal-Gomory duality certificate proving no cheaper fleet
-              exists.
-            </p>
-            <a
-              class="package-link"
-              href="artifacts/cloud-cost-sla-optimizer.html"
-              >Launch live proof app →</a
-            >
+            <p>Solves mixed-integer cluster sizing for throughput, RAM, and Multi-AZ Zero-SPOF constraints — emitting a Farkas / Chvátal-Gomory duality certificate proving no cheaper fleet exists.</p>
+            <div class="proof-app-actions">
+              <a class="package-link" href="playground.html#preset=cloud-cost-sla-optimizer">Open in Studio &rarr;</a>
+              <a class="proof-app-secondary-link" href="artifacts/cloud-cost-sla-optimizer.html">Standalone &rarr;</a>
+            </div>
+          </article>
+
+          <article class="calm-card calm-card-featured">
+            <div class="agent-card-head">
+              <h3>Verified UI/UX Studio</h3>
+              <span class="agent-pill">Datalog + SMT + TLA+</span>
+            </div>
+            <p>Proves UI accessibility, design-craft rules, unbounded viewport layout bounds (SMT), and modal safety (TLA+) directly over a Lion UI tree — backed by a Lion-verified VDOM reconciler kernel.</p>
+            <div class="proof-app-actions">
+              <a class="package-link" href="playground.html#preset=verified-ui-ux-studio">Open in Studio &rarr;</a>
+              <a class="proof-app-secondary-link" href="artifacts/verified-ui-ux-studio.html">Standalone &rarr;</a>
+            </div>
           </article>
         </div>
-      </section>
 
-      <section id="examples" class="section live-ui-section">
-        <div class="section-header">
-          <span class="section-badge">What you use Lion for</span>
-          <h2 class="section-title">
-            Live dynamic &amp; streaming UIs, straight from JSON
-          </h2>
-          <p class="section-description">
-            Every interface below is rendered directly from a plain Lion JSON
-            program running in a browser Web Worker — no React state, no
-            template syntax, no unsafe <code>eval()</code>. Interact with any
-            control, or toggle <strong>View / edit Lion JSON</strong> to inspect
-            and change the program live.
-          </p>
-        </div>
-
-        <div class="demo-list">
-          <section class="demo-section">
-            <header class="demo-intro">
-              <span class="demo-kicker">Streaming &amp; generative UI</span>
-              <h3>Stream facts from an agent or server into a reactive UI</h3>
-              <p>
-                Watch four newline-delimited Lion JSON chunks stream into one
-                logic database: contradiction alerts, graph bottlenecks, and
-                exact <code>proof/bounds</code> financial intervals appear
-                automatically as evidence arrives. Click the button inside the
-                output to retract the unverified source.
-              </p>
-            </header>
-
-            <div class="ui-stage" data-ui-demo="stream">
-              <div class="ui-stage-bar">
-                <div class="ui-stage-identity">
-                  <span class="ui-stage-dot" aria-hidden="true"></span>
-                  <span class="ui-stage-badge">Lion output</span>
-                  <code class="ui-stage-file">research-stream.lion.json</code>
-                  <span class="ui-stage-time" data-stage-time></span>
-                </div>
-                <div class="ui-stage-tools">
-                  <button
-                    type="button"
-                    class="playground-btn"
-                    data-stage-stream
-                    hidden
-                  >
-                    Replay stream
-                  </button>
-                  <button
-                    type="button"
-                    class="playground-btn"
-                    data-stage-reset
-                    hidden
-                  >
-                    Reset
-                  </button>
-                  <button
-                    type="button"
-                    class="playground-btn is-primary"
-                    aria-expanded="false"
-                    data-stage-toggle-source
-                  >
-                    View / edit Lion JSON
-                  </button>
-                </div>
-              </div>
-              <div class="ui-stage-error" data-stage-error hidden></div>
-              <div class="ui-stage-workspace">
-                <div
-                  class="ui-stage-canvas"
-                  data-stage-canvas
-                  aria-live="polite"
-                >
-                  <p class="lion-ui-text is-muted">Loading Lion runtime…</p>
-                </div>
-                <div class="ui-stage-source" data-stage-source hidden>
-                  <div class="stream-log" data-stage-stream-log hidden></div>
-                  <div
-                    class="code-block playground-code is-live ui-stage-editor"
-                  >
-                    <div class="playground-scroll">
-                      <div class="playground-layers">
-                        <pre
-                          aria-hidden="true"
-                        ><code data-stage-code></code></pre>
-                        <textarea
-                          class="playground-input"
-                          data-stage-input
-                          spellcheck="false"
-                          wrap="off"
-                          autocapitalize="off"
-                          autocomplete="off"
-                          autocorrect="off"
-                          aria-label="Edit streaming research Lion JSON"
-                        ></textarea>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+        <aside class="studio-banner" aria-label="Explore all Lion Studio apps">
+          <div class="studio-banner-copy">
+            <span class="demo-kicker">Lion Studio · 19 Interactive Apps</span>
+            <h3>Edit, fork, or export 12 more blueprints &amp; building blocks</h3>
+            <p>
+              Alongside the 7 flagship proof apps above, Lion
+              Studio includes 4 concise building blocks,
+              Graph-as-Code workspaces, and protocol &amp; ontology studios —
+              all running live in the browser with editable JSON and offline
+              HTML export.
+            </p>
+            <div class="studio-chip-row">
+              <a class="studio-chip" href="playground.html#preset=research-stream">Streaming Fact Ingestion</a>
+            <a class="studio-chip" href="playground.html#preset=booking-rules">Dynamic Booking Rules</a>
+            <a class="studio-chip" href="playground.html#preset=deploy-policy">RBAC Policy &amp; Spend Cap</a>
+            <a class="studio-chip" href="playground.html#preset=service-graph">Service Graph &amp; Failover</a>
             </div>
-          </section>
-
-          <section class="demo-section">
-            <header class="demo-intro">
-              <span class="demo-kicker">Dynamic app config &amp; forms</span>
-              <h3>Store validation lambdas and exact pricing in JSONB</h3>
-              <p>
-                Replace rigid feature-flag tables and unsafe JavaScript
-                <code>eval()</code>
-                with serializable lambdas and exact decimal arithmetic. Drag
-                <strong>Nights</strong>
-                to <code>1</code> with promo
-                <code>WEEKEND</code>
-                to trigger a live cross-field rule.
-              </p>
-            </header>
-
-            <div class="ui-stage" data-ui-demo="form">
-              <div class="ui-stage-bar">
-                <div class="ui-stage-identity">
-                  <span class="ui-stage-dot" aria-hidden="true"></span>
-                  <span class="ui-stage-badge">Lion output</span>
-                  <code class="ui-stage-file">booking-rules.lion.json</code>
-                  <span class="ui-stage-time" data-stage-time></span>
-                </div>
-                <div class="ui-stage-tools">
-                  <button
-                    type="button"
-                    class="playground-btn"
-                    data-stage-reset
-                    hidden
-                  >
-                    Reset
-                  </button>
-                  <button
-                    type="button"
-                    class="playground-btn is-primary"
-                    aria-expanded="false"
-                    data-stage-toggle-source
-                  >
-                    View / edit Lion JSON
-                  </button>
-                </div>
-              </div>
-              <div class="ui-stage-error" data-stage-error hidden></div>
-              <div class="ui-stage-workspace">
-                <div
-                  class="ui-stage-canvas"
-                  data-stage-canvas
-                  aria-live="polite"
-                >
-                  <p class="lion-ui-text is-muted">Loading Lion runtime…</p>
-                </div>
-                <div class="ui-stage-source" data-stage-source hidden>
-                  <div
-                    class="code-block playground-code is-live ui-stage-editor"
-                  >
-                    <div class="playground-scroll">
-                      <div class="playground-layers">
-                        <pre
-                          aria-hidden="true"
-                        ><code data-stage-code></code></pre>
-                        <textarea
-                          class="playground-input"
-                          data-stage-input
-                          spellcheck="false"
-                          wrap="off"
-                          autocapitalize="off"
-                          autocomplete="off"
-                          autocorrect="off"
-                          aria-label="Edit dynamic form Lion JSON"
-                        ></textarea>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section class="demo-section">
-            <header class="demo-intro">
-              <span class="demo-kicker"
-                >Verifiable auth &amp; business rules</span
-              >
-              <h3>Audit every decision with why and prove invariants</h3>
-              <p>
-                Model RBAC/ReBAC and compliance limits in Datalog. Unsuspend Bo
-                to watch the <code>why</code> provenance trace flip to
-                <strong>Allowed</strong>, or drag the spend limit past
-                <code>$500</code>
-                to watch <code>proof/prove</code> produce a live counterexample.
-              </p>
-            </header>
-
-            <div class="ui-stage" data-ui-demo="policy">
-              <div class="ui-stage-bar">
-                <div class="ui-stage-identity">
-                  <span class="ui-stage-dot" aria-hidden="true"></span>
-                  <span class="ui-stage-badge">Lion output</span>
-                  <code class="ui-stage-file">deploy-policy.lion.json</code>
-                  <span class="ui-stage-time" data-stage-time></span>
-                </div>
-                <div class="ui-stage-tools">
-                  <button
-                    type="button"
-                    class="playground-btn"
-                    data-stage-reset
-                    hidden
-                  >
-                    Reset
-                  </button>
-                  <button
-                    type="button"
-                    class="playground-btn is-primary"
-                    aria-expanded="false"
-                    data-stage-toggle-source
-                  >
-                    View / edit Lion JSON
-                  </button>
-                </div>
-              </div>
-              <div class="ui-stage-error" data-stage-error hidden></div>
-              <div class="ui-stage-workspace">
-                <div
-                  class="ui-stage-canvas"
-                  data-stage-canvas
-                  aria-live="polite"
-                >
-                  <p class="lion-ui-text is-muted">Loading Lion runtime…</p>
-                </div>
-                <div class="ui-stage-source" data-stage-source hidden>
-                  <div
-                    class="code-block playground-code is-live ui-stage-editor"
-                  >
-                    <div class="playground-scroll">
-                      <div class="playground-layers">
-                        <pre
-                          aria-hidden="true"
-                        ><code data-stage-code></code></pre>
-                        <textarea
-                          class="playground-input"
-                          data-stage-input
-                          spellcheck="false"
-                          wrap="off"
-                          autocapitalize="off"
-                          autocomplete="off"
-                          autocorrect="off"
-                          aria-label="Edit verifiable policy Lion JSON"
-                        ></textarea>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section class="demo-section">
-            <header class="demo-intro">
-              <span class="demo-kicker">Knowledge graphs &amp; ontologies</span>
-              <h3>Query dependencies, influence, and bottlenecks live</h3>
-              <p>
-                Built-in graph algorithms (<code>graph/influence</code>,
-                <code>graph/dominators</code>, <code>graph/pageRank</code>,
-                <code>graph/shortestPath</code>, <code>graph/cycles</code>) run
-                as ordinary Datalog goals. Toggle the failover route to
-                eliminate <code>auth</code> as a single point of failure.
-              </p>
-            </header>
-
-            <div class="ui-stage" data-ui-demo="graph">
-              <div class="ui-stage-bar">
-                <div class="ui-stage-identity">
-                  <span class="ui-stage-dot" aria-hidden="true"></span>
-                  <span class="ui-stage-badge">Lion output</span>
-                  <code class="ui-stage-file">service-graph.lion.json</code>
-                  <span class="ui-stage-time" data-stage-time></span>
-                </div>
-                <div class="ui-stage-tools">
-                  <button
-                    type="button"
-                    class="playground-btn"
-                    data-stage-reset
-                    hidden
-                  >
-                    Reset
-                  </button>
-                  <button
-                    type="button"
-                    class="playground-btn is-primary"
-                    aria-expanded="false"
-                    data-stage-toggle-source
-                  >
-                    View / edit Lion JSON
-                  </button>
-                </div>
-              </div>
-              <div class="ui-stage-error" data-stage-error hidden></div>
-              <div class="ui-stage-workspace">
-                <div
-                  class="ui-stage-canvas"
-                  data-stage-canvas
-                  aria-live="polite"
-                >
-                  <p class="lion-ui-text is-muted">Loading Lion runtime…</p>
-                </div>
-                <div class="ui-stage-source" data-stage-source hidden>
-                  <div
-                    class="code-block playground-code is-live ui-stage-editor"
-                  >
-                    <div class="playground-scroll">
-                      <div class="playground-layers">
-                        <pre
-                          aria-hidden="true"
-                        ><code data-stage-code></code></pre>
-                        <textarea
-                          class="playground-input"
-                          data-stage-input
-                          spellcheck="false"
-                          wrap="off"
-                          autocapitalize="off"
-                          autocomplete="off"
-                          autocorrect="off"
-                          aria-label="Edit knowledge graph Lion JSON"
-                        ></textarea>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <div class="docs-callout">
-          <p>
-            Every example above uses the same small JSON language — build
-            workflows, research artifacts, or custom domain rules the same way.
-          </p>
-          <a href="docs.html" class="btn btn-secondary btn-sm">
-            Explore full Docs &amp; Reference →
-          </a>
-        </div>
+          </div>
+          <div class="studio-banner-actions">
+            <a href="playground.html" class="btn btn-primary btn-sm">
+              Browse all 19 apps in Studio →
+            </a>
+            <a href="docs.html" class="btn btn-secondary btn-sm">
+              Read the docs →
+            </a>
+          </div>
+        </aside>
       </section>
 
       <section id="agents" class="section agents">
@@ -647,8 +266,8 @@
             Built to work cleanly with coding agents
           </h2>
           <p class="section-description">
-            Machine-readable docs, official skills, and static checking with
-            JSON pointers — zero guesswork.
+            Machine-readable docs, official skills, and static + UI/UX checking
+            with JSON pointers — zero guesswork.
           </p>
         </div>
         <div class="agents-grid-3">
@@ -688,12 +307,13 @@
           <article class="calm-card">
             <div class="agent-card-head">
               <h3>lion check</h3>
-              <span class="agent-pill">Static lints</span>
+              <span class="agent-pill">Static + UI proofs</span>
             </div>
             <p>
               Catches arity errors, typos, unreachable <code>match</code> cases,
-              and unsafe rules with exact JSON pointers before anything runs —
-              giving agents a tight self-correction loop.
+              unsafe rules, and UI/UX accessibility or craft violations
+              (<code>lion ui verify</code>) with exact JSON pointers before
+              anything ships.
             </p>
             <div class="code-block terminal">
               <pre><code>npx @lionlang/cli check rules.json</code></pre>
@@ -738,15 +358,15 @@
               <span class="package-version">v0.2.0</span>
             </div>
             <p>
-              36 pure JSON UI primitives (<code>ui/graph</code>,
-              <code>ui/section</code>, <code>ui/proof</code> with live SMT
-              models &amp; DPLL(T) lemma cards, <code>ui/why</code>,
-              <code>ui/diff</code>), streaming sessions, and standalone public
-              HTML artifact export.
+              41 pure JSON UI primitives (<code>ui/graph</code>,
+              <code>ui/dialog</code>, <code>ui/form</code>, <code>ui/proof</code>,
+              <code>ui/why</code>, <code>ui/diff</code>), formal UI/UX
+              verification (Datalog craft + SMT + TLA+), Lion-verified VDOM
+              reconciler kernel, proof-gated React/HTML compilers, and
+              standalone offline artifact export.
             </p>
             <div class="code-block terminal">
-              <pre
-              ><code>npm install @lionlang/ui @lionlang/core effect</code></pre>
+              <pre><code>npm install @lionlang/ui @lionlang/core effect</code></pre>
             </div>
             <a
               class="package-link"
@@ -764,11 +384,10 @@
             </div>
             <p>
               The <code>lion</code> command: evaluate files, run
-              <code>lion check</code>, host <code>lion mcp</code> &amp;
-              <code>lion serve</code>
-              (HTTP+SSE), persist databases with
-              <code>--database</code>, inspect &amp; diff, and emit a browser
-              <code>lion worker</code>.
+              <code>lion check</code> &amp; <code>lion ui verify|compile</code>,
+              host <code>lion mcp</code> &amp; <code>lion serve</code>
+              (HTTP+SSE), persist databases with <code>--database</code>,
+              inspect &amp; diff, and emit a browser <code>lion worker</code>.
             </p>
             <div class="code-block terminal">
               <pre><code>npx @lionlang/cli --help</code></pre>
@@ -817,71 +436,27 @@
         <div class="footer-links">
           <div class="footer-column">
             <h4>Resources</h4>
+            <a href="playground.html">Studio (19 apps)</a>
+            <a href="#proof-apps">Proof Apps</a>
             <a href="docs.html">Documentation</a>
             <a href="llms.txt">llms.txt</a>
             <a href="llms-full.txt">llms-full.txt</a>
             <a href="changelog.html">Changelog</a>
-            <a href="#examples">Examples</a>
           </div>
           <div class="footer-column">
             <h4>Packages &amp; Skills</h4>
-            <a
-              href="https://www.npmjs.com/package/@lionlang/core"
-              target="_blank"
-              rel="noopener"
-              >@lionlang/core</a
-            >
-            <a
-              href="https://www.npmjs.com/package/@lionlang/ui"
-              target="_blank"
-              rel="noopener"
-              >@lionlang/ui</a
-            >
-            <a
-              href="https://www.npmjs.com/package/@lionlang/cli"
-              target="_blank"
-              rel="noopener"
-              >@lionlang/cli</a
-            >
-            <a
-              href="https://www.npmjs.com/package/@lionlang/typesafe-ai"
-              target="_blank"
-              rel="noopener"
-              >@lionlang/typesafe-ai</a
-            >
-            <a
-              href="https://github.com/andrueandersoncs/lion/tree/main/skills/lion-research"
-              target="_blank"
-              rel="noopener"
-              >lion-research skill</a
-            >
-            <a
-              href="https://github.com/andrueandersoncs/lion/tree/main/skills/lion-reasoning"
-              target="_blank"
-              rel="noopener"
-              >lion-reasoning skill</a
-            >
+            <a href="https://www.npmjs.com/package/@lionlang/core" target="_blank" rel="noopener">@lionlang/core</a>
+            <a href="https://www.npmjs.com/package/@lionlang/ui" target="_blank" rel="noopener">@lionlang/ui</a>
+            <a href="https://www.npmjs.com/package/@lionlang/cli" target="_blank" rel="noopener">@lionlang/cli</a>
+            <a href="https://www.npmjs.com/package/@lionlang/typesafe-ai" target="_blank" rel="noopener">@lionlang/typesafe-ai</a>
+            <a href="https://github.com/andrueandersoncs/lion/tree/main/skills/lion-research" target="_blank" rel="noopener">lion-research skill</a>
+            <a href="https://github.com/andrueandersoncs/lion/tree/main/skills/lion-reasoning" target="_blank" rel="noopener">lion-reasoning skill</a>
           </div>
           <div class="footer-column">
             <h4>Community</h4>
-            <a
-              href="https://github.com/andrueandersoncs/lion"
-              target="_blank"
-              rel="noopener"
-              >GitHub</a
-            >
-            <a
-              href="https://github.com/andrueandersoncs/lion/issues"
-              target="_blank"
-              rel="noopener"
-              >Issues</a
-            >
-            <a
-              href="https://github.com/andrueandersoncs/lion/pulls"
-              target="_blank"
-              rel="noopener"
-              >Contribute</a
-            >
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
           </div>
         </div>
       </div>

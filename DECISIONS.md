@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 290 questions have been decided, 149 records explain them, and of what the records assert, 748 hold when Lion is run, 0 are broken, 461 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 291 questions have been decided, 150 records explain them, and of what the records assert, 753 hold when Lion is run, 0 are broken, 462 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -292,10 +292,11 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-01 | [`fast-deterministic-verification-loops`](#fast-deterministic-verification-loops) | `cached-commit-sources-batched-invariants-warmed-docs-and-shared-reach-map` | [Developer ergonomics, extraction safety, deep query-in-assuming integration, and fast verification tooling](#dev-ergonomics-and-tooling) |
 | 2026-12-01 | [`hardened-atomic-extraction-and-diagnostics`](#hardened-atomic-extraction-and-diagnostics) | `atomic-syntax-checked-extraction-with-statement-roots-and-enclosing-names` | [Developer ergonomics, extraction safety, deep query-in-assuming integration, and fast verification tooling](#dev-ergonomics-and-tooling) |
 | 2026-12-01 | [`regen-workflow-glob-probes-and-friction-feedback`](#regen-workflow-glob-probes-and-friction-feedback) | `one-command-regen-glob-repo-files-and-agents-friction-prompt` | [Developer ergonomics, extraction safety, deep query-in-assuming integration, and fast verification tooling](#dev-ergonomics-and-tooling) |
+| 2026-12-01 | [`datomic-datascript-architecture`](#datomic-datascript-architecture) | `db-stdlib-plus-transparent-engine-upgrades` | [Adopt Datomic and DataScript mechanisms over Lion's n-ary relations: db/* pull, temporal views, reified transactions, filter views, excision, ordered range indexes, lazy Prolly restore, TxReport deltas, and query-stats](#datomic-datascript-architecture) |
 | 2026-12-01 | [`extract-spec-call-arity-validation`](#extract-spec-call-arity-validation) | `validate-local-and-imported-spec-call-arities-before-emit` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
 | 2026-12-01 | [`linear-history-outputs-and-shared-pre-commit-hook`](#linear-history-outputs-and-shared-pre-commit-hook) | `from-entries-sort-partition-and-pre-indexed-topic-tables-in-lion-plus-shared-reach-pre-commit` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
 | 2026-12-01 | [`resilient-behavioral-and-structural-probes`](#resilient-behavioral-and-structural-probes) | `regex-and-structural-probes-documented-in-guidelines` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
-| 2026-12-01 | [`datomic-datascript-architecture`](#datomic-datascript-architecture) | `db-stdlib-plus-transparent-engine-upgrades` | [Adopt Datomic and DataScript mechanisms over Lion's n-ary relations: db/* pull, temporal views, reified transactions, filter views, excision, ordered range indexes, lazy Prolly restore, TxReport deltas, and query-stats](#datomic-datascript-architecture) |
+| 2026-12-02 | [`unified-site-navigation-and-generated-landing`](#unified-site-navigation-and-generated-landing) | `shared-site-catalog-generated-index-and-single-studio-runtime` | [Unify lionlang.dev navigation, generate docs/index.html from the site catalog, and consolidate all 19 live apps into Lion Studio](#unified-website-and-studio-bridge) |
 
 <a id="program-representation"></a>
 
@@ -6736,6 +6737,49 @@ Now: `one-command-regen-glob-repo-files-and-agents-friction-prompt`.
 
 - 2026-12-01 `regen-workflow-glob-probes-and-friction-feedback`: `one-command-regen-glob-repo-files-and-agents-friction-prompt` over `dropping-committed-docs-from-main`: "Add a unified `bun run regen` script in `package.json`, add glob pattern support to `repo/files` in `packages/history/src/repo.ts`, and update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to instruct agents to report their highest development friction and Lion improvement ideas at the end of every task." (`dev-ergonomics-and-tooling.json`)
 
+<a id="datomic-datascript-architecture"></a>
+
+## datomic-datascript-architecture
+
+Now: `db-stdlib-plus-transparent-engine-upgrades`.
+
+- 2026-12-01 `datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades` over `universal-eavt-replacement`, `new-special-forms`: "Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades" (`datomic-datascript-architecture.json`)
+
+<a id="datomic-datascript-architecture"></a>
+
+### Adopt Datomic and DataScript mechanisms over Lion's n-ary relations: db/* pull, temporal views, reified transactions, filter views, excision, ordered range indexes, lazy Prolly restore, TxReport deltas, and query-stats
+
+Recorded 2026-12-01 in `history/notes/datomic-datascript-architecture.json`.
+
+**Context.** Deep research run `datomic` (steps 80-dt-frame through 84-dt-datascript) weighed twelve Datomic and DataScript mechanisms against Lion probes. Lion already matches or surpasses Datomic/DataScript on speculative counterfactuals (`assuming`), n-ary structural schemas, Generic Join, incremental maintenance (`weights.ts`), SWMR `ReadReplica`, CoW `ForkedJournalStore`, and querying plain collections (`in`). However, probes exposed six concrete gaps: selective range queries scan every row (`14.43 ms` vs `0.10 ms` hash lookup at N=20,000), `openJournal` eagerly reads all 159 Prolly blocks before any query runs, `JournalEntry.meta` and transaction history are invisible to Datalog, `CommitResult` lacks `txData` and `watchQuery` re-runs on unrelated relation writes, `query` lacks per-clause `stats`, and `retract` + `compact()` leaves retracted PII in WAL history.
+
+**Decision.** Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades: ordered sorted column indexes with comparison pushdown in `TupleSet`, lazy demand-paged Prolly checkpoint restore (`loadDatabaseFromProlly`), structured `TxReport` (`txData`, `touchedRelations`) + relation-scoped `watchQuery` and `listen`, and audit-preserving `excise()`.
+
+**Consequences.** Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib` without adding new special forms or surrendering structural schemas. Present-time queries pay zero history penalty, selective range queries run in O(log N + k), `openJournal` reads zero fact blocks until queried, and `watchQuery` skips unrelated relation writes.
+
+**Alternatives considered.**
+
+- Replace Lion's n-ary typed relations with a universal schema-free EAVT triple store. Lion's n-ary relations already express EAVT datoms natively when needed, whereas a universal triple store surrenders Lion's automatic structural `schema` enforcement and SMT verification over typed columns.
+- Add separate special forms for pull, as-of, since, history, and filter. A `db/*` library namespace using standard Scheme thunks for scoped views (`db/as-of`, `db/since`, `db/filter`) adds zero new special forms, composes inside plain code, `find`, `query`, and rules, and keeps semantic complexity minimal.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades`. "Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades"
+- Holds when Lion is run: `db/excisions` exists. "db/excisions"
+- Holds when Lion is run: `datomic-pull-projection` is `works`. "Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib`"
+- Holds when Lion is run: `datomic-reified-tx-and-temporal` is `works`. "Present-time queries pay zero history penalty"
+- Holds when Lion is run: `datomic-predicate-filter-view` is `works`. "db/filter"
+- Holds when Lion is run: `datomic-query-stats-option` is `works`. "opt-in `query` `{"stats": true}`"
+- Holds when Lion is run: `datomic-range-index-pushdown` is `works`. "selective range queries run in O(log N + k)"
+- Holds when Lion is run: `db/pull` exists. "db/pull"
+- Holds when Lion is run: `db/tx-log` exists. "db/tx-log"
+- Holds when Lion is run: `db/tx-range` exists. "db/tx-range"
+- Holds when Lion is run: `db/tx-data` exists. "db/tx-data"
+- Holds when Lion is run: `db/history` exists. "db/history"
+- Holds when Lion is run: `db/as-of` exists. "db/as-of"
+- Holds when Lion is run: `db/since` exists. "db/since"
+- Holds when Lion is run: `db/filter` exists. "db/filter"
+
 <a id="extract-spec-call-arity-validation"></a>
 
 ## extract-spec-call-arity-validation
@@ -6791,45 +6835,36 @@ Now: `regex-and-structural-probes-documented-in-guidelines`.
 
 - 2026-12-01 `resilient-behavioral-and-structural-probes`: `regex-and-structural-probes-documented-in-guidelines` over `verbatim-multiline-ts-snippet-probes`: "Upgrade brittle verbatim multi-line TypeScript snippet probes in `history/research/probes.json` to whitespace- and rename-resilient `string/matches?` or structural checks, and document this probe-authoring guideline in `docs-model/repo/guidelines.json` (regenerating `guidelines/recording-changes.md`)." (`extract-arity-history-perf-and-behavioral-probes.json`)
 
-<a id="datomic-datascript-architecture"></a>
+<a id="unified-site-navigation-and-generated-landing"></a>
 
-## datomic-datascript-architecture
+## unified-site-navigation-and-generated-landing
 
-Now: `db-stdlib-plus-transparent-engine-upgrades`.
+Now: `shared-site-catalog-generated-index-and-single-studio-runtime`.
 
-- 2026-12-01 `datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades` over `universal-eavt-replacement`, `new-special-forms`: "Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades" (`datomic-datascript-architecture.json`)
+- 2026-12-02 `unified-site-navigation-and-generated-landing`: `shared-site-catalog-generated-index-and-single-studio-runtime` over `hand-edited-index-html-with-divergent-navbars`, `separate-landing-page-ui-stage-runtime`: "Create a single shared site catalog and chrome module (packages/site-runtime/src/site-catalog.ts) plus a pure landing-page generator (packages/site-runtime/src/render-index.ts) wired into bun run docs so docs/index.html, docs/docs.html, docs/playground.html, docs/artifacts/*.html, and docs/changelog.html (via history/outputs.json) share unified top-level navigation (Studio, Proof Apps, For agents, Packages, Docs, llms.txt, Changelog, GitHub) with zero dead anchors." (`unified-website-and-studio-bridge.json`)
 
-<a id="datomic-datascript-architecture"></a>
+<a id="unified-website-and-studio-bridge"></a>
 
-### Adopt Datomic and DataScript mechanisms over Lion's n-ary relations: db/* pull, temporal views, reified transactions, filter views, excision, ordered range indexes, lazy Prolly restore, TxReport deltas, and query-stats
+### Unify lionlang.dev navigation, generate docs/index.html from the site catalog, and consolidate all 19 live apps into Lion Studio
 
-Recorded 2026-12-01 in `history/notes/datomic-datascript-architecture.json`.
+Recorded 2026-12-02 in `history/notes/unified-website-and-studio-bridge.json`.
 
-**Context.** Deep research run `datomic` (steps 80-dt-frame through 84-dt-datascript) weighed twelve Datomic and DataScript mechanisms against Lion probes. Lion already matches or surpasses Datomic/DataScript on speculative counterfactuals (`assuming`), n-ary structural schemas, Generic Join, incremental maintenance (`weights.ts`), SWMR `ReadReplica`, CoW `ForkedJournalStore`, and querying plain collections (`in`). However, probes exposed six concrete gaps: selective range queries scan every row (`14.43 ms` vs `0.10 ms` hash lookup at N=20,000), `openJournal` eagerly reads all 159 Prolly blocks before any query runs, `JournalEntry.meta` and transaction history are invisible to Datalog, `CommitResult` lacks `txData` and `watchQuery` re-runs on unrelated relation writes, `query` lacks per-clause `stats`, and `retract` + `compact()` leaves retracted PII in WAL history.
+**Context.** Although docs/docs.html, docs/playground.html, docs/artifacts/*.html, and docs/changelog.html were generated from source models, docs/index.html remained hand-maintained. Four pages showed four different navigation bars (docs/docs.html and docs/changelog.html omitted Studio, docs/changelog.html carried dead anchors #features, #logic, and #editor, and standalone docs/artifacts/*.html omitted home/docs links), docs/index.html drifted to stale counts (14 apps, 6 flagship proof apps, 36 UI primitives) while omitting Verified UI/UX Studio, docs/playground.html kept a stale 'Explore 8 interactive' meta description, and docs/index.html embedded a second duplicate runtime (ui-stage.js + lion-ui.js) for 4 inline examples that overlapped with Lion Studio.
 
-**Decision.** Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades: ordered sorted column indexes with comparison pushdown in `TupleSet`, lazy demand-paged Prolly checkpoint restore (`loadDatabaseFromProlly`), structured `TxReport` (`txData`, `touchedRelations`) + relation-scoped `watchQuery` and `listen`, and audit-preserving `excise()`.
+**Decision.** Create a single shared site catalog and chrome module (packages/site-runtime/src/site-catalog.ts) plus a pure landing-page generator (packages/site-runtime/src/render-index.ts) wired into bun run docs so docs/index.html, docs/docs.html, docs/playground.html, docs/artifacts/*.html, and docs/changelog.html (via history/outputs.json) share unified top-level navigation (Studio, Proof Apps, For agents, Packages, Docs, llms.txt, Changelog, GitHub) with zero dead anchors. Move the 4 inline landing-page examples (research-stream, booking-rules, deploy-policy, service-graph) into first-class verified JSON programs in packages/examples/ under a Building Blocks group in Lion Studio (19 live apps total), remove the redundant docs/ui-stage.js and docs/lion-ui.js runtime, compute all landing-page and Studio counts dynamically from the catalog, package.json versions, and @lionlang/ui's live primitive count (41 primitives), and keep docs/index.html focused with a 3-button single-row hero and dual Open-in-Studio and Standalone links on all 7 flagship Proof App cards.
 
-**Consequences.** Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib` without adding new special forms or surrendering structural schemas. Present-time queries pay zero history penalty, selective range queries run in O(log N + k), `openJournal` reads zero fact blocks until queried, and `watchQuery` skips unrelated relation writes.
+**Consequences.** Every public page on lionlang.dev shares one consistent navigation graph with zero dead anchors, standalone artifacts link cleanly back to Home, All Artifacts, Docs, and Live Studio, docs/index.html is generated and freshness-checked by bun run docs --check with zero Web Worker boot overhead, and all 19 interactive apps (7 Lion-Only Proofs, 4 Building Blocks, 6 Graph-as-Code blueprints, 2 Protocol & Ontology studios) run on one unified formally verified Studio runtime.
 
 **Alternatives considered.**
 
-- Replace Lion's n-ary typed relations with a universal schema-free EAVT triple store. Lion's n-ary relations already express EAVT datoms natively when needed, whereas a universal triple store surrenders Lion's automatic structural `schema` enforcement and SMT verification over typed columns.
-- Add separate special forms for pull, as-of, since, history, and filter. A `db/*` library namespace using standard Scheme thunks for scoped views (`db/as-of`, `db/since`, `db/filter`) adds zero new special forms, composes inside plain code, `find`, `query`, and rules, and keeps semantic complexity minimal.
+- Continue hand-editing docs/index.html and patching counts manually. Already drifted across app and primitive counts and left docs.html, changelog.html, and index.html with divergent navigation bars.
+- Keep the 4 inline examples on docs/index.html beside #proof-apps using a separate ui-stage.js runtime. Duplicated the interactive Studio runtime on the landing page, added extra hero buttons, and split live apps across two incompatible shells.
 
 **What it asserts, checked.**
 
-- Stated, not checked by running Lion: decided `datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades`. "Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades"
-- Holds when Lion is run: `db/excisions` exists. "db/excisions"
-- Holds when Lion is run: `datomic-pull-projection` is `works`. "Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib`"
-- Holds when Lion is run: `datomic-reified-tx-and-temporal` is `works`. "Present-time queries pay zero history penalty"
-- Holds when Lion is run: `datomic-predicate-filter-view` is `works`. "db/filter"
-- Holds when Lion is run: `datomic-query-stats-option` is `works`. "opt-in `query` `{"stats": true}`"
-- Holds when Lion is run: `datomic-range-index-pushdown` is `works`. "selective range queries run in O(log N + k)"
-- Holds when Lion is run: `db/pull` exists. "db/pull"
-- Holds when Lion is run: `db/tx-log` exists. "db/tx-log"
-- Holds when Lion is run: `db/tx-range` exists. "db/tx-range"
-- Holds when Lion is run: `db/tx-data` exists. "db/tx-data"
-- Holds when Lion is run: `db/history` exists. "db/history"
-- Holds when Lion is run: `db/as-of` exists. "db/as-of"
-- Holds when Lion is run: `db/since` exists. "db/since"
-- Holds when Lion is run: `db/filter` exists. "db/filter"
+- Stated, not checked by running Lion: decided `unified-site-navigation-and-generated-landing`: `shared-site-catalog-generated-index-and-single-studio-runtime`. "Create a single shared site catalog and chrome module (packages/site-runtime/src/site-catalog.ts) plus a pure landing-page generator (packages/site-runtime/src/render-index.ts) wired into bun run docs so docs/index.html, docs/docs.html, docs/playground.html, docs/artifacts/*.html, and docs/changelog.html (via history/outputs.json) share unified top-level navigation (Studio, Proof Apps, For agents, Packages, Docs, llms.txt, Changelog, GitHub) with zero dead anchors."
+- Holds when Lion is run: `unified-site-navigation` exists. "Every public page on lionlang.dev shares one consistent navigation graph with zero dead anchors, standalone artifacts link cleanly back to Home, All Artifacts, Docs, and Live Studio, docs/index.html is generated and freshness-checked by bun run docs --check with zero Web Worker boot overhead, and all 19 interactive apps (7 Lion-Only Proofs, 4 Building Blocks, 6 Graph-as-Code blueprints, 2 Protocol & Ontology studios) run on one unified formally verified Studio runtime."
+- Holds when Lion is run: rule `site-navigation-matches-live-anchors` holds. "Create a single shared site catalog and chrome module (packages/site-runtime/src/site-catalog.ts) plus a pure landing-page generator (packages/site-runtime/src/render-index.ts) wired into bun run docs so docs/index.html, docs/docs.html, docs/playground.html, docs/artifacts/*.html, and docs/changelog.html (via history/outputs.json) share unified top-level navigation (Studio, Proof Apps, For agents, Packages, Docs, llms.txt, Changelog, GitHub) with zero dead anchors."
+- Holds when Lion is run: `generated-index-html` exists. "Move the 4 inline landing-page examples (research-stream, booking-rules, deploy-policy, service-graph) into first-class verified JSON programs in packages/examples/ under a Building Blocks group in Lion Studio (19 live apps total), remove the redundant docs/ui-stage.js and docs/lion-ui.js runtime, compute all landing-page and Studio counts dynamically from the catalog, package.json versions, and @lionlang/ui's live primitive count (41 primitives), and keep docs/index.html focused with a 3-button single-row hero and dual Open-in-Studio and Standalone links on all 7 flagship Proof App cards."
+- Holds when Lion is run: rule `landing-page-generated-from-catalog` holds. "Move the 4 inline landing-page examples (research-stream, booking-rules, deploy-policy, service-graph) into first-class verified JSON programs in packages/examples/ under a Building Blocks group in Lion Studio (19 live apps total), remove the redundant docs/ui-stage.js and docs/lion-ui.js runtime, compute all landing-page and Studio counts dynamically from the catalog, package.json versions, and @lionlang/ui's live primitive count (41 primitives), and keep docs/index.html focused with a 3-button single-row hero and dual Open-in-Studio and Standalone links on all 7 flagship Proof App cards."
+- Holds when Lion is run: `unified-studio-building-blocks` exists. "Move the 4 inline landing-page examples (research-stream, booking-rules, deploy-policy, service-graph) into first-class verified JSON programs in packages/examples/ under a Building Blocks group in Lion Studio (19 live apps total), remove the redundant docs/ui-stage.js and docs/lion-ui.js runtime, compute all landing-page and Studio counts dynamically from the catalog, package.json versions, and @lionlang/ui's live primitive count (41 primitives), and keep docs/index.html focused with a 3-button single-row hero and dual Open-in-Studio and Standalone links on all 7 flagship Proof App cards."

@@ -10,6 +10,13 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { sectionBeingRead, timeLabel } from "../../../../docs/pure.js";
 import { evaluateSource } from "../evaluate.ts";
+import { renderIndexHtml } from "../render-index.ts";
+import {
+  ARTIFACT_SPECS,
+  countUiPrimitives,
+  renderSiteNav,
+  siteNavLinksFor,
+} from "../site-catalog.ts";
 
 const OPTIONS = { arbitrary: { runs: 300 } };
 
@@ -278,5 +285,76 @@ describe("the time an example shows", () => {
         }
       }),
     OPTIONS
+  );
+});
+
+describe("the unified site navigation and generated landing page", () => {
+  const versionPick = Arbitrary.map(
+    Arbitrary.all([int(0, 9), int(0, 99), int(0, 9)]),
+    ([major, minor, patch]) => `${major}.${minor}.${patch}`
+  );
+
+  it.prop(
+    "keeps index.html counts, dual Studio/Standalone links, building-block chips, and cross-page nav anchors consistent",
+    {
+      cli: versionPick,
+      core: versionPick,
+      flagshipTake: int(
+        1,
+        ARTIFACT_SPECS.filter((a) => a.group === "flagship").length
+      ),
+      primitives: int(10, 80),
+      typesafeAi: versionPick,
+      ui: versionPick,
+    },
+    ({ cli, core, flagshipTake, primitives, typesafeAi, ui }) => {
+      const flagship = ARTIFACT_SPECS.filter(
+        (a) => a.group === "flagship"
+      ).slice(0, flagshipTake);
+      const nonFlagship = ARTIFACT_SPECS.filter((a) => a.group !== "flagship");
+      const artifacts = [...flagship, ...nonFlagship];
+      const html = renderIndexHtml({
+        artifacts,
+        packageVersions: { cli, core, typesafeAi, ui },
+        uiPrimitiveCount: primitives,
+      });
+
+      expect(html).toContain(`${flagship.length} flagship proof apps`);
+      expect(html).toContain(`${artifacts.length} Live Apps`);
+      expect(html).toContain(`${artifacts.length} apps in Studio`);
+      expect(html).toContain(`${primitives} pure JSON UI primitives`);
+      expect(html).not.toContain("ui-stage.js");
+
+      for (const app of flagship) {
+        expect(html).toContain(`playground.html#preset=${app.id}`);
+        expect(html).toContain(`artifacts/${app.slug}`);
+      }
+
+      for (const block of nonFlagship.filter(
+        (a) => a.group === "building-blocks"
+      )) {
+        expect(html).toContain(`playground.html#preset=${block.id}`);
+      }
+
+      for (const page of ["docs", "changelog"] as const) {
+        const navLinks = siteNavLinksFor(page);
+        expect(navLinks.some((l) => l.href === "playground.html")).toBe(true);
+        expect(navLinks.some((l) => l.href === "docs.html")).toBe(true);
+        expect(navLinks.some((l) => l.href === "llms.txt")).toBe(true);
+        expect(navLinks.some((l) => l.href === "changelog.html")).toBe(true);
+        for (const link of navLinks) {
+          if (link.href.startsWith("index.html#")) {
+            const anchorId = link.href.slice("index.html#".length);
+            expect(html).toContain(`id="${anchorId}"`);
+          }
+        }
+      }
+
+      expect(renderSiteNav({ page: "docs", scrolled: true })).toContain(
+        'href="playground.html"'
+      );
+      expect(countUiPrimitives()).toBeGreaterThanOrEqual(40);
+    },
+    { arbitrary: { runs: 60 } }
   );
 });

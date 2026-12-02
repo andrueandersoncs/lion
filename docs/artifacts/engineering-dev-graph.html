@@ -1637,11 +1637,18 @@ body {
 }
 .lion-artifact-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   font-size: 0.82rem;
   color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-nav-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 .lion-artifact-nav a {
   color: var(--lion-ui-muted, #a1a1aa);
@@ -1653,6 +1660,14 @@ body {
 .lion-artifact-nav a:hover {
   color: var(--lion-ui-fg, #fafafa);
   border-color: var(--lion-ui-border-strong, #3f3f46);
+}
+.lion-artifact-nav a.is-brand {
+  color: var(--lion-ui-fg, #fafafa);
+  font-weight: 600;
+}
+.lion-artifact-nav a.is-studio {
+  color: var(--lion-ui-accent-bright, #fbbf24);
+  border-color: rgba(245, 158, 11, 0.35);
 }
 .lion-artifact-footer {
   margin-top: 1.5rem;
@@ -1716,9 +1731,11 @@ body {
 </head>
 <body>
   <main class="lion-artifact-shell">
-    <nav class="lion-artifact-nav">
-      <a href="../playground.html">&larr; All Lion Artifacts</a>
-      <a href="../playground.html#preset=engineering-dev-graph">Open in Live Studio &rarr;</a>
+    <nav class="lion-artifact-nav" aria-label="Artifact navigation">
+      <div class="lion-artifact-nav-group"><a class="is-brand" href="../index.html">[ ] Lion</a>
+        <a href="../playground.html">&larr; All Lion Artifacts</a>
+        <a href="../docs.html">Docs</a></div>
+      <a class="is-studio" href="../playground.html#preset=engineering-dev-graph">Open in Live Studio &rarr;</a>
     </nav>
     <div id="lion-artifact-root" data-lion-theme="dark">Loading Lion artifact…</div>
     <details class="lion-artifact-source">
