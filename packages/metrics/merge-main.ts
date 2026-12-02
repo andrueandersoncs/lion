@@ -195,6 +195,10 @@ export const runMergeMain = (
 
   installMergeDriver(REPOSITORY);
   if (!isAncestor(REPOSITORY, mainBranch, "HEAD")) {
+    const preGitDir = resolveGitDir(REPOSITORY);
+    if (preGitDir !== undefined) {
+      consumeMergedGeneratedPaths(preGitDir);
+    }
     console.log(
       `Merging '${mainBranch}' into '${initial.branch}' (--no-commit --no-ff)...`
     );

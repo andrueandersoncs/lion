@@ -91,6 +91,15 @@
       "promoted",
       "research/README.md",
       "probe:research-readme-union-merge-and-run-coverage"
+    ],
+    [
+      "friction_lesson",
+      "post-merge-stale-sentinel-on-fast-forward",
+      "agent",
+      "merge",
+      "promoted",
+      "packages/metrics/merge-generated.ts",
+      "probe:post-merge-ff-sentinel-guard"
     ]
   ]
 ]
