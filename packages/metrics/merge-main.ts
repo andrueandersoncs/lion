@@ -37,11 +37,9 @@ import {
   planPreCommitMergeRegen,
 } from "./src/merge-main.ts";
 import {
-  FRICTION_LEDGER_FILE,
   generatedPathsOf,
   HISTORY_OUTPUT_FILES,
-  mergeFrictionJson,
-  resolveFrictionConflictInRepo,
+  resolveFrictionConflictsInRepo,
 } from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
@@ -165,20 +163,17 @@ const waitForReadiness = (
 const resolveAutoMergeableConflicts = (
   conflicted: readonly string[]
 ): readonly string[] => {
-  if (!conflicted.includes(FRICTION_LEDGER_FILE)) {
-    return conflicted;
-  }
-  console.log(
-    `Auto-merging conflicted ${FRICTION_LEDGER_FILE} by friction_lesson id...`
+  const { failed, remaining, resolved } = resolveFrictionConflictsInRepo(
+    REPOSITORY,
+    conflicted
   );
-  const merged = resolveFrictionConflictInRepo(REPOSITORY, mergeFrictionJson);
-  if (merged.resolved) {
-    return conflicted.filter((f) => f !== FRICTION_LEDGER_FILE);
+  for (const path of resolved) {
+    console.log(`Auto-merged conflicted ${path} by friction_lesson id.`);
   }
-  console.error(
-    `Could not auto-merge ${FRICTION_LEDGER_FILE}: ${merged.error ?? "unknown error"}`
-  );
-  return conflicted;
+  for (const item of failed) {
+    console.error(`Could not auto-merge ${item.path}: ${item.error}`);
+  }
+  return remaining;
 };
 
 const finalizeStagedMerge = (): {

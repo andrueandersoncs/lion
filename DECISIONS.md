@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 393 questions have been decided, 200 records explain them, and of what the records assert, 1065 hold when Lion is run, 0 are broken, 564 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 396 questions have been decided, 202 records explain them, and of what the records assert, 1071 hold when Lion is run, 0 are broken, 567 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -382,6 +382,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`probe-unquoted-binding-lint-in-history-plan`](#probe-unquoted-binding-lint-in-history-plan) | `lint-unquoted-non-string-env-bindings-in-evaluate-plan` | [Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check](#probe-binding-lint-friction-union-merge-and-history-unclaimed) |
 | 2026-12-02 | [`semantic-union-merge-driver-for-friction-json`](#semantic-union-merge-driver-for-friction-json) | `three-way-union-merge-by-friction-lesson-id-in-lion-generated-driver` | [Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check](#probe-binding-lint-friction-union-merge-and-history-unclaimed) |
 | 2026-12-02 | [`history-plan-surfaces-probe-errors-and-substring-hints`](#history-plan-surfaces-probe-errors-and-substring-hints) | `surface-probe-error-line-and-includes-hint` | [Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main](#plan-probe-hints-and-merge-main-history-trigger) |
+| 2026-12-02 | [`extract-rejects-array-spread-and-nested-begin-control-flow`](#extract-rejects-array-spread-and-nested-begin-control-flow) | `static-spec-guards-for-array-spread-and-begin-iife` | [Pre-emit array/spread and nested begin control-flow lints, special-form-safe wordings generator, bounded root test concurrency, and stale REBASE_HEAD fix in merge-main](#spec-begin-lint-wordings-filter-test-concurrency-and-rebase-head) |
 | 2026-12-02 | [`friction-per-topic-union-merge`](#friction-per-topic-union-merge) | `route-all-friction-ledgers-via-isFrictionLedgerPath` | [Extend semantic friction-lesson union merge driver to per-topic policy/friction/*.json files](#friction-per-topic-union-merge) |
 | 2026-12-02 | [`git-env-guard-precommit-docs-cache-and-mutate-suggest`](#git-env-guard-precommit-docs-cache-and-mutate-suggest) | `external-cwd-git-env-sanitization-docs-tree-handoff-and-mutate-suggest-sub-100` | [Sanitize external-cwd git env against pre-commit GIT_DIR leakage, deduplicate pre-commit docs --check via tree-keyed env handoff, and add mutate --reanchor --suggest with sub-100 stale ceiling](#git-env-guard-precommit-docs-cache-and-mutate-suggest) |
 | 2026-12-02 | [`deduplicate-friction-json-merge-driver`](#deduplicate-friction-json-merge-driver) | `delegate-merge-friction-json-texts-to-canonical-merge-friction-lessons-json` | [Pre-flight unclaimed commit guard in merge-main and deduplication of friction.json merge driver](#merge-main-unclaimed-preflight-and-friction-driver-dedup) |
@@ -399,6 +400,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`univalent-proof-transport`](#univalent-proof-transport) | `zero-solver-kernel-checked-proof-transport` | [Adopt all five type-theoretic mechanisms from Shulman's From Set Theory to Type Theory](#set-theory-type-theory-adoptions) |
 | 2026-12-02 | [`systemic-renderer-copyof-and-vitest-policy`](#systemic-renderer-copyof-and-vitest-policy) | `systemic-class-elimination-with-policy-gates` | [Systemically eliminate optional-field renderer crashes, repeated static LogicDatabase rebuilds, and Vitest test-script drift](#systemic-outputs-null-safety-copyof-and-vitest-policy) |
 | 2026-12-02 | [`structural-anti-recurrence-history-speed-dynamic-build-and-zero-auto-stale`](#structural-anti-recurrence-history-speed-dynamic-build-and-zero-auto-stale) | `indexed-datalog-static-gate-manifest-driven-build-triggers-and-zero-auto-stale-policy` | [Eliminate O(N^2) history Datalog scans with a static anti-recurrence gate, derive merge-main build triggers from package manifests, and enforce zero auto-recoverable stale mutations in policy](#structural-anti-recurrence-history-speed-dynamic-build-and-zero-auto-stale) |
+| 2026-12-02 | [`history-plan-runs-core-record-rules-directly`](#history-plan-runs-core-record-rules-directly) | `evaluate-history-core-rules-in-plan` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
+| 2026-12-02 | [`single-canonical-friction-merger-across-metrics`](#single-canonical-friction-merger-across-metrics) | `one-mergeFrictionJson-and-shared-conflict-resolver` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
 
 <a id="program-representation"></a>
 
@@ -8804,6 +8807,34 @@ Recorded 2026-12-02 in `history/notes/plan-probe-hints-and-merge-main-history-tr
 - Holds when Lion is run: rule `history-plan-surfaces-probe-failure-hints` holds. "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json."
 - Holds when Lion is run: rule `merge-main-triggers-history-and-build-on-source-merges` holds. "Extend planPreCommitMergeRegen in packages/metrics/src/merge-main.ts to trigger needsHistory whenever merged files touch history/notes/, history/releases/, history/research/probes/, history/core.json, or history/outputs.json, and expand BUILD_TRIGGER_PREFIXES to cover packages/ui/ and packages/typesafe-ai/."
 
+<a id="extract-rejects-array-spread-and-nested-begin-control-flow"></a>
+
+## extract-rejects-array-spread-and-nested-begin-control-flow
+
+Now: `static-spec-guards-for-array-spread-and-begin-iife`.
+
+- 2026-12-02 `extract-rejects-array-spread-and-nested-begin-control-flow`: `static-spec-guards-for-array-spread-and-begin-iife` over `silent-iife-return-trap-and-late-tsc-failure`: "Extend validateSpecExpressions in packages/metrics/src/extract-ts.ts to reject "array/spread" (suggesting ["array/make", ["spread", ...]]) and nested ["begin", ...] forms inside if/while/for/for-of/for-range that directly contain return/break/continue (suggesting ["block", ...])." (`spec-begin-lint-wordings-filter-test-concurrency-and-rebase-head.json`)
+
+<a id="spec-begin-lint-wordings-filter-test-concurrency-and-rebase-head"></a>
+
+### Pre-emit array/spread and nested begin control-flow lints, special-form-safe wordings generator, bounded root test concurrency, and stale REBASE_HEAD fix in merge-main
+
+Recorded 2026-12-02 in `history/notes/spec-begin-lint-wordings-filter-test-concurrency-and-rebase-head.json`.
+
+**Context.** Implementing and merging the bitter-lesson-agent-memory work surfaced four concrete DX and reliability traps. First, specs/*.lion.json allowed ["array/spread", ...] (which compiled as a broken call) and ["begin", ...] containing return/break/continue inside if/while/for-of statements (which compiled as an IIFE that silently trapped return or failed transpilation instead of using "block"). Second, packages/core/src/logic/tests/wordings.test.ts generated random 1..4-letter strings including Lion special form names like "in" and "or", triggering ~1/676 property-test flakes. Third, root package.json ran unbounded "turbo test", spawning 10 concurrent Vitest/Playwright worker pools that oversubscribed CPUs and caused false 120s timeouts. Fourth, packages/metrics/src/merge-main.ts treated a leftover REBASE_HEAD ref file (without rebase-merge/rebase-apply) as an active rebase, falsely blocking bun run merge-main on clean worktrees.
+
+**Decision.** Extend validateSpecExpressions in packages/metrics/src/extract-ts.ts to reject "array/spread" (suggesting ["array/make", ["spread", ...]]) and nested ["begin", ...] forms inside if/while/for/for-of/for-range that directly contain return/break/continue (suggesting ["block", ...]). Filter Lion special form names from the relation-name generator in packages/core/src/logic/tests/wordings.test.ts. Cap root package.json "test" to "turbo test --concurrency=2". Remove the stale REBASE_HEAD check from detectInProgressOp in packages/metrics/src/merge-main.ts so active rebases match git status (rebase-merge or rebase-apply only). Record all four lessons in policy/friction.json backed by verified probes.
+
+**Consequences.** Spec authoring catches array/spread and IIFE-trapped begin control flow before emitting TypeScript, wordings.test.ts never flakes on special-form relation names, bun run test completes reliably without CPU oversubscription timeouts, and bun run merge-main no longer blocks on clean worktrees carrying a stale REBASE_HEAD file.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `extract-rejects-array-spread-and-nested-begin-control-flow`: `static-spec-guards-for-array-spread-and-begin-iife`. "Extend validateSpecExpressions in packages/metrics/src/extract-ts.ts to reject "array/spread" (suggesting ["array/make", ["spread", ...]]) and nested ["begin", ...] forms inside if/while/for/for-of/for-range that directly contain return/break/continue (suggesting ["block", ...])."
+- Holds when Lion is run: rule `extract-guards-array-spread-and-nested-begin-control-flow` holds. "Extend validateSpecExpressions in packages/metrics/src/extract-ts.ts to reject "array/spread" (suggesting ["array/make", ["spread", ...]]) and nested ["begin", ...] forms inside if/while/for/for-of/for-range that directly contain return/break/continue (suggesting ["block", ...])."
+- Holds when Lion is run: rule `wordings-test-excludes-special-form-names` holds. "Filter Lion special form names from the relation-name generator in packages/core/src/logic/tests/wordings.test.ts."
+- Holds when Lion is run: rule `root-test-script-bounds-turbo-concurrency` holds. "Cap root package.json "test" to "turbo test --concurrency=2"."
+- Holds when Lion is run: rule `merge-main-ignores-stale-rebase-head` holds. "Remove the stale REBASE_HEAD check from detectInProgressOp in packages/metrics/src/merge-main.ts so active rebases match git status (rebase-merge or rebase-apply only)."
+
 <a id="friction-per-topic-union-merge"></a>
 
 ## friction-per-topic-union-merge
@@ -9181,3 +9212,38 @@ Recorded 2026-12-02 in `history/notes/structural-anti-recurrence-history-speed-d
 - Holds when Lion is run: rule `history-models-avoid-unindexed-negated-schema-scans` holds. "First, extract indexed raw_prediction in history/research/steps/01-frame.src.json, deduplicating named_prefix and contains-anchored covers in history/core.json, coalesce all base facts into one fact form in packages/history/src/record.ts, reorder shipped_in ahead of names in packages/history/src/tests/repository.test.ts, and export findUnindexedNegatedSchemaScans() in packages/history/src/record.ts enforced by tests across all history and research logic models so O(N^2) unindexed schema/open scans inside not cannot be reintroduced."
 - Holds when Lion is run: rule `merge-main-derives-build-triggers-from-package-manifests` holds. "Second, export discoverBuiltPackagePrefixes(repoRoot) in packages/metrics/src/merge-main.ts to derive build-trigger prefixes dynamically from every packages/*/package.json with scripts.build (plus specs/) and wire it into planPreCommitMergeRegen() and merge-main.ts so no compiled workspace package can ever be omitted."
 - Holds when Lion is run: rule `policy-enforces-zero-auto-recoverable-stale-mutations` holds. "Third, emit auto_recoverable_mutations facts in packages/metrics/src/policy.ts and enforce a zero-auto-recoverable policy rule (auto-recoverable-mutations) in policy/repo-invariants.json, normalize optional-chaining QuestionDotToken in packages/metrics/src/mutation.ts tokenizeAst(), apply the 4 newly recovered anchors with bun run mutate --reanchor --write, and ratchet mutation_stale_ceiling from 98 to 94."
+
+<a id="history-plan-runs-core-record-rules-directly"></a>
+
+## history-plan-runs-core-record-rules-directly
+
+Now: `evaluate-history-core-rules-in-plan`.
+
+- 2026-12-02 `history-plan-runs-core-record-rules-directly`: `evaluate-history-core-rules-in-plan` over `piecemeal-typescript-checks`: "Evaluate history/core.json's own Datalog rules (Notes, undecided_record, unknown_decision) directly inside checkClaimsAndProbesSchema in packages/history/src/plan.ts so all single-note history write invariants are enforced from one source of truth during history plan." (`unify-plan-core-rules-and-friction-merger.json`)
+
+<a id="unify-plan-core-rules-and-friction-merger"></a>
+
+### Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation
+
+Recorded 2026-12-02 in `history/notes/unify-plan-core-rules-and-friction-merger.json`.
+
+**Context.** Two recurring failure classes appeared across recent cycles. First, history plan validated note fragments piecemeal in TypeScript instead of running history/core.json's own note-level rules, allowing titled notes without a decision claim (undecided_record) or claims citing unknown decision IDs (unknown_decision) to pass history plan and fail later in history write. Second, concurrent worktrees created three overlapping friction_lesson 3-way merge implementations across packages/metrics/src/merge-driver.ts and packages/metrics/src/regen.ts, while resolveGeneratedMerge, merge-main.ts, and regen.ts still checked only root policy/friction.json instead of every isFrictionLedgerPath file.
+
+**Decision.** Evaluate history/core.json's own Datalog rules (Notes, undecided_record, unknown_decision) directly inside checkClaimsAndProbesSchema in packages/history/src/plan.ts so all single-note history write invariants are enforced from one source of truth during history plan. Collapse all duplicate friction_lesson 3-way merge logic into one canonical mergeFrictionJson in packages/metrics/src/merge-driver.ts, import it from packages/metrics/src/regen.ts (deleting the duplicated parser/merger), use isFrictionLedgerPath inside resolveGeneratedMerge, and share resolveFrictionConflictsInRepo across both packages/metrics/merge-main.ts and packages/metrics/regen.ts.
+
+**Consequences.** Every single-note structural rule in history/core.json (Notes, Says, undecided_record, unknown_decision) is checked directly by history/core.json during history plan with zero TypeScript reimplementation drift, and ~130 lines of duplicated friction-merge code are removed so every CLI and git merge driver uses one canonical implementation for policy/friction.json and policy/friction/*.json.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `history-plan-runs-core-record-rules-directly`: `evaluate-history-core-rules-in-plan`. "Evaluate history/core.json's own Datalog rules (Notes, undecided_record, unknown_decision) directly inside checkClaimsAndProbesSchema in packages/history/src/plan.ts so all single-note history write invariants are enforced from one source of truth during history plan."
+- Holds when Lion is run: rule `history-plan-enforces-core-note-invariants-via-core-json` holds. "Evaluate history/core.json's own Datalog rules (Notes, undecided_record, unknown_decision) directly inside checkClaimsAndProbesSchema in packages/history/src/plan.ts so all single-note history write invariants are enforced from one source of truth during history plan."
+- Stated, not checked by running Lion: decided `single-canonical-friction-merger-across-metrics`: `one-mergeFrictionJson-and-shared-conflict-resolver`. "Collapse all duplicate friction_lesson 3-way merge logic into one canonical mergeFrictionJson in packages/metrics/src/merge-driver.ts, import it from packages/metrics/src/regen.ts (deleting the duplicated parser/merger), use isFrictionLedgerPath inside resolveGeneratedMerge, and share resolveFrictionConflictsInRepo across both packages/metrics/merge-main.ts and packages/metrics/regen.ts."
+- Holds when Lion is run: rule `one-canonical-friction-merger-used-everywhere` holds. "Collapse all duplicate friction_lesson 3-way merge logic into one canonical mergeFrictionJson in packages/metrics/src/merge-driver.ts, import it from packages/metrics/src/regen.ts (deleting the duplicated parser/merger), use isFrictionLedgerPath inside resolveGeneratedMerge, and share resolveFrictionConflictsInRepo across both packages/metrics/merge-main.ts and packages/metrics/regen.ts."
+
+<a id="single-canonical-friction-merger-across-metrics"></a>
+
+## single-canonical-friction-merger-across-metrics
+
+Now: `one-mergeFrictionJson-and-shared-conflict-resolver`.
+
+- 2026-12-02 `single-canonical-friction-merger-across-metrics`: `one-mergeFrictionJson-and-shared-conflict-resolver` over `parallel-implementations-in-regen-and-merge-driver`: "Collapse all duplicate friction_lesson 3-way merge logic into one canonical mergeFrictionJson in packages/metrics/src/merge-driver.ts, import it from packages/metrics/src/regen.ts (deleting the duplicated parser/merger), use isFrictionLedgerPath inside resolveGeneratedMerge, and share resolveFrictionConflictsInRepo across both packages/metrics/merge-main.ts and packages/metrics/regen.ts." (`unify-plan-core-rules-and-friction-merger.json`)

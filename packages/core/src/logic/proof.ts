@@ -1062,20 +1062,20 @@ const isTrivialSchemaImplication = (treeRecord: Record<string, unknown> | undefi
   let hasSchema = false;
   let hasNeg = false;
   for (let i = 1; i < body.length; i += 1) {
-    (() => {
-  const part = body[i];
-  if (!(Array.isArray(part))) {
-    return false;
-  }
-  const hd = part[0];
-  if (hd === "schema/fits?") {
-    hasSchema = true;
-  } else if (hd === "not") {
-    hasNeg = true;
-  } else {
-    return false;
-  }
-})();
+    {
+      const part = body[i];
+      if (!(Array.isArray(part))) {
+        return false;
+      }
+      const hd = part[0];
+      if (hd === "schema/fits?") {
+        hasSchema = true;
+      } else if (hd === "not") {
+        hasNeg = true;
+      } else {
+        return false;
+      }
+    }
   }
   return hasSchema && hasNeg;
 };

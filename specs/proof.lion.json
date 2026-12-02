@@ -12550,7 +12550,7 @@
           ["number/lessThan", "i", [".", "body", "length"]],
           ["assign", "i", "+=", 1],
           [
-            "begin",
+            "block",
             ["define", "part", ["index", "body", "i"]],
             [
               "if",

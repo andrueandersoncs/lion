@@ -19,13 +19,20 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, relative } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { observe, type Probe, probeEnvironment, readProbes } from "./probes.ts";
-import { type Notes, notesText } from "./record.ts";
+import {
+  claimsOf,
+  formsOf,
+  type Notes,
+  notesText,
+  preludeOf,
+  stemOf,
+} from "./record.ts";
 import { RESEARCH } from "./research.ts";
 
 export interface PlanAssertion {
@@ -69,6 +76,8 @@ const planRules = (): readonly unknown[] =>
 
 let cachedFrameSchemaForms: readonly unknown[] | undefined;
 let cachedRecordSchemaForms: readonly unknown[] | undefined;
+let cachedRecordCoreForms: readonly unknown[] | undefined;
+let cachedRecordCoreDatabase: LogicDatabase | undefined;
 
 const schemaAndDefineFormsFrom = (filePath: string): readonly unknown[] => {
   const forms = (JSON.parse(readFileSync(filePath, "utf8")) as unknown[]).slice(
@@ -93,6 +102,34 @@ const recordSchemaForms = (): readonly unknown[] => {
   }
   return cachedRecordSchemaForms;
 };
+
+const recordCoreForms = (): readonly unknown[] => {
+  if (cachedRecordCoreForms === undefined) {
+    cachedRecordCoreForms = formsOf(
+      JSON.parse(readFileSync(RECORD_CORE_PATH, "utf8")) as unknown
+    );
+  }
+  return cachedRecordCoreForms;
+};
+
+const withoutInvariants = (forms: readonly unknown[]): readonly unknown[] =>
+  forms.filter((form) => !(Array.isArray(form) && form[0] === "invariant"));
+
+const getRecordCoreDatabase = (): Effect.Effect<LogicDatabase, unknown> =>
+  Effect.gen(function* () {
+    if (cachedRecordCoreDatabase !== undefined) {
+      return cachedRecordCoreDatabase;
+    }
+    const db = new LogicDatabase();
+    const program = [
+      "begin",
+      ...withoutInvariants(preludeOf()),
+      ...withoutInvariants(recordCoreForms()),
+    ];
+    yield* run(program as never, stdlib, { database: db });
+    cachedRecordCoreDatabase = db;
+    return db;
+  });
 
 const recordNotesKeys = (): readonly string[] => {
   for (const form of recordSchemaForms()) {
@@ -343,9 +380,147 @@ const formatProbeSchemaError = (
     ? `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (valid FeatureKind: ${allowedKinds.join(", ")})`
     : `behavior probe "${probe.case}" has invalid area "${probe.area}" (valid Area: ${allowedAreas.join(", ")})`;
 
+export interface PlanEvaluationOptions {
+  readonly knownRecordIds?: ReadonlySet<string> | undefined;
+  readonly notePath?: string | undefined;
+}
+
+const normalizeNotePath = (notePath?: string): string => {
+  if (notePath?.startsWith("history/notes/") && notePath.endsWith(".json")) {
+    return notePath;
+  }
+  const stem =
+    notePath === undefined ? "plan" : basename(notePath, ".json") || "plan";
+  return `history/notes/${stem}.json`;
+};
+
+const pushKnownRecordFacts = (
+  facts: unknown[],
+  currentStem: string,
+  knownRecordIds?: ReadonlySet<string>
+): void => {
+  if (knownRecordIds === undefined) {
+    return;
+  }
+  for (const id of knownRecordIds) {
+    if (id !== currentStem) {
+      facts.push([
+        "record",
+        quoted(id),
+        quoted(`history/notes/${id}.json`),
+        quoted(id),
+      ]);
+    }
+  }
+};
+
+const buildRecordInvariantFacts = (
+  notes: Notes,
+  notePath: string,
+  knownRecordIds?: ReadonlySet<string>
+): {
+  readonly duplicateIds: readonly string[];
+  readonly facts: readonly unknown[];
+} => {
+  const facts: unknown[] = [["notes", quoted(notePath), quoted(notes)]];
+  pushKnownRecordFacts(facts, stemOf(notePath), knownRecordIds);
+  const seenClaimIds = new Set<string>();
+  const seenSources = new Set<string>();
+  const duplicateIds: string[] = [];
+  for (const claim of claimsOf(notePath, notes)) {
+    if (seenClaimIds.has(claim.id)) {
+      duplicateIds.push(claim.id);
+      continue;
+    }
+    seenClaimIds.add(claim.id);
+    if (!seenSources.has(claim.source)) {
+      seenSources.add(claim.source);
+      facts.push([
+        "source",
+        quoted(claim.source),
+        quoted("https://example.invalid"),
+        quoted(notes.title ?? notePath),
+        quoted("Lion repository"),
+        quoted("primary"),
+        0,
+      ]);
+    }
+    facts.push([
+      "claim",
+      quoted(claim.id),
+      quoted(claim.source),
+      quoted(claim.quote),
+      quoted(claim.says),
+    ]);
+    facts.push(["written_in", quoted(claim.id), quoted(notePath)]);
+    for (const decisionId of claim.decisions ?? []) {
+      facts.push(["follows", quoted(claim.id), quoted(decisionId)]);
+    }
+  }
+  return { duplicateIds, facts };
+};
+
+const evaluateRecordInvariants = (
+  notes: Notes,
+  options?: PlanEvaluationOptions
+): Effect.Effect<readonly string[], unknown> =>
+  Effect.gen(function* () {
+    const notePath = normalizeNotePath(options?.notePath);
+    const currentStem = stemOf(notePath);
+    const { duplicateIds, facts } = buildRecordInvariantFacts(
+      notes,
+      notePath,
+      options?.knownRecordIds
+    );
+    const db = yield* getRecordCoreDatabase();
+    const result = (yield* run(
+      [
+        "assuming",
+        ["fact", ...facts],
+        {
+          undecided: [
+            "query",
+            [
+              "and",
+              ["undecided_record", "?id"],
+              ["=", "?id", quoted(currentStem)],
+            ],
+          ],
+          unknownDecision: ["query", ["unknown_decision", "?c", "?id"]],
+        },
+      ] as never,
+      stdlib,
+      { database: db }
+    )) as {
+      readonly undecided: readonly { readonly id: string }[];
+      readonly unknownDecision: readonly {
+        readonly c: string;
+        readonly id: string;
+      }[];
+    };
+
+    const errors: string[] = duplicateIds.map(
+      (id) => `duplicate claim id "${id}" in note`
+    );
+    for (const row of result.undecided) {
+      errors.push(
+        `decision record "${row.id}" (note has a "title") violates undecided_record in history/core.json — add a decision claim: {"decision": "${row.id}", "chose": "<word>", "over": ["<word>"], "because": "<text>", "area": "<Area>"}`
+      );
+    }
+    if (options?.knownRecordIds !== undefined) {
+      for (const row of result.unknownDecision) {
+        errors.push(
+          `claim "${row.c}" violates unknown_decision in history/core.json: decision "${row.id}" has no matching titled note in history/notes/`
+        );
+      }
+    }
+    return errors;
+  });
+
 const checkClaimsAndProbesSchema = (
   notes: Notes,
-  probes: readonly Probe[]
+  probes: readonly Probe[],
+  options?: PlanEvaluationOptions
 ): Effect.Effect<readonly string[], unknown> =>
   Effect.gen(function* () {
     const claimChecks = notes.claims.map((claim) => [
@@ -377,7 +552,9 @@ const checkClaimsAndProbesSchema = (
     };
 
     const errors: string[] = [];
-    if (!checked.note) {
+    if (checked.note) {
+      errors.push(...(yield* evaluateRecordInvariants(notes, options)));
+    } else {
       errors.push(formatNotesSchemaError(notes));
     }
     for (const [idx, fits] of checked.claims.entries()) {
@@ -671,7 +848,8 @@ export const checkUnclaimedCommits = (
 export const evaluatePlan = (
   notes: Notes,
   probes: readonly Probe[],
-  environment: Record<string, unknown> = stdlib
+  environment: Record<string, unknown> = stdlib,
+  options?: PlanEvaluationOptions
 ): Effect.Effect<PlanReport, unknown> =>
   Effect.gen(function* () {
     const assertions = extractAssertions(notes);
@@ -688,7 +866,7 @@ export const evaluatePlan = (
       }
     }
     const schemaErrors = [
-      ...(yield* checkClaimsAndProbesSchema(notes, neededProbes)),
+      ...(yield* checkClaimsAndProbesSchema(notes, neededProbes, options)),
       ...findUnquotedProbeBindingErrors(neededProbes, environment),
     ];
     const observed = yield* observeNeededProbes(
@@ -1049,6 +1227,30 @@ export const validateTopicFrictionLedger = (
   return errors;
 };
 
+const collectKnownRecordIds = (repository: string): ReadonlySet<string> => {
+  const notesDir = join(repository, "history", "notes");
+  const ids = new Set<string>();
+  if (!existsSync(notesDir)) {
+    return ids;
+  }
+  for (const file of readdirSync(notesDir)) {
+    if (!file.endsWith(".json")) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(
+        readFileSync(join(notesDir, file), "utf8")
+      ) as Partial<Notes>;
+      if (typeof parsed.title === "string" && parsed.title.length > 0) {
+        ids.add(basename(file, ".json"));
+      }
+    } catch {
+      // Malformed unrelated draft notes are reported when checking those notes.
+    }
+  }
+  return ids;
+};
+
 /** Evaluates a plan file against the live repository and returns CLI outcome. */
 export const checkPlan = (
   repository: string,
@@ -1065,7 +1267,11 @@ export const checkPlan = (
     const notes = JSON.parse(readFileSync(filePath, "utf8")) as Notes;
     const probes = readProbes(repository, RESEARCH);
     const env = probeEnvironment(repository);
-    const rawReport = yield* evaluatePlan(notes, probes, env);
+    const relPath = relative(repository, filePath).split("\\").join("/");
+    const rawReport = yield* evaluatePlan(notes, probes, env, {
+      knownRecordIds: collectKnownRecordIds(repository),
+      notePath: relPath,
+    });
     const frictionErrors = validateTopicFrictionLedger(
       repository,
       basename(filePath, ".json"),
