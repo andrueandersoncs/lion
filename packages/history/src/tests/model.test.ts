@@ -14,8 +14,10 @@ import {
   checkCachedPages,
   probeFingerprint,
   probeInputPaths,
+  shouldCacheProbeObservation,
 } from "../cache.ts";
 import { unsaidClaims } from "../model.ts";
+import { reportTextsOf } from "../pages.ts";
 import { REPOSITORY } from "../record.ts";
 import { skillScripts } from "../research.ts";
 
@@ -144,18 +146,58 @@ describe("history content-addressed cache", () => {
         const afterUnrelated = probeFingerprint(root, probe, new Map());
         expect(afterUnrelated).toBe(before);
 
-        // Changing the watched file invalidates static-read iff content changed,
+        // Changing the watched file invalidates static-read iff on-disk UTF-8 bytes
+        // changed (distinct lone UTF-16 surrogates encode to identical U+FFFD bytes),
         // and leaves pure-lion unchanged.
         writeFileSync(join(root, "watched.txt"), a2);
         const afterWatched = probeFingerprint(root, probe, new Map());
-        if (kind === "static-read" && a1 !== a2) {
+        const sameBytes = Buffer.from(a1, "utf8").equals(
+          Buffer.from(a2, "utf8")
+        );
+        if (kind === "static-read" && !sameBytes) {
           expect(afterWatched).not.toBe(before);
         } else {
           expect(afterWatched).toBe(before);
         }
+
+        // Rebuilding packages/core/dist or packages/cli/dist must invalidate
+        // every cacheable probe fingerprint so stale pre-build outcomes cannot persist.
+        mkdirSync(join(root, "packages/core/dist"), { recursive: true });
+        writeFileSync(
+          join(root, "packages/core/dist/index.mjs"),
+          `export const v = ${JSON.stringify(a1)};\n`
+        );
+        const afterCoreDist = probeFingerprint(root, probe, new Map());
+        expect(afterCoreDist).not.toBe(afterWatched);
+
+        mkdirSync(join(root, "packages/cli/dist"), { recursive: true });
+        writeFileSync(
+          join(root, "packages/cli/dist/bin.mjs"),
+          `export const cli = ${JSON.stringify(other1)};\n`
+        );
+        const afterCliDist = probeFingerprint(root, probe, new Map());
+        expect(afterCliDist).not.toBe(afterCoreDist);
       } finally {
         rmSync(root, { force: true, recursive: true });
       }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "shouldCacheProbeObservation refuses error or undefined-says observations and accepts valid outcomes",
+    {
+      isError: Arbitrary.schema(Schema.Boolean),
+      hasSays: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ isError, hasSays }) => {
+      const obs = {
+        is: isError ? "error" : "supported",
+        says: hasSays
+          ? ({ area: "process", behavior: "b", is: "supported" } as const)
+          : undefined,
+      };
+      expect(shouldCacheProbeObservation(obs)).toBe(!isError && hasSays);
     },
     { arbitrary: { runs: 40 } }
   );
@@ -201,5 +243,35 @@ describe("history content-addressed cache", () => {
       }
     },
     { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "reportTextsOf derives both writeText and checkText idempotently from a single checkModel pass",
+    {
+      claims: int(1, 9999),
+      hasSuffix: Schema.Boolean,
+      ok: Schema.Boolean,
+    },
+    ({ claims, hasSuffix, ok }) => {
+      const base = ok
+        ? `✓ The model holds: ${claims} claims, from 7 steps.`
+        : `✗ ${claims} findings.\nThe model does not hold.`;
+      const suffix = " Every page is up to date.";
+      const text = ok && hasSuffix ? `${base}${suffix}` : base;
+      const got = reportTextsOf({ ok, outOfDate: [], text });
+      if (!ok) {
+        expect(got).toEqual({ checkText: text, writeText: text });
+        return;
+      }
+      expect(got.writeText).toBe(base);
+      expect(got.checkText).toBe(`${base}${suffix}`);
+      expect(
+        reportTextsOf({ ok: true, outOfDate: [], text: got.checkText })
+      ).toEqual(got);
+      expect(
+        reportTextsOf({ ok: true, outOfDate: [], text: got.writeText })
+      ).toEqual(got);
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

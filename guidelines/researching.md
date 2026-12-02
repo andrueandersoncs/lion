@@ -4,9 +4,9 @@
 
 Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
-> **IMPORTANT**: Every research run adds to the one research model in `research/`, and is committed with it. A run starts from what earlier runs established, reuses their vocabulary, and proves each of its conclusions with Lion programs that are kept beside the evidence.
+> **IMPORTANT**: **All Lion-relevant research MUST be stored in `research/` (the project's internal research model/ontology) for future reference and documentation.** Never treat a Lion-relevant research question — such as evaluating an external article, paper, blog post, language, or technique to learn what to apply to Lion — as an ephemeral chat-only answer. Every research run adds to the one research model in `research/`, starts from what earlier runs established, reuses their vocabulary, proves each of its conclusions with Lion programs kept beside the evidence, and is committed with it.
 
-Research here means any run of the [lion-research skill](../skills/lion-research/SKILL.md) on Lion's behalf: a literature review, a comparison with other languages, a check of what Lion does. The skill says how to run one. These rules say how runs build on each other in this repository. `research/README.md` describes the folder.
+Research here means **any** investigation done on Lion's behalf — whether the user explicitly asks for a "research run" or asks an open question like "what can we learn from this article/paper/system to apply to Lion?": a literature review, an external post or paper analysis, a comparison with other languages, or a check of what Lion does. Run it using the [lion-research skill](../skills/lion-research/SKILL.md). The skill says how to run one. These rules say how runs build on each other in this repository. `research/README.md` describes the folder.
 
 - **Start from the model.**
   - Before searching, rebuild it with the replay, and ask it what earlier runs found on the topic:

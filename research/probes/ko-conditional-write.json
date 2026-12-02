@@ -1,0 +1,38 @@
+[
+  "begin",
+  ["relation", "doc", ["id", "ver", "body"], { "key": ["id"] }],
+  ["fact", ["doc", "d1", 1, "initial contract"]],
+  [
+    "define",
+    "cond_upsert",
+    [
+      "lambda",
+      ["id", "new_ver", "new_body"],
+      [
+        "begin",
+        ["define", "cur", ["find", "?v", ["doc", "id", "?v", "?_"]]],
+        [
+          "cond",
+          [
+            ["value/equals?", ["array/length", "cur"], 0],
+            ["begin", ["fact", ["doc", "id", "new_ver", "new_body"]], "applied"]
+          ],
+          [
+            ["number/lessThan", ["array/at", "cur", 0], "new_ver"],
+            ["begin", ["fact", ["doc", "id", "new_ver", "new_body"]], "applied"]
+          ],
+          ["else", "skipped"]
+        ]
+      ]
+    ]
+  ],
+  ["define", "r_stale", ["cond_upsert", "d1", 1, "stale overwrite"]],
+  ["define", "r_fresh", ["cond_upsert", "d1", 2, "newer contract"]],
+  ["define", "r_new", ["cond_upsert", "d2", 1, "second doc"]],
+  {
+    "r_stale": "r_stale",
+    "r_fresh": "r_fresh",
+    "r_new": "r_new",
+    "docs": ["query", ["doc", "?id", "?ver", "?body"], { "order": "id" }]
+  }
+]

@@ -46,6 +46,14 @@
         "reset",
         "shift"
       ]
+    },
+    {
+      "from": "@/modules/lib/mock",
+      "fromSpec": "specs/mock.lion.json",
+      "names": [
+        "createContractMock",
+        "runHole"
+      ]
     }
   ],
   "constants": [
@@ -691,6 +699,24 @@
                 ]
               ]
             ]
+          ]
+        ],
+        [
+          "kv",
+          "hole",
+          [
+            "takes",
+            ["array/make", 1, 3],
+            "runHole"
+          ]
+        ],
+        [
+          "kv",
+          "mock",
+          [
+            "takes",
+            1,
+            "createContractMock"
           ]
         ]
       ]

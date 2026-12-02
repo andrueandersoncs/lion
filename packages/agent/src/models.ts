@@ -186,6 +186,42 @@ const toToolMessage = (msg: AgentContextMessage): ModelMessage => ({
   role: "tool",
 });
 
+const buildTailUpdateContent = (
+  request: AgentModelRequest
+): string | undefined => {
+  const sections: string[] = [];
+  if (
+    hasMemoryItems(request.memoryDelta) &&
+    request.memoryDelta !== undefined
+  ) {
+    sections.push(
+      `<session_memory_update>\n${formatMemoryBlock(request.memoryDelta)}\n</session_memory_update>`
+    );
+  }
+  if (request.codelets !== undefined && request.codelets.length > 0) {
+    sections.push(
+      `<active_codelets>\n${JSON.stringify(request.codelets)}\n</active_codelets>`
+    );
+  }
+  return sections.length > 0 ? sections.join("\n\n") : undefined;
+};
+
+const appendTailUpdate = (
+  messages: ModelMessage[],
+  content: string | undefined
+): void => {
+  if (content === undefined) {
+    return;
+  }
+  const tailMsg: ModelMessage = { content, role: "user" };
+  const last = messages.at(-1);
+  if (last !== undefined && last.role === "user") {
+    messages.splice(messages.length - 1, 0, tailMsg);
+  } else {
+    messages.push(tailMsg);
+  }
+};
+
 export interface AgentModelPrompt {
   readonly instructions?: string;
   readonly messages: ModelMessage[];
@@ -237,21 +273,7 @@ export const toModelPrompt = (
     }
   }
 
-  if (
-    hasMemoryItems(request.memoryDelta) &&
-    request.memoryDelta !== undefined
-  ) {
-    const deltaMsg: ModelMessage = {
-      content: `<session_memory_update>\n${formatMemoryBlock(request.memoryDelta)}\n</session_memory_update>`,
-      role: "user",
-    };
-    const last = messages.at(-1);
-    if (last !== undefined && last.role === "user") {
-      messages.splice(messages.length - 1, 0, deltaMsg);
-    } else {
-      messages.push(deltaMsg);
-    }
-  }
+  appendTailUpdate(messages, buildTailUpdateContent(request));
 
   const instructions =
     prefixSections.length > 0 ? prefixSections.join("\n\n") : undefined;

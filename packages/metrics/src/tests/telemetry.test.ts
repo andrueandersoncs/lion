@@ -8,7 +8,9 @@ import {
   type Logged,
   logCheck,
   loggedOf,
+  passedChecksForTree,
   readLogged,
+  readPassedChecksForTree,
 } from "../telemetry.ts";
 import { between, element } from "./generators.ts";
 
@@ -67,6 +69,45 @@ describe("the telemetry of the checks the hook runs", () => {
         ),
       ].sort();
       expect(flakyOf(runs)).toStrictEqual(expected);
+    }
+  );
+
+  it.prop(
+    "caches exactly the checks whose latest outcome for the matching tree passed, and never caches unknown or empty trees",
+    {
+      runs: Arbitrary.array(run, { maxLength: 10 }),
+      tree: element(["t1", "t2", "", "unknown"]),
+    },
+    ({ runs, tree }) => {
+      const folder = mkdtempSync(join(tmpdir(), "telemetry-cache-"));
+      const file = join(folder, "telemetry.jsonl");
+      try {
+        for (const each of runs) {
+          logCheck(each, file);
+        }
+        const expected = new Set<string>();
+        if (tree !== "" && tree !== "unknown") {
+          const checks = new Set(
+            runs.filter((r) => r.tree === tree).map((r) => r.check)
+          );
+          for (const check of checks) {
+            const matching = runs.filter(
+              (r) => r.tree === tree && r.check === check
+            );
+            if (matching.at(-1)?.passed === true) {
+              expected.add(check);
+            }
+          }
+        }
+        expect([...passedChecksForTree(runs, tree)].sort()).toStrictEqual(
+          [...expected].sort()
+        );
+        expect([...readPassedChecksForTree(tree, file)].sort()).toStrictEqual(
+          [...expected].sort()
+        );
+      } finally {
+        rmSync(folder, { force: true, recursive: true });
+      }
     }
   );
 });

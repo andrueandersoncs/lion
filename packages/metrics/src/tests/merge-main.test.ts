@@ -1,0 +1,340 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "@effect/vitest";
+import { Arbitrary, Schema } from "effect";
+import {
+  BASE_VITEST_TIMEOUT_MS,
+  computeSharedVitestConfig,
+  MAX_LOAD_SCALE,
+} from "../../../../vitest.shared.ts";
+import { runMergeMain } from "../../merge-main.ts";
+import {
+  evaluateMergeReadiness,
+  findMainWorktree,
+  findMissingResearchReadmeRuns,
+  type InProgressGitOp,
+  isTransientMainBlocker,
+  type MergeBlockerCode,
+  parseMergeMainArgs,
+  parseWorktreeList,
+  planPreCommitMergeRegen,
+  type WorktreeGitState,
+} from "../merge-main.ts";
+import { STATIC_GENERATED_FILES } from "../regen.ts";
+import { REPOSITORY } from "../sources.ts";
+
+const int = (minimum: number, maximum: number) =>
+  Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
+const bool = Arbitrary.schema(Schema.Boolean);
+const branchName = Arbitrary.schema(
+  Schema.String.check(
+    Schema.isMinLength(3),
+    Schema.isMaxLength(24),
+    Schema.isPattern(/^[a-z][a-z0-9_-]*$/)
+  )
+);
+
+describe("shared Vitest load-scaled timeout configuration", () => {
+  it.prop(
+    "scales testTimeout monotonically with host load ratio and traceScale, and throttles maxWorkers only when load ratio exceeds 1.5",
+    {
+      cpuCount: int(1, 32),
+      deltaLoad: int(1, 32),
+      load1m: int(0, 64),
+      traceScale: int(1, 4),
+    },
+    ({ cpuCount, deltaLoad, load1m, traceScale }) => {
+      const low = computeSharedVitestConfig(
+        load1m,
+        cpuCount,
+        BASE_VITEST_TIMEOUT_MS,
+        MAX_LOAD_SCALE,
+        1
+      );
+      const higherLoad = computeSharedVitestConfig(
+        load1m + deltaLoad,
+        cpuCount,
+        BASE_VITEST_TIMEOUT_MS,
+        MAX_LOAD_SCALE,
+        1
+      );
+      const traced = computeSharedVitestConfig(
+        load1m,
+        cpuCount,
+        BASE_VITEST_TIMEOUT_MS,
+        MAX_LOAD_SCALE,
+        traceScale
+      );
+
+      expect(low.fsModuleCache).toBe(true);
+      expect(low.testTimeout).toBeGreaterThanOrEqual(BASE_VITEST_TIMEOUT_MS);
+      expect(low.testTimeout).toBeLessThanOrEqual(
+        BASE_VITEST_TIMEOUT_MS * MAX_LOAD_SCALE
+      );
+      expect(higherLoad.testTimeout).toBeGreaterThanOrEqual(low.testTimeout);
+      expect(traced.testTimeout).toBeGreaterThanOrEqual(low.testTimeout);
+
+      const loadRatio = load1m / cpuCount;
+      if (loadRatio > 1.5) {
+        expect(low.maxWorkers).toBeDefined();
+        expect(low.maxWorkers).toBeGreaterThanOrEqual(2);
+      } else {
+        expect(low.maxWorkers).toBeUndefined();
+      }
+    },
+    { arbitrary: { runs: 80 } }
+  );
+});
+
+describe("worktree-safe merge-main parser and readiness guard", () => {
+  it.prop(
+    "parses git worktree list --porcelain and finds the non-bare main worktree",
+    {
+      featureBranch: branchName,
+      hasBare: bool,
+      hasDetached: bool,
+    },
+    ({ featureBranch, hasBare, hasDetached }) => {
+      const safeFeature =
+        featureBranch === "main" ? "feature_branch" : featureBranch;
+      const blocks: string[] = [];
+      if (hasBare) {
+        blocks.push("worktree /tmp/repo.git\nbare");
+      }
+      blocks.push(
+        "worktree /tmp/repo-main\nHEAD aaaaaaa\nbranch refs/heads/main"
+      );
+      blocks.push(
+        `worktree /tmp/repo-feat\nHEAD bbbbbbb\nbranch refs/heads/${safeFeature}`
+      );
+      if (hasDetached) {
+        blocks.push("worktree /tmp/repo-det\nHEAD ccccccc\ndetached");
+      }
+
+      const entries = parseWorktreeList(blocks.join("\n\n"));
+      expect(entries.length).toBe(blocks.length);
+      const mainWt = findMainWorktree(entries, "main");
+      expect(mainWt?.path).toBe("/tmp/repo-main");
+      expect(mainWt?.branch).toBe("main");
+      expect(mainWt?.bare).toBe(false);
+    },
+    { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "marks merge-main ready iff both current feature worktree and main worktree are clean, unlocked, and have no active git op",
+    {
+      currentDirty: bool,
+      currentLocked: bool,
+      currentOp: int(0, 3),
+      mainDirty: bool,
+      mainLocked: bool,
+      mainMissing: bool,
+      mainOp: int(0, 3),
+      onMain: bool,
+    },
+    ({
+      currentDirty,
+      currentLocked,
+      currentOp,
+      mainDirty,
+      mainLocked,
+      mainMissing,
+      mainOp,
+      onMain,
+    }) => {
+      const ops: readonly (InProgressGitOp | undefined)[] = [
+        undefined,
+        "merge",
+        "rebase",
+        "cherry-pick",
+      ];
+      const cOp = ops[currentOp];
+      const mOp = ops[mainOp];
+
+      const current: WorktreeGitState = {
+        branch: onMain ? "main" : "feature-work",
+        dirtyFiles: currentDirty ? ["M foo.ts"] : [],
+        inProgressOp: cOp,
+        indexLocked: currentLocked,
+        mergeHead: cOp === "merge" ? "1234567890abcdef" : undefined,
+        path: "/tmp/wt-feature",
+      };
+      const main: WorktreeGitState | undefined = mainMissing
+        ? undefined
+        : {
+            branch: "main",
+            dirtyFiles: mainDirty ? ["M bar.ts"] : [],
+            inProgressOp: mOp,
+            indexLocked: mainLocked,
+            mergeHead: mOp === "merge" ? "abcdef1234567890" : undefined,
+            path: "/tmp/wt-main",
+          };
+
+      const res = evaluateMergeReadiness({ current, main });
+      const expectedReady =
+        !(onMain || currentDirty || currentLocked) &&
+        cOp === undefined &&
+        !mainMissing &&
+        !mainDirty &&
+        !mainLocked &&
+        mOp === undefined;
+
+      expect(res.ready).toBe(expectedReady);
+      if (expectedReady) {
+        expect(res.blockers).toEqual([]);
+      } else {
+        expect(res.blockers.length).toBeGreaterThan(0);
+      }
+      if (!mainMissing && mOp !== undefined) {
+        expect(res.blockers.some((b) => b.code === "main-in-progress-op")).toBe(
+          true
+        );
+      }
+      if (onMain) {
+        expect(res.blockers.some((b) => b.code === "on-main-branch")).toBe(
+          true
+        );
+      }
+    },
+    { arbitrary: { runs: 100 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen separates handwritten conflicts, requests build for core/cli/specs changes, and schedules docs/history regen from conflicts + sentinel",
+    {
+      coreChanged: bool,
+      docsSentinel: bool,
+      handwrittenConflict: bool,
+      historyConflict: bool,
+    },
+    ({ coreChanged, docsSentinel, handwrittenConflict, historyConflict }) => {
+      const conflicted = [
+        ...(historyConflict ? ["CHANGELOG.md"] : []),
+        ...(handwrittenConflict ? ["packages/metrics/src/foo.ts"] : []),
+      ];
+      const sentinelPaths = docsSentinel ? ["AGENTS.md"] : [];
+      const changedFiles = coreChanged
+        ? ["packages/core/src/modules/db.ts"]
+        : ["packages/metrics/src/merge-main.ts"];
+      const plan = planPreCommitMergeRegen({
+        changedFiles,
+        conflicted,
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths,
+      });
+
+      expect(plan.handwrittenConflicts).toEqual(
+        handwrittenConflict ? ["packages/metrics/src/foo.ts"] : []
+      );
+      expect(plan.needsBuild).toBe(coreChanged);
+      expect(plan.needsDocs).toBe(docsSentinel);
+      expect(plan.needsHistory).toBe(historyConflict);
+      if (historyConflict) {
+        expect(plan.generatedPathsToStage).toContain("CHANGELOG.md");
+      }
+      if (docsSentinel) {
+        expect(plan.generatedPathsToStage).toContain("AGENTS.md");
+      }
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.prop(
+    "findMissingResearchReadmeRuns reports exactly the runs absent from the markdown table, and the live repository research/README.md covers every run report",
+    {
+      includeA: bool,
+      includeB: bool,
+      runA: branchName,
+      runB: branchName,
+    },
+    ({ includeA, includeB, runA, runB }) => {
+      const distinctB = runB === runA ? `${runB}-b` : runB;
+      const lines = [
+        "| Run | Steps | Summary |",
+        ...(includeA ? [`| \`${runA}\` (2026-12-02) | 01 | A |`] : []),
+        ...(includeB ? [`| \`${distinctB}\` (2026-12-02) | 02 | B |`] : []),
+      ];
+      const missing = findMissingResearchReadmeRuns(lines.join("\n"), [
+        runA,
+        distinctB,
+      ]);
+      const expected = [
+        ...(includeA ? [] : [runA]),
+        ...(includeB ? [] : [distinctB]),
+      ].sort();
+      expect(missing).toEqual(expected);
+
+      // Live repository invariant: every research/runs/<name>/report.md is listed.
+      const readme = readFileSync(
+        join(REPOSITORY, "research/README.md"),
+        "utf8"
+      );
+      const runsDir = join(REPOSITORY, "research/runs");
+      const liveRuns = readdirSync(runsDir).filter((name) =>
+        existsSync(join(runsDir, name, "report.md"))
+      );
+      expect(findMissingResearchReadmeRuns(readme, liveRuns)).toEqual([]);
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "classifies only main-in-progress-op and main-index-locked as transient waitable blockers",
+    {
+      code: Arbitrary.schema(
+        Schema.Literals<readonly MergeBlockerCode[]>([
+          "current-dirty",
+          "current-in-progress-op",
+          "current-index-locked",
+          "detached-head",
+          "main-dirty",
+          "main-in-progress-op",
+          "main-index-locked",
+          "main-worktree-missing",
+          "on-main-branch",
+        ])
+      ),
+    },
+    ({ code }) => {
+      const transient = isTransientMainBlocker({ code, detail: code });
+      expect(transient).toBe(
+        code === "main-in-progress-op" || code === "main-index-locked"
+      );
+      expect(typeof runMergeMain).toBe("function");
+    }
+  );
+
+  it.prop(
+    "parseMergeMainArgs parses --check, --dry-run, and --wait [seconds] cleanly",
+    {
+      checkFlag: Arbitrary.schema(
+        Schema.Literals(["", "--check", "--dry-run"])
+      ),
+      equalsStyle: bool,
+      seconds: int(-10, 600),
+      withWait: bool,
+    },
+    ({ checkFlag, equalsStyle, seconds, withWait }) => {
+      const argv: string[] = [];
+      if (checkFlag.length > 0) {
+        argv.push(checkFlag);
+      }
+      if (withWait) {
+        if (equalsStyle) {
+          argv.push(`--wait=${seconds}`);
+        } else {
+          argv.push("--wait", String(seconds));
+        }
+      }
+      const parsed = parseMergeMainArgs(argv);
+      expect(parsed.checkOnly).toBe(checkFlag.length > 0);
+      expect(parsed.waitSeconds).toBe(
+        withWait && seconds > 0 ? Math.floor(seconds) : 0
+      );
+      if (!withWait) {
+        expect(parseMergeMainArgs(["--wait"]).waitSeconds).toBe(120);
+      }
+    }
+  );
+});

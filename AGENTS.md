@@ -32,6 +32,7 @@ Every change aims for these:
 6. **Start from first principles.** For every task, reason from what it is for, not from what already exists. No format, file, kind, rule, or tool stays only because it is there: keep it when it still earns its place, and replace it when something simpler serves the goal better.
 7. **Ask before undoing an intentional constraint.** When a change would undo something that looks deliberate, such as a recorded decision, a documented rule, a schema, or a format others rely on, ask the user first. Ask a short question with your recommendation; do not write a long plan for approval.
 8. **State caveats and tradeoffs upfront.** Whenever you suggest adopting a feature, architecture, or change, automatically state its concrete caveats and Lion-specific impacts — `@lionlang/core` spec/complexity cost, performance/memory/storage overhead, exactness/determinism limits, composability (`assuming`, `db/*`, `why`, `proof/*`, `excise`, `LsmSpine`, `Prolly`, `CALM`), safety/sandboxing risks, and package placement (`@lionlang/core` vs outer packages) — without waiting to be asked.
+9. **Persist all Lion-relevant research.** Any Lion-relevant research — including evaluating an external article, paper, language, system, or design trade-off ("what can we learn from X for Lion?") — MUST be executed as a full research run via `skills/lion-research/SKILL.md` and stored in `research/` (the project's internal research model/ontology) for future reference and documentation, never left as an ephemeral chat-only answer. See [Researching](guidelines/researching.md#researching).
 
 ## Guidelines
 
@@ -45,7 +46,7 @@ Every change aims for these:
 - **[Code style](guidelines/code-style.md)**: read it before you write TypeScript. It gives the compiler flags, the formatting, the order of imports, the naming, and where files go.
 - **[Effect and React patterns](guidelines/patterns.md)**: read it before you write Effect or React code, compile a special form, handle an error, or add a UI component. Patterns for Effect services, special forms, errors, and React.
 - **[Improving Lion by experiment](guidelines/improving.md)**: read it before you try to improve a score of Lion's. Record each experiment in `improvement/` as it happens: what you expect before the run, then `bun run loop observe`. The record judges with the published Lion, and an experiment never changes what scores it.
-- **[Researching](guidelines/researching.md)**: read it before any research run. Every run adds to the one research model in `research/`. It starts from what earlier runs established, reuses their vocabulary, and proves its conclusions with Lion programs kept in `research/probes/`. It is committed with its sources.
+- **[Researching](guidelines/researching.md)**: read it before any Lion-relevant research (external articles, papers, languages, comparisons, or design questions). **Mandatory:** All Lion-relevant research MUST be run via `skills/lion-research/SKILL.md` and stored in `research/` (the project's internal research model/ontology) for future reference and documentation — never left as an ephemeral chat-only answer. Every run starts from what earlier runs established, reuses their vocabulary, proves its conclusions with Lion programs kept in `research/probes/`, and is committed with its sources.
 - **[Specs and verified extraction](guidelines/specs-and-extraction.md)**: read it before you edit `@lionlang/core` or `specs/*.lion.json`. Almost all of `@lionlang/core` (and `lion-compiler.ts`) is generated from `specs/*.lion.json` by Lion's self-hosted compiler. Never hand-edit generated `.ts` files: edit the spec, run `bun run extract --changed`, and verify with `bun run extract --check` and `bun run policy`.
 
 Keep this file and `CLAUDE.md` under 200 lines each. What a practice needs beyond its main rule goes in `docs-model/repo/guidelines.json`, and a new practice gets a guideline fact there (which automatically updates this index on `bun run docs`).
@@ -57,8 +58,8 @@ All commands should be run from the root directory using Turbo:
 > **IMPORTANT**: NEVER use `npx` or `npm` commands. Use `bun` or `turbo` instead.
 
 ```bash
-# Install dependencies for all workspaces
-bun install
+# Install dependencies for all workspaces (use --frozen-lockfile in fresh worktrees so bun.lock stays clean)
+bun install --frozen-lockfile
 
 # Run all tests across all packages
 bun run test
@@ -117,14 +118,16 @@ bun run affected --map
 bun run affected --map --changed
 bun run affected --map --only <files>
 bun run affected --run
+bun run affected --run --no-cache
 bun run mutate --affected
 
 # The improvement record: what it says now, and an experiment's scoreboard
 bun run loop status
 bun run loop observe <label> --tries <direction>
 
-# Evaluate a plan reified as a Lion decision note + probes (`plan_complete`)
+# Evaluate a plan reified as a Lion decision note + probes (`plan_complete`), or merge legacy probes.json
 bun run history plan <topic>
+bun run history merge-probes <ref>
 ```
 
 ### Package-Specific Commands
@@ -154,10 +157,10 @@ turbo typecheck --filter=@lionlang/core
 
 ## Development Workflow
 
-1. **Before coding**: Run `bun install` and `bun run prepare`. For any multi-step plan or design change, **reify the plan first as Lion**: author `history/notes/<topic>.json` (decision, rules with `predicts`, behavior/feature claims) plus executable probes in `history/research/probes/<area>.json`, and run `bun run history plan <topic>` to validate claim schemas and confirm planned assertions start `[TODO]` (see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions))
+1. **Before coding**: Run `bun install --frozen-lockfile` and `bun run prepare`. For any multi-step plan or design change, **reify the plan first as Lion**: author `history/notes/<topic>.json` (decision, rules with `predicts`, behavior/feature claims) plus executable probes in `history/research/probes/<area>.json`, and run `bun run history plan <topic>` to validate claim schemas and confirm planned assertions start `[TODO]` (see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions))
 2. **During development**: Use `turbo dev --filter=@lionlang/repl` for REPL development, and re-run `bun run history plan <topic>` to track remaining assertions flipping to `[PASS]`
 3. **Before committing**:
-   - Run `bun run history plan <topic>` until Lion derives `plan_complete` (0 pending, 0 unprobed), then run `bun run history write` and `bun run history check` — your completed plan is already the decision record and changelog
+   - Run `bun run history plan <topic>` until Lion derives `plan_complete` (0 pending, 0 unprobed), then run `bun run history write` (writes pages, verifies the model, and warms the cache so `bun run history check` is instant)
    - Run `bun run check` and `bun run extract --check` (or `--changed --check` while iterating)
    - Run `bun run test` (pre-commit runs `bun run affected --run` on all branches; run every test and `bun run affected --check` before merge)
    - Run `bun run build`
@@ -171,7 +174,9 @@ turbo typecheck --filter=@lionlang/core
 - After a change to something people see, such as the graph editor, the website, or a rendered page, **capture a screen recording** of the changed interaction working end to end, and provide it with the final response. Screenshots and logs may supplement the recording but never replace it. Do not commit proof into git.
 - For a change to the language, the CLI, the tools, or the docs' text, the proof is what ran: the properties that fail without the change, the output of `bun run compare` for the programs the change affects, and the measurements. Report them as they are in the final response.
 - Do not claim completion without the proof the change calls for.
-- **Friction & improvement reflection**: When you finish your work, include an answer to the following in your summary/response: what were your highest sources of friction during development? what can we do in Lion project itself to make it easier/faster/better/increased correctness/etc?
+- **Friction & improvement reflection**: When you finish your work, include both reflections in your summary/response:
+  - **Agent friction**: what were your highest sources of friction during development? What can we do in the Lion project itself to make it easier/faster/better/increased correctness/etc?
+  - **Human friction**: what friction did the user encounter during this session (e.g., issues they caught in manual review, corrections, clarifications, or missing proof/checks), and what concrete solutions (tooling, automated checks, tests, docs, or agent instructions) would increase agent autonomy so agents anticipate and pre-emptively address what the human would discover in manual review? Record recurring lessons and their automated gates in `policy/friction.json` (checked by `bun run policy`).
 
 ---
 

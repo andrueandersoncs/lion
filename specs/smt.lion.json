@@ -76,6 +76,16 @@
       ]
     },
     {
+      "from": "@/logic/smt-arena-kernel",
+      "fromSpec": "specs/smt-arena-kernel.lion.json",
+      "names": [
+        "arenaNextSize",
+        "isValidRlimit",
+        "nextRlimitUsed",
+        "rlimitExceeded"
+      ]
+    },
+    {
       "from": "@/logic/smt-theories",
       "names": [
         "blastBvPredicate",
@@ -159,7 +169,7 @@
     "ArrayExtCertificate": "{\n  readonly kind: \"array-ext\";\n  readonly lhs: unknown;\n  readonly readOp: \"object/get\" | \"select\";\n  readonly rhs: unknown;\n  readonly witness: string;\n}",
     "DpllTLemma": "{\n  readonly certificate: unknown;\n  readonly clause: readonly number[];\n}",
     "DpllTCertificate": "{\n  readonly atoms?: Readonly<Record<string, readonly [CmpOp, unknown, unknown]>>;\n  readonly axioms?: readonly {\n    readonly body: unknown;\n    readonly vars: readonly string[];\n  }[];\n  readonly formula?: unknown;\n  readonly kind: \"dpll-t\";\n  readonly lemmas: readonly DpllTLemma[];\n  readonly rup: RupCertificate;\n}",
-    "SmtResult": "{\n  readonly model?: Readonly<Record<string, unknown>>;\n  readonly proof?: DpllTCertificate;\n  readonly proved?: boolean;\n  readonly reason?: \"decision-limit\" | \"incomplete-theory\" | \"quantifiers\" | \"round-limit\" | \"uncertified\";\n  readonly satisfiable: boolean;\n  readonly unknown?: boolean;\n}",
+    "SmtResult": "{\n  readonly arenaNodes?: number;\n  readonly model?: Readonly<Record<string, unknown>>;\n  readonly proof?: DpllTCertificate;\n  readonly proved?: boolean;\n  readonly reason?: \"decision-limit\" | \"incomplete-theory\" | \"quantifiers\" | \"rlimit\" | \"round-limit\" | \"uncertified\";\n  readonly rlimitUsed?: number;\n  readonly satisfiable: boolean;\n  readonly unknown?: boolean;\n}",
     "private:TheoryAtom": "{\n  readonly id: number;\n  readonly lhs: unknown;\n  readonly op: CmpOp;\n  readonly rhs: unknown;\n}",
     "private:SmtEncodeContext": "extends BoolEncodeContext {\n  readonly atomByKey: Map<string, number>;\n  readonly atomsByVar: Map<number, TheoryAtom>;\n  readonly boolVars: Map<string, number>;\n  readonly bv: BvContext;\n}",
     "private:ArrayWriteTerm": "{\n  readonly array: unknown;\n  readonly index: unknown;\n  readonly readOp: \"object/get\" | \"select\";\n  readonly term: readonly unknown[];\n  readonly value: unknown;\n  readonly writeOp: \"object/set\" | \"store\";\n}",
@@ -12554,8 +12564,51 @@
       ]
     },
     {
+      "name": "walkArena",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["x", "unknown"],
+        ["seen", "Set<string>"],
+        ["state", "{ size: number }"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["define", "key", [".call", ["global", "JSON"], "stringify", "x"]],
+        ["define", "present", [".call", "seen", "has", "key"]],
+        ["assign", [".", "state", "size"], "=", ["arenaNextSize", [".", "state", "size"], "present"]],
+        [
+          "if",
+          "present",
+          ["return"]
+        ],
+        [".call", "seen", "add", "key"],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "x"],
+          ["for-of", "item", "x", ["walkArena", "item", "seen", "state"]]
+        ]
+      ]
+    },
+    {
+      "name": "countArenaNodes",
+      "doc": "Interns every sub-expression of an SMT formula into a hash-consed arena and returns its deduplicated node count.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["node", "unknown"]],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "seen", ["new", "Set<string>"]],
+        ["define", "state", ["object/spread", ["kv", "size", 0]]],
+        ["walkArena", "node", "seen", "state"],
+        ["return", [".", "state", "size"]]
+      ]
+    },
+    {
       "name": "solveSmt",
-      "doc": "Solves an SMT formula via lazy DPLL(T) over SAT + LIA/LRA + polynomial SOS + EUF congruence closure + Theory of Arrays with Extensionality + Bit-Vectors + Algebraic Datatypes + iterative E-graph `forall` E-matching + Skolemization, returning a model, a kernel-verifiable `DpllTCertificate`, or `unknown`.",
+      "doc": "Solves an SMT formula via lazy DPLL(T) over SAT + LIA/LRA + polynomial SOS + EUF congruence closure + Theory of Arrays with Extensionality + Bit-Vectors + Algebraic Datatypes + iterative E-graph `forall` E-matching + Skolemization, returning a model, a kernel-verifiable `DpllTCertificate`, or `unknown` with deterministic `rlimitUsed` and hash-consed `arenaNodes`.",
       "runtimeOnly": true,
       "params": [
         [
@@ -12566,6 +12619,23 @@
       "returns": "Effect.Effect<SmtResult, EvaluationError>",
       "body": [
         "effect/gen",
+        [
+          "define",
+          "rlimit",
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["isPlainObject", "input"],
+                ["=", ["typeof", [".", "input", "rlimit"]], "number"],
+                ["isValidRlimit", [".", "input", "rlimit"]]
+              ],
+              [".", "input", "rlimit"]
+            ],
+            ["else", 2000000]
+          ]
+        ],
         [
           "define-destr",
           "{ axioms, bvWidths, constructors, formula, rawFormula, varSorts }",
@@ -12819,16 +12889,21 @@
           "combinedFormula",
           "state"
         ],
+        ["define", "arenaNodes", ["countArenaNodes", "combinedFormula"]],
+        ["define", "initialUsed", ["nextRlimitUsed", "arenaNodes", [".", [".", [".", "state", "ctx"], "clauses"], "length"]]],
         [
-          "return",
-          [
-            "yield*",
-            [
-              "runDpllTLoop",
-              "state"
-            ]
-          ]
-        ]
+          "if",
+          ["rlimitExceeded", "initialUsed", "rlimit"],
+          ["return", ["object/spread", ["kv", "arenaNodes", "arenaNodes"], ["kv", "reason", ["quote", "rlimit"]], ["kv", "rlimitUsed", "initialUsed"], ["kv", "satisfiable", false], ["kv", "unknown", true]]]
+        ],
+        ["define", "res", ["yield*", ["runDpllTLoop", "state"]]],
+        ["define", "used", ["nextRlimitUsed", "initialUsed", ["number/multiply", ["number/add", [".", [".", "state", "lemmas"], "length"], 1], 100]]],
+        [
+          "if",
+          ["rlimitExceeded", "used", "rlimit"],
+          ["return", ["object/spread", ["kv", "arenaNodes", "arenaNodes"], ["kv", "reason", ["quote", "rlimit"]], ["kv", "rlimitUsed", "used"], ["kv", "satisfiable", false], ["kv", "unknown", true]]]
+        ],
+        ["return", ["object/spread", ["...", "res"], ["kv", "arenaNodes", "arenaNodes"], ["kv", "rlimitUsed", "used"]]]
       ]
     },
     {

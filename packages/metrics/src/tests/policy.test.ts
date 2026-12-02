@@ -9,11 +9,15 @@ import {
   collectRepoFacts,
   diffRepoPolicy,
   evaluateRepoPolicy,
+  formatPolicyHint,
   loadPolicyProgram,
+  parseJsonWithTrailingCommas,
   type RepoFacts,
+  readPolicyThresholds,
 } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 
+const SEMVER_RANGE_RE = /^\^[0-9]\.[0-9]\.[0-9]$/;
 const identArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]{1,8}$/))
 );
@@ -262,11 +266,12 @@ describe("declarative Lion repo policy gate", () => {
     ({ overBy, slug }) =>
       Effect.gen(function* () {
         const lion = yield* load(join(REPOSITORY, CORE));
+        const { complexityCeiling } = readPolicyThresholds(policyProgram);
         const facts: RepoFacts = {
           ...emptyFacts(),
           coreHardestFunctions: [
             {
-              cyclomatic: 14 + overBy,
+              cyclomatic: complexityCeiling + overBy,
               fn: `complex_${slug}`,
               path: `packages/core/src/logic/${slug}.ts`,
             },
@@ -297,6 +302,7 @@ describe("declarative Lion repo policy gate", () => {
     ({ dropBy, slug }) =>
       Effect.gen(function* () {
         const lion = yield* load(join(REPOSITORY, CORE));
+        const { specCoverageFloor } = readPolicyThresholds(policyProgram);
         const facts: RepoFacts = {
           ...emptyFacts(),
           specModules: [
@@ -329,9 +335,9 @@ describe("declarative Lion repo policy gate", () => {
           ],
           specTotals: {
             groundedTheorems: 100,
-            universalTheorems: 110 - dropBy,
-            verifiableFns: 379 - dropBy,
-            verifiedKernels: 37 - dropBy,
+            universalTheorems: specCoverageFloor.universalTheorems - dropBy,
+            verifiableFns: specCoverageFloor.verifiableFns - dropBy,
+            verifiedKernels: specCoverageFloor.verifiedKernels - dropBy,
           },
         };
         const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
@@ -372,7 +378,9 @@ describe("declarative Lion repo policy gate", () => {
         const hit = report.violations.find(
           (v) => v.kind === "stale-mutation-ratchet"
         );
-        if (stale > 353) {
+        const { mutationStaleCeiling } = readPolicyThresholds(policyProgram);
+        expect(mutationStaleCeiling).toBeGreaterThan(0);
+        if (stale > mutationStaleCeiling) {
           expect(report.ok).toBe(false);
           expect(hit).toBeDefined();
           expect(hit?.subject).toBe("packages/metrics/src/mutations.ts");
@@ -383,5 +391,243 @@ describe("declarative Lion repo policy gate", () => {
         }
       }),
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "readPolicyThresholds extracts declared ceiling and floor facts from any Lion policy AST",
+    {
+      complexity: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 50 }))
+      ),
+      stale: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 500 }))
+      ),
+      theorems: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 500 }))
+      ),
+      verifiable: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1000 }))
+      ),
+      verified: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))
+      ),
+    },
+    ({ complexity, stale, theorems, verifiable, verified }) => {
+      const synthetic = [
+        "begin",
+        [
+          "fact",
+          ["complexity_ceiling", complexity],
+          ["spec_coverage_floor", verified, verifiable, theorems],
+          ["mutation_stale_ceiling", stale],
+        ],
+      ];
+      expect(readPolicyThresholds(synthetic)).toEqual({
+        complexityCeiling: complexity,
+        mutationStaleCeiling: stale,
+        specCoverageFloor: {
+          universalTheorems: theorems,
+          verifiableFns: verifiable,
+          verifiedKernels: verified,
+        },
+      });
+    }
+  );
+
+  it.prop(
+    "parseJsonWithTrailingCommas strips trailing commas outside strings without altering string payloads",
+    {
+      key: identArb,
+      tricky: Arbitrary.schema(
+        Schema.Literals([
+          "^1.0.0, }",
+          "a, ]",
+          'quoted \\"val\\", }',
+          "workspace:*",
+          "catalog:",
+        ])
+      ),
+      version: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SEMVER_RANGE_RE))
+      ),
+    },
+    ({ key, tricky, version }) => {
+      const expected = {
+        arr: [tricky, version],
+        workspaces: {
+          "": { dependencies: { [key]: version } },
+          [`packages/${key}`]: { devDependencies: { dep: tricky } },
+        },
+      };
+      const withTrailing = `{
+        "arr": [${JSON.stringify(tricky)}, ${JSON.stringify(version)},],
+        "workspaces": {
+          "": { "dependencies": { ${JSON.stringify(key)}: ${JSON.stringify(version)}, }, },
+          ${JSON.stringify(`packages/${key}`)}: { "devDependencies": { "dep": ${JSON.stringify(tricky)}, }, },
+        },
+      }`;
+      expect(parseJsonWithTrailingCommas(withTrailing)).toEqual(expected);
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.effect.prop(
+    "catches missing, stale, and mismatched bun.lock workspace dependencies with kernel-verified why proofs",
+    {
+      mode: Arbitrary.schema(
+        Schema.Literals(["match", "missing", "stale", "mismatch"])
+      ),
+      pkgName: identArb,
+      section: Arbitrary.schema(
+        Schema.Literals([
+          "dependencies",
+          "devDependencies",
+          "peerDependencies",
+          "optionalDependencies",
+        ])
+      ),
+      wsName: identArb,
+    },
+    ({ mode, pkgName, section, wsName }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const dir = `packages/${wsName}`;
+        const declared =
+          mode === "stale"
+            ? []
+            : [{ dir, pkg: pkgName, range: "^1.0.0", section }];
+        const locked =
+          mode === "missing"
+            ? []
+            : [
+                {
+                  dir,
+                  pkg: pkgName,
+                  range: mode === "mismatch" ? "^2.0.0" : "^1.0.0",
+                  section,
+                },
+              ];
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          lockfileWorkspaceDeps: locked,
+          workspaceDeclaredDeps: declared,
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const hit = report.violations.find(
+          (v) => v.kind === "lockfile-workspace-drift" && v.subject === dir
+        );
+        if (mode === "match") {
+          expect(hit).toBeUndefined();
+          expect(report.ok).toBe(true);
+        } else {
+          expect(report.ok).toBe(false);
+          expect(hit).toBeDefined();
+          expect(hit?.proofValid).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
+    "validates friction_lesson source/status and ensures promoted gates exist with kernel-verified why proofs",
+    {
+      gateBacked: Schema.Boolean,
+      id: identArb,
+      source: Arbitrary.schema(Schema.Literals(["human", "agent", "unknown"])),
+      status: Arbitrary.schema(
+        Schema.Literals(["open", "promoted", "wontfix", "archived"])
+      ),
+    },
+    ({ gateBacked, id, source, status }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const gateRef = `policy:${id}`;
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          frictionLessons: [
+            {
+              category: "review",
+              gateRef,
+              id,
+              source,
+              status,
+              surface: "AGENTS.md",
+            },
+          ],
+          verifiedGates: gateBacked ? [gateRef] : [],
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const validSource = source === "human" || source === "agent";
+        const validStatus =
+          status === "open" || status === "promoted" || status === "wontfix";
+        const invalidHit = report.violations.find(
+          (v) => v.kind === "invalid-friction-lesson" && v.subject === id
+        );
+        const unbackedHit = report.violations.find(
+          (v) => v.kind === "unbacked-friction-gate" && v.subject === id
+        );
+        if (validSource && validStatus) {
+          expect(invalidHit).toBeUndefined();
+        } else {
+          expect(invalidHit).toBeDefined();
+          expect(invalidHit?.proofValid).toBe(true);
+        }
+        if (status === "promoted" && !gateBacked) {
+          expect(unbackedHit).toBeDefined();
+          expect(unbackedHit?.proofValid).toBe(true);
+        } else {
+          expect(unbackedHit).toBeUndefined();
+        }
+      }),
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "formatPolicyHint emits actionable copy-paste snippets for unread-message-rule, unbacked-friction-gate, and guarantee-limit-drift",
+    {
+      detail: identArb,
+      msg: Arbitrary.schema(
+        Schema.Literals([
+          "Corrupt Prolly block: hash mismatch",
+          'db/search expects a "relation" name',
+          "Expected a number",
+        ])
+      ),
+    },
+    ({ detail, msg }) => {
+      const msgHint = formatPolicyHint({
+        detail: "packages/metrics/src/message-rules.json",
+        kind: "unread-message-rule",
+        subject: msg,
+      });
+      expect(msgHint).toBeDefined();
+      expect(msgHint).toContain(JSON.stringify(msg));
+      expect(msgHint).toContain("packages/metrics/src/message-rules.json");
+
+      const frictionHint = formatPolicyHint({
+        detail: `probe:${detail}`,
+        kind: "unbacked-friction-gate",
+        subject: detail,
+      });
+      expect(frictionHint).toContain(`probe:${detail}`);
+
+      const guaranteeHint = formatPolicyHint({
+        detail: "100 vs 200",
+        kind: "guarantee-limit-drift",
+        subject: detail,
+      });
+      expect(guaranteeHint).toContain(
+        "docs-model/pages/reference/guarantees.json"
+      );
+
+      expect(
+        formatPolicyHint({
+          detail,
+          kind: "forbidden-io",
+          subject: "packages/core/src/x.ts",
+        })
+      ).toBeUndefined();
+    },
+    { arbitrary: { runs: 20 } }
   );
 });

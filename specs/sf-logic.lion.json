@@ -1695,8 +1695,56 @@
       ]
     },
     {
+      "name": "expandNamedMerge",
+      "doc": "Resolves a bound 2-argument lambda name in a relation merge option into its lambda form so named and inline merge lambdas behave identically.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string | CustomMerge | readonly unknown[]"
+        ],
+        [
+          "environment",
+          "Environment"
+        ]
+      ],
+      "returns": "string | CustomMerge | readonly unknown[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["=", ["typeof", "kind"], "string"]],
+            [".call", "kind", "startsWith", ["quote", "aggregate/"]]
+          ],
+          ["return", "kind"]
+        ],
+        ["define", "bound", ["lookup", "environment", "kind"]],
+        [
+          "if",
+          ["=", "bound", "UNBOUND"],
+          ["return", "kind"]
+        ],
+        ["define", "lam", ["lambdaOf", "bound"]],
+        [
+          "if",
+          [
+            "or",
+            ["=", "lam", ["undefined"]],
+            [".", "lam", "rest"],
+            ["not", ["=", [".", [".", "lam", "parameters"], "length"], 2]]
+          ],
+          ["return", "kind"]
+        ],
+        ["define", "params", ["??", ["?.", [".", "lam", "contract"], "written"], [".", "lam", "parameters"]]],
+        ["return", ["array/make", ["quote", "lambda"], "params", [".", "lam", "body"]]]
+      ]
+    },
+    {
       "name": "resolveMerges",
-      "doc": "Evaluates any inline merge lambdas and certifies their ACI lattice laws.",
+      "doc": "Evaluates any inline or named merge lambdas and certifies their ACI lattice laws.",
       "export": false,
       "runtimeOnly": true,
       "params": [
@@ -1753,13 +1801,27 @@
         ],
         [
           "define",
+          "expanded",
+          [
+            ".call",
+            "merge",
+            "map",
+            [
+              "lambda",
+              [["entry", "readonly [string, string | CustomMerge | readonly unknown[]]"]],
+              ["as", ["array/make", ["index", "entry", 0], ["expandNamedMerge", ["index", "entry", 1], "environment"]], "readonly [string, string | CustomMerge | readonly unknown[]]"]
+            ]
+          ]
+        ],
+        [
+          "define",
           "problem",
           [
             "validateRelationParts",
             "name",
             "columns",
             "key",
-            "merge"
+            "expanded"
           ]
         ],
         [
@@ -1872,7 +1934,7 @@
             "column",
             "kind"
           ],
-          "merge",
+          "expanded",
           [
             ".call",
             "resolved",

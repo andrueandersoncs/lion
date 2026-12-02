@@ -66,3 +66,36 @@ export const flakyOf = (runs: readonly Logged[]): string[] => {
 /** The runs logged so far. */
 export const readLogged = (file = TELEMETRY): Logged[] =>
   existsSync(file) ? loggedOf(readFileSync(file, "utf8")) : [];
+
+/**
+ * The check names whose most recent recorded outcome for `tree` passed.
+ * A later failure on the same tree invalidates an earlier pass, while a later
+ * pass supersedes an earlier failure (such as a transient timeout).
+ */
+export const passedChecksForTree = (
+  runs: readonly Logged[],
+  tree: string
+): ReadonlySet<string> => {
+  if (tree === "" || tree === "unknown") {
+    return new Set();
+  }
+  const latest = new Map<string, boolean>();
+  for (const run of runs) {
+    if (run.tree === tree) {
+      latest.set(run.check, run.passed);
+    }
+  }
+  const passed = new Set<string>();
+  for (const [check, ok] of latest) {
+    if (ok) {
+      passed.add(check);
+    }
+  }
+  return passed;
+};
+
+/** Reads the checks whose latest telemetry outcome passed for `tree`. */
+export const readPassedChecksForTree = (
+  tree: string,
+  file = TELEMETRY
+): ReadonlySet<string> => passedChecksForTree(readLogged(file), tree);

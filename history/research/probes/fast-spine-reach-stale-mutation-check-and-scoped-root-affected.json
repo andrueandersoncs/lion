@@ -84,7 +84,7 @@
       "begin",
       ["define", "rules", ["repo/read", "packages/metrics/src/affected.json"]],
       ["define", "lib", ["repo/read", "packages/metrics/src/affected.ts"]],
-      ["define", "cli", ["repo/read", "packages/metrics/affected.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
       [
         "and",
         ["string/includes", "rules", "scoped_root"],
@@ -101,7 +101,7 @@
       "begin",
       ["define", "rules", ["repo/read", "packages/metrics/src/affected.json"]],
       ["define", "lib", ["repo/read", "packages/metrics/src/affected.ts"]],
-      ["define", "cli", ["repo/read", "packages/metrics/affected.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
       [
         "cond",
         [

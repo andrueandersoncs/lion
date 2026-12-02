@@ -127,6 +127,7 @@ npx skills add andrueandersoncs/lion
 - [Command line](https://lionlang.dev/docs.html#cli): The lion command from @lionlang/cli: evaluating files, keeping a database file, serving the graph editor, and printing Lion as a Web Worker.
 - [TypeScript API](https://lionlang.dev/docs.html#typescript-api): The exports of @lionlang/core and @lionlang/typesafe-ai that host applications use.
 - [Release examples by version](https://lionlang.dev/docs.html#releases): Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.25.0, statically verified by the docs build.
+- [Runtime guarantees and limits](https://lionlang.dev/docs.html#guarantees): Code-checked durability, consistency, admission, error-contract, and storage limits enforced by Lion, alongside what is explicitly not yet measured.
 
 ### Explanation
 
@@ -154,11 +155,11 @@ These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are fou
 
 - **How-to guides**: 28 (Task-oriented)
 
-- **Reference**: 10 (Information-oriented)
+- **Reference**: 11 (Information-oriented)
 
 - **Explanation**: 6 (Understanding-oriented)
 
-- **Live examples**: 318 (Verified on every build)
+- **Live examples**: 319 (Verified on every build)
 
 > **Self-hosted in Lion**: Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build.
 
@@ -9895,7 +9896,9 @@ For working with functions, especially host functions.
 | `["func/shift", handler]` | Stops the delimited part where it stands; its `func/reset` gives what `handler` gives for `k`, the rest of the delimited part. A call of `k` with a value resumes it there, once, and gives what the rest gives, as Racket's `shift`, but resumed once |
 | `["func/apply", function, this, argument, ..., list]` | What calling `function` with `this`, the arguments, and then the items of `list` returns, as Scheme's `apply` spreads its last argument |
 | `["func/bind", function, this, argument, ...]` | `function` with `this` and leading arguments fixed |
-| `["func/callback", function]` | A JavaScript function that calls `function` with as many of the arguments it is given as `function` takes, and returns its result, or a Promise of it when the work is asynchronous. The callback keeps the environment and database it was created in. |
+| `["func/callback", function]` | A JavaScript function that calls `function` with as many of the arguments it is given as `function` takes, and returns its result, or a Promise of it when the work is asynchronous. The callback keeps the environment and database it was created in. Cost: O(1). |
+| `["func/hole", name, schema?, meta?]` | A typed hole placeholder for specification-first development, pending refactors (`pending_N`), and 3-way AST merge conflicts (`conflict_N`). Fails cleanly with `HoleError` when evaluated, and is reported statically by `lion holes` and `lion check`. Cost: O(1). |
+| `["func/mock", spec]` | Synthesizes a deterministic contract/model-driven mock object (with stateful `model`, `methods`, and call log `calls`) strictly in test mode (`testMode: true`); fails outside test mode so mocks can never reach production. Cost: O(1) per method call. |
 
 **Example: func**
 
@@ -9904,7 +9907,9 @@ For working with functions, especially host functions.
  "apply": ["func/apply", "number/subtract", null, ["array/make", 10, 4]],
  "apply after one": ["func/apply", "number/add", null, 1, ["array/make", 2, 3]],
  "bind": [["func/bind", "number/multiply", null, 3], 7],
- "callback": ["value/function?", ["func/callback", "number/add"]]}
+ "callback": ["value/function?", ["func/callback", "number/add"]],
+ "hole": ["func/catch", ["lambda", [], ["func/hole", "todo", "value/integer?"]], ["lambda", ["e"], ["object/get", "e", "failure"]]],
+ "mock": [["object/get", ["func/mock", {"testMode": true, "model": {"n": 1}, "methods": {"get": {"returns": ["lambda", ["st", "args"], ["object/get", "st", "n"]]}}}], ["quote", "get"]]]}
 ```
 
 Result:
@@ -9915,7 +9920,9 @@ Result:
   "apply": 6,
   "apply after one": 6,
   "bind": 21,
-  "callback": true
+  "callback": true,
+  "hole": "LogicError",
+  "mock": 1
 }
 ```
 
@@ -10162,7 +10169,7 @@ Whether a proof value (linear refutation certificate, Omega integer split tree, 
 
 #### `proof/prove`
 
-Proves a universal (["not", ["exists", ...]]) or empirical goal, returning a kernel-verifiable proof (with facts and assumptions for database derivations) or a concrete counterexample witness when a universal claim fails.
+Proves a universal (["not", ["exists", ...]]) or empirical goal, returning a kernel-verifiable proof (with facts and assumptions for database derivations) or a concrete counterexample witness when a universal claim fails. Flags tautological schema-only postconditions with trivial: true. Cost: Symbolic search bounded by solver limits.
 
 #### `proof/bounds`
 
@@ -10214,7 +10221,7 @@ CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP claus
 
 #### `proof/smt`
 
-Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, minimal-core EUF congruence closure with uninterpreted predicates and bounded equality saturation (UEQ), McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR (certifying satisfiable: true predicate models on EPR non-theorems), and multi-trigger E-graph forall E-matching with claim- and axiom-bound dpll-t certificates (returning sound unknown whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open).
+Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, minimal-core EUF congruence closure with uninterpreted predicates and bounded equality saturation (UEQ), McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR (certifying satisfiable: true predicate models on EPR non-theorems), and multi-trigger E-graph forall E-matching with claim- and axiom-bound dpll-t certificates (returning sound unknown whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open). Uses hash-consed arena accounting (arenaNodes) and deterministic rlimit budgets (rlimitUsed) instead of wall-clock timeouts. Cost: Bounded by deterministic rlimit (O(rlimit)).
 
 #### `proof/calc`
 
@@ -10223,6 +10230,14 @@ Lean-style structured equational and inequality reasoning chains (=, =, >), veri
 #### `proof/trace`
 
 Validates concrete execution or WAL traces against a TLA+-style transition spec (init, next or named actions, optional invariant, actionProperty, and abstraction map), reconstructing firing actions and emitting a kernel-checked trace certificate.
+
+#### `proof/laws`
+
+Verifies algebraic law bundles (associative, commutative, idempotent, identity, reflexive, symmetric, transitive, antisymmetric) for a binary operator over a domain, returning a kernel-checkable law-bundle certificate. Cost: O(k) solver checks for k laws.
+
+#### `proof/verify`
+
+Runs graduated 5-state verification (proven, fuzzed, failed, incomplete, assumed) combining symbolic solving, deterministic fallback fuzzing, cross-checking of proven functions, and requireProven policy enforcement. Cost: Solver attempt + O(k) deterministic fuzz/cross-check runs.
 
 **Example: proof**
 
@@ -10259,7 +10274,9 @@ Validates concrete execution or WAL traces against a TLA+-style transition spec 
    "covenantProved": ["object/get", "cov", "proved"],
    "counterexample": ["object/get", "cov", "counterexample"],
    "facts": ["proof/facts", "w"],
-   "assumptions": ["proof/assumptions", "w"]}]
+   "assumptions": ["proof/assumptions", "w"],
+   "lawsProved": ["object/get", ["proof/laws", {"op": ["lambda", ["a", "b"], ["number/add", "a", "b"]], "domain": "value/integer?", "laws": ["quote", ["associative", "commutative"]], "identity": 0}], "proved"],
+   "verifyVerdict": ["object/get", ["proof/verify", {"name": "inc", "fn": ["lambda", ["x"], ["number/add", "x", 1]], "ensures": ["lambda", ["x", "r"], ["number/greaterThan", "r", "x"]], "fuzzCases": 20}], "verdict"]}]
 ```
 
 Result:
@@ -10283,7 +10300,9 @@ Result:
   "covenantProved": false,
   "counterexample": {"?r":238,"?c":162},
   "facts": [["base","a",2]],
-  "assumptions": [["blocked","a"]]
+  "assumptions": [["blocked","a"]],
+  "lawsProved": true,
+  "verifyVerdict": "fuzzed"
 }
 ```
 
@@ -10298,7 +10317,8 @@ Deterministic proleptic Gregorian UTC calendar and timestamp functions, with zer
 | `["time/format", epochMs]` `["time/format", epochMs, precision]` | ISO-8601 UTC string at `"date"`, `"minute"`, `"second"` (default), or `"ms"` |
 | `["time/parts", epochMs]` | Record `{"year", "month", "day", "hour", "minute", "second", "ms", "dayOfWeek"}` in UTC (`dayOfWeek` 0=Sunday..6=Saturday) |
 | `["time/diff", endMs, startMs]` `["time/diff", endMs, startMs, unit]` | Exact elapsed duration `endMs - startMs` in `"ms"` (default), `"seconds"`, `"minutes"`, `"hours"`, or `"days"` |
-| `["time/add", epochMs, amount, unit]` | Shifts `epochMs` by an exact `amount` in `"ms"`, `"seconds"`, `"minutes"`, `"hours"`, or `"days"` |
+| `["time/add", epochMs, amount, unit]` | Shifts `epochMs` by an exact `amount` in `"ms"`, `"seconds"`, `"minutes"`, `"hours"`, or `"days"`. Cost: O(1). |
+| `["time/virtual-clock", startMs?]` | Creates a deterministic virtual clock (`now`, `advanceTo`, `schedule`, `advanceNext`, `pending`) that auto-advances across scheduled timers with zero wall-clock wait. Cost: O(k log k) for k timers. |
 
 **Example: time**
 
@@ -10309,7 +10329,8 @@ Deterministic proleptic Gregorian UTC calendar and timestamp functions, with zer
   {"sameAsFromParts": ["=", "mitigated", ["time/fromParts", 2026, 3, 3, 11, 40, 0, -300]],
    "elapsedMinutes": ["time/diff", "mitigated", "detected", "minutes"],
    "nextDay": ["time/format", ["time/add", "mitigated", 1, "days"], "minute"],
-   "parts": ["time/parts", "mitigated"]}]
+   "parts": ["time/parts", "mitigated"],
+   "virtualClock": [["object/get", ["time/virtual-clock", 1000], "advanceTo"], 1500]}]
 ```
 
 Result:
@@ -10328,7 +10349,8 @@ Result:
     "second": 0,
     "ms": 0,
     "dayOfWeek": 2
-  }
+  },
+  "virtualClock": {"now":1500,"fired":[]}
 }
 ```
 
@@ -10339,6 +10361,7 @@ Declarative hierarchical projection, reified transaction history, composable tem
 | Call | Gives |
 | --- | --- |
 | `["db/pull", relation, key, pattern]` | Projects a nested JSON document starting from the row matching `key` using an explicit-stack state machine. Pattern items may be `"*"`, column names, `{"attr", "as"?, "default"?}`, or reference hops `{"ref", "pattern"?, "attr"?, "as"?, "default"?, "limit"?, "depth"?}` (prefix `_` for reverse foreign-key hops; `"depth": "..."` for cycle-safe recursion). Returns `null` when no row matches. |
+| `["db/search", relation, field, query]` `["db/search", relation, field, query, options]` | Scores rows of `relation` on string column `field` using block-max WAND BM25, optional Optimal String Alignment fuzzy matching (`"fuzziness": 1 \| 2`), versioned analyzers (`"standard"`, `"lowercase"`, `"whitespace"`), and optional global-statistics Reciprocal Rank Fusion (`"rrfLists"`, `"rrfK"`, `"rrfWeights"`). Returns hits `{"id", "score", "row", "matchedTerms"?}` sorted by descending score. |
 | `["db/tx-log"]` | Chronological list of committed transaction records `{"tx", "timestampMs", "txData", "meta"?}`. |
 | `["db/tx-range"]` `["db/tx-range", startTx]` `["db/tx-range", startTx, endTx]` | Committed transaction records whose `tx` lies in `[startTx, endTx]`. |
 | `["db/tx-data", tx]` | List of datoms `{"relation", "tuple", "added", "tx"}` recorded for transaction `tx`. |
@@ -10367,7 +10390,8 @@ Declarative hierarchical projection, reified transaction history, composable tem
    "t1Datoms": ["array/length", ["db/tx-data", "t1"]],
    "historyCount": ["array/length", ["db/history", "price"]],
    "scratchHistory": ["array/length", ["db/history", "scratch"]],
-   "excisions": ["array/length", ["db/excisions"]]}]
+   "excisions": ["array/length", ["db/excisions"]],
+   "searchTop": ["object/get", ["array/head", ["db/search", "item", "name", "widget"]], "id"]}]
 ```
 
 Result:
@@ -10382,7 +10406,8 @@ Result:
   "t1Datoms": 2,
   "historyCount": 3,
   "scratchHistory": 0,
-  "excisions": 0
+  "excisions": 0,
+  "searchTop": "i1"
 }
 ```
 
@@ -10774,7 +10799,7 @@ Loads a saved database read-only and prints a concise JSON summary of its ontolo
 ### `lion check []`
 
 ```shell
-lion check [--database <path>] [--bind <name=json>]... [--bind-file <name=path>]... [--eval <json>] [<file>]
+lion check [--claims] [--database <path>] [--bind <name=json>]... [--bind-file <name=path>]... [--eval <json>] [<file>]
 ```
 
 Reads a program without running it and prints a JSON list of diagnostics and warnings, each with its JSON pointer in `at`: malformed forms, misspelled namespaced names, wrong-arity calls to known functions, relations, schemas, or lambdas, invalid `relation`/`query`/`invariant` options, unsafe rule heads or `find` templates, logic variables in ground `fact`s, unreachable or non-exhaustive `match` cases, unreachable `cond` branches after `else`, duplicate lambda parameters, near-miss bare call heads, and Lion lints such as lists written as bare arrays inside rules or queries and `proxy-length-rule` warnings on rules classifying solely by large `string/length` thresholds (&ge; 100) without content checks. Exits with status `1` when any `error` is found.
@@ -10786,6 +10811,7 @@ Reads a program without running it and prints a JSON list of diagnostics and war
 | `--bind `, `-b ` | Declare a top-level binding while checking the program. Repeatable. |
 | `--bind-file ` | Declare a top-level binding from a JSON file while checking the program. Repeatable. |
 | `--database ` | Load a saved database read-only before checking, so calls to its declared relations and schemas are recognized and checked for arity without modifying the file. |
+| `--claims` | Warn on informal invariant claims (such as &ldquo;never negative&rdquo; or &ldquo;always unique&rdquo;) in relation descriptions that lack a formal invariant. Also reports unclosed resources and TOCTOU shared-state races. |
 
 ### `lion repl`
 
@@ -10908,6 +10934,23 @@ lion ingest <manifest> [--root <dir>] [--database <path>] [--program]
 ```
 
 Ingests JSON and JSONL sources declaratively from a manifest without aborting on malformed rows or missing files, retaining all valid rows while deriving canonical completeness and diagnostic findings in Lion. Loss findings (`missing`, `coverage`, `unread`, `unreadable`, `unbacked`) set `ok: false`; diagnostic findings (`contested`, `orphan`, `unchecked` for declared checks under absent optional landmarks) keep `ok: true` and set `quiet: false`. Pass `--database` to assert both valid rows and `ingest_finding` facts into a Lion database, or `--program` to print the generated Lion program.
+
+### Structural AST, verification, and onboarding commands
+
+| Command | Meaning |
+| --- | --- |
+| `lion view [--level 0\|1\|2] [--select ] [--proofs]` | Progressive AST disclosure: level 0 prints a compact map with content hashes and dependency lists, level 1 prints interface signatures, level 2 prints full source (hiding `proof/*` forms unless `--proofs` is passed). Supports `slice:Name` dependency slices. |
+| `lion holes ` | Lists all unfilled typed (`func/hole`), pending-refactor (`pending_N`), and merge-conflict (`conflict_N`) holes with JSON pointers. |
+| `lion edit --form [--name ] [--pending] [--proofs] [--rm ]` | Atomically checks and updates a top-level definition. Rejected edits leave the file untouched and are saved under `.lion/rejected/`. `--pending` converts broken call sites after an arity change into `pending_N` holes; finish with `lion done` or revert with `lion abort`. |
+| `lion rename ` | Semantically renames a symbol across a Lion program while respecting `quote` data and lexical parameter shadowing. |
+| `lion move ` | Moves a top-level definition between Lion JSON program files. |
+| `lion find [--kind ]` | Finds definitions matching a substring or glob across files, reporting hash-stamped `name@hash#/pointer` locations. |
+| `lion refs ` | Finds all unquoted semantic references to a symbol across files with hash-stamped AST locations. |
+| `lion merge-file [--out ]` | 3-way structural JSON-AST merge that encodes true node conflicts as typed `func/hole` nodes (`conflict_N`) rather than invalid text conflict markers. |
+| `lion verify [--require-proven] [--cache ] [--certify ]` | Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`, `assumed`) with interface-split content-addressed caching and optional standalone replayable release certificates. |
+| `lion check-certificate [--artifact ]` | Independently verifies a release proof certificate against an artifact without re-running the full solver. |
+| `lion doc [topic]` | Offline documentation lookup with measured standard library Big-O `Cost:` annotations. See also `examples/learn-lion.json` for the single-file executable onboarding program. |
+| `lion skill install [--dir ] [--force]` | Installs Lion's agent skills (`lion-research`, `lion-reasoning`) into local coding-agent skill folders. |
 
 ### Global flags
 
@@ -11408,6 +11451,94 @@ Result:
 
 ```json
 [{"dept":"books","sum":30},{"dept":"games","sum":25}]
+```
+
+---
+
+## Runtime guarantees and limits
+
+URL: https://lionlang.dev/docs.html#guarantees
+Section: Reference (Reference)
+
+> Code-checked durability, consistency, admission, error-contract, and storage limits enforced by Lion, alongside what is explicitly not yet measured.
+
+Every numeric limit and HTTP error code on this page is checked by `bun run policy` against the runtime constants in `packages/cli/src/admission.ts` and `packages/core/src/logic/object-store.ts`. If code and documentation diverge, the policy gate fails.
+
+### Durability and content integrity
+
+- **Single-writer fenced WAL & manifest CAS**: `ObjectStoreJournalStore` claims ownership via a CAS-bumped `writerEpoch` and commits every WAL segment and manifest update using conditional create-if-not-exists (`If-None-Match: *` / POSIX `O_CREAT | O_EXCL` / SQLite primary-key `INSERT OR IGNORE`).
+- **SHA-256 block verification**: `ObjectStoreBlockStore.get(hash)` recomputes the SHA-256 digest of every Prolly block read from backing storage and fails with `LogicError` on any byte mismatch instead of returning corrupted state.
+- **Two-phase commit markers**: `writeCommitMarker(objectPath)` writes a `_COMMIT` marker only after verifying the target object exists; `verifyCommitMarker(objectPath)` distinguishes committed objects from partial uploads.
+- **Grace-windowed garbage collection**: `ObjectStoreJournalStore.gc(options)` retires superseded objects in the manifest with `retiredAtMs`, waits for `graceMs` before deleting retired objects, protects unreferenced objects younger than `orphanGraceMs`, re-checks manifest version before physical deletion, and supports `dryRun: true`.
+
+### Replica read consistency
+
+- **`consistency: "eventual"` (default)**: serves directly from the replica's local hydrated snapshot with zero object-store round-trips, reporting `stalenessMs`.
+- **`consistency: "strong"`**: calls `sync()` against the authoritative journal before evaluating, guaranteeing visibility of every commit acknowledged before the read started.
+- **`maxStalenessMs` & `minRevision`**: trigger a targeted `sync()` when local staleness exceeds `maxStalenessMs` or local revision trails `minRevision`.
+- **Graceful fallback**: setting `allowFallback: true` permits serving last-known-good local state when backing storage is unavailable or has not reached `minRevision`, explicitly surfacing `consistencyFallback: true` and `fallbackReason`.
+
+### Runtime defaults and hard limits
+
+| Constant | Default | Enforcement |
+| --- | --- | --- |
+| `DEFAULT_MAX_BODY_BYTES` | `67108864` (64 MiB) | Hard HTTP request body cap in `lion serve`; both `Content-Length` and streaming chunks above the limit abort with `413 payload_too_large`. |
+| `DEFAULT_MAX_CONCURRENT_REQUESTS` | `16` | Concurrent execution permits in `FairSemaphore` before requests enter per-tenant deficit-round-robin queues. |
+| `DEFAULT_MAX_QUEUE_DEPTH` | `64` | Total queued requests across all tenants; when full, the newest waiter in the longest tenant queue is shed with `429 overloaded`. |
+| `DEFAULT_MAX_TENANT_QUEUE_DEPTH` | `16` | Maximum queued waiters for any single tenant before rejecting immediately with `429 overloaded`. |
+| `DEFAULT_QUEUE_TIMEOUT_MS` | `10000` (10 s) | Maximum time a request waits in the admission queue before returning `429 overloaded` with `Retry-After`. |
+| `DEFAULT_RETRY_AFTER_MS` | `1000` (1 s) | Default retry backoff emitted in `retry_after_ms` and the HTTP `Retry-After` header on retryable errors. |
+| `DEFAULT_GC_GRACE_MS` | `3600000` (1 h) | Default reader grace window for `POST /v1/compact` with `{"gc": true}` before retired objects are physically deleted. |
+| `DEFAULT_GC_ORPHAN_GRACE_MS` | `86400000` (24 h) | Default orphan protection window preventing GC from deleting newly uploaded objects not yet referenced by a manifest. |
+
+### Authentication and network safety
+
+- **Fail-closed non-loopback bind**: `lion serve` refuses to start on any host other than `127.0.0.1`, `localhost`, or `::1` when neither `--auth-token` nor `apiKeys` is configured, unless `--allow-insecure-no-auth` is explicitly passed.
+- **Scoped tenant-bound API keys**: `ApiKeyRegistry` stores only SHA-256 hashes of secrets, enforces independent `read`, `write`, and `admin` scopes, optional tenant allow-lists, expiration, zero-downtime overlap rotation, and non-escalating delegation.
+
+### Machine-readable HTTP error contract
+
+Every HTTP response carries an `X-Request-Id` header (propagated from the request or generated as a UUID). Every error body is JSON with `{"error", "code", "retryable", "request_id", "details", "tag"}`, plus `retry_after_ms` and an HTTP `Retry-After` header *if and only if* `retryable === true`. Any error with `details.outcome === "unknown"` forces `retryable: false`.
+
+| Code | HTTP status | Retryable | Meaning |
+| --- | --- | --- | --- |
+| `bad_request` | `400` | `false` | Malformed JSON, invalid Lion syntax, or failed query/program evaluation. |
+| `unauthorized` | `401` | `false` | Missing, invalid, revoked, or expired bearer token / API key. |
+| `forbidden` | `403` | `false` | Authenticated principal lacks required scope, tenant access, or database permission. |
+| `not_found` | `404` | `false` | Unknown route, branch, API key, or idempotency commit receipt. |
+| `conflict` | `409` | `true` | Optimistic concurrency revision mismatch or CAS conflict; client may re-read and retry. |
+| `payload_too_large` | `413` | `false` | Request body exceeds `maxBodyBytes`. |
+| `overloaded` | `429` | `true` | Fair admission queue full, tenant queue full, longest-queue shed, or queue wait timeout. |
+| `rate_limited` | `429` | `true` | Execution step, fact, or resource limit exceeded. |
+| `internal_error` | `500` | `false` | Unexpected server error. |
+| `service_unavailable` | `503` | `true` | Backing object store or quorum peer temporarily unreachable. |
+| `unknown_outcome` | `504` | `false` | Commit outcome is ambiguous; never blindly retry without checking idempotency receipt. |
+
+### Explicitly not yet measured
+
+Following Kosha's contract discipline, Lion explicitly distinguishes verified behavior from unmeasured claims. The following are **not yet measured** in this repository:
+
+- **Multi-region S3 / R2 WAN tail latency**: object-store persistence is verified against local filesystem, SQLite, and in-memory/mock S3 stores, not measured across cross-region cloud object stores under live packet loss.
+- **Multi-million-document disk-backed BM25 latency**: `db/search` builds an in-memory block-max WAND inverted index over the target relation's facts; persistent disk-segmented posting lists for multi-million-row corpora are not yet implemented or benchmarked.
+- **Byzantine fault tolerance**: quorum consensus and single-writer fencing assume crash-stop (non-Byzantine) participants with authenticated transport.
+
+**Example: Lexical BM25 and fuzzy search via db/search**
+
+```json
+["begin",
+  ["relation", "doc", ["id", "body"], {"key": ["id"]}],
+  ["fact",
+    ["doc", "d1", "breach of contract notice"],
+    ["doc", "d2", "receive the settlement notice"],
+    ["doc", "d3", "antitrust merger filing"]],
+  {"bm25": ["array/map", ["db/search", "doc", "body", "breach notice", {"limit": 2}], ["lambda", ["h"], ["object/get", "h", "id"]]],
+   "fuzzy": ["array/map", ["db/search", "doc", "body", "recieve", {"fuzziness": 1, "limit": 2}], ["lambda", ["h"], ["object/get", "h", "id"]]]}]
+```
+
+Result:
+
+```json
+{"bm25":["d1","d2"],"fuzzy":["d2"]}
 ```
 
 ---

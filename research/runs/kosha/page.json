@@ -1,0 +1,326 @@
+{
+  "title": "What Can Lion Learn and Apply from Kosha?",
+  "summary": [
+    "string/concat",
+    "Weighing ",
+    [
+      "words/count",
+      ["array/length", ["ours"]],
+      "Kosha mechanism",
+      "Kosha mechanisms"
+    ],
+    " across Kosha's architecture docs, source code (commit 3d93276), and Lion probes at commit af3e65f, Lion already matches Kosha on object-store CAS manifests, writer-epoch fencing, zero-copy prefix cloning, and atomic conditional writes (",
+    ["label", ["quote", "conditional-document-writes"]],
+    "), while a mandatory external Postgres control plane (",
+    ["label", ["quote", "external-postgres-control-plane"]],
+    ") conflicts with Lion's core guarantee of evaluating entirely in memory. Across the ",
+    [
+      "words/count",
+      ["array/length", ["adoptable"]],
+      "adoptable mechanism",
+      "adoptable mechanisms"
+    ],
+    ", Lion probes exposed immediate correctness and multi-tenant production gaps: ObjectStoreBlockStore silently returns tampered Prolly blocks without SHA-256 verification, ObjectStoreJournalStore.gc() deletes unpinned checkpoints and in-flight orphan blocks with zero grace window, CachedBlockStore retains ",
+    [
+      "words/number",
+      [
+        "counted",
+        [
+          "quote",
+          "hot blocks surviving a one-pass cold scan in CachedBlockStore (out of 32)"
+        ]
+      ]
+    ],
+    " of 32 frequently accessed blocks after a single cold scan, LsmSpine performs ",
+    [
+      "words/number",
+      [
+        "counted",
+        [
+          "quote",
+          "backing block reads for a missing key across 8 LsmSpine runs"
+        ]
+      ]
+    ],
+    " backing block reads for a missing key across 8 runs, and lion serve starts without auth, body caps, fair tenant admission, or a retryable error contract."
+  ],
+  "names": {
+    "disk-cache-fair-eviction": "Local NVMe read-through cache with per-tenant fair SIEVE/S3-FIFO eviction",
+    "safe-gc-and-content-integrity": "Grace-windowed GC, _COMMIT durability markers, and read-time hash verification",
+    "fair-admission-and-error-contract": "Fair tenant admission, fail-closed scoped API keys, and retryable error contract",
+    "durability-failpoints-and-fuzzing": "Named write-path durability failpoints, interleaving schedules, and decoder fuzzing",
+    "strong-replica-read-consistency": "Per-request strong/eventual consistency, max-staleness, and fallback diagnostics",
+    "spine-zone-maps-and-blooms": "Per-run Bloom filters and column min/max zone maps in LsmSpine",
+    "code-checked-guarantees-page": "CI-verified guarantees and limits page with not-yet-measured discipline",
+    "bm25-and-hybrid-search-index": "Optional inverted-index BM25, Levenshtein fuzzy, and hybrid RRF retrieval",
+    "conditional-document-writes": "Conditional atomic document writes",
+    "external-postgres-control-plane": "Mandatory external Postgres control plane"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "kosha"]]]
+      ]
+    ],
+    "adoptable": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        [
+          "find",
+          "?c",
+          ["and", ["weighed_in", "?c", ["quote", "kosha"]], ["to_build", "?c"]]
+        ]
+      ]
+    ],
+    "label": [
+      "lambda",
+      ["c"],
+      [
+        "object/get",
+        [
+          "quote",
+          {
+            "disk-cache-fair-eviction": "Local NVMe read-through cache with per-tenant fair SIEVE/S3-FIFO eviction",
+            "safe-gc-and-content-integrity": "Grace-windowed GC, _COMMIT durability markers, and read-time hash verification",
+            "fair-admission-and-error-contract": "Fair tenant admission, fail-closed scoped API keys, and retryable error contract",
+            "durability-failpoints-and-fuzzing": "Named write-path durability failpoints, interleaving schedules, and decoder fuzzing",
+            "strong-replica-read-consistency": "Per-request strong/eventual consistency, max-staleness, and fallback diagnostics",
+            "spine-zone-maps-and-blooms": "Per-run Bloom filters and column min/max zone maps in LsmSpine",
+            "code-checked-guarantees-page": "CI-verified guarantees and limits page with not-yet-measured discipline",
+            "bm25-and-hybrid-search-index": "Optional inverted-index BM25, Levenshtein fuzzy, and hybrid RRF retrieval",
+            "conditional-document-writes": "Conditional atomic document writes",
+            "external-postgres-control-plane": "Mandatory external Postgres control plane"
+          }
+        ],
+        "c"
+      ]
+    ],
+    "counted": [
+      "lambda",
+      ["what"],
+      ["words/first", ["find", "?n", ["stated", { "counted": "what" }, "?n"]]]
+    ]
+  },
+  "views": [
+    {
+      "name": "The answer",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Mechanisms weighed",
+              "value": ["words/number", ["array/length", ["ours"]]]
+            },
+            {
+              "label": "Worth adopting",
+              "value": ["words/number", ["array/length", ["adoptable"]]],
+              "note": "All 8 can start in Stage 1"
+            },
+            {
+              "label": "Hot blocks surviving 1 scan",
+              "value": [
+                "words/number",
+                [
+                  "counted",
+                  [
+                    "quote",
+                    "hot blocks surviving a one-pass cold scan in CachedBlockStore (out of 32)"
+                  ]
+                ]
+              ],
+              "note": "Out of 32 hot blocks (320 hits) under pure LRU"
+            },
+            {
+              "label": "Missing-key spine reads",
+              "value": [
+                "words/number",
+                [
+                  "counted",
+                  [
+                    "quote",
+                    "backing block reads for a missing key across 8 LsmSpine runs"
+                  ]
+                ]
+              ],
+              "note": "Across 8 uncompacted runs with no Bloom or zone maps"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Stage one recommendations ranked by gains",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?mechanism", ["quote", "kosha"]],
+              ["standing", "?mechanism", "?gains", "?publishers"]
+            ],
+            {
+              "order": ["-gains", "-publishers", "mechanism"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All Kosha mechanisms weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?mechanism", ["quote", "kosha"]],
+              ["verdict", "?mechanism", "?verdict"]
+            ],
+            {
+              "order": ["verdict", "mechanism"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Guarantee conflicts",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?mechanism", ["quote", "kosha"]],
+              ["blocks", "?mechanism", "?guarantee", "?technique"]
+            ],
+            {
+              "order": "mechanism"
+            }
+          ]
+        },
+        {
+          "type": "lookup",
+          "title": "Inspect any Kosha mechanism",
+          "choose": {
+            "mechanism": {
+              "label": "Mechanism",
+              "options": ["ours"]
+            }
+          },
+          "example": { "mechanism": "safe-gc-and-content-integrity" },
+          "answer": [
+            "lambda",
+            ["mechanism"],
+            [
+              "string/concat",
+              ["label", "mechanism"],
+              ": verdict is “",
+              ["words/first", ["find", "?v", ["verdict", "mechanism", "?v"]]],
+              "”."
+            ]
+          ],
+          "query": [
+            "lambda",
+            ["mechanism"],
+            [
+              "query",
+              [
+                "and",
+                ["offers", "mechanism", "?feature"],
+                ["stated", { "lion has": "?feature" }, "?lion_has_today"]
+              ],
+              { "order": "feature" }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tradeoffs and precedents",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Caveats documented across Kosha",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?mechanism", ["quote", "kosha"]],
+              ["caveat", "?mechanism", "?caveat", "?technique"]
+            ],
+            {
+              "order": ["mechanism", "caveat"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Working system precedents",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?mechanism", ["quote", "kosha"]],
+              ["precedent", "?mechanism", "?technique", "?system"]
+            ],
+            {
+              "order": ["mechanism", "system"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs tested",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by Lion probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?claim"],
+              ["string/startsWith", "?assumption", "ko-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Assumptions confirmed by Lion probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["string/startsWith", "?assumption", "ko-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "How solid is it",
+      "blocks": [
+        {
+          "type": "trust"
+        }
+      ]
+    },
+    {
+      "name": "Sources",
+      "blocks": [
+        {
+          "type": "sources"
+        }
+      ]
+    }
+  ]
+}

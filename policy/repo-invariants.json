@@ -390,6 +390,46 @@
   ],
   [
     "relation",
+    "code_guarantee_limit",
+    ["name", "value"],
+    {
+      "certified": true,
+      "description": "Runtime numeric limit default extracted from CLI admission and core object-store code",
+      "key": ["name"]
+    }
+  ],
+  [
+    "relation",
+    "guarantee_limit",
+    ["name", "value"],
+    {
+      "certified": true,
+      "description": "Documented numeric limit default in docs-model/pages/reference/guarantees.json",
+      "key": ["name"]
+    }
+  ],
+  [
+    "relation",
+    "code_guarantee_error",
+    ["code", "status", "retryable"],
+    {
+      "certified": true,
+      "description": "HTTP error code contract entry extracted from packages/cli/src/admission.ts",
+      "key": ["code"]
+    }
+  ],
+  [
+    "relation",
+    "guarantee_error",
+    ["code", "status", "retryable"],
+    {
+      "certified": true,
+      "description": "Documented HTTP error code contract entry in docs-model/pages/reference/guarantees.json",
+      "key": ["code"]
+    }
+  ],
+  [
+    "relation",
     "mutation_catalog",
     ["total", "stale"],
     {
@@ -404,6 +444,44 @@
     {
       "certified": true,
       "description": "Monotonic upper bound on stale mutations in packages/metrics/src/mutations.ts"
+    }
+  ],
+  [
+    "relation",
+    "workspace_declared_dep",
+    ["dir", "section", "pkg", "range"],
+    {
+      "certified": true,
+      "description": "Dependency declared in a workspace package.json manifest"
+    }
+  ],
+  [
+    "relation",
+    "lockfile_workspace_dep",
+    ["dir", "section", "pkg", "range"],
+    {
+      "certified": true,
+      "description": "Workspace dependency entry recorded in bun.lock"
+    }
+  ],
+  [
+    "relation",
+    "friction_lesson",
+    ["id", "source", "category", "status", "surface", "gate_ref"],
+    {
+      "certified": true,
+      "description": "Recurring human-review or agent friction lesson tracked for promotion to an automated gate",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "verified_gate",
+    ["gate_ref"],
+    {
+      "certified": true,
+      "description": "Automated gate reference (repo file, policy:<kind>, or probe:<case>) verified to exist",
+      "key": ["gate_ref"]
     }
   ],
   [
@@ -473,6 +551,7 @@
     ["pure_kernel_file", "packages/core/src/logic/pdr-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/prolly-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/query-options-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/search-index-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/spine-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/weights-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/modules/graph-kernel.ts"],
@@ -481,7 +560,7 @@
     ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
     ["complexity_ceiling", 14],
     ["spec_coverage_floor", 37, 379, 110],
-    ["mutation_stale_ceiling", 353]
+    ["mutation_stale_ceiling", 111]
   ],
   ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
   [
@@ -810,6 +889,50 @@
     "rule",
     [
       "policy_violation",
+      "guarantee-limit-drift",
+      "?name",
+      "docs-model/pages/reference/guarantees.json"
+    ],
+    ["code_guarantee_limit", "?name", "?val"],
+    ["not", ["guarantee_limit", "?name", "?val"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "stale-guarantee-limit",
+      "?name",
+      "docs-model/pages/reference/guarantees.json"
+    ],
+    ["guarantee_limit", "?name", "?val"],
+    ["not", ["code_guarantee_limit", "?name", "?val"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "guarantee-error-drift",
+      "?code",
+      "docs-model/pages/reference/guarantees.json"
+    ],
+    ["code_guarantee_error", "?code", "?status", "?retry"],
+    ["not", ["guarantee_error", "?code", "?status", "?retry"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "stale-guarantee-error",
+      "?code",
+      "docs-model/pages/reference/guarantees.json"
+    ],
+    ["guarantee_error", "?code", "?status", "?retry"],
+    ["not", ["code_guarantee_error", "?code", "?status", "?retry"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
       "stale-mutation-ratchet",
       "packages/metrics/src/mutations.ts",
       "?detail"
@@ -830,5 +953,85 @@
         ")"
       ]
     ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "lockfile-workspace-drift", "?dir", "?detail"],
+    ["workspace_declared_dep", "?dir", "?section", "?pkg", "?range"],
+    ["not", ["lockfile_workspace_dep", "?dir", "?section", "?pkg", "?_"]],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "missing in bun.lock: ",
+        "?section",
+        ".",
+        "?pkg",
+        "@",
+        "?range"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "lockfile-workspace-drift", "?dir", "?detail"],
+    ["lockfile_workspace_dep", "?dir", "?section", "?pkg", "?range"],
+    ["not", ["workspace_declared_dep", "?dir", "?section", "?pkg", "?_"]],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "stale in bun.lock: ",
+        "?section",
+        ".",
+        "?pkg",
+        "@",
+        "?range"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "lockfile-workspace-drift", "?dir", "?detail"],
+    ["workspace_declared_dep", "?dir", "?section", "?pkg", "?want"],
+    ["lockfile_workspace_dep", "?dir", "?section", "?pkg", "?have"],
+    ["=", false, ["value/equals?", "?want", "?have"]],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "range mismatch for ",
+        "?section",
+        ".",
+        "?pkg",
+        ": package.json=",
+        "?want",
+        " vs bun.lock=",
+        "?have"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "invalid-friction-lesson", "?id", "?detail"],
+    ["friction_lesson", "?id", "?source", "?_", "?_", "?_", "?_"],
+    ["not", ["in", "?source", ["quote", ["human", "agent"]]]],
+    ["=", "?detail", ["string/concat", "invalid source: ", "?source"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "invalid-friction-lesson", "?id", "?detail"],
+    ["friction_lesson", "?id", "?_", "?_", "?status", "?_", "?_"],
+    ["not", ["in", "?status", ["quote", ["open", "promoted", "wontfix"]]]],
+    ["=", "?detail", ["string/concat", "invalid status: ", "?status"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "unbacked-friction-gate", "?id", "?gate"],
+    ["friction_lesson", "?id", "?_", "?_", "promoted", "?_", "?gate"],
+    ["not", ["verified_gate", "?gate"]]
   ]
 ]

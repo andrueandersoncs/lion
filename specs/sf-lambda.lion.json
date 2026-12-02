@@ -31,6 +31,13 @@
       ]
     },
     {
+      "from": "@/evaluation/contract-elision-kernel",
+      "fromSpec": "specs/contract-elision-kernel.lion.json",
+      "names": [
+        "shouldElideSite"
+      ]
+    },
+    {
       "from": "@/evaluation/compiled",
       "names": [
         "andThen",
@@ -133,7 +140,7 @@
     }
   ],
   "interfaces": {
-    "private:Lambda": "{\n  readonly body: LionExpressionType;\n  compiled: Compiled | undefined;\n  /** Its contracts: the parameters as written, and each one's schema. */\n  readonly contract: Contract | undefined;\n  /** The names its body defines, which a call declares from its start. */\n  readonly defined: readonly string[];\n  readonly environment: Environment | undefined;\n  /** The name the `define` that bound it gave it, for its failures. */\n  name: string | undefined;\n  readonly parameters: readonly string[];\n  /** Whether its one parameter is bound to the list of every argument. */\n  readonly rest: boolean;\n  /** The scope its form is written in, which settles what its strings mean. */\n  readonly scope: Scope | undefined;\n}",
+    "private:Lambda": "{\n  readonly body: LionExpressionType;\n  compiled: Compiled | undefined;\n  /** Its contracts: the parameters as written, and each one's schema. */\n  readonly contract: Contract | undefined;\n  /** The names its body defines, which a call declares from its start. */\n  readonly defined: readonly string[];\n  readonly environment: Environment | undefined;\n  /** The name the `define` that bound it gave it, for its failures. */\n  name: string | undefined;\n  readonly parameters: readonly string[];\n  /** AST-site-keyed proven contract check sites elided at runtime. */\n  provenSites?: Set<string>;\n  /** Whether its one parameter is bound to the list of every argument. */\n  readonly rest: boolean;\n  /** The scope its form is written in, which settles what its strings mean. */\n  readonly scope: Scope | undefined;\n}",
     "private:Contract": "{\n  readonly checks: readonly unknown[];\n  readonly returns?: unknown;\n  readonly returnWritten?: LionExpressionType;\n  readonly written?: readonly unknown[];\n}",
     "private:FreeEntry": "{\n  readonly isQuoted: boolean;\n  readonly name: string;\n  readonly value: unknown;\n}",
     "private:CycleState": "{\n  readonly allocateOuter: (preferred: string, closedValue: unknown) => string;\n  readonly allRefNames: ReadonlySet<string>;\n  readonly binder: ReadonlyMap<unknown, string>;\n  readonly closed: Map<unknown, unknown>;\n  readonly compoundDefines: LionExpressionType[];\n  readonly compoundNames: Set<string>;\n  readonly inCycle: ReadonlySet<unknown>;\n  readonly outerNames: string[];\n  readonly usedBinders: ReadonlySet<string>;\n}"
@@ -1717,12 +1724,27 @@
         [
           "if",
           [
-            "not",
+            "and",
             [
-              "=",
-              "returnSchema",
+              "not",
               [
-                "undefined"
+                "=",
+                "returnSchema",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "shouldElideSite",
+                [
+                  "and",
+                  ["not", ["=", [".", "lambda", "provenSites"], ["undefined"]]],
+                  [".call", [".", "lambda", "provenSites"], "has", ["quote", "return"]]
+                ],
+                true
               ]
             ]
           ],
@@ -6420,6 +6442,41 @@
             ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "markProvenSite",
+      "export": true,
+      "doc": "Records an AST-site-keyed proven contract site on a Lion lambda so that specific proven runtime check site is elided.",
+      "params": [
+        ["value", "unknown"],
+        ["site", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["=", ["typeof", "value"], "function"]],
+          ["return", false]
+        ],
+        [
+          "define",
+          "lambda",
+          [".call", "LAMBDAS", "get", ["as", "value", "object"]]
+        ],
+        [
+          "if",
+          ["=", "lambda", ["undefined"]],
+          ["return", false]
+        ],
+        [
+          "if",
+          ["=", [".", "lambda", "provenSites"], ["undefined"]],
+          ["assign", [".", "lambda", "provenSites"], "=", ["new", "Set"]]
+        ],
+        [".call", [".", "lambda", "provenSites"], "add", "site"],
+        ["return", true]
       ]
     }
   ],

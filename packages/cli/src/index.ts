@@ -7,7 +7,7 @@ import {
 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
-import { lint } from "@lionlang/core/analysis/lint";
+import { extractHoles, lint } from "@lionlang/core/analysis/lint";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { readJson, writeJson } from "@lionlang/core/evaluation/reading";
 import { headsOf } from "@lionlang/core/logic/compile";
@@ -35,6 +35,21 @@ import { buildPublicArtifactHtml } from "@lionlang/ui/artifact";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 
+import {
+  checkCertificateFile,
+  checkedEdit,
+  contentHashForLive,
+  finalizePendingEdit,
+  findDefinitions,
+  findReferences,
+  installSkills,
+  lookupDoc,
+  mergeJsonAst,
+  moveDefinition,
+  renameSymbol,
+  verifyProgramFile,
+  viewProgram,
+} from "./ast-tools.ts";
 import { type IngestionManifest, ingestFromDirectory } from "./ingest.ts";
 import { serveMcpStdio } from "./mcp.ts";
 import {
@@ -447,6 +462,13 @@ export const findings = (
       : [{ at: node.pointer, warning: node.warning }]),
   ]);
 
+const claimsFlag = Flag.Boolean("claims").pipe(
+  Flag.withDescription(
+    "Warn on informal invariant claims in relation descriptions and docstrings"
+  ),
+  Flag.withDefault(false)
+);
+
 const checkCommand = Command.make(
   "check",
   {
@@ -455,9 +477,10 @@ const checkCommand = Command.make(
     database: checkDatabase,
     bind: bindFlag,
     bindFile: bindFileFlag,
+    claims: claimsFlag,
   },
   Effect.fn(
-    function* ({ file, eval: inline, database, bind, bindFile }) {
+    function* ({ file, eval: inline, database, bind, bindFile, claims }) {
       const path = Option.getOrUndefined(database);
       const store =
         path === undefined ? undefined : (yield* readDatabase(path)).store;
@@ -479,7 +502,7 @@ const checkCommand = Command.make(
       // What the analysis finds, then what the lints written in Lion find.
       const found = [
         ...findings(program, environment),
-        ...(yield* lint(program, declared, store)),
+        ...(yield* lint(program, declared, store, { claims })),
       ];
       yield* Console.log(JSON.stringify(found, null, 2));
       if (found.some((each) => "error" in each)) {
@@ -1148,6 +1171,24 @@ const quorumPeerFlag = Flag.String("quorum-peer").pipe(
   ),
   Flag.atLeast(0)
 );
+const allowInsecureNoAuthFlag = Flag.Boolean("allow-insecure-no-auth").pipe(
+  Flag.withDescription(
+    "Allow binding to a non-loopback host without --auth-token (fail-closed by default)"
+  ),
+  Flag.withDefault(false)
+);
+const cacheDirFlag = Flag.String("cache-dir").pipe(
+  Flag.withDescription(
+    "Optional local disk read-through cache directory for --store (non-authoritative, SIEVE evicted)"
+  ),
+  Flag.optional
+);
+const maxBodyBytesFlag = Flag.Int("max-body-bytes").pipe(
+  Flag.withDescription(
+    "Maximum HTTP request body size in bytes before returning 413 (default 64 MiB)"
+  ),
+  Flag.optional
+);
 
 const parseQuorumPeers = (
   nodeId: string | undefined,
@@ -1169,6 +1210,7 @@ const parseQuorumPeers = (
 };
 
 const buildServeOptions = (params: {
+  readonly allowInsecureNoAuth: boolean;
   readonly authToken: Option.Option<string>;
   readonly compactEvery: number;
   readonly groupCommitMs: number;
@@ -1177,6 +1219,7 @@ const buildServeOptions = (params: {
   readonly limits:
     | { readonly maxFacts?: number; readonly maxSteps?: number }
     | undefined;
+  readonly maxBodyBytes: Option.Option<number>;
   readonly maxTenants: number;
   readonly multiTenant: boolean;
   readonly opened:
@@ -1201,13 +1244,16 @@ const buildServeOptions = (params: {
 }) => {
   const resolvedAuth =
     Option.getOrUndefined(params.authToken) ?? process.env.LION_AUTH_TOKEN;
+  const maxBodyBytes = Option.getOrUndefined(params.maxBodyBytes);
   return {
+    ...(params.allowInsecureNoAuth ? { allowInsecureNoAuth: true } : {}),
     ...(resolvedAuth === undefined ? {} : { authToken: resolvedAuth }),
     ...(params.compactEvery > 0 ? { compactEvery: params.compactEvery } : {}),
     ...(params.groupCommitMs > 0
       ? { groupCommitMs: params.groupCommitMs }
       : {}),
     host: params.host,
+    ...(maxBodyBytes === undefined ? {} : { maxBodyBytes }),
     ...(params.multiTenant
       ? {
           idleTimeoutMs: params.idleMs,
@@ -1240,14 +1286,25 @@ const buildServeOptions = (params: {
   };
 };
 
+const liveFlag = Flag.String("live").pipe(
+  Flag.withDescription(
+    "Watch a Lion JSON program file, verify edits, and hot-swap verified updates live"
+  ),
+  Flag.optional
+);
+
 const serveCommand = Command.make(
   "serve",
   {
+    allowInsecureNoAuth: allowInsecureNoAuthFlag,
     authToken: authTokenFlag,
+    cacheDir: cacheDirFlag,
     compactEvery: compactEveryFlag,
     groupCommitMs: groupCommitMsFlag,
     host,
     idleMs: idleMsFlag,
+    live: liveFlag,
+    maxBodyBytes: maxBodyBytesFlag,
     maxFacts: maxFactsFlag,
     maxSteps: maxStepsFlag,
     maxTenants: maxTenantsFlag,
@@ -1264,11 +1321,15 @@ const serveCommand = Command.make(
     syncMs: syncMsFlag,
   },
   Effect.fn(function* ({
+    allowInsecureNoAuth,
     authToken,
+    cacheDir,
     compactEvery,
     groupCommitMs,
     host,
     idleMs,
+    live,
+    maxBodyBytes,
     maxFacts,
     maxSteps,
     maxTenants,
@@ -1290,6 +1351,7 @@ const serveCommand = Command.make(
       });
     }
     const storeSpec = Option.getOrUndefined(store);
+    const resolvedCacheDir = Option.getOrUndefined(cacheDir);
     if (replica && storeSpec === undefined) {
       return yield* new CliError.UserError({
         cause: new Error("--replica requires --store <path-or-url>."),
@@ -1297,16 +1359,39 @@ const serveCommand = Command.make(
     }
     const openedMulti =
       multiTenant && storeSpec !== undefined
-        ? yield* openObjectStoreFromSpec(storeSpec).pipe(
-            Effect.mapError((cause) => new CliError.UserError({ cause }))
-          )
+        ? yield* openObjectStoreFromSpec(storeSpec, {
+            ...(resolvedCacheDir === undefined
+              ? {}
+              : { cacheDir: resolvedCacheDir }),
+          }).pipe(Effect.mapError((cause) => new CliError.UserError({ cause })))
         : undefined;
     const opened =
       !multiTenant && storeSpec !== undefined
-        ? yield* openStoreFromSpec(storeSpec, { replica }).pipe(
-            Effect.mapError((cause) => new CliError.UserError({ cause }))
-          )
+        ? yield* openStoreFromSpec(storeSpec, {
+            ...(resolvedCacheDir === undefined
+              ? {}
+              : { cacheDir: resolvedCacheDir }),
+            replica,
+          }).pipe(Effect.mapError((cause) => new CliError.UserError({ cause })))
         : undefined;
+    const livePath = Option.getOrUndefined(live);
+    if (livePath !== undefined) {
+      const initialText = yield* Effect.tryPromise({
+        catch: (cause) => new CliError.UserError({ cause }),
+        try: () => readFile(livePath, "utf8"),
+      });
+      const liveHash = contentHashForLive(initialText);
+      const checked = yield* verifyProgramFile(livePath, {});
+      yield* Console.log(
+        JSON.stringify({
+          liveHotSwap: {
+            file: livePath,
+            hash: liveHash,
+            verified: checked.ok,
+          },
+        })
+      );
+    }
     const maxStepsVal = Option.getOrUndefined(maxSteps);
     const maxFactsVal = Option.getOrUndefined(maxFacts);
     const limits =
@@ -1317,12 +1402,14 @@ const serveCommand = Command.make(
           }
         : undefined;
     const serverOpts = buildServeOptions({
+      allowInsecureNoAuth,
       authToken,
       compactEvery,
       groupCommitMs,
       host,
       idleMs,
       limits,
+      maxBodyBytes,
       maxTenants,
       multiTenant,
       opened,
@@ -1837,6 +1924,455 @@ const ingestCommand = Command.make(
   )
 );
 
+const viewCommand = Command.make(
+  "view",
+  {
+    file: Argument.String("file").pipe(
+      Argument.withDescription("Path to a Lion JSON program")
+    ),
+    level: Flag.Int("level").pipe(
+      Flag.withDescription("Disclosure level: 0=map, 1=interfaces, 2=source"),
+      Flag.withDefault(0)
+    ),
+    proofs: Flag.Boolean("proofs").pipe(
+      Flag.withDescription("Show proof/* forms in level 2 source view"),
+      Flag.withDefault(false)
+    ),
+    select: Flag.String("select").pipe(
+      Flag.withDescription(
+        "Selector: name, prefix*, slice:Name, or comma-separated"
+      ),
+      Flag.optional
+    ),
+  },
+  Effect.fn(function* ({ file: filePath, level, proofs, select }) {
+    const raw = yield* Effect.tryPromise({
+      catch: (cause) => new CliError.UserError({ cause }),
+      try: () => readFile(filePath, "utf8"),
+    });
+    const program = yield* readJson(raw).pipe(
+      Effect.mapError((cause) => new CliError.UserError({ cause }))
+    );
+    let clamped: 0 | 1 | 2 = 2;
+    if (level <= 0) {
+      clamped = 0;
+    } else if (level === 1) {
+      clamped = 1;
+    }
+    yield* Console.log(
+      viewProgram(program, {
+        level: clamped,
+        proofs,
+        select: Option.getOrUndefined(select),
+      })
+    );
+  })
+).pipe(
+  Command.withDescription(
+    "Inspect a Lion JSON program at progressive levels of detail (0=map, 1=interfaces, 2=source) or dependency slice"
+  )
+);
+
+const holesCommand = Command.make(
+  "holes",
+  {
+    file: Argument.String("file").pipe(
+      Argument.withDescription("Path to a Lion JSON program")
+    ),
+  },
+  Effect.fn(function* ({ file: filePath }) {
+    const raw = yield* Effect.tryPromise({
+      catch: (cause) => new CliError.UserError({ cause }),
+      try: () => readFile(filePath, "utf8"),
+    });
+    const program = yield* readJson(raw).pipe(
+      Effect.mapError((cause) => new CliError.UserError({ cause }))
+    );
+    yield* Console.log(JSON.stringify(extractHoles(program), null, 2));
+  })
+).pipe(
+  Command.withDescription(
+    "List all unfilled typed, pending-change, and merge-conflict func/hole expressions in a Lion JSON program"
+  )
+);
+
+const editCommand = Command.make(
+  "edit",
+  {
+    file: Argument.String("file").pipe(
+      Argument.withDescription("Target Lion JSON program file to edit")
+    ),
+    form: Flag.String("form").pipe(
+      Flag.withDescription("Replacement or new Lion JSON form"),
+      Flag.optional
+    ),
+    name: Flag.String("name").pipe(
+      Flag.withDescription("Definition name to replace"),
+      Flag.optional
+    ),
+    pending: Flag.Boolean("pending").pipe(
+      Flag.withDescription(
+        "Convert broken call sites on arity change into pending_N holes"
+      ),
+      Flag.withDefault(false)
+    ),
+    proofs: Flag.Boolean("proofs").pipe(
+      Flag.withDescription("Replace hidden proof material explicitly"),
+      Flag.withDefault(false)
+    ),
+    rm: Flag.String("rm").pipe(
+      Flag.withDescription("Remove definition by name"),
+      Flag.optional
+    ),
+  },
+  Effect.fn(function* ({ file: filePath, form, name, pending, proofs, rm }) {
+    const remove = Option.getOrUndefined(rm);
+    const formText = Option.getOrUndefined(form);
+    const incoming =
+      remove === undefined
+        ? yield* readJson(formText ?? "").pipe(
+            Effect.mapError((cause) => new CliError.UserError({ cause }))
+          )
+        : null;
+    const res = yield* checkedEdit(filePath, incoming, {
+      name: Option.getOrUndefined(name),
+      pending,
+      proofs,
+      remove,
+    });
+    yield* Console.log(JSON.stringify(res, null, 2));
+    if (!res.ok) {
+      return yield* new CliError.UserError({
+        cause: new Error("Edit rejected; original file untouched."),
+      });
+    }
+  })
+).pipe(
+  Command.withDescription(
+    "Atomically check and replace, add, or remove a top-level Lion definition (saving rejected edits to .lion/rejected/)"
+  )
+);
+
+const doneCommand = Command.make(
+  "done",
+  {
+    dir: Flag.String("dir").pipe(
+      Flag.withDescription("Workspace directory containing .lion/pending.json"),
+      Flag.withDefault(".")
+    ),
+  },
+  Effect.fn(function* ({ dir }) {
+    const res = finalizePendingEdit(dir, "done");
+    yield* Console.log(JSON.stringify(res, null, 2));
+    if (!res.ok) {
+      return yield* new CliError.UserError({ cause: new Error(res.message) });
+    }
+  })
+).pipe(
+  Command.withDescription(
+    "Finalize a pending refactoring change once all pending holes are filled"
+  )
+);
+
+const abortCommand = Command.make(
+  "abort",
+  {
+    dir: Flag.String("dir").pipe(
+      Flag.withDescription("Workspace directory containing .lion/pending.json"),
+      Flag.withDefault(".")
+    ),
+  },
+  Effect.fn(function* ({ dir }) {
+    const res = finalizePendingEdit(dir, "abort");
+    yield* Console.log(JSON.stringify(res, null, 2));
+    if (!res.ok) {
+      return yield* new CliError.UserError({ cause: new Error(res.message) });
+    }
+  })
+).pipe(
+  Command.withDescription(
+    "Abort a pending refactoring change and restore the backup"
+  )
+);
+
+const renameCommand = Command.make(
+  "rename",
+  {
+    file: Argument.String("file"),
+    oldName: Argument.String("old"),
+    newName: Argument.String("new"),
+  },
+  Effect.fn(function* ({ file: filePath, oldName, newName }) {
+    const raw = yield* Effect.tryPromise({
+      catch: (cause) => new CliError.UserError({ cause }),
+      try: () => readFile(filePath, "utf8"),
+    });
+    const program = yield* readJson(raw).pipe(
+      Effect.mapError((cause) => new CliError.UserError({ cause }))
+    );
+    const updated = renameSymbol(program, oldName, newName);
+    yield* Effect.tryPromise({
+      catch: (cause) => new CliError.UserError({ cause }),
+      try: () =>
+        writeFile(filePath, `${JSON.stringify(updated, null, 2)}\n`, "utf8"),
+    });
+    yield* Console.log(
+      JSON.stringify({ file: filePath, from: oldName, to: newName }, null, 2)
+    );
+  })
+).pipe(
+  Command.withDescription(
+    "Semantically rename a symbol in a Lion JSON program respecting quotes and lexical shadowing"
+  )
+);
+
+const moveCommand = Command.make(
+  "move",
+  {
+    src: Argument.String("src"),
+    name: Argument.String("name"),
+    dst: Argument.String("dst"),
+  },
+  Effect.fn(function* ({ src, name, dst }) {
+    const srcRaw = yield* Effect.tryPromise({
+      catch: (cause) => new CliError.UserError({ cause }),
+      try: () => readFile(src, "utf8"),
+    });
+    const dstRaw = yield* Effect.tryPromise({
+      catch: (cause) => new CliError.UserError({ cause }),
+      try: () => readFile(dst, "utf8"),
+    });
+    const srcProg = yield* readJson(srcRaw).pipe(
+      Effect.mapError((cause) => new CliError.UserError({ cause }))
+    );
+    const dstProg = yield* readJson(dstRaw).pipe(
+      Effect.mapError((cause) => new CliError.UserError({ cause }))
+    );
+    const moved = moveDefinition(srcProg, name, dstProg);
+    if (!moved.ok) {
+      return yield* new CliError.UserError({
+        cause: new Error(`Definition "${name}" not found in ${src}.`),
+      });
+    }
+    yield* Effect.tryPromise({
+      catch: (cause) => new CliError.UserError({ cause }),
+      try: () =>
+        Promise.all([
+          writeFile(src, `${JSON.stringify(moved.src, null, 2)}\n`, "utf8"),
+          writeFile(dst, `${JSON.stringify(moved.dst, null, 2)}\n`, "utf8"),
+        ]),
+    });
+    yield* Console.log(
+      JSON.stringify({ dst, moved: name, ok: true, src }, null, 2)
+    );
+  })
+).pipe(
+  Command.withDescription(
+    "Move a top-level Lion definition from one JSON program file to another"
+  )
+);
+
+const findCommand = Command.make(
+  "find",
+  {
+    query: Argument.String("query"),
+    files: Argument.String("file").pipe(Argument.atLeast(0)),
+    kind: Flag.String("kind").pipe(Flag.optional),
+  },
+  Effect.fn(function* ({ query, files: filePaths, kind }) {
+    const hits = findDefinitions(filePaths, query, Option.getOrUndefined(kind));
+    yield* Console.log(JSON.stringify(hits, null, 2));
+  })
+).pipe(
+  Command.withDescription(
+    "Semantically find Lion definitions across JSON files with hash-stamped AST locations"
+  )
+);
+
+const refsCommand = Command.make(
+  "refs",
+  {
+    name: Argument.String("name"),
+    files: Argument.String("file").pipe(Argument.atLeast(0)),
+  },
+  Effect.fn(function* ({ name, files: filePaths }) {
+    const hits = findReferences(filePaths, name);
+    yield* Console.log(JSON.stringify(hits, null, 2));
+  })
+).pipe(
+  Command.withDescription(
+    "Find all semantic references to a symbol across Lion JSON files with hash-stamped AST locations"
+  )
+);
+
+const mergeFileCommand = Command.make(
+  "merge-file",
+  {
+    base: Argument.String("base"),
+    ours: Argument.String("ours"),
+    theirs: Argument.String("theirs"),
+    out: Flag.String("out").pipe(Flag.optional),
+  },
+  Effect.fn(function* ({ base, ours, theirs, out }) {
+    const [bRaw, oRaw, tRaw] = yield* Effect.tryPromise({
+      catch: (cause) => new CliError.UserError({ cause }),
+      try: () =>
+        Promise.all([
+          readFile(base, "utf8"),
+          readFile(ours, "utf8"),
+          readFile(theirs, "utf8"),
+        ]),
+    });
+    const [bProg, oProg, tProg] = yield* Effect.all([
+      readJson(bRaw),
+      readJson(oRaw),
+      readJson(tRaw),
+    ]).pipe(Effect.mapError((cause) => new CliError.UserError({ cause })));
+    const res = mergeJsonAst(bProg, oProg, tProg);
+    const outPath = Option.getOrUndefined(out);
+    if (outPath) {
+      yield* Effect.tryPromise({
+        catch: (cause) => new CliError.UserError({ cause }),
+        try: () =>
+          writeFile(
+            outPath,
+            `${JSON.stringify(res.merged, null, 2)}\n`,
+            "utf8"
+          ),
+      });
+    }
+    yield* Console.log(JSON.stringify(res, null, 2));
+    if (!res.ok) {
+      return yield* new CliError.UserError({
+        cause: new Error(
+          `Merge left ${res.conflicts.length} conflict hole(s).`
+        ),
+      });
+    }
+  })
+).pipe(
+  Command.withDescription(
+    "Perform a 3-way structural JSON-AST merge, encoding node conflicts as typed func/hole expressions"
+  )
+);
+
+const verifyCommand = Command.make(
+  "verify",
+  {
+    file: Argument.String("file"),
+    requireProven: Flag.Boolean("require-proven").pipe(
+      Flag.withDescription(
+        "Fail unless every definition meets the proven policy"
+      ),
+      Flag.withDefault(false)
+    ),
+    cache: Flag.String("cache").pipe(
+      Flag.withDescription(
+        "Directory for interface-split content-addressed verdict cache"
+      ),
+      Flag.optional
+    ),
+    certify: Flag.String("certify").pipe(
+      Flag.withDescription(
+        "Write a standalone replayable release certificate JSON file"
+      ),
+      Flag.optional
+    ),
+  },
+  Effect.fn(function* ({ file: filePath, requireProven, cache, certify }) {
+    const res = yield* verifyProgramFile(filePath, {
+      cacheDir: Option.getOrUndefined(cache),
+      certifyOut: Option.getOrUndefined(certify),
+      requireProven,
+    });
+    yield* Console.log(JSON.stringify(res, null, 2));
+    if (!res.ok) {
+      return yield* new CliError.UserError({
+        cause: new Error(
+          "Verification failed or did not satisfy --require-proven."
+        ),
+      });
+    }
+  })
+).pipe(
+  Command.withDescription(
+    "Verify a Lion JSON program with graduated verdicts, interface-split caching, and optional release certificates"
+  )
+);
+
+const checkCertificateCommand = Command.make(
+  "check-certificate",
+  {
+    certificate: Argument.String("certificate"),
+    artifact: Flag.String("artifact").pipe(Flag.optional),
+  },
+  Effect.fn(function* ({ certificate, artifact }) {
+    const res = checkCertificateFile(
+      certificate,
+      Option.getOrUndefined(artifact)
+    );
+    yield* Console.log(JSON.stringify(res, null, 2));
+    if (!res.valid) {
+      return yield* new CliError.UserError({
+        cause: new Error(
+          `Certificate check failed: ${res.failures.join("; ")}`
+        ),
+      });
+    }
+  })
+).pipe(
+  Command.withDescription(
+    "Independently replay and verify a standalone Lion release proof certificate"
+  )
+);
+
+const docCommand = Command.make(
+  "doc",
+  {
+    topic: Argument.String("topic").pipe(Argument.optional),
+  },
+  Effect.fn(function* ({ topic }) {
+    const repoRoot = resolvePath(
+      dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "..",
+      ".."
+    );
+    yield* Console.log(lookupDoc(Option.getOrUndefined(topic), repoRoot));
+  })
+).pipe(
+  Command.withDescription(
+    "Look up offline Lion documentation and measured stdlib Big-O Cost annotations"
+  )
+);
+
+const skillCommand = Command.make(
+  "skill",
+  {
+    action: Argument.String("action").pipe(Argument.withDefault("install")),
+    dir: Flag.String("dir").pipe(Flag.optional),
+    force: Flag.Boolean("force").pipe(Flag.withDefault(false)),
+  },
+  Effect.fn(function* ({ dir, force }) {
+    const repoRoot = resolvePath(
+      dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "..",
+      ".."
+    );
+    const installed = installSkills({
+      dir: Option.getOrUndefined(dir),
+      force,
+      repoRoot,
+    });
+    yield* Console.log(JSON.stringify(installed, null, 2));
+  })
+).pipe(
+  Command.withDescription(
+    "Install Lion's agent skills (lion-research, lion-reasoning) into coding-agent skill folders"
+  )
+);
+
 export const command = evaluateCommand.pipe(
   Command.withSubcommands([
     replCommand,
@@ -1844,6 +2380,20 @@ export const command = evaluateCommand.pipe(
     artifactCommand,
     uiCommand,
     checkCommand,
+    viewCommand,
+    holesCommand,
+    editCommand,
+    doneCommand,
+    abortCommand,
+    renameCommand,
+    moveCommand,
+    findCommand,
+    refsCommand,
+    mergeFileCommand,
+    verifyCommand,
+    checkCertificateCommand,
+    docCommand,
+    skillCommand,
     schemaCommand,
     ossieCommand,
     ingestCommand,

@@ -54,6 +54,6 @@ describe("number/add", () => {
 ```
 
 ## Running Single Tests
-- Run specific test file: `bunx vitest run path/to/test.test.ts`
+- Run specific test file from the repository root (root `vitest.config.ts` delegates to `packages/*/vitest.config.ts` with each package's `@/` aliases and load-scaled timeouts): `bunx vitest run packages/<pkg>/src/.../file.test.ts`
 - Run tests matching pattern: `bunx vitest run --reporter=verbose "pattern"`
 - Run with coverage: `bunx vitest run --coverage`

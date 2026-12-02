@@ -28345,5 +28345,158 @@
         ]
       ]
     ]
+  },
+  {
+    "case": "strata-certified-merge-lambdas",
+    "area": "logic",
+    "program": [
+      "begin",
+      [
+        "define",
+        "ok",
+        [
+          "func/catch",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "capMax", ["lambda", ["a", "b"], ["cond", [["number/greaterThan", "a", "b"], "a"], ["else", "b"]]]],
+              ["relation", "best_cap", ["k", "v"], { "key": "k", "merge": { "v": "capMax" } }],
+              ["fact", ["best_cap", "a", 3], ["best_cap", "a", 9], ["best_cap", "a", 5]],
+              ["define", "ans", ["find", "?v", ["best_cap", "a", "?v"]]],
+              ["=", "ans", ["quote", [9]]]
+            ]
+          ],
+          ["lambda", ["_"], false]
+        ]
+      ],
+      ["cond", ["ok", ["quote", "supported"]], ["else", ["quote", "missing"]]]
+    ]
+  },
+  {
+    "case": "strata-proof-laws",
+    "area": "logic",
+    "program": [
+      "begin",
+      [
+        "define",
+        "ok",
+        [
+          "func/catch",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "joinMax", ["lambda", ["a", "b"], ["cond", [["number/greaterThan", "a", "b"], "a"], ["else", "b"]]]],
+              ["define", "res", ["proof/laws", { "op": "joinMax", "domain": "value/integer?", "laws": ["quote", ["associative", "commutative", "idempotent"]] }]],
+              ["and", ["=", ["object/get", "res", "proved"], true], ["=", ["object/get", "res", "valid"], true]]
+            ]
+          ],
+          ["lambda", ["_"], false]
+        ]
+      ],
+      ["cond", ["ok", ["quote", "supported"]], ["else", ["quote", "missing"]]]
+    ]
+  },
+  {
+    "case": "strata-trivial-postcondition-flag",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["schema", "Positive", ["schema/allOf", "value/integer?", ["lambda", ["n"], ["number/greaterThan", "n", 0]]]],
+      ["define", "res", ["proof/prove", ["not", ["exists", ["?x"], ["and", ["schema/fits?", "?x", "Positive"], ["not", ["number/greaterThanOrEqualTo", "?x", 1]]]]]]],
+      [
+        "cond",
+        [
+          ["and", ["=", ["object/get", "res", "proved"], true], ["=", ["object/get", "res", "trivial", false], true]],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "strata-prose-resource-shared-lints",
+    "area": "logic",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "specs/analysis-lint.lion.json"], "prose_claim"],
+          ["string/includes", ["repo/read", "specs/analysis-lint.lion.json"], "unclosed_resource"],
+          ["string/includes", ["repo/read", "specs/analysis-lint.lion.json"], "shared_toctou_race"]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "strata-hash-consed-rlimit",
+    "area": "logic",
+    "program": [
+      "begin",
+      [
+        "define",
+        "ok",
+        [
+          "func/catch",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "hasArena", ["=", ["array/length", ["repo/files", "specs/smt-arena-kernel.lion.json"]], 1]],
+              ["define", "res", ["proof/smt", { "formula": ["quote", ["and", ["=", "x", 1], ["=", "x", 2]]], "rlimit": 1000 }]],
+              ["and", "hasArena", ["value/object?", "res"], ["object/has?", "res", "rlimitUsed"]]
+            ]
+          ],
+          ["lambda", ["_"], false]
+        ]
+      ],
+      ["cond", ["ok", ["quote", "supported"]], ["else", ["quote", "missing"]]]
+    ]
+  },
+  {
+    "case": "strata-graduated-verify-and-certs",
+    "area": "logic",
+    "program": [
+      "begin",
+      [
+        "define",
+        "ok",
+        [
+          "func/catch",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "cubic", ["lambda", ["x"], ["number/add", ["number/multiply", "x", ["number/multiply", "x", "x"]], ["number/multiply", 2, "x"]]]],
+              [
+                "define",
+                "res",
+                [
+                  "proof/verify",
+                  {
+                    "name": "brokenCubic",
+                    "fn": "cubic",
+                    "domain": ["quote", ["value/integer?"]],
+                    "ensures": ["lambda", ["x", "out"], ["not", ["=", "out", 12]]],
+                    "fuzzCases": 25
+                  }
+                ]
+              ],
+              ["=", ["object/get", "res", "verdict"], "failed"]
+            ]
+          ],
+          ["lambda", ["_"], false]
+        ]
+      ],
+      ["cond", ["ok", ["quote", "supported"]], ["else", ["quote", "missing"]]]
+    ]
   }
 ]

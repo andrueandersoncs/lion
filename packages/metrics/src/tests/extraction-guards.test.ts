@@ -507,4 +507,61 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
     },
     { arbitrary: { runs: 40 } }
   );
+
+  it.prop(
+    "validateSpecExpressions rejects raw literal-headed arrays, generic call heads, and bare unary minus with actionable replacement hints",
+    {
+      fnName: identArb,
+      headLit: Schema.Union([
+        Schema.Literals([0, 3, true, false]),
+        Schema.Null,
+      ]),
+      typeArg: Schema.Literals(["ProllyNode", "Record<string, unknown>", "T"]),
+    },
+    ({ fnName, headLit, typeArg }) => {
+      const makeSpec = (body: unknown): LionModuleSpec => ({
+        description: "spec syntax trap test",
+        functions: [
+          {
+            body,
+            name: fnName,
+            params: [["x", "number"]],
+            returns: "unknown",
+          },
+        ],
+        module: "trap-mod",
+        target: "packages/core/src/trap-mod.ts",
+        theorems: [],
+      });
+
+      const rawArrErrs = validateSpecExpressions(makeSpec([headLit, 4]));
+      expect(rawArrErrs.length).toBeGreaterThan(0);
+      expect(rawArrErrs[0]).toContain("array/make");
+
+      const genericHeadErrs = validateSpecExpressions(
+        makeSpec([`readObj<${typeArg}>`, "x"])
+      );
+      expect(genericHeadErrs.length).toBeGreaterThan(0);
+      expect(genericHeadErrs[0]).toContain(
+        `"ts/call-t", "readObj", "${typeArg}"`
+      );
+
+      const unaryMinusErrs = validateSpecExpressions(makeSpec(["-", "x"]));
+      expect(unaryMinusErrs.length).toBeGreaterThan(0);
+      expect(unaryMinusErrs[0]).toContain("number/subtract");
+
+      expect(
+        validateSpecExpressions(makeSpec(["array/make", headLit, 4]))
+      ).toEqual([]);
+      expect(
+        validateSpecExpressions(
+          makeSpec(["ts/call-t", "readObj", typeArg, "x"])
+        )
+      ).toEqual([]);
+      expect(
+        validateSpecExpressions(makeSpec(["number/subtract", 0, "x"]))
+      ).toEqual([]);
+    },
+    { arbitrary: { runs: 25 } }
+  );
 });

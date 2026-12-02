@@ -1326,6 +1326,41 @@ describe("the research skill's quote check", () => {
       }),
     OPTIONS
   );
+
+  it.effect.prop(
+    "caches source reads per distinct source across interleaved claims so textOf runs at most once per source",
+    {
+      order: Arbitrary.array(between(0, 2), { maxLength: 18, minLength: 4 }),
+      words: Arbitrary.array(word, { maxLength: 8, minLength: 3 }),
+    },
+    ({ order, words }) =>
+      Effect.gen(function* () {
+        const { checkQuotes } = yield* Effect.promise(() => checker);
+        const texts: Record<string, string> = {
+          s0: `alpha ${words.join(" ")} omega`,
+          s1: `beta ${words.join("  ")} delta`,
+          s2: `gamma\n${words.join("\t")} sigma`,
+        };
+        const reads = new Map<string, number>();
+        const claims = order.map((idx, i) => ({
+          id: `c-${i}`,
+          quote: words.join(" "),
+          source: `s${idx}`,
+        }));
+        const res = checkQuotes(claims, (src) => {
+          reads.set(src, (reads.get(src) ?? 0) + 1);
+          return texts[src];
+        });
+        expect(res.found).toHaveLength(claims.length);
+        expect(res.missing).toEqual([]);
+        const uniqueSources = new Set(claims.map((c) => c.source));
+        expect(reads.size).toBe(uniqueSources.size);
+        for (const count of reads.values()) {
+          expect(count).toBe(1);
+        }
+      }),
+    { arbitrary: { runs: 25 } }
+  );
 });
 
 const locator = scripts<{
@@ -2273,5 +2308,89 @@ describe("the research skill's frozen eval", () => {
       timeout: loadScaledTimeout(120_000 * TRACE_SCALE),
       arbitrary: { runs: 12 },
     }
+  );
+});
+
+describe("the research skill's published date precision normalization", () => {
+  it.effect.prop(
+    "ranks a later 8-digit YYYYMMDD date above an earlier 14-digit YYYYMMDDHHMMSS timestamp",
+    {
+      day: between(1, 20),
+      gap: between(1, 8),
+      hhmmss: between(1, 235_959),
+      month: between(1, 9),
+      year: between(2020, 2029),
+    },
+    ({ day, gap, hhmmss, month, year }) =>
+      Effect.gen(function* () {
+        const early8 = year * 10_000 + month * 100 + day;
+        const early14 = early8 * 1_000_000 + hhmmss;
+        const late8 = early8 + gap;
+        const { normalizePublished } = yield* Effect.promise(() =>
+          scripts<{
+            readonly normalizePublished: (v: number | null) => number | null;
+          }>("record.mjs")
+        );
+        expect(normalizePublished(late8)).toBe(late8 * 1_000_000);
+        expect(normalizePublished(early14)).toBe(early14);
+        expect(normalizePublished(null)).toBeNull();
+
+        const outcome = yield* answerOf([
+          "begin",
+          core,
+          [
+            "fact",
+            [
+              "source",
+              "s1",
+              "https://example.com/1",
+              ["quote", "s1"],
+              ["quote", "Pub"],
+              "primary",
+              early14,
+            ],
+            [
+              "source",
+              "s2",
+              "https://example.com/2",
+              ["quote", "s2"],
+              ["quote", "Pub"],
+              "primary",
+              late8,
+            ],
+            [
+              "claim",
+              "c1",
+              "s1",
+              ["quote", "old"],
+              ["quote", { topic: "t", value: 1 }],
+            ],
+            [
+              "claim",
+              "c2",
+              "s2",
+              ["quote", "new"],
+              ["quote", { topic: "t", value: 2 }],
+            ],
+          ],
+          [
+            "rule",
+            ["answer", { topic: "?t" }, "?v", "?c"],
+            [
+              "claim",
+              "?c",
+              "?_",
+              "?_",
+              ["schema/open", { topic: "?t", value: "?v" }],
+            ],
+          ],
+          rows(
+            ["?before", "?after"],
+            ["restated", { topic: "t" }, "Pub", "?before", "?after"]
+          ),
+        ]);
+        expect(outcome).toEqual({ ok: true, value: [[1, 2]] });
+      }),
+    { arbitrary: { runs: 40 }, timeout: 30_000 }
   );
 });

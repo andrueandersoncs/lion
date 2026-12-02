@@ -96,6 +96,7 @@ const BARE_GLOBAL_HINTS: Readonly<Record<string, string>> = {
 type ArityRange = readonly [number, number];
 
 const IDENT_TOKEN_REGEX = /[A-Za-z_$][A-Za-z0-9_$]*/g;
+const GENERIC_CALL_HEAD_REGEX = /^([A-Za-z_$][A-Za-z0-9_$.]*)<(.+)>$/;
 const IMPORT_ALIAS_SPLIT_REGEX = /\s+as\s+/;
 const LEADING_DOTS_REGEX = /^\.\.\./;
 const TRAILING_OPT_REGEX = /\?$/;
@@ -414,9 +415,19 @@ const walkCallForm = (
   shadowed: ReadonlySet<string>,
   ctx: WalkContext
 ): void => {
+  const genericMatch = GENERIC_CALL_HEAD_REGEX.exec(head);
   if (Object.hasOwn(INVALID_OPERATOR_HINTS, head)) {
     ctx.errors.push(
       `${ctx.where}: invalid Lion spec operator "${head}" (${INVALID_OPERATOR_HINTS[head]})`
+    );
+  } else if (head === "-" && expr.length === 2) {
+    ctx.errors.push(
+      `${ctx.where}: bare unary "-" is rejected in Lion specs (use ["number/subtract", 0, x] or a negative number literal)`
+    );
+  } else if (genericMatch !== null) {
+    const [, fnName, typeArgs] = genericMatch;
+    ctx.errors.push(
+      `${ctx.where}: generic call head "${head}" is rejected by the self-hosted compiler (use ["ts/call-t", "${fnName}", "${typeArgs}", ...])`
     );
   } else if (
     Object.hasOwn(BARE_GLOBAL_HINTS, head) &&
@@ -453,6 +464,12 @@ const walkSpecExpr = (
     return;
   }
   const head = expr[0];
+  if (typeof head === "number" || typeof head === "boolean" || head === null) {
+    ctx.errors.push(
+      `${ctx.where}: raw array literal starting with ${JSON.stringify(head)} compiles as a function call in a Lion spec (use ["array/make", ...] or ["quote", ...])`
+    );
+    return;
+  }
   if (typeof head === "string") {
     if (SKIP_SPEC_HEADS.has(head)) {
       return;
@@ -835,12 +852,21 @@ export const verifyAndExtractSpec = (
     }
 
     const code = emitModuleTs(spec, specRelPath, theorems);
+    const stage0Code = normalizeTrailingNewline(
+      emitStage0Raw(spec, specRelPath, theorems)
+    );
+    const parityErrors =
+      code === stage0Code
+        ? []
+        : [
+            `${spec.target}: Stage-0/Stage-1 compiler output mismatch for ${specRelPath} (run \`bun run extract --bootstrap\` to inspect)`,
+          ];
     const syntaxErrors = validateEmittedTypeScript(code, spec.target);
     const complexityErrors =
       syntaxErrors.length === 0
         ? checkCoreComplexityCeiling(code, spec.target)
         : [];
-    const diagnostics = [...syntaxErrors, ...complexityErrors];
+    const diagnostics = [...parityErrors, ...syntaxErrors, ...complexityErrors];
     if (diagnostics.length > 0) {
       return {
         diagnostics,

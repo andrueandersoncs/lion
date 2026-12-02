@@ -6,12 +6,19 @@
 //   bun run mutate find recursion    only those whose names hold a word
 //   bun run mutate --in logic/model.ts,logic/database.ts
 //                                    only those in files whose paths hold a word
+//   bun run mutate --in lib/guard.ts --ignore-stale
+//                                    exit 0 when no active mutation survives,
+//                                    ignoring pre-existing stale anchors
 //   bun run mutate --jobs 2          how many run at once; 4 unless given
 //   bun run mutate --affected        those the changes since HEAD can reach,
 //                                    by the reach map of `bun run affected`
 //   bun run mutate --affected --against main
 //                                    those the changes since a commit can reach
 //   bun run mutate --list            the names, and whether each still applies
+//   bun run mutate --reanchor        classify stale mutations into auto-recoverable
+//                                    formatting drift vs structurally refactored anchors
+//   bun run mutate --reanchor --write
+//                                    rewrite auto-recoverable anchors in mutations.ts
 //   bun run mutate --file packages/core/src/logic/model.ts \
 //     --find "values.sort(compareValues)" --replace "values" \
 //     --tests src/logic/tests/asking.test.ts
@@ -21,17 +28,21 @@
 // stood when the run began, uncommitted changes included. So the code can
 // be edited while this runs; what is edited meanwhile is not checked.
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { checkedOf, pick } from "./src/affected.ts";
 import { copyWorkingTree, removeCheckout } from "./src/checkout.ts";
 import { load } from "./src/lion.ts";
 import {
+  applyReanchorsToSource,
   checkAll,
   DEFAULT_TESTS,
   type Mutation,
+  type MutationReanchorPlan,
   mutated,
+  planMutationReanchors,
+  summarizeMutationVerdicts,
   type Verdict,
 } from "./src/mutation.ts";
 import { MUTATIONS } from "./src/mutations.ts";
@@ -39,29 +50,104 @@ import { readMap } from "./src/reach.ts";
 import { readArguments } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 
-const args = readArguments(process.argv.slice(2), [
-  "against",
-  "file",
-  "find",
-  "in",
-  "jobs",
-  "replace",
-  "tests",
-]);
+export interface MutateCliOptions {
+  readonly affected: boolean;
+  readonly against: string | undefined;
+  readonly file: string | undefined;
+  readonly find: string | undefined;
+  readonly ignoreStale: boolean;
+  readonly inFiles: string | undefined;
+  readonly jobs: string | undefined;
+  readonly list: boolean;
+  readonly reanchor: boolean;
+  readonly replace: string | undefined;
+  readonly rest: readonly string[];
+  readonly tests: string | undefined;
+  readonly write: boolean;
+}
+
+/** Parses CLI argv for `bun run mutate`. */
+export const parseMutateArgs = (argv: readonly string[]): MutateCliOptions => {
+  const parsed = readArguments(argv, [
+    "against",
+    "file",
+    "find",
+    "in",
+    "jobs",
+    "replace",
+    "tests",
+  ]);
+  return {
+    affected: parsed.flag("affected"),
+    against: parsed.option("against"),
+    file: parsed.option("file"),
+    find: parsed.option("find"),
+    ignoreStale: parsed.flag("ignore-stale"),
+    inFiles: parsed.option("in"),
+    jobs: parsed.option("jobs"),
+    list: parsed.flag("list"),
+    reanchor: parsed.flag("reanchor"),
+    replace: parsed.option("replace"),
+    rest: parsed.rest,
+    tests: parsed.option("tests"),
+    write: parsed.flag("write"),
+  };
+};
+
+/** Formats a human-readable summary of a `MutationReanchorPlan`, grouped by file. */
+export const formatReanchorReport = (plan: MutationReanchorPlan): string[] => {
+  const lines: string[] = [
+    `Stale mutation re-anchor audit: ${plan.recoverable.length} auto-recoverable, ${plan.manual.length} manual.`,
+  ];
+  if (plan.recoverable.length > 0) {
+    lines.push("\nAuto-recoverable (re-run with --reanchor --write to apply):");
+    for (const item of plan.recoverable) {
+      lines.push(`  [AUTO] ${item.file}: ${item.name}`);
+    }
+  }
+  if (plan.manual.length > 0) {
+    const byFile = new Map<
+      string,
+      {
+        readonly items: MutationReanchorPlan["manual"][number][];
+        readonly spec?: string;
+      }
+    >();
+    for (const item of plan.manual) {
+      const existing = byFile.get(item.file);
+      if (existing === undefined) {
+        byFile.set(item.file, {
+          items: [item],
+          ...(item.spec === undefined ? {} : { spec: item.spec }),
+        });
+      } else {
+        existing.items.push(item);
+      }
+    }
+    lines.push("\nStructurally refactored (manual re-anchor needed):");
+    for (const [file, group] of [...byFile.entries()].sort(
+      (a, b) => b[1].items.length - a[1].items.length
+    )) {
+      const specNote = group.spec === undefined ? "" : ` (from ${group.spec})`;
+      lines.push(`  ${file}${specNote} [${group.items.length} stale]:`);
+      for (const item of group.items) {
+        const preview = item.find.replace(/\s+/g, " ").trim().slice(0, 72);
+        lines.push(`    - ${item.name} :: ${JSON.stringify(preview)}`);
+      }
+    }
+  }
+  return lines;
+};
 
 /** The mutation given on the command line, when one is. */
-const ownMutation = (): Mutation | undefined => {
-  const file = args.option("file");
-  const find = args.option("find");
-  const replace = args.option("replace");
+const ownMutation = (options: MutateCliOptions): Mutation | undefined => {
+  const { file, find, replace } = options;
   if (file === undefined || find === undefined || replace === undefined) {
     return undefined;
   }
-  const tests = args.option("tests")?.split(",") ?? DEFAULT_TESTS;
+  const tests = options.tests?.split(",") ?? DEFAULT_TESTS;
   return { file, find, name: `${find} becomes ${replace}`, replace, tests };
 };
-
-const own = ownMutation();
 
 const git = (...words: string[]) =>
   spawnSync("git", words, { cwd: REPOSITORY, encoding: "utf8" })
@@ -72,8 +158,10 @@ const git = (...words: string[]) =>
  * The names of the mutations the changes since a commit can reach, by the
  * reach map, or undefined when --affected is not given.
  */
-const affected = async (): Promise<Set<string> | undefined> => {
-  if (!args.flag("affected")) {
+const affected = async (
+  options: MutateCliOptions
+): Promise<Set<string> | undefined> => {
+  if (!options.affected) {
     return;
   }
   const map = readMap();
@@ -82,7 +170,7 @@ const affected = async (): Promise<Set<string> | undefined> => {
       "There is no reach map. Make one with: bun run affected --map"
     );
   }
-  const ref = args.option("against") ?? "HEAD";
+  const ref = options.against ?? "HEAD";
   const files = [
     ...new Set([
       ...git("diff", "--name-only", ref),
@@ -95,21 +183,6 @@ const affected = async (): Promise<Set<string> | undefined> => {
   );
   return new Set(picked.mutations.now ?? []);
 };
-
-const reached = await affected();
-
-const chosen =
-  own === undefined
-    ? MUTATIONS.filter(
-        ({ file, name }) =>
-          (reached === undefined || reached.has(name)) &&
-          (args.rest.length === 0 ||
-            args.rest.some((word) => name.includes(word))) &&
-          (args.option("in")?.split(",") ?? [""]).some((word) =>
-            file.includes(word)
-          )
-      )
-    : [own];
 
 const applies = (mutation: Mutation) =>
   mutated(readFileSync(join(REPOSITORY, mutation.file), "utf8"), mutation) !==
@@ -129,10 +202,10 @@ const report = (mutation: Mutation, verdict: Verdict) => {
 };
 
 /** Checks the chosen mutations in copies of the working tree, some at once. */
-const run = async () => {
+const run = async (chosen: readonly Mutation[], options: MutateCliOptions) => {
   const jobs = Math.max(
     1,
-    Math.min(Number(args.option("jobs") ?? "4"), chosen.length)
+    Math.min(Number(options.jobs ?? "4"), chosen.length)
   );
   // The record's tests and the lion command's read the built language, so
   // their copy builds it.
@@ -159,14 +232,16 @@ const run = async () => {
       copies.push(copyWorkingTree(`mutate-${process.pid}-${job}`, build));
     }
     const verdicts = await checkAll(chosen, copies, report);
-    const caught = verdicts.filter((verdict) => verdict === "caught").length;
-    console.log(`\n${caught} of ${chosen.length} mutations caught.`);
+    const summary = summarizeMutationVerdicts(verdicts, options.ignoreStale);
+    console.log(
+      `\n${summary.caught} of ${summary.total} mutations caught (${summary.missed} missed, ${summary.stale} stale).`
+    );
     for (const [at, verdict] of verdicts.entries()) {
       if (verdict !== "caught") {
         console.log(`  ${verdict}: ${chosen[at]?.name}`);
       }
     }
-    if (caught < chosen.length) {
+    if (!summary.passed) {
       process.exitCode = 1;
     }
   } finally {
@@ -174,12 +249,59 @@ const run = async () => {
   }
 };
 
-if (args.flag("list")) {
-  for (const mutation of chosen) {
-    console.log(
-      `${applies(mutation) ? "applies" : "STALE  "}  ${mutation.name}`
-    );
+const runReanchor = (
+  chosen: readonly Mutation[],
+  options: MutateCliOptions
+) => {
+  const plan = planMutationReanchors(chosen, REPOSITORY);
+  for (const line of formatReanchorReport(plan)) {
+    console.log(line);
   }
-} else {
-  await run();
+  if (options.write && plan.recoverable.length > 0) {
+    const mutsPath = join(REPOSITORY, "packages/metrics/src/mutations.ts");
+    const source = readFileSync(mutsPath, "utf8");
+    const { applied, updated } = applyReanchorsToSource(
+      source,
+      plan.recoverable
+    );
+    if (applied > 0) {
+      writeFileSync(mutsPath, updated);
+      console.log(
+        `\nApplied ${applied} re-anchored mutation(s) to packages/metrics/src/mutations.ts.`
+      );
+    }
+  }
+};
+
+const main = async (options: MutateCliOptions) => {
+  const own = ownMutation(options);
+  const reached = await affected(options);
+  const chosen =
+    own === undefined
+      ? MUTATIONS.filter(
+          ({ file, name }) =>
+            (reached === undefined || reached.has(name)) &&
+            (options.rest.length === 0 ||
+              options.rest.some((word) => name.includes(word))) &&
+            (options.inFiles?.split(",") ?? [""]).some((word) =>
+              file.includes(word)
+            )
+        )
+      : [own];
+
+  if (options.reanchor) {
+    runReanchor(chosen, options);
+  } else if (options.list) {
+    for (const mutation of chosen) {
+      console.log(
+        `${applies(mutation) ? "applies" : "STALE  "}  ${mutation.name}`
+      );
+    }
+  } else {
+    await run(chosen, options);
+  }
+};
+
+if (import.meta.main) {
+  await main(parseMutateArgs(process.argv.slice(2)));
 }

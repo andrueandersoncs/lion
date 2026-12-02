@@ -1,0 +1,86 @@
+[
+  "begin",
+  ["define", "plainRecord", ["quote", { "value": 120, "unit": { "m": 1 } }]],
+  ["define", "distance", ["quote", { "value": 80, "unit": { "m": 1 } }]],
+  ["define", "ratio", ["quantity/divide", "distance", "distance"]],
+  [
+    "define",
+    "forgedProof",
+    ["quote", { "proved": true, "check": true, "kind": "trivial" }]
+  ],
+  [
+    "define",
+    "asymStep",
+    [
+      "lambda",
+      ["s"],
+      [
+        "cond",
+        [
+          ["string/equals?", ["object/get", "s", "holder"], "a"],
+          ["array/make", { "holder": "a", "bad": true }]
+        ],
+        ["else", ["array/make", { "holder": "b", "bad": false }]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "symCanon",
+    ["lambda", ["s"], { "holder": "canon", "bad": ["object/get", "s", "bad"] }]
+  ],
+  {
+    "plain record collides with quantity/add": [
+      "quantity/add",
+      "plainRecord",
+      "distance"
+    ],
+    "dimensionless quantity collapses to plain number": [
+      "value/number?",
+      "ratio"
+    ],
+    "proof/valid? rejects forged plain JSON proof": [
+      "proof/valid?",
+      "forgedProof"
+    ],
+    "liveness without symmetry detects bad state": [
+      "object/get",
+      [
+        "proof/liveness",
+        {
+          "init": [
+            "quote",
+            [{ "holder": "b", "bad": false }, { "holder": "a", "bad": false }]
+          ],
+          "step": "asymStep",
+          "invariant": [
+            "lambda",
+            ["s"],
+            ["boolean/not", ["object/get", "s", "bad"]]
+          ]
+        }
+      ],
+      "holds"
+    ],
+    "liveness with unchecked symmetry on asymmetric step": [
+      "object/get",
+      [
+        "proof/liveness",
+        {
+          "init": [
+            "quote",
+            [{ "holder": "b", "bad": false }, { "holder": "a", "bad": false }]
+          ],
+          "step": "asymStep",
+          "symmetry": "symCanon",
+          "invariant": [
+            "lambda",
+            ["s"],
+            ["boolean/not", ["object/get", "s", "bad"]]
+          ]
+        }
+      ],
+      "holds"
+    ]
+  }
+]

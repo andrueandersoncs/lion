@@ -214,16 +214,51 @@
       "begin",
       [
         "define",
+        "sharedSrc",
+        [
+          "repo/read",
+          "vitest.shared.ts"
+        ]
+      ],
+      [
+        "define",
         "sharedHasTimeout",
         [
-          "string/includes",
+          "or",
           [
-            "repo/read",
-            "vitest.shared.ts"
+            "string/includes",
+            "sharedSrc",
+            [
+              "quote",
+              "testTimeout: 120_000"
+            ]
           ],
           [
-            "quote",
-            "testTimeout: 120_000"
+            "string/includes",
+            "sharedSrc",
+            [
+              "quote",
+              "BASE_VITEST_TIMEOUT_MS = 120_000"
+            ]
+          ],
+          [
+            "and",
+            [
+              "string/includes",
+              "sharedSrc",
+              [
+                "quote",
+                "baseTimeoutMs = 120_000"
+              ]
+            ],
+            [
+              "string/includes",
+              "sharedSrc",
+              [
+                "quote",
+                "testTimeout:"
+              ]
+            ]
           ]
         ]
       ],

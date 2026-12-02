@@ -1,0 +1,169 @@
+{
+  "title": "Adopt tradeoff-adjusted AlexNot mechanisms across @lionlang/agent and @lionlang/metrics without bloating @lionlang/core",
+  "context": "The `alexnot` research run (`research/runs/alexnot/report.md`, commit `336c9e9`) weighed eight mechanisms from Case & Danger (2026) and nine independent precedents against six executable Lion probes. Lion already supports self-referential provenance-tracked KB trees with `db/as-of` Einstein-Test backtesting, `graph/shortestPath` idea-graph search, physical excision, zero-solver `proof/valid?`, and active symbolic OOD witness synthesis via `proof/prove`. Weighing Lion-side tradeoffs (core minimality, `exact-numbers` soundness, uncatchable `ResourceLimitError` sandbox limits, and rule-order independence) showed that five Stage 1 mechanisms are valuable when placed at the right architectural layer outside `@lionlang/core`: (1) Global Workspace deterministic pure-Lion codelets + opt-in `want_act` reflex codelets in `@lionlang/agent` with held-out on/off credit assignment; (2) Bongard/Popper relational rule induction as a standalone library in `@lionlang/metrics`; (3) userland approximate Bayesian posterior with Dirichlet out-of-model dummy and OOD abstention (deferring core `number/exp`/`number/log` pending an exact-precision/interval decision); (4) host-metered execution-guided island-model evolutionary search using Lion's existing `ExecutionMeter`; and (5) offline Stitch-style AST library condensation over pure unquoted Lion sub-expressions.",
+  "decision": "Implement all five tradeoff-adjusted candidates outside `@lionlang/core` with zero core complexity added: (1) extend `packages/agent/src/harness.json` and `packages/agent/src/runtime.ts` with deterministic `codelet_fact` derivations (passed deterministically sorted into `AgentModelRequest`) and opt-in invariant-gated `codelet` reflex acts (`codelet_reflex`, `codelet_reflex_blocked`, `safe_pending_codelet_reflex`, `agent_phase` `'reflexing'`, `want_act` kind `'codelet'` strictly before `'infer'`), updating `AGENT_CONTRACT_REFINEMENT_PROGRAM` to prove the 5-phase harness refines `ready <-> busy`, plus exact held-out on/off counterfactual credit assignment in `packages/metrics/src/codelet-credit.ts`; (2) add Bongard/Popper failure-pruned relational separator synthesis emitting executable Lion `rule` ASTs plus `proof/prove` OOD divergence checking in `packages/metrics/src/bongard-induce.ts`; (3) add log-sum-exp stabilized approximate Bayesian posteriors with Dirichlet out-of-model dummy mass, output-equivalence pooling, and OOD abstention in `packages/metrics/src/bayesian-posterior.ts`; (4) add host-metered Levin-complexity island-model evolutionary search over Lion JSON ASTs using `ExecutionMeter` in `packages/metrics/src/evolution-search.ts`; and (5) add offline Stitch-style pure-unquoted AST library condensation gated by `analyze`/`lint` and behavioral equivalence in `packages/metrics/src/ast-condense.ts`.",
+  "consequences": "`@lionlang/agent` gains context-triggered deterministic symbolic codelets and opt-in invariant-gated System-1/Jev reflexes while keeping its formal `proof/refines` contract and rule-order independence intact; `@lionlang/metrics` gains composable inductive rule synthesis, calibrated out-of-model Bayesian abstention, host-metered Levin evolutionary search, held-out codelet credit assignment, and Lion-safe AST condensation — all with zero `@lionlang/core` surface bloat, zero float-vs-exact-rational regressions, and zero sandbox-escape risk.",
+  "alternatives": [
+    {
+      "option": "Add `induce`, metered `eval`, and floating-point `number/exp`/`number/log` directly into `@lionlang/core`",
+      "rejected": "Injects heuristic search weights into Lion's exact core, risks breaking uncatchable `ResourceLimitError` monotonicity and rule-order independence if wall-clock/step counts leak into Datalog rules, and weakens the `exact-numbers` guarantee without an explicit precision/interval design decision."
+    },
+    {
+      "option": "Fire networked Jev System-1 classifiers automatically on every agent turn outside `want_act`",
+      "rejected": "Breaks `harness.json`'s pure-to-effectful reconciliation boundary, adds latency/cost/nondeterminism to every turn, and risks prompt pollution when System-1 classifiers hallucinate without invariant gates."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implement all five tradeoff-adjusted candidates outside `@lionlang/core` with zero core complexity added: (1) extend `packages/agent/src/harness.json` and `packages/agent/src/runtime.ts` with deterministic `codelet_fact` derivations (passed deterministically sorted into `AgentModelRequest`) and opt-in invariant-gated `codelet` reflex acts (`codelet_reflex`, `codelet_reflex_blocked`, `safe_pending_codelet_reflex`, `agent_phase` `'reflexing'`, `want_act` kind `'codelet'` strictly before `'infer'`), updating `AGENT_CONTRACT_REFINEMENT_PROGRAM` to prove the 5-phase harness refines `ready <-> busy`, plus exact held-out on/off counterfactual credit assignment in `packages/metrics/src/codelet-credit.ts`; (2) add Bongard/Popper failure-pruned relational separator synthesis emitting executable Lion `rule` ASTs plus `proof/prove` OOD divergence checking in `packages/metrics/src/bongard-induce.ts`; (3) add log-sum-exp stabilized approximate Bayesian posteriors with Dirichlet out-of-model dummy mass, output-equivalence pooling, and OOD abstention in `packages/metrics/src/bayesian-posterior.ts`; (4) add host-metered Levin-complexity island-model evolutionary search over Lion JSON ASTs using `ExecutionMeter` in `packages/metrics/src/evolution-search.ts`; and (5) add offline Stitch-style pure-unquoted AST library condensation gated by `analyze`/`lint` and behavioral equivalence in `packages/metrics/src/ast-condense.ts`.",
+      "says": {
+        "decision": "alexnot-tradeoff-adjusted-adoption",
+        "chose": "agent-codelets-and-metrics-synthesis-libraries-outside-core",
+        "over": [
+          "core-induce-metered-eval-and-float-transcendentals",
+          "unbounded-automatic-networked-jev-codelets"
+        ],
+        "area": "packages",
+        "because": "placing codelets in @lionlang/agent and Bongard induction, Bayesian abstention, host-metered island evolution, and offline AST condensation in @lionlang/metrics delivers all five AlexNot capabilities with zero core complexity, preserving exact-rational soundness, uncatchable sandbox limits, and rule-order independence"
+      }
+    },
+    {
+      "quote": "extend `packages/agent/src/harness.json` and `packages/agent/src/runtime.ts` with deterministic `codelet_fact` derivations (passed deterministically sorted into `AgentModelRequest`) and opt-in invariant-gated `codelet` reflex acts (`codelet_reflex`, `codelet_reflex_blocked`, `safe_pending_codelet_reflex`, `agent_phase` `'reflexing'`, `want_act` kind `'codelet'` strictly before `'infer'`), updating `AGENT_CONTRACT_REFINEMENT_PROGRAM` to prove the 5-phase harness refines `ready <-> busy`",
+      "says": {
+        "feature": "agent-global-workspace-codelets",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "extend `packages/agent/src/harness.json` and `packages/agent/src/runtime.ts` with deterministic `codelet_fact` derivations (passed deterministically sorted into `AgentModelRequest`) and opt-in invariant-gated `codelet` reflex acts (`codelet_reflex`, `codelet_reflex_blocked`, `safe_pending_codelet_reflex`, `agent_phase` `'reflexing'`, `want_act` kind `'codelet'` strictly before `'infer'`), updating `AGENT_CONTRACT_REFINEMENT_PROGRAM` to prove the 5-phase harness refines `ready <-> busy`",
+      "says": {
+        "rule": "agent-codelets-precede-infer-and-preserve-refinement",
+        "holds": true,
+        "statement": "Agent harness runs deterministic codelet_fact derivations and invariant-gated opt-in codelet reflex acts strictly before infer while formally refining ready <-> busy via proof/refines.",
+        "area": "packages",
+        "predicts": [
+          {
+            "behavior": "agent-harness-codelets-phase",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "plus exact held-out on/off counterfactual credit assignment in `packages/metrics/src/codelet-credit.ts`",
+      "says": {
+        "feature": "codelet-on-off-credit-assignment",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "plus exact held-out on/off counterfactual credit assignment in `packages/metrics/src/codelet-credit.ts`",
+      "says": {
+        "rule": "codelet-credit-tracks-heldout-lift",
+        "holds": true,
+        "statement": "Codelet credit assignment computes paired on-vs-off accuracy lift, token reduction, and held-out confirmation to flag training-only overfitting.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "metrics-codelet-credit-assignment",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "add Bongard/Popper failure-pruned relational separator synthesis emitting executable Lion `rule` ASTs plus `proof/prove` OOD divergence checking in `packages/metrics/src/bongard-induce.ts`",
+      "says": {
+        "feature": "bongard-rule-induction-library",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "add Bongard/Popper failure-pruned relational separator synthesis emitting executable Lion `rule` ASTs plus `proof/prove` OOD divergence checking in `packages/metrics/src/bongard-induce.ts`",
+      "says": {
+        "rule": "bongard-induction-lives-outside-core",
+        "holds": true,
+        "statement": "Bongard/Popper relational separator synthesis lives in @lionlang/metrics, emits valid executable Lion rule ASTs, and pairs with proof/prove OOD divergence checking without bloating @lionlang/core.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "metrics-bongard-rule-induction",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "add log-sum-exp stabilized approximate Bayesian posteriors with Dirichlet out-of-model dummy mass, output-equivalence pooling, and OOD abstention in `packages/metrics/src/bayesian-posterior.ts`",
+      "says": {
+        "feature": "bayesian-posterior-abstain-library",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "add log-sum-exp stabilized approximate Bayesian posteriors with Dirichlet out-of-model dummy mass, output-equivalence pooling, and OOD abstention in `packages/metrics/src/bayesian-posterior.ts`",
+      "says": {
+        "rule": "bayesian-posterior-pools-outputs-and-abstains-ood",
+        "holds": true,
+        "statement": "Approximate Bayesian posterior library computes Dirichlet out-of-model mass, pools identical test outputs, and abstains when unknown mass or top-hypothesis divergence exceeds threshold.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "metrics-bayesian-posterior-abstain",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "add host-metered Levin-complexity island-model evolutionary search over Lion JSON ASTs using `ExecutionMeter` in `packages/metrics/src/evolution-search.ts`",
+      "says": {
+        "feature": "host-metered-island-evolution",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "add host-metered Levin-complexity island-model evolutionary search over Lion JSON ASTs using `ExecutionMeter` in `packages/metrics/src/evolution-search.ts`",
+      "says": {
+        "rule": "evolution-search-meters-at-host-boundary",
+        "holds": true,
+        "statement": "Execution-guided island-model evolutionary search evaluates Lion JSON ASTs using the host ExecutionMeter and computable Levin complexity without leaking durationMs or steps into Lion core semantics.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "metrics-host-metered-evolution",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "add offline Stitch-style pure-unquoted AST library condensation gated by `analyze`/`lint` and behavioral equivalence in `packages/metrics/src/ast-condense.ts`",
+      "says": {
+        "feature": "offline-ast-library-condensation",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "add offline Stitch-style pure-unquoted AST library condensation gated by `analyze`/`lint` and behavioral equivalence in `packages/metrics/src/ast-condense.ts`",
+      "says": {
+        "rule": "ast-condensation-skips-quoted-and-logic-forms",
+        "holds": true,
+        "statement": "Offline Stitch-style AST library condensation skips quote data, logic variables, set!, and eval, and gates extracted definitions with Lion analyze/lint and behavioral equivalence checks.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "metrics-offline-ast-condensation",
+            "is": "supported"
+          }
+        ]
+      }
+    }
+  ]
+}

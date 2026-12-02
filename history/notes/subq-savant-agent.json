@@ -1,0 +1,75 @@
+{
+  "title": "Integrate SubQ Savant Chat Completions API into @lionlang/agent on AI SDK v7",
+  "context": "The `subq-agent` research run (`research/runs/subq-agent/report.md`) evaluated SubQ Savant via the Chat Completions API (`https://api.subq.ai/v1`) and ran live empirical probes (`95-sq-live`). SubQ Savant requires paired `assistant.tool_calls` and `role: \"tool\"` (`tool_call_id`) replies, returns encrypted `rt1.*` reasoning traces that must be echoed opaquely across tool turns without leaking into user text, achieves ~99% prompt-cache hits only when byte-0 `instructions` and session `reasoning_effort` stay fixed, skips tools if `response_format` is paired with `tools`, and enforces a 10-request / 5M-input-token concurrency cap per model pool. Upgrading `@lionlang/agent` to AI SDK v7 (`ai@^7.0.187`, `@ai-sdk/subquadratic@^3.0.0`, `@ai-sdk/fireworks@^3.0.102`, `zod@^4.6.5`) lets the agent speak to SubQ Savant and Fireworks through one typed adapter boundary with zero changes to `@lionlang/core`.",
+  "decision": "Upgrade `@lionlang/agent` to AI SDK v7 and add `packages/agent/src/models.ts` (`createSubqModelAdapter`, `createFireworksModelAdapter`, `resolveAgentModelFromEnv`) alongside harness and runtime updates in `packages/agent/src/harness.json` and `packages/agent/src/runtime.ts`: (1) persist paired `tool_result`, opaque `reasoning_trace` (`active_reasoning_trace`), `dangling_tool_call`, and `usage_log` facts in `harness.json` with synthetic policy-denial tool replies for blocked `unsafe_tool_request`s; (2) freeze L0 memory per compaction epoch (`frozenMemory` + `memoryDelta`) and pass the static prefix via AI SDK v7 `instructions` while appending deltas and Global Workspace codelets at the tail for KV cache stability; (3) enforce pinned `subq-savant-1.4`, fixed session `reasoning_effort` (`\"low\"` for `summarize`), Effect `Semaphore` caps (`<= 10` concurrent requests and `<= 5_000_000` input tokens), jittered exponential backoff for `429`/`502`/`503`/`504`/`529`, `finish_reason=\"length\"` recovery, `maxOutputTokens >= 16_000`, and strict Zod tool schemas (`z.strictObject`); and (4) model `transient_retry` in `AGENT_CONTRACT_REFINEMENT_PROGRAM`.",
+  "consequences": "`@lionlang/agent` supports SubQ Savant (`SUBQ_API_KEY` / `SUBQUADRATIC_API_KEY`) and Fireworks (`FIREWORKS_API_KEY`) on AI SDK v7 with preserved KV prompt caching, lossless encrypted reasoning pass-through, paired tool-call semantics, durable usage/cost telemetry (`getUsageSummary()`), and formal `proof/refines` verification, with zero `@lionlang/core` complexity added.",
+  "alternatives": [
+    {
+      "option": "Hand-roll a raw `fetch` Chat Completions client while keeping `@lionlang/agent` on AI SDK v6",
+      "rejected": "Duplicates SSE/JSON error handling and tool schema translation that `@ai-sdk/subquadratic@^3.0.0` and `ai@^7.0.187` already provide cleanly."
+    },
+    {
+      "option": "Use `subq-savant-latest` alias and mutate system messages or `reasoning_effort` per turn",
+      "rejected": "Empirical probes (`95-sq-live`) proved mutating byte-0 system text or toggling `reasoning_effort` drops SubQ prompt caching from 98.95% to 0%, and `subq-savant-1.4` receives its own rate-limit pool."
+    }
+  ],
+  "commits": [
+    {
+      "commit": "20bcc0f",
+      "quote": "integrate SubQ Savant Chat Completions API on AI SDK v7"
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Upgrade `@lionlang/agent` to AI SDK v7 and add `packages/agent/src/models.ts` (`createSubqModelAdapter`, `createFireworksModelAdapter`, `resolveAgentModelFromEnv`) alongside harness and runtime updates in `packages/agent/src/harness.json` and `packages/agent/src/runtime.ts`",
+      "says": {
+        "decision": "agent-subq-savant-ai-sdk-v7",
+        "chose": "ai-sdk-v7-subq-adapter-with-prefix-stable-harness",
+        "over": [
+          "raw-fetch-client-on-ai-sdk-v6",
+          "mutable-prefix-and-savant-latest-alias"
+        ],
+        "area": "packages",
+        "because": "upgrading @lionlang/agent to AI SDK v7 with @ai-sdk/subquadratic, paired tool_result and opaque reasoning_trace facts, epoch-frozen instructions, and Effect Semaphore caps delivers full SubQ Savant integration with ~99% KV cache stability and zero @lionlang/core bloat"
+      }
+    },
+    {
+      "quote": "add `packages/agent/src/models.ts` (`createSubqModelAdapter`, `createFireworksModelAdapter`, `resolveAgentModelFromEnv`)",
+      "says": {
+        "feature": "agent-subq-savant-adapter",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "persist paired `tool_result`, opaque `reasoning_trace` (`active_reasoning_trace`), `dangling_tool_call`, and `usage_log` facts in `harness.json` with synthetic policy-denial tool replies for blocked `unsafe_tool_request`s",
+      "says": {
+        "rule": "agent-subq-paired-tools-and-opaque-reasoning",
+        "holds": true,
+        "statement": "Agent harness persists paired tool_result, opaque reasoning_trace, dangling_tool_call, and usage_log facts and emits synthetic policy-denial tool replies for blocked unsafe_tool_request calls.",
+        "area": "packages",
+        "predicts": [
+          {
+            "behavior": "agent-subq-protocol-relations",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "enforce pinned `subq-savant-1.4`, fixed session `reasoning_effort` (`\"low\"` for `summarize`), Effect `Semaphore` caps (`<= 10` concurrent requests and `<= 5_000_000` input tokens), jittered exponential backoff for `429`/`502`/`503`/`504`/`529`, `finish_reason=\"length\"` recovery, `maxOutputTokens >= 16_000`, and strict Zod tool schemas (`z.strictObject`)",
+      "says": {
+        "rule": "agent-subq-adapter-concurrency-and-prefix-stability",
+        "holds": true,
+        "statement": "SubQ model adapter pins subq-savant-1.4, uses AI SDK v7 instructions for byte-0 prefix stability, caps concurrency via Effect Semaphore, retries transient HTTP codes, and uses strict Zod tool schemas.",
+        "area": "packages",
+        "predicts": [
+          {
+            "behavior": "agent-subq-adapter-guards",
+            "is": "supported"
+          }
+        ]
+      }
+    }
+  ]
+}

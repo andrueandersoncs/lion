@@ -394,6 +394,9 @@ export const scaledTestTimeout = (
   return Math.round(safeBase * traceTimeoutScale(env));
 };
 
+/** Alias for `scaledTestTimeout`. */
+export const scaleTestTimeout = scaledTestTimeout;
+
 /** A vitest config that is the package's own with the tracer and scaled timeouts added. */
 export const wrapperConfig = (
   packageRoot: string,
@@ -707,17 +710,134 @@ export const mapReachChanged = (
   return merged;
 };
 
+export interface PackageTestSpec {
+  readonly commands: readonly string[];
+  readonly folder: string;
+  readonly vitest: boolean;
+}
+
+export interface PackageCheckpoint {
+  readonly commit: string;
+  readonly folder: string;
+  readonly reached: readonly Reached[];
+}
+
+const CHECKPOINTS = join(REACH, "checkpoints");
+
+/**
+ * Partitions package test scripts into fast non-Vitest shell checks (run first
+ * to fail fast) and Vitest package folders (traced after all shell checks pass).
+ */
+export const partitionPackageTasks = (
+  specs: readonly PackageTestSpec[]
+): {
+  readonly commands: readonly {
+    readonly command: string;
+    readonly folder: string;
+  }[];
+  readonly vitestFolders: readonly string[];
+} => {
+  const sorted = [...specs].sort(
+    (a, b) => Number(a.folder > b.folder) - Number(a.folder < b.folder)
+  );
+  const commands: { readonly command: string; readonly folder: string }[] = [];
+  const vitestFolders: string[] = [];
+  for (const spec of sorted) {
+    for (const command of spec.commands) {
+      commands.push({ command, folder: spec.folder });
+    }
+    if (spec.vitest) {
+      vitestFolders.push(spec.folder);
+    }
+  }
+  return { commands, vitestFolders };
+};
+
+/**
+ * Selects which Vitest package folders still need tracing vs which passing
+ * per-package checkpoints can be reused for `commit` when `resume` is true.
+ */
+export const selectPackagesToTrace = (
+  vitestFolders: readonly string[],
+  checkpoints: ReadonlyMap<string, PackageCheckpoint>,
+  commit: string,
+  resume: boolean
+): {
+  readonly reusable: readonly Reached[];
+  readonly toTrace: readonly string[];
+} => {
+  const reusable: Reached[] = [];
+  const toTrace: string[] = [];
+  for (const folder of vitestFolders) {
+    const checkpoint = resume ? checkpoints.get(folder) : undefined;
+    if (
+      checkpoint !== undefined &&
+      checkpoint.commit === commit &&
+      checkpoint.reached.length > 0
+    ) {
+      reusable.push(...checkpoint.reached);
+    } else {
+      toTrace.push(folder);
+    }
+  }
+  return { reusable, toTrace };
+};
+
+const checkpointPath = (folder: string): string =>
+  join(CHECKPOINTS, `${folder.replaceAll("/", "__")}.json`);
+
+const savePackageCheckpoint = (checkpoint: PackageCheckpoint): void => {
+  mkdirSync(CHECKPOINTS, { recursive: true });
+  writeFileSync(
+    checkpointPath(checkpoint.folder),
+    `${JSON.stringify(checkpoint, null, 2)}\n`
+  );
+};
+
+const loadPackageCheckpoints = (): Map<string, PackageCheckpoint> => {
+  const out = new Map<string, PackageCheckpoint>();
+  if (!existsSync(CHECKPOINTS)) {
+    return out;
+  }
+  for (const file of readdirSync(CHECKPOINTS)) {
+    if (!file.endsWith(".json")) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(
+        readFileSync(join(CHECKPOINTS, file), "utf8")
+      ) as PackageCheckpoint;
+      if (
+        typeof parsed.folder === "string" &&
+        typeof parsed.commit === "string" &&
+        Array.isArray(parsed.reached)
+      ) {
+        out.set(parsed.folder, parsed);
+      }
+    } catch {
+      // Ignore corrupt checkpoint files; package will be re-traced.
+    }
+  }
+  return out;
+};
+
 /**
  * Runs every package's tests once, traced, and writes the map, or says why
- * it wrote none.
+ * it wrote none. Fast non-Vitest commands run first to fail fast; passing
+ * Vitest packages are checkpointed under `out/reach/checkpoints/` so
+ * `{ resume: true }` can reuse them for the same commit.
  */
 export const mapReach = (
   root: string = REPOSITORY,
-  log: (line: string) => void = console.log
+  log: (line: string) => void = console.log,
+  options: { readonly resume?: boolean } = {}
 ): ReachMap | { readonly refused: string } => {
   mkdirSync(REACH, { recursive: true });
-  const tests: Reached[] = [];
-  const runs: { folder: string; passed: boolean }[] = [];
+  const commit = spawnSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  }).stdout.trim();
+  const specs: PackageTestSpec[] = [];
   for (const name of readdirSync(join(root, "packages")).sort()) {
     const folder = `packages/${name}`;
     const manifest = join(root, folder, "package.json");
@@ -733,25 +853,51 @@ export const mapReach = (
       continue;
     }
     const { commands, vitest } = testScript(script);
-    if (vitest) {
-      const traced = traceVitest(root, folder, log);
-      runs.push({ folder, passed: traced.passed });
-      tests.push(...traced.reached);
-    }
-    for (const command of commands) {
-      const checked = timeCommand(root, folder, command, log);
-      runs.push({ folder: `${folder} (${command})`, passed: checked.passed });
-      tests.push(checked.reached);
+    specs.push({ commands, folder, vitest });
+  }
+
+  const { commands, vitestFolders } = partitionPackageTasks(specs);
+  const tests: Reached[] = [];
+  const runs: { folder: string; passed: boolean }[] = [];
+
+  // Phase 1: run fast non-Vitest commands first so failures surface in seconds.
+  for (const { command, folder } of commands) {
+    const checked = timeCommand(root, folder, command, log);
+    runs.push({ folder: `${folder} (${command})`, passed: checked.passed });
+    tests.push(checked.reached);
+  }
+  const commandRefused = refusedMap(runs);
+  if (commandRefused !== undefined) {
+    return { refused: commandRefused };
+  }
+
+  // Phase 2: trace Vitest packages, reusing same-commit checkpoints if --resume.
+  const checkpoints = loadPackageCheckpoints();
+  const { reusable, toTrace } = selectPackagesToTrace(
+    vitestFolders,
+    checkpoints,
+    commit,
+    options.resume === true
+  );
+  tests.push(...reusable);
+  if (options.resume === true && reusable.length > 0) {
+    const reusedCount = vitestFolders.length - toTrace.length;
+    log(
+      `Reused ${reusedCount} package checkpoint(s) (${reusable.length} test files) at ${commit.slice(0, 7)}.`
+    );
+  }
+  for (const folder of toTrace) {
+    const traced = traceVitest(root, folder, log);
+    runs.push({ folder, passed: traced.passed });
+    tests.push(...traced.reached);
+    if (traced.passed) {
+      savePackageCheckpoint({ commit, folder, reached: traced.reached });
     }
   }
   const refused = refusedMap(runs);
   if (refused !== undefined) {
     return { refused };
   }
-  const commit = spawnSync("git", ["rev-parse", "HEAD"], {
-    cwd: root,
-    encoding: "utf8",
-  }).stdout.trim();
   const map: ReachMap = {
     commit,
     tests: sortReached(tests),
@@ -960,12 +1106,39 @@ export const readRawMap = (): ReachMap | undefined => {
   return JSON.parse(readFileSync(mapPath, "utf8")) as ReachMap;
 };
 
+/**
+ * Computes the known repository files for a persisted reach map: unions every
+ * file present at `raw.commit` with every file explicitly traced in `raw.tests`
+ * (non-command test paths and their `reaches` lists). Incremental
+ * `bun run affected --map --only <test>` runs preserve an older `commit` without
+ * falsely flagging newly traced files as `new_file`, while genuinely untraced
+ * new files still trigger full-package blast radius.
+ */
+export const knownFilesForMap = (
+  raw: Pick<ReachMap, "tests">,
+  commitFiles: readonly string[] | undefined
+): string[] | undefined => {
+  if (commitFiles === undefined) {
+    return undefined;
+  }
+  const known = new Set<string>(commitFiles);
+  for (const entry of raw.tests) {
+    if (!isCommandTest(entry.test)) {
+      known.add(entry.test);
+    }
+    for (const file of entry.reaches) {
+      known.add(file);
+    }
+  }
+  return [...known].sort();
+};
+
 export const readMap = (): ReachMap | undefined => {
   const raw = readRawMap();
   if (raw === undefined) {
     return;
   }
   const map = withTestFiles(raw, testFiles());
-  const files = filesAt(map.commit);
+  const files = knownFilesForMap(raw, filesAt(map.commit));
   return files === undefined ? map : { ...map, files };
 };

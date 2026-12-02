@@ -1,0 +1,82 @@
+[
+  {
+    "case": "vitest-shared-load-scaled-timeout",
+    "area": "tests",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "vitest.shared.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "src", "export const computeSharedVitestConfig"],
+            ["string/includes", "src", "testTimeout"]
+          ],
+          ["quote", "load-scaled"]
+        ],
+        ["else", ["quote", "fixed"]]
+      ]
+    ]
+  },
+  {
+    "case": "policy-test-dynamic-thresholds",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "pol", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "tst", ["repo/read", "packages/metrics/src/tests/policy.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "pol", "export const readPolicyThresholds"],
+            ["string/includes", "tst", "readPolicyThresholds"]
+          ],
+          ["quote", "dynamic"]
+        ],
+        ["else", ["quote", "hardcoded"]]
+      ]
+    ]
+  },
+  {
+    "feature": "mutate-reanchor-option",
+    "kind": "option",
+    "program": [
+      "begin",
+      ["define", "cli", ["repo/read", "packages/metrics/mutate.ts"]],
+      ["define", "lib", ["repo/read", "packages/metrics/src/mutation.ts"]],
+      [
+        "and",
+        ["string/includes", "cli", "\"reanchor\""],
+        ["string/includes", "cli", "import.meta.main"],
+        ["string/includes", "lib", "export const planMutationReanchors"],
+        ["string/includes", "lib", "export const applyReanchorsToSource"]
+      ]
+    ]
+  },
+  {
+    "case": "mutate-reanchor-cli-mode",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "cli", ["repo/read", "packages/metrics/mutate.ts"]],
+      ["define", "lib", ["repo/read", "packages/metrics/src/mutation.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "cli", "\"reanchor\""],
+            ["string/includes", "cli", "import.meta.main"],
+            ["string/includes", "lib", "export const planMutationReanchors"],
+            ["string/includes", "lib", "export const applyReanchorsToSource"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

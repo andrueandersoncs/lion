@@ -1,0 +1,26 @@
+[
+  "begin",
+  ["define", "holeErr", ["func/catch", ["lambda", [], ["func/hole", "refund_policy", "value/integer?"]], ["lambda", ["e"], ["object/get", "e", "message"]]]],
+  ["define", "mockObj", ["func/mock", {"testMode": true, "model": {"n": 0}, "methods": {"inc": {"update": ["lambda", ["st", "args"], {"n": ["number/add", ["object/get", "st", "n"], 1]}], "returns": ["lambda", ["st", "args"], ["object/get", "st", "n"]]}}}]],
+  ["define", "incFn", ["object/get", "mockObj", ["quote", "inc"]]],
+  ["define", "mockVal", ["incFn"]],
+  ["define", "clk", ["time/virtual-clock", 10]],
+  ["define", "sched", ["object/get", "clk", "schedule"]],
+  ["define", "advNext", ["object/get", "clk", "advanceNext"]],
+  ["sched", 50, "timer"],
+  ["define", "clkAfter", ["advNext"]],
+  ["define", "capMax", ["lambda", ["a", "b"], ["cond", [["number/greaterThan", "a", "b"], "a"], ["else", "b"]]]],
+  ["define", "lawRes", ["proof/laws", {"op": "capMax", "domain": "value/integer?", "laws": ["quote", ["associative", "commutative", "idempotent"]]}]],
+  ["define", "verifyRes", ["proof/verify", {"name": "sq", "fn": ["lambda", ["x"], ["number/multiply", "x", "x"]], "ensures": ["lambda", ["x", "r"], ["number/lessThan", "r", 5]], "fuzzCases": 20}]],
+  ["define", "smtRes", ["proof/smt", {"formula": ["quote", ["and", [">=", "x", 1], ["<", "x", 1]]], "rlimit": 500}]],
+  {
+    "holeCaught": ["string/includes", "holeErr", "refund_policy"],
+    "mockVal": "mockVal",
+    "clockNow": ["object/get", "clkAfter", "now"],
+    "lawsValid": ["proof/valid?", "lawRes"],
+    "verifyVerdict": ["object/get", "verifyRes", "verdict"],
+    "verifyFoundBy": ["object/get", "verifyRes", "foundBy"],
+    "smtArenaNodes": ["object/get", "smtRes", "arenaNodes"],
+    "smtRlimitUsed": ["object/get", "smtRes", "rlimitUsed"]
+  }
+]

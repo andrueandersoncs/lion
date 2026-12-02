@@ -1,0 +1,84 @@
+[
+  "begin",
+  ["define", "meta", ["quote", {
+    "title": "Learn Lion in Y Minutes — Single-File Executable Onboarding Program",
+    "rules_that_catch_newcomers": [
+      "Every Lion program is valid JSON; arrays are calls and empty array [] evaluates to itself.",
+      "Literal lists require [\"quote\", [1, 2]] or [\"array/make\", 1, 2].",
+      "Strings resolve to enclosing bindings; undeclared strings evaluate to themselves EXCEPT ?vars and misspelled module/name calls.",
+      "Quote a string with [\"quote\", \"name\"] whenever it collides with a binding or starts with ?.",
+      "Numbers are exact rationals/decimals (0.1 + 0.2 == 0.3); non-terminating fractions like 1/3 must be rounded before JSON serialization.",
+      "Catch errors with [\"func/catch\", thunk, handler] (error record has \"failure\" and \"message\").",
+      "Use [\"schema/fits?\", \"?x\", \"value/integer?\"] (not bare [\"value/integer?\", \"?x\"]) to bind symbolic variables in proof/prove.",
+      "Use [\"func/hole\", \"name\", Schema] for typed holes during specification-first development; run lion holes and lion check before executing."
+    ]
+  }]],
+  ["define", "exactMath", ["=", ["number/add", 0.1, 0.2], 0.3]],
+  ["schema", "Positive", ["schema/allOf", "value/integer?", ["lambda", ["n"], ["number/greaterThan", "n", 0]]]],
+  ["define", "incPos", ["lambda", [["n", "Positive"]], ["number/add", "n", 1], "Positive"]],
+  ["define", "contractResult", ["incPos", 41]],
+  ["define", "caughtError", ["func/catch",
+    ["lambda", [], ["incPos", -3]],
+    ["lambda", ["e"], ["object/get", "e", "failure"]]]],
+  ["define", "capMax", ["lambda", ["a", "b"], ["cond", [["number/greaterThan", "a", "b"], "a"], ["else", "b"]]]],
+  ["relation", "edge", ["from", "to"]],
+  ["relation", "reach", ["from", "to"]],
+  ["rule", ["reach", "?a", "?b"], ["edge", "?a", "?b"]],
+  ["rule", ["reach", "?a", "?c"], ["edge", "?a", "?b"], ["reach", "?b", "?c"]],
+  ["fact", ["edge", "a", "b"], ["edge", "b", "c"]],
+  ["define", "reachable", ["find", "?to", ["reach", "a", "?to"]]],
+  ["relation", "best_score", ["player", "score"], { "key": "player", "merge": { "score": "capMax" } }],
+  ["fact", ["best_score", "ada", 10], ["best_score", "ada", 25], ["best_score", "ada", 18]],
+  ["define", "adaBest", ["find", "?s", ["best_score", "ada", "?s"]]],
+  ["relation", "epoch", ["node", "n"], { "key": "node" }],
+  ["fact", ["epoch", "n1", 1]],
+  ["invariant", ["and", ["was", ["epoch", "?k", "?old"]], ["epoch", "?k", "?new"], ["number/lessThan", "?new", "?old"]], { "assert": "none" }],
+  ["fact", ["epoch", "n1", 2]],
+  ["define", "lawBundle", ["proof/laws", { "op": "capMax", "domain": "value/integer?", "laws": ["quote", ["associative", "commutative", "idempotent"]] }]],
+  ["define", "calcChain", ["proof/calc", {
+    "assumptions": ["quote", [[">=", "x", 0]]],
+    "start": "x",
+    "steps": ["array/make", { "op": "<=", "to": ["quote", ["+", "x", 1]] }]
+  }]],
+  ["define", "clk", ["time/virtual-clock", 0]],
+  ["define", "sched", ["object/get", "clk", "schedule"]],
+  ["define", "adv", ["object/get", "clk", "advanceNext"]],
+  ["sched", 250, "timeout"],
+  ["define", "clockAfter", ["adv"]],
+  ["define", "mockDb", ["func/mock", {
+    "testMode": true,
+    "model": { "rows": 0 },
+    "methods": {
+      "insert": {
+        "update": ["lambda", ["st", "args"], { "rows": ["number/add", ["object/get", "st", "rows"], 1] }],
+        "returns": ["lambda", ["st", "args"], ["object/get", "st", "rows"]]
+      }
+    }
+  }]],
+  ["define", "mockInsert", ["object/get", "mockDb", ["quote", "insert"]]],
+  ["define", "mockRows", ["mockInsert"]],
+  {
+    "exactMath": "exactMath",
+    "contractResult": "contractResult",
+    "caughtError": "caughtError",
+    "reachable": "reachable",
+    "adaBest": "adaBest",
+    "lawsProved": ["object/get", "lawBundle", "proved"],
+    "lawsValid": ["object/get", "lawBundle", "valid"],
+    "calcValid": ["proof/valid?", "calcChain"],
+    "virtualClockNow": ["object/get", "clockAfter", "now"],
+    "mockRows": "mockRows",
+    "allPassed": [
+      "and",
+      "exactMath",
+      ["=", "contractResult", 42],
+      ["=", "caughtError", "LogicError"],
+      ["=", "adaBest", ["quote", [25]]],
+      ["=", ["object/get", "lawBundle", "proved"], true],
+      ["=", ["object/get", "lawBundle", "valid"], true],
+      ["proof/valid?", "calcChain"],
+      ["=", ["object/get", "clockAfter", "now"], 250],
+      ["=", "mockRows", 1]
+    ]
+  }
+]

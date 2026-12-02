@@ -5,6 +5,9 @@
     "ultracite/biome/react",
     "ultracite/biome/vitest"
   ],
+  "javascript": {
+    "globals": ["Bun"]
+  },
   "files": {
     "includes": [
       "README.md",

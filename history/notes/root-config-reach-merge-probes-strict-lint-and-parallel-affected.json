@@ -1,0 +1,150 @@
+{
+  "title": "Non-runtime root config reach classification, automatic probe merging, strict-boolean-guard lint, and parallel affected runs",
+  "context": "Four developer-workflow bottlenecks surfaced during recent merges and probe authoring: (1) editing `biome.jsonc` or similar non-runtime root config files triggered every test file across all ten packages because `packages/metrics/src/affected.json` exempted only `*.md` root files; (2) splitting `history/research/probes.json` into per-area `history/research/probes/*.json` files required manual script reconciliation of both `case:` and `feature:` probes when merging branches that still edited `probes.json`; (3) probes written with eager `boolean/and` or `boolean/or` wrapping both an existence/collection guard (`repo/files`, `array/length`, `array/empty?`, `array/includes?`) and `repo/read` or `repo/json` throw before the guard short-circuits; and (4) `runPicked` in `packages/metrics/src/affected-cli.ts` ran affected packages strictly sequentially during pre-commit.",
+  "decision": "Classify non-runtime root config files (`biome.jsonc`, `.editorconfig`, `.gitignore`, `.prettierignore`, `.npmrc`, `.vscodeignore`, `LICENSE`, `LICENSE.md`, plus `*.md`) via `isNonRuntimeRootFile` and `non_runtime_root_file` in `packages/metrics/src/affected.ts`, `packages/metrics/src/affected.json`, and `packages/metrics/src/affected-cli.ts` so they never trigger an all-package runtime test sweep, verified with property tests in `packages/metrics/src/tests/affected.test.ts`. Add pure `probeKey`, `probeAreaFile`, `mergeProbeSets`, and `mergeProbesFromRef` in `packages/history/src/probes.ts`, expose `bun run history merge-probes <ref>` in `packages/history/history.ts`, and auto-fold conflicted legacy `history/research/probes.json` in `packages/metrics/regen.ts --resolve-generated`, with property tests in `packages/history/src/tests/probes.test.ts`. Add a declarative Datalog lint rule `strict_boolean_guard` in `specs/analysis-lint.lion.json` (extracted to `packages/core/src/analysis/lint.ts` and registered in `packages/metrics/src/message-rules.json`) warning when strict `boolean/and` or `boolean/or` wraps both a file/collection guard and `repo/read`/`repo/json`, with property tests in `packages/core/src/analysis/tests/lint.test.ts`. Parallelize multi-package execution in `runPicked` (`packages/metrics/src/affected-cli.ts`) via pure `planPackageRuns` and bounded `runWithConcurrency`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`.",
+  "consequences": "Changes to `biome.jsonc` and similar root lint/editor configs no longer force 200-file Vitest sweeps across all ten packages; branch merges involving legacy `probes.json` fold both `case:` and `feature:` probes automatically without key collisions; `lion check` and `bun run variants` catch eager `boolean/and`/`boolean/or` probe guards statically; and multi-package `affected --run` pre-commit checks execute independent packages in parallel with bounded concurrency.",
+  "alternatives": [
+    {
+      "option": "Hardcode only `biome.jsonc` as a special case in `affected.json`",
+      "rejected": "A single `non_runtime_root_file` relation backed by `isNonRuntimeRootFile` unifies `*.md` and root lint/editor/git config files under one rule."
+    },
+    {
+      "option": "Run all affected packages with unbounded `Promise.all`",
+      "rejected": "Bounded concurrency (`runWithConcurrency`) prevents CPU thrashing when many packages are affected at once while still cutting wall-clock time on multi-package changes."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Classify non-runtime root config files (`biome.jsonc`, `.editorconfig`, `.gitignore`, `.prettierignore`, `.npmrc`, `.vscodeignore`, `LICENSE`, `LICENSE.md`, plus `*.md`) via `isNonRuntimeRootFile` and `non_runtime_root_file` in `packages/metrics/src/affected.ts`, `packages/metrics/src/affected.json`, and `packages/metrics/src/affected-cli.ts` so they never trigger an all-package runtime test sweep, verified with property tests in `packages/metrics/src/tests/affected.test.ts`.",
+      "says": {
+        "decision": "non-runtime-root-config-reach-classification",
+        "chose": "classify-non-runtime-root-configs-via-non-runtime-root-file-relation",
+        "over": ["treat-all-non-markdown-root-files-as-runtime-global"],
+        "area": "metrics",
+        "because": "root lint and editor configs like biome.jsonc do not change Vitest runtime behavior and should not trigger every test across ten packages"
+      }
+    },
+    {
+      "quote": "Add pure `probeKey`, `probeAreaFile`, `mergeProbeSets`, and `mergeProbesFromRef` in `packages/history/src/probes.ts`, expose `bun run history merge-probes <ref>` in `packages/history/history.ts`, and auto-fold conflicted legacy `history/research/probes.json` in `packages/metrics/regen.ts --resolve-generated`, with property tests in `packages/history/src/tests/probes.test.ts`.",
+      "says": {
+        "decision": "automatic-probe-merge-from-ref-and-regen",
+        "chose": "pure-merge-probe-sets-with-cli-subcommand-and-regen-integration",
+        "over": ["manual-ad-hoc-probe-reconciliation-on-merge"],
+        "area": "record",
+        "because": "automated probe merging handles both case and feature probes deterministically without key collisions"
+      }
+    },
+    {
+      "quote": "Add a declarative Datalog lint rule `strict_boolean_guard` in `specs/analysis-lint.lion.json` (extracted to `packages/core/src/analysis/lint.ts` and registered in `packages/metrics/src/message-rules.json`) warning when strict `boolean/and` or `boolean/or` wraps both a file/collection guard and `repo/read`/`repo/json`, with property tests in `packages/core/src/analysis/tests/lint.test.ts`.",
+      "says": {
+        "decision": "strict-boolean-guard-datalog-lint",
+        "chose": "detect-strict-boolean-guard-with-repo-read-in-analysis-lint",
+        "over": ["discover-strict-boolean-guard-crashes-only-at-probe-runtime"],
+        "area": "evaluation",
+        "because": "a Datalog rule in lion check catches eager boolean/and or boolean/or guards statically across all programs"
+      }
+    },
+    {
+      "quote": "Parallelize multi-package execution in `runPicked` (`packages/metrics/src/affected-cli.ts`) via pure `planPackageRuns` and bounded `runWithConcurrency`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`.",
+      "says": {
+        "decision": "parallel-package-execution-in-affected-run",
+        "chose": "bounded-concurrency-package-runs-in-run-picked",
+        "over": ["strictly-sequential-package-execution"],
+        "area": "metrics",
+        "because": "running independent packages concurrently cuts multi-package pre-commit wall-clock time without saturating CPU"
+      }
+    },
+    {
+      "quote": "Classify non-runtime root config files (`biome.jsonc`, `.editorconfig`, `.gitignore`, `.prettierignore`, `.npmrc`, `.vscodeignore`, `LICENSE`, `LICENSE.md`, plus `*.md`) via `isNonRuntimeRootFile` and `non_runtime_root_file` in `packages/metrics/src/affected.ts`, `packages/metrics/src/affected.json`, and `packages/metrics/src/affected-cli.ts` so they never trigger an all-package runtime test sweep, verified with property tests in `packages/metrics/src/tests/affected.test.ts`.",
+      "says": {
+        "rule": "affected-exempts-non-runtime-root-configs",
+        "holds": true,
+        "statement": "`affected.ts` and `affected.json` classify root lint/editor/git config files (such as `biome.jsonc`) alongside `*.md` via `non_runtime_root_file` so they do not trigger all runtime tests",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "non-runtime-root-config-reach",
+            "is": "classified"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Add pure `probeKey`, `probeAreaFile`, `mergeProbeSets`, and `mergeProbesFromRef` in `packages/history/src/probes.ts`, expose `bun run history merge-probes <ref>` in `packages/history/history.ts`, and auto-fold conflicted legacy `history/research/probes.json` in `packages/metrics/regen.ts --resolve-generated`, with property tests in `packages/history/src/tests/probes.test.ts`.",
+      "says": {
+        "rule": "history-merges-legacy-probes-automatically",
+        "holds": true,
+        "statement": "`bun run history merge-probes <ref>` and `regen --resolve-generated` merge `case:` and `feature:` probes into per-area `history/research/probes/*.json` files via `mergeProbeSets`",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-merge-probes-helper",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Add a declarative Datalog lint rule `strict_boolean_guard` in `specs/analysis-lint.lion.json` (extracted to `packages/core/src/analysis/lint.ts` and registered in `packages/metrics/src/message-rules.json`) warning when strict `boolean/and` or `boolean/or` wraps both a file/collection guard and `repo/read`/`repo/json`, with property tests in `packages/core/src/analysis/tests/lint.test.ts`.",
+      "says": {
+        "rule": "lint-warns-strict-boolean-guard-over-repo-read",
+        "holds": true,
+        "statement": "`specs/analysis-lint.lion.json` derives `strict_boolean_guard` warnings when eager `boolean/and` or `boolean/or` wraps both a file/collection guard and `repo/read`/`repo/json`",
+        "area": "evaluation",
+        "predicts": [
+          {
+            "behavior": "strict-boolean-guard-lint",
+            "is": "warned"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Parallelize multi-package execution in `runPicked` (`packages/metrics/src/affected-cli.ts`) via pure `planPackageRuns` and bounded `runWithConcurrency`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`.",
+      "says": {
+        "rule": "affected-runs-packages-with-bounded-concurrency",
+        "holds": true,
+        "statement": "`packages/metrics/src/affected-cli.ts` plans per-package runs via `planPackageRuns` and executes independent packages with bounded `runWithConcurrency`",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "parallel-affected-run-picked",
+            "is": "parallel"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Classify non-runtime root config files (`biome.jsonc`, `.editorconfig`, `.gitignore`, `.prettierignore`, `.npmrc`, `.vscodeignore`, `LICENSE`, `LICENSE.md`, plus `*.md`) via `isNonRuntimeRootFile` and `non_runtime_root_file` in `packages/metrics/src/affected.ts`, `packages/metrics/src/affected.json`, and `packages/metrics/src/affected-cli.ts` so they never trigger an all-package runtime test sweep, verified with property tests in `packages/metrics/src/tests/affected.test.ts`.",
+      "says": {
+        "behavior": "non-runtime-root-config-reach",
+        "is": "classified",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Add pure `probeKey`, `probeAreaFile`, `mergeProbeSets`, and `mergeProbesFromRef` in `packages/history/src/probes.ts`, expose `bun run history merge-probes <ref>` in `packages/history/history.ts`, and auto-fold conflicted legacy `history/research/probes.json` in `packages/metrics/regen.ts --resolve-generated`, with property tests in `packages/history/src/tests/probes.test.ts`.",
+      "says": {
+        "behavior": "history-merge-probes-helper",
+        "is": "supported",
+        "area": "record"
+      }
+    },
+    {
+      "quote": "Add a declarative Datalog lint rule `strict_boolean_guard` in `specs/analysis-lint.lion.json` (extracted to `packages/core/src/analysis/lint.ts` and registered in `packages/metrics/src/message-rules.json`) warning when strict `boolean/and` or `boolean/or` wraps both a file/collection guard and `repo/read`/`repo/json`, with property tests in `packages/core/src/analysis/tests/lint.test.ts`.",
+      "says": {
+        "behavior": "strict-boolean-guard-lint",
+        "is": "warned",
+        "area": "evaluation"
+      }
+    },
+    {
+      "quote": "Parallelize multi-package execution in `runPicked` (`packages/metrics/src/affected-cli.ts`) via pure `planPackageRuns` and bounded `runWithConcurrency`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`.",
+      "says": {
+        "behavior": "parallel-affected-run-picked",
+        "is": "parallel",
+        "area": "metrics"
+      }
+    }
+  ]
+}
