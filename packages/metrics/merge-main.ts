@@ -199,6 +199,10 @@ const attemptMergeAndFastForward = (input: {
   }
   let conflictKind: MergeConflictKind = "none";
   if (!isAncestor(REPOSITORY, mainBranch, "HEAD")) {
+    const preGitDir = resolveGitDir(REPOSITORY);
+    if (preGitDir !== undefined) {
+      consumeMergedGeneratedPaths(preGitDir);
+    }
     console.log(
       `Merging '${mainBranch}' into '${branch}' (--no-commit --no-ff)...`
     );

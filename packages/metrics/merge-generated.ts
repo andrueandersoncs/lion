@@ -12,9 +12,11 @@ import { spawnSync } from "node:child_process";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
+  parseHeadParentCount,
   regenActionsFor,
   resolveGeneratedMerge,
   resolveGitDir,
+  shouldRegenerateAfterMerge,
 } from "./src/merge-driver.ts";
 import { generatedPathsOf, isGeneratedPath } from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
@@ -31,6 +33,15 @@ const runChecked = (cmd: string, args: readonly string[]): number =>
     stdio: "inherit",
   }).status ?? 1;
 
+const headParentCount = (root: string): number => {
+  const parentsOut = spawnSync(
+    "git",
+    ["rev-list", "--parents", "-n", "1", "HEAD"],
+    { cwd: root, encoding: "utf8" }
+  );
+  return parentsOut.status === 0 ? parseHeadParentCount(parentsOut.stdout) : 2;
+};
+
 const regenerateMerged = (kind: "merge" | "rebase" | "other"): void => {
   const root = activeRoot();
   const gitDir = resolveGitDir(root);
@@ -38,7 +49,10 @@ const regenerateMerged = (kind: "merge" | "rebase" | "other"): void => {
     return;
   }
   const paths = consumeMergedGeneratedPaths(gitDir);
-  if (paths.length === 0) {
+  if (
+    paths.length === 0 ||
+    !shouldRegenerateAfterMerge({ kind, parentCount: headParentCount(root) })
+  ) {
     return;
   }
   const actions = regenActionsFor(paths);

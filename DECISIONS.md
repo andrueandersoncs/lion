@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 359 questions have been decided, 182 records explain them, and of what the records assert, 979 hold when Lion is run, 0 are broken, 530 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 360 questions have been decided, 183 records explain them, and of what the records assert, 982 hold when Lion is run, 0 are broken, 531 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -365,6 +365,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`live-parallel-progress-streaming-in-affected-run`](#live-parallel-progress-streaming-in-affected-run) | `emit-one-line-start-done-progress-while-buffering-full-output` | [Formatting-resilient repo probes, bounded merge-main fast-forward retries, and live parallel affected progress streaming](#formatting-resilient-probes-merge-retry-and-parallel-progress) |
 | 2026-12-02 | [`extract-preemit-spec-lint-and-stage-parity`](#extract-preemit-spec-lint-and-stage-parity) | `fail-fast-spec-lint-and-stage-parity` | [Pre-emit spec lint and Stage-0 parity in extract, Map-cached quote verification, and actionable hints in history plan and policy](#extract-lint-quote-cache-and-diagnostic-hints) |
 | 2026-12-02 | [`ast-reanchor-reach-known-files-and-mutate-ignore-stale`](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) | `known-files-for-map-ast-reanchor-111-and-mutate-ignore-stale` | [Fix affected --map --only fan-out via knownFilesForMap, switch mutation re-anchoring to TypeScript AST tokenization (ratcheting ceiling to 111), and add mutate --ignore-stale](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) |
+| 2026-12-02 | [`post-merge-ff-sentinel-guard`](#post-merge-ff-sentinel-guard) | `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep` | [Skip post-merge generated regeneration on fast-forward pulls and clear stale sentinels before merge-main](#post-merge-ff-sentinel-guard) |
 
 <a id="program-representation"></a>
 
@@ -8410,3 +8411,34 @@ Recorded 2026-12-02 in `history/notes/ast-reanchor-reach-known-files-and-mutate-
 - Holds when Lion is run: rule `ast-reanchor-recovers-comment-hidden-anchors-and-ratchets-to-111` holds. "Second, replace regex tokenization in packages/metrics/src/mutation.ts with TypeScript AST leaf-token traversal via ts.createSourceFile (skipping comments, handling template literals cleanly, and preserving leading/trailing paren boundaries), run bun run mutate --reanchor --write to recover all 61 newly auto-recoverable anchors, and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 172 down to 111 (using monotonic numeric <= checks in ceiling probes)."
 - Holds when Lion is run: `mutate-ignore-stale-flag` exists. "Third, export summarizeMutationVerdicts() in packages/metrics/src/mutation.ts and parseMutateArgs() plus --ignore-stale in packages/metrics/mutate.ts so targeted mutation runs clearly report caught/missed/stale counts and exit 0 under --ignore-stale iff missed === 0."
 - Holds when Lion is run: rule `mutate-cli-supports-ignore-stale-and-verdict-summary` holds. "Third, export summarizeMutationVerdicts() in packages/metrics/src/mutation.ts and parseMutateArgs() plus --ignore-stale in packages/metrics/mutate.ts so targeted mutation runs clearly report caught/missed/stale counts and exit 0 under --ignore-stale iff missed === 0."
+
+<a id="post-merge-ff-sentinel-guard"></a>
+
+## post-merge-ff-sentinel-guard
+
+Now: `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep`.
+
+- 2026-12-02 `post-merge-ff-sentinel-guard`: `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep` over `disable-post-merge-hook`: "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`; and promote the lesson in `policy/friction.json`." (`post-merge-ff-sentinel-guard.json`)
+
+<a id="post-merge-ff-sentinel-guard"></a>
+
+### Skip post-merge generated regeneration on fast-forward pulls and clear stale sentinels before merge-main
+
+Recorded 2026-12-02 in `history/notes/post-merge-ff-sentinel-guard.json`.
+
+**Context.** When running `git merge --ff-only main` (or `git pull --ff-only`), git invokes `.husky/post-merge` (`merge-generated.ts --post-merge`). If a stale `<gitDir>/lion-generated-merged` sentinel remained from an earlier aborted or pre-commit-regenerated merge, `merge-generated.ts --post-merge` needlessly re-ran `bun run history write` and/or `bun run docs` on a fast-forward pull whose tree already matched `main`. Similarly, `bun run merge-main` could inherit a stale sentinel from an earlier aborted merge if it did not clear `<gitDir>/lion-generated-merged` before running `git merge --no-commit --no-ff`.
+
+**Decision.** Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`; and promote the lesson in `policy/friction.json`.
+
+**Consequences.** Fast-forward pulls (`git merge --ff-only`) never trigger redundant `history write`/`docs` runs even if a stale sentinel exists, stale sentinels are always swept cleanly, and `bun run merge-main` only regenerates files touched by the active merge.
+
+**Alternatives considered.**
+
+- Disable `.husky/post-merge` completely. Direct `git merge` users outside `bun run merge-main` still rely on `.husky/post-merge` to regenerate `lion-generated` outputs after real 2-parent merge commits.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `post-merge-ff-sentinel-guard`: `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep`. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`; and promote the lesson in `policy/friction.json`."
+- Holds when Lion is run: rule `post-merge-skips-fast-forward-and-clears-stale-sentinels` holds. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`"
+- Holds when Lion is run: `post-merge-ff-sentinel-guard` is `supported`. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`"
+- Holds when Lion is run: `post-merge-ff-sentinel-guard` exists. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts`"
