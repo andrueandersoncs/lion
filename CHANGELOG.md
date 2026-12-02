@@ -311,6 +311,8 @@
 - split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts` (`extract-batch-orchestration-split`: `separate-extract-batch-module-outside-compiler-files` over `drop-extract-ts-from-compiler-files`)
 - add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts` (`history-new-note-scaffold`: `live-schema-backed-new-note-subcommand` over `static-markdown-template`)
 - add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config` (`merge-main-bare-config-guard`: `explicit-main-bare-config-blocker` over `silent-git-config-mutation`, `generic-main-worktree-missing`)
+- Evaluate history/core.json's own Datalog rules (Notes, undecided_record, unknown_decision) directly inside checkClaimsAndProbesSchema in packages/history/src/plan.ts so all single-note history write invariants are enforced from one source of truth during history plan. (`history-plan-runs-core-record-rules-directly`: `evaluate-history-core-rules-in-plan` over `piecemeal-typescript-checks`)
+- Collapse all duplicate friction_lesson 3-way merge logic into one canonical mergeFrictionJson in packages/metrics/src/merge-driver.ts, import it from packages/metrics/src/regen.ts (deleting the duplicated parser/merger), use isFrictionLedgerPath inside resolveGeneratedMerge, and share resolveFrictionConflictsInRepo across both packages/metrics/merge-main.ts and packages/metrics/regen.ts. (`single-canonical-friction-merger-across-metrics`: `one-mergeFrictionJson-and-shared-conflict-resolver` over `parallel-implementations-in-regen-and-merge-driver`)
 
 ### Rules
 
@@ -477,6 +479,8 @@
 - split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts` (rule `extract-batch-decoupled-from-compiler-files`)
 - add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts` (rule `history-new-note-scaffolds-valid-plans`)
 - add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config` (rule `merge-main-detects-accidental-bare-main-config`)
+- Evaluate history/core.json's own Datalog rules (Notes, undecided_record, unknown_decision) directly inside checkClaimsAndProbesSchema in packages/history/src/plan.ts so all single-note history write invariants are enforced from one source of truth during history plan. (rule `history-plan-enforces-core-note-invariants-via-core-json`)
+- Collapse all duplicate friction_lesson 3-way merge logic into one canonical mergeFrictionJson in packages/metrics/src/merge-driver.ts, import it from packages/metrics/src/regen.ts (deleting the duplicated parser/merger), use isFrictionLedgerPath inside resolveGeneratedMerge, and share resolveFrictionConflictsInRepo across both packages/metrics/merge-main.ts and packages/metrics/regen.ts. (rule `one-canonical-friction-merger-used-everywhere`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

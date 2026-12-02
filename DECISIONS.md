@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 384 questions have been decided, 195 records explain them, and of what the records assert, 1032 hold when Lion is run, 0 are broken, 555 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 386 questions have been decided, 196 records explain them, and of what the records assert, 1034 hold when Lion is run, 0 are broken, 557 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -390,6 +390,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`extract-batch-orchestration-split`](#extract-batch-orchestration-split) | `separate-extract-batch-module-outside-compiler-files` | [DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection](#devex-scaffold-and-extract-batch) |
 | 2026-12-02 | [`history-new-note-scaffold`](#history-new-note-scaffold) | `live-schema-backed-new-note-subcommand` | [DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection](#devex-scaffold-and-extract-batch) |
 | 2026-12-02 | [`merge-main-bare-config-guard`](#merge-main-bare-config-guard) | `explicit-main-bare-config-blocker` | [DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection](#devex-scaffold-and-extract-batch) |
+| 2026-12-02 | [`history-plan-runs-core-record-rules-directly`](#history-plan-runs-core-record-rules-directly) | `evaluate-history-core-rules-in-plan` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
+| 2026-12-02 | [`single-canonical-friction-merger-across-metrics`](#single-canonical-friction-merger-across-metrics) | `one-mergeFrictionJson-and-shared-conflict-resolver` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
 
 <a id="program-representation"></a>
 
@@ -8959,3 +8961,38 @@ Now: `live-schema-backed-new-note-subcommand`.
 Now: `explicit-main-bare-config-blocker`.
 
 - 2026-12-02 `merge-main-bare-config-guard`: `explicit-main-bare-config-blocker` over `silent-git-config-mutation`, `generic-main-worktree-missing`: "add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config`" (`devex-scaffold-and-extract-batch.json`)
+
+<a id="history-plan-runs-core-record-rules-directly"></a>
+
+## history-plan-runs-core-record-rules-directly
+
+Now: `evaluate-history-core-rules-in-plan`.
+
+- 2026-12-02 `history-plan-runs-core-record-rules-directly`: `evaluate-history-core-rules-in-plan` over `piecemeal-typescript-checks`: "Evaluate history/core.json's own Datalog rules (Notes, undecided_record, unknown_decision) directly inside checkClaimsAndProbesSchema in packages/history/src/plan.ts so all single-note history write invariants are enforced from one source of truth during history plan." (`unify-plan-core-rules-and-friction-merger.json`)
+
+<a id="unify-plan-core-rules-and-friction-merger"></a>
+
+### Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation
+
+Recorded 2026-12-02 in `history/notes/unify-plan-core-rules-and-friction-merger.json`.
+
+**Context.** Two recurring failure classes appeared across recent cycles. First, history plan validated note fragments piecemeal in TypeScript instead of running history/core.json's own note-level rules, allowing titled notes without a decision claim (undecided_record) or claims citing unknown decision IDs (unknown_decision) to pass history plan and fail later in history write. Second, concurrent worktrees created three overlapping friction_lesson 3-way merge implementations across packages/metrics/src/merge-driver.ts and packages/metrics/src/regen.ts, while resolveGeneratedMerge, merge-main.ts, and regen.ts still checked only root policy/friction.json instead of every isFrictionLedgerPath file.
+
+**Decision.** Evaluate history/core.json's own Datalog rules (Notes, undecided_record, unknown_decision) directly inside checkClaimsAndProbesSchema in packages/history/src/plan.ts so all single-note history write invariants are enforced from one source of truth during history plan. Collapse all duplicate friction_lesson 3-way merge logic into one canonical mergeFrictionJson in packages/metrics/src/merge-driver.ts, import it from packages/metrics/src/regen.ts (deleting the duplicated parser/merger), use isFrictionLedgerPath inside resolveGeneratedMerge, and share resolveFrictionConflictsInRepo across both packages/metrics/merge-main.ts and packages/metrics/regen.ts.
+
+**Consequences.** Every single-note structural rule in history/core.json (Notes, Says, undecided_record, unknown_decision) is checked directly by history/core.json during history plan with zero TypeScript reimplementation drift, and ~130 lines of duplicated friction-merge code are removed so every CLI and git merge driver uses one canonical implementation for policy/friction.json and policy/friction/*.json.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `history-plan-runs-core-record-rules-directly`: `evaluate-history-core-rules-in-plan`. "Evaluate history/core.json's own Datalog rules (Notes, undecided_record, unknown_decision) directly inside checkClaimsAndProbesSchema in packages/history/src/plan.ts so all single-note history write invariants are enforced from one source of truth during history plan."
+- Holds when Lion is run: rule `history-plan-enforces-core-note-invariants-via-core-json` holds. "Evaluate history/core.json's own Datalog rules (Notes, undecided_record, unknown_decision) directly inside checkClaimsAndProbesSchema in packages/history/src/plan.ts so all single-note history write invariants are enforced from one source of truth during history plan."
+- Stated, not checked by running Lion: decided `single-canonical-friction-merger-across-metrics`: `one-mergeFrictionJson-and-shared-conflict-resolver`. "Collapse all duplicate friction_lesson 3-way merge logic into one canonical mergeFrictionJson in packages/metrics/src/merge-driver.ts, import it from packages/metrics/src/regen.ts (deleting the duplicated parser/merger), use isFrictionLedgerPath inside resolveGeneratedMerge, and share resolveFrictionConflictsInRepo across both packages/metrics/merge-main.ts and packages/metrics/regen.ts."
+- Holds when Lion is run: rule `one-canonical-friction-merger-used-everywhere` holds. "Collapse all duplicate friction_lesson 3-way merge logic into one canonical mergeFrictionJson in packages/metrics/src/merge-driver.ts, import it from packages/metrics/src/regen.ts (deleting the duplicated parser/merger), use isFrictionLedgerPath inside resolveGeneratedMerge, and share resolveFrictionConflictsInRepo across both packages/metrics/merge-main.ts and packages/metrics/regen.ts."
+
+<a id="single-canonical-friction-merger-across-metrics"></a>
+
+## single-canonical-friction-merger-across-metrics
+
+Now: `one-mergeFrictionJson-and-shared-conflict-resolver`.
+
+- 2026-12-02 `single-canonical-friction-merger-across-metrics`: `one-mergeFrictionJson-and-shared-conflict-resolver` over `parallel-implementations-in-regen-and-merge-driver`: "Collapse all duplicate friction_lesson 3-way merge logic into one canonical mergeFrictionJson in packages/metrics/src/merge-driver.ts, import it from packages/metrics/src/regen.ts (deleting the duplicated parser/merger), use isFrictionLedgerPath inside resolveGeneratedMerge, and share resolveFrictionConflictsInRepo across both packages/metrics/merge-main.ts and packages/metrics/regen.ts." (`unify-plan-core-rules-and-friction-merger.json`)

@@ -78,6 +78,16 @@ describe("plan evaluation in Lion", () => {
               quote: prose,
               says: {
                 area: "build",
+                because: "test fixture records a decision",
+                chose: "configured-behavior",
+                decision: "plan-test-decision",
+                over: ["default-behavior"],
+              },
+            },
+            {
+              quote: prose,
+              says: {
+                area: "build",
                 holds: ruleHolds,
                 predicts: [
                   {
@@ -206,6 +216,16 @@ describe("plan evaluation in Lion", () => {
         const prose = "The plan checks schemas early.";
         const notes: Notes = {
           claims: [
+            {
+              quote: prose,
+              says: {
+                area: "record",
+                because: "test fixture records a decision",
+                chose: "schema-check",
+                decision: "schema-validation-decision",
+                over: ["skip-schema-check"],
+              },
+            },
             {
               quote: prose,
               says: {
@@ -385,6 +405,16 @@ describe("plan evaluation in Lion", () => {
               quote: prose,
               says: {
                 area: "record",
+                because: "test fixture records a decision",
+                chose: "check-notes-schema",
+                decision: "outer-notes-decision",
+                over: ["skip-notes-schema"],
+              },
+            },
+            {
+              quote: prose,
+              says: {
+                area: "record",
                 behavior: "outer-notes-case",
                 is: "ok",
               },
@@ -439,6 +469,16 @@ describe("plan evaluation in Lion", () => {
         const prose = "The plan surfaces probe error lines and regex hints.";
         const notes: Notes = {
           claims: [
+            {
+              quote: prose,
+              says: {
+                area: "record",
+                because: "test fixture records a decision",
+                chose: "surface-probe-hints",
+                decision: "probe-hint-decision",
+                over: ["hide-probe-hints"],
+              },
+            },
             {
               quote: prose,
               says: {
@@ -694,5 +734,76 @@ describe("plan evaluation in Lion", () => {
       }
     },
     { arbitrary: { runs: 12 } }
+  );
+
+  it.effect.prop(
+    "evaluates history/core.json undecided_record and unknown_decision rules directly during evaluatePlan",
+    {
+      hasDecisionClaim: flagArb,
+      hasTitle: flagArb,
+      refKnown: flagArb,
+      refTarget: Arbitrary.schema(
+        Schema.Literals(["existing-rec", "other-rec", "missing-rec"])
+      ),
+    },
+    ({ hasDecisionClaim, hasTitle, refKnown, refTarget }) =>
+      Effect.gen(function* () {
+        const prose = "The plan checks history/core.json record invariants.";
+        const notes: Notes = {
+          claims: [
+            ...(hasDecisionClaim
+              ? [
+                  {
+                    quote: prose,
+                    says: {
+                      area: "record",
+                      because: "keeps record decided",
+                      chose: "core-rules",
+                      decision: "core-rules-check",
+                      over: ["ad-hoc"],
+                    },
+                  },
+                ]
+              : []),
+            {
+              decisions: [refTarget],
+              quote: prose,
+              says: {
+                area: "record",
+                behavior: "core-invariant-case",
+                is: "works",
+              },
+            },
+          ],
+          context: prose,
+          decision: prose,
+          ...(hasTitle ? { title: "Core rules invariant test" } : {}),
+        };
+        const probes: Probe[] = [
+          {
+            area: "record",
+            case: "core-invariant-case",
+            program: ["quote", "works"],
+          },
+        ];
+        const knownRecordIds = new Set<string>(refKnown ? [refTarget] : []);
+        const report = yield* evaluatePlan(notes, probes, undefined, {
+          knownRecordIds,
+          notePath: "history/notes/core-rules-demo.json",
+        });
+
+        const expectUndecided = hasTitle && !hasDecisionClaim;
+        const expectUnknownDecision = !refKnown;
+        expect(
+          report.schemaErrors.some((e) => e.includes("undecided_record"))
+        ).toBe(expectUndecided);
+        expect(
+          report.schemaErrors.some((e) => e.includes("unknown_decision"))
+        ).toBe(expectUnknownDecision);
+        expect(report.complete).toBe(
+          !(expectUndecided || expectUnknownDecision)
+        );
+      }),
+    { arbitrary: { runs: 24 } }
   );
 });
