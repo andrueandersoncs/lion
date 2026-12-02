@@ -6,9 +6,9 @@
  * `packages/metrics/src/policy/<topic>.ts` listed here, avoiding edits to
  * monolithic `policy/repo-invariants.json` or `packages/metrics/src/policy.ts`.
  */
-import type { PolicyExtension } from "../policy.ts";
 import { compositeVitestTsconfigExtension } from "./composite-vitest-tsconfig.ts";
+import type { PolicyExtensionSpec } from "./types.ts";
 
-export const POLICY_EXTENSIONS: readonly PolicyExtension[] = [
+export const POLICY_EXTENSIONS: readonly PolicyExtensionSpec[] = [
   compositeVitestTsconfigExtension,
 ];

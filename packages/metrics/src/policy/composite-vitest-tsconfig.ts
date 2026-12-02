@@ -7,10 +7,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
-  PolicyExtension,
-  PolicyViolation,
-  WorkspacePackageFact,
-} from "../policy.ts";
+  PolicyExtensionSpec,
+  PolicyViolationHintInput,
+  WorkspacePackageLike,
+} from "./types.ts";
 
 interface TsConfigLike {
   readonly compilerOptions?: { readonly composite?: boolean };
@@ -110,10 +110,10 @@ export const checkCompositeVitestTsconfig = (pkgDir: string): boolean => {
   return !includes.some((entry) => entry.includes("vitest.shared"));
 };
 
-export const compositeVitestTsconfigExtension: PolicyExtension = {
+export const compositeVitestTsconfigExtension: PolicyExtensionSpec = {
   collectAtoms: (
     repoRoot: string,
-    workspacePkgs: readonly WorkspacePackageFact[]
+    workspacePkgs: readonly WorkspacePackageLike[]
   ): readonly unknown[] =>
     workspacePkgs.map((pkg) => [
       "workspace_vitest_tsconfig",
@@ -121,9 +121,7 @@ export const compositeVitestTsconfigExtension: PolicyExtension = {
       ["quote", pkg.dir],
       checkCompositeVitestTsconfig(join(repoRoot, pkg.dir)),
     ]),
-  formatHint: (
-    violation: Pick<PolicyViolation, "detail" | "kind" | "subject">
-  ): string | undefined =>
+  formatHint: (violation: PolicyViolationHintInput): string | undefined =>
     violation.kind === "composite-tsconfig-missing-vitest-shared"
       ? `add "../../vitest.shared.ts" to "include" in ${violation.detail} (or exclude "vitest.config.ts") to prevent TS6307`
       : undefined,

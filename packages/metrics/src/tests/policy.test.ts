@@ -864,6 +864,45 @@ describe("declarative Lion repo policy gate", () => {
   );
 
   it.effect.prop(
+    "flags module-import-cycle with kernel-checked why proofs iff runtimeImports form a cycle",
+    {
+      cyclic: Schema.Boolean,
+      modA: identArb,
+      modB: identArb,
+      modC: identArb,
+    },
+    ({ cyclic, modA, modB, modC }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const a = `packages/metrics/src/${modA}_a.ts`;
+        const b = `packages/metrics/src/${modB}_b.ts`;
+        const c = `packages/metrics/src/${modC}_c.ts`;
+        const runtimeImports = [
+          { from: a, to: b },
+          { from: b, to: c },
+          ...(cyclic ? [{ from: c, to: a }] : []),
+        ];
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          runtimeImports,
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const hits = report.violations.filter(
+          (v) => v.kind === "module-import-cycle"
+        );
+        if (cyclic) {
+          expect(report.ok).toBe(false);
+          expect(hits.map((h) => h.subject).sort()).toEqual([a, b, c].sort());
+          expect(hits.every((h) => h.proofValid)).toBe(true);
+        } else {
+          expect(hits).toEqual([]);
+          expect(report.ok).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
     "collectManifestDuplicateKeys scans root and workspace package.json manifests and manifest-duplicate-key emits kernel-verified why proofs",
     {
       dupKey: identArb,

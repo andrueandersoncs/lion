@@ -12,8 +12,25 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const READS = new Set(["repo/read", "repo/json", "repo/files", "repo/run"]);
+const GLOB_CHARS_RE = /[*?]/;
 /** What a probe that reads nothing of the repository checks: Lion itself. */
 export const LION = "packages/core/src";
+
+/** Strips a trailing glob segment (e.g. `policy/friction/*.json` -> `policy/friction`). */
+const globBaseDir = (pattern: string): string => {
+  if (!GLOB_CHARS_RE.test(pattern)) {
+    return pattern;
+  }
+  const parts = pattern.split("/");
+  const base: string[] = [];
+  for (const part of parts) {
+    if (GLOB_CHARS_RE.test(part)) {
+      break;
+    }
+    base.push(part);
+  }
+  return base.length === 0 ? "." : base.join("/");
+};
 
 /** A path a call names: a string written as it is or quoted. */
 const literal = (term: unknown): string | undefined => {
@@ -25,6 +42,21 @@ const literal = (term: unknown): string | undefined => {
     typeof term[1] === "string"
     ? term[1]
     : undefined;
+};
+
+const readPathForCall = (
+  op: string,
+  rawArg: unknown,
+  commands: Readonly<Record<string, { readonly cwd: string }>>
+): string => {
+  const named = literal(rawArg);
+  if (named === undefined) {
+    return ".";
+  }
+  if (op === "repo/run") {
+    return commands[named]?.cwd ?? ".";
+  }
+  return op === "repo/files" ? globBaseDir(named) : named;
 };
 
 /**
@@ -40,17 +72,12 @@ export const pathsOf = (
   const visit = (term: unknown) => {
     if (Array.isArray(term)) {
       if (typeof term[0] === "string" && READS.has(term[0])) {
-        const named = literal(term[1]);
-        if (named === undefined) {
-          found.push(".");
-        } else if (term[0] === "repo/run") {
-          found.push(commands[named]?.cwd ?? ".");
-        } else {
-          found.push(named);
-        }
+        found.push(readPathForCall(term[0], term[1], commands));
       }
       term.forEach(visit);
-    } else if (typeof term === "object" && term !== null) {
+      return;
+    }
+    if (typeof term === "object" && term !== null) {
       Object.values(term).forEach(visit);
     }
   };
