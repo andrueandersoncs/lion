@@ -164,6 +164,9 @@
 - split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts` (`extract-batch-module-split` is `supported`)
 - add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts` (`history-new-note-scaffolding` is `supported`)
 - add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` (`merge-main-bare-config-diagnostic` is `supported`)
+- Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`. (`policy-enforces-workspace-manifest-unique-keys` is `enforced`)
+- Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit. (`precommit-stages-with-worktree-and-retry` is `resilient`)
+- Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing). (`weights-test-uses-load-scaled-timeout` is `scaled`)
 
 ### Fixed
 
@@ -314,6 +317,7 @@
 - split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts` (`extract-batch-orchestration-split`: `separate-extract-batch-module-outside-compiler-files` over `drop-extract-ts-from-compiler-files`)
 - add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts` (`history-new-note-scaffold`: `live-schema-backed-new-note-subcommand` over `static-markdown-template`)
 - add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config` (`merge-main-bare-config-guard`: `explicit-main-bare-config-blocker` over `silent-git-config-mutation`, `generic-main-worktree-missing`)
+- Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit. Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`. Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing). Promote all three lessons in `policy/friction/precommit-worktree-manifest-dups-and-weights-timeout.json`. (`precommit-worktree-manifest-dups-and-weights-timeout`: `worktree-safe-precommit-manifest-dup-policy-and-load-scaled-weights` over `fixed-300s-timeout-without-policy-or-precommit-guard`)
 
 ### Rules
 
@@ -482,6 +486,9 @@
 - split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts` (rule `extract-batch-decoupled-from-compiler-files`)
 - add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts` (rule `history-new-note-scaffolds-valid-plans`)
 - add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config` (rule `merge-main-detects-accidental-bare-main-config`)
+- Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`. (rule `policy-enforces-workspace-manifest-unique-keys`)
+- Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit. (rule `precommit-worktree-safe-staging`)
+- Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing). (rule `weights-test-load-scaled-timeout`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

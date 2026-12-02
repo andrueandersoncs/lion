@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 385 questions have been decided, 196 records explain them, and of what the records assert, 1036 hold when Lion is run, 0 are broken, 556 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 386 questions have been decided, 197 records explain them, and of what the records assert, 1042 hold when Lion is run, 0 are broken, 557 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -391,6 +391,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`extract-batch-orchestration-split`](#extract-batch-orchestration-split) | `separate-extract-batch-module-outside-compiler-files` | [DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection](#devex-scaffold-and-extract-batch) |
 | 2026-12-02 | [`history-new-note-scaffold`](#history-new-note-scaffold) | `live-schema-backed-new-note-subcommand` | [DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection](#devex-scaffold-and-extract-batch) |
 | 2026-12-02 | [`merge-main-bare-config-guard`](#merge-main-bare-config-guard) | `explicit-main-bare-config-blocker` | [DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection](#devex-scaffold-and-extract-batch) |
+| 2026-12-02 | [`precommit-worktree-manifest-dups-and-weights-timeout`](#precommit-worktree-manifest-dups-and-weights-timeout) | `worktree-safe-precommit-manifest-dup-policy-and-load-scaled-weights` | [Harden pre-commit staging against transient core.bare flips, enforce duplicate-key policy across workspace package.json manifests, and load-scale weights.test.ts timeout](#precommit-worktree-manifest-dups-and-weights-timeout) |
 
 <a id="program-representation"></a>
 
@@ -8992,3 +8993,37 @@ Now: `live-schema-backed-new-note-subcommand`.
 Now: `explicit-main-bare-config-blocker`.
 
 - 2026-12-02 `merge-main-bare-config-guard`: `explicit-main-bare-config-blocker` over `silent-git-config-mutation`, `generic-main-worktree-missing`: "add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config`" (`devex-scaffold-and-extract-batch.json`)
+
+<a id="precommit-worktree-manifest-dups-and-weights-timeout"></a>
+
+## precommit-worktree-manifest-dups-and-weights-timeout
+
+Now: `worktree-safe-precommit-manifest-dup-policy-and-load-scaled-weights`.
+
+- 2026-12-02 `precommit-worktree-manifest-dups-and-weights-timeout`: `worktree-safe-precommit-manifest-dup-policy-and-load-scaled-weights` over `fixed-300s-timeout-without-policy-or-precommit-guard`: "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit. Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`. Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing). Promote all three lessons in `policy/friction/precommit-worktree-manifest-dups-and-weights-timeout.json`." (`precommit-worktree-manifest-dups-and-weights-timeout.json`)
+
+<a id="precommit-worktree-manifest-dups-and-weights-timeout"></a>
+
+### Harden pre-commit staging against transient core.bare flips, enforce duplicate-key policy across workspace package.json manifests, and load-scale weights.test.ts timeout
+
+Recorded 2026-12-02 in `history/notes/precommit-worktree-manifest-dups-and-weights-timeout.json`.
+
+**Context.** Three concrete friction failures occurred during recent multi-worktree sessions: (1) a concurrent worktree operation transiently flipped `core.bare=true` in shared `.git/config`, causing `.husky/pre-commit`'s final `git add` after `ultracite fix` to fail with `fatal: this operation must be run in a work tree` after all tests had already passed; (2) `policy/repo-invariants.json` enforced `turbo-duplicate-key` only on `turbo.json`, leaving root `package.json` and `packages/*/package.json` unprotected against merge-shadowed duplicate JSON keys; and (3) `packages/core/src/logic/tests/weights.test.ts` hardcoded `timeout: 100 * RUNS` (100s), bypassing `vitest.shared.ts`'s load-scaled timeout and flaking at 100.0s under host load 37-47 while all 138 core test files otherwise passed.
+
+**Decision.** Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit. Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`. Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing). Promote all three lessons in `policy/friction/precommit-worktree-manifest-dups-and-weights-timeout.json`.
+
+**Consequences.** Passing pre-commit runs survive transient worktree config flips and index locks, duplicate JSON keys in any workspace `package.json` fail `bun run policy` with kernel-verified `why` proofs, and `weights.test.ts` stops timing out on saturated multi-worktree hosts without relaxing idle-host failure bounds.
+
+**Alternatives considered.**
+
+- Remove `timeout` from `weights.test.ts` completely or raise it to a fixed 300s constant. Removing `timeout` breaks `LION_RUNS=5000` (which needs more than the default 120s base timeout), while a fixed 300s slows down hang detection on idle hosts; routing `100 * RUNS` through `computeSharedVitestConfig` preserves 100s on idle hosts and scales cleanly with both `LION_RUNS` and CPU load.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `precommit-worktree-manifest-dups-and-weights-timeout`: `worktree-safe-precommit-manifest-dup-policy-and-load-scaled-weights`. "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit. Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`. Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing). Promote all three lessons in `policy/friction/precommit-worktree-manifest-dups-and-weights-timeout.json`."
+- Holds when Lion is run: rule `precommit-worktree-safe-staging` holds. "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit."
+- Holds when Lion is run: rule `policy-enforces-workspace-manifest-unique-keys` holds. "Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`."
+- Holds when Lion is run: rule `weights-test-load-scaled-timeout` holds. "Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing)."
+- Holds when Lion is run: `precommit-stages-with-worktree-and-retry` is `resilient`. "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit."
+- Holds when Lion is run: `policy-enforces-workspace-manifest-unique-keys` is `enforced`. "Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`."
+- Holds when Lion is run: `weights-test-uses-load-scaled-timeout` is `scaled`. "Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing)."
