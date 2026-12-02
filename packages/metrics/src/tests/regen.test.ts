@@ -17,9 +17,12 @@ import {
   gitEnvForCwd,
   installMergeDriver,
   isFrictionLedgerPath,
+  isMessageRulesPath,
+  MESSAGE_RULES_PATH,
   mergeFrictionJson,
   mergeFrictionJsonTexts,
   mergeFrictionLessonsJson,
+  mergeMessageRulesJson,
   parseHeadParentCount,
   REPO_GIT_ENV_KEYS,
   regenActionsFor,
@@ -29,7 +32,9 @@ import {
 } from "../merge-driver.ts";
 import {
   classifyConflicts,
+  extractSpecTarget,
   GENERATED_PREFIXES,
+  generatedPathsOf,
   HISTORY_OUTPUT_FILES,
   isGeneratedPath,
   resolveFrictionConflictInRepo,
@@ -752,6 +757,186 @@ describe("policy/friction.json 3-way union merge", () => {
         expect(readFileSync(join(root, topicLedger), "utf8")).toContain(
           `"topic-m-${theirsId}"`
         );
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 4 } }
+  );
+});
+
+describe("conflict-resilient spec targets and message-rules.json 3-way union merge", () => {
+  it.prop(
+    "extractSpecTarget and generatedPathsOf keep spec-generated .ts targets classified as generated even when the spec has git conflict markers",
+    {
+      hasConflictMarkers: Arbitrary.schema(Schema.Boolean),
+      modName: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+    },
+    ({ hasConflictMarkers, modName }) => {
+      const target = `packages/core/src/logic/${modName}.ts`;
+      const rawSpec = hasConflictMarkers
+        ? `{\n  "module": "${modName}",\n  "target": "${target}",\n<<<<<<< HEAD\n  "description": "ours"\n=======\n  "description": "theirs"\n>>>>>>> main\n}\n`
+        : JSON.stringify({ module: modName, target }, null, 2);
+      expect(extractSpecTarget(rawSpec)).toBe(target);
+
+      const root = mkdtempSync(join(tmpdir(), "lion-conflicted-spec-"));
+      try {
+        mkdirSync(join(root, "specs"), { recursive: true });
+        writeFileSync(join(root, "specs", `${modName}.lion.json`), rawSpec);
+        const generatedTargets = generatedPathsOf(root);
+        expect(generatedTargets.has(target)).toBe(true);
+        const classified = classifyConflicts(
+          [`specs/${modName}.lion.json`, target],
+          generatedTargets
+        );
+        expect(classified.generated).toEqual([target]);
+        expect(classified.handwritten).toEqual([`specs/${modName}.lion.json`]);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "mergeMessageRulesJson cleanly union-merges disjoint stated/kept/reads facts and rejects true same-key conflicts",
+    {
+      sameRuleConflict: Arbitrary.schema(Schema.Boolean),
+      suffixA: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SUFFIX_RE))
+      ),
+      suffixB: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SUFFIX_RE))
+      ),
+    },
+    ({ sameRuleConflict, suffixA, suffixB }) => {
+      expect(isMessageRulesPath(MESSAGE_RULES_PATH)).toBe(true);
+      expect(isMessageRulesPath("packages/metrics/src/other.json")).toBe(false);
+      const makeDoc = (facts: readonly unknown[]) =>
+        `${JSON.stringify(
+          [
+            "begin",
+            ["relation", "stated", ["rule", "topic", "says"]],
+            ["relation", "reads", ["text", "rule"]],
+            ["fact", ...facts],
+          ],
+          null,
+          2
+        )}\n`;
+      const baseFact = ["stated", "base-rule", "core", ["quote", "base says"]];
+      const oursFact = [
+        "reads",
+        ["quote", `ours message ${suffixA}`],
+        "base-rule",
+      ];
+      const theirsFact = [
+        "reads",
+        ["quote", `theirs message ${suffixB}`],
+        "base-rule",
+      ];
+      const baseText = makeDoc([baseFact]);
+      const oursText = makeDoc([
+        sameRuleConflict
+          ? ["stated", "base-rule", "core", ["quote", "ours edit"]]
+          : baseFact,
+        oursFact,
+      ]);
+      const theirsText = makeDoc([
+        sameRuleConflict
+          ? ["stated", "base-rule", "core", ["quote", "theirs edit"]]
+          : baseFact,
+        theirsFact,
+      ]);
+      const res = mergeMessageRulesJson(baseText, oursText, theirsText);
+      if (sameRuleConflict) {
+        expect(res.ok).toBe(false);
+        expect(res.conflicts).toContain("stated:base-rule");
+      } else {
+        expect(res.ok).toBe(true);
+        expect(res.merged).toBeDefined();
+        const merged = res.merged as string;
+        expect(merged).toContain(`ours message ${suffixA}`);
+        expect(merged).toContain(`theirs message ${suffixB}`);
+        // Idempotent under self-merge
+        const remerged = mergeMessageRulesJson(merged, merged, merged);
+        expect(remerged.ok).toBe(true);
+        expect(remerged.merged).toBe(merged);
+      }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "resolveFrictionConflictsInRepo auto-merges a live git conflict on packages/metrics/src/message-rules.json",
+    {
+      oursMsg: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      theirsMsg: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+    },
+    ({ oursMsg, theirsMsg }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-msg-rules-merge-"));
+      const env = cleanGitEnv();
+      const git = (...args: string[]) =>
+        spawnSync("git", args, { cwd: root, encoding: "utf8", env });
+      const makeDoc = (facts: readonly unknown[]) =>
+        `${JSON.stringify(["begin", ["relation", "reads", ["text", "rule"]], ["fact", ...facts]], null, 2)}\n`;
+      try {
+        expect(git("init", "-q", "-b", "main").status).toBe(0);
+        git("config", "user.email", "test@example.com");
+        git("config", "user.name", "Test");
+        git("config", "commit.gpgsign", "false");
+
+        mkdirSync(join(root, "packages/metrics/src"), { recursive: true });
+        const fullPath = join(root, MESSAGE_RULES_PATH);
+        const baseFact = ["reads", ["quote", "base msg"], "base-rule"];
+        writeFileSync(fullPath, makeDoc([baseFact]));
+        git("add", MESSAGE_RULES_PATH);
+        expect(git("commit", "-q", "-m", "base").status).toBe(0);
+
+        expect(git("checkout", "-q", "-b", "feature").status).toBe(0);
+        writeFileSync(
+          fullPath,
+          makeDoc([
+            baseFact,
+            ["reads", ["quote", `feat-${oursMsg}`], "base-rule"],
+          ])
+        );
+        git("add", MESSAGE_RULES_PATH);
+        expect(git("commit", "-q", "-m", "feature").status).toBe(0);
+
+        expect(git("checkout", "-q", "main").status).toBe(0);
+        writeFileSync(
+          fullPath,
+          makeDoc([
+            baseFact,
+            ["reads", ["quote", `main-${theirsMsg}`], "base-rule"],
+          ])
+        );
+        git("add", MESSAGE_RULES_PATH);
+        expect(git("commit", "-q", "-m", "main").status).toBe(0);
+
+        expect(git("checkout", "-q", "feature").status).toBe(0);
+        const mergeRes = git("merge", "--no-commit", "--no-ff", "main");
+        expect(mergeRes.status).not.toBe(0);
+
+        const outcome = resolveFrictionConflictsInRepo(
+          root,
+          [MESSAGE_RULES_PATH],
+          mergeFrictionJson,
+          env
+        );
+        expect(outcome.failed).toEqual([]);
+        expect(outcome.resolved).toEqual([MESSAGE_RULES_PATH]);
+        expect(outcome.remaining).toEqual([]);
+        const mergedContent = readFileSync(fullPath, "utf8");
+        expect(mergedContent).not.toContain("<<<<<<<");
+        expect(mergedContent).toContain(`feat-${oursMsg}`);
+        expect(mergedContent).toContain(`main-${theirsMsg}`);
       } finally {
         rmSync(root, { force: true, recursive: true });
       }

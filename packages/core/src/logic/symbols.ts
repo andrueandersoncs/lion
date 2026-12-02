@@ -12,8 +12,9 @@ import { type NumberSym, numberSym, numeratorOf, type PolyComparison, polyMul, p
 import { flipOp } from "@/logic/polynomial-ops";
 import { isPredicate, listWithoutMost, namesItself, notAShape, openWithoutRest } from "@/logic/reasons";
 import { constant, type Constraint, fromNumber, type Linear, meets, meetsSign, minus, type Sort, times, toNumber, valueAt, type Values, variable } from "@/logic/solver";
-import { allowedBy, buildOf, isPlainObject, type LambdaInfo, nameOf, sameValue, type SchemaInfo, schemaOf, show, Unknown, valueKey } from "@/logic/terms";
+import { allowedBy, buildOf, isPlainObject, type LambdaInfo, nameOf, sameValue, scalarsetAtoms, scalarsetSpec, type SchemaInfo, schemaOf, show, Unknown, valueKey } from "@/logic/terms";
 import { add, compare, divide, isNumber, multiply, negate, ONE, ratio, type Rational, ZERO } from "@/numbers/exact";
+import { isRecursiveInductive, mentionsInductiveName } from "@/logic/fit";
 
 interface Shaped {
   readonly cases: readonly { readonly when: Formula; readonly sym: Sym }[];
@@ -819,12 +820,12 @@ const fnSchemaInhabited = (schema: (...args: never[]) => unknown, alive: Readonl
       return built.args.some(((arg) => shapeInhabited(arg, alive)));
     case "schema/allOf":
       return built.args.every(((arg) => shapeInhabited(arg, alive)));
-    case "schema/optional":
-    case "schema/arrayOf":
-    case "schema/recordOf":
-      return true;
     case "schema/open":
       return shapeInhabited(built.args[0], alive) && ((built.args.length < 2) || shapeInhabited(built.args[1], alive));
+    case "schema/scalarset":
+      return (scalarsetSpec(built.args)).size > 0;
+    case "schema/dependent":
+      return shapeInhabited(built.args[1], alive);
     default:
       return true;
   }
@@ -1121,6 +1122,58 @@ const shapeArrayOf = (schema: unknown, [item, most]: readonly unknown[], path: s
   return ctx.broad ? unknownShape({ "items": [], "kind": "list", "rest": item }) : new Shapeless(listWithoutMost(schema, item));
 };
 
+const shapeInductive = (schema: unknown, args: readonly unknown[], path: string, ctx: ShapeCtx): Shaped | Shapeless => {
+  const indName = args[0] as string;
+  const ctors = args[1] as Record<string, Record<string, unknown>>;
+  if ((isRecursiveInductive(indName, ctors) && !(ctx.broad)) && (ctx.unfold === undefined)) {
+    return new Shapeless(`"${indName}" is recursive`);
+  }
+  const variants: (Shaped | Shapeless)[] = [];
+  for (const [ctorName, fields] of Object.entries(ctors)) {
+    const recFields: Record<string, unknown> = { "tag": ctorName };
+    let hasRec: boolean = false;
+    for (const [fName, fSchema] of Object.entries(fields)) {
+      if (fSchema === indName) {
+        hasRec = true;
+        continue;
+      }
+      recFields[fName] = fSchema;
+    }
+    if (!(hasRec)) {
+      variants.push(shapeInner(recFields, `${path}.${ctorName}`, ctx));
+      continue;
+    }
+    if (ctx.broad) {
+      const base = shapeInner(recFields, `${path}.${ctorName}`, ctx);
+      if (!((base instanceof Shapeless))) {
+        variants.push({ "cases": base.cases.map(((c) => {
+  const fMap = new Map<string, Sym>(((c.sym as Extract<Sym, { readonly kind: "record" }>)).fields);
+  for (const [fName, fSchema] of Object.entries(fields)) {
+    if (fSchema === indName) {
+      fMap.set(fName, { "depth": 0, "kind": "inductive", "name": `${path}.${ctorName}.${fName}`, schema });
+    }
+  }
+  return { "sym": { "fields": fMap, "kind": "record" }, "when": c.when };
+})), "unknown": true });
+      }
+    }
+  }
+  return union(variants);
+};
+
+const shapeExtraBuilt = (schema: unknown, name: string | undefined, args: readonly unknown[], path: string, ctx: ShapeCtx): Shaped | Shapeless | undefined => {
+  if (name === "schema/fn") {
+    return ctx.broad ? opaqueShape("function", path, ctx.sorts) : new Shapeless("schema/fn does not say which function values it accepts");
+  }
+  if (name === "schema/dependent") {
+    return ctx.broad ? unknownShape({ "fields": new Map<string, Sym>(), "kind": "record" }) : new Shapeless("schema/dependent requires a concrete field value to determine the rest schema");
+  }
+  if (name === "schema/inductive") {
+    return shapeInductive(schema, args, path, ctx);
+  }
+  return undefined;
+};
+
 const shapeBuilt = (name: string | undefined, schema: unknown, args: readonly unknown[], path: string, ctx: ShapeCtx): Shaped | Shapeless => {
   switch (name) {
     case "schema/anyOf":
@@ -1138,7 +1191,14 @@ const shapeBuilt = (name: string | undefined, schema: unknown, args: readonly un
       return ctx.broad ? unknownShape({ "fields": new Map(), "kind": "record", "rest": args[0] }) : new Shapeless(`${name} does not say what kind its values are`);
     case "schema/open":
       return ctx.unfold === undefined ? shapeOpen(schema, args, path, ctx) : EMPTY_SHAPED;
+    case "schema/scalarset":
+      const spec = scalarsetSpec(args);
+      return { "cases": (scalarsetAtoms(spec.domain, spec.size)).map(((atom) => ({ "sym": fromValue(atom), "when": TRUE }))), "unknown": false };
     default:
+      const extra = shapeExtraBuilt(schema, name, args, path, ctx);
+      if (extra !== undefined) {
+        return extra;
+      }
       return ctx.unfold === undefined ? new Shapeless(`${name ?? "this schema"} does not say what kind its values are`) : EMPTY_SHAPED;
   }
 };
@@ -1149,7 +1209,14 @@ export const isInductiveSchema = (schema: unknown): boolean => {
     return true;
   }
   const built = buildOf(throughNames(schema));
-  return ((built !== undefined) && (nameOf(built.by) === "schema/arrayOf")) && (built.args[1] === undefined);
+  if (built === undefined) {
+    return false;
+  }
+  const bName = nameOf(built.by);
+  if ((bName === "schema/arrayOf") && (built.args[1] === undefined)) {
+    return true;
+  }
+  return (bName === "schema/inductive") && isRecursiveInductive((built.args[0] as string), (built.args[1] as Record<string, unknown>));
 };
 
 /** Why a schema cannot stand for symbolic values, or undefined when it can and leaves some number open, so a variable it types is solved for. */

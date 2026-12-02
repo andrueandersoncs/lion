@@ -9,21 +9,27 @@
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { readJson } from "@/evaluation/reading";
-import { classifyWireKeys, ESCAPED_TAG, RATIONAL_TAG, validateRationalPair, wrapWireRecord } from "@/evaluation/wire-kernel";
+import { classifyWireKeys, ESCAPED_TAG, RATIONAL_TAG, SCALARSET_TAG, validateRationalPair, wrapWireRecord } from "@/evaluation/wire-kernel";
 import { DIGITS, Exact, fromRational, ratio } from "@/numbers/exact";
+import { ScalarsetAtom } from "@/logic/terms";
 
 /** Whether a wire rational validation status represents a valid rational pair. */
 const isWireRationalOk = (status: string): boolean =>
   status === "ok";
 
 const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
-  ((typeof value) === "object") && (value !== null) && !(Array.isArray(value)) && !((value instanceof Exact));
+  ((typeof value) === "object") && (value !== null) && !(Array.isArray(value)) && !((value instanceof Exact)) && !((value instanceof ScalarsetAtom));
 
 /** Converts a Lion value into a plain JSON-safe value where every `Exact` number is represented losslessly as `{"$lion/rational": ["n", "d"]}`. */
 export const encodeWire = (value: unknown): unknown => {
   if (value instanceof Exact) {
     const tagged: Record<string, unknown> = {  };
     tagged[RATIONAL_TAG] = [value.n.toString(), value.d.toString()];
+    return tagged;
+  }
+  if (value instanceof ScalarsetAtom) {
+    const tagged: Record<string, unknown> = {  };
+    tagged[SCALARSET_TAG] = [value.domain, value.index, value.size];
     return tagged;
   }
   if (Array.isArray(value)) {
@@ -54,6 +60,19 @@ const decodeRationalPair = (pair: unknown): Effect.Effect<unknown, LogicError> =
   return Effect.succeed(fromRational(ratio(BigInt(tuple[0]), BigInt(tuple[1]))));
 };
 
+const decodeScalarsetTuple = (tuple: unknown): Effect.Effect<unknown, LogicError> => {
+  if (!(Array.isArray(tuple)) || (tuple.length !== 3) || ((typeof tuple[0]) !== "string") || !(Number.isInteger(tuple[1])) || !(Number.isInteger(tuple[2]))) {
+    return Effect.fail(new LogicError({ "message": "Wire scalarset expects a [domain, index, size] triple." }));
+  }
+  const domain = tuple[0] as string;
+  const index = tuple[1] as number;
+  const size = tuple[2] as number;
+  if ((size < 0) || (index < 0) || (index >= size)) {
+    return Effect.fail(new LogicError({ "message": "Wire scalarset index is out of bounds for its domain size." }));
+  }
+  return Effect.succeed(new ScalarsetAtom(domain, index, size));
+};
+
 /** Decodes a wire-encoded JSON value back into a Lion value, restoring rationals and unwrapping escaped records. */
 export const decodeWire = (value: unknown): Effect.Effect<unknown, LogicError> =>
   Effect.suspend((() => {
@@ -66,6 +85,9 @@ export const decodeWire = (value: unknown): Effect.Effect<unknown, LogicError> =
   const kind = classifyWireKeys(Object.keys(value));
   if (kind === "rational") {
     return decodeRationalPair(value[RATIONAL_TAG]);
+  }
+  if (kind === "scalarset") {
+    return decodeScalarsetTuple(value[SCALARSET_TAG]);
   }
   if (kind === "escaped") {
     const inner = value[ESCAPED_TAG];

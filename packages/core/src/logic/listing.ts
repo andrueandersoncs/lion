@@ -8,7 +8,8 @@
 import { LogicError } from "@/errors/evaluation";
 import { isPredicate, listWithoutMost, namesItself, notAShape, openWithoutRest } from "@/logic/reasons";
 import { optionalInner, throughNames } from "@/logic/symbols";
-import { allowedBy, buildOf, isPlainObject, LogicValue, nameOf, relationOf, type SchemaInfo, schemaOf, show, Unknown, valueKey } from "@/logic/terms";
+import { allowedBy, buildOf, isPlainObject, LogicValue, nameOf, relationOf, scalarsetAtoms, scalarsetSpec, type SchemaInfo, schemaOf, show, Unknown, valueKey } from "@/logic/terms";
+import { isRecursiveInductive } from "@/logic/fit";
 
 interface Path {
   readonly around: ReadonlySet<SchemaInfo>;
@@ -122,6 +123,26 @@ const arrayOfListing = (item: unknown, most: unknown, schema: unknown, path: Pat
 };
 };
 
+const extraBuiltListing = (name: string | undefined, args: readonly unknown[], schema: unknown, path: Path): Listing | undefined => {
+  if (name === "schema/fn") {
+    return new Unlisted(`${show(schema)} allows functions, which cannot be listed`);
+  }
+  if (name === "schema/dependent") {
+    return new Unlisted(`${show(schema)} has a dependent schema that cannot be listed directly`);
+  }
+  if (name === "schema/inductive") {
+    const indName = args[0] as string;
+    const ctors = args[1] as Record<string, Record<string, unknown>>;
+    if (isRecursiveInductive(indName, ctors)) {
+      return new Unlisted(`"${indName}" is a recursive inductive schema`);
+    }
+    const variants = (Object.entries(ctors)).map(((entry) => ({ "tag": entry[0], ...(entry[1]) })));
+    const parts = all(variants.map(((v) => listing(v, path))));
+    return parts instanceof Unlisted ? parts : (() => parts.flatMap(((p) => p())));
+  }
+  return undefined;
+};
+
 /** The values what a function of the `schema` module builds allows. */
 const builtListing = (name: string | undefined, args: readonly unknown[], schema: unknown, path: Path): Listing | undefined => {
   switch (name) {
@@ -154,8 +175,11 @@ const builtListing = (name: string | undefined, args: readonly unknown[], schema
         }
         return isPlainObject(items) ? recordListing(Object.entries(items), after, path) : new Unlisted(notAShape(shape));
       }
+    case "schema/scalarset":
+      const spec = scalarsetSpec(args);
+      return () => scalarsetAtoms(spec.domain, spec.size);
     default:
-      return undefined;
+      return extraBuiltListing(name, args, schema, path);
   }
 };
 

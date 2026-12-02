@@ -6,7 +6,10 @@ import {
   FRICTION_LEDGER_PATH,
   gitEnvForCwd,
   isFrictionLedgerPath,
+  isMessageRulesPath,
+  MESSAGE_RULES_PATH,
   mergeFrictionJson,
+  mergeMessageRulesJson,
 } from "./merge-driver.ts";
 
 /** History-generated pages rewritten by `bun run history write`. */
@@ -40,6 +43,29 @@ export const GENERATED_PREFIXES: readonly string[] = [
   "guidelines/",
 ];
 
+const SPEC_TARGET_RE = /"target"\s*:\s*"([^"]+)"/;
+
+/**
+ * Extracts the generated `"target"` path from a `specs/*.lion.json` source
+ * string, falling back to regex extraction when git merge conflict markers
+ * make the spec temporarily invalid JSON so generated `.ts` targets are never
+ * misclassified as handwritten conflicts.
+ */
+export const extractSpecTarget = (raw: string): string | undefined => {
+  try {
+    const parsed = JSON.parse(raw) as { readonly target?: unknown };
+    if (typeof parsed.target === "string" && parsed.target.length > 0) {
+      return parsed.target;
+    }
+  } catch {
+    const match = SPEC_TARGET_RE.exec(raw);
+    if (match?.[1] !== undefined && match[1].length > 0) {
+      return match[1];
+    }
+  }
+  return undefined;
+};
+
 /** Collects every generated target declared in `specs/*.lion.json` plus static generated outputs. */
 export const generatedPathsOf = (root: string): ReadonlySet<string> => {
   const out = new Set<string>(STATIC_GENERATED_FILES);
@@ -49,15 +75,11 @@ export const generatedPathsOf = (root: string): ReadonlySet<string> => {
       if (!file.endsWith(".lion.json")) {
         continue;
       }
-      try {
-        const parsed = JSON.parse(
-          readFileSync(join(specsDir, file), "utf8")
-        ) as { readonly target?: unknown };
-        if (typeof parsed.target === "string" && parsed.target.length > 0) {
-          out.add(parsed.target);
-        }
-      } catch {
-        // Malformed spec JSON will be reported by `extract`.
+      const target = extractSpecTarget(
+        readFileSync(join(specsDir, file), "utf8")
+      );
+      if (target !== undefined) {
+        out.add(target);
       }
     }
   }
@@ -185,9 +207,45 @@ export const resolveFrictionConflictInRepo = (
 };
 
 /**
+ * Resolves a conflicted `packages/metrics/src/message-rules.json` in `repoRoot`
+ * by reading git index stages `:1:`, `:2:`, `:3:`, semantically union-merging
+ * via `mergeMessageRulesJson`, writing the merged catalog, and staging it.
+ */
+export const resolveMessageRulesConflictInRepo = (
+  repoRoot: string,
+  mergeFn: typeof mergeMessageRulesJson = mergeMessageRulesJson,
+  env?: NodeJS.ProcessEnv,
+  rulesPath: string = MESSAGE_RULES_PATH
+): { readonly error?: string; readonly resolved: boolean } => {
+  const effectiveEnv = env === undefined ? gitEnvForCwd(repoRoot) : env;
+  const base = readGitStage(repoRoot, `:1:${rulesPath}`, effectiveEnv);
+  const ours = readGitStage(repoRoot, `:2:${rulesPath}`, effectiveEnv);
+  const theirs = readGitStage(repoRoot, `:3:${rulesPath}`, effectiveEnv);
+  if (ours === undefined || theirs === undefined) {
+    return {
+      error: `Missing :2: or :3: git stage for ${rulesPath}.`,
+      resolved: false,
+    };
+  }
+  const result = mergeFn(base, ours, theirs);
+  if (!result.ok || result.merged === undefined) {
+    return { error: result.reason ?? "merge conflict", resolved: false };
+  }
+  writeFileSync(join(repoRoot, rulesPath), result.merged, "utf8");
+  const staged = spawnSync("git", ["add", rulesPath], {
+    cwd: repoRoot,
+    env: effectiveEnv,
+    stdio: "inherit",
+  });
+  return staged.status === 0
+    ? { resolved: true }
+    : { error: `git add ${rulesPath} failed.`, resolved: false };
+};
+
+/**
  * Auto-merges every conflicted friction ledger (`policy/friction.json` and
- * `policy/friction/*.json`) in `conflicted`, returning the resolved paths,
- * failures, and remaining conflicted paths.
+ * `policy/friction/*.json`) and `packages/metrics/src/message-rules.json` in
+ * `conflicted`, returning the resolved paths, failures, and remaining conflicts.
  */
 export const resolveFrictionConflictsInRepo = (
   repoRoot: string,
@@ -203,10 +261,19 @@ export const resolveFrictionConflictsInRepo = (
   const failed: { readonly error: string; readonly path: string }[] = [];
   const resolvedSet = new Set<string>();
   for (const file of conflicted) {
-    if (!isFrictionLedgerPath(file)) {
+    let outcome: { readonly error?: string; readonly resolved: boolean };
+    if (isFrictionLedgerPath(file)) {
+      outcome = resolveFrictionConflictInRepo(repoRoot, mergeFn, env, file);
+    } else if (isMessageRulesPath(file)) {
+      outcome = resolveMessageRulesConflictInRepo(
+        repoRoot,
+        mergeMessageRulesJson,
+        env,
+        file
+      );
+    } else {
       continue;
     }
-    const outcome = resolveFrictionConflictInRepo(repoRoot, mergeFn, env, file);
     if (outcome.resolved) {
       resolved.push(file);
       resolvedSet.add(file);

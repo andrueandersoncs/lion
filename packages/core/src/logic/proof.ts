@@ -34,6 +34,7 @@ import { Atom, buildOf, compareValues, DeferredCall, forAllGoal, isForm, isListT
 import { checkTraceCertificate } from "@/logic/trace";
 import { module as valueModule } from "@/modules/value";
 import { add, compare, fromRational, isNumber, multiply, negate, ONE, type Rational, toRational, ZERO } from "@/numbers/exact";
+import { verifyTransportCertificate } from "@/logic/transport-kernel";
 
 export interface RuleProofCase {
   readonly case: string;
@@ -1680,7 +1681,7 @@ const BOUND_VAR = "__bound__";
 
 const KINDED_PROOF_VERIFIERS: Readonly<
   Record<string, (proof: Record<string, unknown>) => boolean>
-> = { "adt-axiom": checkAdtAxiomCertificate, "array-axiom": checkArrayAxiomCertificate, "array-ext": checkArrayExtCertificate, "bmc": (proof) => verifyBmcKernel(proof, verifyProofValue), "calc": (proof) => checkCalcCertificate(proof, verifyProofValue), "cases": (proof) => verifyCasesProof(proof, verifyProofValue), "congruence": checkCongruenceCertificate, "dpll-t": checkDpllTCertificate, "forall-inst": checkForallInstCertificate, "inductive-invariant": (proof) => verifyInductiveInvariantKernel(proof, verifyProofValue), "induction": (proof) => verifyInductionKernel(proof, verifyProofValue), "k-induction": (proof) => verifyKInductionKernel(proof, verifyProofValue), "law-bundle": verifyLawBundleProof, "lemma": (proof) => verifyLemmaProof(proof, verifyProofValue), "linear": checksProof, "liveness": checkLivenessCertificate, "ltl": checkLtlCertificate, "optimize": verifyOptimizeCertificate, "refinement": (proof) => checkRefinementCertificate(proof, verifyProofValue), "rewrite": checkRewriteCertificate, "rewrite-eq": checkRewriteCertificate, "rup": checkRupCertificate, "sos": checkSosCertificate, "split": checksProof, "symbolic-liveness": (proof) => checkSymbolicLivenessCertificate(proof, verifyProofValue), "trace": checkTraceCertificate, "trivial": verifyTrivialProof };
+> = { "adt-axiom": checkAdtAxiomCertificate, "array-axiom": checkArrayAxiomCertificate, "array-ext": checkArrayExtCertificate, "bmc": (proof) => verifyBmcKernel(proof, verifyProofValue), "calc": (proof) => checkCalcCertificate(proof, verifyProofValue), "cases": (proof) => verifyCasesProof(proof, verifyProofValue), "congruence": checkCongruenceCertificate, "dpll-t": checkDpllTCertificate, "forall-inst": checkForallInstCertificate, "inductive-invariant": (proof) => verifyInductiveInvariantKernel(proof, verifyProofValue), "induction": (proof) => verifyInductionKernel(proof, verifyProofValue), "k-induction": (proof) => verifyKInductionKernel(proof, verifyProofValue), "law-bundle": verifyLawBundleProof, "lemma": (proof) => verifyLemmaProof(proof, verifyProofValue), "linear": checksProof, "liveness": checkLivenessCertificate, "ltl": checkLtlCertificate, "optimize": verifyOptimizeCertificate, "refinement": (proof) => checkRefinementCertificate(proof, verifyProofValue), "rewrite": checkRewriteCertificate, "rewrite-eq": checkRewriteCertificate, "rup": checkRupCertificate, "sos": checkSosCertificate, "split": checksProof, "symbolic-liveness": (proof) => checkSymbolicLivenessCertificate(proof, verifyProofValue), "trace": checkTraceCertificate, "trivial": verifyTrivialProof, "transport": (proof) => verifyTransportCertificate(proof, verifyProofValue) };
 
 const BOUND_CLAIM_KEYS = new Set(["atLeast", "above", "atMost", "below", "min", "max", "unsat"]);
 

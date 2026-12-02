@@ -876,6 +876,82 @@ export const EXPRESSIONS: readonly Expression[] = [
     form: ["link", ["schema/anyOf", X, 9], "?_"],
     boolean: true,
   },
+  {
+    name: "sorted exists",
+    form: [
+      "exists",
+      [["?y", "value/integer?"]],
+      ["and", ["link", X, "?y"], ["small", "?y"]],
+    ],
+    boolean: true,
+  },
+  {
+    name: "dependent lambda contract",
+    form: [
+      [
+        "lambda",
+        [
+          ["a", "value/integer?"],
+          [
+            "b",
+            [
+              "schema/allOf",
+              "value/integer?",
+              ["lambda", ["v"], ["number/greaterThanOrEqualTo", "v", "a"]],
+            ],
+          ],
+        ],
+        ["number/subtract", "b", "a"],
+      ],
+      X,
+      ["number/add", X, 2],
+    ],
+  },
+  {
+    name: "schema/dependent",
+    form: [
+      "schema/fits?",
+      { kind: "num", val: X },
+      [
+        "schema/dependent",
+        "kind",
+        ["quote", "num"],
+        ["lambda", ["_k"], { val: "value/integer?" }],
+      ],
+    ],
+    boolean: true,
+  },
+  {
+    name: "schema/inductive and elim",
+    form: [
+      [
+        "schema/elim",
+        [
+          "schema/inductive",
+          ["quote", "Box"],
+          { Box: { v: "value/integer?" } },
+        ],
+        { Box: ["lambda", ["r"], ["number/add", ["object/get", "r", "v"], 1]] },
+      ],
+      { tag: "Box", v: X },
+    ],
+  },
+  {
+    name: "schema/scalarset",
+    form: [
+      "=",
+      [
+        "array/length",
+        [
+          "find",
+          "?a",
+          ["schema/fits?", "?a", ["schema/scalarset", ["quote", "G"], X]],
+        ],
+      ],
+      X,
+    ],
+    boolean: true,
+  },
   // Existential rules: an unknown is a value, and exists is a goal.
   {
     name: "unknown",

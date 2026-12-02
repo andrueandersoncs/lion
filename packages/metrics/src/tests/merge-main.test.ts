@@ -31,6 +31,8 @@ import {
   findMissingResearchReadmeRuns,
   type InProgressGitOp,
   inspectWorktreeGitState,
+  isDependencyManifestPath,
+  isMutationAnchorSourcePath,
   isTransientMainBlocker,
   MAX_MERGE_RETRIES,
   type MergeBlockerCode,
@@ -780,5 +782,58 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       ).toBe(true);
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen sets needsInstall iff bun.lock or any workspace package.json changed, and needsReanchor iff anchor-bearing sources changed",
+    {
+      manifestKind: Arbitrary.schema(
+        Schema.Literals(["none", "bun.lock", "root-pkg", "workspace-pkg"])
+      ),
+      pkg: branchName,
+      reanchorKind: Arbitrary.schema(
+        Schema.Literals([
+          "none",
+          "spec",
+          "core-src",
+          "message-rules",
+          "mutations",
+        ])
+      ),
+    },
+    ({ manifestKind, pkg, reanchorKind }) => {
+      const manifestPaths: Record<typeof manifestKind, string> = {
+        "bun.lock": "bun.lock",
+        none: `packages/${pkg}/src/readme.md`,
+        "root-pkg": "package.json",
+        "workspace-pkg": `packages/${pkg}/package.json`,
+      };
+      const manifestFile = manifestPaths[manifestKind];
+      expect(isDependencyManifestPath(manifestFile)).toBe(
+        manifestKind !== "none"
+      );
+
+      const anchorPaths: Record<typeof reanchorKind, string> = {
+        "core-src": `packages/core/src/logic/${pkg}.ts`,
+        "message-rules": "packages/metrics/src/message-rules.json",
+        mutations: "packages/metrics/src/mutations.ts",
+        none: `docs-model/${pkg}.json`,
+        spec: `specs/${pkg}.lion.json`,
+      };
+      const anchorFile = anchorPaths[reanchorKind];
+      expect(isMutationAnchorSourcePath(anchorFile)).toBe(
+        reanchorKind !== "none"
+      );
+
+      const plan = planPreCommitMergeRegen({
+        changedFiles: [manifestFile, anchorFile],
+        conflicted: [],
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths: [],
+      });
+      expect(plan.needsInstall).toBe(manifestKind !== "none");
+      expect(plan.needsReanchor).toBe(reanchorKind !== "none");
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

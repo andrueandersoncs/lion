@@ -16,6 +16,7 @@
         "buildOf",
         "isPlainObject",
         "nameOf",
+        "scalarsetSpec",
         "schemaOf"
       ]
     },
@@ -488,7 +489,10 @@
           "FormExists",
           [
             "tupleForm",
-            "exists",
+            [
+              "quote",
+              "exists"
+            ],
             [
               "array/make",
               [
@@ -496,7 +500,25 @@
                 [
                   "kv",
                   "items",
-                  "LOGIC_VAR_REF"
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "anyOf",
+                      [
+                        "array/make",
+                        "LOGIC_VAR_REF",
+                        [
+                          "fixedTuple",
+                          [
+                            "array/make",
+                            "LOGIC_VAR_REF",
+                            "EXPR_REF"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "kv",
@@ -506,7 +528,10 @@
                 [
                   "kv",
                   "type",
-                  "array"
+                  [
+                    "quote",
+                    "array"
+                  ]
                 ]
               ],
               "EXPR_REF"
@@ -1447,6 +1472,251 @@
       ]
     },
     {
+      "name": "compileInductiveSchema",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "args",
+          "readonly unknown[]"
+        ],
+        [
+          "ctx",
+          "Context"
+        ]
+      ],
+      "returns": "JsonSchema",
+      "body": [
+        "begin",
+        [
+          "define",
+          "name",
+          [
+            "as",
+            [
+              "index",
+              "args",
+              0
+            ],
+            "string"
+          ]
+        ],
+        [
+          "define",
+          "ctors",
+          [
+            "as",
+            [
+              "index",
+              "args",
+              1
+            ],
+            "Record<string, Record<string, unknown>>"
+          ]
+        ],
+        [
+          "define",
+          "variants",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "entries",
+              "ctors"
+            ],
+            "map",
+            [
+              "lambda",
+              [
+                "entry"
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "ctorName",
+                  [
+                    "index",
+                    "entry",
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "fields",
+                  [
+                    "index",
+                    "entry",
+                    1
+                  ]
+                ],
+                [
+                  "define",
+                  "props",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "tag",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "const",
+                          "ctorName"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "Record<string, JsonSchema>"
+                ],
+                [
+                  "define",
+                  "req",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "tag"
+                    ]
+                  ],
+                  "string[]"
+                ],
+                [
+                  "for-of",
+                  [
+                    "fName",
+                    "fSchema"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "entries",
+                    "fields"
+                  ],
+                  [
+                    "set-index!",
+                    "props",
+                    "fName",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          "fSchema",
+                          "name"
+                        ],
+                        [
+                          "object/spread",
+                          [
+                            "kv",
+                            "$ref",
+                            [
+                              "template",
+                              [
+                                "quote",
+                                "#/$defs/"
+                              ],
+                              "name"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "compileSchema",
+                          "fSchema",
+                          "ctx"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "req",
+                    "push",
+                    "fName"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "additionalProperties",
+                      false
+                    ],
+                    [
+                      "kv",
+                      "properties",
+                      "props"
+                    ],
+                    [
+                      "kv",
+                      "required",
+                      "req"
+                    ],
+                    [
+                      "kv",
+                      "type",
+                      [
+                        "quote",
+                        "object"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "set-index!",
+          [
+            ".",
+            "ctx",
+            "defs"
+          ],
+          "name",
+          [
+            "object/spread",
+            [
+              "kv",
+              "anyOf",
+              "variants"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "$ref",
+              [
+                "template",
+                [
+                  "quote",
+                  "#/$defs/"
+                ],
+                "name"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "compileBuiltSchema",
       "export": false,
       "runtimeOnly": true,
@@ -1717,6 +1987,176 @@
               "return",
               [
                 "compileOpen",
+                "args",
+                "ctx"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              "schema/scalarset"
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "properties",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "$lion/scalarset",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "type",
+                          [
+                            "quote",
+                            "array"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "prefixItems",
+                          [
+                            "array/make",
+                            [
+                              "object/spread",
+                              [
+                                "kv",
+                                "const",
+                                [
+                                  ".",
+                                  [
+                                    "scalarsetSpec",
+                                    "args"
+                                  ],
+                                  "domain"
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "kv",
+                  "required",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "$lion/scalarset"
+                    ]
+                  ]
+                ],
+                [
+                  "kv",
+                  "type",
+                  [
+                    "quote",
+                    "object"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              "schema/fn"
+            ],
+            [
+              "return",
+              [
+                "object/spread"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              "schema/dependent"
+            ],
+            [
+              "define",
+              "field",
+              [
+                "as",
+                [
+                  "index",
+                  "args",
+                  0
+                ],
+                "string"
+              ]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "properties",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "fromEntries",
+                    [
+                      "array/make",
+                      [
+                        "array/make",
+                        "field",
+                        [
+                          "compileSchema",
+                          [
+                            "index",
+                            "args",
+                            1
+                          ],
+                          "ctx"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "kv",
+                  "required",
+                  [
+                    "array/make",
+                    "field"
+                  ]
+                ],
+                [
+                  "kv",
+                  "type",
+                  [
+                    "quote",
+                    "object"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              "schema/inductive"
+            ],
+            [
+              "return",
+              [
+                "compileInductiveSchema",
                 "args",
                 "ctx"
               ]

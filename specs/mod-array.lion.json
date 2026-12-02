@@ -29,6 +29,7 @@
       "from": "@/logic/terms",
       "names": [
         "compareValues",
+        "containsScalarset",
         "listMaker",
         "sameValue",
         "show"
@@ -1083,20 +1084,39 @@
                     ]
                   ],
                   [
-                    ".call",
-                    "Effect",
-                    "succeed",
+                    "cond",
                     [
-                      ".call",
                       [
-                        "array/make",
-                        [
-                          "spread",
-                          "list"
-                        ]
+                        ".call",
+                        "list",
+                        "some",
+                        "containsScalarset"
                       ],
-                      "sort",
-                      "compareValues"
+                      [
+                        "logicError",
+                        [
+                          "quote",
+                          "Scalarset values support equality (=) only, not ordering."
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "effect/succeed",
+                        [
+                          ".call",
+                          [
+                            "array/make",
+                            [
+                              "spread",
+                              "list"
+                            ]
+                          ],
+                          "sort",
+                          "compareValues"
+                        ]
+                      ]
                     ]
                   ]
                 ],

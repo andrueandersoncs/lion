@@ -168,7 +168,9 @@ const resolveAutoMergeableConflicts = (
     conflicted
   );
   for (const path of resolved) {
-    console.log(`Auto-merged conflicted ${path} by friction_lesson id.`);
+    console.log(
+      `Auto-merged conflicted ${path} via semantic 3-way union merge.`
+    );
   }
   for (const item of failed) {
     console.error(`Could not auto-merge ${item.path}: ${item.error}`);
@@ -179,31 +181,48 @@ const resolveAutoMergeableConflicts = (
 const runPreCommitRegenSteps = (
   plan: ReturnType<typeof planPreCommitMergeRegen>
 ): boolean => {
-  if (plan.needsInstall) {
-    console.log(
-      "Syncing workspace dependencies (bun install --frozen-lockfile) after lockfile/manifest merge..."
-    );
-    if (!runChecked(REPOSITORY, "bun", ["install", "--frozen-lockfile"])) {
-      return false;
+  const steps: {
+    readonly args: readonly string[];
+    readonly message: string;
+    readonly run: boolean;
+  }[] = [
+    {
+      args: ["install", "--frozen-lockfile"],
+      message:
+        "Installing updated workspace dependencies (bun install --frozen-lockfile) before merge commit...",
+      run: plan.needsInstall,
+    },
+    {
+      args: ["run", "build"],
+      message:
+        "Rebuilding workspace before regenerating merged docs/history/mutation outputs...",
+      run:
+        plan.needsBuild &&
+        (plan.needsDocs || plan.needsHistory || plan.needsReanchor),
+    },
+    {
+      args: ["run", "mutate", "--reanchor", "--write"],
+      message:
+        "Auto-reanchoring any formatting-drift mutations before merge commit...",
+      run: plan.needsReanchor,
+    },
+    {
+      args: ["run", "docs"],
+      message: "Regenerating docs before merge commit...",
+      run: plan.needsDocs,
+    },
+    {
+      args: ["run", "history", "write"],
+      message: "Regenerating history outputs before merge commit...",
+      run: plan.needsHistory,
+    },
+  ];
+  for (const step of steps) {
+    if (!step.run) {
+      continue;
     }
-  }
-  if (plan.needsBuild && (plan.needsDocs || plan.needsHistory)) {
-    console.log(
-      "Rebuilding workspace before regenerating merged docs/history outputs..."
-    );
-    if (!runChecked(REPOSITORY, "bun", ["run", "build"])) {
-      return false;
-    }
-  }
-  if (plan.needsDocs) {
-    console.log("Regenerating docs before merge commit...");
-    if (!runChecked(REPOSITORY, "bun", ["run", "docs"])) {
-      return false;
-    }
-  }
-  if (plan.needsHistory) {
-    console.log("Regenerating history outputs before merge commit...");
-    if (!runChecked(REPOSITORY, "bun", ["run", "history", "write"])) {
+    console.log(step.message);
+    if (!runChecked(REPOSITORY, "bun", step.args)) {
       return false;
     }
   }
@@ -235,12 +254,15 @@ const finalizeStagedMerge = (): {
     );
     return { conflictKind: "handwritten", ok: false };
   }
-  const hasGenerated = plan.generatedPathsToStage.length > 0;
-  const conflictKind: MergeConflictKind = hasGenerated ? "generated" : "none";
+  const conflictKind: MergeConflictKind =
+    plan.generatedPathsToStage.length > 0 ? "generated" : "none";
   if (!runPreCommitRegenSteps(plan)) {
     return { conflictKind, ok: false };
   }
   const toStage = new Set<string>(plan.generatedPathsToStage);
+  if (plan.needsReanchor) {
+    toStage.add("packages/metrics/src/mutations.ts");
+  }
   if (plan.needsHistory) {
     for (const file of HISTORY_OUTPUT_FILES) {
       toStage.add(file);

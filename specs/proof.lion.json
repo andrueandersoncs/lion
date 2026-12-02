@@ -298,6 +298,12 @@
       "typeNames": [
         "Rational"
       ]
+    },
+    {
+      "from": "@/logic/transport-kernel",
+      "names": [
+        "verifyTransportCertificate"
+      ]
     }
   ],
   "interfaces": {
@@ -564,6 +570,21 @@
           "kv",
           "trivial",
           "verifyTrivialProof"
+        ],
+        [
+          "kv",
+          "transport",
+          [
+            "lambda",
+            [
+              "proof"
+            ],
+            [
+              "verifyTransportCertificate",
+              "proof",
+              "verifyProofValue"
+            ]
+          ]
         ]
       ]
     },
