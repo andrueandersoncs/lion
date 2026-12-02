@@ -169,7 +169,53 @@ describe("findStaleMutations", () => {
   );
 });
 
-const ident = text(/^[a-z]{2,6}$/);
+const JS_RESERVED_WORDS: ReadonlySet<string> = new Set([
+  "as",
+  "async",
+  "await",
+  "break",
+  "case",
+  "catch",
+  "class",
+  "const",
+  "delete",
+  "do",
+  "else",
+  "enum",
+  "export",
+  "false",
+  "for",
+  "from",
+  "get",
+  "if",
+  "import",
+  "in",
+  "let",
+  "new",
+  "null",
+  "of",
+  "public",
+  "return",
+  "set",
+  "static",
+  "super",
+  "switch",
+  "this",
+  "throw",
+  "true",
+  "try",
+  "typeof",
+  "var",
+  "void",
+  "while",
+  "with",
+  "yield",
+]);
+
+const ident = Arbitrary.filter(
+  text(/^[a-z]{2,6}$/),
+  (name) => !JS_RESERVED_WORDS.has(name)
+);
 
 describe("reanchorMutation", () => {
   it.prop(
@@ -274,6 +320,27 @@ describe("reanchorMutation", () => {
       const replace = `if (x === ${num}) {`;
       const anchored = reanchorMutation(extracted, { find, replace });
       expect(anchored).toBe(`if (!((x === ${num}))) {`);
+      const broken = mutated(extracted, {
+        find: anchored as string,
+        replace,
+      });
+      expect(broken).toContain(replace);
+    }
+  );
+
+  it.prop(
+    "reanchors optional-chaining drift where extracted code uses ?. instead of .",
+    {
+      field: ident,
+      nested: ident,
+      obj: ident,
+    },
+    ({ field, nested, obj }) => {
+      const extracted = `export const read = (${obj}: any) => {\n  const x = ${obj}?.${field}?.${nested};\n  return x;\n};\n`;
+      const find = `const x = ${obj}.${field}.${nested};`;
+      const replace = "const x = undefined;";
+      const anchored = reanchorMutation(extracted, { find, replace });
+      expect(anchored).toBe(`const x = ${obj}?.${field}?.${nested};`);
       const broken = mutated(extracted, {
         find: anchored as string,
         replace,

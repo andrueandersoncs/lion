@@ -132,7 +132,8 @@ const listedNames = (node: SemanticNode | undefined): ReadonlySet<string> => {
   if (node === undefined) {
     return names;
   }
-  for (const item of [node, ...(node.children.map(((c) => c.node)))]) {
+  for (const raw of [node, ...(node.children.map(((c) => c.node)))]) {
+    const item = (raw.kind === "array") && (raw.children[0] !== undefined) ? raw.children[0].node : raw;
     if (((typeof item.value) === "string") && item.value.startsWith("?")) {
       names.add(item.value.slice(1));
     }

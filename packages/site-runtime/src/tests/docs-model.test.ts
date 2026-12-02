@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { run } from "@lionlang/core/evaluation/evaluate";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { copyOf, LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import type { UiNode } from "@lionlang/ui/types";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -78,12 +78,19 @@ const versionArb = Arbitrary.map(
   ([a, b, c]) => `${a}.${b}.${c}`
 );
 
-const newSchemaDb = () =>
+const baseSchemaDbPromise: Promise<LogicDatabase> = Effect.runPromise(
   Effect.gen(function* () {
     const database = new LogicDatabase();
     yield* run(SCHEMA_PROGRAM, stdlib, { database });
     return database;
-  });
+  })
+);
+
+const newSchemaDb = () =>
+  Effect.map(
+    Effect.promise(() => baseSchemaDbPromise),
+    (baseDb) => copyOf(baseDb, [], true)
+  );
 
 describe("render-ui-html", () => {
   it.prop(

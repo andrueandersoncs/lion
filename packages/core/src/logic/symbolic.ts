@@ -13,11 +13,11 @@ import { call } from "@/evaluation/special-forms/function";
 import { lambdaOf } from "@/evaluation/special-forms/lambda";
 import { medianLowerIndex, medianUpperIndex } from "@/logic/aggregate-kernel";
 import { contradictionCertificate, type ProofCertificate, refuteCases } from "@/logic/certificate";
-import { fits } from "@/logic/fit";
+import { fits, isDependentReturnLambda } from "@/logic/fit";
 import { type NumberSym, numberSym, polyAdd, type PolyComparison, polyIntegral, polyPow, polyScale, polySub, polyTryAdd, polyTryMul, polyTrySub, polyWithinLimits } from "@/logic/polynomial";
 import { constant, type Constraint, type Linear, minus, plus, satisfiable, solve as solveLinear, type Sort, sortsFor as sortsForConstraints, times, variable } from "@/logic/solver";
 import { and, ANY_REST_SCHEMA, applyPolySubs, atom, type Cases, compareNumbers, FALSE, fieldsOf, fieldsWithRest, type Formula, fromValue, isConcrete, itemsOf, itemsWithRest, linearText, MOST_WAYS, not, one, OPAQUE_PREDICATES, opaqueKindOf, optionalInner, or, plainOf, polyFormula, product, refusedError, Shapeless, shapeOf, type Sym, symKey, throughNames, tooManyWays, TRUE, truthSym, tryEqual } from "@/logic/symbols";
-import { allowedBy, Atom, buildOf, compareValues, DeferredCall, getOrSet, isListTerm, isLogicVariableName, isPlainObject, type LambdaInfo, lambdaInfo, type LogicForm, LogicValue, LogicVariable, nameOf, recordKeys, type SchemaInfo, schemaOf, show } from "@/logic/terms";
+import { allowedBy, Atom, buildOf, compareValues, DeferredCall, getOrSet, isListTerm, isLogicVariableName, isPlainObject, type LambdaInfo, lambdaInfo, type LogicForm, LogicValue, LogicVariable, nameOf, recordKeys, scalarsetAtoms, scalarsetSpec, type SchemaInfo, schemaOf, show } from "@/logic/terms";
 import { differentUnitsError, wrongUnitError } from "@/modules/quantity";
 import { multiplyUnits as multiplyVerifiedUnits, normalizeUnit as normalizeVerifiedUnit, powerUnit as powerVerifiedUnit, sameUnit as sameVerifiedUnit, type Unit as SymUnit } from "@/modules/quantity-kernel";
 import { daysFromCivilBig, validCivilDate } from "@/numbers/calendar-kernel";
@@ -1053,11 +1053,16 @@ const inline = (fn: unknown, info: LambdaInfo, args: readonly Sym[], context: Co
   const ctx = withGuard(context, guard);
   const contract = fn === undefined ? undefined : (lambdaOf(fn))?.contract;
   const returnSchema = contract?.returns ?? info.returnCheck;
-  if ((Array.isArray(info.written) && (contract === undefined)) || ((info.returns !== undefined) && (returnSchema === undefined))) {
+  const hasDepRet = contract?.dependentReturn !== undefined;
+  if ((Array.isArray(info.written) && (contract === undefined)) || ((info.returns !== undefined) && (returnSchema === undefined) && !(hasDepRet))) {
     return refused("a lambda with a contract");
   }
   const scope = new Map<string, Cases>([...((extraScope ?? [])), ...(bound(((typeof info.written) === "string" ? info.written : info.parameters), args))]);
-  return runBodyWithContracts(info.body, { "context": ctx, "depth": depth + 1, "environment": info.environment, "guard": ctx.guard ?? TRUE, scope }, args, contract?.checks, returnSchema);
+  const where = { "context": ctx, "depth": depth + 1, "environment": info.environment, "guard": ctx.guard ?? TRUE, scope };
+  if (hasDepRet && (info.returns !== undefined)) {
+    return Effect.flatMap(evalContractSchema(info.returns, where), ((depRetSchema) => runBodyWithContracts(info.body, where, args, contract?.checks, depRetSchema)));
+  }
+  return runBodyWithContracts(info.body, where, args, contract?.checks, returnSchema);
 };
 
 const isName = (text: string, scope: ReadonlyMap<string, Cases>, environment: Environment | undefined) =>
@@ -1639,6 +1644,83 @@ const fitsUniformContainer = (sym: Sym, kind: "list" | "record", itemSchema: unk
 });
 };
 
+const fitsInductiveDesc = (sym: Sym, args: readonly unknown[], context: Context, depth: number, open: ReadonlySet<SchemaInfo>): Fit => {
+  if (sym.kind !== "record") {
+    return Effect.succeed(FALSE);
+  }
+  const tagSym = sym.fields.get("tag");
+  if ((tagSym === undefined) || (tagSym.kind !== "value") || ((typeof tagSym.value) !== "string")) {
+    return Effect.succeed(FALSE);
+  }
+  const indName = args[0] as string;
+  const ctors = args[1] as Record<string, Record<string, unknown>>;
+  const tag = tagSym.value as string;
+  if (!(Object.hasOwn(ctors, tag))) {
+    return Effect.succeed(FALSE);
+  }
+  const fields = ctors[tag];
+  if (fields === undefined) {
+    return Effect.succeed(FALSE);
+  }
+  const checks: (readonly [Sym, unknown])[] = [];
+  for (const [fName, fSchema] of Object.entries(fields)) {
+    const fSym = sym.fields.get(fName);
+    if (fSym === undefined) {
+      return Effect.succeed(FALSE);
+    }
+    if (fSchema !== indName) {
+      checks.push(([fSym, fSchema] as const));
+    }
+  }
+  return allFit(checks, context, depth, open);
+};
+
+const fitsExtraBuilt = (sym: Sym, name: string | undefined, args: readonly unknown[], context: Context, depth: number, open: ReadonlySet<SchemaInfo>): Fit | undefined => {
+  if (name === "schema/fn") {
+    const isFn = (sym.kind === "closure") || ((sym.kind === "opaque") && (sym.of === "function")) || ((sym.kind === "value") && ((typeof sym.value) === "function"));
+    return Effect.succeed((isFn ? TRUE : FALSE));
+  }
+  if (name === "schema/dependent") {
+    if (sym.kind !== "record") {
+      return Effect.succeed(FALSE);
+    }
+    const field = args[0] as string;
+    const headSym = sym.fields.get(field);
+    if (headSym === undefined) {
+      return Effect.succeed(FALSE);
+    }
+    const restFields = new Map<string, Sym>();
+    for (const [k, v] of sym.fields) {
+      if (k !== field) {
+        restFields.set(k, v);
+      }
+    }
+    const restSym = { "fields": restFields, "kind": "record" } as Sym;
+    const tailFn = callableOf(fromValue(args[2]));
+    if (tailFn === undefined) {
+      return refused("schema/dependent");
+    }
+    return Effect.gen(function* () {
+  const headFit = yield* fitsOf(headSym, args[1], context, depth, open);
+  if (headFit.length === 0) {
+    return FALSE;
+  }
+  const tailCases = yield* applyCases(tailFn, [one(headSym)], context, (depth + 1));
+  let total: Formula = FALSE;
+  for (const tc of tailCases) {
+    const tailSchema = tc.sym.kind === "closure" ? tc.sym : plainOf(tc.sym);
+    const tFit = yield* fitsOf(restSym, tailSchema, withGuard(context, and(headFit, tc.when)), depth, open);
+    total = or(total, and(and(headFit, tc.when), tFit));
+  }
+  return total;
+});
+  }
+  if (name === "schema/inductive") {
+    return fitsInductiveDesc(sym, args, context, depth, open);
+  }
+  return undefined;
+};
+
 const fitsBuilt = (sym: Sym, name: string | undefined, args: readonly unknown[], context: Context, depth: number, open: ReadonlySet<SchemaInfo>): Fit => {
   switch (name) {
     case "schema/anyOf":
@@ -1653,7 +1735,14 @@ const fitsBuilt = (sym: Sym, name: string | undefined, args: readonly unknown[],
       return fitsUniformContainer(sym, "record", args[0], context, depth);
     case "schema/open":
       return fitsOpen(sym, args, context, depth);
+    case "schema/scalarset":
+      const spec = scalarsetSpec(args);
+      return Effect.succeed(orEqualAnySync(sym, (scalarsetAtoms(spec.domain, spec.size)).map(((atom) => fromValue(atom))), context));
     default:
+      const extra = fitsExtraBuilt(sym, name, args, context, depth, open);
+      if (extra !== undefined) {
+        return extra;
+      }
       return refused((name ?? "a schema"));
   }
 };

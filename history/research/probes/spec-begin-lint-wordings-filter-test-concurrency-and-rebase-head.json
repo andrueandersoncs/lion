@@ -1,0 +1,85 @@
+[
+  {
+    "case": "extract-array-spread-and-begin-control-flow-guards",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/metrics/src/extract-ts.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["string/includes", "src", ["quote", "\"array/spread\""]],
+            ["string/includes", "src", ["quote", "compiles as an IIFE"]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "wordings-test-special-form-filter",
+    "area": "tests",
+    "program": [
+      "begin",
+      [
+        "define",
+        "src",
+        ["repo/read", "packages/core/src/logic/tests/wordings.test.ts"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["string/includes", "src", ["quote", "SPECIAL_FORM_NAMES"]],
+            ["string/includes", "src", ["quote", "Arbitrary.filter"]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "root-test-bounded-concurrency",
+    "area": "tests",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "package.json"]],
+      [
+        "cond",
+        [
+          ["string/includes", "src", ["quote", "turbo test --concurrency=2"]],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "merge-main-stale-rebase-head-ignored",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/metrics/src/merge-main.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["string/includes", "src", ["quote", "rebase-merge"]],
+            [
+              "boolean/not",
+              ["string/includes", "src", ["quote", "\"REBASE_HEAD\""]]
+            ]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

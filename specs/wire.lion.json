@@ -27,6 +27,7 @@
       "names": [
         "ESCAPED_TAG",
         "RATIONAL_TAG",
+        "SCALARSET_TAG",
         "classifyWireKeys",
         "validateRationalPair",
         "wrapWireRecord"
@@ -39,6 +40,12 @@
         "Exact",
         "fromRational",
         "ratio"
+      ]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "ScalarsetAtom"
       ]
     }
   ],
@@ -105,6 +112,14 @@
             "value",
             "Exact"
           ]
+        ],
+        [
+          "not",
+          [
+            "instanceof",
+            "value",
+            "ScalarsetAtom"
+          ]
         ]
       ]
     },
@@ -159,6 +174,50 @@
                     "d"
                   ],
                   "toString"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "tagged"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "instanceof",
+            "value",
+            "ScalarsetAtom"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "tagged",
+              {},
+              "Record<string, unknown>"
+            ],
+            [
+              "set-index!",
+              "tagged",
+              "SCALARSET_TAG",
+              [
+                "array/make",
+                [
+                  ".",
+                  "value",
+                  "domain"
+                ],
+                [
+                  ".",
+                  "value",
+                  "index"
+                ],
+                [
+                  ".",
+                  "value",
+                  "size"
                 ]
               ]
             ],
@@ -357,6 +416,192 @@
       ]
     },
     {
+      "name": "decodeScalarsetTuple",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "tuple",
+          "unknown"
+        ]
+      ],
+      "returns": "Effect.Effect<unknown, LogicError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                "value/array?",
+                "tuple"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "tuple",
+                  "length"
+                ],
+                3
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    "index",
+                    "tuple",
+                    0
+                  ]
+                ],
+                "string"
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isInteger",
+                [
+                  "index",
+                  "tuple",
+                  1
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isInteger",
+                [
+                  "index",
+                  "tuple",
+                  2
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "effect/fail",
+              [
+                "new",
+                "LogicError",
+                {
+                  "message": "Wire scalarset expects a [domain, index, size] triple."
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "domain",
+          [
+            "as",
+            [
+              "index",
+              "tuple",
+              0
+            ],
+            "string"
+          ]
+        ],
+        [
+          "define",
+          "index",
+          [
+            "as",
+            [
+              "index",
+              "tuple",
+              1
+            ],
+            "number"
+          ]
+        ],
+        [
+          "define",
+          "size",
+          [
+            "as",
+            [
+              "index",
+              "tuple",
+              2
+            ],
+            "number"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "number/lessThan",
+              "size",
+              0
+            ],
+            [
+              "number/lessThan",
+              "index",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "index",
+              "size"
+            ]
+          ],
+          [
+            "return",
+            [
+              "effect/fail",
+              [
+                "new",
+                "LogicError",
+                {
+                  "message": "Wire scalarset index is out of bounds for its domain size."
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "effect/succeed",
+            [
+              "new",
+              "ScalarsetAtom",
+              "domain",
+              "index",
+              "size"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "decodeWire",
       "doc": "Decodes a wire-encoded JSON value back into a Lion value, restoring rationals and unwrapping escaped records.",
       "runtimeOnly": true,
@@ -432,6 +677,25 @@
                     "index",
                     "value",
                     "RATIONAL_TAG"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "kind",
+                "scalarset"
+              ],
+              [
+                "return",
+                [
+                  "decodeScalarsetTuple",
+                  [
+                    "index",
+                    "value",
+                    "SCALARSET_TAG"
                   ]
                 ]
               ]

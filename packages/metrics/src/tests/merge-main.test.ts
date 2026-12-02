@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -17,16 +18,21 @@ import {
   MAX_LOAD_SCALE,
 } from "../../../../vitest.shared.ts";
 import { runMergeMain } from "../../merge-main.ts";
+import { cleanGitEnv } from "../merge-driver.ts";
 import {
   classifyPostMergeDirtyFiles,
   DEFAULT_MERGE_RETRIES,
   decideFastForwardRetry,
   detectInProgressOp,
+  discoverBuiltPackagePrefixes,
   evaluateMergeReadiness,
   findAccidentalBareMainWorktree,
   findMainWorktree,
   findMissingResearchReadmeRuns,
   type InProgressGitOp,
+  inspectWorktreeGitState,
+  isDependencyManifestPath,
+  isMutationAnchorSourcePath,
   isTransientMainBlocker,
   MAX_MERGE_RETRIES,
   type MergeBlockerCode,
@@ -539,6 +545,77 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
   );
 
   it.prop(
+    "inspectWorktreeGitState ignores stale REBASE_HEAD files and reports rebase only when rebase-merge or rebase-apply exists",
+    {
+      activeDir: Arbitrary.schema(
+        Schema.Literals(["none", "rebase-merge", "rebase-apply"])
+      ),
+      staleRebaseHead: bool,
+    },
+    ({ activeDir, staleRebaseHead }) => {
+      const dir = mkdtempSync(join(tmpdir(), "lion-merge-main-"));
+      try {
+        spawnSync("git", ["init", "-b", "feature-test"], {
+          cwd: dir,
+          env: cleanGitEnv(),
+        });
+        const gitDir = join(dir, ".git");
+        if (staleRebaseHead) {
+          writeFileSync(
+            join(gitDir, "REBASE_HEAD"),
+            "0123456789abcdef0123456789abcdef01234567\n"
+          );
+        }
+        if (activeDir !== "none") {
+          mkdirSync(join(gitDir, activeDir), { recursive: true });
+        }
+        const state = inspectWorktreeGitState(dir);
+        expect(state.inProgressOp).toBe(
+          activeDir === "none" ? undefined : "rebase"
+        );
+      } finally {
+        rmSync(dir, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 12 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen sets needsInstall iff changedFiles includes bun.lock or any package.json, and .husky/pre-commit runs ultracite fix before affected --run",
+    {
+      manifestFile: Arbitrary.schema(
+        Schema.Literals([
+          "bun.lock",
+          "package.json",
+          "packages/agent/package.json",
+          "packages/core/src/logic/model.ts",
+          "README.md",
+        ])
+      ),
+    },
+    ({ manifestFile }) => {
+      const plan = planPreCommitMergeRegen({
+        changedFiles: [manifestFile],
+        conflicted: [],
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths: [],
+      });
+      const expectedInstall =
+        manifestFile === "bun.lock" ||
+        manifestFile === "package.json" ||
+        manifestFile.endsWith("/package.json");
+      expect(plan.needsInstall).toBe(expectedInstall);
+
+      const hook = readFileSync(join(REPOSITORY, ".husky/pre-commit"), "utf8");
+      const ultraciteAt = hook.indexOf("bunx ultracite fix");
+      const affectedAt = hook.indexOf("bun run affected --run");
+      expect(ultraciteAt).toBeGreaterThanOrEqual(0);
+      expect(affectedAt).toBeGreaterThan(ultraciteAt);
+    },
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
     "findAccidentalBareMainWorktree and evaluateMergeReadiness report main-bare-config with recovery hint iff main checkout is marked bare",
     {
       hasCheckout: bool,
@@ -634,6 +711,128 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
           true
         );
       }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "discoverBuiltPackagePrefixes derives build triggers dynamically from packages/*/package.json scripts.build plus specs/",
+    {
+      hasBuildA: bool,
+      hasBuildB: bool,
+      pkgA: branchName,
+      pkgB: branchName,
+    },
+    ({ hasBuildA, hasBuildB, pkgA, pkgB }) => {
+      const nameA = `a-${pkgA}`;
+      const nameB = `b-${pkgB}`;
+      const root = mkdtempSync(join(tmpdir(), "lion-built-prefixes-"));
+      try {
+        mkdirSync(join(root, "packages", nameA), { recursive: true });
+        mkdirSync(join(root, "packages", nameB), { recursive: true });
+        writeFileSync(
+          join(root, "packages", nameA, "package.json"),
+          JSON.stringify({
+            name: `@test/${nameA}`,
+            scripts: hasBuildA
+              ? { build: "bun run build" }
+              : { test: "vitest" },
+          })
+        );
+        writeFileSync(
+          join(root, "packages", nameB, "package.json"),
+          JSON.stringify({
+            name: `@test/${nameB}`,
+            scripts: hasBuildB ? { build: "vite build" } : {},
+          })
+        );
+        const prefixes = discoverBuiltPackagePrefixes(root);
+        const expected = [
+          ...(hasBuildA ? [`packages/${nameA}/`] : []),
+          ...(hasBuildB ? [`packages/${nameB}/`] : []),
+          "specs/",
+        ].sort();
+        expect(prefixes).toEqual(expected);
+
+        const planA = planPreCommitMergeRegen({
+          buildPrefixes: prefixes,
+          changedFiles: [`packages/${nameA}/src/index.ts`],
+          conflicted: [],
+          generatedTargets: STATIC_GENERATED_FILES,
+          sentinelPaths: [],
+        });
+        expect(planA.needsBuild).toBe(hasBuildA);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+
+      const livePrefixes = discoverBuiltPackagePrefixes(REPOSITORY);
+      expect(livePrefixes).toContain("packages/core/");
+      expect(livePrefixes).toContain("packages/cli/");
+      expect(livePrefixes).toContain("packages/site-runtime/");
+      expect(livePrefixes).toContain("specs/");
+      expect(
+        planPreCommitMergeRegen({
+          buildPrefixes: livePrefixes,
+          changedFiles: ["packages/site-runtime/src/index.ts"],
+          conflicted: [],
+          generatedTargets: STATIC_GENERATED_FILES,
+          sentinelPaths: [],
+        }).needsBuild
+      ).toBe(true);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen sets needsInstall iff bun.lock or any workspace package.json changed, and needsReanchor iff anchor-bearing sources changed",
+    {
+      manifestKind: Arbitrary.schema(
+        Schema.Literals(["none", "bun.lock", "root-pkg", "workspace-pkg"])
+      ),
+      pkg: branchName,
+      reanchorKind: Arbitrary.schema(
+        Schema.Literals([
+          "none",
+          "spec",
+          "core-src",
+          "message-rules",
+          "mutations",
+        ])
+      ),
+    },
+    ({ manifestKind, pkg, reanchorKind }) => {
+      const manifestPaths: Record<typeof manifestKind, string> = {
+        "bun.lock": "bun.lock",
+        none: `packages/${pkg}/src/readme.md`,
+        "root-pkg": "package.json",
+        "workspace-pkg": `packages/${pkg}/package.json`,
+      };
+      const manifestFile = manifestPaths[manifestKind];
+      expect(isDependencyManifestPath(manifestFile)).toBe(
+        manifestKind !== "none"
+      );
+
+      const anchorPaths: Record<typeof reanchorKind, string> = {
+        "core-src": `packages/core/src/logic/${pkg}.ts`,
+        "message-rules": "packages/metrics/src/message-rules.json",
+        mutations: "packages/metrics/src/mutations.ts",
+        none: `docs-model/${pkg}.json`,
+        spec: `specs/${pkg}.lion.json`,
+      };
+      const anchorFile = anchorPaths[reanchorKind];
+      expect(isMutationAnchorSourcePath(anchorFile)).toBe(
+        reanchorKind !== "none"
+      );
+
+      const plan = planPreCommitMergeRegen({
+        changedFiles: [manifestFile, anchorFile],
+        conflicted: [],
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths: [],
+      });
+      expect(plan.needsInstall).toBe(manifestKind !== "none");
+      expect(plan.needsReanchor).toBe(reanchorKind !== "none");
     },
     { arbitrary: { runs: 40 } }
   );

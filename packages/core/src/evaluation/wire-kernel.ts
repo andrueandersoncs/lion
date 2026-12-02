@@ -8,7 +8,7 @@
  * - [prove] validateRationalPair enforces digit budget for all maxDigits >= 2 and rejects zero denominators or malformed pairs (proved: true, proof/valid?: true)
  */
 
-export type WireRecordKind = "escaped" | "plain" | "rational";
+export type WireRecordKind = "escaped" | "plain" | "rational" | "scalarset";
 
 export type RationalPairStatus = "bad-pair" | "ok" | "too-many-digits" | "zero-denominator";
 
@@ -17,6 +17,9 @@ export const RATIONAL_TAG: string = "$lion/rational";
 
 /** Wire envelope tag for escaping user objects that collide with wire tags. */
 export const ESCAPED_TAG: string = "$lion/escaped";
+
+/** Wire envelope tag for lossless scalarset atom values. */
+export const SCALARSET_TAG: string = "$lion/scalarset";
 
 const WIRE_DIGITS: string = "0123456789";
 
@@ -32,6 +35,9 @@ export const classifyWireKeys = (keys: readonly string[]): WireRecordKind => {
   }
   if (((keys).at(0) ?? "") === ESCAPED_TAG) {
     return (("escaped") as unknown as WireRecordKind);
+  }
+  if (((keys).at(0) ?? "") === SCALARSET_TAG) {
+    return (("scalarset") as unknown as WireRecordKind);
   }
   return (("plain") as unknown as WireRecordKind);
 };

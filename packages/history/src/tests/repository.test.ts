@@ -5,13 +5,17 @@
  * of those commits, by `git rev-list`.
  */
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { WORKING_TREE } from "../git.ts";
 import {
   ask,
   claimsOf,
+  findUnindexedNegatedSchemaScans,
   type Notes,
+  preludeOf,
   REPOSITORY,
   readSources,
 } from "../record.ts";
@@ -93,7 +97,7 @@ const shipped = Effect.runPromise(
   ask(sources, [
     "find",
     ["array/make", "?c", "?r"],
-    ["and", ["names", "?c", "?_"], ["shipped_in", "?c", "?r"]],
+    ["and", ["shipped_in", "?c", "?r"], ["names", "?c", "?_"]],
   ]) as Effect.Effect<[string, string][], unknown>
 );
 
@@ -132,4 +136,50 @@ describe("the repository's record", () => {
       }),
     { arbitrary: { runs: 200 } }
   );
+
+  it.prop(
+    "forbids O(N^2) unindexed schema/open scans inside negated Datalog rules",
+    {
+      boundKey: Arbitrary.schema(Schema.Boolean),
+      rel: Arbitrary.schema(Schema.Literals(["claim", "note", "entry"])),
+      rule: Arbitrary.schema(
+        Schema.Literals(["predicted", "checked", "derived"])
+      ),
+    },
+    ({ boundKey, rel, rule }) => {
+      const program = [
+        "begin",
+        [
+          "rule",
+          [rule, "?x"],
+          ["source", "?x", ...(boundKey ? ["?k"] : ["?_"])],
+          [
+            "not",
+            [
+              rel,
+              boundKey ? "?k" : "?unbound",
+              ["schema/open", { kind: "example" }],
+            ],
+          ],
+        ],
+      ];
+      const hits = findUnindexedNegatedSchemaScans(program);
+      if (boundKey) {
+        expect(hits).toEqual([]);
+      } else {
+        expect(hits).toEqual([{ relation: rel, rule }]);
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it("keeps live history and research prelude rules free of unindexed negated schema/open scans", () => {
+    const core = JSON.parse(
+      readFileSync(join(REPOSITORY, "history/core.json"), "utf8")
+    );
+    expect(findUnindexedNegatedSchemaScans(["begin", ...preludeOf()])).toEqual(
+      []
+    );
+    expect(findUnindexedNegatedSchemaScans(core)).toEqual([]);
+  });
 });

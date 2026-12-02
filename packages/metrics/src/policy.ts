@@ -12,7 +12,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
 import { measureSource } from "./code.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
-import { mutated } from "./mutation.ts";
+import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
 import type { Source } from "./sources.ts";
 import { messagesIn } from "./vocabulary.ts";
@@ -85,6 +85,7 @@ export interface GuaranteeErrorFact {
 }
 
 export interface MutationCatalogFact {
+  readonly autoRecoverable?: number;
   readonly stale: number;
   readonly total: number;
 }
@@ -103,6 +104,14 @@ export interface FrictionLessonFact {
   readonly source: string;
   readonly status: string;
   readonly surface: string;
+}
+
+export interface WorkspaceTestConfigFact {
+  readonly dir: string;
+  readonly hasTests: boolean;
+  readonly hasVitestConfig: boolean;
+  readonly pkg: string;
+  readonly testScript: string;
 }
 
 export interface TurboBuildTaskFact {
@@ -150,6 +159,7 @@ export interface RepoFacts {
   readonly workspaceDeclaredDeps?: readonly WorkspaceDepRangeFact[];
   readonly workspaceDeps: readonly (readonly [string, string])[];
   readonly workspacePkgs: readonly WorkspacePackageFact[];
+  readonly workspaceTestConfigs?: readonly WorkspaceTestConfigFact[];
 }
 
 export interface PolicyViolation {
@@ -781,20 +791,12 @@ const collectMutationCatalog = (
   if (!existsSync(join(repoRoot, "packages/metrics/src/mutations.ts"))) {
     return undefined;
   }
-  const cache = new Map<string, string | undefined>();
-  let stale = 0;
-  for (const mutation of MUTATIONS) {
-    let text = cache.get(mutation.file);
-    if (!cache.has(mutation.file)) {
-      const fullPath = join(repoRoot, mutation.file);
-      text = existsSync(fullPath) ? readFileSync(fullPath, "utf8") : undefined;
-      cache.set(mutation.file, text);
-    }
-    if (text === undefined || mutated(text, mutation) === undefined) {
-      stale += 1;
-    }
-  }
-  return { stale, total: MUTATIONS.length };
+  const plan = planMutationReanchors(MUTATIONS, repoRoot);
+  return {
+    autoRecoverable: plan.recoverable.length,
+    stale: plan.recoverable.length + plan.manual.length,
+    total: MUTATIONS.length,
+  };
 };
 
 const WHITESPACE_RE = /\s/;
@@ -1107,6 +1109,50 @@ const collectFrictionLedgerData = (repoRoot: string) => {
   };
 };
 
+const hasTestFilesUnder = (dir: string): boolean => {
+  if (!existsSync(dir)) {
+    return false;
+  }
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (hasTestFilesUnder(full)) {
+        return true;
+      }
+    } else if (
+      entry.isFile() &&
+      (entry.name.endsWith(".test.ts") || entry.name.endsWith(".test.tsx"))
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
+
+/**
+ * Collects per-workspace Vitest configuration and `scripts.test` metadata so
+ * Lion's repo policy can verify uniform `vitest.config.ts` coverage and forbid
+ * post-`vitest run &&` test scripts that break CLI argument forwarding.
+ */
+export const collectWorkspaceTestConfigs = (
+  repoRoot: string,
+  workspacePkgs: readonly WorkspacePackageFact[]
+): WorkspaceTestConfigFact[] =>
+  workspacePkgs.map((pkg) => {
+    const pkgDir = join(repoRoot, pkg.dir);
+    const manifestPath = join(pkgDir, "package.json");
+    const manifest = existsSync(manifestPath)
+      ? readJsonFile<{ scripts?: Record<string, string> }>(manifestPath)
+      : {};
+    return {
+      dir: pkg.dir,
+      hasTests: hasTestFilesUnder(join(pkgDir, "src")),
+      hasVitestConfig: existsSync(join(pkgDir, "vitest.config.ts")),
+      pkg: pkg.name,
+      testScript: manifest.scripts?.test ?? "",
+    };
+  });
+
 const REQUIRED_BUILD_TEST_EXCLUSIONS = [
   "$TURBO_DEFAULT$",
   "!src/**/*.test.ts",
@@ -1322,6 +1368,10 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const mutationCatalog = collectMutationCatalog(repoRoot);
   const lockData = collectLockfileSyncData(repoRoot);
   const frictionData = collectFrictionLedgerData(repoRoot);
+  const workspaceTestConfigs = collectWorkspaceTestConfigs(
+    repoRoot,
+    pkgData.workspacePkgs
+  );
   const turboData = collectTurboConfigData(repoRoot);
   const manifestDuplicateKeys = collectManifestDuplicateKeys(repoRoot);
   const stdlibFns = Object.keys(lion.stdlib).filter(
@@ -1368,6 +1418,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     workspaceDeclaredDeps: lockData.workspaceDeclaredDeps,
     workspaceDeps: pkgData.workspaceDeps,
     workspacePkgs: pkgData.workspacePkgs,
+    workspaceTestConfigs,
   };
 };
 
@@ -1415,6 +1466,16 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   }
   pushUnary(atoms, "verified_gate", facts.verifiedGates);
   pushUnary(atoms, "duplicate_friction_lesson", facts.duplicateFrictionLessons);
+  for (const tc of facts.workspaceTestConfigs ?? []) {
+    atoms.push([
+      "workspace_test_config",
+      q(tc.pkg),
+      q(tc.dir),
+      tc.hasTests,
+      tc.hasVitestConfig,
+      q(tc.testScript),
+    ]);
+  }
   pushUnary(atoms, "turbo_duplicate_key", facts.turboDuplicateKeys);
   for (const dup of facts.manifestDuplicateKeys ?? []) {
     atoms.push(["manifest_duplicate_key", q(dup.file), q(dup.key)]);
@@ -1522,6 +1583,12 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
       facts.mutationCatalog.total,
       facts.mutationCatalog.stale,
     ]);
+    if (facts.mutationCatalog.autoRecoverable !== undefined) {
+      atoms.push([
+        "auto_recoverable_mutations",
+        facts.mutationCatalog.autoRecoverable,
+      ]);
+    }
   }
   pushLockAndFrictionAtoms(atoms, facts);
   return atoms;
@@ -1800,6 +1867,15 @@ export const formatPolicyHint = (
   }
   if (violation.kind === "guarantee-limit-drift") {
     return "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`";
+  }
+  if (violation.kind === "auto-recoverable-mutations") {
+    return "run `bun run mutate --reanchor --write` to apply auto-recoverable formatting-drift anchors";
+  }
+  if (violation.kind === "missing-vitest-project-config") {
+    return `add ${violation.detail} importing sharedVitestTestConfig from ../../vitest.shared.ts`;
+  }
+  if (violation.kind === "chained-vitest-test-script") {
+    return `keep scripts.test ending with "vitest run" (move post-test checks into a separate script) so CLI file filters forward to Vitest`;
   }
   return undefined;
 };

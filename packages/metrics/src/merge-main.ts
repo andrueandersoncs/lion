@@ -5,7 +5,7 @@
  * `index.lock`, or uncommitted files.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   cleanGitEnv,
@@ -445,15 +445,80 @@ export interface PreCommitMergeRegenPlan {
   readonly needsBuild: boolean;
   readonly needsDocs: boolean;
   readonly needsHistory: boolean;
+  readonly needsInstall: boolean;
+  readonly needsReanchor: boolean;
 }
 
-const BUILD_TRIGGER_PREFIXES = [
-  "packages/core/",
-  "packages/cli/",
-  "packages/ui/",
-  "packages/typesafe-ai/",
+const WORKSPACE_PACKAGE_JSON_RE = /^packages\/[^/]+\/package\.json$/;
+
+/** True when `file` is a workspace manifest or lockfile requiring `bun install --frozen-lockfile`. */
+export const isDependencyManifestPath = (file: string): boolean =>
+  file === "bun.lock" ||
+  file === "package.json" ||
+  WORKSPACE_PACKAGE_JSON_RE.test(file);
+
+const MUTATION_ANCHOR_SOURCE_PREFIXES = [
+  "packages/core/src/",
   "specs/",
 ] as const;
+
+const MUTATION_ANCHOR_SOURCE_FILES = new Set([
+  "packages/metrics/src/message-rules.json",
+  "packages/metrics/src/mutations.ts",
+]);
+
+/** True when `file` can shift mutation anchors and warrants `bun run mutate --reanchor --write`. */
+export const isMutationAnchorSourcePath = (file: string): boolean =>
+  MUTATION_ANCHOR_SOURCE_FILES.has(file) ||
+  MUTATION_ANCHOR_SOURCE_PREFIXES.some((prefix) => file.startsWith(prefix));
+
+const DEFAULT_BUILD_TRIGGER_PREFIXES = [
+  "packages/agent/",
+  "packages/cli/",
+  "packages/core/",
+  "packages/examples/",
+  "packages/repl/",
+  "packages/site-runtime/",
+  "packages/typesafe-ai/",
+  "packages/ui/",
+  "specs/",
+] as const;
+
+/**
+ * Dynamically discovers every workspace package prefix (`packages/<name>/`)
+ * whose `package.json` declares a non-empty `scripts.build`, plus `"specs/"`,
+ * so `merge-main` never misses a compiled package when deciding `needsBuild`.
+ */
+export const discoverBuiltPackagePrefixes = (
+  repoRoot: string
+): readonly string[] => {
+  const packagesDir = join(repoRoot, "packages");
+  const prefixes: string[] = [];
+  if (existsSync(packagesDir)) {
+    for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) {
+        continue;
+      }
+      const pkgPath = join(packagesDir, entry.name, "package.json");
+      if (!existsSync(pkgPath)) {
+        continue;
+      }
+      try {
+        const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+          readonly scripts?: Readonly<Record<string, unknown>>;
+        };
+        const buildScript = parsed.scripts?.build;
+        if (typeof buildScript === "string" && buildScript.trim().length > 0) {
+          prefixes.push(`packages/${entry.name}/`);
+        }
+      } catch {
+        // Ignore unreadable manifest; policy checks package.json validity.
+      }
+    }
+  }
+  prefixes.push("specs/");
+  return prefixes.sort();
+};
 
 const HISTORY_SOURCE_PREFIXES = [
   "history/notes/",
@@ -474,17 +539,18 @@ const isHistorySourcePath = (file: string): boolean =>
  * Plans the pre-commit merge resolution and regeneration actions for
  * `bun run merge-main` before `git commit --no-edit` runs:
  * - Stops immediately if any handwritten file conflicted.
- * - Schedules `bun run build` whenever merged changes touch compiled workspace
- *   packages (`@lionlang/core`, `@lionlang/cli`, `@lionlang/ui`,
- *   `@lionlang/typesafe-ai`) or `specs/` so downstream `history write` / `docs`
- *   never evaluate against stale `dist/` artifacts.
+ * - Schedules `bun install --frozen-lockfile` (`needsInstall`) whenever merged
+ *   changes touch `bun.lock` or any `package.json` so workspace `node_modules`
+ *   stays synced before build/pre-commit.
+ * - Schedules `bun run build` whenever merged changes touch any compiled
+ *   workspace package (`discoverBuiltPackagePrefixes`) or `specs/` so
+ *   downstream `history write` / `docs` never evaluate against stale `dist/`.
  * - Combines conflicted generated outputs, `lion-generated` sentinel paths, and
- *   merged history source files (`history/notes/`, `history/releases/`,
- *   `history/research/probes/`, `history/core.json`, `history/outputs.json`) to
- *   determine whether `bun run docs` and/or `bun run history write` must run
- *   before committing (eliminating post-merge dirty working trees).
+ *   merged history source files to determine whether `bun run docs` and/or
+ *   `bun run history write` must run before committing.
  */
 export const planPreCommitMergeRegen = (input: {
+  readonly buildPrefixes?: readonly string[];
   readonly changedFiles: readonly string[];
   readonly conflicted: readonly string[];
   readonly generatedTargets: ReadonlySet<string>;
@@ -498,17 +564,22 @@ export const planPreCommitMergeRegen = (input: {
     ...new Set([...generated, ...input.sentinelPaths]),
   ].sort();
   const actions = regenActionsFor(allGenerated);
+  const buildPrefixes = input.buildPrefixes ?? DEFAULT_BUILD_TRIGGER_PREFIXES;
   const needsBuild = input.changedFiles.some((file) =>
-    BUILD_TRIGGER_PREFIXES.some((prefix) => file.startsWith(prefix))
+    buildPrefixes.some((prefix) => file.startsWith(prefix))
   );
   const needsHistory =
     actions.history || input.changedFiles.some(isHistorySourcePath);
+  const needsInstall = input.changedFiles.some(isDependencyManifestPath);
+  const needsReanchor = input.changedFiles.some(isMutationAnchorSourcePath);
   return {
     generatedPathsToStage: allGenerated,
     handwrittenConflicts: handwritten,
     needsBuild,
     needsDocs: actions.docs,
     needsHistory,
+    needsInstall,
+    needsReanchor,
   };
 };
 

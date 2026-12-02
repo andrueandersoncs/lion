@@ -141,7 +141,7 @@
   ],
   "interfaces": {
     "private:Lambda": "{\n  readonly body: LionExpressionType;\n  compiled: Compiled | undefined;\n  /** Its contracts: the parameters as written, and each one's schema. */\n  readonly contract: Contract | undefined;\n  /** The names its body defines, which a call declares from its start. */\n  readonly defined: readonly string[];\n  readonly environment: Environment | undefined;\n  /** The name the `define` that bound it gave it, for its failures. */\n  name: string | undefined;\n  readonly parameters: readonly string[];\n  /** AST-site-keyed proven contract check sites elided at runtime. */\n  provenSites?: Set<string>;\n  /** Whether its one parameter is bound to the list of every argument. */\n  readonly rest: boolean;\n  /** The scope its form is written in, which settles what its strings mean. */\n  readonly scope: Scope | undefined;\n}",
-    "private:Contract": "{\n  readonly checks: readonly unknown[];\n  readonly returns?: unknown;\n  readonly returnWritten?: LionExpressionType;\n  readonly written?: readonly unknown[];\n}",
+    "private:Contract": "{\n  readonly checks: readonly unknown[];\n  readonly dependentChecks?: readonly (Compiled | undefined)[];\n  readonly dependentReturn?: Compiled;\n  readonly returns?: unknown;\n  readonly returnWritten?: LionExpressionType;\n  readonly written?: readonly unknown[];\n}",
     "private:FreeEntry": "{\n  readonly isQuoted: boolean;\n  readonly name: string;\n  readonly value: unknown;\n}",
     "private:CycleState": "{\n  readonly allocateOuter: (preferred: string, closedValue: unknown) => string;\n  readonly allRefNames: ReadonlySet<string>;\n  readonly binder: ReadonlyMap<unknown, string>;\n  readonly closed: Map<unknown, unknown>;\n  readonly compoundDefines: LionExpressionType[];\n  readonly compoundNames: Set<string>;\n  readonly inCycle: ReadonlySet<unknown>;\n  readonly outerNames: string[];\n  readonly usedBinders: ReadonlySet<string>;\n}"
   },
@@ -209,6 +209,69 @@
   ],
   "functions": [
     {
+      "name": "referencesAny",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "form",
+          "unknown"
+        ],
+        [
+          "names",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "names",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "define",
+          "refs",
+          [
+            "references",
+            "form"
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "names",
+            "some",
+            [
+              "lambda",
+              [
+                "name"
+              ],
+              [
+                ".call",
+                "refs",
+                "has",
+                "name"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "collectLambda",
       "export": false,
       "runtimeOnly": true,
@@ -262,10 +325,7 @@
             ]
           ],
           [
-            "begin",
-            [
-              "return"
-            ]
+            "return"
           ]
         ],
         [
@@ -277,17 +337,79 @@
           ]
         ],
         [
-          "for-of",
-          "schema",
+          "define",
+          "schemas",
           [
             "parameterSchemas",
             "parameters"
+          ]
+        ],
+        [
+          "for-of",
+          [
+            "at",
+            "schema"
           ],
           [
-            "collect",
-            "schema",
-            false,
-            "into"
+            ".call",
+            "schemas",
+            "entries"
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                "schema",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "earlier",
+                [
+                  ".call",
+                  "names",
+                  "slice",
+                  0,
+                  "at"
+                ]
+              ],
+              [
+                "for-of",
+                [
+                  "name",
+                  "isQuoted"
+                ],
+                [
+                  "references",
+                  "schema"
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "earlier",
+                      "includes",
+                      "name"
+                    ]
+                  ],
+                  [
+                    "collect",
+                    "name",
+                    "isQuoted",
+                    "into"
+                  ]
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -303,12 +425,32 @@
             ]
           ],
           [
-            "begin",
+            "for-of",
             [
-              "collect",
-              "returnSchema",
-              false,
-              "into"
+              "name",
+              "isQuoted"
+            ],
+            [
+              "references",
+              "returnSchema"
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "names",
+                  "includes",
+                  "name"
+                ]
+              ],
+              [
+                "collect",
+                "name",
+                "isQuoted",
+                "into"
+              ]
             ]
           ]
         ],
@@ -334,13 +476,10 @@
               ]
             ],
             [
-              "begin",
-              [
-                "collect",
-                "name",
-                "isQuoted",
-                "into"
-              ]
+              "collect",
+              "name",
+              "isQuoted",
+              "into"
             ]
           ]
         ]
@@ -661,6 +800,279 @@
       ]
     },
     {
+      "name": "partialParamEnv",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "values",
+          "readonly unknown[]"
+        ],
+        [
+          "count",
+          "number"
+        ]
+      ],
+      "returns": "Environment",
+      "body": [
+        "begin",
+        [
+          "define",
+          "bindings",
+          [
+            "new",
+            "Map<string, unknown>"
+          ]
+        ],
+        [
+          "for-of",
+          [
+            "at",
+            "parameter"
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "lambda",
+              "parameters"
+            ],
+            "entries"
+          ],
+          [
+            "if",
+            [
+              "number/lessThan",
+              "at",
+              "count"
+            ],
+            [
+              ".call",
+              "bindings",
+              "set",
+              "parameter",
+              [
+                "index",
+                "values",
+                "at"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "bindings",
+              "bindings"
+            ],
+            [
+              "kv",
+              "body",
+              true
+            ],
+            [
+              "kv",
+              "made",
+              [
+                "makingScope"
+              ]
+            ],
+            [
+              "kv",
+              "parent",
+              [
+                ".",
+                "lambda",
+                "environment"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkParamSlot",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "contract",
+          "Contract"
+        ],
+        [
+          "values",
+          "readonly unknown[]"
+        ],
+        [
+          "at",
+          "number"
+        ],
+        [
+          "now",
+          "number"
+        ]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "define",
+          "dep",
+          [
+            "index",
+            [
+              "??",
+              [
+                ".",
+                "contract",
+                "dependentChecks"
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            "at"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "dep",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "env",
+              [
+                "partialParamEnv",
+                "lambda",
+                "values",
+                "at"
+              ]
+            ],
+            [
+              "return",
+              [
+                "andThen",
+                [
+                  "dep",
+                  "env",
+                  "now"
+                ],
+                "now",
+                [
+                  "lambda",
+                  [
+                    "schema",
+                    "later"
+                  ],
+                  [
+                    "applyIn",
+                    "assertFit",
+                    [
+                      "array/make",
+                      [
+                        "index",
+                        "values",
+                        "at"
+                      ],
+                      "schema"
+                    ],
+                    [
+                      "quote",
+                      "schema/assert"
+                    ],
+                    [
+                      ".",
+                      "lambda",
+                      "environment"
+                    ],
+                    "later"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "schema",
+          [
+            "index",
+            [
+              ".",
+              "contract",
+              "checks"
+            ],
+            "at"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "schema",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "index",
+              "values",
+              "at"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "applyIn",
+            "assertFit",
+            [
+              "array/make",
+              [
+                "index",
+                "values",
+                "at"
+              ],
+              "schema"
+            ],
+            [
+              "quote",
+              "schema/assert"
+            ],
+            [
+              ".",
+              "lambda",
+              "environment"
+            ],
+            "now"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "checked",
       "doc": "The arguments of a call, each that a contract covers checked as `schema/assert` checks it, where the call is made: a misfit fails before the body runs, so the failure leaves the caller first. A check of a value that waits for a logic variable waits too, as any call does.",
       "export": false,
@@ -715,12 +1127,13 @@
             [
               "begin",
               [
-                "for",
-                [
-                  "let",
-                  "at",
-                  "start"
-                ],
+                "let",
+                "at",
+                "start",
+                "number"
+              ],
+              [
+                "while",
                 [
                   "number/lessThan",
                   "at",
@@ -731,119 +1144,78 @@
                   ]
                 ],
                 [
-                  "assign",
-                  "at",
-                  "+=",
-                  1
-                ],
-                [
                   "define",
-                  "schema",
+                  "result",
                   [
-                    "index",
-                    [
-                      ".",
-                      "contract",
-                      "checks"
-                    ],
-                    "at"
+                    "checkParamSlot",
+                    "lambda",
+                    "contract",
+                    "values",
+                    "at",
+                    "now"
                   ]
                 ],
                 [
                   "if",
                   [
-                    "not",
-                    [
-                      "=",
-                      "schema",
-                      [
-                        "undefined"
-                      ]
-                    ]
+                    "instanceof",
+                    "result",
+                    "Pending"
                   ],
                   [
-                    "begin",
+                    "return",
                     [
-                      "define",
+                      "andThen",
                       "result",
+                      "now",
                       [
-                        "applyIn",
-                        "assertFit",
+                        "lambda",
                         [
-                          "array/make",
+                          "value",
+                          "later"
+                        ],
+                        [
+                          "begin",
                           [
-                            "index",
+                            "set-index!",
                             "values",
-                            "at"
+                            "at",
+                            "value"
                           ],
-                          "schema"
-                        ],
-                        "schema/assert",
-                        [
-                          ".",
-                          "lambda",
-                          "environment"
-                        ],
-                        "now"
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "instanceof",
-                        "result",
-                        "Pending"
-                      ],
-                      [
-                        "begin",
-                        [
-                          "return",
                           [
-                            "andThen",
-                            "result",
-                            "now",
+                            "return",
                             [
-                              "lambda",
+                              "ts/call",
                               [
-                                "value",
-                                "later"
+                                "global",
+                                "from"
                               ],
                               [
-                                "begin",
-                                [
-                                  "set-index!",
-                                  "values",
-                                  "at",
-                                  "value"
-                                ],
-                                [
-                                  "return",
-                                  [
-                                    "ts/call",
-                                    [
-                                      "global",
-                                      "from"
-                                    ],
-                                    [
-                                      "number/add",
-                                      "at",
-                                      1
-                                    ],
-                                    "later"
-                                  ]
-                                ]
-                              ]
+                                "number/add",
+                                "at",
+                                1
+                              ],
+                              "later"
                             ]
                           ]
                         ]
                       ]
-                    ],
-                    [
-                      "set-index!",
-                      "values",
-                      "at",
-                      "result"
                     ]
+                  ]
+                ],
+                [
+                  "set-index!",
+                  "values",
+                  "at",
+                  "result"
+                ],
+                [
+                  "set!",
+                  "at",
+                  [
+                    "number/add",
+                    "at",
+                    1
                   ]
                 ]
               ],
@@ -858,6 +1230,7 @@
         [
           "return",
           [
+            "ts/call",
             "from",
             0,
             "depth"
@@ -1238,25 +1611,83 @@
         [
           "if",
           [
-            "ts/opt-mcall",
+            "and",
             [
-              "?.",
-              "contract",
-              "checks"
-            ],
-            "some",
-            [
-              "lambda",
+              "not",
               [
-                "c"
+                "=",
+                "contract",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "or",
+              [
+                ".call",
+                [
+                  ".",
+                  "contract",
+                  "checks"
+                ],
+                "some",
+                [
+                  "lambda",
+                  [
+                    "c"
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "c",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ]
               ],
               [
-                "not",
+                "and",
                 [
-                  "=",
-                  "c",
+                  "not",
                   [
-                    "undefined"
+                    "=",
+                    [
+                      ".",
+                      "contract",
+                      "dependentChecks"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "contract",
+                    "dependentChecks"
+                  ],
+                  "some",
+                  [
+                    "lambda",
+                    [
+                      "c"
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "c",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -1536,6 +1967,106 @@
       ]
     },
     {
+      "name": "checkDependentReturn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "result",
+          "unknown"
+        ],
+        [
+          "depReturn",
+          "Compiled"
+        ],
+        [
+          "scope",
+          "Environment"
+        ],
+        [
+          "depth",
+          "number"
+        ]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "define",
+          "checkedResult",
+          [
+            "andThen",
+            "result",
+            "depth",
+            [
+              "lambda",
+              [
+                "value",
+                "now"
+              ],
+              [
+                "andThen",
+                [
+                  "depReturn",
+                  "scope",
+                  "now"
+                ],
+                "now",
+                [
+                  "lambda",
+                  [
+                    "retSchema",
+                    "later"
+                  ],
+                  [
+                    "applyIn",
+                    "assertFit",
+                    [
+                      "array/make",
+                      "value",
+                      "retSchema"
+                    ],
+                    [
+                      "quote",
+                      "schema/assert"
+                    ],
+                    "scope",
+                    "later"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "instanceof",
+                "checkedResult",
+                "Pending"
+              ],
+              [
+                "blameLambda",
+                "lambda",
+                "checkedResult"
+              ]
+            ],
+            [
+              "else",
+              "checkedResult"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "runBody",
       "doc": "Runs a Lion function's body with its parameters bound to the values given.",
       "export": false,
@@ -1759,6 +2290,43 @@
                 "returnSchema",
                 "depth"
               ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "depReturn",
+          [
+            "?.",
+            [
+              ".",
+              "lambda",
+              "contract"
+            ],
+            "dependentReturn"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "depReturn",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "checkDependentReturn",
+              "lambda",
+              "result",
+              "depReturn",
+              "scope",
+              "depth"
             ]
           ]
         ],
@@ -2231,6 +2799,202 @@
       ]
     },
     {
+      "name": "compileParamSchemas",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "names",
+          "readonly string[]"
+        ],
+        [
+          "schemas",
+          "readonly unknown[]"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
+      ],
+      "returns": "{ readonly staticCompiled: readonly Compiled[]; readonly dependentChecks: readonly (Compiled | undefined)[]; readonly hasDependent: boolean }",
+      "body": [
+        "begin",
+        [
+          "define",
+          "staticCompiled",
+          [
+            "array/make"
+          ],
+          "Compiled[]"
+        ],
+        [
+          "define",
+          "dependentChecks",
+          [
+            "array/make"
+          ],
+          "(Compiled | undefined)[]"
+        ],
+        [
+          "let",
+          "hasDependent",
+          false,
+          "boolean"
+        ],
+        [
+          "for-of",
+          [
+            "at",
+            "schema"
+          ],
+          [
+            ".call",
+            "schemas",
+            "entries"
+          ],
+          [
+            "if",
+            [
+              "=",
+              "schema",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                ".call",
+                "staticCompiled",
+                "push",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "dependentChecks",
+                "push",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "earlier",
+            [
+              ".call",
+              "names",
+              "slice",
+              0,
+              "at"
+            ]
+          ],
+          [
+            "if",
+            [
+              "referencesAny",
+              "schema",
+              "earlier"
+            ],
+            [
+              "begin",
+              [
+                "set!",
+                "hasDependent",
+                true
+              ],
+              [
+                ".call",
+                "staticCompiled",
+                "push",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "dependentChecks",
+                "push",
+                [
+                  "compile",
+                  [
+                    "as",
+                    "schema",
+                    "LionExpressionType"
+                  ],
+                  [
+                    "scopeWith",
+                    "earlier",
+                    "scope"
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "staticCompiled",
+            "push",
+            [
+              "compile",
+              [
+                "as",
+                "schema",
+                "LionExpressionType"
+              ],
+              "scope"
+            ]
+          ],
+          [
+            ".call",
+            "dependentChecks",
+            "push",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "dependentChecks",
+              "dependentChecks"
+            ],
+            [
+              "kv",
+              "hasDependent",
+              "hasDependent"
+            ],
+            [
+              "kv",
+              "staticCompiled",
+              "staticCompiled"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "compileLambda",
       "doc": "Makes a lambda that closes over the scope it is made in. Its body is compiled in a scope of its own, which declares its parameters and the names its body defines, inside the scope the form is written in.",
       "localNames": [
@@ -2294,33 +3058,6 @@
         ],
         [
           "define",
-          "compiledReturn",
-          [
-            "cond",
-            [
-              [
-                "=",
-                "returnSchema",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "else",
-              [
-                "compile",
-                "returnSchema",
-                "scope"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
           "schemas",
           [
             "cond",
@@ -2365,6 +3102,88 @@
           ]
         ],
         [
+          "define",
+          "returnIsDep",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "returnSchema",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "referencesAny",
+              "returnSchema",
+              "names"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "compiledReturn",
+          [
+            "cond",
+            [
+              [
+                "or",
+                [
+                  "=",
+                  "returnSchema",
+                  [
+                    "undefined"
+                  ]
+                ],
+                "returnIsDep"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "compile",
+                "returnSchema",
+                "scope"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "dependentReturn",
+          [
+            "cond",
+            [
+              "returnIsDep",
+              [
+                "compile",
+                [
+                  "as",
+                  "returnSchema",
+                  "LionExpressionType"
+                ],
+                [
+                  "scopeWith",
+                  "names",
+                  "scope"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
           "if",
           [
             "not",
@@ -2375,7 +3194,7 @@
                 "not",
                 [
                   "=",
-                  "compiledReturn",
+                  "returnSchema",
                   [
                     "undefined"
                   ]
@@ -2384,28 +3203,35 @@
             ]
           ],
           [
-            "begin",
+            "return",
             [
-              "return",
+              "lambda",
               [
-                "lambda",
+                "environment"
+              ],
+              [
+                "makeLambda",
+                "names",
+                "body",
+                "environment",
+                "compiled",
+                "scope",
                 [
-                  "environment"
+                  "undefined"
                 ],
-                [
-                  "makeLambda",
-                  "names",
-                  "body",
-                  "environment",
-                  "compiled",
-                  "scope",
-                  [
-                    "undefined"
-                  ],
-                  "isRest"
-                ]
+                "isRest"
               ]
             ]
+          ]
+        ],
+        [
+          "define",
+          "paramInfo",
+          [
+            "compileParamSchemas",
+            "names",
+            "schemas",
+            "scope"
           ]
         ],
         [
@@ -2420,47 +3246,9 @@
                 [
                   "hasParamChecks",
                   [
-                    ".call",
-                    "schemas",
-                    "map",
-                    [
-                      "lambda",
-                      [
-                        "schema"
-                      ],
-                      [
-                        "cond",
-                        [
-                          [
-                            "=",
-                            "schema",
-                            [
-                              "undefined"
-                            ]
-                          ],
-                          [
-                            "lambda",
-                            [],
-                            [
-                              "undefined"
-                            ]
-                          ]
-                        ],
-                        [
-                          "else",
-                          [
-                            "compile",
-                            [
-                              "as",
-                              "schema",
-                              "LionExpressionType"
-                            ],
-                            "scope"
-                          ]
-                        ]
-                      ],
-                      "Compiled"
-                    ]
+                    ".",
+                    "paramInfo",
+                    "staticCompiled"
                   ]
                 ],
                 [
@@ -2602,6 +3390,66 @@
                           "kv",
                           "checks",
                           "checks"
+                        ],
+                        [
+                          "...",
+                          [
+                            "cond",
+                            [
+                              [
+                                ".",
+                                "paramInfo",
+                                "hasDependent"
+                              ],
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "dependentChecks",
+                                  [
+                                    ".",
+                                    "paramInfo",
+                                    "dependentChecks"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "...",
+                          [
+                            "cond",
+                            [
+                              [
+                                "=",
+                                "dependentReturn",
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              [
+                                "object/spread"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "dependentReturn",
+                                  "dependentReturn"
+                                ]
+                              ]
+                            ]
+                          ]
                         ],
                         [
                           "...",

@@ -1,0 +1,77 @@
+{
+  "title": "Eliminate O(N^2) history Datalog scans with a static anti-recurrence gate, derive merge-main build triggers from package manifests, and enforce zero auto-recoverable stale mutations in policy",
+  "context": "Three recurring classes of tooling regressions surfaced across recent cycles: (1) packages/history/src/tests/repository.test.ts took 58-168s per commit (and every history write/check paid 34.5s in model loading) because history/research/steps/01-frame.src.json scanned all 5,690 claims with an unindexed schema/open inside a negated subquery of predicted (6.1M matches), history/core.json joined 2,944 un-deduplicated names rows against 574 commits and computed Cartesian release_at x claim in covers, packages/history/src/record.ts asserted 14 separate fact forms (re-checking all invariants 14 times), and repository.test.ts joined names before shipped_in (triggering 2,944 goal-directed evaluations); (2) BUILD_TRIGGER_PREFIXES in packages/metrics/src/merge-main.ts used a hardcoded partial allowlist of packages that missed packages/site-runtime/ and any future compiled package; and (3) policy/repo-invariants.json only capped total stale mutations without forbidding auto-recoverable formatting drift from accumulating again after spec extraction.",
+  "decision": "Fix all three structurally so none of these classes can recur. First, extract indexed raw_prediction in history/research/steps/01-frame.src.json, deduplicating named_prefix and contains-anchored covers in history/core.json, coalesce all base facts into one fact form in packages/history/src/record.ts, reorder shipped_in ahead of names in packages/history/src/tests/repository.test.ts, and export findUnindexedNegatedSchemaScans() in packages/history/src/record.ts enforced by tests across all history and research logic models so O(N^2) unindexed schema/open scans inside not cannot be reintroduced. Second, export discoverBuiltPackagePrefixes(repoRoot) in packages/metrics/src/merge-main.ts to derive build-trigger prefixes dynamically from every packages/*/package.json with scripts.build (plus specs/) and wire it into planPreCommitMergeRegen() and merge-main.ts so no compiled workspace package can ever be omitted. Third, emit auto_recoverable_mutations facts in packages/metrics/src/policy.ts and enforce a zero-auto-recoverable policy rule (auto-recoverable-mutations) in policy/repo-invariants.json, normalize optional-chaining QuestionDotToken in packages/metrics/src/mutation.ts tokenizeAst(), apply the 4 newly recovered anchors with bun run mutate --reanchor --write, and ratchet mutation_stale_ceiling from 98 to 94. Record the three promoted anti-recurrence lessons in policy/friction/structural-anti-recurrence-gates.json.",
+  "consequences": "History model loading drops from 34.5s to ~2.1s (16x faster) and repository.test.ts drops from 58-168s to ~6s (10-27x faster) while static checking blocks future O(N^2) negated schema/open scans; merge-main automatically covers every workspace package with a build script without hand-maintained allowlists; and bun run policy permanently rejects any commit leaving auto-recoverable stale mutation drift while ratcheting mutation_stale_ceiling to 94.",
+  "alternatives": [
+    {
+      "option": "Append packages/site-runtime/ to the hardcoded BUILD_TRIGGER_PREFIXES list",
+      "rejected": "Leaves the same allowlist maintenance bug open whenever another workspace package adds a build script."
+    },
+    {
+      "option": "Skip repository.test.ts on history/notes/ edits",
+      "rejected": "Hides the O(N^2) slowdown that also affects history write, history check, and every research run instead of fixing the underlying Datalog queries."
+    }
+  ],
+  "claims": [
+    {
+      "commits": ["af4ce6b"],
+      "quote": "Fix all three structurally so none of these classes can recur. First, extract indexed raw_prediction in history/research/steps/01-frame.src.json, deduplicating named_prefix and contains-anchored covers in history/core.json, coalesce all base facts into one fact form in packages/history/src/record.ts, reorder shipped_in ahead of names in packages/history/src/tests/repository.test.ts, and export findUnindexedNegatedSchemaScans() in packages/history/src/record.ts enforced by tests across all history and research logic models so O(N^2) unindexed schema/open scans inside not cannot be reintroduced. Second, export discoverBuiltPackagePrefixes(repoRoot) in packages/metrics/src/merge-main.ts to derive build-trigger prefixes dynamically from every packages/*/package.json with scripts.build (plus specs/) and wire it into planPreCommitMergeRegen() and merge-main.ts so no compiled workspace package can ever be omitted. Third, emit auto_recoverable_mutations facts in packages/metrics/src/policy.ts and enforce a zero-auto-recoverable policy rule (auto-recoverable-mutations) in policy/repo-invariants.json, normalize optional-chaining QuestionDotToken in packages/metrics/src/mutation.ts tokenizeAst(), apply the 4 newly recovered anchors with bun run mutate --reanchor --write, and ratchet mutation_stale_ceiling from 98 to 94. Record the three promoted anti-recurrence lessons in policy/friction/structural-anti-recurrence-gates.json.",
+      "says": {
+        "decision": "structural-anti-recurrence-history-speed-dynamic-build-and-zero-auto-stale",
+        "chose": "indexed-datalog-static-gate-manifest-driven-build-triggers-and-zero-auto-stale-policy",
+        "over": [
+          "hardcoded-site-runtime-prefix",
+          "skip-repository-test"
+        ],
+        "area": "metrics",
+        "because": "structural anti-recurrence gates (static O(N^2) Datalog scan check, manifest-derived build triggers, and zero-auto-recoverable mutation policy) eliminate entire classes of regressions permanently"
+      }
+    },
+    {
+      "quote": "First, extract indexed raw_prediction in history/research/steps/01-frame.src.json, deduplicating named_prefix and contains-anchored covers in history/core.json, coalesce all base facts into one fact form in packages/history/src/record.ts, reorder shipped_in ahead of names in packages/history/src/tests/repository.test.ts, and export findUnindexedNegatedSchemaScans() in packages/history/src/record.ts enforced by tests across all history and research logic models so O(N^2) unindexed schema/open scans inside not cannot be reintroduced.",
+      "says": {
+        "rule": "history-models-avoid-unindexed-negated-schema-scans",
+        "holds": true,
+        "statement": "history/research/steps/01-frame.src.json uses indexed raw_prediction, history/core.json uses named_prefix, packages/history/src/record.ts coalesces base facts and exports findUnindexedNegatedSchemaScans() to prevent future O(N^2) negated schema/open scans.",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-datalog-indexed-and-guarded",
+            "is": "guarded"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Second, export discoverBuiltPackagePrefixes(repoRoot) in packages/metrics/src/merge-main.ts to derive build-trigger prefixes dynamically from every packages/*/package.json with scripts.build (plus specs/) and wire it into planPreCommitMergeRegen() and merge-main.ts so no compiled workspace package can ever be omitted.",
+      "says": {
+        "rule": "merge-main-derives-build-triggers-from-package-manifests",
+        "holds": true,
+        "statement": "packages/metrics/src/merge-main.ts exports discoverBuiltPackagePrefixes() reading packages/*/package.json scripts.build dynamically instead of hardcoding a partial package allowlist.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "merge-main-dynamic-build-triggers",
+            "is": "manifest-driven"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Third, emit auto_recoverable_mutations facts in packages/metrics/src/policy.ts and enforce a zero-auto-recoverable policy rule (auto-recoverable-mutations) in policy/repo-invariants.json, normalize optional-chaining QuestionDotToken in packages/metrics/src/mutation.ts tokenizeAst(), apply the 4 newly recovered anchors with bun run mutate --reanchor --write, and ratchet mutation_stale_ceiling from 98 to 94.",
+      "says": {
+        "rule": "policy-enforces-zero-auto-recoverable-stale-mutations",
+        "holds": true,
+        "statement": "policy/repo-invariants.json forbids auto_recoverable_mutations > 0 via the auto-recoverable-mutations rule and enforces mutation_stale_ceiling <= 94.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "policy-zero-auto-recoverable-and-ceiling-94",
+            "is": "enforced-94"
+          }
+        ]
+      }
+    }
+  ]
+}

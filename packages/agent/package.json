@@ -18,10 +18,12 @@
     "typescript": "catalog:"
   },
   "dependencies": {
-    "@ai-sdk/fireworks": "^2.0.85",
+    "@ai-sdk/fireworks": "^3.0.102",
+    "@ai-sdk/subquadratic": "^3.0.0",
     "@lionlang/core": "workspace:*",
     "@opentui/core": "^0.1.107",
-    "ai": "^6.0.285",
-    "effect": "catalog:"
+    "ai": "^7.0.187",
+    "effect": "catalog:",
+    "zod": "^4.6.5"
   }
 }

@@ -67,30 +67,57 @@
     ],
     [
       "friction_lesson",
-      "merge-main-post-merge-race",
+      "formatting-brittle-repo-probes",
       "agent",
-      "build",
+      "record",
       "promoted",
-      "packages/metrics/merge-main.ts",
-      "probe:merge-main-documented-and-retry-resilient"
+      "packages/history/src/repo.ts",
+      "probe:repo-normalized-probe-matching"
     ],
     [
       "friction_lesson",
-      "affected-buried-replay-tokens",
+      "concurrent-main-ff-merge-race",
       "agent",
+      "process",
+      "promoted",
+      "packages/metrics/src/merge-main.ts",
+      "probe:merge-main-bounded-retry"
+    ],
+    [
+      "friction_lesson",
+      "silent-buffered-parallel-affected-runs",
+      "human",
       "metrics",
       "promoted",
       "packages/metrics/src/affected-cli.ts",
-      "probe:affected-surfaces-vitest-replay-tokens"
+      "probe:affected-parallel-progress-streaming"
     ],
     [
       "friction_lesson",
-      "waiting-test-constant-failing-filter-flake",
+      "unquoted-probe-env-binding-collision",
       "agent",
-      "tests",
+      "record",
       "promoted",
-      "packages/core/src/logic/tests/waiting.test.ts",
-      "probe:waiting-test-handles-constant-failing-filters"
+      "packages/history/src/plan.ts",
+      "probe:probe-unquoted-binding-lint"
+    ],
+    [
+      "friction_lesson",
+      "concurrent-friction-json-append-conflicts",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/merge-driver.ts",
+      "probe:friction-json-union-merge-driver"
+    ],
+    [
+      "friction_lesson",
+      "late-unclaimed-fix-commit-failure",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/history.ts",
+      "probe:history-unclaimed-commit-check"
     ],
     [
       "friction_lesson",
@@ -157,24 +184,6 @@
     ],
     [
       "friction_lesson",
-      "history-plan-missing-notes-file-schema-check",
-      "agent",
-      "record",
-      "promoted",
-      "packages/history/src/plan.ts",
-      "probe:history-plan-validates-notes-schema"
-    ],
-    [
-      "friction_lesson",
-      "friction-ledger-concurrent-merge-conflicts",
-      "agent",
-      "merge",
-      "promoted",
-      "policy/friction.json",
-      "probe:friction-ledger-semantic-union-merge"
-    ],
-    [
-      "friction_lesson",
       "post-merge-stale-sentinel-on-fast-forward",
       "agent",
       "merge",
@@ -193,84 +202,39 @@
     ],
     [
       "friction_lesson",
-      "formatting-brittle-repo-probes",
+      "spec-array-spread-and-nested-begin-control-flow",
       "agent",
-      "record",
+      "extract",
       "promoted",
-      "packages/history/src/repo.ts",
-      "probe:repo-normalized-probe-matching"
+      "packages/metrics/src/extract-ts.ts",
+      "probe:extract-array-spread-and-begin-control-flow-guards"
     ],
     [
       "friction_lesson",
-      "concurrent-main-ff-merge-race",
+      "wordings-test-special-form-name-flake",
       "agent",
-      "process",
+      "tests",
+      "promoted",
+      "packages/core/src/logic/tests/wordings.test.ts",
+      "probe:wordings-test-special-form-filter"
+    ],
+    [
+      "friction_lesson",
+      "unbounded-root-turbo-test-oversubscription",
+      "agent",
+      "tests",
+      "promoted",
+      "package.json",
+      "probe:root-test-bounded-concurrency"
+    ],
+    [
+      "friction_lesson",
+      "merge-main-stale-rebase-head-false-block",
+      "agent",
+      "git",
       "promoted",
       "packages/metrics/src/merge-main.ts",
-      "probe:merge-main-bounded-retry"
-    ],
-    [
-      "friction_lesson",
-      "silent-buffered-parallel-affected-runs",
-      "human",
-      "metrics",
-      "promoted",
-      "packages/metrics/src/affected-cli.ts",
-      "probe:affected-parallel-progress-streaming"
-    ],
-    [
-      "friction_lesson",
-      "turbo-build-cache-test-invalidation",
-      "agent",
-      "build",
-      "promoted",
-      "turbo.json",
-      "policy:turbo-build-hashes-tests"
-    ],
-    [
-      "friction_lesson",
-      "turbo-json-duplicate-task-keys",
-      "agent",
-      "build",
-      "promoted",
-      "turbo.json",
-      "policy:turbo-duplicate-key"
-    ],
-    [
-      "friction_lesson",
-      "unquoted-probe-env-binding-collision",
-      "agent",
-      "record",
-      "promoted",
-      "packages/history/src/plan.ts",
-      "probe:probe-unquoted-binding-lint"
-    ],
-    [
-      "friction_lesson",
-      "concurrent-friction-json-append-conflicts",
-      "agent",
-      "metrics",
-      "promoted",
-      "packages/metrics/src/merge-driver.ts",
-      "probe:friction-json-union-merge-driver"
-    ],
-    [
-      "friction_lesson",
-      "late-unclaimed-fix-commit-failure",
-      "agent",
-      "record",
-      "promoted",
-      "packages/history/history.ts",
-      "probe:history-unclaimed-commit-check"
-    ],
-    [
-      "friction_lesson",
-      "merge-main-preflight-unclaimed-commits",
-      "agent",
-      "process",
-      "promoted",
-      "packages/metrics/merge-main.ts",
-      "probe:merge-main-unclaimed-preflight"
+      "probe:merge-main-stale-rebase-head-ignored"
     ],
     [
       "friction_lesson",
@@ -301,6 +265,51 @@
     ],
     [
       "friction_lesson",
+      "history-plan-missing-notes-file-schema-check",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/plan.ts",
+      "probe:history-plan-validates-notes-schema"
+    ],
+    [
+      "friction_lesson",
+      "friction-ledger-concurrent-merge-conflicts",
+      "agent",
+      "merge",
+      "promoted",
+      "policy/friction.json",
+      "probe:friction-ledger-semantic-union-merge"
+    ],
+    [
+      "friction_lesson",
+      "merge-main-post-merge-race",
+      "agent",
+      "build",
+      "promoted",
+      "packages/metrics/merge-main.ts",
+      "probe:merge-main-documented-and-retry-resilient"
+    ],
+    [
+      "friction_lesson",
+      "affected-buried-replay-tokens",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/affected-cli.ts",
+      "probe:affected-surfaces-vitest-replay-tokens"
+    ],
+    [
+      "friction_lesson",
+      "waiting-test-constant-failing-filter-flake",
+      "agent",
+      "tests",
+      "promoted",
+      "packages/core/src/logic/tests/waiting.test.ts",
+      "probe:waiting-test-handles-constant-failing-filters"
+    ],
+    [
+      "friction_lesson",
       "history-plan-opaque-probe-failures-and-regex-traps",
       "agent",
       "record",
@@ -316,6 +325,15 @@
       "promoted",
       "packages/metrics/src/merge-main.ts",
       "probe:merge-main-history-source-and-build-triggers"
+    ],
+    [
+      "friction_lesson",
+      "merge-main-preflight-unclaimed-commits",
+      "agent",
+      "process",
+      "promoted",
+      "packages/metrics/merge-main.ts",
+      "probe:merge-main-unclaimed-preflight"
     ],
     [
       "friction_lesson",
@@ -379,6 +397,24 @@
       "promoted",
       "packages/metrics/src/merge-main.ts",
       "probe:merge-main-bare-config-diagnostic"
+    ],
+    [
+      "friction_lesson",
+      "turbo-build-cache-test-invalidation",
+      "agent",
+      "build",
+      "promoted",
+      "turbo.json",
+      "policy:turbo-build-hashes-tests"
+    ],
+    [
+      "friction_lesson",
+      "turbo-json-duplicate-task-keys",
+      "agent",
+      "build",
+      "promoted",
+      "turbo.json",
+      "policy:turbo-duplicate-key"
     ]
   ]
 ]
