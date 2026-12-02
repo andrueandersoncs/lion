@@ -1,0 +1,80 @@
+[
+  {
+    "case": "turbo-build-excludes-tests-and-unique-keys",
+    "area": "build",
+    "program": [
+      "begin",
+      ["define", "raw", ["repo/read", "turbo.json"]],
+      ["define", "cfg", ["repo/json", "turbo.json"]],
+      ["define", "tasks", ["object/get", "cfg", ["quote", "tasks"]]],
+      ["define", "buildTask", ["object/get", "tasks", ["quote", "build"]]],
+      ["define", "siteTask", ["object/get", "tasks", ["quote", "@lionlang/site-runtime#build"]]],
+      ["define", "buildInputs", ["object/get", "buildTask", ["quote", "inputs"], ["quote", []]]],
+      ["define", "siteInputs", ["object/get", "siteTask", ["quote", "inputs"], ["quote", []]]],
+      ["define", "docsKeyParts", ["string/split", "raw", "\"docs\":"]],
+      [
+        "define",
+        "contains",
+        [
+          "lambda",
+          ["list", "target"],
+          ["array/some?", "list", ["lambda", ["x"], ["value/equals?", "x", "target"]]]
+        ]
+      ],
+      [
+        "define",
+        "hasExclusions",
+        [
+          "lambda",
+          ["inputs"],
+          [
+            "and",
+            ["value/array?", "inputs"],
+            ["contains", "inputs", ["quote", "$TURBO_DEFAULT$"]],
+            ["contains", "inputs", ["quote", "!src/**/*.test.ts"]],
+            ["contains", "inputs", ["quote", "!src/**/*.test.tsx"]],
+            ["contains", "inputs", ["quote", "!src/**/tests/**"]]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["hasExclusions", "buildInputs"],
+            ["hasExclusions", "siteInputs"],
+            ["number/lessThanOrEqualTo", ["array/length", "docsKeyParts"], 2]
+          ],
+          ["quote", "clean"]
+        ],
+        ["else", ["quote", "dirty"]]
+      ]
+    ]
+  },
+  {
+    "case": "policy-enforces-turbo-build-and-duplicate-keys",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "invariants", ["repo/read", "policy/repo-invariants.json"]],
+      ["define", "policyTs", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "friction", ["repo/read", "policy/friction.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "invariants", ["quote", "turbo-duplicate-key"]],
+            ["string/includes", "invariants", ["quote", "turbo-build-hashes-tests"]],
+            ["string/includes", "policyTs", ["quote", "export const findDuplicateJsonKeys"]],
+            ["string/includes", "friction", ["quote", "turbo-build-cache-test-invalidation"]],
+            ["string/includes", "friction", ["quote", "turbo-json-duplicate-task-keys"]]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

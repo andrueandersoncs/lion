@@ -526,6 +526,26 @@
   ],
   ["fact", ["allow_post_vitest_chain", "@lionlang/history"]],
   [
+    "relation",
+    "turbo_duplicate_key",
+    ["key"],
+    {
+      "certified": true,
+      "description": "Object key duplicated within the same JSON object in turbo.json",
+      "key": ["key"]
+    }
+  ],
+  [
+    "relation",
+    "turbo_build_task",
+    ["task", "excludes_tests"],
+    {
+      "certified": true,
+      "description": "Build task in turbo.json and whether its inputs exclude test files",
+      "key": ["task"]
+    }
+  ],
+  [
     "fact",
     ["forbidden_io_target", "fs"],
     ["forbidden_io_target", "http"],
@@ -1108,5 +1128,15 @@
     ["workspace_test_config", "?pkg", "?_", "?_", "?_", "?script"],
     ["not", ["allow_post_vitest_chain", "?pkg"]],
     ["=", true, ["string/includes", "?script", "vitest run &&"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "turbo-duplicate-key", "?key", "turbo.json"],
+    ["turbo_duplicate_key", "?key"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "turbo-build-hashes-tests", "?task", "turbo.json"],
+    ["turbo_build_task", "?task", false]
   ]
 ]
