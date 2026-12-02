@@ -1,0 +1,56 @@
+[
+  {
+    "case": "history-plan-probe-stdlib-hints",
+    "area": "record",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/history/src/plan.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "src", ["quote", "PROBE_BUILTIN_CHEATSHEET"]],
+            ["string/includes", "src", ["quote", "PROBE_ALIAS_SUGGESTIONS"]],
+            ["string/includes", "src", ["quote", "number/greaterThan"]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "merge-main-tests-split-by-responsibility",
+    "area": "tests",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/tests"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "array/includes?",
+              "files",
+              ["quote", "packages/metrics/src/tests/merge-main.test.ts"]
+            ],
+            [
+              "array/includes?",
+              "files",
+              ["quote", "packages/metrics/src/tests/merge-main-plan.test.ts"]
+            ],
+            [
+              "array/includes?",
+              "files",
+              ["quote", "packages/metrics/src/tests/repo-devex-guards.test.ts"]
+            ]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

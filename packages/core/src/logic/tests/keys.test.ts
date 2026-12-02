@@ -5,7 +5,7 @@ import { run } from "@/evaluation/evaluate";
 import { LogicDatabase } from "@/logic/database";
 import { saveDatabase } from "@/logic/snapshot";
 import { stdlib } from "@/modules";
-import { attempt, element, oneOf } from "./programs";
+import { attempt, element, oneOf, scaledTestTimeoutMs } from "./programs";
 
 const orders = [
   ["relation", "order", ["id", "status", "total"], { key: ["id"] }],
@@ -448,7 +448,7 @@ describe("two rows with one key", () => {
           );
         }
       }),
-    { arbitrary: { runs: 2000 }, timeout: 120_000 }
+    { arbitrary: { runs: 2000 }, timeout: scaledTestTimeoutMs(120_000) }
   );
 });
 
