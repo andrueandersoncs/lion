@@ -5,7 +5,7 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "turbo test",
+    "test": "turbo test --concurrency=2",
     "prepare": "husky && bun run packages/metrics/merge-generated.ts --install",
     "check": "ultracite check",
     "fix": "ultracite fix",

@@ -1,4 +1,14 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
@@ -13,6 +23,7 @@ import {
   findMainWorktree,
   findMissingResearchReadmeRuns,
   type InProgressGitOp,
+  inspectWorktreeGitState,
   isTransientMainBlocker,
   type MergeBlockerCode,
   parseMergeMainArgs,
@@ -336,5 +347,58 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
         expect(parseMergeMainArgs(["--wait"]).waitSeconds).toBe(120);
       }
     }
+  );
+
+  it.prop(
+    "inspectWorktreeGitState ignores stale REBASE_HEAD files and reports rebase only when rebase-merge or rebase-apply exists",
+    {
+      activeDir: Arbitrary.schema(
+        Schema.Literals(["none", "rebase-merge", "rebase-apply"])
+      ),
+      staleRebaseHead: bool,
+    },
+    ({ activeDir, staleRebaseHead }) => {
+      const dir = mkdtempSync(join(tmpdir(), "lion-merge-main-"));
+      const cleanEnv = Object.fromEntries(
+        Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))
+      );
+      try {
+        spawnSync("git", ["init", "-b", "feature-test"], {
+          cwd: dir,
+          env: cleanEnv,
+        });
+        const gitDir = join(dir, ".git");
+        if (staleRebaseHead) {
+          writeFileSync(
+            join(gitDir, "REBASE_HEAD"),
+            "0123456789abcdef0123456789abcdef01234567\n"
+          );
+        }
+        if (activeDir !== "none") {
+          mkdirSync(join(gitDir, activeDir), { recursive: true });
+        }
+        const savedGitVars = Object.entries(process.env).filter(([k]) =>
+          k.startsWith("GIT_")
+        );
+        for (const [k] of savedGitVars) {
+          Reflect.deleteProperty(process.env, k);
+        }
+        try {
+          const state = inspectWorktreeGitState(dir);
+          expect(state.inProgressOp).toBe(
+            activeDir === "none" ? undefined : "rebase"
+          );
+        } finally {
+          for (const [k, v] of savedGitVars) {
+            if (v !== undefined) {
+              process.env[k] = v;
+            }
+          }
+        }
+      } finally {
+        rmSync(dir, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 12 } }
   );
 });

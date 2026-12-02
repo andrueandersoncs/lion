@@ -64,6 +64,7 @@ const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = {
   "&&": 'use ["and", ...]',
   "==": 'use ["=", a, b]',
   "===": 'use ["=", a, b]',
+  "array/spread": 'use ["array/make", ["spread", ...]]',
   "||": 'use ["or", ...]',
 };
 
@@ -286,11 +287,61 @@ const bindingsFromDecl = (item: unknown): readonly string[] => {
   return [];
 };
 
+const FUNCTION_BOUNDARY_HEADS = new Set([
+  "effect/gen",
+  "effect/gen-self",
+  "lambda",
+  "ts/async-lambda",
+  "ts/fn",
+  "ts/gen",
+]);
+
+const CONTROL_FLOW_HEADS = new Set(["break", "continue", "return"]);
+
+const findDirectControlFlow = (expr: unknown): string | undefined => {
+  if (!Array.isArray(expr) || expr.length === 0) {
+    return undefined;
+  }
+  const head = expr[0];
+  if (typeof head === "string") {
+    if (CONTROL_FLOW_HEADS.has(head)) {
+      return head;
+    }
+    if (SKIP_SPEC_HEADS.has(head) || FUNCTION_BOUNDARY_HEADS.has(head)) {
+      return undefined;
+    }
+  }
+  for (let i = 1; i < expr.length; i += 1) {
+    const nested = findDirectControlFlow(expr[i]);
+    if (nested !== undefined) {
+      return nested;
+    }
+  }
+  return undefined;
+};
+
+const checkNestedBeginInStmtPosition = (
+  items: readonly unknown[],
+  ctx: WalkContext
+): void => {
+  for (const item of items) {
+    if (Array.isArray(item) && item[0] === "begin") {
+      const flow = findDirectControlFlow(item);
+      if (flow !== undefined) {
+        ctx.errors.push(
+          `${ctx.where}: nested ["begin", ...] in statement position compiles as an IIFE and captures/breaks "${flow}" (use ["block", ...] or pass statements directly)`
+        );
+      }
+    }
+  }
+};
+
 const walkSequential = (
   items: readonly unknown[],
   shadowed: ReadonlySet<string>,
   ctx: WalkContext
 ): void => {
+  checkNestedBeginInStmtPosition(items, ctx);
   let current = shadowed;
   for (const item of items) {
     walkSpecExpr(item, current, ctx);
@@ -377,18 +428,24 @@ const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = {
   for: (expr, shadowed, ctx) => {
     walkSpecExpr(expr[1], shadowed, ctx);
     const loopShadowed = withBindings(shadowed, bindingsFromDecl(expr[1]));
-    walkSlice(expr, 2, loopShadowed, ctx);
+    walkSpecExpr(expr[2], loopShadowed, ctx);
+    walkSpecExpr(expr[3], loopShadowed, ctx);
+    walkSequential(expr.slice(4), loopShadowed, ctx);
   },
   "for-of": (expr, shadowed, ctx) => {
     walkSpecExpr(expr[2], shadowed, ctx);
     const loopShadowed = withBindings(shadowed, extractBoundNames(expr[1]));
-    walkSlice(expr, 3, loopShadowed, ctx);
+    walkSequential(expr.slice(3), loopShadowed, ctx);
   },
   "for-range": (expr, shadowed, ctx) => {
     walkSpecExpr(expr[2], shadowed, ctx);
     walkSpecExpr(expr[3], shadowed, ctx);
     const loopShadowed = withBindings(shadowed, extractBoundNames(expr[1]));
-    walkSlice(expr, 4, loopShadowed, ctx);
+    walkSequential(expr.slice(4), loopShadowed, ctx);
+  },
+  while: (expr, shadowed, ctx) => {
+    walkSpecExpr(expr[1], shadowed, ctx);
+    walkSequential(expr.slice(2), shadowed, ctx);
   },
   lambda: walkLambdaForm,
   let: (expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx),

@@ -240,8 +240,7 @@ const detectInProgressOp = (
   if (
     gitDir !== undefined &&
     (existsSync(join(gitDir, "rebase-merge")) ||
-      existsSync(join(gitDir, "rebase-apply")) ||
-      existsSync(join(gitDir, "REBASE_HEAD")))
+      existsSync(join(gitDir, "rebase-apply")))
   ) {
     return { inProgressOp: "rebase" };
   }

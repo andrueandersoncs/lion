@@ -136,6 +136,42 @@
       "promoted",
       "packages/metrics/src/reach.ts",
       "probe:reach-map-known-files-preserves-only-scope"
+    ],
+    [
+      "friction_lesson",
+      "spec-array-spread-and-nested-begin-control-flow",
+      "agent",
+      "extract",
+      "promoted",
+      "packages/metrics/src/extract-ts.ts",
+      "probe:extract-array-spread-and-begin-control-flow-guards"
+    ],
+    [
+      "friction_lesson",
+      "wordings-test-special-form-name-flake",
+      "agent",
+      "tests",
+      "promoted",
+      "packages/core/src/logic/tests/wordings.test.ts",
+      "probe:wordings-test-special-form-filter"
+    ],
+    [
+      "friction_lesson",
+      "unbounded-root-turbo-test-oversubscription",
+      "agent",
+      "tests",
+      "promoted",
+      "package.json",
+      "probe:root-test-bounded-concurrency"
+    ],
+    [
+      "friction_lesson",
+      "merge-main-stale-rebase-head-false-block",
+      "agent",
+      "git",
+      "promoted",
+      "packages/metrics/src/merge-main.ts",
+      "probe:merge-main-stale-rebase-head-ignored"
     ]
   ]
 ]
