@@ -31,7 +31,13 @@ import {
   parseWorktreeList,
   planPreCommitMergeRegen,
 } from "./src/merge-main.ts";
-import { generatedPathsOf, HISTORY_OUTPUT_FILES } from "./src/regen.ts";
+import {
+  FRICTION_LEDGER_FILE,
+  generatedPathsOf,
+  HISTORY_OUTPUT_FILES,
+  mergeFrictionJson,
+  resolveFrictionConflictInRepo,
+} from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
 const mainBranch = "main";
@@ -122,6 +128,25 @@ const waitForReadiness = (waitSeconds: number): ReadinessCheck => {
   return state;
 };
 
+const resolveAutoMergeableConflicts = (
+  conflicted: readonly string[]
+): readonly string[] => {
+  if (!conflicted.includes(FRICTION_LEDGER_FILE)) {
+    return conflicted;
+  }
+  console.log(
+    `Auto-merging conflicted ${FRICTION_LEDGER_FILE} by friction_lesson id...`
+  );
+  const merged = resolveFrictionConflictInRepo(REPOSITORY, mergeFrictionJson);
+  if (merged.resolved) {
+    return conflicted.filter((f) => f !== FRICTION_LEDGER_FILE);
+  }
+  console.error(
+    `Could not auto-merge ${FRICTION_LEDGER_FILE}: ${merged.error ?? "unknown error"}`
+  );
+  return conflicted;
+};
+
 const finalizeStagedMerge = (): {
   readonly conflictKind: MergeConflictKind;
   readonly ok: boolean;
@@ -129,11 +154,9 @@ const finalizeStagedMerge = (): {
   const gitDir = resolveGitDir(REPOSITORY);
   const sentinelPaths =
     gitDir === undefined ? [] : consumeMergedGeneratedPaths(gitDir);
-  const conflicted = gitLines(REPOSITORY, [
-    "diff",
-    "--name-only",
-    "--diff-filter=U",
-  ]);
+  const conflicted = resolveAutoMergeableConflicts(
+    gitLines(REPOSITORY, ["diff", "--name-only", "--diff-filter=U"])
+  );
   const changedFiles = gitLines(REPOSITORY, ["diff", "--name-only", "HEAD"]);
   const plan = planPreCommitMergeRegen({
     changedFiles,

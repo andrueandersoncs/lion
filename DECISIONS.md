@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 366 questions have been decided, 186 records explain them, and of what the records assert, 992 hold when Lion is run, 0 are broken, 537 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 368 questions have been decided, 188 records explain them, and of what the records assert, 998 hold when Lion is run, 0 are broken, 539 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -371,6 +371,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`post-merge-ff-sentinel-guard`](#post-merge-ff-sentinel-guard) | `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep` | [Skip post-merge generated regeneration on fast-forward pulls and clear stale sentinels before merge-main](#post-merge-ff-sentinel-guard) |
 | 2026-12-02 | [`friction-ledger-semantic-union-merge`](#friction-ledger-semantic-union-merge) | `semantic-id-keyed-union-in-lion-generated` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
 | 2026-12-02 | [`plan-validates-outer-notes-schema`](#plan-validates-outer-notes-schema) | `validate-notes-against-history-core` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
+| 2026-12-02 | [`merge-spec-scoping-friction-union-and-timeout-leaf`](#merge-spec-scoping-friction-union-and-timeout-leaf) | `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf` | [Scope extract --changed during 2-parent merges, auto union-merge policy/friction.json by id, and decouple grid/skill tests from reach.ts via timeout.ts](#merge-spec-scoping-friction-union-and-timeout-leaf) |
+| 2026-12-02 | [`per-file-friction-ledger`](#per-file-friction-ledger) | `additive-per-file-friction-ledger-directory` | [Support conflict-free per-topic policy/friction/*.json files alongside policy/friction.json](#per-file-friction-ledger) |
 | 2026-12-02 | [`history-plan-surfaces-probe-errors-and-substring-hints`](#history-plan-surfaces-probe-errors-and-substring-hints) | `surface-probe-error-line-and-includes-hint` | [Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main](#plan-probe-hints-and-merge-main-history-trigger) |
 
 <a id="program-representation"></a>
@@ -8536,6 +8538,70 @@ Recorded 2026-12-02 in `history/notes/plan-notes-schema-and-friction-union-merge
 Now: `validate-notes-against-history-core`.
 
 - 2026-12-02 `plan-validates-outer-notes-schema`: `validate-notes-against-history-core` over `validate-says-only`: "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys." (`plan-notes-schema-and-friction-union-merge.json`)
+
+<a id="merge-spec-scoping-friction-union-and-timeout-leaf"></a>
+
+## merge-spec-scoping-friction-union-and-timeout-leaf
+
+Now: `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf`.
+
+- 2026-12-02 `merge-spec-scoping-friction-union-and-timeout-leaf`: `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf` over `skip-extract-on-merges`, `ours-or-theirs-friction-overwrite`: "Resolve all three cleanly. First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure. Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated. Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts. Record all three promoted lessons in policy/friction.json." (`merge-spec-scoping-friction-union-and-timeout-leaf.json`)
+
+<a id="merge-spec-scoping-friction-union-and-timeout-leaf"></a>
+
+### Scope extract --changed during 2-parent merges, auto union-merge policy/friction.json by id, and decouple grid/skill tests from reach.ts via timeout.ts
+
+Recorded 2026-12-02 in `history/notes/merge-spec-scoping-friction-union-and-timeout-leaf.json`.
+
+**Context.** Three concrete sources of merge and pre-commit latency appeared while landing 0a13144: (1) listChangedSpecFiles() in packages/metrics/src/extract-ts.ts diffed solely against HEAD without checking MERGE_HEAD, so merging a main commit that touched packages/metrics/src/extract-ts.ts or 14 specs forced pre-commit to re-verify up to all 150 specs and 219 kernel-checked theorems even when our branch touched zero specs and zero compiler files; (2) concurrent branches appending distinct friction_lesson rows to policy/friction.json caused both merge-main and regen --resolve-generated to abort with a manual conflict even though rows are uniquely keyed by id; and (3) heavy tests (grid.test.ts, grid-shard-2/3/4.test.ts via grid-shared.ts, reasoning-skill.test.ts, research-skill.test.ts) imported loadScaledTimeout/scaledTestTimeout/traceTimeoutScale from the 1,145-line packages/metrics/src/reach.ts module, pulling 30-45s grid shards into every reach.ts edit.
+
+**Decision.** Resolve all three cleanly. First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure. Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated. Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts. Record all three promoted lessons in policy/friction.json.
+
+**Consequences.** Non-spec merge commits verify 0 specs instead of 14-150 specs (saving minutes per merge) while remaining 100% sound for conflict resolutions and cross-branch spec/compiler interactions; concurrent policy/friction.json additions auto-merge cleanly inside merge-main and regen --resolve-generated; and reach.ts edits no longer pull 30-45s grid shards or skill suites into pre-commit.
+
+**Alternatives considered.**
+
+- Skip extract --changed --check entirely during merge commits. Unsound when a merge resolves spec conflicts or combines compiler changes on one branch with spec changes on the other.
+- Always accept --theirs or --ours on policy/friction.json conflicts. Silently drops concurrent friction lessons from one branch instead of preserving both branches' distinct id-keyed rows.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-spec-scoping-friction-union-and-timeout-leaf`: `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf`. "Resolve all three cleanly. First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure. Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated. Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts. Record all three promoted lessons in policy/friction.json."
+- Holds when Lion is run: rule `extract-changed-uses-3-way-merge-spec-scoping` holds. "First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure."
+- Holds when Lion is run: rule `merge-main-and-regen-union-merge-friction-json` holds. "Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated."
+- Holds when Lion is run: rule `heavy-metrics-tests-import-timeout-leaf-not-reach` holds. "Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts."
+
+<a id="per-file-friction-ledger"></a>
+
+## per-file-friction-ledger
+
+Now: `additive-per-file-friction-ledger-directory`.
+
+- 2026-12-02 `per-file-friction-ledger`: `additive-per-file-friction-ledger-directory` over `union-merge-on-json-array`, `delete-monolithic-policy-friction-json`: "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation, dogfood `policy/friction/per-file-friction-ledger.json` for this lesson, and update `docs-model/repo/agents.json` (rebuilt via `bun run docs`) to guide agents to add new lessons under `policy/friction/<topic>.json` (or `policy/friction.json`)." (`per-file-friction-ledger.json`)
+
+<a id="per-file-friction-ledger"></a>
+
+### Support conflict-free per-topic policy/friction/*.json files alongside policy/friction.json
+
+Recorded 2026-12-02 in `history/notes/per-file-friction-ledger.json`.
+
+**Context.** Concurrent worktree branches recording promoted friction lessons in the single shared JSON array `policy/friction.json` repeatedly collide on the trailing comma at the end of the file (just as monolithic `probes.json` did before being split into `history/research/probes/*.json`). Keeping `policy/friction.json` intact preserves backward compatibility with existing probes and docs while loading all `policy/friction/*.json` files eliminates concurrent append conflicts.
+
+**Decision.** Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation, dogfood `policy/friction/per-file-friction-ledger.json` for this lesson, and update `docs-model/repo/agents.json` (rebuilt via `bun run docs`) to guide agents to add new lessons under `policy/friction/<topic>.json` (or `policy/friction.json`).
+
+**Consequences.** Concurrent branches can each add `policy/friction/<topic>.json` with zero merge conflicts while every lesson continues to be validated by `bun run policy` (`invalid-friction-lesson`, `unbacked-friction-gate`, and key uniqueness on `id`) and existing `policy/friction.json` entries remain untouched.
+
+**Alternatives considered.**
+
+- Apply `merge=union` to `policy/friction.json`. Git line-level union merge produces invalid JSON syntax (missing or trailing commas) when two branches append elements to the end of a JSON array.
+- Delete `policy/friction.json` and migrate every existing entry immediately. Would undo an existing recorded probe constraint (`policy-friction-promotion-ledger`) and create a large merge conflict with concurrent branches still appending to `policy/friction.json`.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `per-file-friction-ledger`: `additive-per-file-friction-ledger-directory`. "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation, dogfood `policy/friction/per-file-friction-ledger.json` for this lesson, and update `docs-model/repo/agents.json` (rebuilt via `bun run docs`) to guide agents to add new lessons under `policy/friction/<topic>.json` (or `policy/friction.json`)."
+- Holds when Lion is run: rule `policy-loads-per-file-friction-lessons` holds. "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation"
+- Holds when Lion is run: `per-file-friction-ledger-support` is `supported`. "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation"
+- Holds when Lion is run: `per-file-friction-ledger` exists. "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers"
 
 <a id="history-plan-surfaces-probe-errors-and-substring-hints"></a>
 

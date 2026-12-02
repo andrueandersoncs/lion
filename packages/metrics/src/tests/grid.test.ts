@@ -12,7 +12,7 @@ import {
   loadScaledTimeout,
   scaledTestTimeout,
   traceTimeoutScale,
-} from "../reach.ts";
+} from "../timeout.ts";
 import { between, element, oneOf, word } from "./generators.ts";
 import {
   EXPRESSION_SHARDS,

@@ -485,6 +485,16 @@
     }
   ],
   [
+    "relation",
+    "duplicate_friction_lesson",
+    ["id"],
+    {
+      "certified": true,
+      "description": "Friction lesson id defined in more than one policy/friction ledger file",
+      "key": ["id"]
+    }
+  ],
+  [
     "fact",
     ["forbidden_io_target", "fs"],
     ["forbidden_io_target", "http"],
@@ -1033,5 +1043,15 @@
     ["policy_violation", "unbacked-friction-gate", "?id", "?gate"],
     ["friction_lesson", "?id", "?_", "?_", "promoted", "?_", "?gate"],
     ["not", ["verified_gate", "?gate"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "duplicate-friction-lesson",
+      "?id",
+      "defined in multiple friction ledger files"
+    ],
+    ["duplicate_friction_lesson", "?id"]
   ]
 ]
