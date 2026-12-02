@@ -237,9 +237,9 @@ describe("reanchorMutation", () => {
         },
       ]);
 
-      const source = `const M = [\n  {\n    name: "auto-case",\n    file: "a.ts",\n    find: ${JSON.stringify(handFind)},\n    replace: ${JSON.stringify(handReplace)},\n  },\n  helper("auto-case", ${JSON.stringify(handFind)}, ${JSON.stringify(handReplace)}),\n];\n`;
+      const source = `const M = [\n  {\n    name: "auto-case",\n    file: "a.ts",\n    find: ${JSON.stringify(handFind)},\n    replace: ${JSON.stringify(handReplace)},\n  },\n  helper("auto-case", ${JSON.stringify(handFind)}, ${JSON.stringify(handReplace)}),\n  ["auto-case", "a.ts", ${JSON.stringify(handFind)}, ${JSON.stringify(handReplace)}],\n];\n`;
       const rewritten = applyReanchorsToSource(source, plan.recoverable);
-      expect(rewritten.applied).toBe(2);
+      expect(rewritten.applied).toBe(3);
       expect(rewritten.updated).toContain(
         JSON.stringify(plan.recoverable[0]?.nextFind)
       );

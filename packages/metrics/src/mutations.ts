@@ -3934,13 +3934,13 @@ export const MUTATIONS: readonly Mutation[] = [
     [
       "a library function runs on arguments its guard says no to",
       "lib/shared.ts",
-      "(fits(input) ? then(input as A) : decoded(input))",
+      "fits(input) ? then((input as A)) : decoded(input)",
       "then(input as A)",
     ],
     [
       "no schema has a guard, so every library call runs the decoder",
       "lib/guard.ts",
-      '  const kind =\n    DECLARED.get(ast) ??\n    (ast._tag === "Arrays" ? listGuard(ast) : KINDS[ast._tag]);',
+      'const kind = DECLARED.get(ast) ?? (ast._tag === "Arrays" ? listGuard(ast) : KINDS[ast._tag]);',
       "  const kind = undefined as Guard | undefined;",
     ],
     [
@@ -3952,19 +3952,19 @@ export const MUTATIONS: readonly Mutation[] = [
     [
       "a guard ignores the checks of its schema",
       "lib/guard.ts",
-      "kind(value) && checks.every((check) => passes(check, value, ast))",
+      "kind(value) && checks.every(((check) => passes(check, value, ast)))",
       "kind(value)",
     ],
     [
       "a guard ignores the checks in a group",
       "lib/guard.ts",
-      "check.checks.every((each) => passes(each, value, ast))",
+      "check.checks.every(((each) => passes(each, value, ast)))",
       "true",
     ],
     [
       "a check that throws escapes the guard",
       "lib/guard.ts",
-      "    } catch {\n      return false;\n    }",
+      "} catch {\n    return false;\n  }",
       "    } finally {\n    }",
     ],
     [
@@ -3976,31 +3976,31 @@ export const MUTATIONS: readonly Mutation[] = [
     [
       "a list's guard accepts a list with too many items",
       "lib/guard.ts",
-      "(rest === undefined && value.length > items.length)",
+      "(rest === undefined) && (value.length > items.length)",
       "false",
     ],
     [
       "a list's guard checks only its first item",
       "lib/guard.ts",
-      "if (!(items[at] ?? (rest as Guard))(value[at])) {",
+      "if (!(((items[at] ?? (rest as Guard)))(value[at]))) {",
       "if (at === 0 && !(items[at] ?? (rest as Guard))(value[at])) {",
     ],
     [
       "a call that leaves an argument out is checked as one that gives them all",
       "lib/shared.ts",
-      "(runs[args.length - least] as (typeof runs)[number])(args)",
+      "((runs[(args.length - least)] as (typeof runs)[number]))(args)",
       "(runs.at(-1) as (typeof runs)[number])(args)",
     ],
     [
       "a call that gives every argument is checked as one that leaves some out",
       "lib/shared.ts",
-      "(runs[args.length - least] as (typeof runs)[number])(args)",
+      "((runs[(args.length - least)] as (typeof runs)[number]))(args)",
       "(runs[0] as (typeof runs)[number])(args)",
     ],
     [
       "a list's guard never looks at its items",
       "lib/guard.ts",
-      "const looks = [...items, rest].some((guard) => guard && guard !== ANY);",
+      "const looks = ([...(items), rest]).some(((guard) => guard && (guard !== ANY)));",
       "const looks = false;",
     ],
     [
