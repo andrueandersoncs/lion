@@ -11,8 +11,8 @@
 import { spawnSync } from "node:child_process";
 import {
   consumeMergedGeneratedPaths,
-  FRICTION_LEDGER_PATH,
   installMergeDriver,
+  isFrictionLedgerPath,
   parseHeadParentCount,
   regenActionsFor,
   resolveFrictionMerge,
@@ -130,7 +130,7 @@ if (mode === "--install") {
     process.exit(1);
   }
   if (
-    repoPath === FRICTION_LEDGER_PATH &&
+    isFrictionLedgerPath(repoPath) &&
     basePath !== undefined &&
     otherPath !== undefined
   ) {

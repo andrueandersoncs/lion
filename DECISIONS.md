@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 368 questions have been decided, 188 records explain them, and of what the records assert, 998 hold when Lion is run, 0 are broken, 539 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 369 questions have been decided, 189 records explain them, and of what the records assert, 999 hold when Lion is run, 0 are broken, 540 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -374,6 +374,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`merge-spec-scoping-friction-union-and-timeout-leaf`](#merge-spec-scoping-friction-union-and-timeout-leaf) | `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf` | [Scope extract --changed during 2-parent merges, auto union-merge policy/friction.json by id, and decouple grid/skill tests from reach.ts via timeout.ts](#merge-spec-scoping-friction-union-and-timeout-leaf) |
 | 2026-12-02 | [`per-file-friction-ledger`](#per-file-friction-ledger) | `additive-per-file-friction-ledger-directory` | [Support conflict-free per-topic policy/friction/*.json files alongside policy/friction.json](#per-file-friction-ledger) |
 | 2026-12-02 | [`history-plan-surfaces-probe-errors-and-substring-hints`](#history-plan-surfaces-probe-errors-and-substring-hints) | `surface-probe-error-line-and-includes-hint` | [Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main](#plan-probe-hints-and-merge-main-history-trigger) |
+| 2026-12-02 | [`friction-per-topic-union-merge`](#friction-per-topic-union-merge) | `route-all-friction-ledgers-via-isFrictionLedgerPath` | [Extend semantic friction-lesson union merge driver to per-topic policy/friction/*.json files](#friction-per-topic-union-merge) |
 
 <a id="program-representation"></a>
 
@@ -8628,3 +8629,28 @@ Recorded 2026-12-02 in `history/notes/plan-probe-hints-and-merge-main-history-tr
 - Stated, not checked by running Lion: decided `history-plan-surfaces-probe-errors-and-substring-hints`: `surface-probe-error-line-and-includes-hint`. "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json."
 - Holds when Lion is run: rule `history-plan-surfaces-probe-failure-hints` holds. "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json."
 - Holds when Lion is run: rule `merge-main-triggers-history-and-build-on-source-merges` holds. "Extend planPreCommitMergeRegen in packages/metrics/src/merge-main.ts to trigger needsHistory whenever merged files touch history/notes/, history/releases/, history/research/probes/, history/core.json, or history/outputs.json, and expand BUILD_TRIGGER_PREFIXES to cover packages/ui/ and packages/typesafe-ai/."
+
+<a id="friction-per-topic-union-merge"></a>
+
+## friction-per-topic-union-merge
+
+Now: `route-all-friction-ledgers-via-isFrictionLedgerPath`.
+
+- 2026-12-02 `friction-per-topic-union-merge`: `route-all-friction-ledgers-via-isFrictionLedgerPath` over `root-friction-json-only`: "Export isFrictionLedgerPath in packages/metrics/src/merge-driver.ts matching both policy/friction.json and policy/friction/*.json, route matching paths through resolveFrictionMerge in packages/metrics/merge-generated.ts, and add policy/friction/*.json merge=lion-generated to .gitattributes." (`friction-per-topic-union-merge.json`)
+
+<a id="friction-per-topic-union-merge"></a>
+
+### Extend semantic friction-lesson union merge driver to per-topic policy/friction/*.json files
+
+Recorded 2026-12-02 in `history/notes/friction-per-topic-union-merge.json`.
+
+**Context.** Commit f9a1917 added support for per-topic policy/friction/*.json files alongside policy/friction.json, while packages/metrics/merge-generated.ts and .gitattributes only routed the single root policy/friction.json file to the semantic friction_lesson union merge driver.
+
+**Decision.** Export isFrictionLedgerPath in packages/metrics/src/merge-driver.ts matching both policy/friction.json and policy/friction/*.json, route matching paths through resolveFrictionMerge in packages/metrics/merge-generated.ts, and add policy/friction/*.json merge=lion-generated to .gitattributes.
+
+**Consequences.** Both policy/friction.json and every per-topic policy/friction/*.json ledger file use the same semantic id-keyed 3-way union merge driver so concurrent edits to the same topic file merge cleanly without conflict markers while preserving true same-id conflict detection.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `friction-per-topic-union-merge`: `route-all-friction-ledgers-via-isFrictionLedgerPath`. "Export isFrictionLedgerPath in packages/metrics/src/merge-driver.ts matching both policy/friction.json and policy/friction/*.json, route matching paths through resolveFrictionMerge in packages/metrics/merge-generated.ts, and add policy/friction/*.json merge=lion-generated to .gitattributes."
+- Holds when Lion is run: rule `friction-union-merge-covers-per-topic-files` holds. "Export isFrictionLedgerPath in packages/metrics/src/merge-driver.ts matching both policy/friction.json and policy/friction/*.json, route matching paths through resolveFrictionMerge in packages/metrics/merge-generated.ts, and add policy/friction/*.json merge=lion-generated to .gitattributes."

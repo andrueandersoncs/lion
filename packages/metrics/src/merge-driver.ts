@@ -30,6 +30,21 @@ export const GENERATED_MERGE_DRIVER_CMD =
   "bun run packages/metrics/merge-generated.ts %O %A %B %P";
 export const MERGED_SENTINEL_NAME = "lion-generated-merged";
 export const FRICTION_LEDGER_PATH = "policy/friction.json";
+export const FRICTION_LEDGER_PREFIX = "policy/friction/";
+
+/** True for `policy/friction.json` or any top-level `policy/friction/<topic>.json` ledger file. */
+export const isFrictionLedgerPath = (repoPath: string): boolean => {
+  if (repoPath === FRICTION_LEDGER_PATH) {
+    return true;
+  }
+  if (
+    !(repoPath.startsWith(FRICTION_LEDGER_PREFIX) && repoPath.endsWith(".json"))
+  ) {
+    return false;
+  }
+  const rest = repoPath.slice(FRICTION_LEDGER_PREFIX.length);
+  return rest.length > ".json".length && !rest.includes("/");
+};
 
 const HISTORY_OUTPUT_SET = new Set<string>(HISTORY_OUTPUT_FILES);
 
