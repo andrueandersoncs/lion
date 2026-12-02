@@ -21,6 +21,7 @@
   ],
   "claims": [
     {
+      "commits": ["20bcc0f"],
       "quote": "Upgrade `@lionlang/agent` to AI SDK v7 and add `packages/agent/src/models.ts` (`createSubqModelAdapter`, `createFireworksModelAdapter`, `resolveAgentModelFromEnv`) alongside harness and runtime updates in `packages/agent/src/harness.json` and `packages/agent/src/runtime.ts`",
       "says": {
         "decision": "agent-subq-savant-ai-sdk-v7",
