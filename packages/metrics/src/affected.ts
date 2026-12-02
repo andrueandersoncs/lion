@@ -301,6 +301,49 @@ const classifyPackageJsonChange = (
   return { packages: [...packages].sort(), scoped: true };
 };
 
+const isTestExclusionGlob = (entry: unknown): boolean =>
+  typeof entry === "string" &&
+  entry.startsWith("!") &&
+  (entry.includes(".test.") || entry.includes("/tests/"));
+
+const isTestExclusionOnlyBuildChange = (
+  beforeTask: unknown,
+  afterTask: unknown
+): boolean => {
+  if (!(isRecord(beforeTask) && isRecord(afterTask))) {
+    return false;
+  }
+  const taskKeys = changedKeys(beforeTask, afterTask);
+  if (taskKeys.length !== 1 || taskKeys[0] !== "inputs") {
+    return false;
+  }
+  const beforeInputs = beforeTask.inputs;
+  const afterInputs = afterTask.inputs;
+  if (
+    !(Array.isArray(afterInputs) && afterInputs.includes("$TURBO_DEFAULT$"))
+  ) {
+    return false;
+  }
+  if (beforeInputs !== undefined && !Array.isArray(beforeInputs)) {
+    return false;
+  }
+  const beforeSet = new Set(
+    beforeInputs === undefined ? ["$TURBO_DEFAULT$"] : beforeInputs
+  );
+  const afterSet = new Set(afterInputs);
+  for (const item of afterSet) {
+    if (!(beforeSet.has(item) || isTestExclusionGlob(item))) {
+      return false;
+    }
+  }
+  for (const item of beforeSet) {
+    if (!(afterSet.has(item) || isTestExclusionGlob(item))) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const classifyTurboJsonChange = (
   before: Record<string, unknown>,
   after: Record<string, unknown>,
@@ -330,6 +373,14 @@ const classifyTurboJsonChange = (
         return { scoped: false };
       }
       packages.add("packages/site-runtime");
+      continue;
+    }
+    if (
+      key === "build" &&
+      knownPackages.has("packages/metrics") &&
+      isTestExclusionOnlyBuildChange(beforeTasks.build, afterTasks.build)
+    ) {
+      packages.add("packages/metrics");
       continue;
     }
     const pkgMatch = TURBO_PKG_TASK_RE.exec(key);

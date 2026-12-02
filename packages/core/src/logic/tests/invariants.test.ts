@@ -16,6 +16,7 @@ import {
   oneOf,
   RULES,
   type Scenario,
+  scaledTestTimeoutMs,
   scenario,
   start,
 } from "./programs";
@@ -147,10 +148,13 @@ const trace = (database: LogicDatabase, { setup, steps }: Scenario) =>
     return seen;
   });
 
-const OPTIONS = { timeout: 60_000 };
+const OPTIONS = { timeout: scaledTestTimeoutMs(60_000) };
 
 /** The model property runs more often, so every kind of rejection shows up. */
-const MODEL_OPTIONS = { timeout: 120_000, arbitrary: { runs: 300 } };
+const MODEL_OPTIONS = {
+  arbitrary: { runs: 300 },
+  timeout: scaledTestTimeoutMs(120_000),
+};
 
 describe("invariants", () => {
   it.effect.prop(
@@ -456,7 +460,7 @@ describe("changes to the database", () => {
           yield* attempt(LOOK, yield* loadDatabase(after, stdlib))
         );
       }),
-    { timeout: 120_000, arbitrary: { runs: 300 } }
+    { arbitrary: { runs: 300 }, timeout: scaledTestTimeoutMs(120_000) }
   );
 });
 
@@ -538,6 +542,6 @@ describe("an invariant that holds a function from the host", () => {
           });
         }
       }),
-    { timeout: 120_000, arbitrary: { runs: 200 } }
+    { arbitrary: { runs: 200 }, timeout: scaledTestTimeoutMs(120_000) }
   );
 });
