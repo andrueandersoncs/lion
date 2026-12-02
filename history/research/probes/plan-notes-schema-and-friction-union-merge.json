@@ -34,12 +34,8 @@
             "boolean/and",
             [
               "boolean/and",
-              ["string/matches?", "driverSrc", ["quote", "mergeFrictionLessonsJson"]],
-              [
-                "boolean/or",
-                ["string/matches?", "cliSrc", ["quote", "resolveFrictionMerge"]],
-                ["string/matches?", "cliSrc", ["quote", "resolveSemanticUnionMerge"]]
-              ]
+              ["string/includes", "driverSrc", ["quote", "mergeFrictionLessonsJson"]],
+              ["string/includes", "cliSrc", ["quote", "resolveSemanticMergeFile"]]
             ],
             ["string/includes", "attrs", ["quote", "policy/friction.json merge=lion-generated"]]
           ],

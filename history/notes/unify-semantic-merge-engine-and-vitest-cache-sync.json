@@ -1,0 +1,64 @@
+{
+  "title": "Unify semantic 3-way Lion fact-document merging into one declarative registry and invalidate stale Vitest module caches automatically when bun.lock changes",
+  "context": "Two recurring classes of merge and worktree friction persisted even after prior fixes. First, every time a new append-only Lion fact file hit concurrent merge conflicts (policy/friction.json, policy/friction/*.json, then packages/metrics/src/message-rules.json), another copy of the 3-way fact-block merger, git-stage conflict resolver, and per-path if/else-if dispatch chain was added across packages/metrics/src/merge-driver.ts, packages/metrics/merge-generated.ts, and packages/metrics/src/regen.ts. Second, even when bun install --frozen-lockfile runs after a dependency update in bun.lock (such as upgrading @ai-sdk/fireworks from dist/index.mjs to dist/index.js), node_modules/.vitest-cache and packages/*/node_modules/.vite retain stale resolved module paths and crash Vitest until manually cleared, and fast-forward git pulls bypass merge-main entirely.",
+  "decision": "Replace duplicated per-file Lion fact-block mergers and scattered if/else-if dispatch chains with one generic mergeLionFactDocJson() engine, one declarative SEMANTIC_MERGE_RULES registry (with findSemanticMergeRule() and resolveSemanticMergeFile()) in packages/metrics/src/merge-driver.ts, and one generic resolveSemanticStageConflictInRepo() helper in packages/metrics/src/regen.ts used by merge-generated.ts, resolveGeneratedMerge, merge-main.ts, and regen.ts --resolve-generated. Simultaneously add clearStaleVitestCaches() and lockfile-hash-gated syncVitestCacheWithLockfile() in packages/metrics/src/merge-driver.ts and invoke it from packages/metrics/merge-generated.ts (--install, --post-merge, --post-rewrite) and packages/metrics/merge-main.ts whenever bun.lock changes, keeping caches warm when bun.lock is unchanged.",
+  "consequences": "Adding any future append-only Lion fact file to semantic 3-way union merging requires only a single declarative entry in SEMANTIC_MERGE_RULES plus .gitattributes with zero duplicated merge or git-stage plumbing, and any worktree sync or bun install that changes bun.lock automatically invalidates stale Vitest/Vite module caches before tests run.",
+  "alternatives": [
+    {
+      "option": "Keep adding bespoke mergeXJson/resolveXConflictInRepo functions per fact file and manually run vitest --clearCache when module resolution breaks",
+      "rejected": "Repeats the exact same failure classes in slightly different files across future worktree merges."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Replace duplicated per-file Lion fact-block mergers and scattered if/else-if dispatch chains with one generic mergeLionFactDocJson() engine, one declarative SEMANTIC_MERGE_RULES registry (with findSemanticMergeRule() and resolveSemanticMergeFile()) in packages/metrics/src/merge-driver.ts, and one generic resolveSemanticStageConflictInRepo() helper in packages/metrics/src/regen.ts used by merge-generated.ts, resolveGeneratedMerge, merge-main.ts, and regen.ts --resolve-generated.",
+      "says": {
+        "decision": "unified-semantic-fact-merge-registry",
+        "chose": "generic-mergeLionFactDocJson-and-declarative-SEMANTIC_MERGE_RULES",
+        "over": ["bespoke-per-file-mergers-and-scattered-dispatch"],
+        "because": "One generic 3-way Lion fact-document merger and declarative rule registry eliminates copy-pasted merge engines and ensures merge-generated, resolveGeneratedMerge, merge-main, and regen --resolve-generated never drift",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Replace duplicated per-file Lion fact-block mergers and scattered if/else-if dispatch chains with one generic mergeLionFactDocJson() engine, one declarative SEMANTIC_MERGE_RULES registry (with findSemanticMergeRule() and resolveSemanticMergeFile()) in packages/metrics/src/merge-driver.ts, and one generic resolveSemanticStageConflictInRepo() helper in packages/metrics/src/regen.ts used by merge-generated.ts, resolveGeneratedMerge, merge-main.ts, and regen.ts --resolve-generated.",
+      "says": {
+        "rule": "one-generic-lion-fact-doc-merger-and-registry",
+        "holds": true,
+        "statement": "packages/metrics/src/merge-driver.ts exports mergeLionFactDocJson(), SEMANTIC_MERGE_RULES, findSemanticMergeRule(), and resolveSemanticMergeFile(), and packages/metrics/src/regen.ts and packages/metrics/merge-generated.ts dispatch all semantic merges through them via resolveSemanticStageConflictInRepo()",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "unified-semantic-lion-fact-merge-engine",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Simultaneously add clearStaleVitestCaches() and lockfile-hash-gated syncVitestCacheWithLockfile() in packages/metrics/src/merge-driver.ts and invoke it from packages/metrics/merge-generated.ts (--install, --post-merge, --post-rewrite) and packages/metrics/merge-main.ts whenever bun.lock changes, keeping caches warm when bun.lock is unchanged.",
+      "says": {
+        "decision": "lockfile-synced-vitest-cache-invalidation",
+        "chose": "hash-gated-vitest-cache-sync-in-install-hooks-and-merge-main",
+        "over": ["manual-vitest-clearCache-after-failures"],
+        "because": "Hashing bun.lock against a per-worktree sentinel automatically clears stale Vitest/Vite module caches on any install, pull, rebase, or merge-main that updates dependencies while keeping caches warm when bun.lock is unchanged",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Simultaneously add clearStaleVitestCaches() and lockfile-hash-gated syncVitestCacheWithLockfile() in packages/metrics/src/merge-driver.ts and invoke it from packages/metrics/merge-generated.ts (--install, --post-merge, --post-rewrite) and packages/metrics/merge-main.ts whenever bun.lock changes, keeping caches warm when bun.lock is unchanged.",
+      "says": {
+        "rule": "vitest-cache-auto-invalidates-on-lockfile-change",
+        "holds": true,
+        "statement": "packages/metrics/src/merge-driver.ts exports clearStaleVitestCaches() and syncVitestCacheWithLockfile(), invoked by merge-generated.ts (--install, --post-merge, --post-rewrite) and merge-main.ts whenever bun.lock changes",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "lockfile-synced-vitest-cache-clearing",
+            "is": "works"
+          }
+        ]
+      }
+    }
+  ]
+}

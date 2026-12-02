@@ -15,8 +15,16 @@
             ["string/includes", "drv", "export const SEMANTIC_UNION_MERGERS"],
             ["string/includes", "drv", "export const findSemanticUnionMerger"],
             ["string/includes", "drv", "export const resolveSemanticUnionMerge"],
-            ["string/includes", "cli", "findSemanticUnionMerger"],
-            ["string/includes", "regen", "findSemanticUnionMerger"],
+            [
+              "or",
+              ["string/includes", "cli", "findSemanticUnionMerger"],
+              ["string/includes", "cli", "findSemanticMergeRule"]
+            ],
+            [
+              "or",
+              ["string/includes", "regen", "findSemanticUnionMerger"],
+              ["string/includes", "regen", "findSemanticMergeRule"]
+            ],
             ["string/includes", "regen", "resolveSemanticUnionConflictInRepo"]
           ],
           ["quote", "unified"]

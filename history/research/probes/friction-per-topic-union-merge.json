@@ -15,11 +15,7 @@
             [
               "boolean/and",
               ["string/includes", "driverSrc", ["quote", "isFrictionLedgerPath"]],
-              [
-                "boolean/or",
-                ["string/includes", "cliSrc", ["quote", "isFrictionLedgerPath"]],
-                ["string/includes", "cliSrc", ["quote", "findSemanticUnionMerger"]]
-              ]
+              ["string/includes", "cliSrc", ["quote", "resolveSemanticMergeFile"]]
             ],
             ["string/includes", "attrs", ["quote", "policy/friction/*.json merge=lion-generated"]]
           ],

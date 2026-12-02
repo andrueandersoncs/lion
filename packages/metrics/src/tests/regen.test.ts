@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -22,8 +23,10 @@ import {
   REPO_GIT_ENV_KEYS,
 } from "../git-env.ts";
 import {
+  clearStaleVitestCaches,
   consumeMergedGeneratedPaths,
   FRICTION_LEDGER_PATH,
+  findSemanticMergeRule,
   findSemanticUnionMerger,
   installMergeDriver,
   isFrictionLedgerPath,
@@ -32,6 +35,7 @@ import {
   mergeFrictionJson,
   mergeFrictionJsonTexts,
   mergeFrictionLessonsJson,
+  mergeLionFactDocJson,
   mergeMessageRulesJson,
   mergeResearchReadmeMarkdown,
   parseHeadParentCount,
@@ -39,8 +43,10 @@ import {
   regenActionsFor,
   resolveGeneratedMerge,
   resolveGitDir,
+  SEMANTIC_MERGE_RULES,
   SEMANTIC_UNION_MERGERS,
   shouldRegenerateAfterMerge,
+  syncVitestCacheWithLockfile,
 } from "../merge-driver.ts";
 import {
   classifyConflicts,
@@ -1159,5 +1165,127 @@ describe("conflict-resilient spec targets and message-rules.json 3-way union mer
       }
     },
     { arbitrary: { runs: 4 } }
+  );
+
+  it.prop(
+    "mergeLionFactDocJson merges arbitrary Lion fact documents cleanly and every SEMANTIC_MERGE_RULES pattern is registered in .gitattributes",
+    {
+      oursKey: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      sameKeyConflict: Arbitrary.schema(Schema.Boolean),
+      theirsKey: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+    },
+    ({ oursKey, sameKeyConflict, theirsKey }) => {
+      const attrs = readFileSync(join(REPOSITORY, ".gitattributes"), "utf8");
+      for (const rule of SEMANTIC_MERGE_RULES) {
+        for (const pattern of rule.gitattributesPatterns) {
+          expect(attrs).toContain(`${pattern} merge=lion-generated`);
+        }
+      }
+      expect(findSemanticMergeRule(FRICTION_LEDGER_PATH)?.name).toBe(
+        "friction-ledger"
+      );
+      expect(findSemanticMergeRule("policy/friction/demo.json")?.name).toBe(
+        "friction-ledger"
+      );
+      expect(findSemanticMergeRule(MESSAGE_RULES_PATH)?.name).toBe(
+        "message-rules"
+      );
+      expect(
+        findSemanticMergeRule("packages/core/src/index.ts")
+      ).toBeUndefined();
+
+      const makeDoc = (facts: readonly unknown[]) =>
+        `${JSON.stringify(["begin", ["relation", "item", ["id", "v"]], ["fact", ...facts]], null, 2)}\n`;
+      const base = makeDoc([["item", "shared", "v0"]]);
+      const ours = makeDoc([
+        ["item", "shared", sameKeyConflict ? "v-ours" : "v0"],
+        ["item", `o-${oursKey}`, "1"],
+      ]);
+      const theirs = makeDoc([
+        ["item", "shared", sameKeyConflict ? "v-theirs" : "v0"],
+        ["item", `t-${theirsKey}`, "2"],
+      ]);
+      const res = mergeLionFactDocJson(base, ours, theirs, {
+        keyOf: (atom) =>
+          Array.isArray(atom) &&
+          atom[0] === "item" &&
+          typeof atom[1] === "string"
+            ? atom[1]
+            : undefined,
+        label: "item",
+      });
+      if (sameKeyConflict) {
+        expect(res.ok).toBe(false);
+        if (!res.ok) {
+          expect(res.conflicts).toEqual(["shared"]);
+        }
+      } else {
+        expect(res.ok).toBe(true);
+        if (res.ok) {
+          expect(res.merged).toContain(`"o-${oursKey}"`);
+          expect(res.merged).toContain(`"t-${theirsKey}"`);
+        }
+      }
+    },
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "syncVitestCacheWithLockfile clears stale root and package Vitest/Vite caches iff bun.lock changes or force is true, keeping caches warm otherwise",
+    {
+      lockChanged: Arbitrary.schema(Schema.Boolean),
+      pkgName: Arbitrary.schema(Schema.Literals(["agent", "core", "metrics"])),
+      seed: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+    },
+    ({ lockChanged, pkgName, seed }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-vitest-cache-sync-"));
+      const gitDir = join(root, ".git");
+      const rootVitestCache = join(root, "node_modules", ".vitest-cache");
+      const pkgViteCache = join(
+        root,
+        "packages",
+        pkgName,
+        "node_modules",
+        ".vite"
+      );
+      try {
+        mkdirSync(gitDir, { recursive: true });
+        writeFileSync(join(root, "bun.lock"), `lock-v1-${seed}\n`);
+
+        // First call establishes baseline lockfile hash sentinel.
+        syncVitestCacheWithLockfile(root, gitDir);
+
+        // Create caches after baseline is recorded.
+        mkdirSync(rootVitestCache, { recursive: true });
+        mkdirSync(pkgViteCache, { recursive: true });
+        writeFileSync(join(rootVitestCache, "stale.json"), "{}");
+        writeFileSync(join(pkgViteCache, "results.json"), "{}");
+
+        if (lockChanged) {
+          writeFileSync(join(root, "bun.lock"), `lock-v2-${seed}\n`);
+        }
+
+        const synced = syncVitestCacheWithLockfile(root, gitDir);
+        expect(synced.lockChanged).toBe(lockChanged);
+        expect(synced.cleared.length === 2).toBe(lockChanged);
+        expect(existsSync(rootVitestCache)).toBe(!lockChanged);
+        expect(existsSync(pkgViteCache)).toBe(!lockChanged);
+
+        // Direct clearStaleVitestCaches removes any remaining caches cleanly.
+        const remainingCleared = clearStaleVitestCaches(root);
+        expect(remainingCleared.length === 2).toBe(!lockChanged);
+        expect(existsSync(rootVitestCache)).toBe(false);
+        expect(existsSync(pkgViteCache)).toBe(false);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 15 } }
   );
 });
