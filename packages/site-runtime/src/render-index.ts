@@ -114,7 +114,7 @@ export const renderIndexHtml = ({
         <div class="hero-content">
           <a class="hero-badge" href="changelog.html">
             <span class="pulse-dot" aria-hidden="true"></span>
-            @lionlang/core ${escapeHtml(shortMinor(packageVersions.core))} · @lionlang/cli ${escapeHtml(shortMinor(packageVersions.cli))} · @lionlang/ui ${escapeHtml(shortMinor(packageVersions.ui))} — SMT forall, PDR, UI/UX verification &amp; ${totalCount} live apps
+            @lionlang/core ${escapeHtml(shortMinor(packageVersions.core))} · @lionlang/cli ${escapeHtml(shortMinor(packageVersions.cli))} · @lionlang/ui ${escapeHtml(shortMinor(packageVersions.ui))} — Built-in proofs, verified interfaces &amp; ${totalCount} live apps
             <span aria-hidden="true">→</span>
           </a>
           <h1 class="hero-title">
@@ -137,7 +137,7 @@ export const renderIndexHtml = ({
                 Read https://lionlang.dev/llms.txt and install Lion's agent
                 skills with \`npx skills add andrueandersoncs/lion\` (or install
                 \`@lionlang/core\` and \`@lionlang/ui\`). Help me build and verify
-                our rules, logic model, or dynamic UI in Lion JSON.
+                rules, data models, or interactive interfaces in Lion JSON.
               </p>
               <button
                 type="button"
@@ -167,17 +167,16 @@ export const renderIndexHtml = ({
 
       <section id="proof-apps" class="section">
         <div class="section-header">
-          <span class="section-badge">What Only Lion Can Prove</span>
+          <span class="section-badge">Live in Your Browser</span>
           <h2 class="section-title">
-            ${flagshipCount} flagship proof apps — zero backend, kernel-verified in browser
+            ${flagshipCount} flagship proof apps — no server required, verified live
           </h2>
           <p class="section-description">
-            Each interactive artifact below is a single plain JSON file
-            combining Datalog, exact rationals, DPLL(T) SMT, CDCL SAT, TLA+
-            liveness, duality-certified optimization, and formal UI/UX
-            verification. Open any app in the editable
+            Each interactive app below is a single plain JSON file — combining
+            rules, exact math, optimization, and mathematical proofs right in
+            your browser. Open any app in
             <a href="playground.html">Lion Studio →</a>
-            or launch it standalone.
+            to edit it live, or launch it standalone.
           </p>
         </div>
         <div class="packages-grid packages-grid-2x2">
@@ -187,13 +186,13 @@ ${proofCards}
         <aside class="studio-banner" aria-label="Explore all Lion Studio apps">
           <div class="studio-banner-copy">
             <span class="demo-kicker">Lion Studio · ${totalCount} Interactive Apps</span>
-            <h3>Edit, fork, or export ${otherCount} more blueprints &amp; building blocks</h3>
+            <h3>Edit, share, or export ${otherCount} more apps &amp; starter examples</h3>
             <p>
-              Alongside the ${flagshipCount} flagship proof apps above, Lion
-              Studio includes ${buildingBlocks.length} concise building blocks,
-              Graph-as-Code workspaces, and protocol &amp; ontology studios —
-              all running live in the browser with editable JSON and offline
-              HTML export.
+              Alongside the ${flagshipCount} proof apps above, Lion Studio
+              includes ${buildingBlocks.length} starter building blocks,
+              knowledge-graph workspaces, hardware budgets, and verified
+              protocols — all editable right in your browser and exportable as
+              standalone HTML files.
             </p>
             <div class="studio-chip-row">
               ${buildingBlockLinks}
@@ -217,8 +216,8 @@ ${proofCards}
             Built to work cleanly with coding agents
           </h2>
           <p class="section-description">
-            Machine-readable docs, official skills, and static + UI/UX checking
-            with JSON pointers — zero guesswork.
+            Machine-readable docs, ready-made skills, and instant error checking
+            — so coding agents get exact feedback before anything runs.
           </p>
         </div>
         <div class="agents-grid-3">
@@ -228,9 +227,10 @@ ${proofCards}
               <span class="agent-pill">Auto-verified</span>
             </div>
             <p>
-              Generated from the same live-evaluated examples as
-              <code>docs.html</code>. One request gives any agent Lion&apos;s
-              syntax rules, CLI, packages, and complete Markdown reference.
+              Built from the same live-tested examples as
+              <code>docs.html</code>. One file gives any coding agent
+              Lion&apos;s complete syntax, command-line tools, packages, and
+              reference.
             </p>
             <div class="agent-card-links">
               <a href="llms.txt" class="package-link">llms.txt →</a>
@@ -244,11 +244,9 @@ ${proofCards}
               <span class="agent-pill">Research &amp; reasoning</span>
             </div>
             <p>
-              Install <code>lion-research</code> (proof-building deep research
-              with standalone <code>explorer.html</code>) and
-              <code>lion-reasoning</code>
-              (content-hashed working memory for long debugging and audit
-              sessions).
+              Install <code>lion-research</code> (structured research with
+              interactive reports) and <code>lion-reasoning</code> (verified
+              working memory for long debugging and investigation sessions).
             </p>
             <div class="code-block terminal">
               <pre><code>npx skills add andrueandersoncs/lion</code></pre>
@@ -258,12 +256,12 @@ ${proofCards}
           <article class="calm-card">
             <div class="agent-card-head">
               <h3>lion check</h3>
-              <span class="agent-pill">Static + UI proofs</span>
+              <span class="agent-pill">Instant checks</span>
             </div>
             <p>
-              Catches arity errors, typos, unreachable <code>match</code> cases,
-              unsafe rules, and UI/UX accessibility or craft violations
-              (<code>lion ui verify</code>) with exact JSON pointers before
+              Catches typos, wrong argument counts, unreachable branches,
+              broken rules, and interface accessibility issues
+              (<code>lion ui verify</code>) with exact file locations before
               anything ships.
             </p>
             <div class="code-block terminal">
@@ -276,8 +274,8 @@ ${proofCards}
       <section id="packages" class="section packages">
         <div class="section-header">
           <span class="section-badge">Packages</span>
-          <h2 class="section-title">Modular, MIT licensed, Effect-native</h2>
-          <p class="section-description">Run in Bun, Node, or the browser.</p>
+          <h2 class="section-title">Modular, open source, runs anywhere</h2>
+          <p class="section-description">MIT licensed. Run in Bun, Node, or any browser.</p>
         </div>
         <div class="packages-grid packages-grid-2x2">
           <article class="calm-card package-card">
@@ -286,10 +284,9 @@ ${proofCards}
               <span class="package-version">v${escapeHtml(packageVersions.core)}</span>
             </div>
             <p>
-              Evaluator, sandbox metering &amp; permissions, WAL journal with
-              branching/OCC, JSON Schema export, RFC 6902 autofix, Ed25519 proof
-              envelopes, DPLL(T) SMT with <code>forall</code> E-matching, PDR
-              strengthening, and duality-certified <code>proof/optimize</code>.
+              The core language engine: in-memory database with branching and
+              history, sandboxed execution, exact math, constraint solving,
+              optimization, signed proof verification, and automatic fixes.
             </p>
             <div class="code-block terminal">
               <pre><code>npm install @lionlang/core effect</code></pre>
@@ -309,12 +306,10 @@ ${proofCards}
               <span class="package-version">v${escapeHtml(packageVersions.ui)}</span>
             </div>
             <p>
-              ${uiPrimitiveCount} pure JSON UI primitives (<code>ui/graph</code>,
-              <code>ui/dialog</code>, <code>ui/form</code>, <code>ui/proof</code>,
-              <code>ui/why</code>, <code>ui/diff</code>), formal UI/UX
-              verification (Datalog craft + SMT + TLA+), Lion-verified VDOM
-              reconciler kernel, proof-gated React/HTML compilers, and
-              standalone offline artifact export.
+              ${uiPrimitiveCount} pure JSON UI primitives (tables, charts,
+              graphs, forms, dialogs, proof cards), automated accessibility and
+              layout verification, React and HTML compilers, and single-file
+              offline export.
             </p>
             <div class="code-block terminal">
               <pre><code>npm install @lionlang/ui @lionlang/core effect</code></pre>
@@ -334,11 +329,9 @@ ${proofCards}
               <span class="package-version">v${escapeHtml(packageVersions.cli)}</span>
             </div>
             <p>
-              The <code>lion</code> command: evaluate files, run
-              <code>lion check</code> &amp; <code>lion ui verify|compile</code>,
-              host <code>lion mcp</code> &amp; <code>lion serve</code>
-              (HTTP+SSE), persist databases with <code>--database</code>,
-              inspect &amp; diff, and emit a browser <code>lion worker</code>.
+              The <code>lion</code> command-line tool: run programs, check files
+              and interfaces, start a local server or agent tool server, save
+              databases to disk, compare versions, and bundle for the browser.
             </p>
             <div class="code-block terminal">
               <pre><code>npx @lionlang/cli --help</code></pre>
@@ -358,10 +351,8 @@ ${proofCards}
               <span class="package-version">v${escapeHtml(packageVersions.typesafeAi)}</span>
             </div>
             <p>
-              TypeSafe AI and Jev bindings (<code>typesafe/noul</code>,
-              <code>typesafe/choice</code>, <code>typesafe/score</code>,
-              <code>typesafe/system-one</code>) for hybrid neural-symbolic
-              programs.
+              TypeSafe AI bindings for combining structured AI judgments and
+              probabilities directly with Lion&apos;s rules and proofs.
             </p>
             <div class="code-block terminal">
               <pre><code>npm install @lionlang/typesafe-ai</code></pre>
