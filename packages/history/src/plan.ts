@@ -29,6 +29,7 @@ import {
   claimsOf,
   formsOf,
   type Notes,
+  noteCommitPrefixes,
   notesText,
   preludeOf,
   stemOf,
@@ -775,12 +776,8 @@ const collectClaimedCommitPrefixes = (repository: string): Set<string> => {
       const parsed = JSON.parse(
         readFileSync(join(notesDir, file), "utf8")
       ) as Partial<Notes>;
-      for (const claim of parsed.claims ?? []) {
-        for (const prefix of claim.commits ?? []) {
-          if (typeof prefix === "string" && prefix.length > 0) {
-            prefixes.add(prefix);
-          }
-        }
+      for (const prefix of noteCommitPrefixes(parsed)) {
+        prefixes.add(prefix);
       }
     } catch {
       // Ignore malformed draft notes; history check reports them separately.

@@ -195,7 +195,8 @@ export interface RegenActions {
   readonly history: boolean;
 }
 
-const isDocGeneratedPath = (path: string): boolean =>
+/** True when `path` is a generated documentation/guideline/site output (excluding history pages). */
+export const isDocGeneratedPath = (path: string): boolean =>
   !isHistoryOutputPath(path) &&
   (STATIC_GENERATED_FILES.has(path) ||
     GENERATED_PREFIXES.some((prefix) => path.startsWith(prefix)));

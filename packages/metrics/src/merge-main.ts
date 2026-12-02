@@ -516,6 +516,24 @@ export const discoverBuiltPackagePrefixes = (
   return prefixes.sort();
 };
 
+const DOC_SOURCE_PREFIXES = [
+  "docs-model/",
+  "history/releases/",
+  "packages/site-runtime/",
+] as const;
+
+const DOC_SOURCE_FILES = new Set([
+  "packages/cli/src/index.ts",
+  "packages/cli/src/mcp.ts",
+  "packages/cli/src/server.ts",
+]);
+
+/** True when `file` is an input read by `bun run docs` (`build-docs.ts` / `docs-model.ts`). */
+export const isDocSourcePath = (file: string): boolean =>
+  DOC_SOURCE_FILES.has(file) ||
+  WORKSPACE_PACKAGE_JSON_RE.test(file) ||
+  DOC_SOURCE_PREFIXES.some((prefix) => file.startsWith(prefix));
+
 const HISTORY_SOURCE_PREFIXES = [
   "history/notes/",
   "history/releases/",
@@ -564,6 +582,7 @@ export const planPreCommitMergeRegen = (input: {
   const needsBuild = input.changedFiles.some((file) =>
     buildPrefixes.some((prefix) => file.startsWith(prefix))
   );
+  const needsDocs = actions.docs || input.changedFiles.some(isDocSourcePath);
   const needsHistory =
     actions.history || input.changedFiles.some(isHistorySourcePath);
   const needsInstall = input.changedFiles.some(isDependencyManifestPath);
@@ -572,7 +591,7 @@ export const planPreCommitMergeRegen = (input: {
     generatedPathsToStage: allGenerated,
     handwrittenConflicts: handwritten,
     needsBuild,
-    needsDocs: actions.docs,
+    needsDocs,
     needsHistory,
     needsInstall,
     needsReanchor,

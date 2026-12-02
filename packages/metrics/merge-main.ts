@@ -20,6 +20,7 @@ import { assertWorktreeGitHealthy } from "./src/git-env.ts";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
+  isDocGeneratedPath,
   resolveGitDir,
 } from "./src/merge-driver.ts";
 import {
@@ -230,6 +231,27 @@ const runPreCommitRegenSteps = (
   return true;
 };
 
+const collectDocOutputsToStage = (
+  generatedTargets: ReadonlySet<string>
+): readonly string[] => {
+  const out = new Set<string>();
+  for (const file of generatedTargets) {
+    if (isDocGeneratedPath(file) && existsSync(join(REPOSITORY, file))) {
+      out.add(file);
+    }
+  }
+  const dirty = [
+    ...gitLines(REPOSITORY, ["diff", "--name-only"]),
+    ...gitLines(REPOSITORY, ["ls-files", "--others", "--exclude-standard"]),
+  ];
+  for (const file of dirty) {
+    if (isDocGeneratedPath(file)) {
+      out.add(file);
+    }
+  }
+  return [...out];
+};
+
 const finalizeStagedMerge = (): {
   readonly conflictKind: MergeConflictKind;
   readonly ok: boolean;
@@ -241,11 +263,12 @@ const finalizeStagedMerge = (): {
     gitLines(REPOSITORY, ["diff", "--name-only", "--diff-filter=U"])
   );
   const changedFiles = gitLines(REPOSITORY, ["diff", "--name-only", "HEAD"]);
+  const generatedTargets = generatedPathsOf(REPOSITORY);
   const plan = planPreCommitMergeRegen({
     buildPrefixes: discoverBuiltPackagePrefixes(REPOSITORY),
     changedFiles,
     conflicted,
-    generatedTargets: generatedPathsOf(REPOSITORY),
+    generatedTargets,
     sentinelPaths,
   });
 
@@ -263,6 +286,11 @@ const finalizeStagedMerge = (): {
   const toStage = new Set<string>(plan.generatedPathsToStage);
   if (plan.needsReanchor) {
     toStage.add("packages/metrics/src/mutations.ts");
+  }
+  if (plan.needsDocs) {
+    for (const file of collectDocOutputsToStage(generatedTargets)) {
+      toStage.add(file);
+    }
   }
   if (plan.needsHistory) {
     for (const file of HISTORY_OUTPUT_FILES) {
