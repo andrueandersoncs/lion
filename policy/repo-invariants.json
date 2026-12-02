@@ -612,6 +612,24 @@
     }
   ],
   [
+    "relation",
+    "scope_owner_overlap",
+    ["check", "scope", "foreign_path"],
+    {
+      "certified": true,
+      "description": "reads_scope entry in affected.json whose path shadows or matches an output owned by a different generator"
+    }
+  ],
+  [
+    "relation",
+    "raw_wall_clock_assertion",
+    ["path", "detail"],
+    {
+      "certified": true,
+      "description": "Test or build script asserting a raw unscaled performance.now() / Date.now() millisecond literal"
+    }
+  ],
+  [
     "fact",
     ["forbidden_io_target", "fs"],
     ["forbidden_io_target", "http"],
@@ -1259,6 +1277,28 @@
   ],
   [
     "rule",
+    ["policy_violation", "scope-owner-overlap", "?check", "?detail"],
+    ["scope_owner_overlap", "?check", "?scope", "?foreign"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "scope \"",
+        "?scope",
+        "\" shadows foreign generator output \"",
+        "?foreign",
+        "\""
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "unscaled-wall-clock-assertion", "?path", "?detail"],
+    ["raw_wall_clock_assertion", "?path", "?detail"]
+  ],
+  [
+    "rule",
     [
       "policy_violation",
       "missing-policy-hint",
@@ -1372,6 +1412,11 @@
     ],
     [
       "policy_hint",
+      "scope-owner-overlap",
+      "narrow reads_scope for {subject} in packages/metrics/src/affected.json ({detail}) to list only paths owned by that generator"
+    ],
+    [
+      "policy_hint",
       "spec-coverage-ratchet",
       "restore {subject} ({detail}) at or above spec_coverage_floor by adding verified theorems/functions in specs/*.lion.json"
     ],
@@ -1439,6 +1484,11 @@
       "policy_hint",
       "unread-message-rule",
       "add [\"reads\", [\"quote\", {subject_json}], [\"quote\", \"<rule-name>\"]] to packages/metrics/src/message-rules.json"
+    ],
+    [
+      "policy_hint",
+      "unscaled-wall-clock-assertion",
+      "replace raw wall-clock literal in {subject} ({detail}) with loadScaledBudgetMs(...) from vitest.shared.ts"
     ],
     [
       "policy_hint",

@@ -11,6 +11,13 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
 import { measureSource } from "./code.ts";
+import {
+  ARTIFACT_OUTPUT_FILES,
+  ARTIFACT_OUTPUT_PREFIXES,
+  DOCS_OUTPUT_FILES,
+  DOCS_OUTPUT_PREFIXES,
+  HISTORY_OUTPUT_FILES,
+} from "./generated-paths.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
 import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
@@ -129,6 +136,17 @@ export interface ManifestDuplicateKeyFact {
   readonly key: string;
 }
 
+export interface ScopeOwnerOverlapFact {
+  readonly check: string;
+  readonly foreignPath: string;
+  readonly scope: string;
+}
+
+export interface RawWallClockAssertionFact {
+  readonly detail: string;
+  readonly path: string;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -151,8 +169,10 @@ export interface RepoFacts {
   readonly manifestDuplicateKeys?: readonly ManifestDuplicateKeyFact[];
   readonly mcpTools?: readonly string[];
   readonly mutationCatalog?: MutationCatalogFact;
+  readonly rawWallClockAssertions?: readonly RawWallClockAssertionFact[];
   readonly readMessages?: readonly string[];
   readonly runtimeImports?: readonly RuntimeImportFact[];
+  readonly scopeOwnerOverlaps?: readonly ScopeOwnerOverlapFact[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly specModules?: readonly SpecModuleFact[];
   readonly specTheorems?: readonly SpecTheoremFact[];
@@ -1401,6 +1421,132 @@ export const collectManifestDuplicateKeys = (
   return out;
 };
 
+const TRAILING_SLASH_RE = /\/+$/;
+
+const normalizeScope = (path: string): string =>
+  path.replace(TRAILING_SLASH_RE, "");
+
+const pathsOverlap = (a: string, b: string): boolean => {
+  const na = normalizeScope(a);
+  const nb = normalizeScope(b);
+  return na === nb || nb.startsWith(`${na}/`) || na.startsWith(`${nb}/`);
+};
+
+const GENERATOR_FOREIGN_OUTPUTS: Readonly<Record<string, readonly string[]>> = {
+  "packages/site-runtime: bun run build-artifacts.ts --check": [
+    ...HISTORY_OUTPUT_FILES,
+    ...DOCS_OUTPUT_FILES,
+    ...DOCS_OUTPUT_PREFIXES,
+  ],
+  "packages/site-runtime: bun run build-docs.ts --check": [
+    ...HISTORY_OUTPUT_FILES,
+    ...ARTIFACT_OUTPUT_FILES,
+    ...ARTIFACT_OUTPUT_PREFIXES,
+  ],
+};
+
+const extractQuoteString = (node: unknown): string | undefined => {
+  if (typeof node === "string") {
+    return node;
+  }
+  if (
+    Array.isArray(node) &&
+    node[0] === "quote" &&
+    typeof node[1] === "string"
+  ) {
+    return node[1];
+  }
+  return undefined;
+};
+
+const overlapsForScopeRow = (
+  row: unknown
+): readonly ScopeOwnerOverlapFact[] => {
+  if (!Array.isArray(row) || row[0] !== "reads_scope") {
+    return [];
+  }
+  const check = extractQuoteString(row[1]);
+  const scope = extractQuoteString(row[2]);
+  const foreigns =
+    check === undefined ? undefined : GENERATOR_FOREIGN_OUTPUTS[check];
+  if (check === undefined || scope === undefined || foreigns === undefined) {
+    return [];
+  }
+  return foreigns
+    .filter((foreignPath) => pathsOverlap(scope, foreignPath))
+    .map((foreignPath) => ({ check, foreignPath, scope }));
+};
+
+/**
+ * Finds `reads_scope` entries in `affected.json` for generator checks whose
+ * scope path shadows or directly names an output owned by a different
+ * generator (e.g. `build-docs.ts --check` scoping `"docs"` which shadows
+ * history-owned `docs/changelog.html`).
+ */
+export const findAffectedScopeOverlaps = (
+  affectedProgram: unknown
+): readonly ScopeOwnerOverlapFact[] => {
+  const forms = Array.isArray(affectedProgram) ? affectedProgram : [];
+  const out: ScopeOwnerOverlapFact[] = [];
+  for (const form of forms) {
+    if (!Array.isArray(form) || form[0] !== "fact") {
+      continue;
+    }
+    for (const row of form.slice(1)) {
+      out.push(...overlapsForScopeRow(row));
+    }
+  }
+  return out;
+};
+
+const collectScopeOwnerOverlaps = (
+  repoRoot: string
+): readonly ScopeOwnerOverlapFact[] => {
+  const affectedPath = join(repoRoot, "packages/metrics/src/affected.json");
+  if (!existsSync(affectedPath)) {
+    return [];
+  }
+  return findAffectedScopeOverlaps(readJsonFile<unknown>(affectedPath));
+};
+
+const RAW_WALL_CLOCK_RE =
+  /expect\(\s*(?:performance|Date)\.now\(\)\s*-\s*[^)]+\)\s*\.toBeLessThan(?:OrEqual)?\(\s*\d[\d_]*(?:\.\d+)?\s*\)/g;
+const LINE_COMMENT_RE = /^\s*\/\//;
+
+/**
+ * Finds unscaled wall-clock latency assertions (`expect((performance|Date).now() - ...).toBeLessThan(<number>)`)
+ * in TypeScript source text, skipping full-line comments.
+ */
+export const findRawWallClockAssertions = (
+  sourceText: string
+): readonly string[] => {
+  const cleaned = sourceText
+    .split("\n")
+    .map((line) => (LINE_COMMENT_RE.test(line) ? "" : line))
+    .join("\n");
+  return [...cleaned.matchAll(RAW_WALL_CLOCK_RE)].map((match) =>
+    match[0].replace(/\s+/g, " ")
+  );
+};
+
+const collectRawWallClockAssertions = (
+  repoRoot: string
+): readonly RawWallClockAssertionFact[] => {
+  const packagesDir = join(repoRoot, "packages");
+  if (!existsSync(packagesDir)) {
+    return [];
+  }
+  const out: RawWallClockAssertionFact[] = [];
+  for (const file of walkTsFiles(packagesDir)) {
+    const rel = relative(repoRoot, file).split("\\").join("/");
+    const matches = findRawWallClockAssertions(readFileSync(file, "utf8"));
+    for (const detail of matches) {
+      out.push({ detail, path: rel });
+    }
+  }
+  return out;
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
@@ -1417,6 +1563,8 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   );
   const turboData = collectTurboConfigData(repoRoot);
   const manifestDuplicateKeys = collectManifestDuplicateKeys(repoRoot);
+  const scopeOwnerOverlaps = collectScopeOwnerOverlaps(repoRoot);
+  const rawWallClockAssertions = collectRawWallClockAssertions(repoRoot);
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -1443,8 +1591,10 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     manifestDuplicateKeys,
     mcpTools: docsData.mcpTools,
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
+    rawWallClockAssertions,
     readMessages: collectReadMessages(repoRoot),
     runtimeImports: collectToolingRuntimeImports(repoRoot),
+    scopeOwnerOverlaps,
     sourceFiles: srcData.sourceFiles,
     specModules: specData.specModules,
     specTheorems: specData.specTheorems,
@@ -1526,6 +1676,17 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   }
   for (const task of facts.turboBuildTasks ?? []) {
     atoms.push(["turbo_build_task", q(task.task), task.excludesTests]);
+  }
+  for (const overlap of facts.scopeOwnerOverlaps ?? []) {
+    atoms.push([
+      "scope_owner_overlap",
+      q(overlap.check),
+      q(overlap.scope),
+      q(overlap.foreignPath),
+    ]);
+  }
+  for (const raw of facts.rawWallClockAssertions ?? []) {
+    atoms.push(["raw_wall_clock_assertion", q(raw.path), q(raw.detail)]);
   }
 };
 
