@@ -563,13 +563,13 @@
    ],
    [
     "quote",
-    "\"n\": 10000,\n    \"rangeWindowMs\": 0.69,\n    \"rangeHits\": 21"
+    "\"n\": 10000,\n    \"rangeWindowMs\": 2.08,\n    \"rangeHits\": 21"
    ],
    [
     "quote",
     {
      "lion measured": "AVET seq range window (21 rows of 10,000 events)",
-     "ms": 0.69
+     "ms": 2.08
     }
    ]
   ],
@@ -596,13 +596,13 @@
    ],
    [
     "quote",
-    "\"n\": 10000,\n    \"rangeWindowMs\": 0.69,\n    \"rangeHits\": 21,\n    \"textScanMs\": 63.55,\n    \"textHits\": 1"
+    "\"n\": 10000,\n    \"rangeWindowMs\": 2.08,\n    \"rangeHits\": 21,\n    \"textScanMs\": 57.55,\n    \"textHits\": 1"
    ],
    [
     "quote",
     {
      "lion measured": "unindexed two-term string/includes scan (10,000 events)",
-     "ms": 63.55
+     "ms": 57.55
     }
    ]
   ],
@@ -629,7 +629,7 @@
    ],
    [
     "quote",
-    "\"n\": 10000,\n    \"rangeWindowMs\": 0.69,\n    \"rangeHits\": 21"
+    "\"n\": 10000,\n    \"rangeWindowMs\": 2.08,\n    \"rangeHits\": 21"
    ],
    [
     "quote",
@@ -761,13 +761,13 @@
    ],
    [
     "quote",
-    "\"fork3VariantsAndCommitMs\": 1.55,\n  \"mainRemainsUnmutated\": true"
+    "\"fork3VariantsAndCommitMs\": 2.95,\n  \"mainRemainsUnmutated\": true"
    ],
    [
     "quote",
     {
      "lion measured": "fork 3 CoW memory variants and commit over 2,000 events",
-     "ms": 1.55
+     "ms": 2.95
     }
    ]
   ],
@@ -1027,7 +1027,7 @@
    ],
    [
     "quote",
-    "\"n\": 10000,\n    \"rangeWindowMs\": 0.69,\n    \"rangeHits\": 21"
+    "\"n\": 10000,\n    \"rangeWindowMs\": 2.08,\n    \"rangeHits\": 21"
    ],
    [
     "quote",
@@ -1081,6 +1081,142 @@
    [
     "quote",
     "program bl-l0-cache-provenance.json"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-l32"
+   ],
+   [
+    "quote",
+    "lion-host-bl-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"queryMemoryAllowedWriteWithoutSandbox\": true,\n  \"journalRevisionUnchangedByRogueWrite\": true,\n  \"rogueFactVisibleInLiveDb\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "unsandboxed queryMemory WAL bypass and tool-output compaction feedback loop",
+     "by": "closed-loop agentic search and verbatim window retrieval over immutable event logs",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-l32"
+   ],
+   [
+    "quote",
+    "probe 6: Lion-impact risks (unsandboxed queryMemory WAL bypass & core spec size)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-l33"
+   ],
+   [
+    "quote",
+    "lion-host-bl-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"specsDatabaseLines\": 17884,\n  \"specsProllyLines\": 7826"
+   ],
+   [
+    "quote",
+    {
+     "covers": "BM25 irrational log scoring and core spec complexity across assuming, db/as-of, db/filter, and excise",
+     "by": "in-memory inverted full-text index with BM25 ranking and snippet extraction",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-l33"
+   ],
+   [
+    "quote",
+    "probe 6: Lion-impact risks (unsandboxed queryMemory WAL bypass & core spec size)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-l34"
+   ],
+   [
+    "quote",
+    "lion-host-bl-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"specsProllyLines\": 7826"
+   ],
+   [
+    "quote",
+    {
+     "covers": "unbounded storage growth, lazy Prolly startup regression, and GDPR excise coupling when preserving all tx history",
+     "by": "checkpoint-preserving immutable transaction-log and retraction history",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-l34"
+   ],
+   [
+    "quote",
+    "probe 6: Lion-impact risks (unsandboxed queryMemory WAL bypass & core spec size)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-l35"
+   ],
+   [
+    "quote",
+    "lion-host-bl-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"lionInspectRelationKeys\": [\n    \"columns\",\n    \"description\",\n    \"facts\",\n    \"name\"\n  ]"
+   ],
+   [
+    "quote",
+    {
+     "covers": "full-relation O(N) payload scan cost, sampling blindness on mid-log migrations, and PII leakage in sample rows",
+     "by": "event-log schema, observed payload field-shape, and sample-record introspection",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-l35"
+   ],
+   [
+    "quote",
+    "probe 4: MCP lion_search & lion_inspect audit"
    ]
   ]
  ],

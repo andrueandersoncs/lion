@@ -300,7 +300,7 @@
       "quote": "Adding sleep-time wiki consolidation helps smaller and mid-tier models (+0.227 on Sonnet 5.5, +0.134 on Haiku 5.5, and +0.118 on GPT-6 Luna), reduces to +0.039 within run-to-run spread on GPT-6.1 Sol, and disappears on the strongest models (-0.004 on GPT-6.1 Terra and -0.011 on Opus 5.5).",
       "where": "Results - Dreaming adds no gain over logs on strong models",
       "says": {
-        "covers": "zero or negative net gain on frontier models over raw logs and risk of wiki bloat exceeding source corpus",
+        "covers": "sleep-time LLM wiki orchestration, prompt maintenance drift, and zero or negative frontier-model gain beside raw-log search",
         "by": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
         "is": false
       }
@@ -453,7 +453,7 @@
       "quote": "On one LAB task (Figure 11, right), brief criteria often could be retrieved with a text search from a single document, and the wiki showed no clear gain in performance relative to search. On another LAB task, the wiki grew larger than the documents themselves (Figure 12).",
       "where": "Dreaming can build new memory representations",
       "says": {
-        "covers": "zero or negative net gain on frontier models over raw logs and risk of wiki bloat exceeding source corpus",
+        "covers": "sleep-time LLM wiki orchestration, prompt maintenance drift, and zero or negative frontier-model gain beside raw-log search",
         "by": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
         "is": false
       }
@@ -649,6 +649,61 @@
       "says": {
         "adopted": "checkpoint-preserving immutable transaction-log and retraction history",
         "in": "Datomic"
+      }
+    },
+    {
+      "id": "bl-s54",
+      "source": "bl-codex-memories",
+      "quote": "renders `raw_memories.md`\n  in stable ascending thread-id order to avoid usage-rank churn",
+      "where": "Selection and workspace-diff behavior",
+      "says": {
+        "covers": "L0 usage-rank churn busting LLM prompt caching and semantic staleness poisoning injected turns",
+        "by": "provenance-linked usage-ranked L0 hot cache with strict context budgets and event invalidation",
+        "is": false
+      }
+    },
+    {
+      "id": "bl-s55",
+      "source": "bl-anthropic-memory",
+      "quote": "an incorrect note can be carried into every session.",
+      "where": "Dreaming can promote notes up the memory hierarchy",
+      "says": {
+        "covers": "L0 usage-rank churn busting LLM prompt caching and semantic staleness poisoning injected turns",
+        "by": "provenance-linked usage-ranked L0 hot cache with strict context budgets and event invalidation",
+        "is": false
+      }
+    },
+    {
+      "id": "bl-s56",
+      "source": "bl-letta-sleeptime",
+      "quote": "finding the predictability of the user query to be well correlated with the efficacy of sleep-time compute.",
+      "where": "Abstract",
+      "says": {
+        "covers": "Goodhart overfitting to past checkpoints on unpredictable future queries and async base-revision merge conflicts",
+        "by": "closed-loop CoW fork-and-replay memory consolidation scored on historical checkpoints",
+        "is": false
+      }
+    },
+    {
+      "id": "bl-s57",
+      "source": "bl-sqlite-fts5",
+      "quote": "The built-in auxiliary function bm25() returns a real value indicating\nhow well the current row matches the full-text query.",
+      "where": "5.1.1. The bm25() function",
+      "says": {
+        "covers": "BM25 irrational log scoring and core spec complexity across assuming, db/as-of, db/filter, and excise",
+        "by": "in-memory inverted full-text index with BM25 ranking and snippet extraction",
+        "is": false
+      }
+    },
+    {
+      "id": "bl-s58",
+      "source": "bl-tardigrade-log",
+      "quote": "describe type? , cursor? , limit? Discover columns, event types, schemas, and observed fields.",
+      "where": "Methods",
+      "says": {
+        "covers": "full-relation O(N) payload scan cost, sampling blindness on mid-log migrations, and PII leakage in sample rows",
+        "by": "event-log schema, observed payload field-shape, and sample-record introspection",
+        "is": false
       }
     }
   ]

@@ -4,28 +4,32 @@
     "string/concat",
     "Weighing ",
     ["words/count", ["array/length", ["ours"]], "mechanism", "mechanisms"],
-    " from Arjun Kumar's Hatchery essay “The bitter lesson for agent memory” (2026-12-02) alongside Tardigrade, Anthropic's “Components of agent memory”, OpenAI Codex's two-phase memories, Letta's Sleep-time Compute, Richard Sutton's “The Bitter Lesson”, SQLite FTS5, and Datomic's immutable log against four Lion language probes and five host/scaling probes at 12924fd (@lionlang/core 0.25.0): Lion ALREADY covers immutable append-only logging, sub-millisecond AVET range windows (0.69 ms at 10,000 events), declarative L0 materialized views with event-driven invalidation, and kernel-checked why provenance. Of the remaining mechanisms, the model ranks seven Stage-1 candidates worth adopting — led by “",
+    " from Arjun Kumar's Hatchery essay “The bitter lesson for agent memory” (2026-12-02) alongside Tardigrade, Anthropic's “Components of agent memory”, OpenAI Codex's two-phase memories, Letta's Sleep-time Compute, Richard Sutton's “The Bitter Lesson”, SQLite FTS5, and Datomic's immutable log against four Lion language probes and six host/scaling/risk probes at 12924fd (@lionlang/core 0.25.0): Lion ALREADY covers immutable append-only logging, sub-millisecond-to-low-ms AVET range windows, declarative L0 materialized views with event-driven invalidation, and kernel-checked why provenance. Of the remaining mechanisms, the model ranks six Stage-one candidates worth adopting — every one carrying explicit, probe- or source-backed Lion-impact caveats and gates (unexamined adoptions: ",
+    ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "bitter-lesson-agent-memory"]], ["unexamined_adoption", "?c"]]]]],
+    ") — led by “",
     ["label", ["quote", "agent-closed-loop-log-retrieval"]],
     "”, “",
     ["label", ["quote", "budgeted-provenance-l0-cache"]],
     "”, and “",
     ["label", ["quote", "native-full-text-bm25-search"]],
-    "” — while automatically deferring “",
+    "”, while automatically deferring “",
+    ["label", ["quote", "opt-in-citation-grounded-l1-wiki"]],
+    "” (high complexity & zero/negative frontier gain), deferring “",
     ["label", ["quote", "lossy-ingest-time-fact-extraction"]],
     "” and “",
     ["label", ["quote", "unbounded-static-memory-injection"]],
-    "” for breaking composability, and rejecting “",
+    "” (breaks composability), and rejecting “",
     ["label", ["quote", "raw-sql-text-query-frontend"]],
-    "” for conflicting with Lion's JSON-program guarantee."
+    "” (conflicts with Lion's JSON-program guarantee)."
   ],
   "names": {
-    "agent-closed-loop-log-retrieval": "Closed-loop agent log retrieval tools (log-describe/search/read, memory-query) and multi-session archive",
-    "budgeted-provenance-l0-cache": "Budgeted provenance-linked L0 hot cache (usage ranking, token cap, event/TTL invalidation)",
-    "native-full-text-bm25-search": "Native in-memory inverted full-text indexing, BM25 ranking, and highlighted snippets",
-    "opt-in-citation-grounded-l1-wiki": "Opt-in sleep-time L1 episode summaries and linked wiki (two-phase extraction, transcript verification)",
-    "closed-loop-fork-replay-consolidation": "Closed-loop CoW fork-and-replay memory consolidation scored on historical checkpoints",
-    "checkpoint-preserving-tx-history": "Checkpoint-preserving db/tx-log metadata and historical retraction durability",
-    "event-log-shape-introspection": "Event-log shape introspection (observed types, JSON payload fields, samples, seq bounds)",
+    "agent-closed-loop-log-retrieval": "Sandboxed closed-loop agent log retrieval tools (log-describe/search/read, memory-query) and multi-session archive",
+    "budgeted-provenance-l0-cache": "Prompt-cache-stable budgeted provenance-linked L0 hot cache (usage ranking, token cap, event/TTL invalidation)",
+    "native-full-text-bm25-search": "Minimal opt-in in-memory inverted full-text indexing, view-aware BM25/rank retrieval, and highlighted snippets",
+    "opt-in-citation-grounded-l1-wiki": "Sleep-time L1 episode summaries and linked wiki consolidation pipeline (deferred: high complexity)",
+    "closed-loop-fork-replay-consolidation": "Held-out-validated closed-loop CoW fork-and-replay memory consolidation in @lionlang/agent",
+    "checkpoint-preserving-tx-history": "Opt-in demand-paged excise-aware checkpoint-preserving db/tx-log and retraction history",
+    "event-log-shape-introspection": "Cursor/limit-bounded, filter-aware event-log shape introspection (db/describe and lion_inspect)",
     "lossy-ingest-time-fact-extraction": "Open-loop per-turn atomic fact extraction discarding raw transcripts (Mem0 style)",
     "unbounded-static-memory-injection": "Unbounded static prompt injection of full memory stores",
     "raw-sql-text-query-frontend": "Raw SQL text query frontend over SQLite event tables",
@@ -48,13 +52,13 @@
         [
           "quote",
           {
-            "agent-closed-loop-log-retrieval": "Closed-loop agent log retrieval tools (log-describe/search/read, memory-query) and multi-session archive",
-            "budgeted-provenance-l0-cache": "Budgeted provenance-linked L0 hot cache (usage ranking, token cap, event/TTL invalidation)",
-            "native-full-text-bm25-search": "Native in-memory inverted full-text indexing, BM25 ranking, and highlighted snippets",
-            "opt-in-citation-grounded-l1-wiki": "Opt-in sleep-time L1 episode summaries and linked wiki (two-phase extraction, transcript verification)",
-            "closed-loop-fork-replay-consolidation": "Closed-loop CoW fork-and-replay memory consolidation scored on historical checkpoints",
-            "checkpoint-preserving-tx-history": "Checkpoint-preserving db/tx-log metadata and historical retraction durability",
-            "event-log-shape-introspection": "Event-log shape introspection (observed types, JSON payload fields, samples, seq bounds)",
+            "agent-closed-loop-log-retrieval": "Sandboxed closed-loop agent log retrieval tools (log-describe/search/read, memory-query) and multi-session archive",
+            "budgeted-provenance-l0-cache": "Prompt-cache-stable budgeted provenance-linked L0 hot cache (usage ranking, token cap, event/TTL invalidation)",
+            "native-full-text-bm25-search": "Minimal opt-in in-memory inverted full-text indexing, view-aware BM25/rank retrieval, and highlighted snippets",
+            "opt-in-citation-grounded-l1-wiki": "Sleep-time L1 episode summaries and linked wiki consolidation pipeline (deferred: high complexity)",
+            "closed-loop-fork-replay-consolidation": "Held-out-validated closed-loop CoW fork-and-replay memory consolidation in @lionlang/agent",
+            "checkpoint-preserving-tx-history": "Opt-in demand-paged excise-aware checkpoint-preserving db/tx-log and retraction history",
+            "event-log-shape-introspection": "Cursor/limit-bounded, filter-aware event-log shape introspection (db/describe and lion_inspect)",
             "lossy-ingest-time-fact-extraction": "Open-loop per-turn atomic fact extraction discarding raw transcripts (Mem0 style)",
             "unbounded-static-memory-injection": "Unbounded static prompt injection of full memory stores",
             "raw-sql-text-query-frontend": "Raw SQL text query frontend over SQLite event tables",
@@ -77,7 +81,7 @@
               "value": ["words/number", ["array/length", ["ours"]]]
             },
             {
-              "label": "Worth adopting",
+              "label": "Worth adopting (all gated)",
               "value": [
                 "words/number",
                 [
@@ -93,29 +97,10 @@
                   ]
                 ]
               ],
-              "note": "All Stage-one candidates across @lionlang/core, @lionlang/agent, and @lionlang/cli"
+              "note": "Every Stage-one adoption carries recorded Lion-impact caveats and explicit mitigations"
             },
             {
-              "label": "Deferred (breaks composability)",
-              "value": [
-                "words/number",
-                [
-                  "array/length",
-                  [
-                    "find",
-                    "?c",
-                    [
-                      "and",
-                      ["weighed_in", "?c", ["quote", "bitter-lesson-agent-memory"]],
-                      ["verdict", "?c", ["quote", "defer (breaks composability)"]]
-                    ]
-                  ]
-                ]
-              ],
-              "note": "Excluded automatically by deep-integration rules (lossy ingest & unbounded injection)"
-            },
-            {
-              "label": "Already native / guarantee conflict",
+              "label": "Deferred (composability / complexity)",
               "value": [
                 "words/number",
                 [
@@ -128,14 +113,33 @@
                       ["weighed_in", "?c", ["quote", "bitter-lesson-agent-memory"]],
                       [
                         "or",
-                        ["verdict", "?c", ["quote", "Lion does this already"]],
-                        ["verdict", "?c", ["quote", "conflicts with what Lion guarantees"]]
+                        ["verdict", "?c", ["quote", "defer (breaks composability)"]],
+                        ["verdict", "?c", ["quote", "defer (high complexity)"]]
                       ]
                     ]
                   ]
                 ]
               ],
-              "note": "Append-only log, AVET range windows, L0 views, & why proved native; raw SQL text conflicts with JSON guarantee"
+              "note": "Excluded automatically by deep-integration and reduce-complexity rules"
+            },
+            {
+              "label": "Unexamined adoptions",
+              "value": [
+                "words/number",
+                [
+                  "array/length",
+                  [
+                    "find",
+                    "?c",
+                    [
+                      "and",
+                      ["weighed_in", "?c", ["quote", "bitter-lesson-agent-memory"]],
+                      ["unexamined_adoption", "?c"]
+                    ]
+                  ]
+                ]
+              ],
+              "note": "Enforced by frame invariant: no adoption ships without caveat and Lion-impact analysis"
             }
           ]
         },
@@ -178,7 +182,7 @@
       "blocks": [
         {
           "type": "table",
-          "heading": "Typed caveats (classified by kind and scope)",
+          "heading": "Typed caveats and Lion-impact tradeoffs (classified by kind and scope)",
           "query": [
             "query",
             [
@@ -193,7 +197,7 @@
         },
         {
           "type": "table",
-          "heading": "Required threshold / opt-in gates",
+          "heading": "Required mitigations and gates for every adoption",
           "query": [
             "query",
             [

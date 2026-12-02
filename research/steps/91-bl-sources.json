@@ -915,7 +915,7 @@
    [
     "quote",
     {
-     "covers": "zero or negative net gain on frontier models over raw logs and risk of wiki bloat exceeding source corpus",
+     "covers": "sleep-time LLM wiki orchestration, prompt maintenance drift, and zero or negative frontier-model gain beside raw-log search",
      "by": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
      "is": false
     }
@@ -1390,7 +1390,7 @@
    [
     "quote",
     {
-     "covers": "zero or negative net gain on frontier models over raw logs and risk of wiki bloat exceeding source corpus",
+     "covers": "sleep-time LLM wiki orchestration, prompt maintenance drift, and zero or negative frontier-model gain beside raw-log search",
      "by": "opt-in citation-grounded sleep-time L1 wiki and episode-summary index",
      "is": false
     }
@@ -2012,6 +2012,176 @@
    [
     "quote",
     "Log API"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s54"
+   ],
+   [
+    "quote",
+    "bl-codex-memories"
+   ],
+   [
+    "quote",
+    "renders `raw_memories.md`\n  in stable ascending thread-id order to avoid usage-rank churn"
+   ],
+   [
+    "quote",
+    {
+     "covers": "L0 usage-rank churn busting LLM prompt caching and semantic staleness poisoning injected turns",
+     "by": "provenance-linked usage-ranked L0 hot cache with strict context budgets and event invalidation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s54"
+   ],
+   [
+    "quote",
+    "Selection and workspace-diff behavior"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s55"
+   ],
+   [
+    "quote",
+    "bl-anthropic-memory"
+   ],
+   [
+    "quote",
+    "an incorrect note can be carried into every session."
+   ],
+   [
+    "quote",
+    {
+     "covers": "L0 usage-rank churn busting LLM prompt caching and semantic staleness poisoning injected turns",
+     "by": "provenance-linked usage-ranked L0 hot cache with strict context budgets and event invalidation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s55"
+   ],
+   [
+    "quote",
+    "Dreaming can promote notes up the memory hierarchy"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s56"
+   ],
+   [
+    "quote",
+    "bl-letta-sleeptime"
+   ],
+   [
+    "quote",
+    "finding the predictability of the user query to be well correlated with the efficacy of sleep-time compute."
+   ],
+   [
+    "quote",
+    {
+     "covers": "Goodhart overfitting to past checkpoints on unpredictable future queries and async base-revision merge conflicts",
+     "by": "closed-loop CoW fork-and-replay memory consolidation scored on historical checkpoints",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s56"
+   ],
+   [
+    "quote",
+    "Abstract"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s57"
+   ],
+   [
+    "quote",
+    "bl-sqlite-fts5"
+   ],
+   [
+    "quote",
+    "The built-in auxiliary function bm25() returns a real value indicating\nhow well the current row matches the full-text query."
+   ],
+   [
+    "quote",
+    {
+     "covers": "BM25 irrational log scoring and core spec complexity across assuming, db/as-of, db/filter, and excise",
+     "by": "in-memory inverted full-text index with BM25 ranking and snippet extraction",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s57"
+   ],
+   [
+    "quote",
+    "5.1.1. The bm25() function"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "bl-s58"
+   ],
+   [
+    "quote",
+    "bl-tardigrade-log"
+   ],
+   [
+    "quote",
+    "describe type? , cursor? , limit? Discover columns, event types, schemas, and observed fields."
+   ],
+   [
+    "quote",
+    {
+     "covers": "full-relation O(N) payload scan cost, sampling blindness on mid-log migrations, and PII leakage in sample rows",
+     "by": "event-log schema, observed payload field-shape, and sample-record introspection",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "bl-s58"
+   ],
+   [
+    "quote",
+    "Methods"
    ]
   ],
   [

@@ -171,27 +171,27 @@
     {
       "id": "bl-l16",
       "source": "lion-host-bl-2026-12-02",
-      "quote": "\"n\": 10000,\n    \"rangeWindowMs\": 0.69,\n    \"rangeHits\": 21",
+      "quote": "\"n\": 10000,\n    \"rangeWindowMs\": 2.08,\n    \"rangeHits\": 21",
       "where": "probe 3: range window (AVET) vs unindexed text scan scaling",
       "says": {
         "lion measured": "AVET seq range window (21 rows of 10,000 events)",
-        "ms": 0.69
+        "ms": 2.08
       }
     },
     {
       "id": "bl-l17",
       "source": "lion-host-bl-2026-12-02",
-      "quote": "\"n\": 10000,\n    \"rangeWindowMs\": 0.69,\n    \"rangeHits\": 21,\n    \"textScanMs\": 63.55,\n    \"textHits\": 1",
+      "quote": "\"n\": 10000,\n    \"rangeWindowMs\": 2.08,\n    \"rangeHits\": 21,\n    \"textScanMs\": 57.55,\n    \"textHits\": 1",
       "where": "probe 3: range window (AVET) vs unindexed text scan scaling",
       "says": {
         "lion measured": "unindexed two-term string/includes scan (10,000 events)",
-        "ms": 63.55
+        "ms": 57.55
       }
     },
     {
       "id": "bl-l18",
       "source": "lion-host-bl-2026-12-02",
-      "quote": "\"n\": 10000,\n    \"rangeWindowMs\": 0.69,\n    \"rangeHits\": 21",
+      "quote": "\"n\": 10000,\n    \"rangeWindowMs\": 2.08,\n    \"rangeHits\": 21",
       "where": "probe 3: range window (AVET) vs unindexed text scan scaling",
       "says": {
         "lion": "ordered range indexes (AVET) pushing comparison predicates (<, <=, >, >=) into index seeks",
@@ -231,11 +231,11 @@
     {
       "id": "bl-l22",
       "source": "lion-host-bl-2026-12-02",
-      "quote": "\"fork3VariantsAndCommitMs\": 1.55,\n  \"mainRemainsUnmutated\": true",
+      "quote": "\"fork3VariantsAndCommitMs\": 2.95,\n  \"mainRemainsUnmutated\": true",
       "where": "probe 5: CoW journal.fork() latency over 2,000 events",
       "says": {
         "lion measured": "fork 3 CoW memory variants and commit over 2,000 events",
-        "ms": 1.55
+        "ms": 2.95
       }
     },
     {
@@ -313,7 +313,7 @@
     {
       "id": "bl-l30",
       "source": "lion-host-bl-2026-12-02",
-      "quote": "\"n\": 10000,\n    \"rangeWindowMs\": 0.69,\n    \"rangeHits\": 21",
+      "quote": "\"n\": 10000,\n    \"rangeWindowMs\": 2.08,\n    \"rangeHits\": 21",
       "where": "probe 3: range window (AVET) vs unindexed text scan scaling",
       "says": {
         "covers": "ordered range indexes (AVET) pushing comparison predicates (<, <=, >, >=) into index seeks",
@@ -330,6 +330,50 @@
         "covers": "exact kernel-verifiable rule derivation provenance via why and proof/facts",
         "by": "Lion append-only Datalog journal, AVET range indexes, and proof-checked why provenance",
         "is": true
+      }
+    },
+    {
+      "id": "bl-l32",
+      "source": "lion-host-bl-2026-12-02",
+      "quote": "\"queryMemoryAllowedWriteWithoutSandbox\": true,\n  \"journalRevisionUnchangedByRogueWrite\": true,\n  \"rogueFactVisibleInLiveDb\": true",
+      "where": "probe 6: Lion-impact risks (unsandboxed queryMemory WAL bypass & core spec size)",
+      "says": {
+        "covers": "unsandboxed queryMemory WAL bypass and tool-output compaction feedback loop",
+        "by": "closed-loop agentic search and verbatim window retrieval over immutable event logs",
+        "is": false
+      }
+    },
+    {
+      "id": "bl-l33",
+      "source": "lion-host-bl-2026-12-02",
+      "quote": "\"specsDatabaseLines\": 17884,\n  \"specsProllyLines\": 7826",
+      "where": "probe 6: Lion-impact risks (unsandboxed queryMemory WAL bypass & core spec size)",
+      "says": {
+        "covers": "BM25 irrational log scoring and core spec complexity across assuming, db/as-of, db/filter, and excise",
+        "by": "in-memory inverted full-text index with BM25 ranking and snippet extraction",
+        "is": false
+      }
+    },
+    {
+      "id": "bl-l34",
+      "source": "lion-host-bl-2026-12-02",
+      "quote": "\"specsProllyLines\": 7826",
+      "where": "probe 6: Lion-impact risks (unsandboxed queryMemory WAL bypass & core spec size)",
+      "says": {
+        "covers": "unbounded storage growth, lazy Prolly startup regression, and GDPR excise coupling when preserving all tx history",
+        "by": "checkpoint-preserving immutable transaction-log and retraction history",
+        "is": false
+      }
+    },
+    {
+      "id": "bl-l35",
+      "source": "lion-host-bl-2026-12-02",
+      "quote": "\"lionInspectRelationKeys\": [\n    \"columns\",\n    \"description\",\n    \"facts\",\n    \"name\"\n  ]",
+      "where": "probe 4: MCP lion_search & lion_inspect audit",
+      "says": {
+        "covers": "full-relation O(N) payload scan cost, sampling blindness on mid-log migrations, and PII leakage in sample rows",
+        "by": "event-log schema, observed payload field-shape, and sample-record introspection",
+        "is": false
       }
     }
   ]

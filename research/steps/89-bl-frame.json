@@ -4,18 +4,41 @@
     "fact",
     ["concern", ["quote", "inverted index memory overhead on large non-text relations"]],
     ["concern_meta", ["quote", "inverted index memory overhead on large non-text relations"], "gateable_tradeoff", "threshold_gated"],
-    ["mitigation", ["quote", "inverted index memory overhead on large non-text relations"], ["quote", "Opt-in per relation or column via { fulltext: [columns] } so non-text relations pay zero indexing cost"]],
+    ["mitigation", ["quote", "inverted index memory overhead on large non-text relations"], ["quote", "Opt-in per relation or column via { fulltext: [columns] } so non-text relations pay zero indexing cost, and refuse or warn on out-of-core LsmSpine relations"]],
+
+    ["concern", ["quote", "BM25 irrational log scoring and core spec complexity across assuming, db/as-of, db/filter, and excise"]],
+    ["concern_meta", ["quote", "BM25 irrational log scoring and core spec complexity across assuming, db/as-of, db/filter, and excise"], "gateable_tradeoff", "always_on"],
+    ["mitigation", ["quote", "BM25 irrational log scoring and core spec complexity across assuming, db/as-of, db/filter, and excise"], ["quote", "Keep core minimal (Unicode tokenization only, no English Porter stemmer), return rank-only or scaled exact rational scores with deterministic valueKey tie-breaking, filter postings through assuming/db/as-of/db/filter views, and scrub postings on excise"]],
 
     ["concern", ["quote", "in-turn retrieval latency from extra tool calls on cold queries"]],
     ["concern_meta", ["quote", "in-turn retrieval latency from extra tool calls on cold queries"], "inherent_limit", "always_on"],
+
+    ["concern", ["quote", "unsandboxed queryMemory WAL bypass and tool-output compaction feedback loop"]],
+    ["concern_meta", ["quote", "unsandboxed queryMemory WAL bypass and tool-output compaction feedback loop"], "gateable_tradeoff", "always_on"],
+    ["mitigation", ["quote", "unsandboxed queryMemory WAL bypass and tool-output compaction feedback loop"], ["quote", "Enforce safeStdlib, readOnly DatabasePermissions, ExecutionLimits, and strict row/byte truncation on retrieval tool results so reads cannot mutate live state or re-trigger compaction thrash"]],
+
+    ["concern", ["quote", "L0 usage-rank churn busting LLM prompt caching and semantic staleness poisoning injected turns"]],
+    ["concern_meta", ["quote", "L0 usage-rank churn busting LLM prompt caching and semantic staleness poisoning injected turns"], "gateable_tradeoff", "always_on"],
+    ["mitigation", ["quote", "L0 usage-rank churn busting LLM prompt caching and semantic staleness poisoning injected turns"], ["quote", "Freeze L0 layout in stable ascending id order per session epoch to preserve LLM prompt-cache hits, require L2 source_seq citations for verification, and support declarative plus manual invalidation"]],
+
+    ["concern", ["quote", "unbounded storage growth, lazy Prolly startup regression, and GDPR excise coupling when preserving all tx history"]],
+    ["concern_meta", ["quote", "unbounded storage growth, lazy Prolly startup regression, and GDPR excise coupling when preserving all tx history"], "gateable_tradeoff", "opt_in_mode"],
+    ["mitigation", ["quote", "unbounded storage growth, lazy Prolly startup regression, and GDPR excise coupling when preserving all tx history"], ["quote", "Store compacted tx history in a separate demand-paged Prolly segment tree loaded lazily only on db/tx-log/history/as-of/since calls, gate permanent history behind an explicit retention policy, and scrub persisted tx segments during excise"]],
+
+    ["concern", ["quote", "full-relation O(N) payload scan cost, sampling blindness on mid-log migrations, and PII leakage in sample rows"]],
+    ["concern_meta", ["quote", "full-relation O(N) payload scan cost, sampling blindness on mid-log migrations, and PII leakage in sample rows"], "gateable_tradeoff", "opt_in_mode"],
+    ["mitigation", ["quote", "full-relation O(N) payload scan cost, sampling blindness on mid-log migrations, and PII leakage in sample rows"], ["quote", "Bound db/describe scans with explicit cursor/limit pagination, report total vs sampled row counts so agents know when a scan is partial, and honor db/filter and DatabasePermissions with opt-in redacted samples"]],
 
     ["concern", ["quote", "offline replay compute cost when consolidating large checkpoint histories"]],
     ["concern_meta", ["quote", "offline replay compute cost when consolidating large checkpoint histories"], "gateable_tradeoff", "threshold_gated"],
     ["mitigation", ["quote", "offline replay compute cost when consolidating large checkpoint histories"], ["quote", "Run asynchronously during idle or sleep-time over a bounded sample of recent and high-error checkpoints"]],
 
-    ["concern", ["quote", "zero or negative net gain on frontier models over raw logs and risk of wiki bloat exceeding source corpus"]],
-    ["concern_meta", ["quote", "zero or negative net gain on frontier models over raw logs and risk of wiki bloat exceeding source corpus"], "gateable_tradeoff", "opt_in_mode"],
-    ["mitigation", ["quote", "zero or negative net gain on frontier models over raw logs and risk of wiki bloat exceeding source corpus"], ["quote", "Keep strictly opt-in as an L1 index paired with raw-log search, budget-capped below source size, and gated by model tier or multi-document synthesis workload"]],
+    ["concern", ["quote", "Goodhart overfitting to past checkpoints on unpredictable future queries and async base-revision merge conflicts"]],
+    ["concern_meta", ["quote", "Goodhart overfitting to past checkpoints on unpredictable future queries and async base-revision merge conflicts"], "gateable_tradeoff", "opt_in_mode"],
+    ["mitigation", ["quote", "Goodhart overfitting to past checkpoints on unpredictable future queries and async base-revision merge conflicts"], ["quote", "Evaluate candidate variants against a held-out checkpoint split (never only training checkpoints), keep consolidation outside @lionlang/core in @lionlang/agent, and isolate merges to dedicated consolidation relations"]],
+
+    ["concern", ["quote", "sleep-time LLM wiki orchestration, prompt maintenance drift, and zero or negative frontier-model gain beside raw-log search"]],
+    ["concern_meta", ["quote", "sleep-time LLM wiki orchestration, prompt maintenance drift, and zero or negative frontier-model gain beside raw-log search"], "complexity_cost", "opt_in_mode"],
 
     ["concern", ["quote", "discarding raw event context at ingest time breaks lossless query-time recall and provenance"]],
     ["concern_meta", ["quote", "discarding raw event context at ingest time breaks lossless query-time recall and provenance"], "composability_break", "always_on"],
@@ -43,7 +66,7 @@
       "native-full-text-bm25-search",
       [
         "quote",
-        "Add first-class opt-in inverted full-text indexing (Unicode tokenization + Porter stemming), BM25 relevance scoring, and highlighted context snippets composable inside Lion Datalog queries and rules"
+        "Add minimal opt-in inverted full-text indexing (Unicode tokenization, no English stemmer in core), view-aware BM25/rank retrieval, and highlighted context snippets composable inside Lion Datalog queries and rules"
       ]
     ],
     ["weighed_in", "native-full-text-bm25-search", "bitter-lesson-agent-memory"],
@@ -57,7 +80,7 @@
       "agent-closed-loop-log-retrieval",
       [
         "quote",
-        "Equip @lionlang/agent and lion mcp with closed-loop read-only log retrieval tools (log-describe, log-search, log-read seq window, memory-query) over compacted event logs plus a multi-session immutable archive index"
+        "Equip @lionlang/agent and lion mcp with sandboxed, output-bounded closed-loop read-only log retrieval tools (log-describe, log-search, log-read seq window, memory-query) over compacted event logs plus a multi-session immutable archive index"
       ]
     ],
     ["weighed_in", "agent-closed-loop-log-retrieval", "bitter-lesson-agent-memory"],
@@ -71,7 +94,7 @@
       "budgeted-provenance-l0-cache",
       [
         "quote",
-        "Replace unbounded static note/decision injection in @lionlang/agent with a budgeted L0 Hot Cache ranked by usage frequency and recency, carrying mandatory L2 source-seq citations and declarative event/TTL invalidation"
+        "Replace unbounded static note/decision injection in @lionlang/agent with a prompt-cache-stable, budgeted L0 Hot Cache ranked by usage frequency and recency, carrying mandatory L2 source-seq citations and declarative event/TTL invalidation"
       ]
     ],
     ["weighed_in", "budgeted-provenance-l0-cache", "bitter-lesson-agent-memory"],
@@ -85,7 +108,7 @@
       "event-log-shape-introspection",
       [
         "quote",
-        "Upgrade lion_inspect and add a db/describe log-introspection primitive returning observed event types, nested JSON payload field shapes, sequence min/max bounds, and bounded sample records"
+        "Upgrade lion_inspect and add a cursor/limit-bounded, filter-aware db/describe log-introspection primitive returning observed event types, nested JSON payload field shapes, sequence min/max bounds, and redacted sample records"
       ]
     ],
     ["weighed_in", "event-log-shape-introspection", "bitter-lesson-agent-memory"],
@@ -98,7 +121,7 @@
       "checkpoint-preserving-tx-history",
       [
         "quote",
-        "Preserve per-transaction db/tx-log metadata, transaction IDs, timestamps, and historical retractions across JournaledDatabase.compact() and openJournal() reopen instead of collapsing history into one synthetic reload transaction"
+        "Preserve per-transaction db/tx-log metadata, transaction IDs, timestamps, and historical retractions across JournaledDatabase.compact() and openJournal() reopen via an opt-in, demand-paged, excise-aware Prolly tx-history segment tree"
       ]
     ],
     ["weighed_in", "checkpoint-preserving-tx-history", "bitter-lesson-agent-memory"],
@@ -111,7 +134,7 @@
       "closed-loop-fork-replay-consolidation",
       [
         "quote",
-        "Add a closed-loop memory consolidation runner over Lion CoW journal.fork(), db/as-of, and reconcile trajectory checking that forks candidate L0/L1 memory variants, replays historical checkpoints, and promotes the lowest-error variant"
+        "Add a held-out-validated closed-loop memory consolidation runner in @lionlang/agent over Lion CoW journal.fork(), db/as-of, and reconcile trajectory checking that forks candidate L0/L1 memory variants, replays historical checkpoints, and promotes the lowest-error variant"
       ]
     ],
     ["weighed_in", "closed-loop-fork-replay-consolidation", "bitter-lesson-agent-memory"],
@@ -124,13 +147,14 @@
       "opt-in-citation-grounded-l1-wiki",
       [
         "quote",
-        "Add an opt-in sleep-time L1 episode-summary and linked-wiki consolidation library (two-phase per-session extraction + usage-ranked diff consolidation, one-writer-per-entity partitioning, and transcript verification) strictly paired with raw-log search"
+        "Add a sleep-time L1 episode-summary and linked-wiki consolidation pipeline (two-phase per-session extraction + usage-ranked diff consolidation, one-writer-per-entity partitioning, and transcript verification)"
       ]
     ],
     ["weighed_in", "opt-in-citation-grounded-l1-wiki", "bitter-lesson-agent-memory"],
     ["uses", "opt-in-citation-grounded-l1-wiki", ["quote", "opt-in citation-grounded sleep-time L1 wiki and episode-summary index"]],
     ["offers", "opt-in-citation-grounded-l1-wiki", ["quote", "opt-in sleep-time L1 episode summaries and linked wiki pages with mandatory L2 log citations and transcript verification"]],
     ["offers", "opt-in-citation-grounded-l1-wiki", ["quote", "two-phase per-session extraction and usage-ranked git-diff consolidation avoiding concurrent overwrite loss"]],
+    ["alternative_in_lion", "opt-in-citation-grounded-l1-wiki", ["quote", "lossless append-only Lion event log, opt-in BM25 search, db/describe, and stable budgeted L0 cache (keep any wiki dreaming outside @lionlang/core)"]],
 
     [
       "candidate",
@@ -170,6 +194,15 @@
     ["uses", "unbounded-static-memory-injection", ["quote", "unbounded static prompt injection of full memory stores"]],
     ["offers", "unbounded-static-memory-injection", ["quote", "zero-tool-call static injection of full accumulated memory stores into every prompt"]],
     ["alternative_in_lion", "unbounded-static-memory-injection", ["quote", "budgeted provenance-linked L0 hot cache (capped by tokens and usage rank) backed by 1-hop L1 search and lossless L2 logs"]]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["weighed_in", "?c", "bitter-lesson-agent-memory"],
+      ["unexamined_adoption", "?c"]
+    ],
+    { "assert": "none" }
   ],
   [
     "fact",
@@ -240,7 +273,7 @@
       "expects_cover",
       "bl-dreaming-always-helps-frontier",
       "opt-in-citation-grounded-l1-wiki",
-      ["quote", "zero or negative net gain on frontier models over raw logs and risk of wiki bloat exceeding source corpus"]
+      ["quote", "sleep-time LLM wiki orchestration, prompt maintenance drift, and zero or negative frontier-model gain beside raw-log search"]
     ]
   ],
   [

@@ -399,6 +399,46 @@ lines.push(
   );
 }
 
+// 6. Lion-impact risk probe: unsandboxed queryMemory WAL bypass & core spec size
+lines.push(
+  "",
+  "== probe 6: Lion-impact risks (unsandboxed queryMemory WAL bypass & core spec size)"
+);
+{
+  const host = await Effect.runPromise(createAgentHost());
+  const revBefore = host.getStatus().revision;
+  const rogue = host.queryMemory([
+    "fact",
+    ["agent_note", "rogue-1", "security", ["quote", "mutated without WAL"]],
+  ]);
+  const revAfter = host.getStatus().revision;
+  const roguePersistedInLiveDb = host.queryMemory([
+    "query",
+    ["agent_note", "rogue-1", "?topic", "?content"],
+  ]);
+  const dbSpecLines = readFileSync("specs/database.lion.json", "utf8").split(
+    "\n"
+  ).length;
+  const prollySpecLines = readFileSync("specs/prolly.lion.json", "utf8").split(
+    "\n"
+  ).length;
+  lines.push(
+    JSON.stringify(
+      {
+        queryMemoryAllowedWriteWithoutSandbox: rogue.ok,
+        journalRevisionUnchangedByRogueWrite: revBefore === revAfter,
+        rogueFactVisibleInLiveDb:
+          Array.isArray(roguePersistedInLiveDb.value) &&
+          roguePersistedInLiveDb.value.length === 1,
+        specsDatabaseLines: dbSpecLines,
+        specsProllyLines: prollySpecLines,
+      },
+      null,
+      2
+    )
+  );
+}
+
 const outPath = join("research", "sources", "lion-host-bl-2026-12-02.txt");
 writeFileSync(outPath, `${lines.join("\n")}\n`);
 console.log(lines.join("\n"));

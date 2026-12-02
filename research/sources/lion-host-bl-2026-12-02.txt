@@ -1,4 +1,4 @@
-Lion host & benchmark probes for bitter-lesson-agent-memory at commit 12924fd (core 0.25.0), 2026-12-02.
+Lion host & benchmark probes for bitter-lesson-agent-memory at commit aba9684 (core 0.25.0), 2026-12-02.
 
 == probe 1: @lionlang/agent closed-loop retrieval & L0 budgeting audit
 {
@@ -47,23 +47,23 @@ Lion host & benchmark probes for bitter-lesson-agent-memory at commit 12924fd (c
 [
   {
     "n": 1000,
-    "rangeWindowMs": 1.32,
+    "rangeWindowMs": 0.73,
     "rangeHits": 21,
-    "textScanMs": 6.84,
+    "textScanMs": 10.15,
     "textHits": 1
   },
   {
     "n": 5000,
-    "rangeWindowMs": 0.75,
+    "rangeWindowMs": 1.2,
     "rangeHits": 21,
-    "textScanMs": 23.45,
+    "textScanMs": 39.4,
     "textHits": 1
   },
   {
     "n": 10000,
-    "rangeWindowMs": 0.69,
+    "rangeWindowMs": 2.08,
     "rangeHits": 21,
-    "textScanMs": 63.55,
+    "textScanMs": 57.55,
     "textHits": 1
   }
 ]
@@ -83,6 +83,15 @@ Lion host & benchmark probes for bitter-lesson-agent-memory at commit 12924fd (c
 
 == probe 5: CoW journal.fork() latency over 2,000 events for closed-loop consolidation
 {
-  "fork3VariantsAndCommitMs": 1.55,
+  "fork3VariantsAndCommitMs": 2.95,
   "mainRemainsUnmutated": true
+}
+
+== probe 6: Lion-impact risks (unsandboxed queryMemory WAL bypass & core spec size)
+{
+  "queryMemoryAllowedWriteWithoutSandbox": true,
+  "journalRevisionUnchangedByRogueWrite": true,
+  "rogueFactVisibleInLiveDb": true,
+  "specsDatabaseLines": 17884,
+  "specsProllyLines": 7826
 }
