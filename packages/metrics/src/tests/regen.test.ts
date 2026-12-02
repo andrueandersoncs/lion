@@ -7,6 +7,7 @@ import { Arbitrary, Schema } from "effect";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
+  mergeFrictionJsonTexts,
   parseHeadParentCount,
   regenActionsFor,
   resolveGitDir,
@@ -236,5 +237,76 @@ describe("lion-generated git merge driver", () => {
       );
     },
     { arbitrary: { runs: 60 } }
+  );
+
+  it.prop(
+    "mergeFrictionJsonTexts performs deterministic 3-way union merge by friction_lesson id across concurrent appends and single-sided updates",
+    {
+      oursIds: Arbitrary.schema(
+        Schema.Array(Schema.Literals(["ours-a", "ours-b", "shared-new"]))
+      ),
+      theirsIds: Arbitrary.schema(
+        Schema.Array(Schema.Literals(["theirs-a", "theirs-b", "shared-new"]))
+      ),
+      updateBaseInTheirs: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ oursIds, theirsIds, updateBaseInTheirs }) => {
+      const lesson = (id: string, gate: string) => [
+        "friction_lesson",
+        id,
+        "agent",
+        "metrics",
+        "promoted",
+        "packages/metrics/src/merge-driver.ts",
+        gate,
+      ];
+      const baseDoc = ["begin", ["fact", lesson("base-1", "probe:base-v1")]];
+      const uniqueOurs = [...new Set(oursIds)];
+      const uniqueTheirs = [...new Set(theirsIds)];
+      const oursDoc = [
+        "begin",
+        [
+          "fact",
+          lesson("base-1", "probe:base-v1"),
+          ...uniqueOurs.map((id) => lesson(id, `probe:ours-${id}`)),
+        ],
+      ];
+      const theirsDoc = [
+        "begin",
+        [
+          "fact",
+          lesson(
+            "base-1",
+            updateBaseInTheirs ? "probe:base-v2" : "probe:base-v1"
+          ),
+          ...uniqueTheirs.map((id) => lesson(id, `probe:theirs-${id}`)),
+        ],
+      ];
+      const mergedText = mergeFrictionJsonTexts(
+        JSON.stringify(baseDoc, null, 2),
+        JSON.stringify(oursDoc, null, 2),
+        JSON.stringify(theirsDoc, null, 2)
+      );
+      const parsed = JSON.parse(mergedText) as [
+        string,
+        [string, ...unknown[][]],
+      ];
+      const rows = parsed[1].slice(1) as unknown[][];
+      const byId = new Map(rows.map((r) => [String(r[1]), r]));
+
+      const expectedIds = new Set(["base-1", ...uniqueOurs, ...uniqueTheirs]);
+      expect(byId.size).toBe(expectedIds.size);
+      for (const id of expectedIds) {
+        expect(byId.has(id)).toBe(true);
+      }
+      expect(byId.get("base-1")?.[6]).toBe(
+        updateBaseInTheirs ? "probe:base-v2" : "probe:base-v1"
+      );
+      // Idempotent when re-merged against itself
+      expect(mergeFrictionJsonTexts(mergedText, mergedText, mergedText)).toBe(
+        mergedText
+      );
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

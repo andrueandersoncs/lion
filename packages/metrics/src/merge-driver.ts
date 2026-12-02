@@ -29,8 +29,110 @@ export const GENERATED_MERGE_DRIVER_NAME = "lion-generated";
 export const GENERATED_MERGE_DRIVER_CMD =
   "bun run packages/metrics/merge-generated.ts %O %A %B %P";
 export const MERGED_SENTINEL_NAME = "lion-generated-merged";
+export const FRICTION_LEDGER_PATH = "policy/friction.json";
 
 const HISTORY_OUTPUT_SET = new Set<string>(HISTORY_OUTPUT_FILES);
+
+const parseFrictionRows = (text: string): readonly unknown[][] | undefined => {
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (
+      !Array.isArray(parsed) ||
+      parsed[0] !== "begin" ||
+      !Array.isArray(parsed[1]) ||
+      parsed[1][0] !== "fact"
+    ) {
+      return undefined;
+    }
+    return parsed[1]
+      .slice(1)
+      .filter((row): row is unknown[] => Array.isArray(row));
+  } catch {
+    return undefined;
+  }
+};
+
+const frictionRowId = (row: readonly unknown[]): string | undefined =>
+  row[0] === "friction_lesson" && typeof row[1] === "string"
+    ? row[1]
+    : undefined;
+
+const indexFrictionRows = (
+  rows: readonly unknown[][]
+): Map<string, readonly unknown[]> => {
+  const map = new Map<string, readonly unknown[]>();
+  for (const row of rows) {
+    const id = frictionRowId(row);
+    if (id !== undefined) {
+      map.set(id, row);
+    }
+  }
+  return map;
+};
+
+/**
+ * Deterministic 3-way semantic union merge for `policy/friction.json` keyed by
+ * `friction_lesson` id. Keeps concurrent appends from both branches without
+ * conflict markers, honors single-sided updates/deletions relative to `base`,
+ * and falls back cleanly to `oursText` on malformed JSON.
+ */
+export const mergeFrictionJsonTexts = (
+  baseText: string,
+  oursText: string,
+  theirsText: string
+): string => {
+  const baseRows = parseFrictionRows(baseText);
+  const oursRows = parseFrictionRows(oursText);
+  const theirsRows = parseFrictionRows(theirsText);
+  if (
+    baseRows === undefined ||
+    oursRows === undefined ||
+    theirsRows === undefined
+  ) {
+    return oursText;
+  }
+  const baseById = indexFrictionRows(baseRows);
+  const oursById = indexFrictionRows(oursRows);
+  const theirsById = indexFrictionRows(theirsRows);
+  const merged: (readonly unknown[])[] = [];
+  const emitted = new Set<string>();
+
+  for (const row of oursRows) {
+    const id = frictionRowId(row);
+    if (id === undefined) {
+      merged.push(row);
+      continue;
+    }
+    const baseRow = baseById.get(id);
+    const theirsRow = theirsById.get(id);
+    const oursUnchanged =
+      baseRow !== undefined && JSON.stringify(row) === JSON.stringify(baseRow);
+    if (oursUnchanged && theirsRow === undefined) {
+      // Deliberately deleted in theirs while unchanged in ours.
+      emitted.add(id);
+      continue;
+    }
+    merged.push(oursUnchanged && theirsRow !== undefined ? theirsRow : row);
+    emitted.add(id);
+  }
+
+  for (const row of theirsRows) {
+    const id = frictionRowId(row);
+    if (id === undefined || emitted.has(id) || oursById.has(id)) {
+      continue;
+    }
+    const baseRow = baseById.get(id);
+    const theirsUnchanged =
+      baseRow !== undefined && JSON.stringify(row) === JSON.stringify(baseRow);
+    if (!theirsUnchanged) {
+      // Added in theirs (or modified in theirs after ours deleted it).
+      merged.push(row);
+    }
+    emitted.add(id);
+  }
+
+  return `${JSON.stringify(["begin", ["fact", ...merged]], null, 2)}\n`;
+};
 
 /** Resolves the git directory for `repoRoot` (handles linked worktrees). */
 export const resolveGitDir = (
@@ -84,15 +186,30 @@ export const installMergeDriver = (
 };
 
 /**
- * Resolves a conflicted generated file cleanly (keeping `current` without
- * conflict markers) and records `path` in `<gitDir>/lion-generated-merged`
- * for post-merge / post-rewrite regeneration.
+ * Resolves a conflicted generated file cleanly (or performs 3-way semantic
+ * union merging for `policy/friction.json`), recording generated outputs in
+ * `<gitDir>/lion-generated-merged` for post-merge / post-rewrite regeneration.
  */
 export const resolveGeneratedMerge = (options: {
+  readonly basePath?: string | undefined;
   readonly currentPath: string;
   readonly gitDir?: string | undefined;
+  readonly otherPath?: string | undefined;
   readonly repoPath: string;
 }): void => {
+  if (
+    options.repoPath === FRICTION_LEDGER_PATH &&
+    options.basePath !== undefined &&
+    options.otherPath !== undefined
+  ) {
+    const merged = mergeFrictionJsonTexts(
+      readFileSync(options.basePath, "utf8"),
+      readFileSync(options.currentPath, "utf8"),
+      readFileSync(options.otherPath, "utf8")
+    );
+    writeFileSync(options.currentPath, merged, "utf8");
+    return;
+  }
   const content = readFileSync(options.currentPath);
   writeFileSync(options.currentPath, content);
   if (options.gitDir !== undefined && options.repoPath.length > 0) {

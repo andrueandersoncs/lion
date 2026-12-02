@@ -120,7 +120,7 @@ if (mode === "--install") {
   const kind = argv[1] === "rebase" ? "rebase" : "other";
   regenerateMerged(kind);
 } else {
-  const [, currentPath, , repoPath = ""] = argv;
+  const [basePath, currentPath, otherPath, repoPath = ""] = argv;
   if (currentPath === undefined) {
     console.error(
       "Usage: merge-generated.ts --install | --post-merge | --post-rewrite <kind> | %O %A %B %P"
@@ -128,8 +128,10 @@ if (mode === "--install") {
     process.exit(1);
   }
   resolveGeneratedMerge({
+    basePath,
     currentPath,
     gitDir: resolveGitDir(activeRoot()),
+    otherPath,
     repoPath,
   });
 }

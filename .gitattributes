@@ -21,3 +21,7 @@ docs/lion-artifact-runtime.js merge=lion-generated
 # Append-only hand-authored research run index: union-merge keeps rows from
 # concurrent research branches instead of conflicting or discarding either side.
 research/README.md merge=union
+
+# Keyed friction lesson ledger: 3-way semantic union merge by lesson id via
+# `lion-generated` keeps concurrent appends from multiple worktrees cleanly.
+policy/friction.json merge=lion-generated

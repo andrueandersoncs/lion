@@ -94,6 +94,33 @@
     ],
     [
       "friction_lesson",
+      "unquoted-probe-env-binding-collision",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/plan.ts",
+      "probe:probe-unquoted-binding-lint"
+    ],
+    [
+      "friction_lesson",
+      "concurrent-friction-json-append-conflicts",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/merge-driver.ts",
+      "probe:friction-json-union-merge-driver"
+    ],
+    [
+      "friction_lesson",
+      "late-unclaimed-fix-commit-failure",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/history.ts",
+      "probe:history-unclaimed-commit-check"
+    ],
+    [
+      "friction_lesson",
       "extract-spec-syntax-traps-and-stage-parity",
       "agent",
       "metrics",
