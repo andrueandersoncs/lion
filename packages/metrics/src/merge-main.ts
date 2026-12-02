@@ -557,6 +557,9 @@ const isHistorySourcePath = (file: string): boolean =>
  * Plans the pre-commit merge resolution and regeneration actions for
  * `bun run merge-main` before `git commit --no-edit` runs:
  * - Stops immediately if any handwritten file conflicted.
+ * - Schedules `bun install --frozen-lockfile` (`needsInstall`) whenever merged
+ *   changes touch `bun.lock` or any `package.json` so workspace `node_modules`
+ *   stays synced before build/pre-commit.
  * - Schedules `bun run build` whenever merged changes touch any compiled
  *   workspace package (`discoverBuiltPackagePrefixes`) or `specs/` so
  *   downstream `history write` / `docs` never evaluate against stale `dist/`.

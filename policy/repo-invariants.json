@@ -546,6 +546,16 @@
   ],
   [
     "relation",
+    "manifest_duplicate_key",
+    ["file", "key"],
+    {
+      "certified": true,
+      "description": "Object key duplicated within the same JSON object in root package.json or a workspace package.json",
+      "key": ["file", "key"]
+    }
+  ],
+  [
+    "relation",
     "turbo_build_task",
     ["task", "excludes_tests"],
     {
@@ -1168,5 +1178,10 @@
     "rule",
     ["policy_violation", "turbo-build-hashes-tests", "?task", "turbo.json"],
     ["turbo_build_task", "?task", false]
+  ],
+  [
+    "rule",
+    ["policy_violation", "manifest-duplicate-key", "?file", "?key"],
+    ["manifest_duplicate_key", "?file", "?key"]
   ]
 ]
