@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,10 +13,15 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { unexpectedNoArgCommandError } from "../../history.ts";
 import {
+  checkBuiltDistFreshness,
+  evaluateDistFreshness,
+} from "../dist-freshness.ts";
+import {
   buildPlanScaffold,
   type CommitSummary,
   evaluatePlan,
   findAtRiskProbes,
+  findDirectAtRiskProbes,
   findUnclaimedCommits,
   findUnquotedProbeBindingErrors,
   formatClaimScaffold,
@@ -24,6 +30,7 @@ import {
   formatSaysSchemaHint,
   PROBE_ALIAS_SUGGESTIONS,
   PROBE_BUILTIN_CHEATSHEET,
+  parseAtRiskArgs,
   parseNewNoteArgs,
   probeFailureHint,
   probePathsOf,
@@ -39,7 +46,12 @@ import {
   noteCommitPrefixes,
   type Reference,
 } from "../record.ts";
-import { REPO_PATH_OPS, REPO_READ_OPS, repositoryFunctions } from "../repo.ts";
+import {
+  globBaseDir,
+  REPO_PATH_OPS,
+  REPO_READ_OPS,
+  repositoryFunctions,
+} from "../repo.ts";
 
 const LESSON_ID_RE = /^[a-z][a-z0-9-]{2,10}$/;
 
@@ -950,6 +962,100 @@ describe("plan evaluation in Lion", () => {
   );
 
   it.prop(
+    "evaluateDistFreshness and checkBuiltDistFreshness fail fast iff non-test src/ is newer than dist/ (or dist/ is missing)",
+    {
+      distOffsetSec: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: -10, maximum: 10 }))
+      ),
+      distPresent: flagArb,
+      srcPresent: flagArb,
+      testNewer: flagArb,
+    },
+    ({ distOffsetSec, distPresent, srcPresent, testNewer }) => {
+      const baseMs = 1_700_000_000_000;
+      const srcMtimeMs = srcPresent ? baseMs : undefined;
+      const distMtimeMs = distPresent
+        ? baseMs + distOffsetSec * 1000
+        : undefined;
+      const pure = evaluateDistFreshness([
+        {
+          distMtimeMs,
+          name: "@lionlang/core",
+          newestSrcFile: "packages/core/src/a.ts",
+          srcMtimeMs,
+        },
+      ]);
+      const expectStale = srcPresent && (!distPresent || distOffsetSec < 0);
+      expect(pure.ok).toBe(!expectStale);
+      if (expectStale) {
+        expect(pure.message).toContain("bun run build");
+      }
+
+      const root = mkdtempSync(join(tmpdir(), "lion-dist-fresh-"));
+      try {
+        if (srcPresent) {
+          mkdirSync(join(root, "packages/core/src/tests"), { recursive: true });
+          const srcFile = join(root, "packages/core/src/a.ts");
+          writeFileSync(srcFile, "export const x = 1;\n");
+          utimesSync(srcFile, baseMs / 1000, baseMs / 1000);
+          if (testNewer) {
+            const testFile = join(root, "packages/core/src/tests/a.test.ts");
+            writeFileSync(testFile, "export {};\n");
+            utimesSync(
+              testFile,
+              (baseMs + 60_000) / 1000,
+              (baseMs + 60_000) / 1000
+            );
+          }
+        }
+        if (distPresent) {
+          mkdirSync(join(root, "packages/core/dist"), { recursive: true });
+          const distFile = join(root, "packages/core/dist/a.mjs");
+          writeFileSync(distFile, "export const x = 1;\n");
+          const distSec = (baseMs + distOffsetSec * 1000) / 1000;
+          utimesSync(distFile, distSec, distSec);
+        }
+        const disk = checkBuiltDistFreshness(root, [
+          {
+            distDir: "packages/core/dist",
+            name: "@lionlang/core",
+            srcDir: "packages/core/src",
+          },
+        ]);
+        expect(disk.ok).toBe(!expectStale);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "parseAtRiskArgs selects staged vs ref mode and globBaseDir normalizes leading ./ and glob suffixes identically",
+    {
+      dir: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      hasLeadingDot: flagArb,
+      ref: Arbitrary.schema(Schema.Literals(["HEAD", "main", "HEAD~1"])),
+      staged: flagArb,
+    },
+    ({ dir, hasLeadingDot, ref, staged }) => {
+      expect(parseAtRiskArgs(staged ? ["--staged"] : [ref])).toEqual(
+        staged ? { kind: "staged" } : { kind: "ref", ref }
+      );
+      expect(parseAtRiskArgs([])).toEqual({ kind: "ref", ref: "HEAD" });
+      const prefix = hasLeadingDot ? "./" : "";
+      expect(globBaseDir(`${prefix}policy/${dir}/*.json`)).toBe(
+        `policy/${dir}`
+      );
+      expect(globBaseDir(`${prefix}*.json`)).toBe(".");
+      expect(globBaseDir(`${prefix}packages/${dir}`)).toBe(`packages/${dir}`);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
     "noteCommitPrefixes honors top-level notes.commits, per-claim overrides, and both string and { commit, quote } References identically to record.ts claimsOf",
     {
       claimHash: Arbitrary.schema(
@@ -1011,5 +1117,68 @@ describe("plan evaluation in Lion", () => {
       expect(unclaimed).toEqual([]);
     },
     { arbitrary: { runs: 32 } }
+  );
+
+  it.prop(
+    "findDirectAtRiskProbes selects only non-repo/run probes directly reading changedFiles, respects excludeKeys, deduplicates by probeKey, and formatPlanReport prints [AT-RISK]",
+    {
+      excludeDirect: flagArb,
+      targetFile: Arbitrary.schema(
+        Schema.Literals([
+          "packages/metrics/merge-generated.ts",
+          "packages/history/src/plan.ts",
+        ])
+      ),
+      touchesTarget: flagArb,
+    },
+    ({ excludeDirect, targetFile, touchesTarget }) => {
+      const directProbe: Probe = {
+        area: "metrics",
+        case: "direct-file-probe",
+        program: ["string/includes", ["repo/read", targetFile], "export"],
+      };
+      const repoRunProbe: Probe = {
+        area: "metrics",
+        case: "slow-run-probe",
+        program: [
+          "begin",
+          ["repo/read", targetFile],
+          ["repo/run", "docs-check"],
+        ],
+      };
+      const globProbe: Probe = {
+        area: "metrics",
+        case: "repo-wide-glob",
+        program: ["repo/files", "*.json"],
+      };
+      const located = [
+        { file: "history/research/probes/a.json", probe: directProbe },
+        { file: "history/research/probes/dup.json", probe: directProbe },
+        { file: "history/research/probes/run.json", probe: repoRunProbe },
+        { file: "history/research/probes/glob.json", probe: globProbe },
+      ];
+      const changed = touchesTarget ? [targetFile] : ["unrelated.ts"];
+      const exclude = new Set<string>(
+        excludeDirect ? ["behavior:direct-file-probe"] : []
+      );
+      const selected = findDirectAtRiskProbes(located, changed, exclude);
+      const expectHit = touchesTarget && !excludeDirect;
+      expect(selected.map((s) => s.file)).toEqual(
+        expectHit ? ["history/research/probes/a.json"] : []
+      );
+
+      const formatted = formatPlanReport("demo-plan", {
+        atRiskErrors: ["behavior:direct-file-probe (a.json): regressed"],
+        complete: false,
+        pending: [],
+        quoteErrors: [],
+        satisfied: [],
+        schemaErrors: [],
+        unprobed: [],
+      });
+      expect(formatted).toContain("[AT-RISK] behavior:direct-file-probe");
+      expect(formatted).toContain("1 at-risk regressions");
+    },
+    { arbitrary: { runs: 24 } }
   );
 });

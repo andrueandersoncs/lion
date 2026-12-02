@@ -28,10 +28,12 @@ import {
   consumeMergedGeneratedPaths,
   FRICTION_LEDGER_PATH,
   findSemanticMergeRule,
+  findSemanticUnionMerger,
   HISTORY_CORE_PATH,
   installMergeDriver,
   isFrictionLedgerPath,
   isMessageRulesPath,
+  isPolicyInvariantsPath,
   MESSAGE_RULES_PATH,
   mergeFrictionJson,
   mergeFrictionJsonTexts,
@@ -40,12 +42,15 @@ import {
   mergeLionProgramJson,
   mergeMessageRulesJson,
   mergePolicyInvariantsJson,
+  mergeResearchReadmeMarkdown,
   POLICY_INVARIANTS_PATH,
   parseHeadParentCount,
+  RESEARCH_README_PATH,
   regenActionsFor,
   resolveGeneratedMerge,
   resolveGitDir,
   SEMANTIC_MERGE_RULES,
+  SEMANTIC_UNION_MERGERS,
   shouldRegenerateAfterMerge,
   syncVitestCacheWithLockfile,
 } from "../merge-driver.ts";
@@ -984,6 +989,191 @@ describe("conflict-resilient spec targets and message-rules.json 3-way union mer
   );
 
   it.prop(
+    "mergeResearchReadmeMarkdown merges concurrent run-row updates and additions without duplicating or dropping rows, while flagging same-run conflicts",
+    {
+      conflictSameRun: Schema.Boolean,
+      oursNewRun: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      theirsNewRun: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      updateBaseRun: Schema.Boolean,
+    },
+    ({ conflictSameRun, oursNewRun, theirsNewRun, updateBaseRun }) => {
+      const makeReadme = (rows: readonly string[]) =>
+        [
+          "# Research",
+          "",
+          "## Runs",
+          "",
+          "| Run | Steps | Question |",
+          "|---|---|---|",
+          ...rows,
+          "",
+          "Footer prose.",
+          "",
+        ].join("\n");
+
+      const baseRow =
+        "| `base-run` (2026-12-01) | `01-br-*` | Initial question. |";
+      const oursBaseRow = updateBaseRun
+        ? "| `base-run` (2026-12-01) | `01-br-*` to `02-br-*` | Updated on ours. |"
+        : baseRow;
+      const theirsBaseRow = conflictSameRun
+        ? "| `base-run` (2026-12-01) | `01-br-*` to `03-br-*` | Divergent on theirs. |"
+        : baseRow;
+      const oursAdded = `| \`ours-${oursNewRun}\` (2026-12-02) | \`90-o-*\` | Ours topic. |`;
+      const theirsAdded = `| \`theirs-${theirsNewRun}\` (2026-12-02) | \`91-t-*\` | Theirs topic. |`;
+
+      const res = mergeResearchReadmeMarkdown(
+        makeReadme([baseRow]),
+        makeReadme([oursBaseRow, oursAdded]),
+        makeReadme([theirsBaseRow, theirsAdded])
+      );
+
+      if (conflictSameRun && updateBaseRun) {
+        expect(res.ok).toBe(false);
+        expect(res.conflicts).toContain("base-run");
+        return;
+      }
+
+      expect(res.ok).toBe(true);
+      expect(res.merged).toBeDefined();
+      const merged = res.merged as string;
+      const tableRows = merged
+        .split("\n")
+        .filter((line) => line.startsWith("| `"));
+      expect(tableRows.length).toBe(3);
+      expect(merged).toContain(oursAdded);
+      expect(merged).toContain(theirsAdded);
+      if (updateBaseRun) {
+        expect(merged).toContain("Updated on ours.");
+        expect(merged).not.toContain("Initial question.");
+      } else if (conflictSameRun) {
+        expect(merged).toContain("Divergent on theirs.");
+      }
+      // Byte-for-byte idempotent on self-merge (including the real repo README)
+      const selfMerged = mergeResearchReadmeMarkdown(merged, merged, merged);
+      expect(selfMerged.ok).toBe(true);
+      expect(selfMerged.merged).toBe(merged);
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "SEMANTIC_UNION_MERGERS dispatches research/README.md through resolveFrictionConflictsInRepo and round-trips the live repo research/README.md",
+    {
+      oursRun: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      theirsRun: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+    },
+    ({ oursRun, theirsRun }) => {
+      expect(findSemanticUnionMerger(RESEARCH_README_PATH)?.id).toBe(
+        "research-readme"
+      );
+      expect(SEMANTIC_UNION_MERGERS.map((m) => m.id)).toEqual(
+        expect.arrayContaining([
+          "friction-ledger",
+          "message-rules",
+          "research-readme",
+        ])
+      );
+      const liveReadme = readFileSync(
+        join(REPOSITORY, RESEARCH_README_PATH),
+        "utf8"
+      );
+      const liveSelf = mergeResearchReadmeMarkdown(
+        liveReadme,
+        liveReadme,
+        liveReadme
+      );
+      expect(liveSelf.ok).toBe(true);
+      expect(liveSelf.merged).toBe(liveReadme);
+
+      const root = mkdtempSync(join(tmpdir(), "lion-research-readme-merge-"));
+      const env = cleanGitEnv();
+      const git = (...args: string[]) =>
+        spawnSync("git", args, { cwd: root, encoding: "utf8", env });
+      const makeDoc = (rows: readonly string[]) =>
+        [
+          "# Research",
+          "",
+          "## Runs",
+          "",
+          "| Run | Steps | Question |",
+          "|---|---|---|",
+          ...rows,
+          "",
+        ].join("\n");
+      try {
+        expect(git("init", "-q", "-b", "main").status).toBe(0);
+        git("config", "user.email", "test@example.com");
+        git("config", "user.name", "Test");
+        git("config", "commit.gpgsign", "false");
+
+        mkdirSync(join(root, "research"), { recursive: true });
+        const fullPath = join(root, RESEARCH_README_PATH);
+        const baseRow = "| `alpha` (2026-12-01) | `01-a-*` | Base. |";
+        writeFileSync(fullPath, makeDoc([baseRow]));
+        git("add", RESEARCH_README_PATH);
+        expect(git("commit", "-q", "-m", "base").status).toBe(0);
+
+        expect(git("checkout", "-q", "-b", "feature").status).toBe(0);
+        writeFileSync(
+          fullPath,
+          makeDoc([
+            "| `alpha` (2026-12-01) | `01-a-*` to `02-a-*` | Updated alpha. |",
+            `| \`feat-${oursRun}\` (2026-12-02) | \`90-f-*\` | Feat. |`,
+          ])
+        );
+        git("add", RESEARCH_README_PATH);
+        expect(git("commit", "-q", "-m", "feature").status).toBe(0);
+
+        expect(git("checkout", "-q", "main").status).toBe(0);
+        writeFileSync(
+          fullPath,
+          makeDoc([
+            baseRow,
+            `| \`main-${theirsRun}\` (2026-12-02) | \`91-m-*\` | Main. |`,
+          ])
+        );
+        git("add", RESEARCH_README_PATH);
+        expect(git("commit", "-q", "-m", "main").status).toBe(0);
+
+        expect(git("checkout", "-q", "feature").status).toBe(0);
+        const mergeRes = git("merge", "--no-commit", "--no-ff", "main");
+        expect(mergeRes.status).not.toBe(0);
+
+        const outcome = resolveFrictionConflictsInRepo(
+          root,
+          [RESEARCH_README_PATH],
+          mergeFrictionJson,
+          env
+        );
+        expect(outcome.failed).toEqual([]);
+        expect(outcome.resolved).toEqual([RESEARCH_README_PATH]);
+        expect(outcome.remaining).toEqual([]);
+        const merged = readFileSync(fullPath, "utf8");
+        expect(merged).not.toContain("<<<<<<<");
+        expect(merged).toContain("Updated alpha.");
+        expect(merged).toContain(`feat-${oursRun}`);
+        expect(merged).toContain(`main-${theirsRun}`);
+        expect(
+          merged.split("\n").filter((line) => line.startsWith("| `alpha`"))
+            .length
+        ).toBe(1);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 4 } }
+  );
+
+  it.prop(
     "mergeLionFactDocJson merges arbitrary Lion fact documents cleanly and every SEMANTIC_MERGE_RULES pattern is registered in .gitattributes",
     {
       oursKey: Arbitrary.schema(
@@ -1203,5 +1393,153 @@ describe("conflict-resilient spec targets and message-rules.json 3-way union mer
       }
     },
     { arbitrary: { runs: 20 } }
+  );
+});
+
+describe("policy/repo-invariants.json and policy/invariants/*.json 3-way semantic merge", () => {
+  const makePolicyDoc = (forms: readonly unknown[]) =>
+    `${JSON.stringify(["begin", ...forms], null, 2)}\n`;
+
+  it.prop(
+    "isPolicyInvariantsPath matches policy/repo-invariants.json and top-level policy/invariants/*.json only",
+    {
+      stem: Arbitrary.schema(Schema.String.check(Schema.isPattern(SUFFIX_RE))),
+    },
+    ({ stem }) => {
+      expect(isPolicyInvariantsPath(POLICY_INVARIANTS_PATH)).toBe(true);
+      expect(isPolicyInvariantsPath(`policy/invariants/${stem}.json`)).toBe(
+        true
+      );
+      expect(isPolicyInvariantsPath(`policy/invariants/sub/${stem}.json`)).toBe(
+        false
+      );
+      expect(isPolicyInvariantsPath(`policy/invariants/${stem}.md`)).toBe(
+        false
+      );
+      expect(isPolicyInvariantsPath("policy/friction.json")).toBe(false);
+    },
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "semantically 3-way merges disjoint relation/rule additions and fails safely on same-relation or same-threshold conflicts",
+    {
+      oursKey: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SUFFIX_RE))
+      ),
+      sameThresholdConflict: Arbitrary.schema(Schema.Boolean),
+      theirsKey: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SUFFIX_RE))
+      ),
+    },
+    ({ oursKey, sameThresholdConflict, theirsKey }) => {
+      const baseForms = [
+        ["relation", "base_rel", ["x"]],
+        ["fact", ["complexity_ceiling", 100]],
+      ];
+      const oursForms = [
+        ["relation", "base_rel", ["x"]],
+        ["fact", ["complexity_ceiling", sameThresholdConflict ? 95 : 100]],
+        ["relation", `ours_${oursKey}`, ["x"]],
+        [
+          "rule",
+          ["policy_violation", `ours-${oursKey}`, "?x", "d"],
+          [`ours_${oursKey}`, "?x"],
+        ],
+      ];
+      const theirsForms = [
+        ["relation", "base_rel", ["x"]],
+        ["fact", ["complexity_ceiling", sameThresholdConflict ? 90 : 100]],
+        ["relation", `theirs_${theirsKey}`, ["x"]],
+        [
+          "rule",
+          ["policy_violation", `theirs-${theirsKey}`, "?x", "d"],
+          [`theirs_${theirsKey}`, "?x"],
+        ],
+      ];
+      const result = mergePolicyInvariantsJson(
+        makePolicyDoc(baseForms),
+        makePolicyDoc(oursForms),
+        makePolicyDoc(theirsForms)
+      );
+      if (sameThresholdConflict) {
+        expect(result.ok).toBe(false);
+        expect(result.conflicts).toContain("threshold:complexity_ceiling");
+      } else {
+        expect(result.ok).toBe(true);
+        expect(result.merged).toContain(`ours_${oursKey}`);
+        expect(result.merged).toContain(`theirs_${theirsKey}`);
+        expect(result.merged).toContain(`ours-${oursKey}`);
+        expect(result.merged).toContain(`theirs-${theirsKey}`);
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "resolveFrictionConflictsInRepo resolves a live git merge conflict on policy/repo-invariants.json",
+    {
+      oursTag: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SUFFIX_RE))
+      ),
+      theirsTag: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SUFFIX_RE))
+      ),
+    },
+    ({ oursTag, theirsTag }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-policy-merge-"));
+      const env = cleanGitEnv();
+      const git = (...args: string[]) =>
+        spawnSync("git", args, { cwd: root, encoding: "utf8", env });
+      try {
+        expect(git("init", "-q", "-b", "main").status).toBe(0);
+        expect(git("config", "user.email", "test@lion.local").status).toBe(0);
+        expect(git("config", "user.name", "Lion Test").status).toBe(0);
+
+        const fullPath = join(root, POLICY_INVARIANTS_PATH);
+        mkdirSync(join(root, "policy"), { recursive: true });
+        const baseRel = ["relation", "base_rel", ["x"]];
+        writeFileSync(fullPath, makePolicyDoc([baseRel]));
+        git("add", POLICY_INVARIANTS_PATH);
+        expect(git("commit", "-q", "-m", "base").status).toBe(0);
+
+        expect(git("checkout", "-q", "-b", "feature").status).toBe(0);
+        writeFileSync(
+          fullPath,
+          makePolicyDoc([baseRel, ["relation", `feat_${oursTag}`, ["x"]]])
+        );
+        git("add", POLICY_INVARIANTS_PATH);
+        expect(git("commit", "-q", "-m", "feature").status).toBe(0);
+
+        expect(git("checkout", "-q", "main").status).toBe(0);
+        writeFileSync(
+          fullPath,
+          makePolicyDoc([baseRel, ["relation", `main_${theirsTag}`, ["x"]]])
+        );
+        git("add", POLICY_INVARIANTS_PATH);
+        expect(git("commit", "-q", "-m", "main").status).toBe(0);
+
+        expect(git("checkout", "-q", "feature").status).toBe(0);
+        const mergeRes = git("merge", "--no-commit", "--no-ff", "main");
+        expect(mergeRes.status).not.toBe(0);
+
+        const outcome = resolveFrictionConflictsInRepo(
+          root,
+          [POLICY_INVARIANTS_PATH],
+          mergeFrictionJson,
+          env
+        );
+        expect(outcome.failed).toEqual([]);
+        expect(outcome.resolved).toEqual([POLICY_INVARIANTS_PATH]);
+        expect(outcome.remaining).toEqual([]);
+        const mergedContent = readFileSync(fullPath, "utf8");
+        expect(mergedContent).not.toContain("<<<<<<<");
+        expect(mergedContent).toContain(`feat_${oursTag}`);
+        expect(mergedContent).toContain(`main_${theirsTag}`);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 4 } }
   );
 });

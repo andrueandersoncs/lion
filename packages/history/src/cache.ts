@@ -27,22 +27,148 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { ownEnvironment } from "./git.ts";
 import type { Pages } from "./pages.ts";
 import type { Probe, Said } from "./probes.ts";
+import { globBaseDir, REPO_PATH_OPS } from "./repo.ts";
 import { RESEARCH } from "./research.ts";
 
-const CACHE_VERSION = 2;
-const READ_OPS = new Set(["repo/read", "repo/json", "repo/files"]);
+const CACHE_VERSION = 3;
+const CACHE_READ_OPS: ReadonlySet<string> = new Set(
+  REPO_PATH_OPS.filter((op) => op !== "repo/run")
+);
 const SKIPPED_DIRS = new Set([".cache", ".claude", ".git", "node_modules"]);
 const CORE_SRC = "packages/core/src";
 const CORE_DIST = "packages/core/dist";
 const CLI_DIST = "packages/cli/dist";
 const RUNTIME_INPUTS = [CORE_SRC, CORE_DIST, CLI_DIST] as const;
+const DIST_BUILD_RE = /(?:^|\s)tsdown(?:\s|$)|--outdir\s+dist\b|\bdist\//;
 const HAS_GLOB = /[*?]/;
-const LEADING_DOT_SLASH = /^\.\//;
 const HISTORY_GENERATED_PAGES = new Set([
   "CHANGELOG.md",
   "DECISIONS.md",
   "docs/changelog.html",
 ]);
+
+/**
+ * Dynamically discovers every workspace package under `packages/` whose
+ * `package.json` declares a `scripts.build` producing a `dist/` output
+ * (e.g. `tsdown` or `--outdir dist`), returning sorted package folder names.
+ */
+export const discoverDistBuiltPackages = (
+  repository: string
+): readonly string[] => {
+  const packagesDir = join(repository, "packages");
+  if (!existsSync(packagesDir)) {
+    return [];
+  }
+  const found: string[] = [];
+  for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) {
+      continue;
+    }
+    const pkgPath = join(packagesDir, entry.name, "package.json");
+    if (!existsSync(pkgPath)) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+        readonly scripts?: Readonly<Record<string, unknown>>;
+      };
+      const buildScript = parsed.scripts?.build;
+      if (
+        typeof buildScript === "string" &&
+        DIST_BUILD_RE.test(buildScript.trim())
+      ) {
+        found.push(entry.name);
+      }
+    } catch {
+      // Malformed package.json is caught separately by policy/typecheck.
+    }
+  }
+  return found.sort();
+};
+
+const isSkippedTestEntry = (name: string): boolean =>
+  name === "tests" || name.endsWith(".test.ts") || name.endsWith(".test.tsx");
+
+const treeFreshness = (
+  dir: string,
+  skipTests: boolean
+): { readonly count: number; readonly maxMtimeMs: number } => {
+  if (!existsSync(dir)) {
+    return { count: 0, maxMtimeMs: 0 };
+  }
+  let count = 0;
+  let maxMtimeMs = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (SKIPPED_DIRS.has(entry.name)) {
+      continue;
+    }
+    if (skipTests && isSkippedTestEntry(entry.name)) {
+      continue;
+    }
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const nested = treeFreshness(full, skipTests);
+      count += nested.count;
+      if (nested.maxMtimeMs > maxMtimeMs) {
+        maxMtimeMs = nested.maxMtimeMs;
+      }
+    } else if (entry.isFile()) {
+      count += 1;
+      const mtime = statSync(full).mtimeMs;
+      if (mtime > maxMtimeMs) {
+        maxMtimeMs = mtime;
+      }
+    }
+  }
+  return { count, maxMtimeMs };
+};
+
+/**
+ * Returns sorted names of `dist/`-producing workspace packages whose `dist/` is
+ * missing/empty or older than any non-test file under `src/`.
+ */
+export const findStaleBuiltPackages = (
+  repository: string
+): readonly string[] => {
+  const stale: string[] = [];
+  for (const pkg of discoverDistBuiltPackages(repository)) {
+    const srcDir = join(repository, "packages", pkg, "src");
+    const srcInfo = treeFreshness(srcDir, true);
+    if (srcInfo.count === 0) {
+      continue;
+    }
+    const distInfo = treeFreshness(
+      join(repository, "packages", pkg, "dist"),
+      false
+    );
+    if (distInfo.count === 0 || srcInfo.maxMtimeMs > distInfo.maxMtimeMs) {
+      stale.push(pkg);
+    }
+  }
+  return stale;
+};
+
+/**
+ * Fast SHA-256 digest of file counts and latest mtimes across all compiled
+ * workspace `dist/` directories so `historyFingerprint` invalidates across
+ * rebuilds and branch switches.
+ */
+export const distFreshnessDigest = (repository: string): string => {
+  const pkgs = new Set<string>([
+    "cli",
+    "core",
+    ...discoverDistBuiltPackages(repository),
+  ]);
+  const hash = createHash("sha256");
+  for (const pkg of [...pkgs].sort()) {
+    const info = treeFreshness(
+      join(repository, "packages", pkg, "dist"),
+      false
+    );
+    hash.update(`${pkg}:${info.count}:${Math.floor(info.maxMtimeMs)}\n`);
+  }
+  return hash.digest("hex");
+};
 
 /** True when caching is explicitly disabled via `LION_HISTORY_NO_CACHE=1`. */
 export const isHistoryCacheDisabled = (): boolean =>
@@ -67,7 +193,7 @@ const recordReadCall = (
   if (term[0] === "repo/run") {
     return false;
   }
-  if (typeof term[0] === "string" && READ_OPS.has(term[0])) {
+  if (typeof term[0] === "string" && CACHE_READ_OPS.has(term[0])) {
     const named = literalString(term[1]);
     if (named === undefined) {
       return false;
@@ -92,15 +218,22 @@ const collectTermPaths = (term: unknown, paths: Set<string>): boolean => {
 
 /**
  * Extracts the static repository paths a probe program reads, always including
- * `@lionlang/core` source + compiled `dist` and `@lionlang/cli` `dist` so
+ * `@lionlang/core` source + compiled `dist`, `@lionlang/cli` `dist`, and every
+ * `dist`-producing workspace package discovered under `repository` so
  * post-merge rebuilds invalidate cached probes automatically. Returns
  * `undefined` when the probe calls `repo/run` or computes a dynamic path so
  * callers run it fresh without caching.
  */
 export const probeInputPaths = (
-  program: unknown
+  program: unknown,
+  repository?: string
 ): readonly string[] | undefined => {
   const paths = new Set<string>(RUNTIME_INPUTS);
+  if (repository !== undefined) {
+    for (const pkg of discoverDistBuiltPackages(repository)) {
+      paths.add(`packages/${pkg}/dist`);
+    }
+  }
   return collectTermPaths(program, paths) ? [...paths].sort() : undefined;
 };
 
@@ -113,18 +246,6 @@ export const shouldCacheProbeObservation = (observation: {
   readonly is: string;
   readonly says: Said | undefined;
 }): boolean => observation.is !== "error" && observation.says !== undefined;
-
-const globBaseDir = (pattern: string): string => {
-  const parts = pattern.replace(LEADING_DOT_SLASH, "").split("/");
-  const base: string[] = [];
-  for (const part of parts) {
-    if (HAS_GLOB.test(part)) {
-      break;
-    }
-    base.push(part);
-  }
-  return base.length === 0 ? "." : base.join("/");
-};
 
 const walkFilesSorted = (dir: string): string[] => {
   const out: string[] = [];
@@ -192,7 +313,7 @@ export const probeFingerprint = (
   probe: Probe,
   memo: Map<string, string>
 ): string | undefined => {
-  const paths = probeInputPaths(probe.program);
+  const paths = probeInputPaths(probe.program, repository);
   if (paths === undefined) {
     return undefined;
   }
@@ -369,6 +490,7 @@ export const historyFingerprint = (
   hash.update(`MERGE_HEAD=${mergeHead.trim()}\n`);
   hash.update(`TAGS=${tags}\n`);
   hash.update(`STAGED_HISTORY_RENAMES=${stagedHistoryRenames}\n`);
+  hash.update(`DIST=${distFreshnessDigest(repository)}\n`);
   for (const rel of dirtyPathsFromPorcelain(status)) {
     if (isIgnoredForHistoryKey(rel, folder)) {
       continue;
