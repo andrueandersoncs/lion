@@ -13,6 +13,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -527,18 +528,74 @@ const isCommandTest = (test: string): boolean => test.includes(": ");
 const sortReached = (tests: readonly Reached[]): Reached[] =>
   [...tests].sort((a, b) => Number(a.test > b.test) - Number(a.test < b.test));
 
+let atomicWriteSeq = 0;
+
+/** Writes a file atomically via same-directory temp file + rename so concurrent worktrees never observe partial JSON. */
+export const writeFileAtomic = (targetPath: string, content: string): void => {
+  atomicWriteSeq += 1;
+  const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.${atomicWriteSeq}.tmp`;
+  writeFileSync(tmpPath, content);
+  renameSync(tmpPath, targetPath);
+};
+
 const writeReachMap = (root: string, map: ReachMap): void => {
   mkdirSync(REACH, { recursive: true });
   const serialized = `${JSON.stringify(map, null, 2)}\n`;
-  writeFileSync(MAP, serialized);
+  writeFileAtomic(MAP, serialized);
   const shared = sharedReachMapPath(root);
   if (shared !== undefined) {
     try {
-      writeFileSync(shared, serialized);
+      writeFileAtomic(shared, serialized);
     } catch {
       // Ignore read-only git common dir; local MAP is already written.
     }
   }
+};
+
+/** Returns sorted present test files that do not yet have an entry in `rawMap`. */
+export const findUntracedTests = (
+  rawMap: Pick<ReachMap, "tests">,
+  presentTests: readonly string[]
+): string[] => {
+  const mapped = new Set(rawMap.tests.map((entry) => entry.test));
+  return [...new Set(presentTests)]
+    .filter((test) => !(isCommandTest(test) || mapped.has(test)))
+    .sort();
+};
+
+/**
+ * Splits picked checks for `affected --run` into:
+ * - `toAutoTrace`: untraced present vitest test files that will be executed
+ *   once with the reach tracer and union-merged into the shared map iff they pass.
+ * - `normal`: already-mapped tests, non-vitest shell checks, or all tests when
+ *   auto-tracing is disabled.
+ */
+export const partitionPickedForAutoTrace = (
+  pickedTests: readonly Reached[],
+  mappedTests: ReadonlySet<string>,
+  presentTests: ReadonlySet<string>,
+  enabled: boolean
+): {
+  readonly normal: readonly Reached[];
+  readonly toAutoTrace: readonly Reached[];
+} => {
+  if (!enabled) {
+    return { normal: [...pickedTests], toAutoTrace: [] };
+  }
+  const normal: Reached[] = [];
+  const toAutoTrace: Reached[] = [];
+  for (const entry of pickedTests) {
+    if (
+      !isCommandTest(entry.test) &&
+      presentTests.has(entry.test) &&
+      !mappedTests.has(entry.test)
+    ) {
+      toAutoTrace.push(entry);
+    } else {
+      normal.push(entry);
+    }
+  }
+  return { normal, toAutoTrace };
 };
 
 /**
@@ -665,14 +722,16 @@ export const mapReachChanged = (
   if (refused !== undefined) {
     return { refused };
   }
+  const latestExisting =
+    options?.preserveCommit === true ? (readRawMap() ?? existing) : existing;
   const commit =
-    options?.preserveCommit === true && existing.commit.length > 0
-      ? existing.commit
+    options?.preserveCommit === true && latestExisting.commit.length > 0
+      ? latestExisting.commit
       : spawnSync("git", ["rev-parse", "HEAD"], {
           cwd: root,
           encoding: "utf8",
         }).stdout.trim();
-  const merged = mergeReachMap(existing, updated, present, commit);
+  const merged = mergeReachMap(latestExisting, updated, present, commit);
   writeReachMap(root, merged);
   return merged;
 };

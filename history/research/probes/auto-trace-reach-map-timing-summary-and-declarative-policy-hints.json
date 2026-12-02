@@ -1,0 +1,76 @@
+[
+  {
+    "case": "reach-map-auto-trace-and-atomic-union",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "reach", ["repo/read", "packages/metrics/src/reach.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      ["define", "entry", ["repo/read", "packages/metrics/affected.ts"]],
+      ["define", "fric", ["repo/read", "policy/friction/reach-auto-trace-and-declarative-hints.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "reach", "export const findUntracedTests"],
+            ["string/includes", "reach", "export const partitionPickedForAutoTrace"],
+            ["string/includes", "reach", "renameSync"],
+            ["string/includes", "cli", "partitionPickedForAutoTrace"],
+            ["string/includes", "entry", "untraced"],
+            ["string/includes", "fric", "untraced-new-tests-accumulate-as-repository-true"]
+          ],
+          ["quote", "self-healing"]
+        ],
+        ["else", ["quote", "manual"]]
+      ]
+    ]
+  },
+  {
+    "case": "affected-run-timing-summary",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      ["define", "fric", ["repo/read", "policy/friction/reach-auto-trace-and-declarative-hints.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "cli", "export const formatAffectedTimingSummary"],
+            ["string/includes", "fric", "silent-slow-checks-in-affected-run"]
+          ],
+          ["quote", "visible"]
+        ],
+        ["else", ["quote", "hidden"]]
+      ]
+    ]
+  },
+  {
+    "case": "policy-hints-declarative-and-verified",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "polSrc", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "polText", ["repo/read", "policy/repo-invariants.json"]],
+      ["define", "fric", ["repo/read", "policy/friction/reach-auto-trace-and-declarative-hints.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "polSrc", "export const extractPolicyHints"],
+            ["string/includes", "polSrc", "export const extractPolicyViolationKinds"],
+            ["boolean/not", ["string/includes", "polSrc", "violation.kind === \"unread-message-rule\""]],
+            ["string/includes", "polText", "missing-policy-hint"],
+            ["string/includes", "polText", "\"policy_hint\""],
+            ["string/includes", "fric", "append-only-format-policy-hint-conflicts"]
+          ],
+          ["quote", "declarative"]
+        ],
+        ["else", ["quote", "hardcoded"]]
+      ]
+    ]
+  }
+]

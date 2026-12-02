@@ -1,0 +1,33 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "untraced-new-tests-accumulate-as-repository-true",
+      "agent",
+      "performance",
+      "promoted",
+      "packages/metrics/src/reach.ts",
+      "probe:reach-map-auto-trace-and-atomic-union"
+    ],
+    [
+      "friction_lesson",
+      "silent-slow-checks-in-affected-run",
+      "human",
+      "performance",
+      "promoted",
+      "packages/metrics/src/affected-cli.ts",
+      "probe:affected-run-timing-summary"
+    ],
+    [
+      "friction_lesson",
+      "append-only-format-policy-hint-conflicts",
+      "agent",
+      "merge",
+      "promoted",
+      "packages/metrics/src/policy.ts",
+      "policy:missing-policy-hint"
+    ]
+  ]
+]
