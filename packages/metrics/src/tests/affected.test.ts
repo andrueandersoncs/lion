@@ -10,12 +10,18 @@ import {
   type Reached,
   type ReachMap,
 } from "../affected.ts";
+import { formatReachMapStatus, selectRefreshTargets } from "../affected-cli.ts";
 import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
 import {
   mergeReachMap,
+  type PackageCheckpoint,
+  type PackageTestSpec,
+  partitionPackageTasks,
   refusedMap,
   repositoryPath,
+  scaleTestTimeout,
+  selectPackagesToTrace,
   sourceOf,
   testFiles,
   testScript,
@@ -709,6 +715,149 @@ describe("the reach map", () => {
           retraceNew
         );
       }
+    }
+  );
+
+  it.prop(
+    "partitions non-Vitest package commands ahead of Vitest folders in deterministic sorted order",
+    {
+      specs: Arbitrary.array(
+        Arbitrary.all({
+          commands: Arbitrary.array(word, { maxLength: 2 }),
+          folder: element(["packages/a", "packages/b", "packages/c"]),
+          vitest: boolean,
+        }),
+        { maxLength: 5 }
+      ),
+    },
+    ({ specs }) => {
+      const uniqueSpecs: PackageTestSpec[] = [
+        ...new Map(specs.map((s) => [s.folder, s])).values(),
+      ];
+      const { commands, vitestFolders } = partitionPackageTasks(uniqueSpecs);
+      const sorted = [...uniqueSpecs].sort(
+        (a, b) => Number(a.folder > b.folder) - Number(a.folder < b.folder)
+      );
+      expect(vitestFolders).toStrictEqual(
+        sorted.filter((s) => s.vitest).map((s) => s.folder)
+      );
+      expect(commands).toStrictEqual(
+        sorted.flatMap((s) =>
+          s.commands.map((command) => ({ command, folder: s.folder }))
+        )
+      );
+    }
+  );
+
+  it.prop(
+    "reuses same-commit passing package checkpoints only when resume is enabled",
+    {
+      commit: word,
+      otherCommit: word,
+      resume: boolean,
+      sameCommitA: boolean,
+      sameCommitB: boolean,
+      traceA: reached(TESTS[0] as string),
+      traceB: reached(TESTS[2] as string),
+    },
+    ({
+      commit,
+      otherCommit,
+      resume,
+      sameCommitA,
+      sameCommitB,
+      traceA,
+      traceB,
+    }) => {
+      const staleCommit =
+        otherCommit === commit ? `${commit}-old` : otherCommit;
+      const checkpoints = new Map<string, PackageCheckpoint>([
+        [
+          "packages/a",
+          {
+            commit: sameCommitA ? commit : staleCommit,
+            folder: "packages/a",
+            reached: [traceA],
+          },
+        ],
+        [
+          "packages/b",
+          {
+            commit: sameCommitB ? commit : staleCommit,
+            folder: "packages/b",
+            reached: [traceB],
+          },
+        ],
+      ]);
+      const folders = ["packages/a", "packages/b", "packages/c"];
+      const { reusable, toTrace } = selectPackagesToTrace(
+        folders,
+        checkpoints,
+        commit,
+        resume
+      );
+      if (!resume) {
+        expect(reusable).toStrictEqual([]);
+        expect(toTrace).toStrictEqual(folders);
+        return;
+      }
+      expect(toTrace.includes("packages/a")).toBe(!sameCommitA);
+      expect(toTrace.includes("packages/b")).toBe(!sameCommitB);
+      expect(toTrace.includes("packages/c")).toBe(true);
+      expect(reusable.some((r) => r.test === traceA.test)).toBe(sameCommitA);
+      expect(reusable.some((r) => r.test === traceB.test)).toBe(sameCommitB);
+    }
+  );
+
+  it.prop(
+    "scales explicit per-test timeouts only when LION_TRACE_TIMEOUT_SCALE exceeds 1",
+    {
+      baseMs: between(1000, 300_000),
+      scale: between(0, 6),
+    },
+    ({ baseMs, scale }) => {
+      expect(scaleTestTimeout(baseMs, {})).toBe(baseMs);
+      expect(
+        scaleTestTimeout(baseMs, { LION_TRACE_TIMEOUT_SCALE: String(scale) })
+      ).toBe(scale > 1 ? Math.round(baseMs * scale) : baseMs);
+    }
+  );
+
+  it.prop(
+    "selectRefreshTargets collects untraced, changed, and picked present tests without deleted paths and formatReachMapStatus reports active state",
+    {
+      changed: someOf(FILES),
+      mapped: someOf(NOW),
+      picked: someOf(NOW),
+      present: someOf(NOW),
+    },
+    ({ changed, mapped, picked, present }) => {
+      const mappedSet = new Set(mapped);
+      const presentSet = new Set(present);
+      const { targets, untracedCount } = selectRefreshTargets(
+        present,
+        mappedSet,
+        changed,
+        picked
+      );
+      expect(untracedCount).toBe(
+        present.filter((t) => !mappedSet.has(t)).length
+      );
+      const expected = [
+        ...new Set([
+          ...present.filter((t) => !mappedSet.has(t)),
+          ...changed.filter((f) => presentSet.has(f)),
+          ...picked.filter((t) => presentSet.has(t)),
+        ]),
+      ].sort();
+      expect(targets).toStrictEqual(expected);
+
+      const lines = formatReachMapStatus({
+        active: "none",
+        local: undefined,
+        shared: undefined,
+      });
+      expect(lines[0]).toContain("active: none");
     }
   );
 });

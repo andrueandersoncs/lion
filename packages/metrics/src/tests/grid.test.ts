@@ -9,10 +9,14 @@ import { Arbitrary, Effect } from "effect";
 import { type Cell, isException, runGrid, substitute } from "../grid.ts";
 import { EXPRESSIONS, KNOWN, POSITIONS, type World, X } from "../grid-cases.ts";
 import { load } from "../lion.ts";
+import { scaleTestTimeout } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { between, element, oneOf, word } from "./generators.ts";
 
-const OPTIONS = { timeout: 300_000, arbitrary: { runs: 100 } };
+const OPTIONS = {
+  timeout: scaleTestTimeout(300_000),
+  arbitrary: { runs: 100 },
+};
 
 /** The evaluator of the working tree, loaded once. */
 const lion = Effect.runPromise(load(join(REPOSITORY, CORE)));
