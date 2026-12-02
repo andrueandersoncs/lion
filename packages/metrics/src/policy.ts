@@ -11,6 +11,13 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
 import { measureSource } from "./code.ts";
+import {
+  ARTIFACT_OUTPUT_FILES,
+  ARTIFACT_OUTPUT_PREFIXES,
+  DOCS_OUTPUT_FILES,
+  DOCS_OUTPUT_PREFIXES,
+  HISTORY_OUTPUT_FILES,
+} from "./generated-paths.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
 import {
   SEMANTIC_MERGE_RULES,
@@ -149,6 +156,17 @@ export interface GitattributesMergeDriverFact {
   readonly pattern: string;
 }
 
+export interface ScopeOwnerOverlapFact {
+  readonly check: string;
+  readonly foreignPath: string;
+  readonly scope: string;
+}
+
+export interface RawWallClockAssertionFact {
+  readonly detail: string;
+  readonly path: string;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -174,8 +192,10 @@ export interface RepoFacts {
   readonly manifestDuplicateKeys?: readonly ManifestDuplicateKeyFact[];
   readonly mcpTools?: readonly string[];
   readonly mutationCatalog?: MutationCatalogFact;
+  readonly rawWallClockAssertions?: readonly RawWallClockAssertionFact[];
   readonly readMessages?: readonly string[];
   readonly runtimeImports?: readonly RuntimeImportFact[];
+  readonly scopeOwnerOverlaps?: readonly ScopeOwnerOverlapFact[];
   readonly semanticMergeTargets?: readonly string[];
   readonly semanticUnionPatterns?: readonly SemanticUnionPatternFact[];
   readonly sourceFiles: readonly SourceFileFact[];
@@ -1608,6 +1628,132 @@ const collectGitattributesMergeDrivers = (
     : [];
 };
 
+const TRAILING_SLASH_RE = /\/+$/;
+
+const normalizeScope = (path: string): string =>
+  path.replace(TRAILING_SLASH_RE, "");
+
+const pathsOverlap = (a: string, b: string): boolean => {
+  const na = normalizeScope(a);
+  const nb = normalizeScope(b);
+  return na === nb || nb.startsWith(`${na}/`) || na.startsWith(`${nb}/`);
+};
+
+const GENERATOR_FOREIGN_OUTPUTS: Readonly<Record<string, readonly string[]>> = {
+  "packages/site-runtime: bun run build-artifacts.ts --check": [
+    ...HISTORY_OUTPUT_FILES,
+    ...DOCS_OUTPUT_FILES,
+    ...DOCS_OUTPUT_PREFIXES,
+  ],
+  "packages/site-runtime: bun run build-docs.ts --check": [
+    ...HISTORY_OUTPUT_FILES,
+    ...ARTIFACT_OUTPUT_FILES,
+    ...ARTIFACT_OUTPUT_PREFIXES,
+  ],
+};
+
+const extractQuoteString = (node: unknown): string | undefined => {
+  if (typeof node === "string") {
+    return node;
+  }
+  if (
+    Array.isArray(node) &&
+    node[0] === "quote" &&
+    typeof node[1] === "string"
+  ) {
+    return node[1];
+  }
+  return undefined;
+};
+
+const overlapsForScopeRow = (
+  row: unknown
+): readonly ScopeOwnerOverlapFact[] => {
+  if (!Array.isArray(row) || row[0] !== "reads_scope") {
+    return [];
+  }
+  const check = extractQuoteString(row[1]);
+  const scope = extractQuoteString(row[2]);
+  const foreigns =
+    check === undefined ? undefined : GENERATOR_FOREIGN_OUTPUTS[check];
+  if (check === undefined || scope === undefined || foreigns === undefined) {
+    return [];
+  }
+  return foreigns
+    .filter((foreignPath) => pathsOverlap(scope, foreignPath))
+    .map((foreignPath) => ({ check, foreignPath, scope }));
+};
+
+/**
+ * Finds `reads_scope` entries in `affected.json` for generator checks whose
+ * scope path shadows or directly names an output owned by a different
+ * generator (e.g. `build-docs.ts --check` scoping `"docs"` which shadows
+ * history-owned `docs/changelog.html`).
+ */
+export const findAffectedScopeOverlaps = (
+  affectedProgram: unknown
+): readonly ScopeOwnerOverlapFact[] => {
+  const forms = Array.isArray(affectedProgram) ? affectedProgram : [];
+  const out: ScopeOwnerOverlapFact[] = [];
+  for (const form of forms) {
+    if (!Array.isArray(form) || form[0] !== "fact") {
+      continue;
+    }
+    for (const row of form.slice(1)) {
+      out.push(...overlapsForScopeRow(row));
+    }
+  }
+  return out;
+};
+
+const collectScopeOwnerOverlaps = (
+  repoRoot: string
+): readonly ScopeOwnerOverlapFact[] => {
+  const affectedPath = join(repoRoot, "packages/metrics/src/affected.json");
+  if (!existsSync(affectedPath)) {
+    return [];
+  }
+  return findAffectedScopeOverlaps(readJsonFile<unknown>(affectedPath));
+};
+
+const RAW_WALL_CLOCK_RE =
+  /expect\(\s*(?:performance|Date)\.now\(\)\s*-\s*[^)]+\)\s*\.toBeLessThan(?:OrEqual)?\(\s*\d[\d_]*(?:\.\d+)?\s*\)/g;
+const LINE_COMMENT_RE = /^\s*\/\//;
+
+/**
+ * Finds unscaled wall-clock latency assertions (`expect((performance|Date).now() - ...).toBeLessThan(<number>)`)
+ * in TypeScript source text, skipping full-line comments.
+ */
+export const findRawWallClockAssertions = (
+  sourceText: string
+): readonly string[] => {
+  const cleaned = sourceText
+    .split("\n")
+    .map((line) => (LINE_COMMENT_RE.test(line) ? "" : line))
+    .join("\n");
+  return [...cleaned.matchAll(RAW_WALL_CLOCK_RE)].map((match) =>
+    match[0].replace(/\s+/g, " ")
+  );
+};
+
+const collectRawWallClockAssertions = (
+  repoRoot: string
+): readonly RawWallClockAssertionFact[] => {
+  const packagesDir = join(repoRoot, "packages");
+  if (!existsSync(packagesDir)) {
+    return [];
+  }
+  const out: RawWallClockAssertionFact[] = [];
+  for (const file of walkTsFiles(packagesDir)) {
+    const rel = relative(repoRoot, file).split("\\").join("/");
+    const matches = findRawWallClockAssertions(readFileSync(file, "utf8"));
+    for (const detail of matches) {
+      out.push({ detail, path: rel });
+    }
+  }
+  return out;
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
@@ -1629,6 +1775,8 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const semanticMergeTargets = SEMANTIC_MERGE_RULES.flatMap(
     (rule) => rule.gitattributesPatterns
   );
+  const scopeOwnerOverlaps = collectScopeOwnerOverlaps(repoRoot);
+  const rawWallClockAssertions = collectRawWallClockAssertions(repoRoot);
   const extraAtoms = POLICY_EXTENSIONS.flatMap((ext) =>
     ext.collectAtoms(repoRoot, pkgData.workspacePkgs)
   );
@@ -1661,8 +1809,10 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     manifestDuplicateKeys,
     mcpTools: docsData.mcpTools,
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
+    rawWallClockAssertions,
     readMessages: collectReadMessages(repoRoot),
     runtimeImports: collectWorkspaceRuntimeImports(repoRoot),
+    scopeOwnerOverlaps,
     semanticMergeTargets,
     semanticUnionPatterns: mergeAttrData.semanticUnionPatterns,
     sourceFiles: srcData.sourceFiles,
@@ -1695,6 +1845,34 @@ const pushUnary = (
 ): void => {
   for (const v of values ?? []) {
     atoms.push([rel, q(v)]);
+  }
+};
+
+const pushGovernanceAtoms = (atoms: unknown[], facts: RepoFacts): void => {
+  pushUnary(atoms, "semantic_merge_target", facts.semanticMergeTargets);
+  for (const entry of facts.gitattributesMergeDrivers ?? []) {
+    atoms.push([
+      "gitattributes_merge_driver",
+      q(entry.pattern),
+      q(entry.driver),
+    ]);
+  }
+  for (const overlap of facts.scopeOwnerOverlaps ?? []) {
+    atoms.push([
+      "scope_owner_overlap",
+      q(overlap.check),
+      q(overlap.scope),
+      q(overlap.foreignPath),
+    ]);
+  }
+  for (const raw of facts.rawWallClockAssertions ?? []) {
+    atoms.push(["raw_wall_clock_assertion", q(raw.path), q(raw.detail)]);
+  }
+  for (const entry of facts.semanticUnionPatterns ?? []) {
+    atoms.push(["semantic_union_pattern", q(entry.id), q(entry.pattern)]);
+  }
+  for (const attr of facts.gitattributeMerges ?? []) {
+    atoms.push(["gitattribute_merge", q(attr.pattern), q(attr.driver)]);
   }
 };
 
@@ -1747,20 +1925,7 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   for (const task of facts.turboBuildTasks ?? []) {
     atoms.push(["turbo_build_task", q(task.task), task.excludesTests]);
   }
-  pushUnary(atoms, "semantic_merge_target", facts.semanticMergeTargets);
-  for (const entry of facts.gitattributesMergeDrivers ?? []) {
-    atoms.push([
-      "gitattributes_merge_driver",
-      q(entry.pattern),
-      q(entry.driver),
-    ]);
-  }
-  for (const entry of facts.semanticUnionPatterns ?? []) {
-    atoms.push(["semantic_union_pattern", q(entry.id), q(entry.pattern)]);
-  }
-  for (const attr of facts.gitattributeMerges ?? []) {
-    atoms.push(["gitattribute_merge", q(attr.pattern), q(attr.driver)]);
-  }
+  pushGovernanceAtoms(atoms, facts);
 };
 
 const pushGuaranteeAtoms = (atoms: unknown[], facts: RepoFacts): void => {

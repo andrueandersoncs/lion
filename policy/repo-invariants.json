@@ -933,6 +933,33 @@
   ],
   [
     "relation",
+    "semantic_union_pattern",
+    [
+      "id",
+      "pattern"
+    ],
+    {
+      "certified": true,
+      "description": "Repository path pattern registered in SEMANTIC_UNION_MERGERS requiring merge=lion-generated in .gitattributes"
+    }
+  ],
+  [
+    "relation",
+    "gitattribute_merge",
+    [
+      "pattern",
+      "driver"
+    ],
+    {
+      "certified": true,
+      "description": "Merge driver attribute (merge=<driver>) declared for a pattern in .gitattributes",
+      "key": [
+        "pattern"
+      ]
+    }
+  ],
+  [
+    "relation",
     "semantic_merge_target",
     [
       "pattern"
@@ -962,29 +989,27 @@
   ],
   [
     "relation",
-    "semantic_union_pattern",
+    "scope_owner_overlap",
     [
-      "id",
-      "pattern"
+      "check",
+      "scope",
+      "foreign_path"
     ],
     {
       "certified": true,
-      "description": "Repository path pattern registered in SEMANTIC_UNION_MERGERS requiring merge=lion-generated in .gitattributes"
+      "description": "reads_scope entry in affected.json whose path shadows or matches an output owned by a different generator"
     }
   ],
   [
     "relation",
-    "gitattribute_merge",
+    "raw_wall_clock_assertion",
     [
-      "pattern",
-      "driver"
+      "path",
+      "detail"
     ],
     {
       "certified": true,
-      "description": "Merge driver attribute (merge=<driver>) declared for a pattern in .gitattributes",
-      "key": [
-        "pattern"
-      ]
+      "description": "Test or build script asserting a raw unscaled performance.now() / Date.now() millisecond literal"
     }
   ],
   [
@@ -1476,6 +1501,16 @@
     ],
     [
       "policy_hint",
+      "raw-git-union-merge",
+      "replace `{subject} merge=union` in .gitattributes with a keyed entry in SEMANTIC_UNION_MERGERS + `merge=lion-generated`"
+    ],
+    [
+      "policy_hint",
+      "unregistered-semantic-union-driver",
+      "add `{subject} merge=lion-generated` to .gitattributes so git routes it through SEMANTIC_UNION_MERGERS"
+    ],
+    [
+      "policy_hint",
       "version-drift",
       "align {subject} version declarations ({detail}) to a single consistent version"
     ],
@@ -1486,13 +1521,13 @@
     ],
     [
       "policy_hint",
-      "raw-git-union-merge",
-      "replace `{subject} merge=union` in .gitattributes with a keyed entry in SEMANTIC_UNION_MERGERS + `merge=lion-generated`"
+      "scope-owner-overlap",
+      "narrow reads_scope for {subject} in packages/metrics/src/affected.json ({detail}) to list only paths owned by that generator"
     ],
     [
       "policy_hint",
-      "unregistered-semantic-union-driver",
-      "add `{subject} merge=lion-generated` to .gitattributes so git routes it through SEMANTIC_UNION_MERGERS"
+      "unscaled-wall-clock-assertion",
+      "replace raw wall-clock literal in {subject} ({detail}) with loadScaledBudgetMs(...) from vitest.shared.ts"
     ]
   ],
   [
@@ -2896,6 +2931,54 @@
     "rule",
     [
       "policy_violation",
+      "unregistered-semantic-union-driver",
+      "?pattern",
+      "?detail"
+    ],
+    [
+      "semantic_union_pattern",
+      "?id",
+      "?pattern"
+    ],
+    [
+      "not",
+      [
+        "gitattribute_merge",
+        "?pattern",
+        "lion-generated"
+      ]
+    ],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "missing `",
+        "?pattern",
+        " merge=lion-generated` in .gitattributes (merger: ",
+        "?id",
+        ")"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "raw-git-union-merge",
+      "?pattern",
+      ".gitattributes"
+    ],
+    [
+      "gitattribute_merge",
+      "?pattern",
+      "union"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
       "manifest-duplicate-key",
       "?file",
       "?key"
@@ -2952,33 +3035,26 @@
     "rule",
     [
       "policy_violation",
-      "unregistered-semantic-union-driver",
-      "?pattern",
+      "scope-owner-overlap",
+      "?check",
       "?detail"
     ],
     [
-      "semantic_union_pattern",
-      "?id",
-      "?pattern"
-    ],
-    [
-      "not",
-      [
-        "gitattribute_merge",
-        "?pattern",
-        "lion-generated"
-      ]
+      "scope_owner_overlap",
+      "?check",
+      "?scope",
+      "?foreign"
     ],
     [
       "=",
       "?detail",
       [
         "string/concat",
-        "missing `",
-        "?pattern",
-        " merge=lion-generated` in .gitattributes (merger: ",
-        "?id",
-        ")"
+        "scope \"",
+        "?scope",
+        "\" shadows foreign generator output \"",
+        "?foreign",
+        "\""
       ]
     ]
   ],
@@ -2986,14 +3062,14 @@
     "rule",
     [
       "policy_violation",
-      "raw-git-union-merge",
-      "?pattern",
-      ".gitattributes"
+      "unscaled-wall-clock-assertion",
+      "?path",
+      "?detail"
     ],
     [
-      "gitattribute_merge",
-      "?pattern",
-      "union"
+      "raw_wall_clock_assertion",
+      "?path",
+      "?detail"
     ]
   ]
 ]
