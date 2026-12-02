@@ -13,6 +13,7 @@ import { Arbitrary, Schema } from "effect";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
+  mergeFrictionJsonTexts,
   mergeFrictionLessonsJson,
   parseHeadParentCount,
   regenActionsFor,
@@ -21,9 +22,12 @@ import {
 } from "../merge-driver.ts";
 import {
   classifyConflicts,
+  FRICTION_LEDGER_FILE,
   GENERATED_PREFIXES,
   HISTORY_OUTPUT_FILES,
   isGeneratedPath,
+  mergeFrictionJson,
+  resolveFrictionConflictInRepo,
   STATIC_GENERATED_FILES,
 } from "../regen.ts";
 import { REPOSITORY } from "../sources.ts";
@@ -390,5 +394,213 @@ describe("lion-generated git merge driver", () => {
       );
     },
     { arbitrary: { runs: 60 } }
+  );
+
+  it.prop(
+    "mergeFrictionJsonTexts performs deterministic 3-way union merge by friction_lesson id across concurrent appends and single-sided updates",
+    {
+      oursIds: Arbitrary.schema(
+        Schema.Array(Schema.Literals(["ours-a", "ours-b", "shared-new"]))
+      ),
+      theirsIds: Arbitrary.schema(
+        Schema.Array(Schema.Literals(["theirs-a", "theirs-b", "shared-new"]))
+      ),
+      updateBaseInTheirs: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ oursIds, theirsIds, updateBaseInTheirs }) => {
+      const lesson = (id: string, gate: string) => [
+        "friction_lesson",
+        id,
+        "agent",
+        "metrics",
+        "promoted",
+        "packages/metrics/src/merge-driver.ts",
+        gate,
+      ];
+      const baseDoc = ["begin", ["fact", lesson("base-1", "probe:base-v1")]];
+      const uniqueOurs = [...new Set(oursIds)];
+      const uniqueTheirs = [...new Set(theirsIds)];
+      const oursDoc = [
+        "begin",
+        [
+          "fact",
+          lesson("base-1", "probe:base-v1"),
+          ...uniqueOurs.map((id) => lesson(id, `probe:ours-${id}`)),
+        ],
+      ];
+      const theirsDoc = [
+        "begin",
+        [
+          "fact",
+          lesson(
+            "base-1",
+            updateBaseInTheirs ? "probe:base-v2" : "probe:base-v1"
+          ),
+          ...uniqueTheirs.map((id) => lesson(id, `probe:theirs-${id}`)),
+        ],
+      ];
+      const mergedText = mergeFrictionJsonTexts(
+        JSON.stringify(baseDoc, null, 2),
+        JSON.stringify(oursDoc, null, 2),
+        JSON.stringify(theirsDoc, null, 2)
+      );
+      const parsed = JSON.parse(mergedText) as [
+        string,
+        [string, ...unknown[][]],
+      ];
+      const rows = parsed[1].slice(1) as unknown[][];
+      const byId = new Map(rows.map((r) => [String(r[1]), r]));
+
+      const expectedIds = new Set(["base-1", ...uniqueOurs, ...uniqueTheirs]);
+      expect(byId.size).toBe(expectedIds.size);
+      for (const id of expectedIds) {
+        expect(byId.has(id)).toBe(true);
+      }
+      expect(byId.get("base-1")?.[6]).toBe(
+        updateBaseInTheirs ? "probe:base-v2" : "probe:base-v1"
+      );
+      // Idempotent when re-merged against itself
+      expect(mergeFrictionJsonTexts(mergedText, mergedText, mergedText)).toBe(
+        mergedText
+      );
+    },
+    { arbitrary: { runs: 40 } }
+  );
+});
+
+const SUFFIX_RE = /^[a-z]{2,8}$/;
+const LESSON_ID_RE = /^[a-z]{3,8}$/;
+
+describe("policy/friction.json 3-way union merge", () => {
+  const row = (id: string, surface: string, gate: string) => [
+    "friction_lesson",
+    id,
+    "agent",
+    "metrics",
+    "promoted",
+    surface,
+    gate,
+  ];
+  const doc = (rows: readonly unknown[]) =>
+    `${JSON.stringify(["begin", ["fact", ...rows]], null, 2)}\n`;
+
+  it.prop(
+    "cleanly union-merges disjoint friction_lesson additions and fails safely when both sides edit the same id differently",
+    {
+      sameIdConflict: Arbitrary.schema(Schema.Boolean),
+      suffixA: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SUFFIX_RE))
+      ),
+      suffixB: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SUFFIX_RE))
+      ),
+    },
+    ({ sameIdConflict, suffixA, suffixB }) => {
+      const baseRow = row("shared-lesson", "AGENTS.md", "probe:shared");
+      const oursExtra = row(`ours-${suffixA}`, "a.ts", `probe:${suffixA}`);
+      const theirsExtra = row(`theirs-${suffixB}`, "b.ts", `probe:${suffixB}`);
+      const baseText = doc([baseRow]);
+      const oursText = doc([
+        sameIdConflict
+          ? row("shared-lesson", "ours.ts", "probe:ours")
+          : baseRow,
+        oursExtra,
+      ]);
+      const theirsText = doc([
+        sameIdConflict
+          ? row("shared-lesson", "theirs.ts", "probe:theirs")
+          : baseRow,
+        theirsExtra,
+      ]);
+      const res = mergeFrictionJson(baseText, oursText, theirsText);
+      if (sameIdConflict) {
+        expect(res.ok).toBe(false);
+        if (!res.ok) {
+          expect(res.conflicts).toContain("shared-lesson");
+        }
+      } else {
+        expect(res.ok).toBe(true);
+        if (res.ok) {
+          const parsed = JSON.parse(res.merged) as [string, unknown[]];
+          const ids = parsed[1]
+            .slice(1)
+            .map((entry) => (entry as readonly string[])[1]);
+          expect(ids).toEqual([
+            "shared-lesson",
+            `ours-${suffixA}`,
+            `theirs-${suffixB}`,
+          ]);
+        }
+      }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "resolveFrictionConflictInRepo resolves a live git merge conflict on policy/friction.json",
+    {
+      oursId: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      theirsId: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+    },
+    ({ oursId, theirsId }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-friction-merge-"));
+      const env = cleanGitEnv();
+      const git = (...args: string[]) =>
+        spawnSync("git", args, { cwd: root, encoding: "utf8", env });
+      try {
+        expect(git("init", "-q", "-b", "main").status).toBe(0);
+        git("config", "user.email", "test@example.com");
+        git("config", "user.name", "Test");
+        git("config", "commit.gpgsign", "false");
+
+        const fullPath = join(root, FRICTION_LEDGER_FILE);
+        spawnSync("mkdir", ["-p", join(root, "policy")]);
+        const baseRow = row("base-id", "AGENTS.md", "probe:base");
+        writeFileSync(fullPath, doc([baseRow]));
+        git("add", FRICTION_LEDGER_FILE);
+        expect(git("commit", "-q", "-m", "base").status).toBe(0);
+
+        expect(git("checkout", "-q", "-b", "feature").status).toBe(0);
+        writeFileSync(
+          fullPath,
+          doc([baseRow, row(`feat-${oursId}`, "feat.ts", `probe:f-${oursId}`)])
+        );
+        git("add", FRICTION_LEDGER_FILE);
+        expect(git("commit", "-q", "-m", "feature").status).toBe(0);
+
+        expect(git("checkout", "-q", "main").status).toBe(0);
+        writeFileSync(
+          fullPath,
+          doc([
+            baseRow,
+            row(`main-${theirsId}`, "main.ts", `probe:m-${theirsId}`),
+          ])
+        );
+        git("add", FRICTION_LEDGER_FILE);
+        expect(git("commit", "-q", "-m", "main").status).toBe(0);
+
+        expect(git("checkout", "-q", "feature").status).toBe(0);
+        const mergeRes = git("merge", "--no-commit", "--no-ff", "main");
+        expect(mergeRes.status).not.toBe(0);
+
+        const resolved = resolveFrictionConflictInRepo(
+          root,
+          mergeFrictionJson,
+          env
+        );
+        expect(resolved.resolved).toBe(true);
+        const content = readFileSync(fullPath, "utf8");
+        expect(content).not.toContain("<<<<<<<");
+        expect(content).toContain(`"feat-${oursId}"`);
+        expect(content).toContain(`"main-${theirsId}"`);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 5 } }
   );
 });

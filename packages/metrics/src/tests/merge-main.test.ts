@@ -32,6 +32,7 @@ import {
   type MergeConflictKind,
   parseMergeMainArgs,
   parsePorcelainPath,
+  parseUnclaimedCommitsOutput,
   parseWorktreeList,
   planPreCommitMergeRegen,
   type WorktreeGitState,
@@ -399,6 +400,45 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
   );
 
   it.prop(
+    "planPreCommitMergeRegen triggers needsHistory on clean merges of history sources and needsBuild for all compiled workspace packages",
+    {
+      buildFile: Arbitrary.schema(
+        Schema.Literals([
+          "packages/core/src/logic/database.ts",
+          "packages/cli/src/index.ts",
+          "packages/ui/src/vdom.ts",
+          "packages/typesafe-ai/src/index.ts",
+          "specs/mod-db.lion.json",
+          "README.md",
+        ])
+      ),
+      historySource: Arbitrary.schema(
+        Schema.Literals([
+          "history/notes/topic.json",
+          "history/releases/2026-12-02-core.json",
+          "history/research/probes/record.json",
+          "history/core.json",
+          "history/outputs.json",
+          "packages/metrics/src/merge-main.ts",
+        ])
+      ),
+    },
+    ({ buildFile, historySource }) => {
+      const plan = planPreCommitMergeRegen({
+        changedFiles: [buildFile, historySource],
+        conflicted: [],
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths: [],
+      });
+      expect(plan.needsBuild).toBe(buildFile !== "README.md");
+      expect(plan.needsHistory).toBe(
+        historySource !== "packages/metrics/src/merge-main.ts"
+      );
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
     "findMissingResearchReadmeRuns reports exactly the runs absent from the markdown table, and the live repository research/README.md covers every run report",
     {
       includeA: bool,
@@ -451,6 +491,7 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
           "main-index-locked",
           "main-worktree-missing",
           "on-main-branch",
+          "unclaimed-commits",
         ])
       ),
     },
@@ -494,5 +535,52 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
         expect(parseMergeMainArgs(["--wait"]).waitSeconds).toBe(120);
       }
     }
+  );
+
+  it.prop(
+    "evaluateMergeReadiness blocks with unclaimed-commits iff unclaimedCommits is non-empty, and parseUnclaimedCommitsOutput extracts commit hashes",
+    {
+      hashes: Arbitrary.schema(
+        Schema.Array(
+          Schema.Literals(["a1b2c3d", "98c5267", "f7a9847", "1234567"])
+        )
+      ),
+    },
+    ({ hashes }) => {
+      const unique = [...new Set(hashes)];
+      const output = [
+        `Found ${unique.length} unclaimed feat/fix commit(s) in main..HEAD:`,
+        "",
+        ...unique.map(
+          (h) => `${h} fix(metrics): sample commit\n{\n  "commits": ["${h}"]\n}`
+        ),
+      ].join("\n");
+      expect(parseUnclaimedCommitsOutput(output)).toEqual(unique);
+
+      const cleanState: WorktreeGitState = {
+        branch: "feature-work",
+        dirtyFiles: [],
+        indexLocked: false,
+        path: "/tmp/wt-feature",
+      };
+      const mainState: WorktreeGitState = {
+        branch: "main",
+        dirtyFiles: [],
+        indexLocked: false,
+        path: "/tmp/wt-main",
+      };
+      const res = evaluateMergeReadiness({
+        current: cleanState,
+        main: mainState,
+        unclaimedCommits: unique,
+      });
+      expect(res.ready).toBe(unique.length === 0);
+      if (unique.length > 0) {
+        expect(res.blockers.some((b) => b.code === "unclaimed-commits")).toBe(
+          true
+        );
+      }
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

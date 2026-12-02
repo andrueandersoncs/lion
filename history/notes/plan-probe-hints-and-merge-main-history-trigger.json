@@ -1,0 +1,48 @@
+{
+  "title": "Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main",
+  "context": "Two friction gaps remained after syncing with main. First, when a probe in bun run history plan evaluates to error or fails while using string/matches? on repo/read, formatPlanReport printed only got error or got missing without showing the probe's error message or suggesting string/includes for literal substring checks. Second, planPreCommitMergeRegen in packages/metrics/src/merge-main.ts only triggered pre-commit history write when CHANGELOG.md/DECISIONS.md/docs/changelog.html conflicted or appeared in the sentinel, missing clean merges that bring in new history/notes/ or history/research/probes/ files, and only rebuilt packages/core, packages/cli, and specs/.",
+  "decision": "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json. Extend planPreCommitMergeRegen in packages/metrics/src/merge-main.ts to trigger needsHistory whenever merged files touch history/notes/, history/releases/, history/research/probes/, history/core.json, or history/outputs.json, and expand BUILD_TRIGGER_PREFIXES to cover packages/ui/ and packages/typesafe-ai/. Record both lessons as promoted gates in policy/friction.json.",
+  "consequences": "Failing plan probes immediately display their runtime error or literal-substring fix hint instead of opaque got error/missing lines, and bun run merge-main rebuilds and regenerates history outputs reliably even on clean merges of history sources or UI/AI packages.",
+  "claims": [
+    {
+      "quote": "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json.",
+      "says": {
+        "decision": "history-plan-surfaces-probe-errors-and-substring-hints",
+        "chose": "surface-probe-error-line-and-includes-hint",
+        "over": ["opaque-got-error-or-missing"],
+        "because": "Surfacing the observed probe error line and suggesting string/includes on failing string/matches? file probes eliminates blind probe debugging",
+        "area": "record"
+      }
+    },
+    {
+      "quote": "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json.",
+      "says": {
+        "rule": "history-plan-surfaces-probe-failure-hints",
+        "holds": true,
+        "statement": "bun run history plan surfaces observed probe error lines and literal-substring string/includes hints on failing probes, and guidelines/recording-changes.md documents preferring string/includes for literal file checks",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-plan-probe-failure-hints-and-docs",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Extend planPreCommitMergeRegen in packages/metrics/src/merge-main.ts to trigger needsHistory whenever merged files touch history/notes/, history/releases/, history/research/probes/, history/core.json, or history/outputs.json, and expand BUILD_TRIGGER_PREFIXES to cover packages/ui/ and packages/typesafe-ai/.",
+      "says": {
+        "rule": "merge-main-triggers-history-and-build-on-source-merges",
+        "holds": true,
+        "statement": "planPreCommitMergeRegen schedules history write whenever merged commits touch history source files and schedules build for all compiled workspace packages",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "merge-main-history-source-and-build-triggers",
+            "is": "works"
+          }
+        ]
+      }
+    }
+  ]
+}

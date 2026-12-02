@@ -38,7 +38,8 @@ export type MergeBlockerCode =
   | "main-in-progress-op"
   | "main-index-locked"
   | "main-worktree-missing"
-  | "on-main-branch";
+  | "on-main-branch"
+  | "unclaimed-commits";
 
 export interface MergeBlocker {
   readonly code: MergeBlockerCode;
@@ -272,6 +273,15 @@ const collectWorktreeBlockers = (
   return blockers;
 };
 
+const UNCLAIMED_LINE_RE = /^([0-9a-f]{7,40})\s+/;
+
+/** Extracts short commit hashes from `bun run history unclaimed` output. */
+export const parseUnclaimedCommitsOutput = (text: string): readonly string[] =>
+  text
+    .split(LINE_SPLIT_RE)
+    .map((line) => UNCLAIMED_LINE_RE.exec(line.trim())?.[1])
+    .filter((hash): hash is string => hash !== undefined);
+
 /**
  * Pure readiness check determining whether the current feature worktree can
  * safely sync with `main` and fast-forward `main` without interfering with
@@ -281,6 +291,7 @@ export const evaluateMergeReadiness = (input: {
   readonly current: WorktreeGitState;
   readonly main: WorktreeGitState | undefined;
   readonly mainBranch?: string;
+  readonly unclaimedCommits?: readonly string[] | undefined;
 }): MergeReadiness => {
   const mainBranch = input.mainBranch ?? "main";
   const blockers: MergeBlocker[] = [];
@@ -298,6 +309,16 @@ export const evaluateMergeReadiness = (input: {
   }
 
   blockers.push(...collectWorktreeBlockers("current", input.current));
+
+  if (
+    input.unclaimedCommits !== undefined &&
+    input.unclaimedCommits.length > 0
+  ) {
+    blockers.push({
+      code: "unclaimed-commits",
+      detail: `${input.unclaimedCommits.length} unclaimed feat/fix commit(s) in ${mainBranch}..HEAD (${input.unclaimedCommits.join(", ")}); run \`bun run history unclaimed\` to add grounded claims before merging.`,
+    });
+  }
 
   if (input.main === undefined) {
     blockers.push({
@@ -413,19 +434,39 @@ export interface PreCommitMergeRegenPlan {
 const BUILD_TRIGGER_PREFIXES = [
   "packages/core/",
   "packages/cli/",
+  "packages/ui/",
+  "packages/typesafe-ai/",
   "specs/",
 ] as const;
+
+const HISTORY_SOURCE_PREFIXES = [
+  "history/notes/",
+  "history/releases/",
+  "history/research/probes/",
+] as const;
+
+const HISTORY_SOURCE_FILES = new Set([
+  "history/core.json",
+  "history/outputs.json",
+]);
+
+const isHistorySourcePath = (file: string): boolean =>
+  HISTORY_SOURCE_FILES.has(file) ||
+  HISTORY_SOURCE_PREFIXES.some((prefix) => file.startsWith(prefix));
 
 /**
  * Plans the pre-commit merge resolution and regeneration actions for
  * `bun run merge-main` before `git commit --no-edit` runs:
  * - Stops immediately if any handwritten file conflicted.
- * - Schedules `bun run build` whenever merged changes touch `@lionlang/core`,
- *   `@lionlang/cli`, or `specs/` so downstream `history write` / `docs` never
- *   evaluate against stale `dist/` artifacts.
- * - Combines conflicted generated outputs and `lion-generated` sentinel paths
- *   to determine whether `bun run docs` and/or `bun run history write` must
- *   run before committing (eliminating post-merge dirty working trees).
+ * - Schedules `bun run build` whenever merged changes touch compiled workspace
+ *   packages (`@lionlang/core`, `@lionlang/cli`, `@lionlang/ui`,
+ *   `@lionlang/typesafe-ai`) or `specs/` so downstream `history write` / `docs`
+ *   never evaluate against stale `dist/` artifacts.
+ * - Combines conflicted generated outputs, `lion-generated` sentinel paths, and
+ *   merged history source files (`history/notes/`, `history/releases/`,
+ *   `history/research/probes/`, `history/core.json`, `history/outputs.json`) to
+ *   determine whether `bun run docs` and/or `bun run history write` must run
+ *   before committing (eliminating post-merge dirty working trees).
  */
 export const planPreCommitMergeRegen = (input: {
   readonly changedFiles: readonly string[];
@@ -444,12 +485,14 @@ export const planPreCommitMergeRegen = (input: {
   const needsBuild = input.changedFiles.some((file) =>
     BUILD_TRIGGER_PREFIXES.some((prefix) => file.startsWith(prefix))
   );
+  const needsHistory =
+    actions.history || input.changedFiles.some(isHistorySourcePath);
   return {
     generatedPathsToStage: allGenerated,
     handwrittenConflicts: handwritten,
     needsBuild,
     needsDocs: actions.docs,
-    needsHistory: actions.history,
+    needsHistory,
   };
 };
 
