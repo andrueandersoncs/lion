@@ -4674,6 +4674,71 @@
         "array/group-by needs its function to give a record key, but for … it gives …."
       ],
       "group-by-function-key"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "The … of \"…\" must be a list of non-empty strings, but found …."
+      ],
+      "relation-metadata"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a relation name, a search query string, and optional search options"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "optional relation name and describe options"],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/describe expects a relation name or options record, but found …."
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "db/describe: unknown relation \"…\"."],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/search expects a relation or relation name, but found …."
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "db/search expects a string query, but found …."],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "db/search: relation \"…\" has no column \"…\"."],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/search: relation \"…\" is spilled to LsmSpine; pass { allowSpilled: true } to hydrate and search."
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "db/search: unknown relation \"…\"."],
+      "db-api-args"
     ]
   ]
 ]

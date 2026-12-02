@@ -23,6 +23,7 @@ import { asked, components, dependencyEdges, equalityHome, type Flow, flowsOf, f
 import { Atom, compareValues, type CustomMerge, type DeferredCall, getOrSet, isData, isForm, isGroundValue, type LionFunction, LogicForm, logicKey, LogicValue, LogicVariable, makeRelationValue, memoWeak, mergeKey, type MergeKind, mergeLabel, nameOf, pushMap, type RelationInfo, type RelationMetadata, relationOf, render, replaceVariables, schemaOf, show, termVariables, valueKey } from "@/logic/terms";
 import { holdsUnknown } from "@/logic/weights";
 import { LionAskerService } from "@/services/asker";
+import { LionDatabaseService } from "@/services/database";
 import type { LionEnvironmentService } from "@/services/evaluation";
 
 export interface LogicDatabaseOptions {
@@ -265,7 +266,7 @@ const copyMetadata = (source: RelationMetadata | undefined, clone = false): Rela
   if (source === undefined) {
     return {  };
   }
-  return { ...((source.description === undefined ? {  } : { "description": source.description })), ...((source.synonyms === undefined ? {  } : { "synonyms": clone ? [...(source.synonyms)] : source.synonyms })), ...((source.certified === undefined ? {  } : { "certified": source.certified })), ...((source.history === undefined ? {  } : { "history": source.history })), ...((source.references === undefined ? {  } : { "references": clone ? { ...(source.references) } : source.references })) };
+  return { ...((source.description === undefined ? {  } : { "description": source.description })), ...((source.synonyms === undefined ? {  } : { "synonyms": clone ? [...(source.synonyms)] : source.synonyms })), ...((source.certified === undefined ? {  } : { "certified": source.certified })), ...((source.fulltext === undefined ? {  } : { "fulltext": clone ? [...(source.fulltext)] : source.fulltext })), ...((source.history === undefined ? {  } : { "history": source.history })), ...((source.references === undefined ? {  } : { "references": clone ? { ...(source.references) } : source.references })) };
 };
 
 /** Returns only the populated ontology metadata fields of a relation. */
@@ -1353,7 +1354,7 @@ export const queryIn = (database: LogicDatabase, goal: unknown, options: unknown
 export const reading = <A>(database: LogicDatabase, use: (model: Model) => LogicEffect<A>): LogicEffect<A> =>
   (ensureSpinesHydrated(database)).pipe(Effect.andThen(Effect.suspend((() => {
   database.model ??= modelOf(database);
-  return withAsker(database.model, use(database.model));
+  return (withAsker(database.model, use(database.model))).pipe(Effect.provideService(LionDatabaseService, database));
 }))));
 
 /** The model to answer some bodies with, and the bodies to run on it. A body that asks a rule-defined relation about known arguments derives only what it can reach, in a model of its own on top of the database's, and reads there what the database's model has already derived in full. */

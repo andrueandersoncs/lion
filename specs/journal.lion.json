@@ -58,6 +58,7 @@
       "typeNames": [
         "ExcisionRecord",
         "TxDatom",
+        "TxRecord",
         "TxReport"
       ]
     },
@@ -110,7 +111,8 @@
     "IdempotencyRecord": "{\n  /** Canonical wire JSON of the original program for mismatch detection. */\n  readonly programWire: string;\n  /** Wire-encoded return value of the original commit. */\n  readonly result: unknown;\n  readonly revision: number;\n}",
     "CommitReceipt": "{\n  readonly idempotencyKey: string;\n  readonly revision: number;\n  readonly value: unknown;\n}",
     "JournalEntry": "{\n  readonly baseRevision: number;\n  /** Optional caller-supplied idempotency key for safe commit retries. */\n  readonly idempotencyKey?: string;\n  readonly meta?: Readonly<Record<string, unknown>>;\n  /** Wire-encoded Lion program that reproduces this transaction's mutations. */\n  readonly program: unknown;\n  /** Wire-encoded return value (recorded when `idempotencyKey` is set). */\n  readonly result?: unknown;\n  readonly revision: number;\n  readonly timestampMs: number;\n}",
-    "JournalCheckpoint": "{\n  /** Persisted idempotency receipts up to `revision` so dedup survives compaction. */\n  readonly idempotency?: Readonly<Record<string, IdempotencyRecord>>;\n  /** Content-addressed Prolly Merkle root when backed by a `BlockStore`. */\n  readonly prollyRoot?: ProllyRoot;\n  readonly revision: number;\n  /** Wire-encoded Lion snapshot program produced by `saveDatabase` (legacy/in-memory fallback). */\n  readonly snapshot?: unknown;\n  readonly timestampMs: number;\n}",
+    "CompactOptions": "{\n  /** When true, persists per-transaction `db/tx-log` metadata and historical retractions inside the checkpoint so they survive reopen (default false for bounded storage). */\n  readonly retainHistory?: boolean;\n}",
+    "JournalCheckpoint": "{\n  /** Persisted idempotency receipts up to `revision` so dedup survives compaction. */\n  readonly idempotency?: Readonly<Record<string, IdempotencyRecord>>;\n  /** Content-addressed Prolly Merkle root when backed by a `BlockStore`. */\n  readonly prollyRoot?: ProllyRoot;\n  readonly revision: number;\n  /** Wire-encoded Lion snapshot program produced by `saveDatabase` (legacy/in-memory fallback). */\n  readonly snapshot?: unknown;\n  readonly timestampMs: number;\n  /** Opt-in wire-encoded `TxRecord[]` history preserved across compaction when `retainHistory: true` (scrubbed by `excise`). */\n  readonly txHistory?: unknown;\n}",
     "JournalStore": "{\n  readonly append: (entry: JournalEntry) => Effect.Effect<void, LogicError>;\n  /** Optional group-commit batch append (falls back to sequential `append`). */\n  readonly appendBatch?: (\n    entries: readonly JournalEntry[]\n  ) => Effect.Effect<void, LogicError>;\n  /** Optional content-addressed block store enabling incremental Prolly checkpoints. */\n  readonly blockStore?: BlockStore | undefined;\n  readonly latestCheckpoint: (\n    atOrBeforeRevision?: number\n  ) => Effect.Effect<JournalCheckpoint | undefined, LogicError>;\n  readonly readRange: (\n    afterRevision: number,\n    upToRevision?: number\n  ) => Effect.Effect<readonly JournalEntry[], LogicError>;\n  /** Optional physical excision hook: purges prior WAL entries and checkpoints and installs a scrubbed post-excision checkpoint. */\n  readonly replaceHistory?: (\n    checkpoint: JournalCheckpoint\n  ) => Effect.Effect<void, LogicError>;\n  readonly saveCheckpoint: (\n    checkpoint: JournalCheckpoint\n  ) => Effect.Effect<void, LogicError>;\n}",
     "CommitOptions": "{\n  /** Optimistic concurrency check: fails with `ConflictError` if stale. */\n  readonly expectedRevision?: number;\n  /** Optional idempotency key: retries with the same program reuse the recorded receipt. */\n  readonly idempotencyKey?: string;\n  readonly limits?: ExecutionLimits;\n  readonly meta?: Readonly<Record<string, unknown>>;\n  readonly permissions?: DatabasePermissions;\n}",
     "CommitResult": "{\n  readonly changed: boolean;\n  /** True when this call reused a previously committed `idempotencyKey`. */\n  readonly deduplicated?: boolean;\n  readonly entry: JournalEntry | undefined;\n  readonly metrics: ExecutionMetrics;\n  readonly revision: number;\n  readonly touchedRelations: readonly string[];\n  readonly txData: readonly TxDatom[];\n  readonly value: unknown;\n}",
@@ -2357,9 +2359,11 @@
           ]
         },
         {
-          "doc": "Saves a compacted checkpoint at the current revision. When `store` exposes a content-addressed `blockStore`, writes an incremental structurally shared Prolly checkpoint instead of a monolithic JSON blob.",
+          "doc": "Saves a compacted checkpoint at the current revision. When `store` exposes a content-addressed `blockStore`, writes an incremental structurally shared Prolly checkpoint instead of a monolithic JSON blob. Pass `{ retainHistory: true }` to persist `db/tx-log` metadata and historical retractions across reopen.",
           "name": "compact",
-          "params": [],
+          "params": [
+            ["options", "CompactOptions", {}]
+          ],
           "returns": "Effect.Effect<JournalCheckpoint, LogicError>",
           "body": [
             "begin",
@@ -2405,6 +2409,18 @@
                   ]
                 ],
                 [
+                  "define",
+                  "txHistory",
+                  [
+                    "cond",
+                    [
+                      ["=", [".", "options", "retainHistory"], true],
+                      ["encodeWire", [".", [".", "this", "_database"], "txLog"]]
+                    ],
+                    ["else", ["undefined"]]
+                  ]
+                ],
+                [
                   "let-decl",
                   "checkpoint",
                   "JournalCheckpoint"
@@ -2445,7 +2461,15 @@
                         ],
                         ["kv", "revision", [".", "this", "_revision"]],
                         ["kv", "snapshot", ["encodeWire", "snapshot"]],
-                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]]
+                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]],
+                        [
+                          "...",
+                          [
+                            "cond",
+                            [["=", "txHistory", ["undefined"]], ["object/spread"]],
+                            ["else", ["object/spread", ["kv", "txHistory", "txHistory"]]]
+                          ]
+                        ]
                       ]
                     ]
                   ],
@@ -2479,7 +2503,15 @@
                         ],
                         ["kv", "prollyRoot", "prollyRoot"],
                         ["kv", "revision", [".", "this", "_revision"]],
-                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]]
+                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]],
+                        [
+                          "...",
+                          [
+                            "cond",
+                            [["=", "txHistory", ["undefined"]], ["object/spread"]],
+                            ["else", ["object/spread", ["kv", "txHistory", "txHistory"]]]
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -3168,6 +3200,23 @@
                   ]
                 ],
                 [
+                  "define",
+                  "prevCheckpoint",
+                  ["yield*", [".call", [".", "this", "store"], "latestCheckpoint"]]
+                ],
+                [
+                  "define",
+                  "scrubbedTxHistory",
+                  [
+                    "cond",
+                    [
+                      ["and", ["not", ["=", "prevCheckpoint", ["undefined"]]], ["not", ["=", [".", "prevCheckpoint", "txHistory"], ["undefined"]]]],
+                      ["encodeWire", [".", [".", "this", "_database"], "txLog"]]
+                    ],
+                    ["else", ["undefined"]]
+                  ]
+                ],
+                [
                   "let-decl",
                   "checkpoint",
                   "JournalCheckpoint"
@@ -3212,25 +3261,20 @@
                     [
                       "set!",
                       "checkpoint",
-                      {
-                        "revision": [
-                          ".",
-                          "this",
-                          "_revision"
-                        ],
-                        "snapshot": [
-                          "encodeWire",
-                          "snapshot"
-                        ],
-                        "timestampMs": [
-                          ".call",
+                      [
+                        "object/spread",
+                        ["kv", "revision", [".", "this", "_revision"]],
+                        ["kv", "snapshot", ["encodeWire", "snapshot"]],
+                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]],
+                        [
+                          "...",
                           [
-                            "global",
-                            "Date"
-                          ],
-                          "now"
+                            "cond",
+                            [["=", "scrubbedTxHistory", ["undefined"]], ["object/spread"]],
+                            ["else", ["object/spread", ["kv", "txHistory", "scrubbedTxHistory"]]]
+                          ]
                         ]
-                      }
+                      ]
                     ]
                   ],
                   [
@@ -3265,22 +3309,20 @@
                     [
                       "set!",
                       "checkpoint",
-                      {
-                        "prollyRoot": "prollyRoot",
-                        "revision": [
-                          ".",
-                          "this",
-                          "_revision"
-                        ],
-                        "timestampMs": [
-                          ".call",
+                      [
+                        "object/spread",
+                        ["kv", "prollyRoot", "prollyRoot"],
+                        ["kv", "revision", [".", "this", "_revision"]],
+                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]],
+                        [
+                          "...",
                           [
-                            "global",
-                            "Date"
-                          ],
-                          "now"
+                            "cond",
+                            [["=", "scrubbedTxHistory", ["undefined"]], ["object/spread"]],
+                            ["else", ["object/spread", ["kv", "txHistory", "scrubbedTxHistory"]]]
+                          ]
                         ]
-                      }
+                      ]
                     ]
                   ]
                 ],
@@ -3806,6 +3848,30 @@
                 "begin",
                 ["define", "snapshot", ["yield*", ["decodeWire", [".", "checkpoint", "snapshot"]]]],
                 ["set!", "database", ["yield*", ["loadDatabase", "snapshot", "environment"]]]
+              ]
+            ],
+            [
+              "if",
+              ["not", ["=", [".", "checkpoint", "txHistory"], ["undefined"]]],
+              [
+                "begin",
+                ["define", "decodedTx", ["yield*", ["decodeWire", [".", "checkpoint", "txHistory"]]]],
+                [
+                  "if",
+                  [".call", ["global", "Array"], "isArray", "decodedTx"],
+                  [
+                    "begin",
+                    ["set-prop!", "database", "txLog", ["array/make", ["spread", ["as", "decodedTx", "readonly TxRecord[]"]]]],
+                    ["let", "maxTx", 0],
+                    [
+                      "for-of",
+                      "rec",
+                      [".", "database", "txLog"],
+                      ["if", ["number/greaterThan", [".", "rec", "tx"], "maxTx"], ["set!", "maxTx", [".", "rec", "tx"]]]
+                    ],
+                    ["if", ["number/greaterThanOrEqualTo", "maxTx", [".", "database", "nextTxId"]], ["set-prop!", "database", "nextTxId", ["number/add", "maxTx", 1]]]
+                  ]
+                ]
               ]
             ],
             [

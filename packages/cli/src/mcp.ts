@@ -35,6 +35,12 @@ import {
 } from "@lionlang/core/logic/calm";
 import type { LogicDatabase } from "@lionlang/core/logic/database";
 import {
+  type DescribeRelationOptions,
+  describeRelation,
+  type SearchRelationOptions,
+  searchRelation,
+} from "@lionlang/core/logic/fts";
+import {
   type Branch,
   type JournaledDatabase,
   type JournalStore,
@@ -298,16 +304,33 @@ const TOOL_DEFINITIONS = [
   },
   {
     description:
-      "Search the database ontology by domain concept, synonym, column, or description; boosts certified relations and computes shortest foreign-key join paths from already-seen relations.",
+      "Search the database ontology (concepts, synonyms, columns, join paths) and/or full-text fact content over relations declaring `fulltext` columns.",
     inputSchema: {
       properties: {
+        allowSpilled: {
+          description:
+            "For content search: explicitly allow scanning out-of-core LsmSpine relations.",
+          type: "boolean",
+        },
         branch: { type: "string" },
         limit: {
           description: "Maximum number of hits to return.",
           type: "integer",
         },
         query: {
-          description: "Concept, synonym, relation, or column search query.",
+          description:
+            "Concept, synonym, relation, column, or full-text search query.",
+          type: "string",
+        },
+        relation: {
+          description:
+            "Optional relation name to restrict content search to (defaults to all relations declaring fulltext columns).",
+          type: "string",
+        },
+        scope: {
+          description:
+            "Search scope: 'ontology' (default), 'content' (BM25/TF-IDF full-text fact search), or 'all'.",
+          enum: ["ontology", "content", "all"],
           type: "string",
         },
         seenRelations: {
@@ -321,6 +344,37 @@ const TOOL_DEFINITIONS = [
       type: "object",
     },
     name: "lion_search",
+  },
+  {
+    description:
+      "Introspect observed column types, nested JSON payload fields, numeric bounds, row counts, and optional cursor-paginated samples for one relation or all relations.",
+    inputSchema: {
+      properties: {
+        branch: { type: "string" },
+        cursor: {
+          description:
+            "Zero-based pagination offset into the relation rows (default 0).",
+          type: "integer",
+        },
+        includeSamples: {
+          description:
+            "If true, include sampled tuples in the response (defaults to false to avoid leaking PII).",
+          type: "boolean",
+        },
+        limit: {
+          description:
+            "Maximum number of rows to sample per page (default 100).",
+          type: "integer",
+        },
+        relation: {
+          description:
+            "Optional relation name to describe; omit to summarize all declared relations.",
+          type: "string",
+        },
+      },
+      type: "object",
+    },
+    name: "lion_describe",
   },
   {
     description:
@@ -1116,6 +1170,7 @@ export class LionRuntimeSession {
         columns: r.columns,
         ...(r.description === undefined ? {} : { description: r.description }),
         facts: db.facts.get(r.name)?.size ?? 0,
+        ...(r.fulltext === undefined ? {} : { fulltext: r.fulltext }),
         name: r.name,
         ...(r.references === undefined ? {} : { references: r.references }),
         ...(r.synonyms === undefined ? {} : { synonyms: r.synonyms }),
@@ -1150,6 +1205,101 @@ export class LionRuntimeSession {
       query,
       revision: target.revision,
     });
+  }
+
+  searchContent(
+    query: string,
+    options: {
+      readonly allowSpilled?: boolean;
+      readonly branch?: string;
+      readonly limit?: number;
+      readonly relation?: string;
+    } = {}
+  ): Effect.Effect<Record<string, unknown>, unknown> {
+    const target = this.resolveReadable(options.branch);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${options.branch}".`));
+    }
+    const searchOpts: SearchRelationOptions = {
+      ...(options.allowSpilled === undefined
+        ? {}
+        : { allowSpilled: options.allowSpilled }),
+      ...(options.limit === undefined ? {} : { limit: options.limit }),
+    };
+    const db = target.database;
+    const maxHits = options.limit ?? 20;
+    return Effect.gen(function* () {
+      if (options.relation !== undefined) {
+        const hits = yield* searchRelation(
+          db,
+          options.relation,
+          query,
+          searchOpts
+        );
+        return {
+          contentHits: hits.map((h) => ({
+            ...h,
+            relation: options.relation,
+          })),
+          query,
+          revision: target.revision,
+        };
+      }
+      const combined: Array<
+        Record<string, unknown> & {
+          readonly relation: string;
+          readonly score: number;
+        }
+      > = [];
+      for (const rel of db.relations.values()) {
+        if (rel.fulltext === undefined || rel.fulltext.length === 0) {
+          continue;
+        }
+        const hits = yield* searchRelation(db, rel.name, query, searchOpts);
+        for (const h of hits) {
+          combined.push({ ...h, relation: rel.name });
+        }
+      }
+      combined.sort((a, b) =>
+        b.score === a.score
+          ? a.relation.localeCompare(b.relation)
+          : b.score - a.score
+      );
+      return {
+        contentHits: combined.slice(0, maxHits),
+        query,
+        revision: target.revision,
+      };
+    });
+  }
+
+  describeRelation(
+    options: {
+      readonly branch?: string;
+      readonly cursor?: number;
+      readonly includeSamples?: boolean;
+      readonly limit?: number;
+      readonly relation?: string;
+    } = {}
+  ): Effect.Effect<Record<string, unknown>, unknown> {
+    const target = this.resolveReadable(options.branch);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${options.branch}".`));
+    }
+    const describeOpts: DescribeRelationOptions = {
+      ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
+      ...(options.includeSamples === undefined
+        ? {}
+        : { includeSamples: options.includeSamples }),
+      ...(options.limit === undefined ? {} : { limit: options.limit }),
+    };
+    return Effect.map(
+      describeRelation(target.database, options.relation, describeOpts),
+      (result) =>
+        Array.isArray(result)
+          ? { relations: result, revision: target.revision }
+          : { ...result, revision: target.revision }
+    );
   }
 
   checkAnswerable(input: string | readonly string[], branchName?: string) {
@@ -1914,16 +2064,63 @@ const dispatchSchemaTool = (
 const dispatchSearchTool = (
   session: LionRuntimeSession,
   args: Record<string, unknown>
-) => {
+): Effect.Effect<unknown, unknown> => {
   const branch = optionalString(args.branch);
   const limit = typeof args.limit === "number" ? args.limit : undefined;
+  const query = String(args.query ?? "");
+  const scope = optionalString(args.scope) ?? "ontology";
+  const relation = optionalString(args.relation);
+  const allowSpilled =
+    typeof args.allowSpilled === "boolean" ? args.allowSpilled : undefined;
   const seenRelations = Array.isArray(args.seenRelations)
     ? args.seenRelations.filter((s): s is string => typeof s === "string")
     : undefined;
-  return session.searchOntology(String(args.query ?? ""), {
+  const ontologyOpts = {
     ...(branch === undefined ? {} : { branch }),
     ...(limit === undefined ? {} : { limit }),
     ...(seenRelations === undefined ? {} : { seenRelations }),
+  };
+  const contentOpts = {
+    ...(allowSpilled === undefined ? {} : { allowSpilled }),
+    ...(branch === undefined ? {} : { branch }),
+    ...(limit === undefined ? {} : { limit }),
+    ...(relation === undefined ? {} : { relation }),
+  };
+  if (scope === "content") {
+    return session.searchContent(query, contentOpts);
+  }
+  if (scope === "all") {
+    return Effect.gen(function* () {
+      const ontology = yield* session.searchOntology(query, ontologyOpts);
+      const content = yield* session.searchContent(query, contentOpts);
+      return {
+        contentHits: content.contentHits,
+        hits: ontology.hits,
+        query,
+        revision: ontology.revision,
+        scope: "all",
+      };
+    });
+  }
+  return session.searchOntology(query, ontologyOpts);
+};
+
+const dispatchDescribeTool = (
+  session: LionRuntimeSession,
+  args: Record<string, unknown>
+): Effect.Effect<unknown, unknown> => {
+  const branch = optionalString(args.branch);
+  const relation = optionalString(args.relation);
+  const cursor = typeof args.cursor === "number" ? args.cursor : undefined;
+  const limit = typeof args.limit === "number" ? args.limit : undefined;
+  const includeSamples =
+    typeof args.includeSamples === "boolean" ? args.includeSamples : undefined;
+  return session.describeRelation({
+    ...(branch === undefined ? {} : { branch }),
+    ...(cursor === undefined ? {} : { cursor }),
+    ...(includeSamples === undefined ? {} : { includeSamples }),
+    ...(limit === undefined ? {} : { limit }),
+    ...(relation === undefined ? {} : { relation }),
   });
 };
 
@@ -1972,6 +2169,8 @@ const dispatchTool = (
       return session.inspect(optionalString(args.branch));
     case "lion_search":
       return dispatchSearchTool(session, args);
+    case "lion_describe":
+      return dispatchDescribeTool(session, args);
     case "lion_answerable":
       return dispatchAnswerableTool(session, args);
     case "lion_branch": {

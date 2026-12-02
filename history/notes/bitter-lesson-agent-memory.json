@@ -1,0 +1,163 @@
+{
+  "title": "Bitter-lesson agent memory substrate: opt-in exact full-text search (db/search), bounded payload introspection (db/describe), opt-in checkpoint tx history, sandboxed closed-loop agent retrieval, prompt-cache-stable L0 cache, and held-out CoW consolidation",
+  "context": "Our bitter-lesson-agent-memory research run (commit 29f3a4a) proved that Lion 0.25.0 already provides lossless append-only logging, fast AVET range windows, declarative L0 views with kernel-verified why provenance, and low-ms CoW branching, while exposing six concrete gaps and Lion-specific risks: (1) no native inverted full-text search, relevance ranking, or high-scent snippets (db/search unbound; string/includes linear scan), (2) no bounded event-log payload-shape introspection (db/describe / MCP lion_describe) and schema-only MCP lion_search, (3) JournaledDatabase.compact() + reopen collapses db/tx-log into 1 synthetic transaction and drops tx meta and historical retractions, (4) @lionlang/agent traps agents in lossy compaction summaries with no retrieval tools in runTool and runs queryMemory unsandboxed (allowing live DB mutation without advancing journal.revision), (5) @lionlang/agent dumps all notes unbounded with no source_seqs, budget, TTL, or prompt-cache-stable ordering, and (6) no held-out-validated closed-loop CoW consolidation runner.",
+  "decision": "Implement all six gated Stage-1 improvements with strict Lion-impact guardrails. In @lionlang/core (via Lion specs and verified extraction): (1) add a pure verified kernel specs/fts-kernel.lion.json (exact integer/rational TF-IDF/BM25-style scoring and snippet clamping with grounded proof/prove theorems, zero floats, no English stemmer) plus view-aware, excise-scrubbed db/search and opt-in { fulltext: [columns] } relation metadata; (2) add cursor/limit-bounded, filter-aware db/describe returning observed types, nested JSON payload keys, numeric bounds, total vs sampled counts, and opt-in samples (default false); and (3) add opt-in retainHistory checkpoint tx-history persistence across JournaledDatabase.compact() and openJournal() reopen while preserving lazy Prolly startup and scrubbing retained tx history on excise(). In @lionlang/cli: expose lion_describe and add scope ('ontology' | 'content' | 'all') to lion_search. In @lionlang/agent: (4) sandbox queryMemory with safeStdlib, read-only DatabasePermissions, and ExecutionLimits, and expose byte-capped memory-query, log-search, log-read, log-describe, sessions-list, sessions-search, and sessions-read in runTool; (5) add provenance-linked l0_entry with declarative TTL/superseding invalidation and prompt-cache-stable ascending-ID budgeted L0 injection; and (6) add held-out-validated CoW fork-and-replay consolidateMemory.",
+  "consequences": "Agents on Lion get the complete three-tier L0/L1/L2 memory architecture over lossless logs without bloating @lionlang/core with an English stemmer, floating-point BM25 scores, or LLM wiki orchestration. Every core addition stays exact, view-composable across assuming/db/as-of/db/since/db/filter, and scrubbed by excise(); default compact() stays space-bounded while retainHistory: true preserves full tx history durably; and @lionlang/agent retrieval is sandboxed against WAL-bypass writes and compaction thrash.",
+  "alternatives": [
+    {
+      "option": "Add floating-point Math.log BM25 and an English Porter stemmer directly into @lionlang/core",
+      "rejected": "Breaks Lion's exact-number discipline, biases core toward English prose over code/log identifiers, and adds unnecessary core spec complexity."
+    },
+    {
+      "option": "Always retain every historical transaction and retraction in every compact() snapshot unconditionally",
+      "rejected": "Defeats compact()'s bounded-storage goal on high-churn workloads; gating behind opt-in retainHistory preserves both bounded defaults and lossless L2 durability."
+    },
+    {
+      "option": "Implement sleep-time LLM dreaming wikis in @lionlang/core or @lionlang/agent",
+      "rejected": "Deferred (high complexity) in the bitter-lesson-agent-memory research run due to zero/negative frontier-model gain (-0.004 to -0.011), prompt maintenance drift, and Borges map bloat risk."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implement all six gated Stage-1 improvements with strict Lion-impact guardrails. In @lionlang/core (via Lion specs and verified extraction): (1) add a pure verified kernel specs/fts-kernel.lion.json (exact integer/rational TF-IDF/BM25-style scoring and snippet clamping with grounded proof/prove theorems, zero floats, no English stemmer) plus view-aware, excise-scrubbed db/search and opt-in { fulltext: [columns] } relation metadata; (2) add cursor/limit-bounded, filter-aware db/describe returning observed types, nested JSON payload keys, numeric bounds, total vs sampled counts, and opt-in samples (default false); and (3) add opt-in retainHistory checkpoint tx-history persistence across JournaledDatabase.compact() and openJournal() reopen while preserving lazy Prolly startup and scrubbing retained tx history on excise(). In @lionlang/cli: expose lion_describe and add scope ('ontology' | 'content' | 'all') to lion_search. In @lionlang/agent: (4) sandbox queryMemory with safeStdlib, read-only DatabasePermissions, and ExecutionLimits, and expose byte-capped memory-query, log-search, log-read, log-describe, sessions-list, sessions-search, and sessions-read in runTool; (5) add provenance-linked l0_entry with declarative TTL/superseding invalidation and prompt-cache-stable ascending-ID budgeted L0 injection; and (6) add held-out-validated CoW fork-and-replay consolidateMemory.",
+      "says": {
+        "decision": "bitter-lesson-agent-memory",
+        "chose": "gated-l0-l1-l2-agent-memory-substrate",
+        "over": [
+          "floating-point-bm25-and-porter-stemmer-in-core",
+          "unconditional-history-retention-on-compact",
+          "sleep-time-llm-dreaming-wiki"
+        ],
+        "area": "logic",
+        "because": "exact Unicode full-text search, bounded filter-aware introspection, opt-in checkpoint tx history, sandboxed agent retrieval, stable budgeted L0 caching, and held-out CoW consolidation deliver lossless query-time memory while preserving Lion's exactness, composability, and minimal core"
+      }
+    },
+    {
+      "quote": "add a pure verified kernel specs/fts-kernel.lion.json (exact integer/rational TF-IDF/BM25-style scoring and snippet clamping with grounded proof/prove theorems, zero floats, no English stemmer) plus view-aware, excise-scrubbed db/search and opt-in { fulltext: [columns] } relation metadata",
+      "says": {
+        "feature": "db-search-fulltext",
+        "kind": "function",
+        "present": true
+      }
+    },
+    {
+      "quote": "add a pure verified kernel specs/fts-kernel.lion.json (exact integer/rational TF-IDF/BM25-style scoring and snippet clamping with grounded proof/prove theorems, zero floats, no English stemmer) plus view-aware, excise-scrubbed db/search and opt-in { fulltext: [columns] } relation metadata",
+      "says": {
+        "rule": "db-search-exact-view-aware-and-highlighted",
+        "holds": true,
+        "statement": "db/search performs case-insensitive Unicode tokenized full-text search with exact integer/rational relevance scores, highlighted snippets, deterministic tie-breaking, and full composability with assuming, db/as-of, db/filter, and excise.",
+        "area": "logic",
+        "predicts": [
+          {
+            "behavior": "db-search-unordered-and-snippets",
+            "is": "ranked-with-snippets"
+          },
+          {
+            "behavior": "db-search-view-composable",
+            "is": "respects-assuming-and-filter"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "add cursor/limit-bounded, filter-aware db/describe returning observed types, nested JSON payload keys, numeric bounds, total vs sampled counts, and opt-in samples (default false)",
+      "says": {
+        "feature": "db-describe-introspection",
+        "kind": "function",
+        "present": true
+      }
+    },
+    {
+      "quote": "add cursor/limit-bounded, filter-aware db/describe returning observed types, nested JSON payload keys, numeric bounds, total vs sampled counts, and opt-in samples (default false)",
+      "says": {
+        "rule": "db-describe-bounded-and-opt-in-samples",
+        "holds": true,
+        "statement": "db/describe reports total vs sampled row counts, observed nested JSON payload fields, and numeric bounds, omits raw sample rows unless includeSamples is true, and respects db/filter views.",
+        "area": "logic",
+        "predicts": [
+          {
+            "behavior": "db-describe-payload-and-bounds",
+            "is": "introspected-without-leaking-samples"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "add opt-in retainHistory checkpoint tx-history persistence across JournaledDatabase.compact() and openJournal() reopen while preserving lazy Prolly startup and scrubbing retained tx history on excise()",
+      "says": {
+        "feature": "checkpoint-preserving-tx-history",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "add opt-in retainHistory checkpoint tx-history persistence across JournaledDatabase.compact() and openJournal() reopen while preserving lazy Prolly startup and scrubbing retained tx history on excise()",
+      "says": {
+        "rule": "compact-retain-history-preserves-tx-log-and-scrubs-on-excise",
+        "holds": true,
+        "statement": "JournaledDatabase.compact({ retainHistory: true }) persists txLog metadata and historical retractions across reopen, while excise() scrubs retained tx history.",
+        "area": "logic",
+        "predicts": [
+          {
+            "behavior": "compact-retain-history-wired",
+            "is": "supported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "In @lionlang/cli: expose lion_describe and add scope ('ontology' | 'content' | 'all') to lion_search.",
+      "says": {
+        "feature": "mcp-describe-and-content-search",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "In @lionlang/agent: (4) sandbox queryMemory with safeStdlib, read-only DatabasePermissions, and ExecutionLimits, and expose byte-capped memory-query, log-search, log-read, log-describe, sessions-list, sessions-search, and sessions-read in runTool",
+      "says": {
+        "feature": "agent-closed-loop-log-retrieval",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "In @lionlang/agent: (4) sandbox queryMemory with safeStdlib, read-only DatabasePermissions, and ExecutionLimits, and expose byte-capped memory-query, log-search, log-read, log-describe, sessions-list, sessions-search, and sessions-read in runTool",
+      "says": {
+        "rule": "agent-retrieval-sandboxed-and-capped",
+        "holds": true,
+        "statement": "@lionlang/agent sandboxes queryMemory as read-only with safeStdlib and ExecutionLimits and exposes byte-capped closed-loop log and session retrieval tools.",
+        "area": "ai",
+        "predicts": [
+          {
+            "behavior": "agent-retrieval-tools-and-sandbox",
+            "is": "sandboxed-and-exposed"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "(5) add provenance-linked l0_entry with declarative TTL/superseding invalidation and prompt-cache-stable ascending-ID budgeted L0 injection; and (6) add held-out-validated CoW fork-and-replay consolidateMemory.",
+      "says": {
+        "feature": "agent-budgeted-l0-and-cow-consolidation",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "(5) add provenance-linked l0_entry with declarative TTL/superseding invalidation and prompt-cache-stable ascending-ID budgeted L0 injection; and (6) add held-out-validated CoW fork-and-replay consolidateMemory.",
+      "says": {
+        "rule": "agent-l0-stable-budgeted-and-heldout-consolidation",
+        "holds": true,
+        "statement": "@lionlang/agent injects a budgeted, provenance-linked, ascending-ID-sorted L0 cache with TTL/superseding rules and validates CoW memory consolidations against held-out checkpoints.",
+        "area": "ai",
+        "predicts": [
+          {
+            "behavior": "agent-l0-and-consolidation-wired",
+            "is": "wired"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -27,8 +27,34 @@
     {
       "certified": true,
       "description": "Append-only conversation log for the agent thread",
+      "fulltext": ["content"],
       "key": ["seq"],
       "synonyms": ["msg", "turn", "history"]
+    }
+  ],
+  [
+    "relation",
+    "session",
+    ["id", "started_at", "ended_at", "turn_count", "summary"],
+    {
+      "certified": true,
+      "description": "Archived prior agent session metadata",
+      "key": ["id"],
+      "synonyms": ["archive", "thread"]
+    }
+  ],
+  [
+    "relation",
+    "session_message",
+    ["session_id", "seq", "role", "content", "tokens"],
+    {
+      "certified": true,
+      "description": "Immutable message log archived from a prior agent session",
+      "fulltext": ["content"],
+      "key": ["session_id", "seq"],
+      "references": {
+        "session_id": ["session", "id"]
+      }
     }
   ],
   [
@@ -78,8 +104,42 @@
     {
       "certified": true,
       "description": "Structured note recorded by the Lion agent during a session",
+      "fulltext": ["content"],
       "key": ["id"],
       "synonyms": ["note", "fact", "memory"]
+    }
+  ],
+  [
+    "relation",
+    "l0_entry",
+    [
+      "id",
+      "topic",
+      "content",
+      "source_seqs",
+      "usage_count",
+      "last_used_seq",
+      "expires_after_seq"
+    ],
+    {
+      "certified": true,
+      "description": "Curated always-loaded L0 working-memory entry with explicit provenance, usage counters, and optional sequence TTL",
+      "fulltext": ["content"],
+      "key": ["id"],
+      "synonyms": ["l0", "cache", "working_memory"]
+    }
+  ],
+  [
+    "relation",
+    "supersedes_l0",
+    ["newer_id", "older_id"],
+    {
+      "certified": true,
+      "description": "Marks a newer L0 memory entry as superseding an older one",
+      "references": {
+        "newer_id": ["l0_entry", "id"],
+        "older_id": ["l0_entry", "id"]
+      }
     }
   ],
   [
@@ -171,6 +231,84 @@
     "rule",
     ["latest_msg_seq", ["aggregate/max", "?s"]],
     ["message", "?s", "?_", "?_", "?_"]
+  ],
+  ["relation", "current_seq", ["seq"]],
+  [
+    "rule",
+    ["current_seq", 0],
+    ["not", ["message", "?_", "?_", "?_", "?_"]]
+  ],
+  ["rule", ["current_seq", "?s"], ["latest_msg_seq", "?s"]],
+  [
+    "relation",
+    "active_l0_entry",
+    [
+      "id",
+      "topic",
+      "content",
+      "source_seqs",
+      "usage_count",
+      "last_used_seq",
+      "expires_after_seq"
+    ],
+    {
+      "certified": true,
+      "description": "L0 working-memory entries currently in force (not superseded and not past sequence TTL)",
+      "references": {
+        "id": ["l0_entry", "id"]
+      }
+    }
+  ],
+  [
+    "rule",
+    [
+      "active_l0_entry",
+      "?id",
+      "?topic",
+      "?content",
+      "?source_seqs",
+      "?usage_count",
+      "?last_used_seq",
+      null
+    ],
+    [
+      "l0_entry",
+      "?id",
+      "?topic",
+      "?content",
+      "?source_seqs",
+      "?usage_count",
+      "?last_used_seq",
+      null
+    ],
+    ["not", ["supersedes_l0", "?_", "?id"]]
+  ],
+  [
+    "rule",
+    [
+      "active_l0_entry",
+      "?id",
+      "?topic",
+      "?content",
+      "?source_seqs",
+      "?usage_count",
+      "?last_used_seq",
+      "?exp"
+    ],
+    [
+      "l0_entry",
+      "?id",
+      "?topic",
+      "?content",
+      "?source_seqs",
+      "?usage_count",
+      "?last_used_seq",
+      "?exp"
+    ],
+    ["value/number?", "?exp"],
+    ["current_seq", "?cur"],
+    ["number/lessThanOrEqualTo", "?cur", "?exp"],
+    ["not", ["supersedes_l0", "?_", "?id"]]
   ],
   ["relation", "pending_tool", ["id", "turn_seq", "tool", "args"]],
   [
