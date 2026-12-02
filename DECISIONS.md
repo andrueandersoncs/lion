@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 298 questions have been decided, 153 records explain them, and of what the records assert, 777 hold when Lion is run, 0 are broken, 469 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 300 questions have been decided, 154 records explain them, and of what the records assert, 781 hold when Lion is run, 0 are broken, 471 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -304,6 +304,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`regen-resolve-generated-conflicts`](#regen-resolve-generated-conflicts) | `spec-derived-regen-cli-with-resolve-generated-flag` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
 | 2026-12-02 | [`ui-grid-cell-overflow-proof-and-containment`](#ui-grid-cell-overflow-proof-and-containment) | `responsive-grid-css-plus-static-cell-fit-proof-and-container-overflow-oracle` | [Close UI grid-cell text overflow with responsive CSS containment, static Datalog/SMT cell-fit proofs, and browser container-overflow oracle verification](#ui-cell-overflow-proof-and-containment) |
 | 2026-12-02 | [`ui-universal-overflow-containment-and-oracle-gate`](#ui-universal-overflow-containment-and-oracle-gate) | `universal-css-containment-plus-datalog-stylesheet-proof-glyph-oracle-and-all-apps-gate` | [Eliminate all UI text and container overflows permanently with universal CSS containment, static Datalog stylesheet proofs, universal text-glyph browser oracle, and an all-apps CI browser gate](#ui-universal-overflow-containment-and-oracle-gate) |
+| 2026-12-02 | [`reach-trace-timeout-scaling`](#reach-trace-timeout-scaling) | `scale-timeouts-only-under-v8-reach-tracing` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
+| 2026-12-02 | [`regen-history-convergence-pass`](#regen-history-convergence-pass) | `conditional-single-convergence-retry-when-history-outputs-changed` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
 
 <a id="program-representation"></a>
 
@@ -7022,3 +7024,45 @@ Recorded 2026-12-02 in `history/notes/ui-universal-overflow-containment-and-orac
 - Holds when Lion is run: rule `ui-oracle-sweeps-all-elements-and-glyphs` holds. "Third, upgrade BROWSER_SNAPSHOT_SCRIPT in packages/ui/src/oracle.ts from a partial selector list to a universal sweep over every visible DOM element and every visible text node via TreeWalker(SHOW_TEXT) and Range.getClientRects() feeding browser/element-overflows-container."
 - Holds when Lion is run: `site-all-apps-browser-overflow-gate` exists. "Fourth, add an automated multi-app Playwright + Lion browser-oracle gate in packages/site-runtime/src/tests/browser-overflow.test.ts that renders all 19 apps in Studio 3-pane split (JSON open), standalone mobile 375px, and desktop 1280px with accordions expanded and tabs clicked, asserting zero container or viewport overflows."
 - Holds when Lion is run: rule `site-tests-gate-all-apps-for-overflow` holds. "Fourth, add an automated multi-app Playwright + Lion browser-oracle gate in packages/site-runtime/src/tests/browser-overflow.test.ts that renders all 19 apps in Studio 3-pane split (JSON open), standalone mobile 375px, and desktop 1280px with accordions expanded and tabs clicked, asserting zero container or viewport overflows."
+
+<a id="reach-trace-timeout-scaling"></a>
+
+## reach-trace-timeout-scaling
+
+Now: `scale-timeouts-only-under-v8-reach-tracing`.
+
+- 2026-12-02 `reach-trace-timeout-scaling`: `scale-timeouts-only-under-v8-reach-tracing` over `raise-normal-test-timeouts-permanently`: "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs)." (`trace-timeout-scaling-and-regen-convergence.json`)
+
+<a id="trace-timeout-scaling-and-regen-convergence"></a>
+
+### V8 reach-trace timeout scaling and single-command regen history convergence
+
+Recorded 2026-12-02 in `history/notes/trace-timeout-scaling-and-regen-convergence.json`.
+
+**Context.** Running `bun run affected --map` and `bun run regen --resolve-generated` after landing `dev-ergonomics-friction-fixes` surfaced two remaining tooling friction points: (1) V8 precise-coverage tracing in `packages/metrics/src/reach-trace.ts` adds ~2-3x overhead to 200-300-run property suites (`packages/history/src/tests/research.test.ts` and `packages/metrics/src/tests/research-skill.test.ts`), hitting vitest's fixed `testTimeout` (120 s) and per-test `timeout: 60_000` caps so `refusedMap` aborts map generation even though all normal tests pass; and (2) during merges where `docs/changelog.html` template structure changed across branches, `bun run regen --resolve-generated` ran `history write`, which evaluated doc-navigation probes against the pre-merge `docs/changelog.html` before overwriting it and exited non-zero, requiring a manual second `history write` pass to reach the fixed point.
+
+**Decision.** Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs). Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`.
+
+**Consequences.** `bun run affected --map` completes reliably across all packages under V8 coverage instrumentation without weakening normal test timeouts, and `bun run regen --resolve-generated` converges changelog/decision outputs in a single command even when self-referencing doc probes inspect `docs/changelog.html`, while still failing fast on any real history violation.
+
+**Alternatives considered.**
+
+- Raise normal test timeouts permanently across `vitest.config.ts` and `research-skill.test.ts`. Permanently inflating normal test timeouts delays detection of genuine infinite loops or regressions in regular `bun run test` runs; scaling only when `LION_TRACE_TIMEOUT_SCALE` is set by `traceVitest` keeps normal runs strict.
+- Unconditionally run `history write` twice inside `bun run regen`. Running `history write` twice unconditionally wastes time on every normal `bun run regen`; checking whether `HISTORY_OUTPUT_FILES` actually changed on a non-zero exit triggers a convergence pass only when needed.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `reach-trace-timeout-scaling`: `scale-timeouts-only-under-v8-reach-tracing`. "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs)."
+- Stated, not checked by running Lion: decided `regen-history-convergence-pass`: `conditional-single-convergence-retry-when-history-outputs-changed`. "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`."
+- Holds when Lion is run: rule `reach-trace-scales-vitest-timeouts` holds. "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs)."
+- Holds when Lion is run: rule `regen-converges-history-write-in-one-command` holds. "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`."
+- Holds when Lion is run: `reach-trace-timeout-scaling` is `scaled`. "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs)."
+- Holds when Lion is run: `regen-history-convergence` is `convergent`. "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`."
+
+<a id="regen-history-convergence-pass"></a>
+
+## regen-history-convergence-pass
+
+Now: `conditional-single-convergence-retry-when-history-outputs-changed`.
+
+- 2026-12-02 `regen-history-convergence-pass`: `conditional-single-convergence-retry-when-history-outputs-changed` over `unconditional-double-history-write`: "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`." (`trace-timeout-scaling-and-regen-convergence.json`)

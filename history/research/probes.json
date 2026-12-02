@@ -67555,5 +67555,55 @@
         ]
       ]
     ]
+  },
+  {
+    "case": "reach-trace-timeout-scaling",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "reachSrc", ["repo/read", "packages/metrics/src/reach.ts"]],
+      ["define", "skillTestSrc", ["repo/read", "packages/metrics/src/tests/research-skill.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["string/matches?", "reachSrc", ["quote", "scaledTraceTimeout"]],
+            [
+              "boolean/and",
+              ["string/matches?", "reachSrc", ["quote", "LION_TRACE_TIMEOUT_SCALE"]],
+              ["string/matches?", "skillTestSrc", ["quote", "LION_TRACE_TIMEOUT_SCALE"]]
+            ]
+          ],
+          ["quote", "scaled"]
+        ],
+        ["else", ["quote", "fixed"]]
+      ]
+    ]
+  },
+  {
+    "case": "regen-history-convergence",
+    "area": "build",
+    "program": [
+      "begin",
+      ["define", "helperSrc", ["repo/read", "packages/metrics/src/regen.ts"]],
+      ["define", "cliSrc", ["repo/read", "packages/metrics/regen.ts"]],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["string/matches?", "helperSrc", ["quote", "shouldRetryHistoryWrite"]],
+            [
+              "boolean/and",
+              ["string/matches?", "helperSrc", ["quote", "HISTORY_OUTPUT_FILES"]],
+              ["string/matches?", "cliSrc", ["quote", "shouldRetryHistoryWrite"]]
+            ]
+          ],
+          ["quote", "convergent"]
+        ],
+        ["else", ["quote", "single-pass"]]
+      ]
+    ]
   }
 ]

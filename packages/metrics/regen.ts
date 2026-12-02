@@ -8,7 +8,13 @@
 //                                      files (--ours by default, or --theirs) and regenerate;
 //                                      refuses if handwritten files remain conflicted
 import { spawnSync } from "node:child_process";
-import { classifyConflicts, generatedPathsOf } from "./src/regen.ts";
+import {
+  classifyConflicts,
+  generatedPathsOf,
+  HISTORY_OUTPUT_FILES,
+  shouldRetryHistoryWrite,
+  snapshotFileHashes,
+} from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
 const flags = new Set(process.argv.slice(2));
@@ -73,5 +79,21 @@ if (checkOnly) {
   runStep("bun", ["run", "extract", ...(extractAll ? [] : ["--changed"])]);
   runStep("bun", ["run", "build"]);
   runStep("bun", ["run", "docs"]);
-  runStep("bun", ["run", "history", "write"]);
+  const beforeHistory = snapshotFileHashes(REPOSITORY, HISTORY_OUTPUT_FILES);
+  const firstHistory = spawnSync("bun", ["run", "history", "write"], {
+    cwd: REPOSITORY,
+    stdio: "inherit",
+  });
+  const firstCode = firstHistory.status ?? 1;
+  if (firstCode !== 0) {
+    const afterHistory = snapshotFileHashes(REPOSITORY, HISTORY_OUTPUT_FILES);
+    if (shouldRetryHistoryWrite(beforeHistory, afterHistory, firstCode)) {
+      console.log(
+        "History outputs updated during first pass; running one convergence pass of history write..."
+      );
+      runStep("bun", ["run", "history", "write"]);
+    } else {
+      process.exit(firstCode);
+    }
+  }
 }

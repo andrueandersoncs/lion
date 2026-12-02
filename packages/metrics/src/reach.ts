@@ -158,16 +158,40 @@ export const testScript = (
   };
 };
 
-/** A vitest config that is the package's own with the tracer added. */
-const wrapperConfig = (packageRoot: string) => {
+/** Timeout multiplier applied to vitest runs while V8 coverage tracing is active. */
+export const TRACE_TIMEOUT_SCALE = 4;
+
+/** Minimum vitest timeout (ms) while V8 coverage tracing is active. */
+export const MIN_TRACE_TEST_TIMEOUT_MS = 360_000;
+
+/** Computes the vitest timeout under V8 coverage tracing without weakening normal runs. */
+export const scaledTraceTimeout = (
+  baseTimeoutMs: number,
+  scale: number = TRACE_TIMEOUT_SCALE
+): number => {
+  const safeBase = Number.isFinite(baseTimeoutMs)
+    ? Math.max(0, baseTimeoutMs)
+    : 0;
+  const safeScale = Number.isFinite(scale) ? Math.max(1, scale) : 1;
+  return Math.max(Math.round(safeBase * safeScale), MIN_TRACE_TEST_TIMEOUT_MS);
+};
+
+/** A vitest config that is the package's own with the tracer and scaled timeouts added. */
+export const wrapperConfig = (
+  packageRoot: string,
+  scale: number = TRACE_TIMEOUT_SCALE
+) => {
   const own = join(packageRoot, "vitest.config.ts");
   const base = existsSync(own)
     ? `import base from ${JSON.stringify(own)};`
     : "const base = {};";
+  const safeScale = Math.max(1, scale);
   return [
     'import { mergeConfig } from "vitest/config";',
     base,
-    `export default mergeConfig(base, { test: { setupFiles: [${JSON.stringify(TRACER)}] } });`,
+    "const baseTest = (base as { test?: { hookTimeout?: number; testTimeout?: number } }).test ?? {};",
+    `const scaled = (ms: number) => Math.max(Math.round(ms * ${safeScale}), ${MIN_TRACE_TEST_TIMEOUT_MS});`,
+    `export default mergeConfig(base, { test: { hookTimeout: scaled(baseTest.hookTimeout ?? 10_000), setupFiles: [${JSON.stringify(TRACER)}], testTimeout: scaled(baseTest.testTimeout ?? 5_000) } });`,
     "",
   ].join("\n");
 };
@@ -207,7 +231,11 @@ const traceVitest = (
     {
       cwd: join(root, folder),
       encoding: "utf8",
-      env: { ...process.env, LION_REACH_DIR: traces },
+      env: {
+        ...process.env,
+        LION_REACH_DIR: traces,
+        LION_TRACE_TIMEOUT_SCALE: String(TRACE_TIMEOUT_SCALE),
+      },
     }
   );
   log(
