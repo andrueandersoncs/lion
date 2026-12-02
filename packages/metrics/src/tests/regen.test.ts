@@ -15,6 +15,7 @@ import {
   consumeMergedGeneratedPaths,
   gitEnvForCwd,
   installMergeDriver,
+  isFrictionLedgerPath,
   mergeFrictionJsonTexts,
   mergeFrictionLessonsJson,
   parseHeadParentCount,
@@ -295,12 +296,35 @@ describe("lion-generated git merge driver", () => {
   );
 
   it.prop(
-    "git merge with lion-generated cleanly union-merges concurrent additions to policy/friction.json",
+    "isFrictionLedgerPath matches policy/friction.json and top-level policy/friction/<topic>.json while rejecting nested or non-JSON paths",
+    {
+      topic: Arbitrary.schema(
+        Schema.Literals(["alpha", "merge-driver", "plan-hints"])
+      ),
+    },
+    ({ topic }) => {
+      expect(isFrictionLedgerPath("policy/friction.json")).toBe(true);
+      expect(isFrictionLedgerPath(`policy/friction/${topic}.json`)).toBe(true);
+      expect(isFrictionLedgerPath(`policy/friction/sub/${topic}.json`)).toBe(
+        false
+      );
+      expect(isFrictionLedgerPath(`policy/friction/${topic}.md`)).toBe(false);
+      expect(isFrictionLedgerPath("policy/friction/.json")).toBe(false);
+      expect(isFrictionLedgerPath("policy/repo-invariants.json")).toBe(false);
+    },
+    { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "git merge with lion-generated cleanly union-merges concurrent additions to policy/friction.json and policy/friction/*.json",
     {
       branchSuffix: Arbitrary.schema(Schema.Literals(["alpha", "beta"])),
       mainSuffix: Arbitrary.schema(Schema.Literals(["gamma", "delta"])),
+      relPath: Arbitrary.schema(
+        Schema.Literals(["policy/friction.json", "policy/friction/shared.json"])
+      ),
     },
-    ({ branchSuffix, mainSuffix }) => {
+    ({ branchSuffix, mainSuffix, relPath }) => {
       const root = mkdtempSync(join(tmpdir(), "lion-friction-merge-"));
       const env = cleanGitEnv();
       const git = (...args: string[]) =>
@@ -315,9 +339,9 @@ describe("lion-generated git merge driver", () => {
         `probe:${id}`,
       ];
       const writeFriction = (items: unknown[][]) => {
-        mkdirSync(join(root, "policy"), { recursive: true });
+        mkdirSync(join(root, "policy/friction"), { recursive: true });
         writeFileSync(
-          join(root, "policy/friction.json"),
+          join(root, relPath),
           `${JSON.stringify(["begin", ["fact", ...items]], null, 2)}\n`
         );
       };
@@ -337,7 +361,7 @@ describe("lion-generated git merge driver", () => {
 
         writeFileSync(
           join(root, ".gitattributes"),
-          "policy/friction.json merge=lion-generated\n"
+          "policy/friction.json merge=lion-generated\npolicy/friction/*.json merge=lion-generated\n"
         );
         const baseLesson = lesson("base-lesson");
         writeFriction([baseLesson]);
@@ -357,10 +381,7 @@ describe("lion-generated git merge driver", () => {
         expect(git("checkout", "-q", "feature").status).toBe(0);
         const merged = git("merge", "--no-edit", "main");
         expect(merged.status).toBe(0);
-        const content = readFileSync(
-          join(root, "policy/friction.json"),
-          "utf8"
-        );
+        const content = readFileSync(join(root, relPath), "utf8");
         expect(content).not.toContain("<<<<<<<");
         const parsed = JSON.parse(content) as [
           string,
