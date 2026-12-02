@@ -189,6 +189,8 @@
 - wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy` (`precommit-staged-at-risk-probe-gate` is `supported`)
 - export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts` (`single-source-repo-path-ops` is `supported`)
 - add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts` (`stale-dist-failfast-guard` is `supported`)
+- Retire `packages/metrics/src/tests/grid-known.test.ts`, supersede decision `grid-meta-parallel-split` with single-pass `grid-meta.test.ts` (`grid-meta-parallel-split-workers` is `combined`, was `split`)
+- Retire `packages/metrics/src/tests/grid-known.test.ts` (`no-duplicate-grid-known-worker` is `retired`)
 
 ### Fixed
 
@@ -361,6 +363,7 @@
 - add `--staged` mode and `parseAtRiskArgs` to `packages/history/src/plan.ts` + `packages/history/history.ts`, and wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy` (`precommit-staged-at-risk-probe-gate`: `staged-at-risk-preflight-in-precommit-after-ultracite` over `manual-at-risk-before-formatting`)
 - export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts` (`single-source-repo-path-ops-and-glob-base-dir`: `shared-repo-path-ops-and-glob-base-dir-in-repo-ts` over `duplicate-read-ops-in-cache-ts`)
 - add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts` (`write`, `check`, `plan`, `at-risk`) so stale or missing `packages/core/dist` / `packages/cli/dist` fails fast in under 5ms with `Run: bun run build`, and trigger early `bunx turbo build` in `.husky/pre-commit` whenever `packages/(core|cli)/src/` or `specs/` are staged (`stale-dist-failfast-and-early-precommit-build`: `freshness-guard-in-history-plus-early-precommit-build` over `manual-remember-to-rebuild-before-history`)
+- Retire `packages/metrics/src/tests/grid-known.test.ts`, supersede decision `grid-meta-parallel-split` with single-pass `grid-meta.test.ts` (`grid-meta-avoids-duplicate-full-grid-pass`), and retire rule `grid-meta-properties-run-in-parallel-worker-files` (`holds: false`, `replaced_by: grid-meta-avoids-duplicate-full-grid-pass`). (`grid-meta-parallel-split`: `single-pass-grid-meta-without-duplicate-worker` over `split-grid-known-worker-file`, was `split-grid-known-worker-file`)
 
 ### Rules
 
@@ -567,6 +570,8 @@
 - export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts` (rule `history-cache-and-plan-share-repo-path-ops`)
 - replace hardcoded `TOOLING_SRC_DIRS` in `packages/metrics/src/policy.ts` with dynamic `collectWorkspaceRuntimeImports` scanning every non-core workspace package under `packages/*` (rule `policy-scans-all-workspace-packages-for-runtime-cycles`)
 - add `--staged` mode and `parseAtRiskArgs` to `packages/history/src/plan.ts` + `packages/history/history.ts`, and wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy` (rule `precommit-runs-staged-at-risk-probe-preflight`)
+- retire rule `grid-meta-properties-run-in-parallel-worker-files` (`holds: false`, `replaced_by: grid-meta-avoids-duplicate-full-grid-pass`) (rule `grid-meta-properties-run-in-parallel-worker-files` withdrawn)
+- Eliminates the redundant 145-195s full-grid `KNOWN` pass without reducing any property-based coverage: `grid-meta.test.ts` continues checking both `skipped` and `KNOWN` exactness in one `gridOf` pass per sampled world (rule `no-duplicate-grid-known-worker-file`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

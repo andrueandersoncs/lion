@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 407 questions have been decided, 207 records explain them, and of what the records assert, 1101 hold when Lion is run, 0 are broken, 578 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 407 questions have been decided, 208 records explain them, and of what the records assert, 1102 hold when Lion is run, 0 are broken, 579 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -387,7 +387,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`git-env-guard-precommit-docs-cache-and-mutate-suggest`](#git-env-guard-precommit-docs-cache-and-mutate-suggest) | `external-cwd-git-env-sanitization-docs-tree-handoff-and-mutate-suggest-sub-100` | [Sanitize external-cwd git env against pre-commit GIT_DIR leakage, deduplicate pre-commit docs --check via tree-keyed env handoff, and add mutate --reanchor --suggest with sub-100 stale ceiling](#git-env-guard-precommit-docs-cache-and-mutate-suggest) |
 | 2026-12-02 | [`deduplicate-friction-json-merge-driver`](#deduplicate-friction-json-merge-driver) | `delegate-merge-friction-json-texts-to-canonical-merge-friction-lessons-json` | [Pre-flight unclaimed commit guard in merge-main and deduplication of friction.json merge driver](#merge-main-unclaimed-preflight-and-friction-driver-dedup) |
 | 2026-12-02 | [`preflight-unclaimed-commits-in-merge-main`](#preflight-unclaimed-commits-in-merge-main) | `block-merge-main-preflight-on-unclaimed-main-to-head-commits` | [Pre-flight unclaimed commit guard in merge-main and deduplication of friction.json merge driver](#merge-main-unclaimed-preflight-and-friction-driver-dedup) |
-| 2026-12-02 | [`grid-meta-parallel-split`](#grid-meta-parallel-split) | `split-grid-known-worker-file` | [Parallelize grid-meta test workers and validate topic friction ledgers in history plan](#grid-meta-split-and-plan-friction-validation) |
+| 2026-12-02 | [`grid-meta-parallel-split`](#grid-meta-parallel-split) | `single-pass-grid-meta-without-duplicate-worker` | [Parallelize grid-meta test workers and validate topic friction ledgers in history plan](#grid-meta-split-and-plan-friction-validation), [Retire duplicate grid-known.test.ts worker in favor of single-pass grid-meta.test.ts](#retire-duplicate-grid-known-worker) |
 | 2026-12-02 | [`plan-topic-friction-validation`](#plan-topic-friction-validation) | `validate-topic-friction-in-plan` | [Parallelize grid-meta test workers and validate topic friction ledgers in history plan](#grid-meta-split-and-plan-friction-validation) |
 | 2026-12-02 | [`turbo-build-test-exclusions-and-duplicate-key-policy`](#turbo-build-test-exclusions-and-duplicate-key-policy) | `turbo-build-test-exclusions-and-policy-gates` | [Exclude test files from Turbo build inputs and enforce turbo.json duplicate-key and test-exclusion invariants in Lion policy](#turbo-build-test-exclusions-and-duplicate-key-policy) |
 | 2026-12-02 | [`extract-batch-orchestration-split`](#extract-batch-orchestration-split) | `separate-extract-batch-module-outside-compiler-files` | [DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection](#devex-scaffold-and-extract-batch) |
@@ -8950,9 +8950,10 @@ Now: `block-merge-main-preflight-on-unclaimed-main-to-head-commits`.
 
 ## grid-meta-parallel-split
 
-Now: `split-grid-known-worker-file`.
+Now: `single-pass-grid-meta-without-duplicate-worker`.
 
 - 2026-12-02 `grid-meta-parallel-split`: `split-grid-known-worker-file` over `serial-grid-meta-file`, `reducing-meta-property-runs`: "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact." (`grid-meta-split-and-plan-friction-validation.json`)
+- 2026-12-02 `grid-meta-parallel-split`: `single-pass-grid-meta-without-duplicate-worker` over `split-grid-known-worker-file`, was `split-grid-known-worker-file`: "Retire `packages/metrics/src/tests/grid-known.test.ts`, supersede decision `grid-meta-parallel-split` with single-pass `grid-meta.test.ts` (`grid-meta-avoids-duplicate-full-grid-pass`), and retire rule `grid-meta-properties-run-in-parallel-worker-files` (`holds: false`, `replaced_by: grid-meta-avoids-duplicate-full-grid-pass`)." (`retire-duplicate-grid-known-worker.json`)
 
 <a id="grid-meta-split-and-plan-friction-validation"></a>
 
@@ -8973,13 +8974,38 @@ Recorded 2026-12-02 in `history/notes/grid-meta-split-and-plan-friction-validati
 
 **What it asserts, checked.**
 
-- Stated, not checked by running Lion: decided `grid-meta-parallel-split`: `split-grid-known-worker-file`. "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact."
+- Replaced by a later word: decided `grid-meta-parallel-split`: `split-grid-known-worker-file`. "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact."
 - Stated, not checked by running Lion: decided `plan-topic-friction-validation`: `validate-topic-friction-in-plan`. "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>."
-- Holds when Lion is run: rule `grid-meta-properties-run-in-parallel-worker-files` holds. "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact."
+- Replaced by a later word: rule `grid-meta-properties-run-in-parallel-worker-files` holds. "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact."
 - Holds when Lion is run: rule `history-plan-validates-matching-topic-friction-ledger` holds. "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>."
-- Holds when Lion is run: `grid-meta-parallel-split-workers` is `split`. "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact."
+- Replaced by a later word: `grid-meta-parallel-split-workers` is `split`. "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact."
 - Holds when Lion is run: `plan-topic-friction-ledger-validation` is `validated`. "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>."
 - Holds when Lion is run: `plan-topic-friction-validation` exists. "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>."
+
+<a id="retire-duplicate-grid-known-worker"></a>
+
+### Retire duplicate grid-known.test.ts worker in favor of single-pass grid-meta.test.ts
+
+Recorded 2026-12-02 in `history/notes/retire-duplicate-grid-known-worker.json`.
+
+**Context.** Concurrent branch merges left both `packages/metrics/src/tests/grid-meta.test.ts` (which evaluates the full interop grid once per sampled world and checks both `assertSkippedExactness` and `KNOWN` exception exactness in a single pass) and `packages/metrics/src/tests/grid-known.test.ts` (originally split out under `split-grid-known-worker-file` when `grid-meta.test.ts` still executed two sequential full-grid loops). Keeping `grid-known.test.ts` ran a redundant second full-grid evaluation pass (~145-195s of extra CPU time) with identical assertions to `grid-meta.test.ts`.
+
+**Decision.** Retire `packages/metrics/src/tests/grid-known.test.ts`, supersede decision `grid-meta-parallel-split` with single-pass `grid-meta.test.ts` (`grid-meta-avoids-duplicate-full-grid-pass`), and retire rule `grid-meta-properties-run-in-parallel-worker-files` (`holds: false`, `replaced_by: grid-meta-avoids-duplicate-full-grid-pass`).
+
+**Consequences.** Eliminates the redundant 145-195s full-grid `KNOWN` pass without reducing any property-based coverage: `grid-meta.test.ts` continues checking both `skipped` and `KNOWN` exactness in one `gridOf` pass per sampled world while all four shard workers (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) also assert `skipped` exactness.
+
+**Alternatives considered.**
+
+- Keep both grid-meta.test.ts (single-pass) and grid-known.test.ts. Duplicates the exact same full-grid KNOWN evaluation in a second worker (~145-195s extra CPU) with zero additional coverage.
+- Remove KNOWN checks from grid-meta.test.ts and keep two separate full-grid passes. Runs `gridOf` twice as many times across two workers instead of computing both invariants from a single `gridOf` pass.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `grid-meta-parallel-split`: `single-pass-grid-meta-without-duplicate-worker`. "Retire `packages/metrics/src/tests/grid-known.test.ts`, supersede decision `grid-meta-parallel-split` with single-pass `grid-meta.test.ts` (`grid-meta-avoids-duplicate-full-grid-pass`), and retire rule `grid-meta-properties-run-in-parallel-worker-files` (`holds: false`, `replaced_by: grid-meta-avoids-duplicate-full-grid-pass`)."
+- Stated, not checked by running Lion: rule `grid-meta-properties-run-in-parallel-worker-files` is withdrawn. "retire rule `grid-meta-properties-run-in-parallel-worker-files` (`holds: false`, `replaced_by: grid-meta-avoids-duplicate-full-grid-pass`)"
+- Holds when Lion is run: `grid-meta-parallel-split-workers` is `combined`. "Retire `packages/metrics/src/tests/grid-known.test.ts`, supersede decision `grid-meta-parallel-split` with single-pass `grid-meta.test.ts`"
+- Holds when Lion is run: rule `no-duplicate-grid-known-worker-file` holds. "Eliminates the redundant 145-195s full-grid `KNOWN` pass without reducing any property-based coverage: `grid-meta.test.ts` continues checking both `skipped` and `KNOWN` exactness in one `gridOf` pass per sampled world"
+- Holds when Lion is run: `no-duplicate-grid-known-worker` is `retired`. "Retire `packages/metrics/src/tests/grid-known.test.ts`"
 
 <a id="plan-topic-friction-validation"></a>
 
