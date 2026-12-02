@@ -1,0 +1,90 @@
+[
+  {
+    "feature": "agent-subq-savant-adapter",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/agent/src/models.ts"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "begin",
+            ["define", "models", ["repo/read", "packages/agent/src/models.ts"]],
+            ["define", "pkg", ["repo/read", "packages/agent/package.json"]],
+            [
+              "and",
+              ["string/includes", "models", "createSubqModelAdapter"],
+              ["string/includes", "models", "createFireworksModelAdapter"],
+              ["string/includes", "models", "resolveAgentModelFromEnv"],
+              ["string/includes", "models", "subq-savant-1.4"],
+              ["string/includes", "pkg", "@ai-sdk/subquadratic"]
+            ]
+          ]
+        ],
+        ["else", false]
+      ]
+    ]
+  },
+  {
+    "case": "agent-subq-protocol-relations",
+    "area": "packages",
+    "program": [
+      "begin",
+      ["define", "harness", ["repo/read", "packages/agent/src/harness.json"]],
+      ["define", "runtime", ["repo/read", "packages/agent/src/runtime.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "harness", "tool_result"],
+            ["string/includes", "harness", "reasoning_trace"],
+            ["string/includes", "harness", "active_reasoning_trace"],
+            ["string/includes", "harness", "dangling_tool_call"],
+            ["string/includes", "harness", "usage_log"],
+            ["string/includes", "runtime", "encryptedReasoning"],
+            ["string/includes", "runtime", "getUsageSummary"],
+            ["string/includes", "runtime", "transient_retry"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "agent-subq-adapter-guards",
+    "area": "packages",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/agent/src/models.ts"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "begin",
+            ["define", "models", ["repo/read", "packages/agent/src/models.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "models", "subq-savant-1.4"],
+                  ["string/includes", "models", "Semaphore"],
+                  ["string/includes", "models", "instructions"],
+                  ["string/includes", "models", "strictObject"]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "incomplete"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
