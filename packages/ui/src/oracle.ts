@@ -35,6 +35,8 @@ export interface DomBox {
 
 export interface BrowserNodeFact {
   readonly box: DomBox;
+  /** Inner clientWidth of this element when measured in a live browser (for container overflow detection). */
+  readonly clientWidth?: number;
   readonly disabled: boolean;
   /** Monotonic per-Element DOM identity stamped by BROWSER_SNAPSHOT_SCRIPT to detect mid-interaction remounts. */
   readonly domInstanceId?: number;
@@ -44,7 +46,13 @@ export interface BrowserNodeFact {
   readonly interactive: boolean;
   readonly name: string;
   readonly occluded: boolean;
+  /** True when the element or its content visibly overflows a non-scrollable container border. */
+  readonly overflowsContainer?: boolean;
+  /** Right edge of the nearest non-scrollable card/metric/alert/button ancestor box, if any. */
+  readonly parentRight?: number;
   readonly role: string;
+  /** Horizontal scrollWidth of this element when measured in a live browser. */
+  readonly scrollWidth?: number;
   readonly tag: string;
   readonly visible: boolean;
   readonly zIndex: number;
@@ -304,7 +312,8 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
   var active = document.activeElement;
   var activeId = active && active !== document.body ? (active.id || active.getAttribute('data-ui-key') || active.tagName.toLowerCase()) : null;
 
-  var all = document.querySelectorAll('h1,h2,h3,h4,h5,h6,nav,form,[role="dialog"],dialog,' + interactiveSelector);
+  var containerSelector = '.lion-ui-metric, .lion-ui-metric-value, .lion-ui-card, .lion-ui-alert, .lion-ui-badge';
+  var all = document.querySelectorAll('h1,h2,h3,h4,h5,h6,nav,form,[role="dialog"],dialog,' + containerSelector + ',' + interactiveSelector);
   var nodes = [];
   for (var i = 0; i < all.length; i++) {
     var el = all[i];
@@ -332,6 +341,21 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
       }
     }
     var inOpenDialog = openDialogs.some(function (dlg) { return dlg === el || dlg.contains(el); });
+    var scrollableX = style.overflowX === 'auto' || style.overflowX === 'scroll';
+    var elScrollW = Math.round(el.scrollWidth || 0);
+    var elClientW = Math.round(el.clientWidth || 0);
+    var parentCard = el.parentElement && el.parentElement.closest ? el.parentElement.closest('.lion-ui-metric, .lion-ui-card, .lion-ui-alert') : null;
+    var parentRight = 0;
+    if (parentCard && parentCard !== el) {
+      var pStyle = window.getComputedStyle(parentCard);
+      if (pStyle.overflowX !== 'auto' && pStyle.overflowX !== 'scroll') {
+        parentRight = parentCard.getBoundingClientRect().right;
+      }
+    }
+    var overflowsContainer = visible && !scrollableX && (
+      (elClientW > 0 && elScrollW > elClientW + 1) ||
+      (parentRight > 0 && rect.right > parentRight + 1)
+    );
     nodes.push({
       id: el.id || el.getAttribute('data-ui-key') || (el.tagName.toLowerCase() + '-' + i),
       domInstanceId: getInstanceId(el),
@@ -343,6 +367,10 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
       disabled: disabled,
       occluded: occluded,
       inOpenDialog: inOpenDialog,
+      scrollWidth: elScrollW,
+      clientWidth: elClientW,
+      parentRight: parentRight,
+      overflowsContainer: overflowsContainer,
       fontSize: parseFloat(style.fontSize || '16') || 16,
       zIndex: parseInt(style.zIndex || '0', 10) || 0,
       box: { x: rect.left, y: rect.top, width: rect.width, height: rect.height }
@@ -361,6 +389,30 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
 // ---------------------------------------------------------------------------
 // Lion Datalog Verification of Rendered Browser Snapshots
 // ---------------------------------------------------------------------------
+
+const emitContainerOverflowFact = (
+  snapId: string,
+  node: BrowserNodeFact,
+  facts: unknown[]
+): void => {
+  if (
+    node.overflowsContainer === undefined &&
+    node.scrollWidth === undefined &&
+    node.clientWidth === undefined &&
+    node.parentRight === undefined
+  ) {
+    return;
+  }
+  facts.push([
+    "dom_container_overflow",
+    snapId,
+    node.id,
+    node.scrollWidth ?? 0,
+    node.clientWidth ?? 0,
+    node.parentRight ?? 0,
+    node.overflowsContainer ? 1 : 0,
+  ]);
+};
 
 const lowerSnapshotNodes = (
   snapId: string,
@@ -393,6 +445,7 @@ const lowerSnapshotNodes = (
     if (node.domInstanceId !== undefined) {
       facts.push(["dom_instance", snapId, node.id, node.domInstanceId]);
     }
+    emitContainerOverflowFact(snapId, node, facts);
   }
 };
 
@@ -479,6 +532,11 @@ export const verifyBrowserSnapshots = (
         ],
         ["relation", "dom_box", ["snap", "id", "x", "y", "w", "h"]],
         ["relation", "dom_instance", ["snap", "id", "instance"]],
+        [
+          "relation",
+          "dom_container_overflow",
+          ["snap", "id", "scroll_w", "client_w", "parent_right", "overflows"],
+        ],
         ["relation", "snap_transition", ["prev", "next", "target"]],
         ["relation", "browser_violation", ["rule", "snap", "node", "message"]],
 
@@ -526,6 +584,63 @@ export const verifyBrowserSnapshots = (
             "number/greaterThan",
             ["number/add", "?x", "?w"],
             ["number/add", "?vw", 1],
+          ],
+        ],
+
+        // 2b. Element or its text overflows its own non-scrollable card/container
+        [
+          "rule",
+          [
+            "browser_violation",
+            "browser/element-overflows-container",
+            "?s",
+            "?id",
+            "Visible element content overflows its non-scrollable container border (scrollWidth > clientWidth or child extends past parent).",
+          ],
+          [
+            "dom_node",
+            "?s",
+            "?id",
+            "?_",
+            "?_",
+            "?_",
+            "?_",
+            1,
+            "?_",
+            "?_",
+            "?_",
+          ],
+          ["dom_box", "?s", "?id", "?x", "?_", "?w", "?_"],
+          [
+            "dom_container_overflow",
+            "?s",
+            "?id",
+            "?scroll_w",
+            "?client_w",
+            "?parent_right",
+            "?overflows",
+          ],
+          [
+            "or",
+            ["=", "?overflows", 1],
+            [
+              "and",
+              ["number/greaterThan", "?client_w", 0],
+              [
+                "number/greaterThan",
+                "?scroll_w",
+                ["number/add", "?client_w", 1],
+              ],
+            ],
+            [
+              "and",
+              ["number/greaterThan", "?parent_right", 0],
+              [
+                "number/greaterThan",
+                ["number/add", "?x", "?w"],
+                ["number/add", "?parent_right", 1],
+              ],
+            ],
           ],
         ],
 
