@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,6 +15,10 @@ import {
   needsFreshDistForCommand,
   unexpectedNoArgCommandError,
 } from "../../history.ts";
+import {
+  checkBuiltDistFreshness,
+  evaluateDistFreshness,
+} from "../dist-freshness.ts";
 import {
   buildPlanScaffold,
   type CommitSummary,
@@ -410,5 +415,74 @@ describe("history CLI helpers, scaffolding, friction ledgers, and unclaimed comm
       expect(needsFreshDistForCommand(command)).toBe(expected);
     },
     { arbitrary: { runs: 24 } }
+  );
+
+  it.prop(
+    "evaluateDistFreshness and checkBuiltDistFreshness fail fast iff non-test src/ is newer than dist/ (or dist/ is missing)",
+    {
+      distOffsetSec: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: -10, maximum: 10 }))
+      ),
+      distPresent: flagArb,
+      srcPresent: flagArb,
+      testNewer: flagArb,
+    },
+    ({ distOffsetSec, distPresent, srcPresent, testNewer }) => {
+      const baseMs = 1_700_000_000_000;
+      const srcMtimeMs = srcPresent ? baseMs : undefined;
+      const distMtimeMs = distPresent
+        ? baseMs + distOffsetSec * 1000
+        : undefined;
+      const pure = evaluateDistFreshness([
+        {
+          distMtimeMs,
+          name: "@lionlang/core",
+          newestSrcFile: "packages/core/src/a.ts",
+          srcMtimeMs,
+        },
+      ]);
+      const expectStale = srcPresent && (!distPresent || distOffsetSec < 0);
+      expect(pure.ok).toBe(!expectStale);
+      if (expectStale) {
+        expect(pure.message).toContain("bun run build");
+      }
+
+      const root = mkdtempSync(join(tmpdir(), "lion-dist-fresh-"));
+      try {
+        if (srcPresent) {
+          mkdirSync(join(root, "packages/core/src/tests"), { recursive: true });
+          const srcFile = join(root, "packages/core/src/a.ts");
+          writeFileSync(srcFile, "export const x = 1;\n");
+          utimesSync(srcFile, baseMs / 1000, baseMs / 1000);
+          if (testNewer) {
+            const testFile = join(root, "packages/core/src/tests/a.test.ts");
+            writeFileSync(testFile, "export {};\n");
+            utimesSync(
+              testFile,
+              (baseMs + 60_000) / 1000,
+              (baseMs + 60_000) / 1000
+            );
+          }
+        }
+        if (distPresent) {
+          mkdirSync(join(root, "packages/core/dist"), { recursive: true });
+          const distFile = join(root, "packages/core/dist/a.mjs");
+          writeFileSync(distFile, "export const x = 1;\n");
+          const distSec = (baseMs + distOffsetSec * 1000) / 1000;
+          utimesSync(distFile, distSec, distSec);
+        }
+        const disk = checkBuiltDistFreshness(root, [
+          {
+            distDir: "packages/core/dist",
+            name: "@lionlang/core",
+            srcDir: "packages/core/src",
+          },
+        ]);
+        expect(disk.ok).toBe(!expectStale);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 20 } }
   );
 });

@@ -1,0 +1,138 @@
+{
+  "title": "Monorepo-wide cycle detection, stale dist fail-fast guard, pre-commit at-risk probe gate, and single-source repo path ops",
+  "context": "Four recurring failure modes reappeared in new disguises during recent multi-worktree merges: (1) `collectToolingRuntimeImports` only scanned three hardcoded `src/` directories (`metrics`, `history`, `cli`) and explicit `.ts` specifiers, leaving top-level CLI scripts and every other workspace package (`site-runtime`, `agent`, `typesafe-ai`, `examples`, `ui`, `repl`) unguarded against runtime circular-import TDZ bugs; (2) running `bun run history write` or pre-commit `policy` / `docs --check` after merging `@lionlang/core` changes without rebuilding `packages/core/dist` silently evaluated stale `dist/` and emitted 20 spurious findings; (3) `ultracite fix` stripping an unused import or refactoring a shared helper broke existing `repo/read` probes that were not caught until 45s into `history write` because `.husky/pre-commit` did not run `history at-risk --staged` after formatting; and (4) `packages/history/src/cache.ts` still duplicated its own `READ_OPS` set and `globBaseDir` helper instead of sharing the canonical definitions from `packages/history/src/repo.ts`.",
+  "decision": "Close all four classes at their root so they cannot recur anywhere in the monorepo: (1) replace hardcoded `TOOLING_SRC_DIRS` in `packages/metrics/src/policy.ts` with dynamic `collectWorkspaceRuntimeImports` scanning every non-core workspace package under `packages/*` (both top-level `*.ts(x)` CLI entrypoints and `src/**/*.ts(x)`, skipping tests, `.d.ts`, and `.gen.ts`, resolving `.ts`, `.tsx`, `.js`, extensionless, and `/index.ts(x)` plus side-effect relative imports) under the existing `module-import-cycle` Datalog rule; (2) add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts` (`write`, `check`, `plan`, `at-risk`) so stale or missing `packages/core/dist` / `packages/cli/dist` fails fast in under 5ms with `Run: bun run build`, and trigger early `bunx turbo build` in `.husky/pre-commit` whenever `packages/(core|cli)/src/` or `specs/` are staged before `policy`, `history at-risk --staged`, and `docs --check`; (3) add `--staged` mode and `parseAtRiskArgs` to `packages/history/src/plan.ts` + `packages/history/history.ts`, and wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy` (post-`ultracite fix`, pre-tests); and (4) export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts`.",
+  "consequences": "Every non-core workspace package and CLI entrypoint is automatically checked for runtime circular imports by `bun run policy` with zero manual directory lists; stale `packages/core/dist` or `packages/cli/dist` can never cause spurious history or pre-commit failures after a merge; refactor- or formatter-broken `repo/*` probes fail fast in seconds during pre-commit before tests run; and `cache.ts` and `plan.ts` stay permanently synchronized on one canonical `REPO_PATH_OPS` and `globBaseDir` implementation.",
+  "alternatives": [
+    {
+      "option": "Add more directories to hardcoded `TOOLING_SRC_DIRS` in `policy.ts`",
+      "rejected": "Still misses new workspace packages and top-level CLI scripts whenever a package is added."
+    },
+    {
+      "option": "Rely on developers remembering to run `bun run build` before `bun run history write` and `bun run history at-risk` after `bun run fix`",
+      "rejected": "Human/agent memory fails repeatedly under concurrent merges; deterministic <5ms freshness guards and pre-commit `at-risk --staged` eliminate the failure class."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "replace hardcoded `TOOLING_SRC_DIRS` in `packages/metrics/src/policy.ts` with dynamic `collectWorkspaceRuntimeImports` scanning every non-core workspace package under `packages/*` (both top-level `*.ts(x)` CLI entrypoints and `src/**/*.ts(x)`, skipping tests, `.d.ts`, and `.gen.ts`, resolving `.ts`, `.tsx`, `.js`, extensionless, and `/index.ts(x)` plus side-effect relative imports)",
+      "says": {
+        "decision": "monorepo-wide-runtime-import-cycle-discovery",
+        "chose": "dynamic-workspace-runtime-import-cycle-scan",
+        "over": ["hardcoded-three-package-src-list"],
+        "area": "metrics",
+        "because": "discovering all non-core packages and CLI entrypoints dynamically prevents circular-import TDZ bugs in any workspace package without maintaining a manual allowlist"
+      }
+    },
+    {
+      "quote": "add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts` (`write`, `check`, `plan`, `at-risk`) so stale or missing `packages/core/dist` / `packages/cli/dist` fails fast in under 5ms with `Run: bun run build`, and trigger early `bunx turbo build` in `.husky/pre-commit` whenever `packages/(core|cli)/src/` or `specs/` are staged",
+      "says": {
+        "decision": "stale-dist-failfast-and-early-precommit-build",
+        "chose": "freshness-guard-in-history-plus-early-precommit-build",
+        "over": ["manual-remember-to-rebuild-before-history"],
+        "area": "record",
+        "because": "failing fast in milliseconds when dist/ lags src/ prevents 45-second runs against stale @lionlang/core/dist from emitting dozens of false findings"
+      }
+    },
+    {
+      "quote": "add `--staged` mode and `parseAtRiskArgs` to `packages/history/src/plan.ts` + `packages/history/history.ts`, and wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy`",
+      "says": {
+        "decision": "precommit-staged-at-risk-probe-gate",
+        "chose": "staged-at-risk-preflight-in-precommit-after-ultracite",
+        "over": ["manual-at-risk-before-formatting"],
+        "area": "process",
+        "because": "running history at-risk --staged in pre-commit after ultracite fix catches both refactor-broken and formatter-broken repo/* probes before slow tests run"
+      }
+    },
+    {
+      "quote": "export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts`",
+      "says": {
+        "decision": "single-source-repo-path-ops-and-glob-base-dir",
+        "chose": "shared-repo-path-ops-and-glob-base-dir-in-repo-ts",
+        "over": ["duplicate-read-ops-in-cache-ts"],
+        "area": "record",
+        "because": "sharing REPO_PATH_OPS and globBaseDir across cache.ts and plan.ts eliminates duplicate op-list drift permanently"
+      }
+    },
+    {
+      "quote": "replace hardcoded `TOOLING_SRC_DIRS` in `packages/metrics/src/policy.ts` with dynamic `collectWorkspaceRuntimeImports` scanning every non-core workspace package under `packages/*`",
+      "says": {
+        "rule": "policy-scans-all-workspace-packages-for-runtime-cycles",
+        "holds": true,
+        "statement": "bun run policy dynamically discovers every non-core package under packages/* (including top-level CLI scripts) to check module-import-cycle with zero hardcoded package lists",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "monorepo-runtime-import-cycle-coverage", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts` (`write`, `check`, `plan`, `at-risk`) so stale or missing `packages/core/dist` / `packages/cli/dist` fails fast in under 5ms with `Run: bun run build`, and trigger early `bunx turbo build` in `.husky/pre-commit` whenever `packages/(core|cli)/src/` or `specs/` are staged",
+      "says": {
+        "rule": "history-and-precommit-guard-stale-built-dist",
+        "holds": true,
+        "statement": "history commands fail fast when packages/core/dist or packages/cli/dist is older than non-test src/ files, and pre-commit builds early when core/cli/specs are staged",
+        "area": "record",
+        "predicts": [
+          { "behavior": "stale-dist-failfast-guard", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "add `--staged` mode and `parseAtRiskArgs` to `packages/history/src/plan.ts` + `packages/history/history.ts`, and wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy`",
+      "says": {
+        "rule": "precommit-runs-staged-at-risk-probe-preflight",
+        "holds": true,
+        "statement": ".husky/pre-commit runs bun run history at-risk --staged after ultracite fix and policy so broken repo/* probes fail fast before affected tests",
+        "area": "process",
+        "predicts": [
+          { "behavior": "precommit-staged-at-risk-probe-gate", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts`",
+      "says": {
+        "rule": "history-cache-and-plan-share-repo-path-ops",
+        "holds": true,
+        "statement": "packages/history/src/cache.ts and packages/history/src/plan.ts share REPO_PATH_OPS and globBaseDir from packages/history/src/repo.ts without duplicate op sets",
+        "area": "record",
+        "predicts": [
+          { "behavior": "single-source-repo-path-ops", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "dynamic `collectWorkspaceRuntimeImports` scanning every non-core workspace package under `packages/*`",
+      "says": {
+        "behavior": "monorepo-runtime-import-cycle-coverage",
+        "is": "supported",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts`",
+      "says": {
+        "behavior": "stale-dist-failfast-guard",
+        "is": "supported",
+        "area": "record"
+      }
+    },
+    {
+      "quote": "wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy`",
+      "says": {
+        "behavior": "precommit-staged-at-risk-probe-gate",
+        "is": "supported",
+        "area": "process"
+      }
+    },
+    {
+      "quote": "export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts`",
+      "says": {
+        "behavior": "single-source-repo-path-ops",
+        "is": "supported",
+        "area": "record"
+      }
+    }
+  ]
+}

@@ -9,12 +9,18 @@ import {
   formatPlanReport,
   PROBE_ALIAS_SUGGESTIONS,
   PROBE_BUILTIN_CHEATSHEET,
+  parseAtRiskArgs,
   probeFailureHint,
   probePathsOf,
 } from "../plan.ts";
 import type { Probe } from "../probes.ts";
 import type { Notes } from "../record.ts";
-import { REPO_PATH_OPS, REPO_READ_OPS, repositoryFunctions } from "../repo.ts";
+import {
+  globBaseDir,
+  REPO_PATH_OPS,
+  REPO_READ_OPS,
+  repositoryFunctions,
+} from "../repo.ts";
 
 const LESSON_ID_RE = /^[a-z][a-z0-9-]{2,10}$/;
 const flagArb = Arbitrary.schema(Schema.Boolean);
@@ -304,5 +310,30 @@ describe("plan probe lints, diagnostics, and at-risk path analysis", () => {
       expect(formatted).toContain("1 at-risk regressions");
     },
     { arbitrary: { runs: 24 } }
+  );
+
+  it.prop(
+    "parseAtRiskArgs selects staged vs ref mode and globBaseDir normalizes leading ./ and glob suffixes identically",
+    {
+      dir: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      hasLeadingDot: flagArb,
+      ref: Arbitrary.schema(Schema.Literals(["HEAD", "main", "HEAD~1"])),
+      staged: flagArb,
+    },
+    ({ dir, hasLeadingDot, ref, staged }) => {
+      expect(parseAtRiskArgs(staged ? ["--staged"] : [ref])).toEqual(
+        staged ? { kind: "staged" } : { kind: "ref", ref }
+      );
+      expect(parseAtRiskArgs([])).toEqual({ kind: "ref", ref: "HEAD" });
+      const prefix = hasLeadingDot ? "./" : "";
+      expect(globBaseDir(`${prefix}policy/${dir}/*.json`)).toBe(
+        `policy/${dir}`
+      );
+      expect(globBaseDir(`${prefix}*.json`)).toBe(".");
+      expect(globBaseDir(`${prefix}packages/${dir}`)).toBe(`packages/${dir}`);
+    },
+    { arbitrary: { runs: 25 } }
   );
 });

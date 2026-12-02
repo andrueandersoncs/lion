@@ -27,10 +27,13 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { ownEnvironment } from "./git.ts";
 import type { Pages } from "./pages.ts";
 import type { Probe, Said } from "./probes.ts";
+import { globBaseDir, REPO_PATH_OPS } from "./repo.ts";
 import { RESEARCH } from "./research.ts";
 
 const CACHE_VERSION = 3;
-const READ_OPS = new Set(["repo/read", "repo/json", "repo/files"]);
+const CACHE_READ_OPS: ReadonlySet<string> = new Set(
+  REPO_PATH_OPS.filter((op) => op !== "repo/run")
+);
 const SKIPPED_DIRS = new Set([".cache", ".claude", ".git", "node_modules"]);
 const CORE_SRC = "packages/core/src";
 const CORE_DIST = "packages/core/dist";
@@ -38,7 +41,6 @@ const CLI_DIST = "packages/cli/dist";
 const RUNTIME_INPUTS = [CORE_SRC, CORE_DIST, CLI_DIST] as const;
 const DIST_BUILD_RE = /(?:^|\s)tsdown(?:\s|$)|--outdir\s+dist\b|\bdist\//;
 const HAS_GLOB = /[*?]/;
-const LEADING_DOT_SLASH = /^\.\//;
 const HISTORY_GENERATED_PAGES = new Set([
   "CHANGELOG.md",
   "DECISIONS.md",
@@ -191,7 +193,7 @@ const recordReadCall = (
   if (term[0] === "repo/run") {
     return false;
   }
-  if (typeof term[0] === "string" && READ_OPS.has(term[0])) {
+  if (typeof term[0] === "string" && CACHE_READ_OPS.has(term[0])) {
     const named = literalString(term[1]);
     if (named === undefined) {
       return false;
@@ -244,18 +246,6 @@ export const shouldCacheProbeObservation = (observation: {
   readonly is: string;
   readonly says: Said | undefined;
 }): boolean => observation.is !== "error" && observation.says !== undefined;
-
-const globBaseDir = (pattern: string): string => {
-  const parts = pattern.replace(LEADING_DOT_SLASH, "").split("/");
-  const base: string[] = [];
-  for (const part of parts) {
-    if (HAS_GLOB.test(part)) {
-      break;
-    }
-    base.push(part);
-  }
-  return base.length === 0 ? "." : base.join("/");
-};
 
 const walkFilesSorted = (dir: string): string[] => {
   const out: string[] = [];

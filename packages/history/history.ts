@@ -28,12 +28,14 @@ import {
   readReportCache,
   writeReportCache,
 } from "./src/cache.ts";
+import { checkBuiltDistFreshness } from "./src/dist-freshness.ts";
 import { buildModel, savedModel } from "./src/model.ts";
 import { checkModel, pagesOf, reportTextsOf, writePages } from "./src/pages.ts";
 import {
   checkAtRiskProbes,
   checkPlan,
   checkUnclaimedCommits,
+  parseAtRiskArgs,
   parseNewNoteArgs,
   writePlanScaffold,
 } from "./src/plan.ts";
@@ -42,7 +44,7 @@ import { REPOSITORY } from "./src/record.ts";
 import { RESEARCH } from "./src/research.ts";
 
 const USAGE =
-  "Usage: bun run history write | check | plan <topic or file> | new-note <topic> [--area <area>] [--behavior <word>] [--title <title>] | at-risk [ref] | unclaimed [ref] | merge-probes <ref> | ask <expression or file>";
+  "Usage: bun run history write | check | plan <topic or file> | new-note <topic> [--area <area>] [--behavior <word>] [--title <title>] | at-risk [--staged | ref] | unclaimed [ref] | merge-probes <ref> | ask <expression or file>";
 
 /** What a command printed, and whether it succeeded. */
 interface Outcome {
@@ -50,10 +52,63 @@ interface Outcome {
   readonly text: string;
 }
 
+const withFreshDist = (
+  runCommand: () => Effect.Effect<Outcome, unknown>
+): Effect.Effect<Outcome, unknown> => {
+  const rebuilt = ensureBuiltPackagesFresh(REPOSITORY);
+  if (!rebuilt.ok) {
+    return Effect.succeed({
+      ok: false,
+      text: `Failed to rebuild stale workspace package(s): ${rebuilt.rebuilt.join(", ")}`,
+    });
+  }
+  const freshness = checkBuiltDistFreshness(REPOSITORY);
+  if (!freshness.ok) {
+    return Effect.succeed({
+      ok: false,
+      text: freshness.message ?? "Built dist/ is stale. Run: bun run build",
+    });
+  }
+  return runCommand();
+};
+
 const expressionOf = (argument: string): unknown =>
   JSON.parse(
     existsSync(argument) ? readFileSync(argument, "utf8") : argument
   ) as unknown;
+
+const cachedCheckOutcome = (
+  fingerprint: string | undefined
+): Outcome | undefined => {
+  if (
+    fingerprint === undefined ||
+    !existsSync(join(REPOSITORY, RESEARCH, "model.json"))
+  ) {
+    return undefined;
+  }
+  const cached = readReportCache(REPOSITORY);
+  if (
+    cached === undefined ||
+    cached.fingerprint !== fingerprint ||
+    !cached.ok
+  ) {
+    return undefined;
+  }
+  const outOfDate = checkCachedPages(REPOSITORY, cached.pages);
+  if (outOfDate.length === 0) {
+    return { ok: true, text: cached.checkText };
+  }
+  return {
+    ok: false,
+    text: [
+      ...outOfDate.map(
+        (name) =>
+          `✗ ${name} is not what the model writes. Run: bun run history write`
+      ),
+      "The model does not hold.",
+    ].join("\n"),
+  };
+};
 
 /**
  * Automatically runs `bun run build` whenever any `dist/`-producing workspace
@@ -79,6 +134,32 @@ export const ensureBuiltPackagesFresh = (
   return { ok: runBuild(repository), rebuilt: stale };
 };
 
+const cachedWriteOutcome = (
+  fingerprint: string | undefined
+): Outcome | undefined => {
+  if (
+    fingerprint === undefined ||
+    !existsSync(join(REPOSITORY, RESEARCH, "model.json"))
+  ) {
+    return undefined;
+  }
+  const cached = readReportCache(REPOSITORY);
+  if (
+    cached === undefined ||
+    cached.fingerprint !== fingerprint ||
+    !cached.ok
+  ) {
+    return undefined;
+  }
+  const written = writePages(cached.pages, REPOSITORY);
+  return {
+    ok: true,
+    text: [...written.map((page) => `wrote ${page}`), cached.writeText].join(
+      "\n"
+    ),
+  };
+};
+
 const COMMANDS: Record<
   string,
   (args: readonly string[]) => Effect.Effect<Outcome, unknown>
@@ -93,59 +174,45 @@ const COMMANDS: Record<
           });
           return { ok: true, text: JSON.stringify(value, null, 2) };
         }),
-  "at-risk": ([argument]) => checkAtRiskProbes(REPOSITORY, argument ?? "HEAD"),
+  "at-risk": (args) =>
+    withFreshDist(() => checkAtRiskProbes(REPOSITORY, parseAtRiskArgs(args))),
   check: () =>
-    Effect.gen(function* () {
-      const fresh = ensureBuiltPackagesFresh(REPOSITORY);
-      if (!fresh.ok) {
-        return {
-          ok: false,
-          text: `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`,
-        };
-      }
-      const useCache = !isHistoryCacheDisabled();
-      const fingerprint = useCache ? historyFingerprint(REPOSITORY) : undefined;
-      const modelExists = existsSync(join(REPOSITORY, RESEARCH, "model.json"));
-      if (fingerprint !== undefined && modelExists) {
-        const cached = readReportCache(REPOSITORY);
-        if (
-          cached !== undefined &&
-          cached.fingerprint === fingerprint &&
-          cached.ok
-        ) {
-          const outOfDate = checkCachedPages(REPOSITORY, cached.pages);
-          if (outOfDate.length === 0) {
-            return { ok: true, text: cached.checkText };
-          }
-          const lines = [
-            ...outOfDate.map(
-              (name) =>
-                `✗ ${name} is not what the model writes. Run: bun run history write`
-            ),
-            "The model does not hold.",
-          ];
-          return { ok: false, text: lines.join("\n") };
+    withFreshDist(() =>
+      Effect.gen(function* () {
+        const fresh = ensureBuiltPackagesFresh(REPOSITORY);
+        if (!fresh.ok) {
+          return {
+            ok: false,
+            text: `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`,
+          };
         }
-      }
-      const built = yield* buildModel(REPOSITORY);
-      const pages = yield* pagesOf(built.database, REPOSITORY);
-      const report = yield* checkModel(built, REPOSITORY, undefined, pages);
-      if (
-        fingerprint !== undefined &&
-        report.ok &&
-        built.problems.length === 0
-      ) {
-        const { checkText, writeText } = reportTextsOf(report);
-        writeReportCache(REPOSITORY, {
-          checkText,
-          fingerprint,
-          ok: true,
-          pages,
-          writeText,
-        });
-      }
-      return { ok: report.ok, text: report.text };
-    }),
+        const fingerprint = isHistoryCacheDisabled()
+          ? undefined
+          : historyFingerprint(REPOSITORY);
+        const cached = cachedCheckOutcome(fingerprint);
+        if (cached !== undefined) {
+          return cached;
+        }
+        const built = yield* buildModel(REPOSITORY);
+        const pages = yield* pagesOf(built.database, REPOSITORY);
+        const report = yield* checkModel(built, REPOSITORY, undefined, pages);
+        if (
+          fingerprint !== undefined &&
+          report.ok &&
+          built.problems.length === 0
+        ) {
+          const { checkText, writeText } = reportTextsOf(report);
+          writeReportCache(REPOSITORY, {
+            checkText,
+            fingerprint,
+            ok: true,
+            pages,
+            writeText,
+          });
+        }
+        return { ok: report.ok, text: report.text };
+      })
+    ),
   "merge-probes": ([argument]) =>
     argument === undefined
       ? Effect.succeed({ ok: false, text: USAGE })
@@ -167,66 +234,55 @@ const COMMANDS: Record<
   plan: ([argument]) =>
     argument === undefined
       ? Effect.succeed({ ok: false, text: USAGE })
-      : checkPlan(REPOSITORY, argument),
+      : withFreshDist(() => checkPlan(REPOSITORY, argument)),
   unclaimed: ([argument]) =>
     Effect.sync(() => checkUnclaimedCommits(REPOSITORY, argument ?? "main")),
   write: () =>
-    Effect.gen(function* () {
-      const fresh = ensureBuiltPackagesFresh(REPOSITORY);
-      if (!fresh.ok) {
-        return {
-          ok: false,
-          text: `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`,
-        };
-      }
-      const useCache = !isHistoryCacheDisabled();
-      const fingerprint = useCache ? historyFingerprint(REPOSITORY) : undefined;
-      const modelExists = existsSync(join(REPOSITORY, RESEARCH, "model.json"));
-      if (fingerprint !== undefined && modelExists) {
-        const cached = readReportCache(REPOSITORY);
-        if (
-          cached !== undefined &&
-          cached.fingerprint === fingerprint &&
-          cached.ok
-        ) {
-          const written = writePages(cached.pages, REPOSITORY);
+    withFreshDist(() =>
+      Effect.gen(function* () {
+        const fresh = ensureBuiltPackagesFresh(REPOSITORY);
+        if (!fresh.ok) {
           return {
-            ok: true,
-            text: [
-              ...written.map((page) => `wrote ${page}`),
-              cached.writeText,
-            ].join("\n"),
+            ok: false,
+            text: `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`,
           };
         }
-      }
-      const built = yield* buildModel(REPOSITORY);
-      if (built.problems.length > 0) {
-        const { text } = yield* checkModel(built, REPOSITORY, {});
+        const fingerprint = isHistoryCacheDisabled()
+          ? undefined
+          : historyFingerprint(REPOSITORY);
+        const cached = cachedWriteOutcome(fingerprint);
+        if (cached !== undefined) {
+          return cached;
+        }
+        const built = yield* buildModel(REPOSITORY);
+        if (built.problems.length > 0) {
+          const { text } = yield* checkModel(built, REPOSITORY, {});
+          return {
+            ok: false,
+            text: `${text}\nNo page was written: the model is missing the notes above.`,
+          };
+        }
+        const pages = yield* pagesOf(built.database, REPOSITORY);
+        const written = writePages(pages, REPOSITORY);
+        const report = yield* checkModel(built, REPOSITORY, pages);
+        if (fingerprint !== undefined && report.ok) {
+          const { checkText, writeText } = reportTextsOf(report);
+          writeReportCache(REPOSITORY, {
+            checkText,
+            fingerprint,
+            ok: true,
+            pages,
+            writeText,
+          });
+        }
         return {
-          ok: false,
-          text: `${text}\nNo page was written: the model is missing the notes above.`,
+          ok: report.ok,
+          text: [...written.map((page) => `wrote ${page}`), report.text].join(
+            "\n"
+          ),
         };
-      }
-      const pages = yield* pagesOf(built.database, REPOSITORY);
-      const written = writePages(pages, REPOSITORY);
-      const report = yield* checkModel(built, REPOSITORY, pages);
-      if (fingerprint !== undefined && report.ok) {
-        const { checkText, writeText } = reportTextsOf(report);
-        writeReportCache(REPOSITORY, {
-          checkText,
-          fingerprint,
-          ok: true,
-          pages,
-          writeText,
-        });
-      }
-      return {
-        ok: report.ok,
-        text: [...written.map((page) => `wrote ${page}`), report.text].join(
-          "\n"
-        ),
-      };
-    }),
+      })
+    ),
 };
 
 /**
