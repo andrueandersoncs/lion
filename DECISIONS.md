@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 360 questions have been decided, 183 records explain them, and of what the records assert, 982 hold when Lion is run, 0 are broken, 531 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 361 questions have been decided, 184 records explain them, and of what the records assert, 985 hold when Lion is run, 0 are broken, 532 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -366,6 +366,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`extract-preemit-spec-lint-and-stage-parity`](#extract-preemit-spec-lint-and-stage-parity) | `fail-fast-spec-lint-and-stage-parity` | [Pre-emit spec lint and Stage-0 parity in extract, Map-cached quote verification, and actionable hints in history plan and policy](#extract-lint-quote-cache-and-diagnostic-hints) |
 | 2026-12-02 | [`ast-reanchor-reach-known-files-and-mutate-ignore-stale`](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) | `known-files-for-map-ast-reanchor-111-and-mutate-ignore-stale` | [Fix affected --map --only fan-out via knownFilesForMap, switch mutation re-anchoring to TypeScript AST tokenization (ratcheting ceiling to 111), and add mutate --ignore-stale](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) |
 | 2026-12-02 | [`post-merge-ff-sentinel-guard`](#post-merge-ff-sentinel-guard) | `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep` | [Skip post-merge generated regeneration on fast-forward pulls and clear stale sentinels before merge-main](#post-merge-ff-sentinel-guard) |
+| 2026-12-02 | [`per-file-friction-ledger`](#per-file-friction-ledger) | `additive-per-file-friction-ledger-directory` | [Support conflict-free per-topic policy/friction/*.json files alongside policy/friction.json](#per-file-friction-ledger) |
 
 <a id="program-representation"></a>
 
@@ -8442,3 +8443,35 @@ Recorded 2026-12-02 in `history/notes/post-merge-ff-sentinel-guard.json`.
 - Holds when Lion is run: rule `post-merge-skips-fast-forward-and-clears-stale-sentinels` holds. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`"
 - Holds when Lion is run: `post-merge-ff-sentinel-guard` is `supported`. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`"
 - Holds when Lion is run: `post-merge-ff-sentinel-guard` exists. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts`"
+
+<a id="per-file-friction-ledger"></a>
+
+## per-file-friction-ledger
+
+Now: `additive-per-file-friction-ledger-directory`.
+
+- 2026-12-02 `per-file-friction-ledger`: `additive-per-file-friction-ledger-directory` over `union-merge-on-json-array`, `delete-monolithic-policy-friction-json`: "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation, dogfood `policy/friction/per-file-friction-ledger.json` for this lesson, and update `docs-model/repo/agents.json` (rebuilt via `bun run docs`) to guide agents to add new lessons under `policy/friction/<topic>.json` (or `policy/friction.json`)." (`per-file-friction-ledger.json`)
+
+<a id="per-file-friction-ledger"></a>
+
+### Support conflict-free per-topic policy/friction/*.json files alongside policy/friction.json
+
+Recorded 2026-12-02 in `history/notes/per-file-friction-ledger.json`.
+
+**Context.** Concurrent worktree branches recording promoted friction lessons in the single shared JSON array `policy/friction.json` repeatedly collide on the trailing comma at the end of the file (just as monolithic `probes.json` did before being split into `history/research/probes/*.json`). Keeping `policy/friction.json` intact preserves backward compatibility with existing probes and docs while loading all `policy/friction/*.json` files eliminates concurrent append conflicts.
+
+**Decision.** Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation, dogfood `policy/friction/per-file-friction-ledger.json` for this lesson, and update `docs-model/repo/agents.json` (rebuilt via `bun run docs`) to guide agents to add new lessons under `policy/friction/<topic>.json` (or `policy/friction.json`).
+
+**Consequences.** Concurrent branches can each add `policy/friction/<topic>.json` with zero merge conflicts while every lesson continues to be validated by `bun run policy` (`invalid-friction-lesson`, `unbacked-friction-gate`, and key uniqueness on `id`) and existing `policy/friction.json` entries remain untouched.
+
+**Alternatives considered.**
+
+- Apply `merge=union` to `policy/friction.json`. Git line-level union merge produces invalid JSON syntax (missing or trailing commas) when two branches append elements to the end of a JSON array.
+- Delete `policy/friction.json` and migrate every existing entry immediately. Would undo an existing recorded probe constraint (`policy-friction-promotion-ledger`) and create a large merge conflict with concurrent branches still appending to `policy/friction.json`.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `per-file-friction-ledger`: `additive-per-file-friction-ledger-directory`. "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation, dogfood `policy/friction/per-file-friction-ledger.json` for this lesson, and update `docs-model/repo/agents.json` (rebuilt via `bun run docs`) to guide agents to add new lessons under `policy/friction/<topic>.json` (or `policy/friction.json`)."
+- Holds when Lion is run: rule `policy-loads-per-file-friction-lessons` holds. "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation"
+- Holds when Lion is run: `per-file-friction-ledger-support` is `supported`. "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation"
+- Holds when Lion is run: `per-file-friction-ledger` exists. "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers"
