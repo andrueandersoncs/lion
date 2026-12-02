@@ -505,6 +505,26 @@
     }
   ],
   [
+    "relation",
+    "turbo_duplicate_key",
+    ["key"],
+    {
+      "certified": true,
+      "description": "Object key duplicated within the same JSON object in turbo.json",
+      "key": ["key"]
+    }
+  ],
+  [
+    "relation",
+    "turbo_build_task",
+    ["task", "excludes_tests"],
+    {
+      "certified": true,
+      "description": "Build task in turbo.json and whether its inputs exclude test files",
+      "key": ["task"]
+    }
+  ],
+  [
     "fact",
     ["forbidden_io_target", "fs"],
     ["forbidden_io_target", "http"],
@@ -1074,5 +1094,15 @@
       "defined in multiple friction ledger files"
     ],
     ["duplicate_friction_lesson", "?id"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "turbo-duplicate-key", "?key", "turbo.json"],
+    ["turbo_duplicate_key", "?key"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "turbo-build-hashes-tests", "?task", "turbo.json"],
+    ["turbo_build_task", "?task", false]
   ]
 ]

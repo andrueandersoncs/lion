@@ -13,6 +13,8 @@
  *                                     a transient MERGE_HEAD / index.lock blocker
  */
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
@@ -22,6 +24,7 @@ import {
   classifyPostMergeDirtyFiles,
   decideFastForwardRetry,
   evaluateMergeReadiness,
+  findAccidentalBareMainWorktree,
   findMainWorktree,
   inspectWorktreeGitState,
   isTransientMainBlocker,
@@ -104,12 +107,21 @@ const probeReadiness = (
   const porcelain = gitOut(REPOSITORY, ["worktree", "list", "--porcelain"]);
   const entries = parseWorktreeList(porcelain);
   const mainEntry = findMainWorktree(entries, mainBranch);
+  const bareMainEntry =
+    mainEntry === undefined
+      ? findAccidentalBareMainWorktree(entries, (dir) =>
+          existsSync(join(dir, "package.json"))
+        )
+      : undefined;
   const currentState = inspectWorktreeGitState(REPOSITORY);
   const mainState =
     mainEntry === undefined
       ? undefined
       : inspectWorktreeGitState(mainEntry.path);
   const readiness = evaluateMergeReadiness({
+    ...(bareMainEntry === undefined
+      ? {}
+      : { bareMainPath: bareMainEntry.path }),
     current: currentState,
     main: mainState,
     mainBranch,
