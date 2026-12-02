@@ -1,0 +1,44 @@
+Lion CLI & host capabilities probed for Strata research with @lionlang/cli 0.24.0 (core 0.25.0) at commit c63bac9, 2026-12-02.
+
+== CLI subcommands
+shipped_subcommands: repl, worker, artifact, ui, check, schema, ossie, ingest, inspect, diff, serve, mcp
+subcommand_view: false
+subcommand_holes: false
+subcommand_edit: false
+subcommand_find: false
+subcommand_refs: false
+subcommand_doc: false
+subcommand_skill: false
+subcommand_rename: false
+subcommand_move: false
+subcommand_check-certificate: false
+subcommand_merge-file: false
+
+== lion check on typed hole
+exit=0
+[]
+
+== lion check on prose claim in relation description
+exit=0
+[]
+
+== lion check on unclosed branch resource
+exit=0
+[]
+
+== Lambda contract check elision
+sf_lambda_has_proven_contract_elision: false
+
+== Proof caching, unsat-core replay, rlimit, hash-consing in core
+core_has_unsat_core_proof_cache: false
+core_has_deterministic_rlimit: false
+core_has_hash_consed_smt_terms: false
+
+== Agent onboarding & measured stdlib Cost annotations
+llms_txt_bytes: 17208
+llms_full_txt_bytes: 550281
+stdlib_cost_big_o_clauses_in_llms_full: 0
+single_file_executable_learn_lion_exists: false
+
+== Live verified hot-swap in CLI
+serve_has_live_verified_hotswap: false

@@ -10,6 +10,7 @@ import { atLeast, counted, countOf, failureRecord, isCatchable, raised, takes, w
 import { apply, call } from "@/evaluation/special-forms/function";
 import { builtBy, type LionFunction, logicFunction } from "@/logic/terms";
 import { reset, shift } from "@/modules/lib/continuations";
+import { createContractMock, runHole } from "@/modules/lib/mock";
 
 /** Calls a function with `obj` as `this`, and with the arguments given and then the items of the last, a list, as Scheme's `apply` and JavaScript's `Function.prototype.apply` spread it: `["func/apply", f, null, 1, ["array/make", 2, 3]]` is `[f, 1, 2, 3]`. A Lion function returns an Effect, which runs, so the result is what calling the function directly returns. */
 const applying: LionFunction = takes(atLeast(3), ((fn: unknown, obj: unknown, ...args: unknown[]) => {
@@ -37,4 +38,4 @@ export const module = { "symbol": Symbol("func"), "bind": takes(atLeast(2), ((fn
   console.error(error);
   throw error;
 })) : called;
-})))), partial, "catch": takes(2, ((thunk: unknown, handler: unknown) => Effect.catchIf(call(thunk), isCatchable, ((error) => call(handler, failureRecord(error)))))), "reset": takes(1, reset), "shift": takes(1, shift), "raise": takes(1, ((value: unknown) => Effect.fail(raised(value)))) };
+})))), partial, "catch": takes(2, ((thunk: unknown, handler: unknown) => Effect.catchIf(call(thunk), isCatchable, ((error) => call(handler, failureRecord(error)))))), "reset": takes(1, reset), "shift": takes(1, shift), "raise": takes(1, ((value: unknown) => Effect.fail(raised(value)))), "hole": takes([1, 3], runHole), "mock": takes(1, createContractMock) };
