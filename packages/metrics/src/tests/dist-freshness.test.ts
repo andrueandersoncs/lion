@@ -1,0 +1,160 @@
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "@effect/vitest";
+import { Arbitrary, Schema } from "effect";
+import {
+  buildFilteredTurboArgs,
+  discoverDistExportingPackages,
+  findStaleBuiltPackages,
+} from "../dist-freshness.ts";
+import { REPOSITORY } from "../sources.ts";
+
+const bool = Arbitrary.schema(Schema.Boolean);
+const pkgSlug = Arbitrary.schema(
+  Schema.String.check(
+    Schema.isMinLength(2),
+    Schema.isMaxLength(12),
+    Schema.isPattern(/^[a-z][a-z0-9-]*$/)
+  )
+);
+
+describe("built dist/ freshness detection and filtered Turbo rebuild planning", () => {
+  it.prop(
+    "discoverDistExportingPackages selects only packages with scripts.build, src/, and dist/ exports, excluding non-dist packages like site-runtime and repl",
+    {
+      hasBuildScript: bool,
+      hasDistExport: bool,
+      hasSrcDir: bool,
+      slug: pkgSlug,
+    },
+    ({ hasBuildScript, hasDistExport, hasSrcDir, slug }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-dist-discover-"));
+      try {
+        const pkgDir = join(root, "packages", slug);
+        mkdirSync(pkgDir, { recursive: true });
+        if (hasSrcDir) {
+          mkdirSync(join(pkgDir, "src"), { recursive: true });
+        }
+        writeFileSync(
+          join(pkgDir, "package.json"),
+          JSON.stringify({
+            ...(hasDistExport ? { exports: { ".": "./dist/index.mjs" } } : {}),
+            name: `@lionlang/${slug}`,
+            scripts: hasBuildScript ? { build: "tsdown" } : {},
+          })
+        );
+        const discovered = discoverDistExportingPackages(root);
+        const shouldDiscover = hasBuildScript && hasSrcDir && hasDistExport;
+        expect(discovered.map((p) => p.name)).toEqual(
+          shouldDiscover ? [`@lionlang/${slug}`] : []
+        );
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 32 } }
+  );
+
+  it.prop(
+    "findStaleBuiltPackages detects missing-dist, missing-entry, and src-newer while ignoring newer test files",
+    {
+      scenario: Arbitrary.schema(
+        Schema.Literals([
+          "fresh",
+          "missing-dist",
+          "missing-entry",
+          "src-newer",
+          "only-test-newer",
+        ])
+      ),
+      slug: pkgSlug,
+    },
+    ({ scenario, slug }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-dist-stale-"));
+      try {
+        const pkgDir = join(root, "packages", slug);
+        const srcDir = join(pkgDir, "src");
+        const testsDir = join(srcDir, "tests");
+        const distDir = join(pkgDir, "dist");
+        mkdirSync(testsDir, { recursive: true });
+
+        const pkgJsonPath = join(pkgDir, "package.json");
+        const srcFile = join(srcDir, "index.ts");
+        const testFile = join(testsDir, "index.test.ts");
+        const distFile = join(distDir, "index.mjs");
+        const otherDistFile = join(distDir, "other.mjs");
+
+        writeFileSync(
+          pkgJsonPath,
+          JSON.stringify({
+            exports: { ".": "./dist/index.mjs" },
+            name: `@lionlang/${slug}`,
+            scripts: { build: "tsdown" },
+          })
+        );
+        writeFileSync(srcFile, "export const x = 1;\n");
+        writeFileSync(testFile, "export const t = 1;\n");
+
+        const tOld = new Date(1_700_000_000_000);
+        const tMid = new Date(1_700_000_060_000);
+        const tNew = new Date(1_700_000_120_000);
+        utimesSync(pkgJsonPath, tOld, tOld);
+        utimesSync(srcFile, tOld, tOld);
+        utimesSync(testFile, tOld, tOld);
+
+        if (scenario !== "missing-dist") {
+          mkdirSync(distDir, { recursive: true });
+          if (scenario === "missing-entry") {
+            writeFileSync(otherDistFile, "export const y = 2;\n");
+            utimesSync(otherDistFile, tMid, tMid);
+          } else {
+            writeFileSync(distFile, "export const x = 1;\n");
+            utimesSync(distFile, tMid, tMid);
+          }
+        }
+        if (scenario === "src-newer") {
+          utimesSync(srcFile, tNew, tNew);
+        } else if (scenario === "only-test-newer") {
+          utimesSync(testFile, tNew, tNew);
+        }
+
+        const stale = findStaleBuiltPackages(root);
+        if (scenario === "fresh" || scenario === "only-test-newer") {
+          expect(stale).toEqual([]);
+        } else {
+          expect(stale).toEqual([
+            {
+              dir: `packages/${slug}`,
+              name: `@lionlang/${slug}`,
+              reason: scenario,
+            },
+          ]);
+          expect(buildFilteredTurboArgs(stale)).toEqual([
+            "run",
+            "build",
+            `--filter=@lionlang/${slug}`,
+          ]);
+        }
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it("discovers live dist-exporting packages (@lionlang/core, @lionlang/cli, @lionlang/ui) without site-runtime or repl", () => {
+    const names = discoverDistExportingPackages(REPOSITORY).map((p) => p.name);
+    expect(names).toContain("@lionlang/core");
+    expect(names).toContain("@lionlang/cli");
+    expect(names).toContain("@lionlang/ui");
+    expect(names).not.toContain("@lionlang/site-runtime");
+    expect(names).not.toContain("@lionlang/repl");
+  });
+});
