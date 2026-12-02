@@ -4,7 +4,7 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "md", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["define", "md", ["repo/read", "packages/metrics/src/git-env.ts"]],
       ["define", "rg", ["repo/read", "packages/metrics/src/regen.ts"]],
       ["define", "mm", ["repo/read", "packages/metrics/src/merge-main.ts"]],
       ["define", "fric", ["repo/read", "policy/friction/git-env-and-precommit-docs-cache.json"]],

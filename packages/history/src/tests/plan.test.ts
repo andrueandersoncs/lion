@@ -14,6 +14,7 @@ import {
   buildPlanScaffold,
   type CommitSummary,
   evaluatePlan,
+  findAtRiskProbes,
   findUnclaimedCommits,
   findUnquotedProbeBindingErrors,
   formatClaimScaffold,
@@ -22,12 +23,14 @@ import {
   formatSaysSchemaHint,
   parseNewNoteArgs,
   probeFailureHint,
+  probePathsOf,
   validateTopicFrictionLedger,
   validPlanAreas,
   writePlanScaffold,
 } from "../plan.ts";
 import type { Probe } from "../probes.ts";
 import type { Notes } from "../record.ts";
+import { REPO_PATH_OPS, REPO_READ_OPS, repositoryFunctions } from "../repo.ts";
 
 const LESSON_ID_RE = /^[a-z][a-z0-9-]{2,10}$/;
 
@@ -694,5 +697,57 @@ describe("plan evaluation in Lion", () => {
       }
     },
     { arbitrary: { runs: 12 } }
+  );
+
+  it.prop(
+    "REPO_READ_OPS matches repositoryFunctions keys and probePathsOf / findAtRiskProbes match exact files and repo/files globs",
+    {
+      stem: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      touchesTarget: flagArb,
+    },
+    ({ stem, touchesTarget }) => {
+      const fns = repositoryFunctions(tmpdir(), {});
+      expect(Object.keys(fns).sort()).toEqual([...REPO_READ_OPS].sort());
+      for (const op of REPO_PATH_OPS) {
+        expect(REPO_READ_OPS).toContain(op);
+      }
+
+      const targetFile = `packages/metrics/src/${stem}.ts`;
+      const globFile = `policy/friction/${stem}.json`;
+      const probes = [
+        {
+          file: "history/research/probes/a.json",
+          probe: {
+            area: "metrics",
+            case: "exact-probe",
+            program: ["repo/read", targetFile],
+          } satisfies Probe,
+        },
+        {
+          file: "history/research/probes/b.json",
+          probe: {
+            area: "metrics",
+            case: "glob-probe",
+            program: ["repo/files", "policy/friction/*.json"],
+          } satisfies Probe,
+        },
+      ];
+      expect(probePathsOf(probes[0]?.probe.program)).toEqual([targetFile]);
+      expect(probePathsOf(probes[1]?.probe.program)).toEqual([
+        "policy/friction",
+      ]);
+
+      const changed = touchesTarget
+        ? [targetFile, globFile]
+        : ["packages/core/src/unrelated.ts"];
+      const hit = findAtRiskProbes(probes, changed);
+      expect(hit.map((h) => h.file)).toEqual(
+        touchesTarget
+          ? ["history/research/probes/a.json", "history/research/probes/b.json"]
+          : []
+      );
+    }
   );
 });

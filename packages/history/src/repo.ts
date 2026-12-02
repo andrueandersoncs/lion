@@ -25,6 +25,24 @@ import { Effect, Schema } from "effect";
 /** The file that declares the commands a probe may run, in the research folder. */
 export const COMMANDS = "commands.json";
 
+/** `repo/*` functions whose first argument names a repository path or command. */
+export const REPO_PATH_OPS = [
+  "repo/files",
+  "repo/json",
+  "repo/read",
+  "repo/run",
+] as const;
+
+/** Complete canonical list of `repo/*` host functions exposed to history probes. */
+export const REPO_READ_OPS = [
+  "repo/files",
+  "repo/includes-normalized?",
+  "repo/includes-tokens?",
+  "repo/json",
+  "repo/read",
+  "repo/run",
+] as const;
+
 /** The longest a declared command may run. */
 export const COMMAND_TIMEOUT = 120_000;
 

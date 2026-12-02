@@ -12,8 +12,11 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
   cleanGitEnv as cleanSharedGitEnv,
-  consumeMergedGeneratedPaths,
+  evaluateWorktreeGitHealth,
   gitEnvForCwd,
+} from "../git-env.ts";
+import {
+  consumeMergedGeneratedPaths,
   installMergeDriver,
   isFrictionLedgerPath,
   mergeFrictionJsonTexts,
@@ -654,5 +657,28 @@ describe("policy/friction.json 3-way union merge", () => {
       expect(cleaned.GIT_DIR).toBeUndefined();
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "evaluateWorktreeGitHealth flags accidental core.bare=true iff coreBare is true on a working checkout",
+    {
+      coreBare: Arbitrary.schema(
+        Schema.Literals(["true", "true\n", "false", "", "undefined"])
+      ),
+      hasWorkingCheckout: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ coreBare, hasWorkingCheckout }) => {
+      const health = evaluateWorktreeGitHealth({
+        coreBare: coreBare === "undefined" ? undefined : coreBare,
+        hasWorkingCheckout,
+        repoRoot: "/tmp/lion-wt",
+      });
+      const shouldFail = coreBare.trim() === "true" && hasWorkingCheckout;
+      expect(health.ok).toBe(!shouldFail);
+      if (!health.ok) {
+        expect(health.bareConfig).toBe(true);
+        expect(health.message).toContain("git config core.bare false");
+      }
+    }
   );
 });

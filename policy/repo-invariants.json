@@ -270,6 +270,33 @@
   ],
   [
     "relation",
+    "runtime_import",
+    ["from_path", "to_path"],
+    {
+      "certified": true,
+      "description": "Non-type relative runtime import edge between non-test tooling source files"
+    }
+  ],
+  [
+    "relation",
+    "runtime_import_reaches",
+    ["from_path", "to_path"],
+    {
+      "certified": true,
+      "description": "Transitive runtime import reachability between non-test tooling source files"
+    }
+  ],
+  [
+    "relation",
+    "module_import_cycle",
+    ["path"],
+    {
+      "certified": true,
+      "description": "Tooling source module participating in a circular runtime import chain"
+    }
+  ],
+  [
+    "relation",
     "forbidden_io_import",
     ["path", "target"],
     {
@@ -596,6 +623,22 @@
   ],
   [
     "rule",
+    ["runtime_import_reaches", "?a", "?b"],
+    ["runtime_import", "?a", "?b"]
+  ],
+  [
+    "rule",
+    ["runtime_import_reaches", "?a", "?c"],
+    ["runtime_import", "?a", "?b"],
+    ["runtime_import_reaches", "?b", "?c"]
+  ],
+  [
+    "rule",
+    ["module_import_cycle", "?path"],
+    ["runtime_import_reaches", "?path", "?path"]
+  ],
+  [
+    "rule",
     ["forbidden_io_import", "?path", "?target"],
     ["source_file", "@lionlang/core", "?path", "?layer", false],
     ["file_import", "?path", "?target", "?tl"],
@@ -674,6 +717,16 @@
     "rule",
     ["policy_violation", "package-dep-cycle", "?pkg", "?pkg"],
     ["package_dep_cycle", "?pkg"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "module-import-cycle",
+      "?path",
+      "circular runtime import"
+    ],
+    ["module_import_cycle", "?path"]
   ],
   [
     "rule",

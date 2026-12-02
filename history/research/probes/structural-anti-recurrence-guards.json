@@ -1,0 +1,73 @@
+[
+  {
+    "case": "policy-runtime-module-import-cycle-guard",
+    "area": "metrics",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["array/includes?", ["repo/files", "packages/metrics/src"], "packages/metrics/src/git-env.ts"],
+          ["string/includes", ["repo/read", "packages/metrics/src/policy.ts"], "runtime_import"],
+          ["string/includes", ["repo/read", "policy/repo-invariants.json"], "module-import-cycle"]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "shared-worktree-git-health-guard",
+    "area": "process",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["array/includes?", ["repo/files", "packages/metrics/src"], "packages/metrics/src/git-env.ts"],
+          ["string/includes", ["repo/read", "packages/metrics/src/git-env.ts"], "checkWorktreeGitHealth"],
+          ["string/includes", ["repo/read", ".husky/pre-commit"], "core.bare"],
+          ["string/includes", ["repo/read", "packages/metrics/src/affected-cli.ts"], "assertWorktreeGitHealthy"],
+          ["string/includes", ["repo/read", "packages/metrics/extract.ts"], "assertWorktreeGitHealthy"]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "history-at-risk-probe-preflight",
+    "area": "record",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/history/src/repo.ts"], "REPO_READ_OPS"],
+          ["string/includes", ["repo/read", "packages/metrics/src/at-risk.ts"], "globBaseDir"],
+          ["string/includes", ["repo/read", "packages/history/src/plan.ts"], "checkAtRiskProbes"],
+          ["string/includes", ["repo/read", "packages/history/history.ts"], "\"at-risk\""]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "grid-meta-single-pass-and-shard-skips",
+    "area": "tests",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/metrics/src/tests/grid-shared.ts"], "verdict === \"skipped\""],
+          ["string/includes", ["repo/read", "packages/metrics/src/tests/grid.test.ts"], "assertGridShard(0, facts)"],
+          ["string/includes", ["repo/read", "packages/metrics/src/tests/grid-meta.test.ts"], "checks skipped positions and known exceptions in one pass"]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  }
+]

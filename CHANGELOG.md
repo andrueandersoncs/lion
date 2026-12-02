@@ -162,6 +162,10 @@
 - split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts` (`extract-batch-module-split` is `supported`)
 - add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts` (`history-new-note-scaffolding` is `supported`)
 - add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` (`merge-main-bare-config-diagnostic` is `supported`)
+- consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness (`grid-meta-single-pass-and-shard-skips` is `supported`)
+- add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts` (`history-at-risk-probe-preflight` is `supported`)
+- add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json` (`policy-runtime-module-import-cycle-guard` is `supported`)
+- centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` (`shared-worktree-git-health-guard` is `supported`)
 
 ### Fixed
 
@@ -311,6 +315,10 @@
 - split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts` (`extract-batch-orchestration-split`: `separate-extract-batch-module-outside-compiler-files` over `drop-extract-ts-from-compiler-files`)
 - add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts` (`history-new-note-scaffold`: `live-schema-backed-new-note-subcommand` over `static-markdown-template`)
 - add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config` (`merge-main-bare-config-guard`: `explicit-main-bare-config-blocker` over `silent-git-config-mutation`, `generic-main-worktree-missing`)
+- enforce cell-level `skipped` exactness inside `assertGridShard` across all four parallel shards (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) while consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness (`grid-meta-single-pass-consolidation`: `single-pass-grid-meta-plus-shard-skip-assertions` over `reduce-grid-meta-run-count`)
+- export canonical `REPO_READ_OPS` from `packages/history/src/repo.ts`, sync `packages/metrics/src/at-risk.ts` with all six `repo/*` read helpers, add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts` (`history-at-risk-probe-preflight`: `canonical-repo-read-ops-and-history-at-risk-subcommand` over `manual-probe-grep-after-history-write`)
+- extract leaf `packages/metrics/src/git-env.ts` to break the `regen.ts` <-> `merge-driver.ts` cycle, collect `runtime_import` facts for non-test `.ts` modules in `packages/metrics/src`, `packages/history/src`, and `packages/cli/src` in `packages/metrics/src/policy.ts`, and add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json` (`policy-module-import-cycle-gate`: `leaf-git-env-and-datalog-module-cycle-policy` over `tdz-workaround-only`)
+- centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` and invoke them in `.husky/pre-commit`, `merge-main.ts`, `affected-cli.ts`, and `extract.ts` (`shared-worktree-git-health-guard`: `centralized-worktree-git-health-guard-across-hooks-and-clis` over `merge-main-only-bare-check`)
 
 ### Rules
 
@@ -477,6 +485,10 @@
 - split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts` (rule `extract-batch-decoupled-from-compiler-files`)
 - add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts` (rule `history-new-note-scaffolds-valid-plans`)
 - add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config` (rule `merge-main-detects-accidental-bare-main-config`)
+- centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` and invoke them in `.husky/pre-commit`, `merge-main.ts`, `affected-cli.ts`, and `extract.ts` (rule `all-repo-tools-guard-accidental-bare-worktree`)
+- enforce cell-level `skipped` exactness inside `assertGridShard` across all four parallel shards (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) while consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness (rule `grid-meta-avoids-duplicate-full-grid-pass`)
+- export canonical `REPO_READ_OPS` from `packages/history/src/repo.ts`, sync `packages/metrics/src/at-risk.ts` with all six `repo/*` read helpers, add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts` (rule `history-at-risk-preflight-tracks-all-repo-read-ops`)
+- extract leaf `packages/metrics/src/git-env.ts` to break the `regen.ts` <-> `merge-driver.ts` cycle, collect `runtime_import` facts for non-test `.ts` modules in `packages/metrics/src`, `packages/history/src`, and `packages/cli/src` in `packages/metrics/src/policy.ts`, and add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json` (rule `policy-bans-tooling-runtime-import-cycles`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

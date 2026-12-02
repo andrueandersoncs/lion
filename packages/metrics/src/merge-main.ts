@@ -7,12 +7,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  cleanGitEnv,
-  gitEnvForCwd,
-  regenActionsFor,
-  resolveGitDir,
-} from "./merge-driver.ts";
+import { cleanGitEnv, gitEnvForCwd } from "./git-env.ts";
+import { regenActionsFor, resolveGitDir } from "./merge-driver.ts";
 import { classifyConflicts } from "./regen.ts";
 
 export interface WorktreeEntry {

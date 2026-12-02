@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { gitEnvForCwd } from "./merge-driver.ts";
+import { gitEnvForCwd } from "./git-env.ts";
 
 /** Append-only Lion friction ledger auto-merged by `friction_lesson` id. */
 export const FRICTION_LEDGER_FILE = "policy/friction.json";

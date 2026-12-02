@@ -15,6 +15,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { assertWorktreeGitHealthy } from "./src/git-env.ts";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
@@ -348,6 +349,7 @@ const attemptMergeAndFastForward = (input: {
 export const runMergeMain = (
   argv: readonly string[] = process.argv.slice(2)
 ): void => {
+  assertWorktreeGitHealthy(REPOSITORY);
   const { checkOnly, maxRetries, waitSeconds } = parseMergeMainArgs(argv);
   const initial = waitForReadiness(waitSeconds, true);
   if (!initial.ok) {
