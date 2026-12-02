@@ -447,6 +447,44 @@
     }
   ],
   [
+    "relation",
+    "workspace_declared_dep",
+    ["dir", "section", "pkg", "range"],
+    {
+      "certified": true,
+      "description": "Dependency declared in a workspace package.json manifest"
+    }
+  ],
+  [
+    "relation",
+    "lockfile_workspace_dep",
+    ["dir", "section", "pkg", "range"],
+    {
+      "certified": true,
+      "description": "Workspace dependency entry recorded in bun.lock"
+    }
+  ],
+  [
+    "relation",
+    "friction_lesson",
+    ["id", "source", "category", "status", "surface", "gate_ref"],
+    {
+      "certified": true,
+      "description": "Recurring human-review or agent friction lesson tracked for promotion to an automated gate",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "verified_gate",
+    ["gate_ref"],
+    {
+      "certified": true,
+      "description": "Automated gate reference (repo file, policy:<kind>, or probe:<case>) verified to exist",
+      "key": ["gate_ref"]
+    }
+  ],
+  [
     "fact",
     ["forbidden_io_target", "fs"],
     ["forbidden_io_target", "http"],
@@ -915,5 +953,85 @@
         ")"
       ]
     ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "lockfile-workspace-drift", "?dir", "?detail"],
+    ["workspace_declared_dep", "?dir", "?section", "?pkg", "?range"],
+    ["not", ["lockfile_workspace_dep", "?dir", "?section", "?pkg", "?_"]],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "missing in bun.lock: ",
+        "?section",
+        ".",
+        "?pkg",
+        "@",
+        "?range"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "lockfile-workspace-drift", "?dir", "?detail"],
+    ["lockfile_workspace_dep", "?dir", "?section", "?pkg", "?range"],
+    ["not", ["workspace_declared_dep", "?dir", "?section", "?pkg", "?_"]],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "stale in bun.lock: ",
+        "?section",
+        ".",
+        "?pkg",
+        "@",
+        "?range"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "lockfile-workspace-drift", "?dir", "?detail"],
+    ["workspace_declared_dep", "?dir", "?section", "?pkg", "?want"],
+    ["lockfile_workspace_dep", "?dir", "?section", "?pkg", "?have"],
+    ["=", false, ["value/equals?", "?want", "?have"]],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "range mismatch for ",
+        "?section",
+        ".",
+        "?pkg",
+        ": package.json=",
+        "?want",
+        " vs bun.lock=",
+        "?have"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "invalid-friction-lesson", "?id", "?detail"],
+    ["friction_lesson", "?id", "?source", "?_", "?_", "?_", "?_"],
+    ["not", ["in", "?source", ["quote", ["human", "agent"]]]],
+    ["=", "?detail", ["string/concat", "invalid source: ", "?source"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "invalid-friction-lesson", "?id", "?detail"],
+    ["friction_lesson", "?id", "?_", "?_", "?status", "?_", "?_"],
+    ["not", ["in", "?status", ["quote", ["open", "promoted", "wontfix"]]]],
+    ["=", "?detail", ["string/concat", "invalid status: ", "?status"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "unbacked-friction-gate", "?id", "?gate"],
+    ["friction_lesson", "?id", "?_", "?_", "promoted", "?_", "?gate"],
+    ["not", ["verified_gate", "?gate"]]
   ]
 ]

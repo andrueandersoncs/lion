@@ -171,7 +171,8 @@
     ["non_runtime_root", ["quote", ".prettierignore"]],
     ["non_runtime_root", ["quote", ".vscodeignore"]],
     ["non_runtime_root", ["quote", "LICENSE"]],
-    ["non_runtime_root", ["quote", "skills-lock.json"]]
+    ["non_runtime_root", ["quote", "skills-lock.json"]],
+    ["non_runtime_root", ["quote", "vitest.config.ts"]]
   ],
   [
     "rule",

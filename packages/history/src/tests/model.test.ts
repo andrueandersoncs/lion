@@ -16,6 +16,7 @@ import {
   probeInputPaths,
 } from "../cache.ts";
 import { unsaidClaims } from "../model.ts";
+import { reportTextsOf } from "../pages.ts";
 import { REPOSITORY } from "../record.ts";
 import { skillScripts } from "../research.ts";
 
@@ -205,5 +206,35 @@ describe("history content-addressed cache", () => {
       }
     },
     { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "reportTextsOf derives both writeText and checkText idempotently from a single checkModel pass",
+    {
+      claims: int(1, 9999),
+      hasSuffix: Schema.Boolean,
+      ok: Schema.Boolean,
+    },
+    ({ claims, hasSuffix, ok }) => {
+      const base = ok
+        ? `✓ The model holds: ${claims} claims, from 7 steps.`
+        : `✗ ${claims} findings.\nThe model does not hold.`;
+      const suffix = " Every page is up to date.";
+      const text = ok && hasSuffix ? `${base}${suffix}` : base;
+      const got = reportTextsOf({ ok, outOfDate: [], text });
+      if (!ok) {
+        expect(got).toEqual({ checkText: text, writeText: text });
+        return;
+      }
+      expect(got.writeText).toBe(base);
+      expect(got.checkText).toBe(`${base}${suffix}`);
+      expect(
+        reportTextsOf({ ok: true, outOfDate: [], text: got.checkText })
+      ).toEqual(got);
+      expect(
+        reportTextsOf({ ok: true, outOfDate: [], text: got.writeText })
+      ).toEqual(got);
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

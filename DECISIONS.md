@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 340 questions have been decided, 173 records explain them, and of what the records assert, 905 hold when Lion is run, 0 are broken, 511 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 347 questions have been decided, 175 records explain them, and of what the records assert, 919 hold when Lion is run, 0 are broken, 518 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -342,6 +342,13 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`parallel-grid-shards-cli-reach-and-mutation-reanchor`](#parallel-grid-shards-cli-reach-and-mutation-reanchor) | `cli-unit-reach-parallel-grid-worker-files-and-reanchored-mutations` | [Cover metrics CLI entrypoints in tests, parallelize interop grid shards across Vitest worker files, and re-anchor stale extracted mutations with a tighter policy ceiling](#parallel-grid-shards-cli-reach-and-mutation-reanchor) |
 | 2026-12-02 | [`vitest-load-timeout-policy-thresholds-and-mutate-reanchor`](#vitest-load-timeout-policy-thresholds-and-mutate-reanchor) | `shared-vitest-load-timeout-dynamic-policy-thresholds-and-mutate-reanchor-cli` | [Scale shared Vitest testTimeout under host CPU load, read policy thresholds dynamically in tests, and add bun run mutate --reanchor](#vitest-load-timeout-policy-thresholds-and-mutate-reanchor) |
 | 2026-12-02 | [`merge-affected-and-timeout-resilience`](#merge-affected-and-timeout-resilience) | `declarative-merge-scoping-load-scaled-timeouts-and-worktree-safe-merge-main` | [Sound merge-commit diff scoping in affected, load-scaled Vitest timeouts with preloaded research.test DB, and worktree-safe merge-main helper](#merge-affected-and-timeout-resilience) |
+| 2026-12-02 | [`affected-scoped-bun-lock-classification`](#affected-scoped-bun-lock-classification) | `diff-workspaces-and-resolved-version-sets-in-bun-lock` | [Single-pass history write/check caching, root Vitest projects config, and bun.lock workspace scoping in affected](#agent-friction-root-vitest-lockfile-scope-and-history-write) |
+| 2026-12-02 | [`declarative-friction-promotion-ledger`](#declarative-friction-promotion-ledger) | `lion-policy-validated-friction-json` | [Human friction reflection, friction promotion ledger, lockfile drift policy gate, and doc-probe awareness](#human-friction-governance-and-lockfile-guard) |
+| 2026-12-02 | [`declarative-lockfile-workspace-drift-policy`](#declarative-lockfile-workspace-drift-policy) | `lion-datalog-lockfile-workspace-comparison` | [Human friction reflection, friction promotion ledger, lockfile drift policy gate, and doc-probe awareness](#human-friction-governance-and-lockfile-guard) |
+| 2026-12-02 | [`doc-probe-awareness-and-resilient-prose-probe`](#doc-probe-awareness-and-resilient-prose-probe) | `surface-affected-probes-in-build-docs-and-regex-probe` | [Human friction reflection, friction promotion ledger, lockfile drift policy gate, and doc-probe awareness](#human-friction-governance-and-lockfile-guard) |
+| 2026-12-02 | [`history-single-pass-check-and-cache`](#history-single-pass-check-and-cache) | `single-pass-report-texts-in-history-cli` | [Single-pass history write/check caching, root Vitest projects config, and bun.lock workspace scoping in affected](#agent-friction-root-vitest-lockfile-scope-and-history-write) |
+| 2026-12-02 | [`human-friction-reflection-and-frozen-install`](#human-friction-reflection-and-frozen-install) | `dual-agent-human-friction-reflection-frozen-install-and-ledger` | [Human friction reflection, friction promotion ledger, lockfile drift policy gate, and doc-probe awareness](#human-friction-governance-and-lockfile-guard) |
+| 2026-12-02 | [`root-vitest-projects-config`](#root-vitest-projects-config) | `root-vitest-config-delegating-to-workspace-projects` | [Single-pass history write/check caching, root Vitest projects config, and bun.lock workspace scoping in affected](#agent-friction-root-vitest-lockfile-scope-and-history-write) |
 | 2026-12-02 | [`early-precommit-docs-model-guard`](#early-precommit-docs-model-guard) | `warn-early-before-tests-and-fail-fast-when-feat-env-set` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`load-aware-affected-concurrency`](#load-aware-affected-concurrency) | `drop-affected-concurrency-to-one-when-host-load-reaches-cpu-count` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`staged-tree-telemetry-check-cache`](#staged-tree-telemetry-check-cache) | `reuse-latest-passing-telemetry-checks-for-identical-clean-git-tree` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
@@ -7903,6 +7910,123 @@ Recorded 2026-12-02 in `history/notes/merge-affected-and-timeout-resilience.json
 - Holds when Lion is run: `worktree-safe-merge-main-helper` is `supported`. "add a worktree-safe `bun run merge-main` helper (`packages/metrics/src/merge-main.ts` + `packages/metrics/merge-main.ts`, wired in `package.json` and `packages/metrics/package.json`) that discovers the `main` worktree via `git worktree list --porcelain`, refuses cleanly whenever either worktree has uncommitted edits, locks, or an in-progress merge/rebase, configures the `lion-generated` merge driver, and fast-forwards `main` only when still clean"
 - Holds when Lion is run: `affected-merge-commit-scoping` exists. "add declarative `merge_change` Datalog rules to `packages/metrics/src/affected.json`"
 - Holds when Lion is run: `vitest-load-scaled-timeout` exists. "export a pure load-scaled `computeSharedVitestConfig` helper in `vitest.shared.ts`"
+
+<a id="affected-scoped-bun-lock-classification"></a>
+
+## affected-scoped-bun-lock-classification
+
+Now: `diff-workspaces-and-resolved-version-sets-in-bun-lock`.
+
+- 2026-12-02 `affected-scoped-bun-lock-classification`: `diff-workspaces-and-resolved-version-sets-in-bun-lock` over `unscoped-bun-lock-full-monorepo-fallback-or-non-runtime-root`: "Extend `classifyScopedRootChange` in `packages/metrics/src/affected.ts` and `scopedRootsOf` in `packages/metrics/affected.ts` to scope `bun.lock` edits when changes are limited to known workspaces (never root `""`), type-only packages (`@types/*`, `bun-types`, `undici-types`), or pure hoisting rearrangements whose resolved version sets are unchanged, always including `packages/metrics` for `policy.test.ts` and falling back conservatively to all tests on root or shared runtime package changes." (`agent-friction-root-vitest-lockfile-scope-and-history-write.json`)
+
+<a id="agent-friction-root-vitest-lockfile-scope-and-history-write"></a>
+
+### Single-pass history write/check caching, root Vitest projects config, and bun.lock workspace scoping in affected
+
+Recorded 2026-12-02 in `history/notes/agent-friction-root-vitest-lockfile-scope-and-history-write.json`.
+
+**Context.** Three concrete agent development friction bottlenecks surfaced while implementing human-friction governance and syncing `bun.lock`: (1) `packages/history/history.ts` invoked `checkModel` twice on every cache-miss `history write` and `history check` (re-evaluating `checks.json`, `findingsOf`, and `outputs.json` a second time solely to produce both `writeText` and `checkText` for the cache), while `AGENTS.md` didn't note that `history write` already verifies and warms the cache; (2) running single test files from the monorepo root via `bunx vitest run packages/<pkg>/src/...` failed to resolve package-local `@/` path aliases because there was no root `vitest.config.ts` delegating to workspace projects; and (3) `packages/metrics/src/affected.ts` treated `bun.lock` as an unscoped root file so even a single-workspace devDependency sync triggered all 200+ test files across every package.
+
+**Decision.** Eliminate the duplicate `checkModel` evaluation in `packages/history/history.ts` via a pure `reportTextsOf` helper in `packages/history/src/pages.ts` that derives both `writeText` and `checkText` from a single check pass, and update `docs-model/repo/agents.json` (`AGENTS.md`) to note that `bun run history write` verifies pages and warms the cache. Add a root `vitest.config.ts` declaring `projects: ["packages/*/vitest.config.ts"]` and document root-level single-file test runs in `docs-model/repo/guidelines.json` (`guidelines/testing.md`). Extend `classifyScopedRootChange` in `packages/metrics/src/affected.ts` and `scopedRootsOf` in `packages/metrics/affected.ts` to scope `bun.lock` edits when changes are limited to known workspaces (never root `""`), type-only packages (`@types/*`, `bun-types`, `undici-types`), or pure hoisting rearrangements whose resolved version sets are unchanged, always including `packages/metrics` for `policy.test.ts` and falling back conservatively to all tests on root or shared runtime package changes. Promote all three solutions in `policy/friction.json`.
+
+**Consequences.** `history write` and `history check` run `checks.json` and `outputs.json` only once per cache miss instead of twice, single-file `bunx vitest run packages/<pkg>/...` commands work directly from the repo root with full `@/` alias and load-scaled timeout support, and workspace-scoped `bun.lock` syncs run only the affected workspaces plus `@lionlang/metrics` instead of all 200+ test files.
+
+**Alternatives considered.**
+
+- Add `bun.lock` to `non_runtime_root` in `packages/metrics/src/affected.json`. Marking `bun.lock` as non-runtime would skip tests even when a root or shared runtime dependency like `effect` is upgraded; inspecting the `workspaces` and `packages` diff in `classifyScopedRootChange` stays sound by falling back to all tests whenever root or shared runtime package versions change.
+- Require agents to `cd packages/<pkg>` for every single-file test run. A 7-line root `vitest.config.ts` using Vitest `projects` makes root-relative paths work out of the box while delegating to each package's own `vitest.config.ts`.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `history-single-pass-check-and-cache`: `single-pass-report-texts-in-history-cli`. "Eliminate the duplicate `checkModel` evaluation in `packages/history/history.ts` via a pure `reportTextsOf` helper in `packages/history/src/pages.ts` that derives both `writeText` and `checkText` from a single check pass, and update `docs-model/repo/agents.json` (`AGENTS.md`) to note that `bun run history write` verifies pages and warms the cache."
+- Stated, not checked by running Lion: decided `root-vitest-projects-config`: `root-vitest-config-delegating-to-workspace-projects`. "Add a root `vitest.config.ts` declaring `projects: ["packages/*/vitest.config.ts"]` and document root-level single-file test runs in `docs-model/repo/guidelines.json` (`guidelines/testing.md`)."
+- Stated, not checked by running Lion: decided `affected-scoped-bun-lock-classification`: `diff-workspaces-and-resolved-version-sets-in-bun-lock`. "Extend `classifyScopedRootChange` in `packages/metrics/src/affected.ts` and `scopedRootsOf` in `packages/metrics/affected.ts` to scope `bun.lock` edits when changes are limited to known workspaces (never root `""`), type-only packages (`@types/*`, `bun-types`, `undici-types`), or pure hoisting rearrangements whose resolved version sets are unchanged, always including `packages/metrics` for `policy.test.ts` and falling back conservatively to all tests on root or shared runtime package changes."
+- Holds when Lion is run: rule `history-cli-avoids-duplicate-check-model` holds. "Eliminate the duplicate `checkModel` evaluation in `packages/history/history.ts` via a pure `reportTextsOf` helper in `packages/history/src/pages.ts` that derives both `writeText` and `checkText` from a single check pass, and update `docs-model/repo/agents.json` (`AGENTS.md`) to note that `bun run history write` verifies pages and warms the cache."
+- Holds when Lion is run: rule `root-vitest-projects-config-present` holds. "Add a root `vitest.config.ts` declaring `projects: ["packages/*/vitest.config.ts"]` and document root-level single-file test runs in `docs-model/repo/guidelines.json` (`guidelines/testing.md`)."
+- Holds when Lion is run: rule `affected-scopes-workspace-bun-lock-edits` holds. "Extend `classifyScopedRootChange` in `packages/metrics/src/affected.ts` and `scopedRootsOf` in `packages/metrics/affected.ts` to scope `bun.lock` edits when changes are limited to known workspaces (never root `""`), type-only packages (`@types/*`, `bun-types`, `undici-types`), or pure hoisting rearrangements whose resolved version sets are unchanged, always including `packages/metrics` for `policy.test.ts` and falling back conservatively to all tests on root or shared runtime package changes."
+- Holds when Lion is run: `history-single-pass-report-texts` is `single-pass`. "Eliminate the duplicate `checkModel` evaluation in `packages/history/history.ts` via a pure `reportTextsOf` helper in `packages/history/src/pages.ts` that derives both `writeText` and `checkText` from a single check pass, and update `docs-model/repo/agents.json` (`AGENTS.md`) to note that `bun run history write` verifies pages and warms the cache."
+- Holds when Lion is run: `root-vitest-projects-config` is `configured`. "Add a root `vitest.config.ts` declaring `projects: ["packages/*/vitest.config.ts"]` and document root-level single-file test runs in `docs-model/repo/guidelines.json` (`guidelines/testing.md`)."
+- Holds when Lion is run: `affected-bun-lock-scoping` is `scoped`. "Extend `classifyScopedRootChange` in `packages/metrics/src/affected.ts` and `scopedRootsOf` in `packages/metrics/affected.ts` to scope `bun.lock` edits when changes are limited to known workspaces (never root `""`), type-only packages (`@types/*`, `bun-types`, `undici-types`), or pure hoisting rearrangements whose resolved version sets are unchanged, always including `packages/metrics` for `policy.test.ts` and falling back conservatively to all tests on root or shared runtime package changes."
+
+<a id="declarative-friction-promotion-ledger"></a>
+
+## declarative-friction-promotion-ledger
+
+Now: `lion-policy-validated-friction-json`.
+
+- 2026-12-02 `declarative-friction-promotion-ledger`: `lion-policy-validated-friction-json` over `unstructured-markdown-review-checklist`: "Add `policy/friction.json` as a declarative Lion ledger of `friction_lesson` facts validated by `policy/repo-invariants.json` (`invalid-friction-lesson` and `unbacked-friction-gate`) so every promoted lesson must point to a real repository file, policy violation kind, or history probe." (`human-friction-governance-and-lockfile-guard.json`)
+
+<a id="human-friction-governance-and-lockfile-guard"></a>
+
+### Human friction reflection, friction promotion ledger, lockfile drift policy gate, and doc-probe awareness
+
+Recorded 2026-12-02 in `history/notes/human-friction-governance-and-lockfile-guard.json`.
+
+**Context.** Session reflections previously captured only agent-side development friction as ephemeral chat text, omitting friction experienced by the human reviewer (manual review catches, repeated corrections, and missing safeguards). In addition, three concrete ergonomic gaps surfaced while updating `AGENTS.md`: (1) `bun.lock` had drifted from `packages/agent/package.json`, causing `bun install --frozen-lockfile` to fail and bare `bun install` in fresh worktrees to dirty `bun.lock`; (2) `history/research/probes/build.json` checked `AGENTS.md` with a brittle verbatim English sentence and `bun run docs` gave no hint when rewritten doc files were read by history probes; and (3) there was no structured Lion sink promoting recurring human-review and agent friction lessons into verifiable automated gates.
+
+**Decision.** Update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to require both Agent friction and Human friction reflections, recommend `bun install --frozen-lockfile` for fresh worktrees, and direct recurring review catches to `policy/friction.json`. Sync `bun.lock` with workspace manifests and enforce `lockfile-workspace-drift` in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` by comparing workspace `package.json` dependencies against `bun.lock`. Add `packages/site-runtime/src/doc-probes.ts` so `packages/site-runtime/build-docs.ts` reports history probes that read any rewritten generated doc file, and replace the verbatim sentence check in `history/research/probes/build.json` (`agents-md-friction-reflection-instruction`) with a resilient `string/matches?` check. Add `policy/friction.json` as a declarative Lion ledger of `friction_lesson` facts validated by `policy/repo-invariants.json` (`invalid-friction-lesson` and `unbacked-friction-gate`) so every promoted lesson must point to a real repository file, policy violation kind, or history probe.
+
+**Consequences.** Every agent session surfaces actionable human-review friction alongside agent friction and promotes recurring lessons into `policy/friction.json` where Lion verifies each promoted gate actually exists. Fresh worktrees install cleanly with `bun install --frozen-lockfile` without dirtying `bun.lock`, lockfile drift fails fast in `bun run policy` on the commit that introduces it, and `bun run docs` immediately notifies authors which history probes inspect rewritten generated docs.
+
+**Alternatives considered.**
+
+- Run `bun install --frozen-lockfile --dry-run` as a subprocess inside `bun run policy`. Spawning Bun inside `policy` adds subprocess overhead and depends on external package-manager state; comparing workspace `package.json` dependency maps directly against `bun.lock`'s `workspaces` table in Lion Datalog runs in milliseconds with zero network I/O and yields kernel-verified `why` proofs.
+- Track recurring human-review lessons in an unstructured Markdown checklist. A plain Markdown list can drift silently from the codebase; storing `friction_lesson` facts in `policy/friction.json` lets `policy/repo-invariants.json` prove that every promoted lesson is backed by a real gate that still exists.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `human-friction-reflection-and-frozen-install`: `dual-agent-human-friction-reflection-frozen-install-and-ledger`. "Update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to require both Agent friction and Human friction reflections, recommend `bun install --frozen-lockfile` for fresh worktrees, and direct recurring review catches to `policy/friction.json`."
+- Holds when Lion is run: `policy-lockfile-workspace-drift-gate` is `enforced`. "Sync `bun.lock` with workspace manifests and enforce `lockfile-workspace-drift` in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` by comparing workspace `package.json` dependencies against `bun.lock`."
+- Holds when Lion is run: `docs-build-reports-affected-probes` is `reported`. "Add `packages/site-runtime/src/doc-probes.ts` so `packages/site-runtime/build-docs.ts` reports history probes that read any rewritten generated doc file, and replace the verbatim sentence check in `history/research/probes/build.json` (`agents-md-friction-reflection-instruction`) with a resilient `string/matches?` check."
+- Holds when Lion is run: `policy-friction-promotion-ledger` is `enforced`. "Add `policy/friction.json` as a declarative Lion ledger of `friction_lesson` facts validated by `policy/repo-invariants.json` (`invalid-friction-lesson` and `unbacked-friction-gate`) so every promoted lesson must point to a real repository file, policy violation kind, or history probe."
+- Stated, not checked by running Lion: decided `declarative-lockfile-workspace-drift-policy`: `lion-datalog-lockfile-workspace-comparison`. "Sync `bun.lock` with workspace manifests and enforce `lockfile-workspace-drift` in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` by comparing workspace `package.json` dependencies against `bun.lock`."
+- Stated, not checked by running Lion: decided `doc-probe-awareness-and-resilient-prose-probe`: `surface-affected-probes-in-build-docs-and-regex-probe`. "Add `packages/site-runtime/src/doc-probes.ts` so `packages/site-runtime/build-docs.ts` reports history probes that read any rewritten generated doc file, and replace the verbatim sentence check in `history/research/probes/build.json` (`agents-md-friction-reflection-instruction`) with a resilient `string/matches?` check."
+- Stated, not checked by running Lion: decided `declarative-friction-promotion-ledger`: `lion-policy-validated-friction-json`. "Add `policy/friction.json` as a declarative Lion ledger of `friction_lesson` facts validated by `policy/repo-invariants.json` (`invalid-friction-lesson` and `unbacked-friction-gate`) so every promoted lesson must point to a real repository file, policy violation kind, or history probe."
+- Holds when Lion is run: rule `agents-md-requires-human-friction-and-frozen-install` holds. "Update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to require both Agent friction and Human friction reflections, recommend `bun install --frozen-lockfile` for fresh worktrees, and direct recurring review catches to `policy/friction.json`."
+- Holds when Lion is run: rule `policy-enforces-lockfile-workspace-sync` holds. "Sync `bun.lock` with workspace manifests and enforce `lockfile-workspace-drift` in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` by comparing workspace `package.json` dependencies against `bun.lock`."
+- Holds when Lion is run: rule `docs-build-surfaces-reading-history-probes` holds. "Add `packages/site-runtime/src/doc-probes.ts` so `packages/site-runtime/build-docs.ts` reports history probes that read any rewritten generated doc file, and replace the verbatim sentence check in `history/research/probes/build.json` (`agents-md-friction-reflection-instruction`) with a resilient `string/matches?` check."
+- Holds when Lion is run: rule `policy-validates-friction-promotion-ledger` holds. "Add `policy/friction.json` as a declarative Lion ledger of `friction_lesson` facts validated by `policy/repo-invariants.json` (`invalid-friction-lesson` and `unbacked-friction-gate`) so every promoted lesson must point to a real repository file, policy violation kind, or history probe."
+- Holds when Lion is run: `agents-md-human-friction-and-frozen-install` is `configured`. "Update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to require both Agent friction and Human friction reflections, recommend `bun install --frozen-lockfile` for fresh worktrees, and direct recurring review catches to `policy/friction.json`."
+
+<a id="declarative-lockfile-workspace-drift-policy"></a>
+
+## declarative-lockfile-workspace-drift-policy
+
+Now: `lion-datalog-lockfile-workspace-comparison`.
+
+- 2026-12-02 `declarative-lockfile-workspace-drift-policy`: `lion-datalog-lockfile-workspace-comparison` over `subprocess-frozen-install-check-in-policy`: "Sync `bun.lock` with workspace manifests and enforce `lockfile-workspace-drift` in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` by comparing workspace `package.json` dependencies against `bun.lock`." (`human-friction-governance-and-lockfile-guard.json`)
+
+<a id="doc-probe-awareness-and-resilient-prose-probe"></a>
+
+## doc-probe-awareness-and-resilient-prose-probe
+
+Now: `surface-affected-probes-in-build-docs-and-regex-probe`.
+
+- 2026-12-02 `doc-probe-awareness-and-resilient-prose-probe`: `surface-affected-probes-in-build-docs-and-regex-probe` over `hidden-verbatim-prose-probes`: "Add `packages/site-runtime/src/doc-probes.ts` so `packages/site-runtime/build-docs.ts` reports history probes that read any rewritten generated doc file, and replace the verbatim sentence check in `history/research/probes/build.json` (`agents-md-friction-reflection-instruction`) with a resilient `string/matches?` check." (`human-friction-governance-and-lockfile-guard.json`)
+
+<a id="history-single-pass-check-and-cache"></a>
+
+## history-single-pass-check-and-cache
+
+Now: `single-pass-report-texts-in-history-cli`.
+
+- 2026-12-02 `history-single-pass-check-and-cache`: `single-pass-report-texts-in-history-cli` over `duplicate-check-model-per-write-and-check`: "Eliminate the duplicate `checkModel` evaluation in `packages/history/history.ts` via a pure `reportTextsOf` helper in `packages/history/src/pages.ts` that derives both `writeText` and `checkText` from a single check pass, and update `docs-model/repo/agents.json` (`AGENTS.md`) to note that `bun run history write` verifies pages and warms the cache." (`agent-friction-root-vitest-lockfile-scope-and-history-write.json`)
+
+<a id="human-friction-reflection-and-frozen-install"></a>
+
+## human-friction-reflection-and-frozen-install
+
+Now: `dual-agent-human-friction-reflection-frozen-install-and-ledger`.
+
+- 2026-12-02 `human-friction-reflection-and-frozen-install`: `dual-agent-human-friction-reflection-frozen-install-and-ledger` over `agent-only-reflection-and-unfrozen-install`: "Update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to require both Agent friction and Human friction reflections, recommend `bun install --frozen-lockfile` for fresh worktrees, and direct recurring review catches to `policy/friction.json`." (`human-friction-governance-and-lockfile-guard.json`)
+
+<a id="root-vitest-projects-config"></a>
+
+## root-vitest-projects-config
+
+Now: `root-vitest-config-delegating-to-workspace-projects`.
+
+- 2026-12-02 `root-vitest-projects-config`: `root-vitest-config-delegating-to-workspace-projects` over `require-per-package-cwd-for-vitest`: "Add a root `vitest.config.ts` declaring `projects: ["packages/*/vitest.config.ts"]` and document root-level single-file test runs in `docs-model/repo/guidelines.json` (`guidelines/testing.md`)." (`agent-friction-root-vitest-lockfile-scope-and-history-write.json`)
 
 <a id="early-precommit-docs-model-guard"></a>
 

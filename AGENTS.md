@@ -58,8 +58,8 @@ All commands should be run from the root directory using Turbo:
 > **IMPORTANT**: NEVER use `npx` or `npm` commands. Use `bun` or `turbo` instead.
 
 ```bash
-# Install dependencies for all workspaces
-bun install
+# Install dependencies for all workspaces (use --frozen-lockfile in fresh worktrees so bun.lock stays clean)
+bun install --frozen-lockfile
 
 # Run all tests across all packages
 bun run test
@@ -157,10 +157,10 @@ turbo typecheck --filter=@lionlang/core
 
 ## Development Workflow
 
-1. **Before coding**: Run `bun install` and `bun run prepare`. For any multi-step plan or design change, **reify the plan first as Lion**: author `history/notes/<topic>.json` (decision, rules with `predicts`, behavior/feature claims) plus executable probes in `history/research/probes/<area>.json`, and run `bun run history plan <topic>` to validate claim schemas and confirm planned assertions start `[TODO]` (see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions))
+1. **Before coding**: Run `bun install --frozen-lockfile` and `bun run prepare`. For any multi-step plan or design change, **reify the plan first as Lion**: author `history/notes/<topic>.json` (decision, rules with `predicts`, behavior/feature claims) plus executable probes in `history/research/probes/<area>.json`, and run `bun run history plan <topic>` to validate claim schemas and confirm planned assertions start `[TODO]` (see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions))
 2. **During development**: Use `turbo dev --filter=@lionlang/repl` for REPL development, and re-run `bun run history plan <topic>` to track remaining assertions flipping to `[PASS]`
 3. **Before committing**:
-   - Run `bun run history plan <topic>` until Lion derives `plan_complete` (0 pending, 0 unprobed), then run `bun run history write` and `bun run history check` — your completed plan is already the decision record and changelog
+   - Run `bun run history plan <topic>` until Lion derives `plan_complete` (0 pending, 0 unprobed), then run `bun run history write` (writes pages, verifies the model, and warms the cache so `bun run history check` is instant)
    - Run `bun run check` and `bun run extract --check` (or `--changed --check` while iterating)
    - Run `bun run test` (pre-commit runs `bun run affected --run` on all branches; run every test and `bun run affected --check` before merge)
    - Run `bun run build`
@@ -174,7 +174,9 @@ turbo typecheck --filter=@lionlang/core
 - After a change to something people see, such as the graph editor, the website, or a rendered page, **capture a screen recording** of the changed interaction working end to end, and provide it with the final response. Screenshots and logs may supplement the recording but never replace it. Do not commit proof into git.
 - For a change to the language, the CLI, the tools, or the docs' text, the proof is what ran: the properties that fail without the change, the output of `bun run compare` for the programs the change affects, and the measurements. Report them as they are in the final response.
 - Do not claim completion without the proof the change calls for.
-- **Friction & improvement reflection**: When you finish your work, include an answer to the following in your summary/response: what were your highest sources of friction during development? what can we do in Lion project itself to make it easier/faster/better/increased correctness/etc?
+- **Friction & improvement reflection**: When you finish your work, include both reflections in your summary/response:
+  - **Agent friction**: what were your highest sources of friction during development? What can we do in the Lion project itself to make it easier/faster/better/increased correctness/etc?
+  - **Human friction**: what friction did the user encounter during this session (e.g., issues they caught in manual review, corrections, clarifications, or missing proof/checks), and what concrete solutions (tooling, automated checks, tests, docs, or agent instructions) would increase agent autonomy so agents anticipate and pre-emptively address what the human would discover in manual review? Record recurring lessons and their automated gates in `policy/friction.json` (checked by `bun run policy`).
 
 ---
 

@@ -20,7 +20,7 @@ import {
   writeReportCache,
 } from "./src/cache.ts";
 import { buildModel, savedModel } from "./src/model.ts";
-import { checkModel, pagesOf, writePages } from "./src/pages.ts";
+import { checkModel, pagesOf, reportTextsOf, writePages } from "./src/pages.ts";
 import { checkPlan } from "./src/plan.ts";
 import { mergeProbesFromRef } from "./src/probes.ts";
 import { REPOSITORY } from "./src/record.ts";
@@ -82,19 +82,19 @@ const COMMANDS: Record<
       }
       const built = yield* buildModel(REPOSITORY);
       const pages = yield* pagesOf(built.database, REPOSITORY);
-      const report = yield* checkModel(built, REPOSITORY);
+      const report = yield* checkModel(built, REPOSITORY, undefined, pages);
       if (
         fingerprint !== undefined &&
         report.ok &&
         built.problems.length === 0
       ) {
-        const writeReport = yield* checkModel(built, REPOSITORY, pages);
+        const { checkText, writeText } = reportTextsOf(report);
         writeReportCache(REPOSITORY, {
-          checkText: report.text,
+          checkText,
           fingerprint,
           ok: true,
           pages,
-          writeText: writeReport.text,
+          writeText,
         });
       }
       return { ok: report.ok, text: report.text };
@@ -145,20 +145,22 @@ const COMMANDS: Record<
       }
       const pages = yield* pagesOf(built.database, REPOSITORY);
       const written = writePages(pages, REPOSITORY);
-      const { ok, text } = yield* checkModel(built, REPOSITORY, pages);
-      if (fingerprint !== undefined && ok) {
-        const checkReport = yield* checkModel(built, REPOSITORY);
+      const report = yield* checkModel(built, REPOSITORY, pages);
+      if (fingerprint !== undefined && report.ok) {
+        const { checkText, writeText } = reportTextsOf(report);
         writeReportCache(REPOSITORY, {
-          checkText: checkReport.text,
+          checkText,
           fingerprint,
-          ok: checkReport.ok,
+          ok: true,
           pages,
-          writeText: text,
+          writeText,
         });
       }
       return {
-        ok,
-        text: [...written.map((page) => `wrote ${page}`), text].join("\n"),
+        ok: report.ok,
+        text: [...written.map((page) => `wrote ${page}`), report.text].join(
+          "\n"
+        ),
       };
     }),
 };

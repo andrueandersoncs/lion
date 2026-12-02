@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { evaluate, type Lion } from "./lion.ts";
 import { DEFAULT_TESTS, type Mutation } from "./mutation.ts";
+import { parseJsonWithTrailingCommas } from "./policy.ts";
 
 /** What one test file reached when it last ran. */
 export interface Reached {
@@ -341,12 +342,145 @@ const classifyTurboJsonChange = (
   return { packages: [...packages].sort(), scoped: true };
 };
 
+const LION_SCOPE_PREFIX = "@lionlang/";
+const TYPE_ONLY_PACKAGES = new Set(["bun-types", "undici-types"]);
+
+const isTypeOnlyPackageName = (name: string): boolean =>
+  name.startsWith("@types/") || TYPE_ONLY_PACKAGES.has(name);
+
+/** Splits a `bun.lock` `packages` key into package names (`@scope/pkg` intact). */
+export const lockPackageSegments = (key: string): readonly string[] => {
+  const parts = key.split("/");
+  const out: string[] = [];
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i] ?? "";
+    if (part.startsWith("@") && i + 1 < parts.length) {
+      out.push(`${part}/${parts[i + 1] ?? ""}`);
+      i += 1;
+    } else if (part.length > 0) {
+      out.push(part);
+    }
+  }
+  return out;
+};
+
+const resolvedSpecsByBase = (
+  packagesMap: Record<string, unknown>
+): Map<string, Set<string>> => {
+  const byBase = new Map<string, Set<string>>();
+  for (const [key, entry] of Object.entries(packagesMap)) {
+    const base = lockPackageSegments(key).at(-1);
+    const spec = Array.isArray(entry) ? entry[0] : undefined;
+    if (base === undefined || typeof spec !== "string") {
+      continue;
+    }
+    const specs = byBase.get(base) ?? new Set<string>();
+    specs.add(spec);
+    byBase.set(base, specs);
+  }
+  return byBase;
+};
+
+const sameStringSet = (
+  a: ReadonlySet<string> | undefined,
+  b: ReadonlySet<string> | undefined
+): boolean => {
+  if (a === undefined || b === undefined || a.size !== b.size) {
+    return false;
+  }
+  for (const value of a) {
+    if (!b.has(value)) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const collectLockPackageScope = (
+  beforePkgs: Record<string, unknown>,
+  afterPkgs: Record<string, unknown>,
+  knownPackages: ReadonlySet<string>,
+  affected: Set<string>
+): boolean => {
+  const beforeSpecs = resolvedSpecsByBase(beforePkgs);
+  const afterSpecs = resolvedSpecsByBase(afterPkgs);
+  for (const key of changedKeys(beforePkgs, afterPkgs)) {
+    const segments = lockPackageSegments(key);
+    const base = segments.at(-1);
+    const first = segments[0];
+    if (base === undefined) {
+      return false;
+    }
+    if (
+      isTypeOnlyPackageName(base) ||
+      sameStringSet(beforeSpecs.get(base), afterSpecs.get(base))
+    ) {
+      continue;
+    }
+    if (first?.startsWith(LION_SCOPE_PREFIX)) {
+      const wsDir = `packages/${first.slice(LION_SCOPE_PREFIX.length)}`;
+      if (!knownPackages.has(wsDir)) {
+        return false;
+      }
+      affected.add(wsDir);
+      continue;
+    }
+    return false;
+  }
+  return true;
+};
+
+const classifyBunLockChange = (
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  knownPackages: ReadonlySet<string>
+):
+  | { readonly packages: readonly string[]; readonly scoped: true }
+  | { readonly scoped: false } => {
+  const topKeys = changedKeys(before, after);
+  if (topKeys.length === 0) {
+    return { packages: [], scoped: true };
+  }
+  if (topKeys.some((key) => key !== "workspaces" && key !== "packages")) {
+    return { scoped: false };
+  }
+  const beforeWs = before.workspaces;
+  const afterWs = after.workspaces;
+  if (!(isRecord(beforeWs) && isRecord(afterWs))) {
+    return { scoped: false };
+  }
+  const affected = new Set<string>();
+  for (const dir of changedKeys(beforeWs, afterWs)) {
+    if (dir === "" || !knownPackages.has(dir)) {
+      return { scoped: false };
+    }
+    affected.add(dir);
+  }
+  if (knownPackages.has("packages/metrics")) {
+    affected.add("packages/metrics");
+  }
+  if (topKeys.includes("packages")) {
+    const beforePkgs = before.packages;
+    const afterPkgs = after.packages;
+    if (
+      !(
+        isRecord(beforePkgs) &&
+        isRecord(afterPkgs) &&
+        collectLockPackageScope(beforePkgs, afterPkgs, knownPackages, affected)
+      )
+    ) {
+      return { scoped: false };
+    }
+  }
+  return { packages: [...affected].sort(), scoped: true };
+};
+
 /**
- * Classifies edits to root `package.json` and `turbo.json` so changes limited
- * to workspace-scoped scripts or tasks only trigger their referenced packages
- * (plus direct-reading and repository-reading tests), while any dependency,
- * global script, global task, or malformed JSON edit falls back conservatively
- * to the full monorepo test blast radius (`{ scoped: false }`).
+ * Classifies edits to root `package.json`, `turbo.json`, and `bun.lock` so
+ * workspace-scoped edits only trigger their referenced packages (plus
+ * direct-reading and repository-reading tests), while any root dependency,
+ * global script/task, shared runtime lockfile upgrade, or malformed file
+ * falls back conservatively to the full monorepo test blast radius (`{ scoped: false }`).
  */
 export const classifyScopedRootChange = (
   file: string,
@@ -357,22 +491,28 @@ export const classifyScopedRootChange = (
   | { readonly packages: readonly string[]; readonly scoped: true }
   | { readonly scoped: false } => {
   if (
-    (file !== "package.json" && file !== "turbo.json") ||
+    (file !== "package.json" && file !== "turbo.json" && file !== "bun.lock") ||
     beforeText === undefined ||
     afterText === undefined
   ) {
     return { scoped: false };
   }
   try {
-    const before = JSON.parse(beforeText) as unknown;
-    const after = JSON.parse(afterText) as unknown;
+    const parse =
+      file === "bun.lock" ? parseJsonWithTrailingCommas : JSON.parse;
+    const before = parse(beforeText) as unknown;
+    const after = parse(afterText) as unknown;
     if (!(isRecord(before) && isRecord(after))) {
       return { scoped: false };
     }
     const knownPackages = new Set(packages);
-    return file === "package.json"
-      ? classifyPackageJsonChange(before, after, knownPackages)
-      : classifyTurboJsonChange(before, after, knownPackages);
+    if (file === "package.json") {
+      return classifyPackageJsonChange(before, after, knownPackages);
+    }
+    if (file === "turbo.json") {
+      return classifyTurboJsonChange(before, after, knownPackages);
+    }
+    return classifyBunLockChange(before, after, knownPackages);
   } catch {
     return { scoped: false };
   }

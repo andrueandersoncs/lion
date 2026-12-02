@@ -16,6 +16,11 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { assetVersion, stampPage } from "./site.ts";
 import {
+  findDocProbes,
+  formatDocProbeNotice,
+  readRepoDocProbes,
+} from "./src/doc-probes.ts";
+import {
   type DocBlock,
   type DocPage,
   type DocQuadrant,
@@ -716,6 +721,8 @@ const currentOf = (path: string) => {
   }
 };
 
+const changedPaths: string[] = [];
+
 for (const [path, text] of written) {
   const current = currentOf(path) === text;
   if (process.argv.includes("--check")) {
@@ -733,6 +740,14 @@ for (const [path, text] of written) {
     const full = join(REPOSITORY, path);
     mkdirSync(dirname(full), { recursive: true });
     writeFileSync(full, text);
+    changedPaths.push(path);
     console.log(`Wrote ${path}.`);
+  }
+}
+
+if (changedPaths.length > 0) {
+  const affected = findDocProbes(readRepoDocProbes(REPOSITORY), changedPaths);
+  for (const line of formatDocProbeNotice(affected)) {
+    console.log(line);
   }
 }
