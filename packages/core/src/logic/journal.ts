@@ -114,6 +114,27 @@ export interface ReplicaSyncResult {
   readonly toRevision: number;
 }
 
+export interface ReplicaReadOptions {
+  /** When true, fall back to the last-known-good local snapshot if the store is unreachable or behind `minRevision`. */
+  readonly allowFallback?: boolean;
+  readonly consistency?: ReadConsistency;
+  readonly limits?: ExecutionLimits;
+  readonly maxStalenessMs?: number;
+  readonly minRevision?: number;
+  readonly onMetrics?: RunOptions["onMetrics"];
+}
+
+export interface ReplicaReadResult {
+  readonly consistency: ReadConsistency;
+  readonly consistencyFallback: boolean;
+  readonly fallbackReason?: string;
+  readonly revision: number;
+  readonly stalenessMs: number;
+  readonly value: unknown;
+}
+
+export type ReadConsistency = "eventual" | "strong";
+
 const buildRunOptions = (database: LogicDatabase, opts: CommitOptions): Omit<RunOptions, "onMetrics"> =>
   ({ database, ...((opts.limits === undefined ? {  } : { "limits": opts.limits })), ...((opts.permissions === undefined ? {  } : { "permissions": opts.permissions })) });
 
@@ -637,14 +658,69 @@ export class JournaledDatabase extends JournalView {
 
 /** Single-writer, multi-reader (SWMR) read-only replica backed by any shared `JournalStore` (Datomic / SlateDB pattern). Serves Datalog queries, `find`, `why`, `proof/*`, and `assuming` locally in memory with zero writer contention, and tails only new WAL entries via `sync()` into the incremental `weights.ts` engine. */
 export class ReadReplica extends JournalView {
+  private _lastSyncedAtMs = Date.now();
+
   /** Incrementally pulls newly committed WAL entries past `revision` and applies them to the local `LogicDatabase`. */
   sync(upToRevision?: number): Effect.Effect<ReplicaSyncResult, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
   const fromRevision = this._revision;
   const entries = yield* this.store.readRange(fromRevision, upToRevision);
   const replayed = yield* applyJournalEntries(entries, this.environment, this._database, this._idempotency);
-  this._revision = replayed ?? fromRevision;
+  const nextRev = replayed ?? fromRevision;
+  const cp = yield* this.store.latestCheckpoint(upToRevision);
+  if ((cp !== undefined) && (cp.revision > nextRev)) {
+    const rebuilt = yield* replayIntoDatabase(this.store, this.environment, upToRevision);
+    this._database = rebuilt.database;
+    this._revision = rebuilt.revision;
+    this._lastSyncedAtMs = Date.now();
+    return { "appliedEntries": rebuilt.revision - fromRevision, fromRevision, "toRevision": this._revision };
+  }
+  this._revision = nextRev;
+  this._lastSyncedAtMs = Date.now();
   return { "appliedEntries": entries.length, fromRevision, "toRevision": this._revision };
+});
+  }
+
+  get lastSyncedAtMs(): number {
+    return this._lastSyncedAtMs;
+  }
+
+  get stalenessMs(): number {
+    return Math.max(0, (Date.now() - this._lastSyncedAtMs));
+  }
+
+  private syncIfNeeded(options: ReplicaReadOptions): Effect.Effect<{ readonly fallback: boolean; readonly reason?: string }, EvaluationError> {
+    return Effect.gen({ self: this }, function* () {
+  const consistency = options.consistency ?? "eventual";
+  const needSync = (consistency === "strong") || (((options.maxStalenessMs !== undefined) && (this.stalenessMs > options.maxStalenessMs)) || ((options.minRevision !== undefined) && (this._revision < options.minRevision)));
+  if (!(needSync)) {
+    return { "fallback": false };
+  }
+  const syncExit = yield* Effect.exit(this.sync());
+  if (Exit.isFailure(syncExit)) {
+    if (options.allowFallback === true) {
+      return { "fallback": true, "reason": "store_unavailable" };
+    }
+    return yield* Effect.failCause(syncExit.cause);
+  }
+  if ((options.minRevision !== undefined) && (this._revision < options.minRevision)) {
+    if (options.allowFallback === true) {
+      return { "fallback": true, "reason": "min_revision_not_reached" };
+    }
+    return yield* Effect.fail(new LogicError({ "message": `Replica revision ${this._revision} is behind requested minRevision ${options.minRevision}.` }));
+  }
+  return { "fallback": false };
+});
+  }
+
+  /** Evaluates a read-only expression with per-request `strong` / `eventual` consistency, `maxStalenessMs`, `minRevision`, and optional graceful last-known-good fallback diagnostics. */
+  readWithConsistency(expression: unknown, options: ReplicaReadOptions = {  }): Effect.Effect<ReplicaReadResult, EvaluationError> {
+    return Effect.gen({ self: this }, function* () {
+  const consistency = options.consistency ?? "eventual";
+  const syncStatus = yield* this.syncIfNeeded(options);
+  const readOpts = { ...((options.limits === undefined ? {  } : { "limits": options.limits })), ...((options.onMetrics === undefined ? {  } : { "onMetrics": options.onMetrics })) };
+  const value = yield* this.read(expression, readOpts);
+  return { consistency, "consistencyFallback": syncStatus.fallback, ...((syncStatus.reason === undefined ? {  } : { "fallbackReason": syncStatus.reason })), "revision": this._revision, "stalenessMs": this.stalenessMs, value };
 });
   }
 }

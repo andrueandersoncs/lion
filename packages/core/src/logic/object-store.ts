@@ -9,6 +9,7 @@ import { Effect, Result } from "effect";
 import { ConflictError, errorMessage, LogicError } from "@/errors/evaluation";
 import { type JournalCheckpoint, type JournalEntry, type JournalStore, selectLatestCheckpoint } from "@/logic/journal";
 import { type BlockStore, collectProllyBlockHashes, type ProllyNode, type ProllyRoot } from "@/logic/prolly";
+import { sha256Hex } from "@/logic/envelope";
 
 export interface ObjectStore {
   readonly delete: (path: string) => Effect.Effect<void, LogicError>;
@@ -30,6 +31,10 @@ export interface ObjectStore {
     path: string,
     data: Uint8Array
   ) => Effect.Effect<void, ConflictError | LogicError>;
+  /** Optional object metadata used for orphan GC grace windows. */
+  readonly stat?: (
+    path: string
+  ) => Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError>;
 }
 
 export interface CheckpointPointer {
@@ -50,6 +55,7 @@ export interface ObjectStoreManifest {
   readonly latestRevision: number;
   readonly manifestId: number;
   readonly pins: readonly SnapshotPin[];
+  readonly retired?: readonly RetiredObject[];
   readonly writerEpoch: number;
 }
 
@@ -64,7 +70,9 @@ export interface CompactionGcResult {
   readonly deletedCheckpoints: number;
   readonly deletedManifests: number;
   readonly deletedWalObjects: number;
+  readonly dryRun?: boolean;
   readonly manifestId: number;
+  readonly skippedGrace?: number;
 }
 
 export interface DurableObjectStorageLike {
@@ -80,6 +88,45 @@ export interface DurableObjectStorageLike {
     closure: (txn: DurableObjectStorageLike) => Promise<T>
   ) => Promise<T>;
 }
+
+export interface RetiredObject {
+  readonly path: string;
+  readonly retiredAtMs: number;
+  readonly retiredInManifest: number;
+}
+
+export interface CommitFileEntry {
+  readonly name: string;
+  readonly sha256: string;
+  readonly size: number;
+}
+
+export interface CommitMarker {
+  readonly files: readonly CommitFileEntry[];
+  readonly format: 1;
+}
+
+export interface GcOptions {
+  readonly dryRun?: boolean;
+  readonly graceMs?: number;
+  readonly nowMs?: number;
+  readonly orphanGraceMs?: number;
+  readonly sweepBlocks?: boolean;
+}
+
+interface FailpointEntry {
+  hits: number;
+  readonly message: string;
+  readonly triggerAt: number;
+}
+
+export const COMMIT_MARKER_NAME = "_COMMIT";
+
+export const DEFAULT_GC_GRACE_MS = 3_600_000;
+
+export const DEFAULT_GC_ORPHAN_GRACE_MS = 86_400_000;
+
+const failpoints = new Map<string, FailpointEntry>();
 
 const copyBytes = (bytes: Uint8Array | undefined): Uint8Array | undefined =>
   bytes === undefined ? undefined : new Uint8Array(bytes);
@@ -157,7 +204,7 @@ const markRootsFromPaths = <T>(objectStore: ObjectStore, blockStore: ObjectStore
 });
 
 /** Global mark-and-sweep garbage collector for shared content-addressed `blocks/<hash>.json` Prolly chunks across all prefixes (clones, tenants, checkpoints, and persisted spines) in `objectStore`. */
-export const sweepUnreferencedBlocks = (objectStore: ObjectStore): Effect.Effect<number, LogicError> =>
+export const sweepUnreferencedBlocks = (objectStore: ObjectStore, options: { readonly dryRun?: boolean; readonly nowMs?: number; readonly orphanGraceMs?: number } = {  }): Effect.Effect<number, LogicError> =>
   Effect.gen(function* () {
   const allKeys = yield* objectStore.list("");
   const blockPaths = allKeys.filter(((k) => k.startsWith("blocks/") && k.endsWith(".json")));
@@ -173,18 +220,30 @@ export const sweepUnreferencedBlocks = (objectStore: ObjectStore): Effect.Effect
     for (const cp of manifest?.checkpoints ?? []) {
       referencedCheckpoints.add(cp.path);
     }
+    for (const ret of manifest?.retired ?? []) {
+      referencedCheckpoints.add(ret.path);
+    }
   }
   const blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
   const liveHashes = new Set<string>();
   yield* markRootsFromPaths<JournalCheckpoint>(objectStore, blockStore, referencedCheckpoints, "checkpoint", ((cp) => cp.prollyRoot === undefined ? [] : [cp.prollyRoot]), liveHashes);
   yield* markRootsFromPaths<{ readonly runs?: readonly ProllyRoot[] }>(objectStore, blockStore, allKeys.filter(((p) => hasDirSegment(p, "spines"))), "spine", ((spine) => spine.runs ?? []), liveHashes);
+  const orphanGraceMs = options.orphanGraceMs ?? 0;
+  const nowMs = options.nowMs ?? Date.now();
+  const dryRun = options.dryRun === true;
   let deletedBlocks = 0;
   for (const path of blockPaths) {
-    const hash = path.slice(("blocks/").length, -((".json").length));
-    if (!(liveHashes.has(hash))) {
-      yield* objectStore.delete(path);
-      deletedBlocks += 1;
+    const hash = path.slice(("blocks/").length, (0 - (".json").length));
+    if (liveHashes.has(hash)) {
+      continue;
     }
+    if (yield* isWithinOrphanGrace(objectStore, path, orphanGraceMs, nowMs)) {
+      continue;
+    }
+    if (!(dryRun)) {
+      yield* objectStore.delete(path);
+    }
+    deletedBlocks += 1;
   }
   return deletedBlocks;
 });
@@ -200,17 +259,27 @@ const computeWalCutoff = (manifest: ObjectStoreManifest): number => {
   return walCutoff;
 };
 
-const deleteMatchingFiles = (store: ObjectStore, prefix: string, shouldDelete: (seq: number) => boolean): Effect.Effect<number, LogicError> =>
+const deleteMatchingFiles = (store: ObjectStore, prefix: string, shouldDelete: (seq: number) => boolean, dryRun = false, graceMs = 0, nowMs: number = Date.now()): Effect.Effect<{ readonly deleted: number; readonly skippedGrace: number }, LogicError> =>
   Effect.gen(function* () {
   let deleted = 0;
+  let skippedGrace = 0;
   const files = yield* store.list(prefix);
   for (const path of files) {
     if (shouldDelete(parseSeqFromPath(path))) {
-      yield* store.delete(path);
+      if ((graceMs > 0) && (store.stat !== undefined)) {
+        const meta = yield* store.stat(path);
+        if ((meta !== undefined) && ((nowMs - meta.modifiedAtMs) < graceMs)) {
+          skippedGrace += 1;
+          continue;
+        }
+      }
+      if (!(dryRun)) {
+        yield* store.delete(path);
+      }
       deleted += 1;
     }
   }
-  return deleted;
+  return { deleted, skippedGrace };
 });
 
 /** Opens an `ObjectStoreJournalStore` and claims writer ownership by incrementing `writerEpoch` via CAS. */
@@ -223,9 +292,89 @@ export const openObjectStoreJournal = (objectStore: ObjectStore, prefix = ""): E
 const tryStore = <A>(fn: () => Promise<A>): Effect.Effect<A, LogicError> =>
   Effect.tryPromise({ "catch": (error) => new LogicError({ "message": `Object store error: ${errorMessage(error)}.` }), "try": fn });
 
+/** Arms a named durability failpoint to fail with `LogicError` on its `triggerAt`-th hit (for crash-point durability tests). */
+export const armFailpoint = (name: string, triggerAt = 1, message: string | undefined = undefined): void => {
+  failpoints.set(name, { "hits": 0, "message": message ?? `Failpoint triggered: ${name}`, triggerAt });
+};
+
+/** Disarms all active durability failpoints. */
+export const clearFailpoints = (): void => {
+  failpoints.clear();
+};
+
+/** Returns how many times an armed durability failpoint has been reached. */
+export const failpointHits = (name: string): number => {
+  return (failpoints.get(name))?.hits ?? 0;
+};
+
+const checkFailpoint = (name: string): Effect.Effect<void, LogicError> => {
+  if (failpoints.size === 0) {
+    return Effect.void;
+  }
+  const fp = failpoints.get(name);
+  if (fp === undefined) {
+    return Effect.void;
+  }
+  fp.hits = fp.hits + 1;
+  if (fp.hits === fp.triggerAt) {
+    return Effect.fail(new LogicError({ "message": fp.message }));
+  }
+  return Effect.void;
+};
+
+/** Writes a two-phase `_COMMIT` marker recording file sizes and SHA-256 digests after all data objects under `prefix` have been uploaded. */
+export const writeCommitMarker = (store: ObjectStore, prefix: string, fileNames: readonly string[]): Effect.Effect<CommitMarker, LogicError> => {
+  const norm = normalizePrefix(prefix);
+  return Effect.gen(function* () {
+  const files = [] as CommitFileEntry[];
+  for (const name of fileNames) {
+    const bytes = yield* store.get(`${norm}${name}`);
+    if (bytes === undefined) {
+      return yield* Effect.fail(new LogicError({ "message": `Cannot commit missing object "${norm}${name}".` }));
+    }
+    const digest = yield* sha256Hex(decoder.decode(bytes));
+    files.push({ name, "sha256": digest, "size": bytes.byteLength });
+  }
+  const marker = { files, "format": 1 as const } as CommitMarker;
+  yield* writeJsonObject(store, `${norm}${COMMIT_MARKER_NAME}`, marker);
+  return marker;
+});
+};
+
+/** Verifies that `${prefix}_COMMIT` exists and every listed file matches its recorded byte size and SHA-256 digest. */
+export const verifyCommitMarker = (store: ObjectStore, prefix: string): Effect.Effect<boolean, LogicError> => {
+  const norm = normalizePrefix(prefix);
+  return Effect.gen(function* () {
+  const marker = yield* readJsonObject<CommitMarker>(store, `${norm}${COMMIT_MARKER_NAME}`, "commit marker");
+  if ((marker === undefined) || (marker.format !== 1)) {
+    return false;
+  }
+  for (const f of marker.files) {
+    const bytes = yield* store.get(`${norm}${f.name}`);
+    if ((bytes === undefined) || (bytes.byteLength !== f.size)) {
+      return false;
+    }
+    const digest = yield* sha256Hex(decoder.decode(bytes));
+    if (digest !== f.sha256) {
+      return false;
+    }
+  }
+  return true;
+});
+};
+
+const isWithinOrphanGrace = (store: ObjectStore, path: string, orphanGraceMs: number, nowMs: number): Effect.Effect<boolean, LogicError> => {
+  if ((orphanGraceMs <= 0) || (store.stat === undefined)) {
+    return Effect.succeed(false);
+  }
+  return Effect.map(store.stat(path), ((info) => (info !== undefined) && ((nowMs - info.modifiedAtMs) < orphanGraceMs)));
+};
+
 /** Pure in-memory `ObjectStore` with atomic `putIfNotExists` CAS. */
 export class MemoryObjectStore implements ObjectStore {
   private readonly objects = new Map<string, Uint8Array>();
+
+  private readonly modifiedAt = new Map<string, number>();
 
   get size(): number {
     return this.objects.size;
@@ -238,6 +387,7 @@ export class MemoryObjectStore implements ObjectStore {
   put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
     return Effect.sync((() => {
   this.objects.set(path, new Uint8Array(data));
+  this.modifiedAt.set(path, Date.now());
 }));
   }
 
@@ -247,6 +397,7 @@ export class MemoryObjectStore implements ObjectStore {
     return Effect.fail(casConflict(path));
   }
   this.objects.set(path, new Uint8Array(data));
+  this.modifiedAt.set(path, Date.now());
   return Effect.void;
 }));
   }
@@ -258,6 +409,17 @@ export class MemoryObjectStore implements ObjectStore {
   delete(path: string): Effect.Effect<void, LogicError> {
     return Effect.sync((() => {
   this.objects.delete(path);
+  this.modifiedAt.delete(path);
+}));
+  }
+
+  stat(path: string): Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError> {
+    return Effect.sync((() => {
+  const bytes = this.objects.get(path);
+  if (bytes === undefined) {
+    return undefined;
+  }
+  return { "modifiedAtMs": this.modifiedAt.get(path) ?? 0, "size": bytes.byteLength };
 }));
   }
 }
@@ -358,7 +520,8 @@ export class ObjectStoreJournalStore implements JournalStore {
     }
     return Effect.gen({ self: this }, function* () {
   yield* this.ensureActiveWriter();
-  const record: StoredWalRecord = entries.length === 1 ? { "entry": last, "writerEpoch": this._writerEpoch } : { entries, "writerEpoch": this._writerEpoch };
+  yield* checkFailpoint("wal.put.before");
+  const record = (entries.length === 1 ? { "entry": last, "writerEpoch": this._writerEpoch } : { entries, "writerEpoch": this._writerEpoch }) as StoredWalRecord;
   const putResult = yield* Effect.result(this.objectStore.putIfNotExists(this.seqPath("wal", last.revision), encodeJson(record)));
   if (Result.isFailure(putResult)) {
     if (putResult.failure._tag === "ConflictError") {
@@ -367,6 +530,7 @@ export class ObjectStoreJournalStore implements JournalStore {
     }
     return yield* Effect.fail(putResult.failure);
   }
+  yield* checkFailpoint("wal.put.after_before_manifest");
   return yield* this.updateManifest(((current) => ({ ...(current), "latestRevision": Math.max(current.latestRevision, last.revision) })));
 });
   }
@@ -406,8 +570,10 @@ export class ObjectStoreJournalStore implements JournalStore {
   saveCheckpoint(checkpoint: JournalCheckpoint): Effect.Effect<void, LogicError> {
     return Effect.gen({ self: this }, function* () {
   yield* this.ensureActiveWriter();
+  yield* checkFailpoint("checkpoint.put.before");
   const path = this.seqPath("checkpoints", checkpoint.revision);
   yield* this.objectStore.put(path, encodeJson(checkpoint));
+  yield* checkFailpoint("checkpoint.put.after_before_manifest");
   return yield* this.updateManifest(((current) => {
   const filtered = current.checkpoints.filter(((cp) => cp.revision !== checkpoint.revision));
   return { ...(current), "checkpoints": ([...(filtered), { path, "revision": checkpoint.revision, "timestampMs": checkpoint.timestampMs }]).sort(((a, b) => a.revision - b.revision)), "lastCompactedRevision": Math.max(current.lastCompactedRevision, checkpoint.revision), "latestRevision": Math.max(current.latestRevision, checkpoint.revision) };
@@ -429,28 +595,53 @@ export class ObjectStoreJournalStore implements JournalStore {
     return Effect.asVoid(this.updateManifest(((current) => ({ ...(current), "pins": current.pins.filter(((p) => p.id !== pinId)) }))));
   }
 
-  /** Deletes obsolete unpinned manifests, WAL objects, obsolete checkpoints, and (by default) sweeps unreachable content-addressed Prolly chunks in `blocks/` after marking every live checkpoint and persisted spine across the store. */
-  gc(options: { readonly sweepBlocks?: boolean } = {  }): Effect.Effect<CompactionGcResult, LogicError> {
+  private retireAndReapCheckpoints(manifest: ObjectStoreManifest, graceMs: number, nowMs: number, dryRun: boolean): Effect.Effect<{ readonly deletedCheckpoints: number; readonly manifest: ObjectStoreManifest; readonly skippedGrace: number }, LogicError> {
     return Effect.gen({ self: this }, function* () {
-  let manifest = yield* this.readLatestManifest();
-  const retainedCheckpoints = retainedCheckpointsFor(manifest);
-  const obsoleteCheckpoints = manifest.checkpoints.filter(((cp) => !(retainedCheckpoints.has(cp.path))));
+  const retained = retainedCheckpointsFor(manifest);
+  const obsolete = manifest.checkpoints.filter(((cp) => !(retained.has(cp.path))));
+  const existingRetired = manifest.retired ?? [];
+  const newlyRetired = obsolete.map(((cp) => ({ "path": cp.path, "retiredAtMs": nowMs, "retiredInManifest": manifest.manifestId })));
+  const allRetired = [...(existingRetired), ...(newlyRetired)];
+  const due = allRetired.filter(((r) => (nowMs - r.retiredAtMs) >= graceMs));
+  const keptRetired = allRetired.filter(((r) => (nowMs - r.retiredAtMs) < graceMs));
+  let nextManifest = manifest;
+  if (!(dryRun) && ((manifest.manifestId > 0) && ((obsolete.length > 0) || (due.length > 0)))) {
+    nextManifest = yield* this.updateManifest(((current) => ({ ...(current), "checkpoints": current.checkpoints.filter(((cp) => retained.has(cp.path))), "retired": keptRetired })));
+  }
   let deletedCheckpoints = 0;
-  if ((obsoleteCheckpoints.length > 0) && (manifest.manifestId > 0)) {
-    manifest = yield* this.updateManifest(((current) => ({ ...(current), "checkpoints": current.checkpoints.filter(((cp) => retainedCheckpoints.has(cp.path))) })));
-    for (const cp of obsoleteCheckpoints) {
-      if (cp.path.startsWith(`${this.prefix}checkpoints/`)) {
-        yield* this.objectStore.delete(cp.path);
-        deletedCheckpoints += 1;
+  for (const r of due) {
+    if (r.path.startsWith(`${this.prefix}checkpoints/`)) {
+      if (!(dryRun)) {
+        yield* this.objectStore.delete(r.path);
       }
+      deletedCheckpoints += 1;
     }
+  }
+  return { deletedCheckpoints, "manifest": nextManifest, "skippedGrace": keptRetired.length };
+});
+  }
+
+  /** Deletes obsolete unpinned manifests, WAL objects, obsolete checkpoints, and (by default) sweeps unreachable content-addressed Prolly chunks in `blocks/` after marking every live checkpoint and persisted spine across the store. */
+  gc(options: GcOptions = {  }): Effect.Effect<CompactionGcResult, LogicError> {
+    return Effect.gen({ self: this }, function* () {
+  const graceMs = options.graceMs ?? 0;
+  const orphanGraceMs = options.orphanGraceMs ?? graceMs;
+  const nowMs = options.nowMs ?? Date.now();
+  const dryRun = options.dryRun === true;
+  const initial = yield* this.readLatestManifest();
+  yield* checkFailpoint("gc.before_delete");
+  const reaped = yield* this.retireAndReapCheckpoints(initial, graceMs, nowMs, dryRun);
+  const manifest = reaped.manifest;
+  const rechecked = yield* this.readLatestManifest();
+  if (!(dryRun) && (rechecked.manifestId !== manifest.manifestId)) {
+    return { "deletedBlocks": 0, "deletedCheckpoints": reaped.deletedCheckpoints, "deletedManifests": 0, "deletedWalObjects": 0, dryRun, "manifestId": rechecked.manifestId, "skippedGrace": reaped.skippedGrace };
   }
   const activeManifestIds = new Set<number>([manifest.manifestId, ...(manifest.pins.map(((p) => p.manifestId)))]);
   const walCutoff = computeWalCutoff(manifest);
-  const deletedManifests = yield* deleteMatchingFiles(this.objectStore, `${this.prefix}manifest/`, ((id) => !(activeManifestIds.has(id))));
-  const deletedWalObjects = yield* deleteMatchingFiles(this.objectStore, `${this.prefix}wal/`, ((rev) => rev <= walCutoff));
-  const deletedBlocks = options.sweepBlocks === false ? 0 : (yield* sweepUnreferencedBlocks(this.objectStore));
-  return { deletedBlocks, deletedCheckpoints, deletedManifests, deletedWalObjects, "manifestId": manifest.manifestId };
+  const manifestSweep = yield* deleteMatchingFiles(this.objectStore, `${this.prefix}manifest/`, ((id) => !(activeManifestIds.has(id))), dryRun, graceMs, nowMs);
+  const walSweep = yield* deleteMatchingFiles(this.objectStore, `${this.prefix}wal/`, ((rev) => rev <= walCutoff), dryRun, graceMs, nowMs);
+  const deletedBlocks = options.sweepBlocks === false ? 0 : (yield* sweepUnreferencedBlocks(this.objectStore, { dryRun, nowMs, orphanGraceMs }));
+  return { deletedBlocks, "deletedCheckpoints": reaped.deletedCheckpoints, "deletedManifests": manifestSweep.deleted, "deletedWalObjects": walSweep.deleted, dryRun, "manifestId": manifest.manifestId, "skippedGrace": (reaped.skippedGrace + manifestSweep.skippedGrace) + walSweep.skippedGrace };
 });
   }
 
@@ -486,12 +677,18 @@ export class ObjectStoreBlockStore implements BlockStore {
   }
 
   get(hash: string): Effect.Effect<ProllyNode | undefined, LogicError> {
-    return Effect.map(readJsonObject<ProllyNode>(this.objectStore, this.blockPath(hash), `Prolly block ${hash}`), ((node) => {
-  if (node !== undefined) {
-    this.known.add(hash);
+    return Effect.gen({ self: this }, function* () {
+  const node = yield* readJsonObject<ProllyNode>(this.objectStore, this.blockPath(hash), `Prolly block ${hash}`);
+  if (node === undefined) {
+    return undefined;
   }
+  const actual = yield* sha256Hex(JSON.stringify(node));
+  if (actual !== hash) {
+    return yield* Effect.fail(new LogicError({ "message": `Corrupt Prolly block "${hash}": content hash mismatch (got ${actual}).` }));
+  }
+  this.known.add(hash);
   return node;
-}));
+});
   }
 
   has(hash: string): Effect.Effect<boolean, LogicError> {

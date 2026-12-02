@@ -4,12 +4,14 @@
 //
 //   node replay.mjs
 //
-// Run it in the research folder. It runs every steps/*.json with the lion
-// command into a new model, and replaces model.json only when all of them
-// pass. A step written as steps/<name>.src.json is first written out as
-// steps/<name>.json, with each "@utc-minutes" and "@utc-text" in it replaced
-// by the function of that name from this skill's assets, so a frame can use
-// the time functions without holding a copy of them. Runs under node or bun.
+// Run it in the research folder. It evaluates all steps/*.json in one `lion`
+// invocation against a new database (falling back to step-by-step only on
+// failure so the failing step is pinpointed), and replaces model.json only
+// when all of them pass. A step written as steps/<name>.src.json is first
+// written out as steps/<name>.json, with each "@utc-minutes" and "@utc-text"
+// in it replaced by the function of that name from this skill's assets, so a
+// frame can use the time functions without holding a copy of them. Runs under
+// node or bun.
 import {
   existsSync,
   readdirSync,
@@ -48,6 +50,20 @@ export const expanded = (program, helpers) => {
     : program;
 };
 
+const replayStepByStep = (stepPaths, building) => {
+  rmSync(building, { force: true });
+  for (const step of stepPaths) {
+    const result = lion([step, "--database", building]);
+    if (result.status !== 0) {
+      rmSync(building, { force: true });
+      console.error(`${result.stderr ?? ""}${result.stdout ?? ""}`.trim());
+      console.error(`Stopped at ${step}. model.json is as it was.`);
+      process.exit(1);
+    }
+    console.log(`ok ${step}`);
+  }
+};
+
 const main = () => {
   if (!existsSync("steps")) {
     console.error(
@@ -71,16 +87,12 @@ const main = () => {
   const steps = readdirSync("steps")
     .filter((file) => file.endsWith(".json") && !SOURCE.test(file))
     .sort();
-  for (const name of steps) {
-    const step = join("steps", name);
-    const result = lion([step, "--database", building]);
-    if (result.status !== 0) {
-      rmSync(building, { force: true });
-      console.error(`${result.stderr ?? ""}${result.stdout ?? ""}`.trim());
-      console.error(`Stopped at ${step}. model.json is as it was.`);
-      process.exit(1);
+  const stepPaths = steps.map((name) => join("steps", name));
+  if (stepPaths.length > 0) {
+    const batch = lion([...stepPaths, "--database", building]);
+    if (batch.status !== 0) {
+      replayStepByStep(stepPaths, building);
     }
-    console.log(`ok ${step}`);
   }
   renameSync(building, "model.json");
   console.log(`model.json rebuilt from ${steps.length} steps.`);

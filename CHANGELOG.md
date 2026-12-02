@@ -28,6 +28,7 @@
 - Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid. (`ui-grid-cell-text-fit-proof` added)
 - Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule. (`ui-oracle-container-overflow-rule` added)
 - First, upgrade packages/ui/src/styles.css so .lion-ui-grid reflows automatically via repeat(auto-fit, minmax(min(100%, max(175px, calc((100% - (var(--ui-cols, 2) - 1) * var(--ui-gap, 0.9rem)) / var(--ui-cols, 2)))), 1fr)), .lion-ui-metric sets min-width: 0 and container-type: inline-size, and .lion-ui-metric-value uses fluid container-query font sizing clamp(0.95rem, 11cqi, 1.35rem) with overflow-wrap: anywhere. (`ui-responsive-grid-and-fluid-metric-css` added)
+- db/search (`db/search` added)
 
 ### Changed
 
@@ -43,6 +44,15 @@
 - Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`. (`history-git-merge-head` is `merge-aware`)
 - Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map. (`reach-map-sync-and-status` is `synced`)
 - Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted. (`regen-resolve-generated` is `supported`)
+- Corrupted Prolly blocks fail loudly on SHA-256 mismatch; GC supports atomic manifest `retired` records, grace windows, orphan protection, dry-run, and `_COMMIT`-first deletion (`kosha-block-integrity-and-grace-gc` is `works`)
+- `db/search` adds BM25, Levenshtein fuzzy matching, and hybrid RRF (`kosha-bm25-fuzzy-rrf-search` is `works`)
+- `bun run policy` mechanically verifies `docs-model/pages/reference/guarantees.json` against server defaults and error retryability (`kosha-code-checked-guarantees` is `works`)
+- named durability failpoints, seeded interleaving schedules, and byte-corruption property tests guard the write path (`kosha-durability-failpoints-and-fuzz` is `works`)
+- `lion serve` enforces fair deficit-round-robin tenant admission, body caps, fail-closed non-loopback auth, scoped hashed API keys with non-escalating delegation, and a unified `{ error, code, retryable, retry_after_ms?, request_id, details }` error contract (`kosha-fair-admission-and-error-contract` is `works`)
+- `lion.mjs`, `replay.mjs`, and `affected.json` eliminate the research workflow friction (`kosha-research-tooling-improvements` is `works`)
+- `CachedBlockStore` uses scan-resistant SIEVE/S3-FIFO with active-read pinning and per-tenant fair shares alongside a non-authoritative `DiskCachedObjectStore` with decayed warm-set preloading (`kosha-sieve-cache-and-disk-tier` is `works`)
+- `LsmSpine` skips non-matching runs via Bloom filters and min/max zone maps (`kosha-spine-bloom-and-zone-maps` is `works`)
+- `ReadReplica` supports `strong`/`eventual`/`maxStalenessMs` with `consistencyFallback` (`kosha-strong-replica-consistency` is `works`)
 
 ### Documentation
 
@@ -95,6 +105,7 @@
 - Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map. (`reach-map-newest-sync-and-status`: `select-newest-map-sync-to-common-dir-and-expose-status` over `always-prefer-local-map-without-sync`)
 - Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted. (`regen-resolve-generated-conflicts`: `spec-derived-regen-cli-with-resolve-generated-flag` over `manual-checkout-of-generated-files-during-merges`)
 - Close the overflow class across all three layers of @lionlang/ui. First, upgrade packages/ui/src/styles.css so .lion-ui-grid reflows automatically via repeat(auto-fit, minmax(min(100%, max(175px, calc((100% - (var(--ui-cols, 2) - 1) * var(--ui-gap, 0.9rem)) / var(--ui-cols, 2)))), 1fr)), .lion-ui-metric sets min-width: 0 and container-type: inline-size, and .lion-ui-metric-value uses fluid container-query font sizing clamp(0.95rem, 11cqi, 1.35rem) with overflow-wrap: anywhere. Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid. Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule. (`ui-grid-cell-overflow-proof-and-containment`: `responsive-grid-css-plus-static-cell-fit-proof-and-container-overflow-oracle` over `patching-single-metric-label-only`, `silently-truncating-metrics-with-ellipsis`)
+- Implement all eight Kosha hardening opportunities and all four research-tooling improvements across `@lionlang/core` specs (`object-store`, `prolly`, `journal`, `spine-kernel`, `spine`, `search-index-kernel`, `search-index`, `mod-db`), `@lionlang/cli` (`admission.ts`, `server.ts`, `storage.ts`, `mcp.ts`), `@lionlang/metrics` (`policy.ts`, `affected.json`), `docs-model/` (`reference/guarantees.json`, `reference/standard-library.json`), and `skills/lion-research/scripts/` (`lion.mjs`, `replay.mjs`). (`kosha-hardening`: `zero-cluster-storage-hardening-and-db-search` over `mandatory-external-postgres-control-plane`, `multiple-separate-search-stdlib-functions`)
 
 ### Rules
 
@@ -130,6 +141,8 @@
 - First, upgrade packages/ui/src/styles.css so .lion-ui-grid reflows automatically via repeat(auto-fit, minmax(min(100%, max(175px, calc((100% - (var(--ui-cols, 2) - 1) * var(--ui-gap, 0.9rem)) / var(--ui-cols, 2)))), 1fr)), .lion-ui-metric sets min-width: 0 and container-type: inline-size, and .lion-ui-metric-value uses fluid container-query font sizing clamp(0.95rem, 11cqi, 1.35rem) with overflow-wrap: anywhere. (rule `ui-css-prevents-metric-card-overflow`)
 - Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule. (rule `ui-oracle-checks-container-overflow`)
 - Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid. (rule `ui-verify-checks-grid-cell-text-fit`)
+- Corrupted Prolly blocks fail loudly on SHA-256 mismatch; GC supports atomic manifest `retired` records, grace windows, orphan protection, dry-run, and `_COMMIT`-first deletion (rule `kosha-block-integrity-verified`)
+- `bun run policy` mechanically verifies `docs-model/pages/reference/guarantees.json` against server defaults and error retryability (rule `kosha-guarantees-checked-by-policy`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

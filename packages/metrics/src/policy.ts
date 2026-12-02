@@ -71,14 +71,29 @@ export interface SpecTotalsFact {
   readonly verifiedKernels: number;
 }
 
+export interface GuaranteeLimitFact {
+  readonly name: string;
+  readonly value: number;
+}
+
+export interface GuaranteeErrorFact {
+  readonly code: string;
+  readonly retryable: boolean;
+  readonly status: number;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
+  readonly codeGuaranteeErrors?: readonly GuaranteeErrorFact[];
+  readonly codeGuaranteeLimits?: readonly GuaranteeLimitFact[];
   readonly coreExports: readonly string[];
   readonly coreHardestFunctions?: readonly HardestFunctionFact[];
   readonly coreMessages?: readonly string[];
   readonly coreModules: readonly string[];
   readonly docCliMentions?: readonly string[];
+  readonly docGuaranteeErrors?: readonly GuaranteeErrorFact[];
+  readonly docGuaranteeLimits?: readonly GuaranteeLimitFact[];
   readonly docReleaseGuides?: readonly (readonly [string, string])[];
   readonly fileImports: readonly FileImportFact[];
   readonly httpRoutes?: readonly string[];
@@ -584,12 +599,114 @@ const collectSpecVerificationData = (repoRoot: string) => {
   };
 };
 
+const DEFAULT_CONST_RE =
+  /export\s+const\s+(DEFAULT_[A-Z0-9_]+)\s*=\s*([0-9_]+(?:\s*\*\s*[0-9_]+)*)\s*;/g;
+const ERROR_CODES_BLOCK_RE =
+  /export\s+const\s+ERROR_CODES\s*=\s*\{([\s\S]*?)\}\s*as\s+const/;
+const ERROR_CODE_ENTRY_RE =
+  /code:\s*"([a-z0-9_]+)"[\s\S]*?retryable:\s*(true|false)[\s\S]*?status:\s*(\d+)/g;
+const DOC_LIMIT_RE =
+  /data-guarantee-limit=\\?"([A-Z0-9_]+)\\?"\s+data-guarantee-value=\\?"(\d+)\\?"/g;
+const DOC_ERROR_RE =
+  /data-guarantee-error=\\?"([a-z0-9_]+)\\?"\s+data-guarantee-status=\\?"(\d+)\\?"\s+data-guarantee-retryable=\\?"(true|false)\\?"/g;
+
+const evalIntProduct = (expr: string): number =>
+  expr
+    .split("*")
+    .map((part) => Number(part.replaceAll("_", "").trim()))
+    .reduce((acc, n) => acc * n, 1);
+
+const parseCodeGuaranteesFromFile = (
+  absPath: string,
+  limitsOut: GuaranteeLimitFact[],
+  errorsOut: GuaranteeErrorFact[]
+): void => {
+  if (!existsSync(absPath)) {
+    return;
+  }
+  const text = readFileSync(absPath, "utf8");
+  for (const match of text.matchAll(DEFAULT_CONST_RE)) {
+    const name = match[1];
+    const expr = match[2];
+    if (name !== undefined && expr !== undefined) {
+      limitsOut.push({ name, value: evalIntProduct(expr) });
+    }
+  }
+  const block = ERROR_CODES_BLOCK_RE.exec(text)?.[1];
+  if (block === undefined) {
+    return;
+  }
+  for (const match of block.matchAll(ERROR_CODE_ENTRY_RE)) {
+    const code = match[1];
+    const status = Number(match[3]);
+    if (code !== undefined && Number.isFinite(status)) {
+      errorsOut.push({ code, retryable: match[2] === "true", status });
+    }
+  }
+};
+
+const parseDocGuarantees = (
+  docPath: string,
+  limitsOut: GuaranteeLimitFact[],
+  errorsOut: GuaranteeErrorFact[]
+): void => {
+  if (!existsSync(docPath)) {
+    return;
+  }
+  const docText = readFileSync(docPath, "utf8");
+  for (const match of docText.matchAll(DOC_LIMIT_RE)) {
+    const name = match[1];
+    const value = Number(match[2]);
+    if (name !== undefined && Number.isFinite(value)) {
+      limitsOut.push({ name, value });
+    }
+  }
+  for (const match of docText.matchAll(DOC_ERROR_RE)) {
+    const code = match[1];
+    const status = Number(match[2]);
+    if (code !== undefined && Number.isFinite(status)) {
+      errorsOut.push({ code, retryable: match[3] === "true", status });
+    }
+  }
+};
+
+const collectGuaranteeData = (repoRoot: string) => {
+  const codeGuaranteeLimits: GuaranteeLimitFact[] = [];
+  const codeGuaranteeErrors: GuaranteeErrorFact[] = [];
+  const docGuaranteeLimits: GuaranteeLimitFact[] = [];
+  const docGuaranteeErrors: GuaranteeErrorFact[] = [];
+
+  for (const rel of [
+    "packages/cli/src/admission.ts",
+    "packages/core/src/logic/object-store.ts",
+  ]) {
+    parseCodeGuaranteesFromFile(
+      join(repoRoot, rel),
+      codeGuaranteeLimits,
+      codeGuaranteeErrors
+    );
+  }
+  parseDocGuarantees(
+    join(repoRoot, "docs-model/pages/reference/guarantees.json"),
+    docGuaranteeLimits,
+    docGuaranteeErrors
+  );
+
+  return {
+    codeGuaranteeErrors,
+    codeGuaranteeLimits,
+    docGuaranteeErrors,
+    docGuaranteeLimits,
+  };
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
   const srcData = collectCoreSourceData(repoRoot);
   const docsData = collectDocsCoverageData(repoRoot);
   const specData = collectSpecVerificationData(repoRoot);
+  const guaranteeData = collectGuaranteeData(repoRoot);
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -597,11 +714,15 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   return {
     arityEntries: extractTakesKeys(repoRoot),
     cliSubcommands: docsData.cliSubcommands,
+    codeGuaranteeErrors: guaranteeData.codeGuaranteeErrors,
+    codeGuaranteeLimits: guaranteeData.codeGuaranteeLimits,
     coreExports: pkgData.coreExports,
     coreHardestFunctions: srcData.coreHardestFunctions,
     coreMessages: srcData.coreMessages,
     coreModules: srcData.coreModules,
     docCliMentions: docsData.docCliMentions,
+    docGuaranteeErrors: guaranteeData.docGuaranteeErrors,
+    docGuaranteeLimits: guaranteeData.docGuaranteeLimits,
     docReleaseGuides: docsData.docReleaseGuides,
     fileImports: srcData.fileImports,
     httpRoutes: docsData.httpRoutes,
@@ -632,6 +753,26 @@ const pushUnary = (
 ): void => {
   for (const v of values ?? []) {
     atoms.push([rel, q(v)]);
+  }
+};
+
+const pushGuaranteeAtoms = (atoms: unknown[], facts: RepoFacts): void => {
+  for (const lim of facts.codeGuaranteeLimits ?? []) {
+    atoms.push(["code_guarantee_limit", q(lim.name), lim.value]);
+  }
+  for (const lim of facts.docGuaranteeLimits ?? []) {
+    atoms.push(["guarantee_limit", q(lim.name), lim.value]);
+  }
+  for (const err of facts.codeGuaranteeErrors ?? []) {
+    atoms.push([
+      "code_guarantee_error",
+      q(err.code),
+      err.status,
+      err.retryable,
+    ]);
+  }
+  for (const err of facts.docGuaranteeErrors ?? []) {
+    atoms.push(["guarantee_error", q(err.code), err.status, err.retryable]);
   }
 };
 
@@ -705,6 +846,7 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
       facts.specTotals.universalTheorems,
     ]);
   }
+  pushGuaranteeAtoms(atoms, facts);
   return atoms;
 };
 

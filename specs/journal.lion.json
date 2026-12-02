@@ -115,7 +115,9 @@
     "CommitOptions": "{\n  /** Optimistic concurrency check: fails with `ConflictError` if stale. */\n  readonly expectedRevision?: number;\n  /** Optional idempotency key: retries with the same program reuse the recorded receipt. */\n  readonly idempotencyKey?: string;\n  readonly limits?: ExecutionLimits;\n  readonly meta?: Readonly<Record<string, unknown>>;\n  readonly permissions?: DatabasePermissions;\n}",
     "CommitResult": "{\n  readonly changed: boolean;\n  /** True when this call reused a previously committed `idempotencyKey`. */\n  readonly deduplicated?: boolean;\n  readonly entry: JournalEntry | undefined;\n  readonly metrics: ExecutionMetrics;\n  readonly revision: number;\n  readonly touchedRelations: readonly string[];\n  readonly txData: readonly TxDatom[];\n  readonly value: unknown;\n}",
     "Branch": "{\n  readonly baseRevision: number;\n  readonly journal: JournaledDatabase;\n  readonly name: string;\n}",
-    "ReplicaSyncResult": "{\n  readonly appliedEntries: number;\n  readonly fromRevision: number;\n  readonly toRevision: number;\n}"
+    "ReplicaSyncResult": "{\n  readonly appliedEntries: number;\n  readonly fromRevision: number;\n  readonly toRevision: number;\n}",
+    "ReplicaReadOptions": "{\n  /** When true, fall back to the last-known-good local snapshot if the store is unreachable or behind `minRevision`. */\n  readonly allowFallback?: boolean;\n  readonly consistency?: ReadConsistency;\n  readonly limits?: ExecutionLimits;\n  readonly maxStalenessMs?: number;\n  readonly minRevision?: number;\n  readonly onMetrics?: RunOptions[\"onMetrics\"];\n}",
+    "ReplicaReadResult": "{\n  readonly consistency: ReadConsistency;\n  readonly consistencyFallback: boolean;\n  readonly fallbackReason?: string;\n  readonly revision: number;\n  readonly stalenessMs: number;\n  readonly value: unknown;\n}"
   },
   "classes": [
     {
@@ -1043,7 +1045,9 @@
             [
               "idempotency",
               "Map<string, IdempotencyRecord>",
-              ["map/new"]
+              [
+                "map/new"
+              ]
             ]
           ],
           "body": [
@@ -1084,28 +1088,70 @@
           "doc": "Looks up the recorded receipt for a previously committed `idempotencyKey`.",
           "name": "getReceipt",
           "params": [
-            ["idempotencyKey", "string"]
+            [
+              "idempotencyKey",
+              "string"
+            ]
           ],
           "returns": "Effect.Effect<CommitReceipt | undefined, EvaluationError>",
           "body": [
             "begin",
-            ["define", "rec", ["map/get", [".", "this", "_idempotency"], "idempotencyKey"]],
+            [
+              "define",
+              "rec",
+              [
+                "map/get",
+                [
+                  ".",
+                  "this",
+                  "_idempotency"
+                ],
+                "idempotencyKey"
+              ]
+            ],
             [
               "if",
-              ["=", "rec", ["undefined"]],
-              ["return", ["effect/succeed", ["undefined"]]]
+              [
+                "=",
+                "rec",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "effect/succeed",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
             [
               "return",
               [
                 "effect/map",
-                ["decodeWire", [".", "rec", "result"]],
+                [
+                  "decodeWire",
+                  [
+                    ".",
+                    "rec",
+                    "result"
+                  ]
+                ],
                 [
                   "lambda",
-                  ["value"],
+                  [
+                    "value"
+                  ],
                   {
                     "idempotencyKey": "idempotencyKey",
-                    "revision": [".", "rec", "revision"],
+                    "revision": [
+                      ".",
+                      "rec",
+                      "revision"
+                    ],
                     "value": "value"
                   }
                 ]
@@ -1494,7 +1540,10 @@
                 [
                   "define",
                   "pendingIdempotency",
-                  ["map/new", "string, IdempotencyRecord"]
+                  [
+                    "map/new",
+                    "string, IdempotencyRecord"
+                  ]
                 ],
                 [
                   "define-destr",
@@ -1592,9 +1641,21 @@
                 ],
                 [
                   "for-of",
-                  ["key", "rec"],
+                  [
+                    "key",
+                    "rec"
+                  ],
                   "pendingIdempotency",
-                  ["map/set!", [".", "this", "_idempotency"], "key", "rec"]
+                  [
+                    "map/set!",
+                    [
+                      ".",
+                      "this",
+                      "_idempotency"
+                    ],
+                    "key",
+                    "rec"
+                  ]
                 ],
                 [
                   "return",
@@ -1612,9 +1673,18 @@
           "modifiers": "private",
           "name": "lookupIdempotent",
           "params": [
-            ["idempotencyKey", "string"],
-            ["programWire", "string"],
-            ["extra?", "ReadonlyMap<string, IdempotencyRecord>"]
+            [
+              "idempotencyKey",
+              "string"
+            ],
+            [
+              "programWire",
+              "string"
+            ],
+            [
+              "extra?",
+              "ReadonlyMap<string, IdempotencyRecord>"
+            ]
           ],
           "returns": "Effect.Effect<CommitResult | undefined, EvaluationError>",
           "body": [
@@ -1624,18 +1694,56 @@
               "prior",
               [
                 "??",
-                ["ts/opt-mcall", "extra", "get", "idempotencyKey"],
-                ["map/get", [".", "this", "_idempotency"], "idempotencyKey"]
+                [
+                  "ts/opt-mcall",
+                  "extra",
+                  "get",
+                  "idempotencyKey"
+                ],
+                [
+                  "map/get",
+                  [
+                    ".",
+                    "this",
+                    "_idempotency"
+                  ],
+                  "idempotencyKey"
+                ]
               ]
             ],
             [
               "if",
-              ["=", "prior", ["undefined"]],
-              ["return", ["effect/succeed", ["undefined"]]]
+              [
+                "=",
+                "prior",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "effect/succeed",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
             [
               "if",
-              ["not", ["=", [".", "prior", "programWire"], "programWire"]],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "prior",
+                    "programWire"
+                  ],
+                  "programWire"
+                ]
+              ],
               [
                 "return",
                 [
@@ -1644,38 +1752,93 @@
                     "new",
                     "ConflictError",
                     {
-                      "actual": [".", "this", "_revision"],
-                      "expected": [".", "prior", "revision"],
+                      "actual": [
+                        ".",
+                        "this",
+                        "_revision"
+                      ],
+                      "expected": [
+                        ".",
+                        "prior",
+                        "revision"
+                      ],
                       "message": [
                         "template",
-                        ["quote", "Idempotency key \""],
+                        [
+                          "quote",
+                          "Idempotency key \""
+                        ],
                         "idempotencyKey",
-                        ["quote", "\" was already committed with a different program at revision "],
-                        [".", "prior", "revision"],
-                        ["quote", "."]
+                        [
+                          "quote",
+                          "\" was already committed with a different program at revision "
+                        ],
+                        [
+                          ".",
+                          "prior",
+                          "revision"
+                        ],
+                        [
+                          "quote",
+                          "."
+                        ]
                       ]
                     }
                   ]
                 ]
               ]
             ],
-            ["define", "totalFacts", ["countBaseFacts", [".", "this", "_database"]]],
+            [
+              "define",
+              "totalFacts",
+              [
+                "countBaseFacts",
+                [
+                  ".",
+                  "this",
+                  "_database"
+                ]
+              ]
+            ],
             [
               "return",
               [
                 "effect/map",
-                ["decodeWire", [".", "prior", "result"]],
+                [
+                  "decodeWire",
+                  [
+                    ".",
+                    "prior",
+                    "result"
+                  ]
+                ],
                 [
                   "lambda",
-                  ["value"],
+                  [
+                    "value"
+                  ],
                   {
                     "changed": false,
                     "deduplicated": true,
-                    "entry": ["undefined"],
-                    "metrics": { "durationMs": 0, "steps": 0, "totalFacts": "totalFacts" },
-                    "revision": [".", "prior", "revision"],
-                    "touchedRelations": ["array/make"],
-                    "txData": ["array/make"],
+                    "entry": [
+                      "undefined"
+                    ],
+                    "metrics": {
+                      "durationMs": 0,
+                      "steps": 0,
+                      "totalFacts": "totalFacts"
+                    },
+                    "revision": [
+                      ".",
+                      "prior",
+                      "revision"
+                    ],
+                    "touchedRelations": [
+                      "array/make"
+                    ],
+                    "txData": [
+                      "array/make"
+                    ],
                     "value": "value"
                   }
                 ]
@@ -1760,10 +1923,22 @@
           "modifiers": "private",
           "name": "checkTxPreconditions",
           "params": [
-            ["opts", "CommitOptions"],
-            ["programWire", "string | undefined"],
-            ["baseRev", "number"],
-            ["pendingIdempotency", "Map<string, IdempotencyRecord>"]
+            [
+              "opts",
+              "CommitOptions"
+            ],
+            [
+              "programWire",
+              "string | undefined"
+            ],
+            [
+              "baseRev",
+              "number"
+            ],
+            [
+              "pendingIdempotency",
+              "Map<string, IdempotencyRecord>"
+            ]
           ],
           "returns": "Effect.Effect<Exit.Exit<CommitResult, EvaluationError> | undefined, never>",
           "body": [
@@ -1777,8 +1952,30 @@
                   "if",
                   [
                     "and",
-                    ["not", ["=", [".", "opts", "idempotencyKey"], ["undefined"]]],
-                    ["not", ["=", "programWire", ["undefined"]]]
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "opts",
+                          "idempotencyKey"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "programWire",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "begin",
@@ -1795,7 +1992,11 @@
                             ".call",
                             "this",
                             "lookupIdempotent",
-                            [".", "opts", "idempotencyKey"],
+                            [
+                              ".",
+                              "opts",
+                              "idempotencyKey"
+                            ],
                             "programWire",
                             "pendingIdempotency"
                           ]
@@ -1804,19 +2005,69 @@
                     ],
                     [
                       "if",
-                      [".call", "Exit", "isFailure", "hitExit"],
-                      ["return", [".call", "Exit", "failCause", [".", "hitExit", "cause"]]]
+                      [
+                        ".call",
+                        "Exit",
+                        "isFailure",
+                        "hitExit"
+                      ],
+                      [
+                        "return",
+                        [
+                          ".call",
+                          "Exit",
+                          "failCause",
+                          [
+                            ".",
+                            "hitExit",
+                            "cause"
+                          ]
+                        ]
+                      ]
                     ],
                     [
                       "if",
-                      ["not", ["=", [".", "hitExit", "value"], ["undefined"]]],
-                      ["return", [".call", "Exit", "succeed", [".", "hitExit", "value"]]]
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "hitExit",
+                            "value"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          ".call",
+                          "Exit",
+                          "succeed",
+                          [
+                            ".",
+                            "hitExit",
+                            "value"
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ],
                 [
                   "if",
-                  ["hasRevisionConflict", [".", "opts", "expectedRevision"], "baseRev"],
+                  [
+                    "hasRevisionConflict",
+                    [
+                      ".",
+                      "opts",
+                      "expectedRevision"
+                    ],
+                    "baseRev"
+                  ],
                   [
                     "return",
                     [
@@ -1828,21 +2079,47 @@
                         "ConflictError",
                         {
                           "actual": "baseRev",
-                          "expected": ["as", [".", "opts", "expectedRevision"], "number"],
+                          "expected": [
+                            "as",
+                            [
+                              ".",
+                              "opts",
+                              "expectedRevision"
+                            ],
+                            "number"
+                          ],
                           "message": [
                             "template",
-                            ["quote", "Expected revision "],
-                            [".", "opts", "expectedRevision"],
-                            ["quote", ", but database is at revision "],
+                            [
+                              "quote",
+                              "Expected revision "
+                            ],
+                            [
+                              ".",
+                              "opts",
+                              "expectedRevision"
+                            ],
+                            [
+                              "quote",
+                              ", but database is at revision "
+                            ],
                             "baseRev",
-                            ["quote", "."]
+                            [
+                              "quote",
+                              "."
+                            ]
                           ]
                         }
                       ]
                     ]
                   ]
                 ],
-                ["return", ["undefined"]]
+                [
+                  "return",
+                  [
+                    "undefined"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1885,8 +2162,29 @@
                   "programWire",
                   [
                     "cond",
-                    [["=", [".", "opts", "idempotencyKey"], ["undefined"]], ["undefined"]],
-                    ["else", ["stringifyWire", "program"]]
+                    [
+                      [
+                        "=",
+                        [
+                          ".",
+                          "opts",
+                          "idempotencyKey"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "stringifyWire",
+                        "program"
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -1907,13 +2205,35 @@
                 ],
                 [
                   "if",
-                  ["not", ["=", "pre", ["undefined"]]],
-                  ["return", { "exit": "pre" }]
+                  [
+                    "not",
+                    [
+                      "=",
+                      "pre",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    {
+                      "exit": "pre"
+                    }
+                  ]
                 ],
                 [
                   "define",
                   "dbRevBefore",
-                  [".", [".", "this", "_database"], "revision"]
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "_database"
+                    ],
+                    "revision"
+                  ]
                 ],
                 [
                   "define",
@@ -2021,8 +2341,20 @@
                       [
                         "runWithMetrics",
                         "program",
-                        [".", "this", "environment"],
-                        ["buildRunOptions", [".", "this", "_database"], "opts"]
+                        [
+                          ".",
+                          "this",
+                          "environment"
+                        ],
+                        [
+                          "buildRunOptions",
+                          [
+                            ".",
+                            "this",
+                            "_database"
+                          ],
+                          "opts"
+                        ]
                       ]
                     ]
                   ]
@@ -2042,29 +2374,102 @@
                 ],
                 [
                   "if",
-                  [".call", "Exit", "isFailure", "outcome"],
+                  [
+                    ".call",
+                    "Exit",
+                    "isFailure",
+                    "outcome"
+                  ],
                   [
                     "begin",
                     [
                       "if",
-                      ["not", ["=", [".", [".", "this", "_database"], "revision"], "dbRevBefore"]],
-                      ["yield*", [".call", "this", "replayWithPending", "pendingEntries"]]
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "this",
+                              "_database"
+                            ],
+                            "revision"
+                          ],
+                          "dbRevBefore"
+                        ]
+                      ],
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "this",
+                          "replayWithPending",
+                          "pendingEntries"
+                        ]
+                      ]
                     ],
-                    ["return", { "exit": [".call", "Exit", "failCause", [".", "outcome", "cause"]] }]
+                    [
+                      "return",
+                      {
+                        "exit": [
+                          ".call",
+                          "Exit",
+                          "failCause",
+                          [
+                            ".",
+                            "outcome",
+                            "cause"
+                          ]
+                        ]
+                      }
+                    ]
                   ]
                 ],
-                ["define-destr", "{ metrics, value }", ["metrics", "value"], [".", "outcome", "value"]],
+                [
+                  "define-destr",
+                  "{ metrics, value }",
+                  [
+                    "metrics",
+                    "value"
+                  ],
+                  [
+                    ".",
+                    "outcome",
+                    "value"
+                  ]
+                ],
                 [
                   "if",
-                  ["=", [".", [".", "this", "_database"], "revision"], "dbRevBefore"],
+                  [
+                    "=",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "_database"
+                      ],
+                      "revision"
+                    ],
+                    "dbRevBefore"
+                  ],
                   [
                     "begin",
                     [
                       "recordIdempotent",
                       "pendingIdempotency",
-                      [".", "opts", "idempotencyKey"],
+                      [
+                        ".",
+                        "opts",
+                        "idempotencyKey"
+                      ],
                       "programWire",
-                      ["encodeWire", "value"],
+                      [
+                        "encodeWire",
+                        "value"
+                      ],
                       "baseRev"
                     ],
                     [
@@ -2076,11 +2481,17 @@
                           "succeed",
                           {
                             "changed": false,
-                            "entry": ["undefined"],
+                            "entry": [
+                              "undefined"
+                            ],
                             "metrics": "metrics",
                             "revision": "baseRev",
-                            "touchedRelations": ["array/make"],
-                            "txData": ["array/make"],
+                            "touchedRelations": [
+                              "array/make"
+                            ],
+                            "txData": [
+                              "array/make"
+                            ],
                             "value": "value"
                           }
                         ]
@@ -2091,16 +2502,33 @@
                 [
                   "define-destr",
                   "{ encodedResult, entry }",
-                  ["encodedResult", "entry"],
-                  ["buildJournalEntry", "baseRev", "program", "value", "opts"]
+                  [
+                    "encodedResult",
+                    "entry"
+                  ],
+                  [
+                    "buildJournalEntry",
+                    "baseRev",
+                    "program",
+                    "value",
+                    "opts"
+                  ]
                 ],
                 [
                   "recordIdempotent",
                   "pendingIdempotency",
-                  [".", "opts", "idempotencyKey"],
+                  [
+                    ".",
+                    "opts",
+                    "idempotencyKey"
+                  ],
                   "programWire",
                   "encodedResult",
-                  [".", "entry", "revision"]
+                  [
+                    ".",
+                    "entry",
+                    "revision"
+                  ]
                 ],
                 [
                   "return",
@@ -2114,10 +2542,20 @@
                         "changed": true,
                         "entry": "entry",
                         "metrics": "metrics",
-                        "revision": [".", "entry", "revision"],
+                        "revision": [
+                          ".",
+                          "entry",
+                          "revision"
+                        ],
                         "touchedRelations": [
                           ".call",
-                          ["array/make", ["spread", "collectedTouched"]],
+                          [
+                            "array/make",
+                            [
+                              "spread",
+                              "collectedTouched"
+                            ]
+                          ],
                           "sort"
                         ],
                         "txData": "collectedTxData",
@@ -2166,7 +2604,10 @@
                 [
                   "define",
                   "pendingIdempotency",
-                  ["map/new", "string, IdempotencyRecord"]
+                  [
+                    "map/new",
+                    "string, IdempotencyRecord"
+                  ]
                 ],
                 [
                   "let",
@@ -2344,9 +2785,21 @@
                 ],
                 [
                   "for-of",
-                  ["key", "rec"],
+                  [
+                    "key",
+                    "rec"
+                  ],
                   "pendingIdempotency",
-                  ["map/set!", [".", "this", "_idempotency"], "key", "rec"]
+                  [
+                    "map/set!",
+                    [
+                      ".",
+                      "this",
+                      "_idempotency"
+                    ],
+                    "key",
+                    "rec"
+                  ]
                 ],
                 [
                   "return",
@@ -2400,8 +2853,39 @@
                   "idempotency",
                   [
                     "cond",
-                    [["=", ["map/size", [".", "this", "_idempotency"]], 0], ["undefined"]],
-                    ["else", [".call", ["global", "Object"], "fromEntries", [".", "this", "_idempotency"]]]
+                    [
+                      [
+                        "=",
+                        [
+                          "map/size",
+                          [
+                            ".",
+                            "this",
+                            "_idempotency"
+                          ]
+                        ],
+                        0
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Object"
+                        ],
+                        "fromEntries",
+                        [
+                          ".",
+                          "this",
+                          "_idempotency"
+                        ]
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -2413,8 +2897,18 @@
                   "if",
                   [
                     "=",
-                    [".", [".", "this", "store"], "blockStore"],
-                    ["undefined"]
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "store"
+                      ],
+                      "blockStore"
+                    ],
+                    [
+                      "undefined"
+                    ]
                   ],
                   [
                     "begin",
@@ -2425,8 +2919,19 @@
                         "yield*",
                         [
                           "saveDatabase",
-                          [".", "this", "_database"],
-                          ["object/spread", ["kv", "isBound", "isBound"]]
+                          [
+                            ".",
+                            "this",
+                            "_database"
+                          ],
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "isBound",
+                              "isBound"
+                            ]
+                          ]
                         ]
                       ]
                     ],
@@ -2439,13 +2944,60 @@
                           "...",
                           [
                             "cond",
-                            [["=", "idempotency", ["undefined"]], ["object/spread"]],
-                            ["else", ["object/spread", ["kv", "idempotency", "idempotency"]]]
+                            [
+                              [
+                                "=",
+                                "idempotency",
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              [
+                                "object/spread"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "idempotency",
+                                  "idempotency"
+                                ]
+                              ]
+                            ]
                           ]
                         ],
-                        ["kv", "revision", [".", "this", "_revision"]],
-                        ["kv", "snapshot", ["encodeWire", "snapshot"]],
-                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]]
+                        [
+                          "kv",
+                          "revision",
+                          [
+                            ".",
+                            "this",
+                            "_revision"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "snapshot",
+                          [
+                            "encodeWire",
+                            "snapshot"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "timestampMs",
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Date"
+                            ],
+                            "now"
+                          ]
+                        ]
                       ]
                     ]
                   ],
@@ -2458,9 +3010,28 @@
                         "yield*",
                         [
                           "snapshotDatabaseToProlly",
-                          [".", "this", "_database"],
-                          [".", [".", "this", "store"], "blockStore"],
-                          ["object/spread", ["kv", "isBound", "isBound"]]
+                          [
+                            ".",
+                            "this",
+                            "_database"
+                          ],
+                          [
+                            ".",
+                            [
+                              ".",
+                              "this",
+                              "store"
+                            ],
+                            "blockStore"
+                          ],
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "isBound",
+                              "isBound"
+                            ]
+                          ]
                         ]
                       ]
                     ],
@@ -2473,13 +3044,57 @@
                           "...",
                           [
                             "cond",
-                            [["=", "idempotency", ["undefined"]], ["object/spread"]],
-                            ["else", ["object/spread", ["kv", "idempotency", "idempotency"]]]
+                            [
+                              [
+                                "=",
+                                "idempotency",
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              [
+                                "object/spread"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "idempotency",
+                                  "idempotency"
+                                ]
+                              ]
+                            ]
                           ]
                         ],
-                        ["kv", "prollyRoot", "prollyRoot"],
-                        ["kv", "revision", [".", "this", "_revision"]],
-                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]]
+                        [
+                          "kv",
+                          "prollyRoot",
+                          "prollyRoot"
+                        ],
+                        [
+                          "kv",
+                          "revision",
+                          [
+                            ".",
+                            "this",
+                            "_revision"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "timestampMs",
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Date"
+                            ],
+                            "now"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -2717,7 +3332,11 @@
                             [
                               "new",
                               "Map",
-                              [".", "this", "_idempotency"]
+                              [
+                                ".",
+                                "this",
+                                "_idempotency"
+                              ]
                             ]
                           ]
                         ],
@@ -3424,13 +4043,163 @@
                   ]
                 ],
                 [
-                  "set-prop!",
-                  "this",
-                  "_revision",
+                  "define",
+                  "nextRev",
                   [
                     "??",
                     "replayed",
                     "fromRevision"
+                  ]
+                ],
+                [
+                  "define",
+                  "cp",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "store"
+                      ],
+                      "latestCheckpoint",
+                      "upToRevision"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "=",
+                        "cp",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "cp",
+                        "revision"
+                      ],
+                      "nextRev"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "rebuilt",
+                      [
+                        "yield*",
+                        [
+                          "replayIntoDatabase",
+                          [
+                            ".",
+                            "this",
+                            "store"
+                          ],
+                          [
+                            ".",
+                            "this",
+                            "environment"
+                          ],
+                          "upToRevision"
+                        ]
+                      ]
+                    ],
+                    [
+                      "set-prop!",
+                      "this",
+                      "_database",
+                      [
+                        ".",
+                        "rebuilt",
+                        "database"
+                      ]
+                    ],
+                    [
+                      "set-prop!",
+                      "this",
+                      "_revision",
+                      [
+                        ".",
+                        "rebuilt",
+                        "revision"
+                      ]
+                    ],
+                    [
+                      "set-prop!",
+                      "this",
+                      "_lastSyncedAtMs",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "appliedEntries",
+                          [
+                            "number/subtract",
+                            [
+                              ".",
+                              "rebuilt",
+                              "revision"
+                            ],
+                            "fromRevision"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "fromRevision",
+                          "fromRevision"
+                        ],
+                        [
+                          "kv",
+                          "toRevision",
+                          [
+                            ".",
+                            "this",
+                            "_revision"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_revision",
+                  "nextRev"
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_lastSyncedAtMs",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Date"
+                    ],
+                    "now"
                   ]
                 ],
                 [
@@ -3465,6 +4234,634 @@
               ]
             ]
           ]
+        },
+        {
+          "kind": "get",
+          "name": "lastSyncedAtMs",
+          "params": [],
+          "returns": "number",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                "this",
+                "_lastSyncedAtMs"
+              ]
+            ]
+          ]
+        },
+        {
+          "kind": "get",
+          "name": "stalenessMs",
+          "params": [],
+          "returns": "number",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                0,
+                [
+                  "number/subtract",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Date"
+                    ],
+                    "now"
+                  ],
+                  [
+                    ".",
+                    "this",
+                    "_lastSyncedAtMs"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "syncIfNeeded",
+          "modifiers": "private",
+          "params": [
+            [
+              "options",
+              "ReplicaReadOptions"
+            ]
+          ],
+          "returns": "Effect.Effect<{ readonly fallback: boolean; readonly reason?: string }, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "consistency",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "options",
+                      "consistency"
+                    ],
+                    "eventual"
+                  ]
+                ],
+                [
+                  "define",
+                  "needSync",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "consistency",
+                      "strong"
+                    ],
+                    [
+                      "or",
+                      [
+                        "and",
+                        [
+                          "not",
+                          [
+                            "=",
+                            [
+                              ".",
+                              "options",
+                              "maxStalenessMs"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "this",
+                            "stalenessMs"
+                          ],
+                          [
+                            ".",
+                            "options",
+                            "maxStalenessMs"
+                          ]
+                        ]
+                      ],
+                      [
+                        "and",
+                        [
+                          "not",
+                          [
+                            "=",
+                            [
+                              ".",
+                              "options",
+                              "minRevision"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        [
+                          "number/lessThan",
+                          [
+                            ".",
+                            "this",
+                            "_revision"
+                          ],
+                          [
+                            ".",
+                            "options",
+                            "minRevision"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    "needSync"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "fallback",
+                          false
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "syncExit",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "exit",
+                      [
+                        ".call",
+                        "this",
+                        "sync"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".call",
+                    "Exit",
+                    "isFailure",
+                    "syncExit"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "if",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "options",
+                          "allowFallback"
+                        ],
+                        true
+                      ],
+                      [
+                        "begin",
+                        [
+                          "return",
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "fallback",
+                              true
+                            ],
+                            [
+                              "kv",
+                              "reason",
+                              "store_unavailable"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "failCause",
+                          [
+                            ".",
+                            "syncExit",
+                            "cause"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "options",
+                          "minRevision"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "number/lessThan",
+                      [
+                        ".",
+                        "this",
+                        "_revision"
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "minRevision"
+                      ]
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "if",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "options",
+                          "allowFallback"
+                        ],
+                        true
+                      ],
+                      [
+                        "begin",
+                        [
+                          "return",
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "fallback",
+                              true
+                            ],
+                            [
+                              "kv",
+                              "reason",
+                              "min_revision_not_reached"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "fail",
+                          [
+                            "new",
+                            "LogicError",
+                            [
+                              "object/spread",
+                              [
+                                "kv",
+                                "message",
+                                [
+                                  "template",
+                                  [
+                                    "quote",
+                                    "Replica revision "
+                                  ],
+                                  [
+                                    ".",
+                                    "this",
+                                    "_revision"
+                                  ],
+                                  [
+                                    "quote",
+                                    " is behind requested minRevision "
+                                  ],
+                                  [
+                                    ".",
+                                    "options",
+                                    "minRevision"
+                                  ],
+                                  [
+                                    "quote",
+                                    "."
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "fallback",
+                      false
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Evaluates a read-only expression with per-request `strong` / `eventual` consistency, `maxStalenessMs`, `minRevision`, and optional graceful last-known-good fallback diagnostics.",
+          "name": "readWithConsistency",
+          "params": [
+            [
+              "expression",
+              "unknown"
+            ],
+            [
+              "options",
+              "ReplicaReadOptions",
+              [
+                "object/spread"
+              ]
+            ]
+          ],
+          "returns": "Effect.Effect<ReplicaReadResult, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "consistency",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "options",
+                      "consistency"
+                    ],
+                    "eventual"
+                  ]
+                ],
+                [
+                  "define",
+                  "syncStatus",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "syncIfNeeded",
+                      "options"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "readOpts",
+                  [
+                    "object/spread",
+                    [
+                      "...",
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            [
+                              ".",
+                              "options",
+                              "limits"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "object/spread"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "limits",
+                              [
+                                ".",
+                                "options",
+                                "limits"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "...",
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            [
+                              ".",
+                              "options",
+                              "onMetrics"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "object/spread"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "onMetrics",
+                              [
+                                ".",
+                                "options",
+                                "onMetrics"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "value",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "read",
+                      "expression",
+                      "readOpts"
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "consistency",
+                      "consistency"
+                    ],
+                    [
+                      "kv",
+                      "consistencyFallback",
+                      [
+                        ".",
+                        "syncStatus",
+                        "fallback"
+                      ]
+                    ],
+                    [
+                      "...",
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            [
+                              ".",
+                              "syncStatus",
+                              "reason"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "object/spread"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "fallbackReason",
+                              [
+                                ".",
+                                "syncStatus",
+                                "reason"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "revision",
+                      [
+                        ".",
+                        "this",
+                        "_revision"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "stalenessMs",
+                      [
+                        ".",
+                        "this",
+                        "stalenessMs"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "value",
+                      "value"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "name": "_lastSyncedAtMs",
+          "modifiers": "private",
+          "init": [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
         }
       ]
     }
@@ -3475,27 +4872,95 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["opts", "CommitOptions"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "opts",
+          "CommitOptions"
+        ]
       ],
       "returns": "Omit<RunOptions, \"onMetrics\">",
       "body": [
         "object/spread",
-        ["kv", "database", "database"],
+        [
+          "kv",
+          "database",
+          "database"
+        ],
         [
           "...",
           [
             "cond",
-            [["=", [".", "opts", "limits"], ["undefined"]], ["object/spread"]],
-            ["else", ["object/spread", ["kv", "limits", [".", "opts", "limits"]]]]
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "opts",
+                  "limits"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "object/spread"
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "limits",
+                  [
+                    ".",
+                    "opts",
+                    "limits"
+                  ]
+                ]
+              ]
+            ]
           ]
         ],
         [
           "...",
           [
             "cond",
-            [["=", [".", "opts", "permissions"], ["undefined"]], ["object/spread"]],
-            ["else", ["object/spread", ["kv", "permissions", [".", "opts", "permissions"]]]]
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "opts",
+                  "permissions"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "object/spread"
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "permissions",
+                  [
+                    ".",
+                    "opts",
+                    "permissions"
+                  ]
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -3505,10 +4970,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["baseRev", "number"],
-        ["program", "unknown"],
-        ["value", "unknown"],
-        ["opts", "CommitOptions"]
+        [
+          "baseRev",
+          "number"
+        ],
+        [
+          "program",
+          "unknown"
+        ],
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "opts",
+          "CommitOptions"
+        ]
       ],
       "returns": "{ readonly encodedResult: unknown; readonly entry: JournalEntry }",
       "body": [
@@ -3518,8 +4995,29 @@
           "encodedResult",
           [
             "cond",
-            [["=", [".", "opts", "idempotencyKey"], ["undefined"]], ["undefined"]],
-            ["else", ["encodeWire", "value"]]
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "opts",
+                  "idempotencyKey"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "encodeWire",
+                "value"
+              ]
+            ]
           ]
         ],
         [
@@ -3527,38 +5025,157 @@
           "entry",
           [
             "object/spread",
-            ["kv", "baseRevision", "baseRev"],
+            [
+              "kv",
+              "baseRevision",
+              "baseRev"
+            ],
             [
               "...",
               [
                 "cond",
-                [["=", [".", "opts", "idempotencyKey"], ["undefined"]], ["object/spread"]],
-                ["else", ["object/spread", ["kv", "idempotencyKey", [".", "opts", "idempotencyKey"]]]]
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "opts",
+                      "idempotencyKey"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "idempotencyKey",
+                      [
+                        ".",
+                        "opts",
+                        "idempotencyKey"
+                      ]
+                    ]
+                  ]
+                ]
               ]
             ],
             [
               "...",
               [
                 "cond",
-                [["=", [".", "opts", "meta"], ["undefined"]], ["object/spread"]],
-                ["else", ["object/spread", ["kv", "meta", [".", "opts", "meta"]]]]
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "opts",
+                      "meta"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "meta",
+                      [
+                        ".",
+                        "opts",
+                        "meta"
+                      ]
+                    ]
+                  ]
+                ]
               ]
             ],
-            ["kv", "program", ["encodeWire", "program"]],
+            [
+              "kv",
+              "program",
+              [
+                "encodeWire",
+                "program"
+              ]
+            ],
             [
               "...",
               [
                 "cond",
-                [["=", [".", "opts", "idempotencyKey"], ["undefined"]], ["object/spread"]],
-                ["else", ["object/spread", ["kv", "result", "encodedResult"]]]
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "opts",
+                      "idempotencyKey"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "result",
+                      "encodedResult"
+                    ]
+                  ]
+                ]
               ]
             ],
-            ["kv", "revision", ["number/add", "baseRev", 1]],
-            ["kv", "timestampMs", [".call", ["global", "Date"], "now"]]
+            [
+              "kv",
+              "revision",
+              [
+                "number/add",
+                "baseRev",
+                1
+              ]
+            ],
+            [
+              "kv",
+              "timestampMs",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ]
+            ]
           ],
           "JournalEntry"
         ],
-        ["return", { "encodedResult": "encodedResult", "entry": "entry" }]
+        [
+          "return",
+          {
+            "encodedResult": "encodedResult",
+            "entry": "entry"
+          }
+        ]
       ]
     },
     {
@@ -3566,11 +5183,26 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["target", "Map<string, IdempotencyRecord>"],
-        ["idempotencyKey", "string | undefined"],
-        ["programWire", "string | undefined"],
-        ["encodedResult", "unknown"],
-        ["revision", "number"]
+        [
+          "target",
+          "Map<string, IdempotencyRecord>"
+        ],
+        [
+          "idempotencyKey",
+          "string | undefined"
+        ],
+        [
+          "programWire",
+          "string | undefined"
+        ],
+        [
+          "encodedResult",
+          "unknown"
+        ],
+        [
+          "revision",
+          "number"
+        ]
       ],
       "returns": "void",
       "body": [
@@ -3579,8 +5211,26 @@
           "if",
           [
             "and",
-            ["not", ["=", "idempotencyKey", ["undefined"]]],
-            ["not", ["=", "programWire", ["undefined"]]]
+            [
+              "not",
+              [
+                "=",
+                "idempotencyKey",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                "programWire",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
           [
             "map/set!",
@@ -3710,27 +5360,86 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["entries", "readonly JournalEntry[]"],
-        ["environment", "Record<string, unknown>"],
-        ["database", "LogicDatabase"],
-        ["idempotency?", "Map<string, IdempotencyRecord>"]
+        [
+          "entries",
+          "readonly JournalEntry[]"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ],
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "idempotency?",
+          "Map<string, IdempotencyRecord>"
+        ]
       ],
       "returns": "Effect.Effect<number | undefined, EvaluationError>",
       "body": [
         "effect/gen",
-        ["let-decl", "lastRevision", "number | undefined"],
+        [
+          "let-decl",
+          "lastRevision",
+          "number | undefined"
+        ],
         [
           "for-of",
           "entry",
           "entries",
-          ["define", "program", ["yield*", ["decodeWire", [".", "entry", "program"]]]],
-          ["define", "priorMeta", [".", "database", "pendingTxMeta"]],
-          ["set-prop!", "database", "pendingTxMeta", [".", "entry", "meta"]],
+          [
+            "define",
+            "program",
+            [
+              "yield*",
+              [
+                "decodeWire",
+                [
+                  ".",
+                  "entry",
+                  "program"
+                ]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "priorMeta",
+            [
+              ".",
+              "database",
+              "pendingTxMeta"
+            ]
+          ],
+          [
+            "set-prop!",
+            "database",
+            "pendingTxMeta",
+            [
+              ".",
+              "entry",
+              "meta"
+            ]
+          ],
           [
             "yield*",
             [
               ".call",
-              ["run", "program", "environment", ["object/spread", ["kv", "database", "database"]]],
+              [
+                "run",
+                "program",
+                "environment",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "database",
+                    "database"
+                  ]
+                ]
+              ],
               "pipe",
               [
                 ".call",
@@ -3740,7 +5449,19 @@
                   ".call",
                   "Effect",
                   "sync",
-                  ["lambda", [], ["begin", ["set-prop!", "database", "pendingTxMeta", "priorMeta"]]]
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "begin",
+                      [
+                        "set-prop!",
+                        "database",
+                        "pendingTxMeta",
+                        "priorMeta"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -3749,23 +5470,80 @@
             "if",
             [
               "and",
-              ["not", ["=", "idempotency", ["undefined"]]],
-              ["not", ["=", [".", "entry", "idempotencyKey"], ["undefined"]]]
+              [
+                "not",
+                [
+                  "=",
+                  "idempotency",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "entry",
+                    "idempotencyKey"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
             ],
             [
               "map/set!",
               "idempotency",
-              [".", "entry", "idempotencyKey"],
+              [
+                ".",
+                "entry",
+                "idempotencyKey"
+              ],
               {
-                "programWire": [".call", ["global", "JSON"], "stringify", [".", "entry", "program"]],
-                "result": [".", "entry", "result"],
-                "revision": [".", "entry", "revision"]
+                "programWire": [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  [
+                    ".",
+                    "entry",
+                    "program"
+                  ]
+                ],
+                "result": [
+                  ".",
+                  "entry",
+                  "result"
+                ],
+                "revision": [
+                  ".",
+                  "entry",
+                  "revision"
+                ]
               }
             ]
           ],
-          ["set!", "lastRevision", [".", "entry", "revision"]]
+          [
+            "set!",
+            "lastRevision",
+            [
+              ".",
+              "entry",
+              "revision"
+            ]
+          ]
         ],
-        ["return", "lastRevision"]
+        [
+          "return",
+          "lastRevision"
+        ]
       ]
     },
     {
@@ -3774,62 +5552,260 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["store", "JournalStore"],
-        ["environment", "Record<string, unknown>"],
-        ["upToRevision?", "number"]
+        [
+          "store",
+          "JournalStore"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ],
+        [
+          "upToRevision?",
+          "number"
+        ]
       ],
       "returns": "Effect.Effect<\n  {\n    readonly database: LogicDatabase;\n    readonly idempotency: Map<string, IdempotencyRecord>;\n    readonly revision: number;\n  },\n  EvaluationError\n>",
       "body": [
         "effect/gen",
-        ["define", "checkpoint", ["yield*", [".call", "store", "latestCheckpoint", "upToRevision"]]],
-        ["let", "database", ["new", "LogicDatabase"]],
-        ["let", "revision", 0],
-        ["define", "idempotency", ["map/new", "string, IdempotencyRecord"]],
+        [
+          "define",
+          "checkpoint",
+          [
+            "yield*",
+            [
+              ".call",
+              "store",
+              "latestCheckpoint",
+              "upToRevision"
+            ]
+          ]
+        ],
+        [
+          "let",
+          "database",
+          [
+            "new",
+            "LogicDatabase"
+          ]
+        ],
+        [
+          "let",
+          "revision",
+          0
+        ],
+        [
+          "define",
+          "idempotency",
+          [
+            "map/new",
+            "string, IdempotencyRecord"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", "checkpoint", ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              "checkpoint",
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
             [
               "if",
               [
                 "and",
-                ["not", ["=", [".", "checkpoint", "prollyRoot"], ["undefined"]]],
-                ["not", ["=", [".", "store", "blockStore"], ["undefined"]]]
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "checkpoint",
+                      "prollyRoot"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "store",
+                      "blockStore"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
               ],
               [
                 "set!",
                 "database",
-                ["yield*", ["loadDatabaseFromProlly", [".", "checkpoint", "prollyRoot"], [".", "store", "blockStore"], "environment"]]
+                [
+                  "yield*",
+                  [
+                    "loadDatabaseFromProlly",
+                    [
+                      ".",
+                      "checkpoint",
+                      "prollyRoot"
+                    ],
+                    [
+                      ".",
+                      "store",
+                      "blockStore"
+                    ],
+                    "environment"
+                  ]
+                ]
               ],
               [
                 "begin",
-                ["define", "snapshot", ["yield*", ["decodeWire", [".", "checkpoint", "snapshot"]]]],
-                ["set!", "database", ["yield*", ["loadDatabase", "snapshot", "environment"]]]
+                [
+                  "define",
+                  "snapshot",
+                  [
+                    "yield*",
+                    [
+                      "decodeWire",
+                      [
+                        ".",
+                        "checkpoint",
+                        "snapshot"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "database",
+                  [
+                    "yield*",
+                    [
+                      "loadDatabase",
+                      "snapshot",
+                      "environment"
+                    ]
+                  ]
+                ]
               ]
             ],
             [
               "if",
-              ["not", ["=", [".", "checkpoint", "idempotency"], ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "checkpoint",
+                    "idempotency"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "for-of",
-                ["key", "rec"],
-                [".call", ["global", "Object"], "entries", [".", "checkpoint", "idempotency"]],
-                ["map/set!", "idempotency", "key", "rec"]
+                [
+                  "key",
+                  "rec"
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Object"
+                  ],
+                  "entries",
+                  [
+                    ".",
+                    "checkpoint",
+                    "idempotency"
+                  ]
+                ],
+                [
+                  "map/set!",
+                  "idempotency",
+                  "key",
+                  "rec"
+                ]
               ]
             ],
-            ["set!", "revision", [".", "checkpoint", "revision"]]
+            [
+              "set!",
+              "revision",
+              [
+                ".",
+                "checkpoint",
+                "revision"
+              ]
+            ]
           ]
         ],
-        ["define", "entries", ["yield*", [".call", "store", "readRange", "revision", "upToRevision"]]],
-        ["define", "replayed", ["yield*", ["applyJournalEntries", "entries", "environment", "database", "idempotency"]]],
+        [
+          "define",
+          "entries",
+          [
+            "yield*",
+            [
+              ".call",
+              "store",
+              "readRange",
+              "revision",
+              "upToRevision"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "replayed",
+          [
+            "yield*",
+            [
+              "applyJournalEntries",
+              "entries",
+              "environment",
+              "database",
+              "idempotency"
+            ]
+          ]
+        ],
         [
           "return",
           [
             "object/spread",
-            ["kv", "database", "database"],
-            ["kv", "idempotency", "idempotency"],
-            ["kv", "revision", ["??", "replayed", "revision"]]
+            [
+              "kv",
+              "database",
+              "database"
+            ],
+            [
+              "kv",
+              "idempotency",
+              "idempotency"
+            ],
+            [
+              "kv",
+              "revision",
+              [
+                "??",
+                "replayed",
+                "revision"
+              ]
+            ]
           ]
         ]
       ]
@@ -3839,21 +5815,45 @@
       "doc": "Opens a `JournaledDatabase` by loading the latest checkpoint in `store` and replaying any subsequent journal entries.",
       "runtimeOnly": true,
       "params": [
-        ["store", "JournalStore"],
-        ["environment", "Record<string, unknown>"]
+        [
+          "store",
+          "JournalStore"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ]
       ],
       "returns": "Effect.Effect<JournaledDatabase, EvaluationError>",
       "body": [
         ".call",
         "Effect",
         "map",
-        ["replayIntoDatabase", "store", "environment"],
+        [
+          "replayIntoDatabase",
+          "store",
+          "environment"
+        ],
         [
           "lambda",
-          ["{ database, idempotency, revision }"],
-          ["new", "JournaledDatabase", "store", "environment", "database", "revision", "idempotency"],
+          [
+            "{ database, idempotency, revision }"
+          ],
+          [
+            "new",
+            "JournaledDatabase",
+            "store",
+            "environment",
+            "database",
+            "revision",
+            "idempotency"
+          ],
           "",
-          ["database", "idempotency", "revision"]
+          [
+            "database",
+            "idempotency",
+            "revision"
+          ]
         ]
       ]
     },
@@ -3862,22 +5862,50 @@
       "doc": "Opens a read-only SWMR `ReadReplica` hydrated from `store`.",
       "runtimeOnly": true,
       "params": [
-        ["store", "JournalStore"],
-        ["environment", "Record<string, unknown>"],
-        ["upToRevision?", "number"]
+        [
+          "store",
+          "JournalStore"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ],
+        [
+          "upToRevision?",
+          "number"
+        ]
       ],
       "returns": "Effect.Effect<ReadReplica, EvaluationError>",
       "body": [
         ".call",
         "Effect",
         "map",
-        ["replayIntoDatabase", "store", "environment", "upToRevision"],
+        [
+          "replayIntoDatabase",
+          "store",
+          "environment",
+          "upToRevision"
+        ],
         [
           "lambda",
-          ["{ database, idempotency, revision }"],
-          ["new", "ReadReplica", "store", "environment", "database", "revision", "idempotency"],
+          [
+            "{ database, idempotency, revision }"
+          ],
+          [
+            "new",
+            "ReadReplica",
+            "store",
+            "environment",
+            "database",
+            "revision",
+            "idempotency"
+          ],
           "",
-          ["database", "idempotency", "revision"]
+          [
+            "database",
+            "idempotency",
+            "revision"
+          ]
         ]
       ]
     }
@@ -3928,5 +5956,8 @@
         ]
       ]
     }
-  ]
+  ],
+  "types": {
+    "ReadConsistency": "\"eventual\" | \"strong\""
+  }
 }

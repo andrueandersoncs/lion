@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 297 questions have been decided, 152 records explain them, and of what the records assert, 769 hold when Lion is run, 0 are broken, 468 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 298 questions have been decided, 153 records explain them, and of what the records assert, 781 hold when Lion is run, 0 are broken, 469 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -303,6 +303,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`reach-map-newest-sync-and-status`](#reach-map-newest-sync-and-status) | `select-newest-map-sync-to-common-dir-and-expose-status` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
 | 2026-12-02 | [`regen-resolve-generated-conflicts`](#regen-resolve-generated-conflicts) | `spec-derived-regen-cli-with-resolve-generated-flag` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
 | 2026-12-02 | [`ui-grid-cell-overflow-proof-and-containment`](#ui-grid-cell-overflow-proof-and-containment) | `responsive-grid-css-plus-static-cell-fit-proof-and-container-overflow-oracle` | [Close UI grid-cell text overflow with responsive CSS containment, static Datalog/SMT cell-fit proofs, and browser container-overflow oracle verification](#ui-cell-overflow-proof-and-containment) |
+| 2026-12-02 | [`kosha-hardening`](#kosha-hardening) | `zero-cluster-storage-hardening-and-db-search` | [Harden Lion storage, caching, multi-tenant serving, durability testing, search, guarantees, and research tooling from Kosha lessons](#kosha-hardening) |
 
 <a id="program-representation"></a>
 
@@ -6984,3 +6985,44 @@ Recorded 2026-12-02 in `history/notes/ui-cell-overflow-proof-and-containment.jso
 - Holds when Lion is run: rule `ui-verify-checks-grid-cell-text-fit` holds. "Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid."
 - Holds when Lion is run: `ui-oracle-container-overflow-rule` exists. "Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule."
 - Holds when Lion is run: rule `ui-oracle-checks-container-overflow` holds. "Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule."
+
+<a id="kosha-hardening"></a>
+
+## kosha-hardening
+
+Now: `zero-cluster-storage-hardening-and-db-search`.
+
+- 2026-12-02 `kosha-hardening`: `zero-cluster-storage-hardening-and-db-search` over `mandatory-external-postgres-control-plane`, `multiple-separate-search-stdlib-functions`: "Implement all eight Kosha hardening opportunities and all four research-tooling improvements across `@lionlang/core` specs (`object-store`, `prolly`, `journal`, `spine-kernel`, `spine`, `search-index-kernel`, `search-index`, `mod-db`), `@lionlang/cli` (`admission.ts`, `server.ts`, `storage.ts`, `mcp.ts`), `@lionlang/metrics` (`policy.ts`, `affected.json`), `docs-model/` (`reference/guarantees.json`, `reference/standard-library.json`), and `skills/lion-research/scripts/` (`lion.mjs`, `replay.mjs`)." (`kosha-hardening.json`)
+
+<a id="kosha-hardening"></a>
+
+### Harden Lion storage, caching, multi-tenant serving, durability testing, search, guarantees, and research tooling from Kosha lessons
+
+Recorded 2026-12-02 in `history/notes/kosha-hardening.json`.
+
+**Context.** Deep research run `kosha` (steps 86-ko-frame through 88-ko-sources, commit `e62e29f`) weighed ten mechanisms from `decover-tech/kosha` against Lion probes at `af3e65f`. Lion already matches Kosha on object-store CAS manifests, `writerEpoch` fencing, zero-copy cloning, and atomic conditional writes (`ko-conditional-write.json`), while rejecting a mandatory external Postgres control plane as conflicting with `evaluates entirely in memory`. Probes exposed eight concrete adoption opportunities and four development-loop friction items: `ObjectStoreBlockStore.get()` silently returns tampered Prolly blocks without verifying SHA-256; `ObjectStoreJournalStore.gc()` lacks manifest `retired` records, reader/orphan grace windows, dry-run mode, and two-phase `_COMMIT` markers; `CachedBlockStore` uses pure global LRU (0 of 32 hot blocks survive a single cold scan) and `S3ObjectStore` has no local disk read-through cache; `lion serve` starts without auth, lacks `maxBodyBytes`, fair per-tenant admission, scoped hashed API keys, and a retryable error contract; storage chaos tests lack named durability failpoints, seeded concurrency interleavings, and byte-corruption decoder property tests; `ReadReplica` lacks per-request `strong`/`eventual` consistency and degradation diagnostics; `LsmSpine` probes 7 backing blocks for a missing key across 8 runs with no Bloom filter or column min/max zone maps; `docs-model/` + `policy` lack a code-checked operational `guarantees` page; Lion lacks an opt-in inverted-index BM25 + fuzzy + RRF search primitive; and research tooling (`lion.mjs`, `replay.mjs`, `affected.json`) had worktree CLI detection, per-step spawn, and unrelated-test-selection friction.
+
+**Decision.** Implement all eight Kosha hardening opportunities and all four research-tooling improvements across `@lionlang/core` specs (`object-store`, `prolly`, `journal`, `spine-kernel`, `spine`, `search-index-kernel`, `search-index`, `mod-db`), `@lionlang/cli` (`admission.ts`, `server.ts`, `storage.ts`, `mcp.ts`), `@lionlang/metrics` (`policy.ts`, `affected.json`), `docs-model/` (`reference/guarantees.json`, `reference/standard-library.json`), and `skills/lion-research/scripts/` (`lion.mjs`, `replay.mjs`). Expose opt-in lexical/fuzzy/RRF retrieval through one cohesive `db/search` standard library function backed by a verified `search-index-kernel` and isolated from exact-rational proofs.
+
+**Consequences.** Corrupted Prolly blocks fail loudly on SHA-256 mismatch; GC supports atomic manifest `retired` records, grace windows, orphan protection, dry-run, and `_COMMIT`-first deletion; `CachedBlockStore` uses scan-resistant SIEVE/S3-FIFO with active-read pinning and per-tenant fair shares alongside a non-authoritative `DiskCachedObjectStore` with decayed warm-set preloading; `lion serve` enforces fair deficit-round-robin tenant admission, body caps, fail-closed non-loopback auth, scoped hashed API keys with non-escalating delegation, and a unified `{ error, code, retryable, retry_after_ms?, request_id, details }` error contract; named durability failpoints, seeded interleaving schedules, and byte-corruption property tests guard the write path; `ReadReplica` supports `strong`/`eventual`/`maxStalenessMs` with `consistencyFallback`; `LsmSpine` skips non-matching runs via Bloom filters and min/max zone maps; `bun run policy` mechanically verifies `docs-model/pages/reference/guarantees.json` against server defaults and error retryability; `db/search` adds BM25, Levenshtein fuzzy matching, and hybrid RRF; and `lion.mjs`, `replay.mjs`, and `affected.json` eliminate the research workflow friction.
+
+**Alternatives considered.**
+
+- Adopt Kosha's external Postgres control plane for manifests, writer leases, and push invalidation. A mandatory external Postgres control plane violates Lion's core guarantee that every program can be evaluated entirely in memory and gives up Lion's zero-external-coordination-cluster architecture.
+- Add separate stdlib functions for BM25, fuzzy matching, analyzer configuration, and RRF fusion. Consolidating BM25, fuzzy expansion, per-field analyzers, and hybrid RRF under a single `db/search` function keeps semantic complexity minimal while integrating seamlessly with Lion's `db/*` namespace.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `kosha-hardening`: `zero-cluster-storage-hardening-and-db-search`. "Implement all eight Kosha hardening opportunities and all four research-tooling improvements across `@lionlang/core` specs (`object-store`, `prolly`, `journal`, `spine-kernel`, `spine`, `search-index-kernel`, `search-index`, `mod-db`), `@lionlang/cli` (`admission.ts`, `server.ts`, `storage.ts`, `mcp.ts`), `@lionlang/metrics` (`policy.ts`, `affected.json`), `docs-model/` (`reference/guarantees.json`, `reference/standard-library.json`), and `skills/lion-research/scripts/` (`lion.mjs`, `replay.mjs`)."
+- Holds when Lion is run: `kosha-bm25-fuzzy-rrf-search` is `works`. "`db/search` adds BM25, Levenshtein fuzzy matching, and hybrid RRF"
+- Holds when Lion is run: `kosha-research-tooling-improvements` is `works`. "`lion.mjs`, `replay.mjs`, and `affected.json` eliminate the research workflow friction"
+- Holds when Lion is run: rule `kosha-block-integrity-verified` holds. "Corrupted Prolly blocks fail loudly on SHA-256 mismatch; GC supports atomic manifest `retired` records, grace windows, orphan protection, dry-run, and `_COMMIT`-first deletion"
+- Holds when Lion is run: rule `kosha-guarantees-checked-by-policy` holds. "`bun run policy` mechanically verifies `docs-model/pages/reference/guarantees.json` against server defaults and error retryability"
+- Holds when Lion is run: `db/search` exists. "db/search"
+- Holds when Lion is run: `kosha-block-integrity-and-grace-gc` is `works`. "Corrupted Prolly blocks fail loudly on SHA-256 mismatch; GC supports atomic manifest `retired` records, grace windows, orphan protection, dry-run, and `_COMMIT`-first deletion"
+- Holds when Lion is run: `kosha-sieve-cache-and-disk-tier` is `works`. "`CachedBlockStore` uses scan-resistant SIEVE/S3-FIFO with active-read pinning and per-tenant fair shares alongside a non-authoritative `DiskCachedObjectStore` with decayed warm-set preloading"
+- Holds when Lion is run: `kosha-fair-admission-and-error-contract` is `works`. "`lion serve` enforces fair deficit-round-robin tenant admission, body caps, fail-closed non-loopback auth, scoped hashed API keys with non-escalating delegation, and a unified `{ error, code, retryable, retry_after_ms?, request_id, details }` error contract"
+- Holds when Lion is run: `kosha-durability-failpoints-and-fuzz` is `works`. "named durability failpoints, seeded interleaving schedules, and byte-corruption property tests guard the write path"
+- Holds when Lion is run: `kosha-strong-replica-consistency` is `works`. "`ReadReplica` supports `strong`/`eventual`/`maxStalenessMs` with `consistencyFallback`"
+- Holds when Lion is run: `kosha-spine-bloom-and-zone-maps` is `works`. "`LsmSpine` skips non-matching runs via Bloom filters and min/max zone maps"
+- Holds when Lion is run: `kosha-code-checked-guarantees` is `works`. "`bun run policy` mechanically verifies `docs-model/pages/reference/guarantees.json` against server defaults and error retryability"

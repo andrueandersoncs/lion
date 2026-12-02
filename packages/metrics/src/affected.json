@@ -60,10 +60,26 @@
     ["in_package", "?c", "?f", "?p"],
     ["reaches_package", "?t", "?p"]
   ],
+  ["relation", "research_artifact", ["file"]],
+  [
+    "rule",
+    ["research_artifact", "?f"],
+    ["changed", "?_", "?f"],
+    [
+      "or",
+      ["=", "?f", "research/README.md"],
+      ["string/startsWith", "?f", "research/notes/"],
+      ["string/startsWith", "?f", "research/probes/"],
+      ["string/startsWith", "?f", "research/runs/"],
+      ["string/startsWith", "?f", "research/sources/"],
+      ["string/startsWith", "?f", "research/steps/"]
+    ]
+  ],
   [
     "rule",
     ["picked", "?c", "?t"],
-    ["changed", "?c", "?_"],
+    ["changed", "?c", "?f"],
+    ["not", ["research_artifact", "?f"]],
     ["reads_repository", "?t"]
   ],
   [
@@ -89,6 +105,20 @@
   ],
 
   ["relation", "touched", ["change", "file"]],
+  [
+    "rule",
+    ["research_artifact", "?f"],
+    ["touched", "?_", "?f"],
+    [
+      "or",
+      ["=", "?f", "research/README.md"],
+      ["string/startsWith", "?f", "research/notes/"],
+      ["string/startsWith", "?f", "research/probes/"],
+      ["string/startsWith", "?f", "research/runs/"],
+      ["string/startsWith", "?f", "research/sources/"],
+      ["string/startsWith", "?f", "research/steps/"]
+    ]
+  ],
   ["relation", "function_change", ["change", "file", "name"]],
   ["relation", "reaches_function", ["test", "file", "name"]],
   [
@@ -132,7 +162,8 @@
   [
     "rule",
     ["picked", "?c", "?t"],
-    ["touched", "?c", "?_"],
+    ["touched", "?c", "?f"],
+    ["not", ["research_artifact", "?f"]],
     ["reads_repository", "?t"]
   ],
   [
