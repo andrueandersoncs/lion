@@ -13,6 +13,14 @@ type Run = (
 
 /** What the tools use of one version of the evaluator. */
 export interface Lion {
+  /** Clones a database when this version of `@lionlang/core` exports `copyOf`. */
+  readonly copyOf?:
+    | ((
+        database: unknown,
+        changing: Iterable<string>,
+        fullClone?: boolean
+      ) => unknown)
+    | undefined;
   /** The names of the error classes this version exports. */
   readonly errors: readonly string[];
   /** The names of the special forms, when this version lists them. */
@@ -52,6 +60,10 @@ export const load = (source: string): Effect.Effect<Lion> =>
     const errors = yield* optional(`${source}/errors/evaluation.ts`);
     const forms = schemas.SPECIAL_FORM_NAMES;
     return {
+      copyOf:
+        typeof database.copyOf === "function"
+          ? (database.copyOf as NonNullable<Lion["copyOf"]>)
+          : undefined,
       errors: Object.keys(errors).filter(
         (name) => ERROR_NAME.test(name) && typeof errors[name] === "function"
       ),
@@ -85,6 +97,30 @@ export interface RunOptions {
 /** A new, empty logic database of this version. */
 export const newDatabase = (lion: Lion, goalDirected = true): unknown =>
   new lion.LogicDatabase(goalDirected ? {} : { goalDirected: false });
+
+/** Clones an existing logic database with full isolation (facts, rules, invariants, schemas, definitions). */
+export const cloneDatabase = (lion: Lion, database: unknown): unknown => {
+  if (lion.copyOf === undefined) {
+    throw new Error("This version of @lionlang/core does not export copyOf.");
+  }
+  return lion.copyOf(database, [], true);
+};
+
+/** Evaluates a static base program once into a database that later runs can clone via `cloneDatabase`. */
+export const preloadDatabase = (
+  lion: Lion,
+  program: unknown,
+  options: Omit<RunOptions, "database"> = {}
+): Effect.Effect<unknown, unknown> =>
+  Effect.gen(function* () {
+    const database = newDatabase(lion, options.goalDirected ?? true);
+    yield* lion.run(
+      program,
+      { ...lion.stdlib, ...options.environment },
+      { database }
+    );
+    return database;
+  });
 
 /** Runs a program and reports what it gave. It never fails. */
 export const evaluate = (

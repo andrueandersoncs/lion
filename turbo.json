@@ -9,7 +9,6 @@
       "dependsOn": ["^build"],
       "outputs": [
         "../../docs/lion-worker.js",
-        "../../docs/lion-ui.js",
         "../../docs/lion-artifact-runtime.js",
         "../../docs/docs.html",
         "../../docs/llms.txt",
@@ -18,8 +17,16 @@
         "../../docs/artifacts/**"
       ]
     },
+    "docs": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
     "typecheck": {
       "dependsOn": ["^typecheck", "^build"]
+    },
+    "docs": {
+      "dependsOn": ["^build"],
+      "cache": false
     },
     "dev": {
       "persistent": true,

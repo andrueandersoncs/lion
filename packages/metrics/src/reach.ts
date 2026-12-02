@@ -12,11 +12,20 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { cpus, loadavg } from "node:os";
+import {
+  basename,
+  delimiter,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Reached, ReachMap } from "./affected.ts";
 import { plainName } from "./functions.ts";
@@ -28,31 +37,213 @@ export const REACH = join(REPOSITORY, "out/reach");
 export const MAP = join(REACH, "map.json");
 const TRACER = join(import.meta.dirname, "reach-trace.ts");
 
-/** Shared cross-worktree reach map stored in git's common dir when available. */
-export const sharedReachMapPath = (
-  root: string = REPOSITORY
-): string | undefined => {
+/** Git common directory of `root`, when `root` is inside a git repository/worktree. */
+export const gitCommonDir = (root: string = REPOSITORY): string | undefined => {
   const res = spawnSync("git", ["rev-parse", "--git-common-dir"], {
     cwd: root,
     encoding: "utf8",
   });
   const commonDir = res.status === 0 ? res.stdout.trim() : "";
-  return commonDir.length > 0
-    ? join(resolve(root, commonDir), "lion-reach-map.json")
-    : undefined;
+  return commonDir.length > 0 ? resolve(root, commonDir) : undefined;
 };
+
+/** Shared cross-worktree reach map stored in git's common dir when available. */
+export const sharedReachMapPath = (
+  root: string = REPOSITORY
+): string | undefined => {
+  const common = gitCommonDir(root);
+  return common === undefined ? undefined : join(common, "lion-reach-map.json");
+};
+
+/** One child-process invocation recorded by `reach-trace.ts`. */
+export interface CommandInvocation {
+  readonly args?: readonly string[];
+  readonly command: string;
+  readonly cwd: string;
+  readonly gitEnv?: Readonly<Record<string, string>>;
+  readonly shell?: boolean;
+}
 
 /** What the tracer wrote for one test file. */
 export interface Traced {
   /** The named functions that ran as the imports loaded, by script. */
   readonly atLoad?: Readonly<Record<string, readonly string[]>>;
   readonly commands: readonly string[];
+  /** Structured command invocations with cwd, args, and `GIT_*` environment. */
+  readonly invocations?: readonly CommandInvocation[];
   /** The named functions the tests ran, by the script they are in. */
   readonly ran?: Readonly<Record<string, readonly string[]>>;
   readonly read: readonly string[];
   readonly scripts: readonly string[];
   readonly test: string;
 }
+
+const canonicalPath = (target: string): string => {
+  const resolved = resolve(target);
+  try {
+    return realpathSync(resolved);
+  } catch {
+    return resolved;
+  }
+};
+
+const isWithinPath = (base: string, target: string): boolean => {
+  const rel = relative(base, target);
+  return rel === "" || !(rel.startsWith("..") || isAbsolute(rel));
+};
+
+const GIT_SHELL_TOKEN = /(?:^|[\s;|&(/'"`])git(?:\.exe)?(?=$|[\s;|&)'"`])/;
+const GIT_SHELL_REDIRECT = /(?:^|\s)(?:-C\b|--git-dir\b|--work-tree\b|\.\.)/;
+
+const isGitInvocation = (invocation: CommandInvocation): boolean => {
+  if (invocation.shell === true) {
+    return GIT_SHELL_TOKEN.test(invocation.command);
+  }
+  const name = basename(invocation.command);
+  return name === "git" || name === "git.exe";
+};
+
+const envTargetsRepository = (
+  invocation: CommandInvocation,
+  inRepo: (target: string) => boolean
+): boolean => {
+  if (invocation.gitEnv === undefined) {
+    return false;
+  }
+  for (const [key, value] of Object.entries(invocation.gitEnv)) {
+    const entries =
+      key === "GIT_ALTERNATE_OBJECT_DIRECTORIES"
+        ? value.split(delimiter)
+        : [value];
+    for (const entry of entries) {
+      if (entry.length > 0 && inRepo(resolve(invocation.cwd, entry))) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
+const PATH_VALUE_FLAGS = new Set(["--git-dir", "--work-tree"]);
+const PATH_PREFIX_FLAGS = ["--git-dir=", "--work-tree="] as const;
+
+const argCandidates = (arg: string, currentCwd: string): string[] => {
+  const out: string[] = [];
+  if (arg.length > 0) {
+    out.push(resolve(currentCwd, arg));
+  }
+  const eq = arg.indexOf("=");
+  if (eq >= 0) {
+    const val = arg.slice(eq + 1);
+    if (val.length > 0) {
+      out.push(resolve(currentCwd, val));
+    }
+  }
+  return out;
+};
+
+const stepArg = (
+  arg: string,
+  next: string | undefined,
+  currentCwd: string
+): {
+  readonly cwd: string;
+  readonly paths: readonly string[];
+  readonly skip: number;
+} => {
+  if (arg === "-C" && next !== undefined) {
+    const cwd = resolve(currentCwd, next);
+    return { cwd, paths: [cwd], skip: 1 };
+  }
+  if (arg.startsWith("-C") && arg.length > 2) {
+    const cwd = resolve(currentCwd, arg.slice(2));
+    return { cwd, paths: [cwd], skip: 0 };
+  }
+  if (PATH_VALUE_FLAGS.has(arg) && next !== undefined) {
+    return { cwd: currentCwd, paths: [resolve(currentCwd, next)], skip: 1 };
+  }
+  const prefix = PATH_PREFIX_FLAGS.find((flag) => arg.startsWith(flag));
+  if (prefix !== undefined) {
+    const val = arg.slice(prefix.length);
+    return {
+      cwd: currentCwd,
+      paths: val.length > 0 ? [resolve(currentCwd, val)] : [],
+      skip: 0,
+    };
+  }
+  return {
+    cwd: currentCwd,
+    paths: argCandidates(arg, currentCwd),
+    skip: 0,
+  };
+};
+
+const argsTargetRepository = (
+  invocation: CommandInvocation,
+  inRepo: (target: string) => boolean
+): boolean => {
+  const args = invocation.args ?? [];
+  let currentCwd = invocation.cwd;
+  for (let i = 0; i < args.length; i += 1) {
+    const step = stepArg(args[i] ?? "", args[i + 1], currentCwd);
+    currentCwd = step.cwd;
+    if (step.paths.some(inRepo)) {
+      return true;
+    }
+    i += step.skip;
+  }
+  return false;
+};
+
+/**
+ * Reports whether a traced test ran `git` against the repository (`root` or
+ * its git common directory). `git` invocations isolated inside external temp
+ * folders do not count as reading the repository. Legacy traces lacking
+ * `invocations` fall back conservatively to `commands.includes("git")`.
+ */
+export const touchesRepository = (
+  root: string,
+  traced: Pick<Traced, "commands" | "invocations">,
+  commonDir?: string
+): boolean => {
+  if (traced.invocations === undefined) {
+    return traced.commands.includes("git");
+  }
+  const canonRoot = canonicalPath(root);
+  const canonCommon =
+    commonDir === undefined ? undefined : canonicalPath(commonDir);
+  const inRepo = (target: string): boolean => {
+    const canonTarget = canonicalPath(target);
+    return (
+      isWithinPath(canonRoot, canonTarget) ||
+      (canonCommon !== undefined && isWithinPath(canonCommon, canonTarget))
+    );
+  };
+  for (const invocation of traced.invocations) {
+    if (!isGitInvocation(invocation)) {
+      continue;
+    }
+    if (inRepo(invocation.cwd) || envTargetsRepository(invocation, inRepo)) {
+      return true;
+    }
+    if (invocation.shell === true) {
+      if (
+        GIT_SHELL_REDIRECT.test(invocation.command) ||
+        invocation.command.includes(root) ||
+        invocation.command.includes(canonRoot) ||
+        (commonDir !== undefined && invocation.command.includes(commonDir)) ||
+        (canonCommon !== undefined && invocation.command.includes(canonCommon))
+      ) {
+        return true;
+      }
+      continue;
+    }
+    if (argsTargetRepository(invocation, inRepo)) {
+      return true;
+    }
+  }
+  return false;
+};
 
 /**
  * A location as a path of the repository, or undefined when it is outside
@@ -102,7 +293,8 @@ export const reachedOf = (
   folder: string,
   traced: Traced,
   seconds: number,
-  exists: (path: string) => boolean
+  exists: (path: string) => boolean,
+  commonDir?: string
 ): Reached => {
   const files = new Set<string>();
   const packages = new Set<string>();
@@ -141,7 +333,7 @@ export const reachedOf = (
     package: folder,
     packages: [...packages].sort(),
     reaches: [...files].sort(),
-    repository: traced.commands.includes("git"),
+    repository: touchesRepository(root, traced, commonDir),
     seconds,
     test,
   };
@@ -282,6 +474,7 @@ const traceVitest = (
     }
   }
   const exists = (path: string) => existsSync(join(root, path));
+  const commonDir = gitCommonDir(root);
   const reached = readdirSync(traces)
     .filter((file) => file.endsWith(".json"))
     .map((file) => {
@@ -293,7 +486,8 @@ const traceVitest = (
         folder,
         traced,
         durations.get(traced.test) ?? 0,
-        exists
+        exists,
+        commonDir
       );
     });
   return { passed: ran.status === 0, reached };
@@ -405,6 +599,67 @@ const packageHasVitest = (root: string, folder: string): boolean => {
 };
 
 /**
+ * Scales a test timeout upward when host 1-minute CPU load exceeds the logical
+ * core count, preventing wall-clock flakes under concurrent worktree runs.
+ * Returns `baseMs` unchanged whenever load is at or below `cpuCount`.
+ */
+export const loadScaledTimeout = (
+  baseMs: number,
+  loadAvg1m: number = loadavg()[0] ?? 0,
+  cpuCount: number = Math.max(1, cpus().length),
+  maxScale = 3
+): number => {
+  const safeBase = Math.max(0, baseMs);
+  const safeCpus = Math.max(1, cpuCount);
+  const safeMax = Math.max(1, maxScale);
+  if (!Number.isFinite(loadAvg1m) || loadAvg1m <= safeCpus) {
+    return safeBase;
+  }
+  const factor = Math.min(safeMax, loadAvg1m / safeCpus);
+  return Math.ceil(safeBase * factor);
+};
+
+const LEADING_DOT_SLASH = /^\.\//;
+
+/**
+ * Parses a comma-separated `--only` list of test paths (or unique
+ * path suffixes) against the repository's known `present` test files.
+ */
+export const parseOnlyTargets = (
+  raw: string,
+  present: readonly string[]
+): {
+  readonly matched: readonly string[];
+  readonly unknown: readonly string[];
+} => {
+  const presentSet = new Set(present);
+  const matched = new Set<string>();
+  const unknown: string[] = [];
+  for (const part of raw.split(",")) {
+    const cleaned = part.trim().replace(LEADING_DOT_SLASH, "");
+    if (cleaned.length === 0) {
+      continue;
+    }
+    if (presentSet.has(cleaned)) {
+      matched.add(cleaned);
+      continue;
+    }
+    const suffixMatches = present.filter((file) =>
+      file.endsWith(`/${cleaned}`)
+    );
+    if (suffixMatches.length === 1 && suffixMatches[0] !== undefined) {
+      matched.add(suffixMatches[0]);
+    } else {
+      unknown.push(cleaned);
+    }
+  }
+  return {
+    matched: [...matched].sort(),
+    unknown,
+  };
+};
+
+/**
  * Incrementally refreshes the reach map by re-tracing only `targetTests`
  * (grouped by package) and merging them into `existing` via `mergeReachMap`.
  */
@@ -412,7 +667,8 @@ export const mapReachChanged = (
   root: string,
   existing: ReachMap,
   targetTests: readonly string[],
-  log: (line: string) => void = console.log
+  log: (line: string) => void = console.log,
+  options?: { readonly preserveCommit?: boolean }
 ): ReachMap | { readonly refused: string } => {
   mkdirSync(REACH, { recursive: true });
   const present = new Set(testFiles(root));
@@ -442,10 +698,13 @@ export const mapReachChanged = (
   if (refused !== undefined) {
     return { refused };
   }
-  const commit = spawnSync("git", ["rev-parse", "HEAD"], {
-    cwd: root,
-    encoding: "utf8",
-  }).stdout.trim();
+  const commit =
+    options?.preserveCommit === true && existing.commit.length > 0
+      ? existing.commit
+      : spawnSync("git", ["rev-parse", "HEAD"], {
+          cwd: root,
+          encoding: "utf8",
+        }).stdout.trim();
   const merged = mergeReachMap(existing, updated, present, commit);
   writeReachMap(root, merged);
   return merged;

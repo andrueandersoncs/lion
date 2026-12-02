@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import type { LsmSpine } from "@lionlang/core/logic/spine";
 import { Arbitrary, Effect, Schema } from "effect";
 import type { ReachMap } from "../affected.ts";
 import { load } from "../lion.ts";
@@ -13,6 +14,8 @@ import { diffMetricMaps } from "../loop-diff.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import {
   buildSpilledReachIndex,
+  DEFAULT_REACH_MEMTABLE_LIMIT,
+  DEFAULT_REACH_PROLLY_OPTIONS,
   isSpilledIndexFresh,
   loadSpilledReachIndex,
   mapFingerprint,
@@ -138,6 +141,42 @@ describe("out-of-core LsmSpine reach-map pushdown & loop diff", () => {
         }
       }),
     { arbitrary: { runs: 8 } }
+  );
+
+  it.effect.prop(
+    "defaults to bulk memtable and coarse Prolly chunks (single run per relation, zero hydration, exact matches)",
+    { f1: fileIdxArb, f2: fileIdxArb },
+    ({ f1, f2 }) =>
+      Effect.gen(function* () {
+        expect(DEFAULT_REACH_MEMTABLE_LIMIT).toBeGreaterThanOrEqual(4096);
+        expect(
+          DEFAULT_REACH_PROLLY_OPTIONS.targetChunkEntries
+        ).toBeGreaterThanOrEqual(256);
+        const map = syntheticReachMap();
+        const index = yield* buildSpilledReachIndex(map);
+        expect(index.db.hydratedSpines.size).toBe(0);
+        for (const rel of index.spilledRelations) {
+          const spine = index.db.spines.get(rel) as LsmSpine | undefined;
+          expect(spine?.stats().runCount).toBe(1);
+        }
+        const targetFiles = [
+          `packages/core/src/mod_${f1}.ts`,
+          `packages/core/src/shared_${f2 % 5}.ts`,
+        ];
+        const result = yield* querySpilledAffected(index, {
+          files: targetFiles,
+        });
+        const expected = map.tests
+          .filter(
+            (t) =>
+              t.repository || t.reaches.some((r) => targetFiles.includes(r))
+          )
+          .map((t) => t.test)
+          .sort();
+        expect(result.tests).toEqual(expected);
+        expect(result.hydratedSpines).toBe(0);
+      }),
+    { arbitrary: { runs: 10 } }
   );
 
   it.effect.prop(

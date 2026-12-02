@@ -306,6 +306,17 @@
       "order": ["candidate", "feature"]
     }
   ],
+  "Every run: worth-adopting candidates with NO recorded caveats or Lion-impact tradeoffs": [
+    "query",
+    [
+      "and",
+      ["unexamined_adoption", "?candidate"],
+      ["weighed_in", "?candidate", "?run"]
+    ],
+    {
+      "order": ["run", "candidate"]
+    }
+  ],
   "TufaZip: verdicts": [
     "query",
     [

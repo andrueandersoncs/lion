@@ -1,0 +1,117 @@
+{
+  "title": "Content-addressed history caching, path-scoped reads_repository rules, and git merge driver for generated outputs",
+  "context": "Three remaining workflow bottlenecks slowed iteration and parallel worktree merges: (1) `bun run history write` and `history check` re-ran all 818 probes (27.6 s) and rebuilt the full 5,344-claim history model (~85 s total) even when inputs had not changed, while `packages/history/src/tests/repository.test.ts` spawned 2,943 individual `git rev-parse` calls for 139 unique commit prefixes (~114 s total); (2) the four genuinely repository-reading checks (`repository.test.ts`, `history.ts check`, `build-artifacts.ts --check`, `build-docs.ts --check`) ran unconditionally on every commit including unrelated `research/` or single-package changes because `reads_repository` in `packages/metrics/src/affected.json` had no path-scope relation; and (3) parallel worktree rebases repeatedly hit merge conflicts in deterministic generated outputs (`CHANGELOG.md`, `DECISIONS.md`, `docs/changelog.html`, docs/guidelines) because no git merge driver was configured.",
+  "decision": "Implement all three improvements cohesively: (1) add `packages/history/src/cache.ts` providing content-addressed per-probe caching in `packages/history/src/probes.ts` (caching pure-Lion and static `repo/read`/`repo/json`/`repo/files` probes while always running `repo/run` and dynamic-path probes fresh) and content-addressed report/page caching in `packages/history/history.ts` (still verifying generated pages against disk on `history check`, opt-out via `LION_HISTORY_NO_CACHE=1`), and batch `git rev-parse` in `packages/history/src/tests/repository.test.ts`; (2) extend `packages/metrics/src/affected.json` (and `affected.ts` / `spine-reach.ts`) with declarative `reads_scope` and `runs_probes` relations reusing `under` and `probe_reads` so scoped repository-reading checks run only when changed files intersect their declared scopes or probe paths while unscoped `reads_repository` tests keep whole-repo fallback; and (3) add `.gitattributes`, `packages/metrics/src/merge-driver.ts`, `packages/metrics/merge-generated.ts`, `.husky/post-merge`, and `.husky/post-rewrite`, wired into `package.json` `prepare`, so git resolves generated-file conflicts cleanly and automatically regenerates only the touched generated outputs after merge/rebase.",
+  "consequences": "Repeated `history check` / `history write` runs with unchanged inputs drop from ~85 s to <1 s, note-only rebuilds skip unchanged static probes (~27.6 s saved), and `repository.test.ts` drops from ~114 s to ~15 s. Unrelated changes (such as `research/`-only edits) no longer trigger `history` or `site-runtime` checks while any edit inside a check's declared scope or any probe-read path still triggers it soundly. Parallel worktree rebases no longer stall on conflict markers in generated history/doc files.",
+  "alternatives": [
+    {
+      "option": "Hardcode folder-exclusion lists in TypeScript inside `packages/metrics/affected.ts`",
+      "rejected": "Splits path-scoping logic out of the declarative Lion rules in `affected.json` and fails to stay automatically synchronized with `probe_reads` when new probes are added."
+    },
+    {
+      "option": "Run `bun run history write` directly inside the git merge driver callback",
+      "rejected": "Under git's `merge-ort`, the merge driver runs in memory before the merged notes files are written to the working tree, so running `history write` inside the driver would read stale inputs and run redundantly once per conflicted file."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "add `packages/history/src/cache.ts` providing content-addressed per-probe caching in `packages/history/src/probes.ts` (caching pure-Lion and static `repo/read`/`repo/json`/`repo/files` probes while always running `repo/run` and dynamic-path probes fresh) and content-addressed report/page caching in `packages/history/history.ts` (still verifying generated pages against disk on `history check`, opt-out via `LION_HISTORY_NO_CACHE=1`), and batch `git rev-parse` in `packages/history/src/tests/repository.test.ts`",
+      "says": {
+        "decision": "history-content-addressed-caching",
+        "chose": "per-probe-and-report-cache-with-batched-rev-parse",
+        "over": ["uncached-full-model-rebuilds"],
+        "area": "record",
+        "because": "Content-addressed fingerprinting cuts unchanged history checks from ~85s to <1s and note-only rebuilds by ~27s without risking stale results, while batching git rev-parse eliminates 2,943 redundant subprocesses in repository.test.ts"
+      }
+    },
+    {
+      "quote": "extend `packages/metrics/src/affected.json` (and `affected.ts` / `spine-reach.ts`) with declarative `reads_scope` and `runs_probes` relations reusing `under` and `probe_reads` so scoped repository-reading checks run only when changed files intersect their declared scopes or probe paths while unscoped `reads_repository` tests keep whole-repo fallback",
+      "says": {
+        "decision": "metrics-scoped-reads-repository",
+        "chose": "declarative-reads-scope-and-runs-probes-relations",
+        "over": ["hardcoded-ts-folder-exclusions"],
+        "area": "metrics",
+        "because": "Reusing Lion's under and probe_reads relations keeps affected selection declarative, single-source-of-truth, and automatically synchronized with new probes"
+      }
+    },
+    {
+      "quote": "add `.gitattributes`, `packages/metrics/src/merge-driver.ts`, `packages/metrics/merge-generated.ts`, `.husky/post-merge`, and `.husky/post-rewrite`, wired into `package.json` `prepare`, so git resolves generated-file conflicts cleanly and automatically regenerates only the touched generated outputs after merge/rebase",
+      "says": {
+        "decision": "git-generated-merge-driver",
+        "chose": "conflict-free-driver-with-post-merge-and-post-rewrite-regen",
+        "over": ["running-history-write-inside-merge-driver"],
+        "area": "process",
+        "because": "Git merge-ort runs merge drivers before writing merged source files to disk, so recording merged generated paths in a sentinel and regenerating in post-merge/post-rewrite produces exact regenerated outputs once per rebase/merge"
+      }
+    },
+    {
+      "quote": "add `packages/history/src/cache.ts` providing content-addressed per-probe caching in `packages/history/src/probes.ts` (caching pure-Lion and static `repo/read`/`repo/json`/`repo/files` probes while always running `repo/run` and dynamic-path probes fresh) and content-addressed report/page caching in `packages/history/history.ts` (still verifying generated pages against disk on `history check`, opt-out via `LION_HISTORY_NO_CACHE=1`), and batch `git rev-parse` in `packages/history/src/tests/repository.test.ts`",
+      "says": {
+        "rule": "history-uses-content-addressed-cache-and-batched-git",
+        "holds": true,
+        "statement": "`packages/history` caches static probe observations and report/page builds by content hash via `src/cache.ts` and batches `git rev-parse` in `repository.test.ts`",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-content-addressed-cache",
+            "is": "cached-and-batched"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "extend `packages/metrics/src/affected.json` (and `affected.ts` / `spine-reach.ts`) with declarative `reads_scope` and `runs_probes` relations reusing `under` and `probe_reads` so scoped repository-reading checks run only when changed files intersect their declared scopes or probe paths while unscoped `reads_repository` tests keep whole-repo fallback",
+      "says": {
+        "rule": "affected-scopes-reads-repository-declaratively",
+        "holds": true,
+        "statement": "`packages/metrics/src/affected.json` scopes repository-reading checks via `reads_scope` and `runs_probes` linked to `under` and `probe_reads`",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "affected-reads-repository-scoping",
+            "is": "declarative-scoped"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "add `.gitattributes`, `packages/metrics/src/merge-driver.ts`, `packages/metrics/merge-generated.ts`, `.husky/post-merge`, and `.husky/post-rewrite`, wired into `package.json` `prepare`, so git resolves generated-file conflicts cleanly and automatically regenerates only the touched generated outputs after merge/rebase",
+      "says": {
+        "rule": "generated-outputs-use-lion-generated-merge-driver",
+        "holds": true,
+        "statement": "Generated history and docs outputs are marked `merge=lion-generated` in `.gitattributes`, configured by `prepare`, and refreshed by post-merge/post-rewrite hooks",
+        "area": "process",
+        "predicts": [
+          {
+            "behavior": "git-generated-merge-driver",
+            "is": "installed-and-wired"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "add `packages/history/src/cache.ts` providing content-addressed per-probe caching in `packages/history/src/probes.ts` (caching pure-Lion and static `repo/read`/`repo/json`/`repo/files` probes while always running `repo/run` and dynamic-path probes fresh) and content-addressed report/page caching in `packages/history/history.ts` (still verifying generated pages against disk on `history check`, opt-out via `LION_HISTORY_NO_CACHE=1`), and batch `git rev-parse` in `packages/history/src/tests/repository.test.ts`",
+      "says": {
+        "behavior": "history-content-addressed-cache",
+        "is": "cached-and-batched",
+        "area": "record"
+      }
+    },
+    {
+      "quote": "extend `packages/metrics/src/affected.json` (and `affected.ts` / `spine-reach.ts`) with declarative `reads_scope` and `runs_probes` relations reusing `under` and `probe_reads` so scoped repository-reading checks run only when changed files intersect their declared scopes or probe paths while unscoped `reads_repository` tests keep whole-repo fallback",
+      "says": {
+        "behavior": "affected-reads-repository-scoping",
+        "is": "declarative-scoped",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "add `.gitattributes`, `packages/metrics/src/merge-driver.ts`, `packages/metrics/merge-generated.ts`, `.husky/post-merge`, and `.husky/post-rewrite`, wired into `package.json` `prepare`, so git resolves generated-file conflicts cleanly and automatically regenerates only the touched generated outputs after merge/rebase",
+      "says": {
+        "behavior": "git-generated-merge-driver",
+        "is": "installed-and-wired",
+        "area": "process"
+      }
+    }
+  ]
+}

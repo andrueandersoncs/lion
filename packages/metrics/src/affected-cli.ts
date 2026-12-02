@@ -12,12 +12,14 @@ import {
   type Change,
   type Checked,
   checkedOf,
+  classifyScopedRootChange,
   isRuntimeRootFile,
   type Picked,
   packageFolder,
   pick,
   type Reached,
   type ReachMap,
+  readWorkingTreeEntry,
 } from "./affected.ts";
 import { probeReads, rulePredictions } from "./at-risk.ts";
 import { copyWorkingTree, removeCheckout } from "./checkout.ts";
@@ -29,6 +31,7 @@ import {
   filesAt,
   mapReach,
   mapReachChanged,
+  parseOnlyTargets,
   type ReachMapStatus,
   reachMapStatus,
   readMap,
@@ -49,6 +52,7 @@ export interface AffectedCliOptions {
   readonly changed: boolean;
   readonly check: boolean;
   readonly map: boolean;
+  readonly only?: string | undefined;
   readonly replay: string | undefined;
   readonly resume: boolean;
   readonly run: boolean;
@@ -146,10 +150,33 @@ const shown = (ref: string, path: string): string | undefined => {
   return ran.status === 0 ? ran.stdout : undefined;
 };
 
-/** A file's text in the working tree, or none where it is gone. */
-const onDisk = (path: string): string | undefined => {
-  const full = join(REPOSITORY, path);
-  return existsSync(full) ? readFileSync(full, "utf8") : undefined;
+/** A file's text in the working tree, or symlink target / none where absent. */
+const onDisk = (path: string): string | undefined =>
+  readWorkingTreeEntry(join(REPOSITORY, path));
+
+/** Classifies root JSON config edits (`package.json`, `turbo.json`) whose diff is scoped to specific packages. */
+const scopedRootsOf = (
+  files: readonly string[],
+  packages: readonly string[],
+  before: string,
+  after?: string
+): (readonly [string, readonly string[]])[] => {
+  const out: (readonly [string, readonly string[]])[] = [];
+  for (const file of files) {
+    if (file !== "package.json" && file !== "turbo.json") {
+      continue;
+    }
+    const result = classifyScopedRootChange(
+      file,
+      shown(before, file),
+      after === undefined ? onDisk(file) : shown(after, file),
+      packages
+    );
+    if (result.scoped) {
+      out.push([file, result.packages]);
+    }
+  }
+  return out;
 };
 
 /**
@@ -161,7 +188,8 @@ const byFunction = (
   id: string,
   files: readonly string[],
   before: string,
-  after?: string
+  after?: string,
+  packages: readonly string[] = []
 ): Change => {
   const functions: [string, string][] = [];
   const whole: string[] = [];
@@ -190,7 +218,41 @@ const byFunction = (
       functions.push(...touched.map((name): [string, string] => [file, name]));
     }
   }
-  return { files, functions, id, whole };
+  const scopedRoot = scopedRootsOf(files, packages, before, after);
+  return {
+    files,
+    functions,
+    id,
+    ...(scopedRoot.length === 0 ? {} : { scopedRoot }),
+    whole,
+  };
+};
+
+const mapPackagesOf = (map: ReachMap): string[] => [
+  ...new Set([
+    ...map.tests.map((t) => t.package),
+    ...map.tests.flatMap((t) => t.packages),
+  ]),
+];
+
+const changeOf = (
+  id: string,
+  files: readonly string[],
+  before: string,
+  map: ReachMap,
+  useFunctions: boolean,
+  after?: string
+): Change => {
+  const packages = mapPackagesOf(map);
+  if (useFunctions) {
+    return byFunction(id, files, before, after, packages);
+  }
+  const scopedRoot = scopedRootsOf(files, packages, before, after);
+  return {
+    files,
+    id,
+    ...(scopedRoot.length === 0 ? {} : { scopedRoot }),
+  };
 };
 
 /** The named functions a listed mutation's text is in, at HEAD. */
@@ -288,9 +350,7 @@ const runReplayMode = async (
   const commits = git("log", "--first-parent", "--format=%H", "-n", count);
   const changes = commits.map((commit) => {
     const files = git("diff", "--name-only", `${commit}^`, commit);
-    return byFunctions
-      ? byFunction(commit, files, `${commit}^`, commit)
-      : { files, id: commit };
+    return changeOf(commit, files, `${commit}^`, map, byFunctions, commit);
   });
   const picked = await ask(changes);
   const all = seconds(map.tests);
@@ -523,9 +583,7 @@ const now = async (
 ) => {
   const ref = options.against ?? "HEAD";
   const files = changedSince(ref);
-  const change = byFunctions
-    ? byFunction("now", files, ref)
-    : { files, id: "now" };
+  const change = changeOf("now", files, ref, map, byFunctions);
   if (change.files.length === 0) {
     console.log(`Nothing changed since ${ref}.`);
     return;
@@ -598,9 +656,7 @@ const refreshMapChanged = async (options: AffectedCliOptions) => {
   if (changed.length > 0) {
     const fullMap = readMap() ?? raw;
     const useFunctions = fullMap.tests.some((t) => t.functions !== undefined);
-    const change = useFunctions
-      ? byFunction("refresh", changed, baseRef)
-      : { files: changed, id: "refresh" };
+    const change = changeOf("refresh", changed, baseRef, fullMap, useFunctions);
     const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
     const picked = await Effect.runPromise(pick(lion, fullMap, [change], []));
     pickedTests = picked.tests.refresh ?? [];
@@ -626,6 +682,49 @@ const refreshMapChanged = async (options: AffectedCliOptions) => {
   );
 };
 
+const refreshMapOnly = async (options: AffectedCliOptions, rawOnly: string) => {
+  const raw = readRawMap();
+  if (raw === undefined) {
+    console.error(
+      "Cannot use --map --only without an existing reach map. Run `bun run affected --map` once first."
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const present = testFiles();
+  const parsed = parseOnlyTargets(rawOnly, present);
+  if (parsed.unknown.length > 0) {
+    console.error(
+      `Unknown or ambiguous test target(s) for --only: ${parsed.unknown.join(", ")}`
+    );
+    process.exitCode = 1;
+    return;
+  }
+  if (parsed.matched.length === 0) {
+    console.error("Provide at least one test file path to --only.");
+    process.exitCode = 1;
+    return;
+  }
+  console.log(
+    `Targeted reach map refresh for ${parsed.matched.length} test file(s) (preserving base commit ${raw.commit.slice(0, 7)}):`
+  );
+  for (const target of parsed.matched) {
+    console.log(`  ${target}`);
+  }
+  const merged = mapReachChanged(REPOSITORY, raw, parsed.matched, console.log, {
+    preserveCommit: true,
+  });
+  if ("refused" in merged) {
+    console.error(`\n${merged.refused}`);
+    process.exitCode = 1;
+    return;
+  }
+  const spineNote = await maybePersistSpine(merged, options.spine);
+  console.log(
+    `\nRefreshed ${parsed.matched.length} targeted test file(s) in map at ${merged.commit.slice(0, 7)}: ${Math.round(seconds(merged.tests))} s in all (${spineNote}).`
+  );
+};
+
 /** Executes `bun run affected` with parsed CLI flags. */
 export const runAffectedCli = async (
   options: AffectedCliOptions
@@ -641,6 +740,10 @@ export const runAffectedCli = async (
     return;
   }
   if (options.map) {
+    if (options.only !== undefined) {
+      await refreshMapOnly(options, options.only);
+      return;
+    }
     if (options.changed) {
       await refreshMapChanged(options);
       return;

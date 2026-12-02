@@ -6,11 +6,11 @@
   ],
   "scripts": {
     "test": "turbo test",
-    "prepare": "husky",
+    "prepare": "husky && bun run packages/metrics/merge-generated.ts --install",
     "check": "ultracite check",
     "fix": "ultracite fix",
     "build": "turbo build",
-    "docs": "bun run --cwd packages/site-runtime docs",
+    "docs": "turbo run docs --filter=@lionlang/site-runtime --",
     "regen": "bun run packages/metrics/regen.ts",
     "typecheck": "turbo typecheck",
     "measure": "bun run --cwd packages/metrics measure",

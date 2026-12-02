@@ -22,7 +22,7 @@ Measure before you call a change to `@lionlang/core` done: `bun run measure --ag
 
 ## Features and semantics
 
-Keep the principle of least astonishment in mind whenever you consider a new feature or semantic. A feature should do what someone who knows Lion expects, both on its own and combined with every existing feature. Reuse the vocabulary and rules Lion already has. Walk through how the new behavior interacts with each existing feature. Point out existing surprises instead of building on them. See `guidelines/designing-features.md`.
+Keep the principle of least astonishment in mind whenever you consider a new feature or semantic. A feature should do what someone who knows Lion expects, both on its own and combined with every existing feature. Reuse the vocabulary and rules Lion already has. Walk through how the new behavior interacts with each existing feature. Point out existing surprises instead of building on them. Whenever you suggest adopting any feature, architecture, or change, automatically include its concrete caveats, tradeoffs, and Lion-specific impacts (core complexity, memory/latency/storage cost, exactness/determinism, composability, sandboxing, and package placement) without waiting to be asked. See `guidelines/designing-features.md`.
 
 ## Specs and extraction
 
@@ -40,7 +40,7 @@ Record every change and every design decision as claims in `history/notes/`, in 
 
 ## Research
 
-Every research run adds to the one Lion model in `research/` and is committed with it, so runs compound instead of starting over.
+**Mandatory:** All Lion-relevant research — including evaluating external articles, papers, languages, systems, or design trade-offs ("what can we learn from X for Lion?") — MUST be run via `skills/lion-research/SKILL.md` and stored in `research/` (the project's internal research model/ontology) for future reference and documentation, never left as an ephemeral chat-only answer. Every research run adds to the one Lion model in `research/` and is committed with it, so runs compound instead of starting over.
 - **Before you search**, rebuild the model and ask it what earlier runs found.
 - **Reuse their names** for features, techniques, sources, and candidates.
 - **Prove each conclusion** with a rule, over claims that quote a source or the output of a Lion program in `research/probes/`.

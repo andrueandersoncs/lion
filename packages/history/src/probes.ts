@@ -33,6 +33,13 @@ import { stdlib } from "@lionlang/core/modules";
 import { over } from "@lionlang/core/modules/lib/shared";
 import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
 import { Cause, Effect, Exit, Schema } from "effect";
+import {
+  type CachedProbeEntry,
+  isHistoryCacheDisabled,
+  probeFingerprint,
+  readProbeCache,
+  writeProbeCache,
+} from "./cache.ts";
 import { readCommands, repositoryFunctions } from "./repo.ts";
 import { RESEARCH } from "./research.ts";
 
@@ -367,9 +374,43 @@ export const writeObservations = (
       return fresh;
     });
     const environment = probeEnvironment(repository, folder);
-    const observations = yield* Effect.forEach(probes, (probe) =>
-      observe(probe, environment)
-    );
+    const useCache = !isHistoryCacheDisabled();
+    const priorCache = useCache ? readProbeCache(repository, folder) : {};
+    const nextCache: Record<string, CachedProbeEntry> = {};
+    const hashMemo = new Map<string, string>();
+    const observations = yield* Effect.forEach(probes, (probe) => {
+      const id = runId(probe);
+      const fingerprint = useCache
+        ? probeFingerprint(repository, probe, hashMemo)
+        : undefined;
+      const hit = fingerprint === undefined ? undefined : priorCache[id];
+      if (hit !== undefined && hit.fingerprint === fingerprint) {
+        nextCache[id] = hit;
+        return Effect.succeed<Observation>({
+          is: hit.is,
+          line: hit.line,
+          probe,
+          says: hit.says,
+        });
+      }
+      return observe(probe, environment).pipe(
+        Effect.tap((observation) =>
+          Effect.sync(() => {
+            if (fingerprint !== undefined) {
+              nextCache[id] = {
+                fingerprint,
+                is: observation.is,
+                line: observation.line,
+                says: observation.says,
+              };
+            }
+          })
+        )
+      );
+    });
+    if (useCache) {
+      writeProbeCache(repository, nextCache, folder);
+    }
     for (const { line, probe, says } of observations) {
       writeFileSync(
         join(repository, folder, "sources", `${runId(probe)}.txt`),

@@ -160,7 +160,7 @@ Treat the research run as constructing a formal proof whose axioms are verbatim 
 3. **Record each source** (`sources/<id>.txt`, `notes/`, `record.mjs`, `lion.mjs` / `replay.mjs`).
 4. **Ask `checks.json` after every batch** — including `open_obligation` and `closed_obligation`! Let counterexamples, `disputed`, `unquoted`, `misquoted`, `ambiguous`, `violated`, and `open_obligation` drive your next step.
 5. **Grow & refine the proof** until every `obligation` is closed (or explicitly reported as open with the exact missing premise).
-6. **Conclude from verified proofs**: replay, `check-quotes.mjs`, verify `open_obligation` is empty (or explained), check `proof/valid?` on every formal proof, write `report.md` covering EVERY finding, exact bound, counterexample, dispute (explicitly naming both sides!), restatement, misquote, and limit, then build `explorer.html` and run `page-check.json`.
+6. **Conclude from verified proofs**: replay, `check-quotes.mjs`, verify `open_obligation` is empty (or explained), check `proof/valid?` on every formal proof, write `report.md` covering EVERY finding, exact bound, counterexample, dispute (explicitly naming both sides!), restatement, misquote, limit, **and — whenever recommending options, features, or adoptions — concrete caveats, tradeoffs, failure modes, complexity/maintenance costs, and host-system impacts for every recommended item (never leave caveats blank or wait for the reader to ask)**, then build `explorer.html` and run `page-check.json`.
 
 ### 1. Set up
 
@@ -643,3 +643,4 @@ When the user asks something about research that has a model, answer from the mo
 - **A page written for yourself.** Questions in the model's vocabulary, answers that are a table and no sentence, column headings like `usd_m`. The reader did not ask for a database.
 - **A finding typed into the plan.** A sentence with a number in it that no expression produced is a claim the model cannot check, and it stays on the page when the model changes. Compute it.
 - **The same page for every reader.** A list of answers followed by trust and sources fits no goal in particular. Decide what this reader is trying to do, and build the views around that.
+- **Recommendations without caveats or system-impact tradeoffs.** Presenting a table of suggested adoptions with blank or `"None"` caveats forces the reader to audit complexity, performance/memory/storage overhead, composability breaks, determinism limits, sandboxing risks, and package boundaries themselves. Record explicit caveats, mitigations, and tradeoffs in the model (and enforce zero unexamined adoptions) before recommending anything.

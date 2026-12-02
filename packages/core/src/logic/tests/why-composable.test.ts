@@ -305,4 +305,154 @@ describe("composable why", () => {
       }),
     { arbitrary: { runs: 20 } }
   );
+
+  it.effect.prop(
+    "why evaluates nested db/as-of and suspended lambdas with local logic variables identically across query, find, rule, and plain code",
+    { n: smallInt, extra: smallInt },
+    ({ n, extra }) =>
+      Effect.gen(function* () {
+        const other = extra === n ? n + 1 : extra;
+        const setup = [
+          ["relation", "n", ["x"]],
+          ["relation", "small", ["x"]],
+          ["fact", ["n", n], ["n", other], ["small", ["quote", [n]]]],
+          ["relation", "proved", ["x", "w"]],
+          [
+            "rule",
+            [
+              "proved",
+              "?x",
+              [
+                "why",
+                [
+                  "small",
+                  [
+                    "db/as-of",
+                    1,
+                    [
+                      "lambda",
+                      [],
+                      [
+                        "find",
+                        "?y",
+                        ["and", ["n", "?y"], ["number/equals?", "?y", "?x"]],
+                      ],
+                    ],
+                  ],
+                ],
+              ],
+            ],
+            ["n", "?x"],
+            ["number/equals?", "?x", n],
+          ],
+        ];
+        const plain = yield* run(
+          [
+            "begin",
+            ...setup,
+            [
+              "why",
+              [
+                "small",
+                [
+                  "db/as-of",
+                  1,
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "find",
+                      "?y",
+                      ["and", ["n", "?y"], ["number/equals?", "?y", n]],
+                    ],
+                  ],
+                ],
+              ],
+            ],
+          ],
+          stdlib
+        );
+        const inQuery = (yield* run(
+          [
+            "begin",
+            ...setup,
+            [
+              "query",
+              [
+                "and",
+                ["n", "?x"],
+                ["number/equals?", "?x", n],
+                [
+                  "=",
+                  "?w",
+                  [
+                    "why",
+                    [
+                      "small",
+                      [
+                        "db/as-of",
+                        1,
+                        [
+                          "lambda",
+                          [],
+                          [
+                            "find",
+                            "?y",
+                            [
+                              "and",
+                              ["n", "?y"],
+                              ["number/equals?", "?y", "?x"],
+                            ],
+                          ],
+                        ],
+                      ],
+                    ],
+                  ],
+                ],
+              ],
+            ],
+          ],
+          stdlib
+        )) as readonly { w: unknown }[];
+        const inFind = (yield* run(
+          [
+            "begin",
+            ...setup,
+            [
+              "find",
+              [
+                "why",
+                [
+                  "small",
+                  [
+                    "db/as-of",
+                    1,
+                    [
+                      "lambda",
+                      [],
+                      [
+                        "find",
+                        "?y",
+                        ["and", ["n", "?y"], ["number/equals?", "?y", "?x"]],
+                      ],
+                    ],
+                  ],
+                ],
+              ],
+              ["and", ["n", "?x"], ["number/equals?", "?x", n]],
+            ],
+          ],
+          stdlib
+        )) as readonly unknown[];
+        const inRule = (yield* run(
+          ["begin", ...setup, ["find", "?w", ["proved", n, "?w"]]],
+          stdlib
+        )) as readonly unknown[];
+
+        expect(inQuery).toEqual([{ x: n, w: plain }]);
+        expect(inFind).toEqual([plain]);
+        expect(inRule).toEqual([plain]);
+      }),
+    { arbitrary: { runs: 25 } }
+  );
 });

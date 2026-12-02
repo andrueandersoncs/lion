@@ -1,0 +1,48 @@
+[
+  "begin",
+  ["relation", "shape", ["id", "color", "holes", "area", "shadow_twins", "moved_up"]],
+  ["fact",
+    ["shape", "s1", "c2", 0, 4, 1, true],
+    ["shape", "s2", "c3", 1, 6, 1, true],
+    ["shape", "s3", "c2", 0, 3, 0, false],
+    ["shape", "s4", "c4", 1, 5, 0, false]
+  ],
+
+  ["define", "try_builtin_induce",
+    ["func/catch",
+      ["lambda", [], ["eval", ["quote", ["induce", "shape", "moved_up"]]]],
+      ["lambda", ["err"], {"failure": ["object/get", "err", "failure"], "message": ["object/get", "err", "message"]}]]],
+
+  ["define", "try_builtin_abduce",
+    ["func/catch",
+      ["lambda", [], ["eval", ["quote", ["abduce", "shape", "moved_up"]]]],
+      ["lambda", ["err"], {"failure": ["object/get", "err", "failure"], "message": ["object/get", "err", "message"]}]]],
+
+  ["relation", "prop_val", ["id", "prop", "val"]],
+  ["rule", ["prop_val", "?id", "color", "?v"], ["shape", "?id", "?v", "?_", "?_", "?_", "?_"]],
+  ["rule", ["prop_val", "?id", "holes", "?v"], ["shape", "?id", "?_", "?v", "?_", "?_", "?_"]],
+  ["rule", ["prop_val", "?id", "area", "?v"], ["shape", "?id", "?_", "?_", "?v", "?_", "?_"]],
+  ["rule", ["prop_val", "?id", "shadow_twins", "?v"], ["shape", "?id", "?_", "?_", "?_", "?v", "?_"]],
+
+  ["relation", "ingroup_hit", ["prop", "val", "id"]],
+  ["rule", ["ingroup_hit", "?p", "?v", "?id"],
+    ["prop_val", "?id", "?p", "?v"],
+    ["shape", "?id", "?_", "?_", "?_", "?_", true]],
+
+  ["relation", "outgroup_hit", ["prop", "val", "id"]],
+  ["rule", ["outgroup_hit", "?p", "?v", "?id"],
+    ["prop_val", "?id", "?p", "?v"],
+    ["shape", "?id", "?_", "?_", "?_", "?_", false]],
+
+  ["relation", "perfect_single_sep", ["prop", "val"]],
+  ["rule", ["perfect_single_sep", "?p", "?v"],
+    ["ingroup_hit", "?p", "?v", "?_"],
+    ["not", ["outgroup_hit", "?p", "?v", "?_"]],
+    ["not", ["and", ["shape", "?id", "?_", "?_", "?_", "?_", true], ["not", ["prop_val", "?id", "?p", "?v"]]]]],
+
+  {
+    "builtin_induce": "try_builtin_induce",
+    "builtin_abduce": "try_builtin_abduce",
+    "manual_datalog_single_separator": ["query", ["perfect_single_sep", "?prop", "?val"]]
+  }
+]

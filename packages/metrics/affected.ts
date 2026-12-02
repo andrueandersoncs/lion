@@ -8,6 +8,9 @@
 //   bun run affected --map --changed incrementally re-trace only test files
 //                                    affected by changes since the map's commit
 //                                    (or --against <ref>) and merge into the map
+//   bun run affected --map --only f  re-trace only comma-separated test files
+//                                    and merge into the map without advancing
+//                                    its base commit
 //   bun run affected --status        show local and shared reach map status
 //   bun run affected                 the test files and mutations the working
 //                                    tree's changes since HEAD can reach, and
@@ -25,13 +28,18 @@
 import { runAffectedCli } from "./src/affected-cli.ts";
 import { readArguments } from "./src/report.ts";
 
-const args = readArguments(process.argv.slice(2), ["against", "replay"]);
+const args = readArguments(process.argv.slice(2), [
+  "against",
+  "only",
+  "replay",
+]);
 
 await runAffectedCli({
   against: args.option("against"),
   changed: args.flag("changed"),
   check: args.flag("check"),
   map: args.flag("map"),
+  only: args.option("only"),
   replay: args.option("replay"),
   resume: args.flag("resume"),
   run: args.flag("run"),

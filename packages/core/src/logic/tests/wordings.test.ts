@@ -158,10 +158,11 @@ describe("one wording for one rule", () => {
     "a relation and a schema declared again differently say so in the same words, with what was declared",
     {
       columns: Arbitrary.array(letters, { maxLength: 3, minLength: 1 }),
-      name: letters,
+      given: letters,
     },
-    ({ columns, name }) =>
+    ({ columns, given }) =>
       Effect.gen(function* () {
+        const name = `my${given}`;
         const distinct = [...new Set(columns)];
         const relation = yield* failure([
           "begin",
