@@ -15,6 +15,7 @@
   ],
   "claims": [
     {
+      "commits": ["4231c9b"],
       "quote": "Fix all three at the root level. First, implement a general 3-way semantic Lion [\"begin\", ...] program merger (mergeLionProgramJson) in packages/metrics/src/merge-driver.ts that reconciles relation declarations, rule/invariant definitions, and keyed/unkeyed fact blocks (using relation key metadata automatically and rejecting genuine same-key divergence), register policy/repo-invariants.json, packages/metrics/src/affected.json, and history/core.json in SEMANTIC_MERGE_RULES and .gitattributes, and enforce an unregistered-semantic-merge-target invariant in policy/repo-invariants.json so every registered semantic merge target stays backed by .gitattributes. Second, export filterStagedHistoryRenames() in packages/history/src/cache.ts and hash only staged rename lines (--diff-filter=R) in historyFingerprint() so git add of added/modified notes preserves report.json cache hits during pre-commit while staged renames still invalidate soundly. Third, switch repo/run in packages/history/src/repo.ts to async spawn with in-flight promise deduplication, run writeObservations() with bounded concurrency in packages/history/src/probes.ts, and skip unchanged source file writes (writeIfChanged). Record all three promoted lessons in policy/friction/semantic-program-merge-and-history-cache.json.",
       "says": {
         "decision": "semantic-lion-program-merge-history-cache-and-parallel-probes",
