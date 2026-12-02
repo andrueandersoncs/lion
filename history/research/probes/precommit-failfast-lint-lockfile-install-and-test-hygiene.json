@@ -102,7 +102,7 @@
               [
                 "string/includes",
                 "merge",
-                ["quote", "from \"../merge-driver.ts\""]
+                ["quote", "from \"../git-env.ts\""]
               ],
               [
                 "boolean/not",

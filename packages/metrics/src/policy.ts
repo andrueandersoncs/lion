@@ -106,6 +106,11 @@ export interface FrictionLessonFact {
   readonly surface: string;
 }
 
+export interface RuntimeImportFact {
+  readonly from: string;
+  readonly to: string;
+}
+
 export interface WorkspaceTestConfigFact {
   readonly dir: string;
   readonly hasTests: boolean;
@@ -117,6 +122,11 @@ export interface WorkspaceTestConfigFact {
 export interface TurboBuildTaskFact {
   readonly excludesTests: boolean;
   readonly task: string;
+}
+
+export interface ManifestDuplicateKeyFact {
+  readonly file: string;
+  readonly key: string;
 }
 
 export interface RepoFacts {
@@ -138,9 +148,11 @@ export interface RepoFacts {
   readonly frictionLessons?: readonly FrictionLessonFact[];
   readonly httpRoutes?: readonly string[];
   readonly lockfileWorkspaceDeps?: readonly WorkspaceDepRangeFact[];
+  readonly manifestDuplicateKeys?: readonly ManifestDuplicateKeyFact[];
   readonly mcpTools?: readonly string[];
   readonly mutationCatalog?: MutationCatalogFact;
   readonly readMessages?: readonly string[];
+  readonly runtimeImports?: readonly RuntimeImportFact[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly specModules?: readonly SpecModuleFact[];
   readonly specTheorems?: readonly SpecTheoremFact[];
@@ -178,6 +190,13 @@ export interface PolicyDiffReport {
 
 const IMPORT_RE =
   /^\s*(?:import|export)\s+(?:type\s+)?[\s\S]*?\bfrom\s+["']([^"']+)["']/gm;
+const VALUE_RELATIVE_IMPORT_RE =
+  /^\s*(?:import|export)\s+(?!type\b)[\s\S]*?\bfrom\s+["'](\.[^"']+)["']/gm;
+const TOOLING_SRC_DIRS = [
+  "packages/metrics/src",
+  "packages/history/src",
+  "packages/cli/src",
+] as const;
 const CLI_VERSION_RE = /export\s+const\s+VERSION\s*=\s*"([^"]+)"/;
 const MCP_VERSION_RE = /version:\s*"([^"]+)"/;
 const TAKES_BLOCK_RE = /const\s+TAKES\b[\s\S]*?=\s*\{([\s\S]*?)\n\};/;
@@ -352,6 +371,36 @@ const collectReadMessages = (repoRoot: string): string[] => {
     }
   }
   return [...readSet];
+};
+
+const collectToolingRuntimeImports = (
+  repoRoot: string
+): RuntimeImportFact[] => {
+  const edges: RuntimeImportFact[] = [];
+  for (const dirRel of TOOLING_SRC_DIRS) {
+    const dirAbs = join(repoRoot, dirRel);
+    for (const absPath of walkTsFiles(dirAbs)) {
+      const rel = relative(repoRoot, absPath).replaceAll("\\", "/");
+      if (rel.includes("/tests/") || rel.endsWith(".test.ts")) {
+        continue;
+      }
+      const text = readFileSync(absPath, "utf8");
+      const seen = new Set<string>();
+      for (const match of text.matchAll(VALUE_RELATIVE_IMPORT_RE)) {
+        const spec = match[1];
+        if (!spec) {
+          continue;
+        }
+        const resolved = resolve(dirname(absPath), spec);
+        const targetRel = relative(repoRoot, resolved).replaceAll("\\", "/");
+        if (targetRel.endsWith(".ts") && !seen.has(targetRel)) {
+          seen.add(targetRel);
+          edges.push({ from: rel, to: targetRel });
+        }
+      }
+    }
+  }
+  return edges;
 };
 
 const collectCoreSourceData = (repoRoot: string) => {
@@ -1320,6 +1369,38 @@ const collectTurboConfigData = (repoRoot: string) => {
   return { turboBuildTasks, turboDuplicateKeys };
 };
 
+/** Scans root `package.json` and every `packages/*\/package.json` for duplicate JSON keys. */
+export const collectManifestDuplicateKeys = (
+  repoRoot: string
+): readonly ManifestDuplicateKeyFact[] => {
+  const relPaths: string[] = [];
+  if (existsSync(join(repoRoot, "package.json"))) {
+    relPaths.push("package.json");
+  }
+  const packagesDir = join(repoRoot, "packages");
+  if (existsSync(packagesDir)) {
+    const entries = readdirSync(packagesDir, { withFileTypes: true }).sort(
+      (a, b) => a.name.localeCompare(b.name)
+    );
+    for (const entry of entries) {
+      const rel = `packages/${entry.name}/package.json`;
+      if (entry.isDirectory() && existsSync(join(repoRoot, rel))) {
+        relPaths.push(rel);
+      }
+    }
+  }
+  const out: ManifestDuplicateKeyFact[] = [];
+  for (const file of relPaths) {
+    const dups = findDuplicateJsonKeys(
+      readFileSync(join(repoRoot, file), "utf8")
+    );
+    for (const key of dups) {
+      out.push({ file, key });
+    }
+  }
+  return out;
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
@@ -1335,6 +1416,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     pkgData.workspacePkgs
   );
   const turboData = collectTurboConfigData(repoRoot);
+  const manifestDuplicateKeys = collectManifestDuplicateKeys(repoRoot);
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -1358,9 +1440,11 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     frictionLessons: frictionData.frictionLessons,
     httpRoutes: docsData.httpRoutes,
     lockfileWorkspaceDeps: lockData.lockfileWorkspaceDeps,
+    manifestDuplicateKeys,
     mcpTools: docsData.mcpTools,
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
     readMessages: collectReadMessages(repoRoot),
+    runtimeImports: collectToolingRuntimeImports(repoRoot),
     sourceFiles: srcData.sourceFiles,
     specModules: specData.specModules,
     specTheorems: specData.specTheorems,
@@ -1437,6 +1521,9 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
     ]);
   }
   pushUnary(atoms, "turbo_duplicate_key", facts.turboDuplicateKeys);
+  for (const dup of facts.manifestDuplicateKeys ?? []) {
+    atoms.push(["manifest_duplicate_key", q(dup.file), q(dup.key)]);
+  }
   for (const task of facts.turboBuildTasks ?? []) {
     atoms.push(["turbo_build_task", q(task.task), task.excludesTests]);
   }
@@ -1482,6 +1569,9 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
   }
   for (const imp of facts.fileImports) {
     atoms.push(["file_import", q(imp.path), q(imp.target), q(imp.targetLayer)]);
+  }
+  for (const edge of facts.runtimeImports ?? []) {
+    atoms.push(["runtime_import", q(edge.from), q(edge.to)]);
   }
   for (const vs of facts.versionSources) {
     atoms.push(["pkg_version_source", q(vs.pkg), q(vs.source), q(vs.version)]);

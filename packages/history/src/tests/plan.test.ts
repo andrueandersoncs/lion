@@ -15,6 +15,7 @@ import {
   buildPlanScaffold,
   type CommitSummary,
   evaluatePlan,
+  findAtRiskProbes,
   findUnclaimedCommits,
   findUnquotedProbeBindingErrors,
   formatClaimScaffold,
@@ -25,12 +26,20 @@ import {
   PROBE_BUILTIN_CHEATSHEET,
   parseNewNoteArgs,
   probeFailureHint,
+  probePathsOf,
   validateTopicFrictionLedger,
   validPlanAreas,
   writePlanScaffold,
 } from "../plan.ts";
 import type { Probe } from "../probes.ts";
-import type { Notes } from "../record.ts";
+import {
+  claimsOf,
+  type Notes,
+  normalizeCommitReferences,
+  noteCommitPrefixes,
+  type Reference,
+} from "../record.ts";
+import { REPO_PATH_OPS, REPO_READ_OPS, repositoryFunctions } from "../repo.ts";
 
 const LESSON_ID_RE = /^[a-z][a-z0-9-]{2,10}$/;
 
@@ -793,6 +802,58 @@ describe("plan evaluation in Lion", () => {
     { arbitrary: { runs: 12 } }
   );
 
+  it.prop(
+    "REPO_READ_OPS matches repositoryFunctions keys and probePathsOf / findAtRiskProbes match exact files and repo/files globs",
+    {
+      stem: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      touchesTarget: flagArb,
+    },
+    ({ stem, touchesTarget }) => {
+      const fns = repositoryFunctions(tmpdir(), {});
+      expect(Object.keys(fns).sort()).toEqual([...REPO_READ_OPS].sort());
+      for (const op of REPO_PATH_OPS) {
+        expect(REPO_READ_OPS).toContain(op);
+      }
+
+      const targetFile = `packages/metrics/src/${stem}.ts`;
+      const globFile = `policy/friction/${stem}.json`;
+      const probes = [
+        {
+          file: "history/research/probes/a.json",
+          probe: {
+            area: "metrics",
+            case: "exact-probe",
+            program: ["repo/read", targetFile],
+          } satisfies Probe,
+        },
+        {
+          file: "history/research/probes/b.json",
+          probe: {
+            area: "metrics",
+            case: "glob-probe",
+            program: ["repo/files", "policy/friction/*.json"],
+          } satisfies Probe,
+        },
+      ];
+      expect(probePathsOf(probes[0]?.probe.program)).toEqual([targetFile]);
+      expect(probePathsOf(probes[1]?.probe.program)).toEqual([
+        "policy/friction",
+      ]);
+
+      const changed = touchesTarget
+        ? [targetFile, globFile]
+        : ["packages/core/src/unrelated.ts"];
+      const hit = findAtRiskProbes(probes, changed);
+      expect(hit.map((h) => h.file)).toEqual(
+        touchesTarget
+          ? ["history/research/probes/a.json", "history/research/probes/b.json"]
+          : []
+      );
+    }
+  );
+
   it.effect.prop(
     "evaluates history/core.json undecided_record and unknown_decision rules directly during evaluatePlan",
     {
@@ -886,5 +947,69 @@ describe("plan evaluation in Lion", () => {
       }
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "noteCommitPrefixes honors top-level notes.commits, per-claim overrides, and both string and { commit, quote } References identically to record.ts claimsOf",
+    {
+      claimHash: Arbitrary.schema(
+        Schema.Literals([
+          "20bcc0f481a3e0ba8eddafa64f6cb6041fe41328",
+          "9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d",
+        ])
+      ),
+      claimOverridesTopLevel: flagArb,
+      claimUsesObjectRef: flagArb,
+      topLevelHash: Arbitrary.schema(
+        Schema.Literals([
+          "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+          "abcdef0123456789abcdef0123456789abcdef01",
+        ])
+      ),
+      topLevelUsesObjectRef: flagArb,
+    },
+    ({
+      claimHash,
+      claimOverridesTopLevel,
+      claimUsesObjectRef,
+      topLevelHash,
+      topLevelUsesObjectRef,
+    }) => {
+      const topPrefix = topLevelHash.slice(0, 7);
+      const claimPrefix = claimHash.slice(0, 7);
+      const topRef: Reference = topLevelUsesObjectRef
+        ? { commit: topPrefix, quote: "quoted subject" }
+        : topPrefix;
+      const claimRef: Reference = claimUsesObjectRef
+        ? { commit: claimPrefix, quote: "claim quote" }
+        : claimPrefix;
+      const notes: Notes = {
+        claims: [
+          {
+            ...(claimOverridesTopLevel ? { commits: [claimRef] } : {}),
+            quote: "Example claim.",
+            says: { area: "record", behavior: "demo", is: "works" },
+          },
+        ],
+        commits: [topRef],
+      };
+
+      const extracted = new Set(noteCommitPrefixes(notes));
+      const fromClaimsOf = new Set(
+        claimsOf("history/notes/demo.json", notes).flatMap((claim) =>
+          normalizeCommitReferences(claim.commits).map((ref) => ref.prefix)
+        )
+      );
+      expect(extracted).toEqual(fromClaimsOf);
+
+      const activeHash = claimOverridesTopLevel ? claimHash : topLevelHash;
+      const unclaimed = findUnclaimedCommits(
+        [{ hash: activeHash, subject: "feat(agent): cited commit" }],
+        extracted,
+        new Set()
+      );
+      expect(unclaimed).toEqual([]);
+    },
+    { arbitrary: { runs: 32 } }
   );
 });

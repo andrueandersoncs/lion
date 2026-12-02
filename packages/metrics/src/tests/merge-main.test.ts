@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import { runMergeMain } from "../../merge-main.ts";
-import { cleanGitEnv } from "../merge-driver.ts";
+import { cleanGitEnv } from "../git-env.ts";
 import {
   detectInProgressOp,
   evaluateMergeReadiness,

@@ -3,12 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
+import { STATIC_GENERATED_FILES } from "../generated-paths.ts";
 import {
   classifyPostMergeDirtyFiles,
   DEFAULT_MERGE_RETRIES,
   decideFastForwardRetry,
   discoverBuiltPackagePrefixes,
   isDependencyManifestPath,
+  isDocSourcePath,
   isMutationAnchorSourcePath,
   MAX_MERGE_RETRIES,
   type MergeConflictKind,
@@ -16,7 +18,6 @@ import {
   parsePorcelainPath,
   planPreCommitMergeRegen,
 } from "../merge-main.ts";
-import { STATIC_GENERATED_FILES } from "../regen.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const int = (minimum: number, maximum: number) =>
@@ -365,6 +366,45 @@ describe("merge-main CLI parsing, retry transitions, and pre-commit regen planni
       });
       expect(plan.needsInstall).toBe(manifestKind !== "none");
       expect(plan.needsReanchor).toBe(reanchorKind !== "none");
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen sets needsDocs iff a doc source changed cleanly or a doc output conflicted/sentineled",
+    {
+      docKind: Arbitrary.schema(
+        Schema.Literals([
+          "none",
+          "docs-model",
+          "site-runtime",
+          "release",
+          "cli-src",
+          "workspace-pkg",
+        ])
+      ),
+      hasDocSentinel: bool,
+      stem: branchName,
+    },
+    ({ docKind, hasDocSentinel, stem }) => {
+      const paths: Record<typeof docKind, string> = {
+        "cli-src": "packages/cli/src/mcp.ts",
+        "docs-model": `docs-model/pages/reference/${stem}.json`,
+        none: `packages/agent/src/${stem}.ts`,
+        release: `history/releases/2026-12-02-${stem}.json`,
+        "site-runtime": `packages/site-runtime/src/${stem}.ts`,
+        "workspace-pkg": `packages/${stem}/package.json`,
+      };
+      const file = paths[docKind];
+      expect(isDocSourcePath(file)).toBe(docKind !== "none");
+
+      const plan = planPreCommitMergeRegen({
+        changedFiles: [file],
+        conflicted: [],
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths: hasDocSentinel ? ["docs/docs.html"] : [],
+      });
+      expect(plan.needsDocs).toBe(docKind !== "none" || hasDocSentinel);
     },
     { arbitrary: { runs: 40 } }
   );

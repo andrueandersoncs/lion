@@ -9,6 +9,7 @@ import { Arbitrary, Effect, Schema } from "effect";
 import { load } from "../lion.ts";
 import {
   collectFrictionLedgerFiles,
+  collectManifestDuplicateKeys,
   collectRepoFacts,
   diffRepoPolicy,
   evaluateRepoPolicy,
@@ -857,6 +858,107 @@ describe("declarative Lion repo policy gate", () => {
         }
       }),
     { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
+    "flags module-import-cycle with kernel-checked why proofs iff runtimeImports form a cycle",
+    {
+      cyclic: Schema.Boolean,
+      modA: identArb,
+      modB: identArb,
+      modC: identArb,
+    },
+    ({ cyclic, modA, modB, modC }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const a = `packages/metrics/src/${modA}_a.ts`;
+        const b = `packages/metrics/src/${modB}_b.ts`;
+        const c = `packages/metrics/src/${modC}_c.ts`;
+        const runtimeImports = [
+          { from: a, to: b },
+          { from: b, to: c },
+          ...(cyclic ? [{ from: c, to: a }] : []),
+        ];
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          runtimeImports,
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const hits = report.violations.filter(
+          (v) => v.kind === "module-import-cycle"
+        );
+        if (cyclic) {
+          expect(report.ok).toBe(false);
+          expect(hits.map((h) => h.subject).sort()).toEqual([a, b, c].sort());
+          expect(hits.every((h) => h.proofValid)).toBe(true);
+        } else {
+          expect(hits).toEqual([]);
+          expect(report.ok).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
+    "collectManifestDuplicateKeys scans root and workspace package.json manifests and manifest-duplicate-key emits kernel-verified why proofs",
+    {
+      dupKey: identArb,
+      hasDup: Schema.Boolean,
+      inWorkspace: Schema.Boolean,
+      pkgName: identArb,
+    },
+    ({ dupKey, hasDup, inWorkspace, pkgName }) =>
+      Effect.gen(function* () {
+        const root = mkdtempSync(join(tmpdir(), "lion-manifest-dups-"));
+        try {
+          const pkgDir = join(root, "packages", pkgName);
+          mkdirSync(pkgDir, { recursive: true });
+          const cleanJson = JSON.stringify({
+            name: `@lionlang/${pkgName}`,
+            scripts: { [dupKey]: "echo ok" },
+          });
+          const dupJson = `{"name":"@lionlang/${pkgName}","scripts":{"${dupKey}":"echo 1","${dupKey}":"echo 2"}}`;
+          writeFileSync(
+            join(root, "package.json"),
+            hasDup && !inWorkspace ? dupJson : cleanJson
+          );
+          writeFileSync(
+            join(pkgDir, "package.json"),
+            hasDup && inWorkspace ? dupJson : cleanJson
+          );
+
+          const found = collectManifestDuplicateKeys(root);
+          const expectedFile = inWorkspace
+            ? `packages/${pkgName}/package.json`
+            : "package.json";
+          expect(found).toEqual(
+            hasDup ? [{ file: expectedFile, key: dupKey }] : []
+          );
+
+          const lion = yield* load(join(REPOSITORY, CORE));
+          const report = yield* evaluateRepoPolicy(lion, policyProgram, {
+            ...emptyFacts(),
+            manifestDuplicateKeys: found,
+          });
+          const hit = report.violations.find(
+            (v) =>
+              v.kind === "manifest-duplicate-key" &&
+              v.subject === expectedFile &&
+              v.detail === dupKey
+          );
+          if (hasDup) {
+            expect(report.ok).toBe(false);
+            expect(hit).toBeDefined();
+            expect(hit?.proofValid).toBe(true);
+          } else {
+            expect(hit).toBeUndefined();
+            expect(report.ok).toBe(true);
+          }
+        } finally {
+          rmSync(root, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 25 } }
   );
 
   it.effect.prop(
