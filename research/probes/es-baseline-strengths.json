@@ -1,0 +1,132 @@
+[
+  "begin",
+  [
+    "define",
+    "ltl_ok",
+    [
+      "proof/liveness",
+      {
+        "init": ["array/make", "idle"],
+        "actions": ["array/make", "stutter", "work"],
+        "step": [
+          "lambda",
+          ["s", "act"],
+          [
+            "cond",
+            [["=", "act", "stutter"], "s"],
+            [["=", "s", "idle"], "done"],
+            ["else", "done"]
+          ]
+        ],
+        "wf": ["array/make", "work"],
+        "formula": ["array/make", "leads-to", "idle", "done"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "sym_liveness_rejected",
+    [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "proof/liveness",
+          {
+            "init": ["array/make", "idle"],
+            "step": ["lambda", ["s"], ["array/make", "done"]],
+            "symmetry": ["lambda", ["s"], "s"],
+            "p": "idle",
+            "q": "done"
+          }
+        ]
+      ],
+      ["lambda", ["e"], { "error": ["object/get", "e", "message"] }]
+    ]
+  ],
+  [
+    "define",
+    "sym_inductive_ok",
+    [
+      "proof/invariant",
+      {
+        "vars": { "x": "value/integer?" },
+        "init": ["lambda", ["s"], ["=", ["object/get", "s", "x"], 0]],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "=",
+            ["object/get", "s2", "x"],
+            ["number/add", ["object/get", "s1", "x"], 1]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          ["number/greaterThanOrEqualTo", ["object/get", "s", "x"], 0]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "number/greaterThanOrEqualTo",
+            ["object/get", "s2", "x"],
+            ["object/get", "s1", "x"]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "bmc_ok",
+    [
+      "proof/bmc",
+      {
+        "vars": { "x": "value/integer?" },
+        "init": ["lambda", ["s"], ["=", ["object/get", "s", "x"], 0]],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "=",
+            ["object/get", "s2", "x"],
+            ["number/add", ["object/get", "s1", "x"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/greaterThanOrEqualTo", ["object/get", "s", "x"], 0]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "number/greaterThanOrEqualTo",
+            ["object/get", "s2", "x"],
+            ["object/get", "s1", "x"]
+          ]
+        ],
+        "depth": 4
+      }
+    ]
+  ],
+  {
+    "general LTL holds": ["object/get", "ltl_ok", "holds"],
+    "general LTL cert valid": ["proof/valid?", "ltl_ok"],
+    "symmetry + liveness rejected": "sym_liveness_rejected",
+    "unbounded symbolic invariant + actionProperty proved": [
+      "object/get",
+      "sym_inductive_ok",
+      "proved"
+    ],
+    "unbounded symbolic invariant cert valid": [
+      "proof/valid?",
+      ["object/get", "sym_inductive_ok", "proof"]
+    ],
+    "symbolic BMC + actionProperty proved": ["object/get", "bmc_ok", "proved"]
+  }
+]

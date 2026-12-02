@@ -1,0 +1,646 @@
+Lion programs run for research with @lionlang/cli 0.24.0 built at commit 3e40cdf (core 0.25.0), 2026-12-02.
+
+== program es-trace-partial-gap.json
+[
+  "begin",
+  [
+    "define",
+    "charge_init",
+    [
+      "lambda",
+      ["s"],
+      [
+        "and",
+        ["=", ["object/get", "s", "sent"], 0],
+        ["=", ["object/get", "s", "inFlight"], 0],
+        ["=", ["object/get", "s", "charges"], 0]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "charge_send",
+    [
+      "lambda",
+      ["s1", "s2"],
+      [
+        "and",
+        [
+          "=",
+          ["object/get", "s2", "sent"],
+          ["number/add", ["object/get", "s1", "sent"], 1]
+        ],
+        [
+          "=",
+          ["object/get", "s2", "inFlight"],
+          ["number/add", ["object/get", "s1", "inFlight"], 1]
+        ],
+        ["=", ["object/get", "s2", "charges"], ["object/get", "s1", "charges"]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "charge_handle",
+    [
+      "lambda",
+      ["s1", "s2"],
+      [
+        "and",
+        ["number/greaterThan", ["object/get", "s1", "inFlight"], 0],
+        ["=", ["object/get", "s2", "sent"], ["object/get", "s1", "sent"]],
+        [
+          "=",
+          ["object/get", "s2", "inFlight"],
+          ["number/subtract", ["object/get", "s1", "inFlight"], 1]
+        ],
+        ["=", ["object/get", "s2", "charges"], 1]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "full_ok",
+    [
+      "proof/trace",
+      {
+        "init": "charge_init",
+        "actions": {
+          "Send": "charge_send",
+          "Handle": "charge_handle"
+        },
+        "invariant": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "charges"], 1]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "number/greaterThanOrEqualTo",
+            ["object/get", "s2", "charges"],
+            ["object/get", "s1", "charges"]
+          ]
+        ],
+        "trace": [
+          "array/make",
+          { "state": { "sent": 0, "inFlight": 0, "charges": 0 } },
+          {
+            "action": "Send",
+            "state": { "sent": 1, "inFlight": 1, "charges": 0 }
+          },
+          {
+            "action": "Handle",
+            "state": { "sent": 1, "inFlight": 0, "charges": 1 }
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "wrong_action_label",
+    [
+      "proof/trace",
+      {
+        "init": "charge_init",
+        "actions": {
+          "Send": "charge_send",
+          "Handle": "charge_handle"
+        },
+        "trace": [
+          "array/make",
+          { "state": { "sent": 0, "inFlight": 0, "charges": 0 } },
+          {
+            "action": "Handle",
+            "state": { "sent": 1, "inFlight": 1, "charges": 0 }
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "partial_obs",
+    [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "proof/trace",
+          {
+            "init": "charge_init",
+            "actions": {
+              "Send": "charge_send",
+              "Handle": "charge_handle"
+            },
+            "trace": [
+              "array/make",
+              { "state": { "charges": 0 } },
+              { "action": "Send", "state": { "sent": 1 } },
+              { "action": "Handle", "state": { "charges": 1 } }
+            ]
+          }
+        ]
+      ],
+      ["lambda", ["e"], { "error": ["object/get", "e", "message"] }]
+    ]
+  ],
+  [
+    "define",
+    "hidden_step",
+    [
+      "proof/trace",
+      {
+        "init": "charge_init",
+        "actions": {
+          "Send": "charge_send",
+          "Handle": "charge_handle"
+        },
+        "hidden": 2,
+        "trace": [
+          "array/make",
+          { "state": { "sent": 0, "inFlight": 0, "charges": 0 } },
+          {
+            "action": "Handle",
+            "state": { "sent": 1, "inFlight": 0, "charges": 1 }
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "double_charge_mismatch",
+    [
+      "proof/trace",
+      {
+        "init": "charge_init",
+        "actions": {
+          "Send": "charge_send",
+          "Handle": "charge_handle"
+        },
+        "trace": [
+          "array/make",
+          { "state": { "sent": 0, "inFlight": 0, "charges": 0 } },
+          {
+            "action": "Send",
+            "state": { "sent": 1, "inFlight": 1, "charges": 0 }
+          },
+          {
+            "action": "Handle",
+            "state": { "sent": 1, "inFlight": 0, "charges": 2 }
+          }
+        ]
+      }
+    ]
+  ],
+  {
+    "full trace valid": ["object/get", "full_ok", "valid"],
+    "full trace cert valid": [
+      "proof/valid?",
+      ["object/get", "full_ok", "proof"]
+    ],
+    "wrong action label accepted": [
+      "object/get",
+      "wrong_action_label",
+      "valid"
+    ],
+    "wrong action label matchedActions": [
+      "object/get",
+      "wrong_action_label",
+      "matchedActions"
+    ],
+    "partial observation result": "partial_obs",
+    "hidden step accepted": ["object/get", "hidden_step", "valid"],
+    "mismatch keys": ["object/keys", "double_charge_mismatch"],
+    "mismatch result": "double_charge_mismatch"
+  }
+]
+== gives
+{
+  "full trace valid": true,
+  "full trace cert valid": true,
+  "wrong action label accepted": true,
+  "wrong action label matchedActions": [
+    "Send"
+  ],
+  "partial observation result": {
+    "error": "There is no key \"sent\" in {\"charges\":0}."
+  },
+  "hidden step accepted": false,
+  "mismatch keys": [
+    "failedAt",
+    "nextState",
+    "proved",
+    "reason",
+    "state",
+    "valid"
+  ],
+  "mismatch result": {
+    "failedAt": 2,
+    "nextState": {
+      "sent": 1,
+      "inFlight": 0,
+      "charges": 2
+    },
+    "proved": false,
+    "reason": "step",
+    "state": {
+      "sent": 1,
+      "inFlight": 1,
+      "charges": 0
+    },
+    "valid": false
+  }
+}
+
+== program es-safety-onfly-gap.json
+[
+  "begin",
+  [
+    "define",
+    "onfly_violation",
+    [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "proof/liveness",
+          {
+            "init": ["array/make", 0],
+            "step": [
+              "lambda",
+              ["x"],
+              [
+                "cond",
+                [
+                  ["number/lessThan", "x", 50],
+                  ["array/make", ["number/add", "x", 1]]
+                ],
+                ["else", ["array/make"]]
+              ]
+            ],
+            "invariant": ["lambda", ["x"], ["number/lessThan", "x", 2]],
+            "maxStates": 10
+          }
+        ]
+      ],
+      ["lambda", ["e"], { "error": ["object/get", "e", "message"] }]
+    ]
+  ],
+  [
+    "define",
+    "action_prop_ignored",
+    [
+      "proof/liveness",
+      {
+        "init": ["array/make", 1],
+        "step": [
+          "lambda",
+          ["x"],
+          [
+            "cond",
+            [["=", "x", 1], ["array/make", 0]],
+            ["else", ["array/make", 0]]
+          ]
+        ],
+        "invariant": ["lambda", ["x"], ["number/greaterThanOrEqualTo", "x", 0]],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          ["number/greaterThanOrEqualTo", "s2", "s1"]
+        ],
+        "stuttering": false
+      }
+    ]
+  ],
+  [
+    "define",
+    "constraint_ignored",
+    [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "proof/liveness",
+          {
+            "init": ["array/make", 0],
+            "step": ["lambda", ["x"], ["array/make", ["number/add", "x", 1]]],
+            "constraint": [
+              "lambda",
+              ["x"],
+              ["number/lessThanOrEqualTo", "x", 3]
+            ],
+            "invariant": [
+              "lambda",
+              ["x"],
+              ["number/greaterThanOrEqualTo", "x", 0]
+            ],
+            "maxStates": 10
+          }
+        ]
+      ],
+      ["lambda", ["e"], { "error": ["object/get", "e", "message"] }]
+    ]
+  ],
+  [
+    "define",
+    "view_ignored",
+    [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "proof/liveness",
+          {
+            "init": ["array/make", { "x": 0, "tick": 0 }],
+            "step": [
+              "lambda",
+              ["s"],
+              [
+                "array/make",
+                {
+                  "x": [
+                    "number/remainder",
+                    ["number/add", ["object/get", "s", "x"], 1],
+                    2
+                  ],
+                  "tick": ["number/add", ["object/get", "s", "tick"], 1]
+                }
+              ]
+            ],
+            "view": ["lambda", ["s"], ["object/get", "s", "x"]],
+            "invariant": [
+              "lambda",
+              ["s"],
+              ["number/lessThan", ["object/get", "s", "x"], 2]
+            ],
+            "maxStates": 10
+          }
+        ]
+      ],
+      ["lambda", ["e"], { "error": ["object/get", "e", "message"] }]
+    ]
+  ],
+  {
+    "depth-2 violation under maxStates 10": "onfly_violation",
+    "actionProperty holds despite 1->0 drop": [
+      "object/get",
+      "action_prop_ignored",
+      "holds"
+    ],
+    "actionProperty checkedStates": [
+      "object/get",
+      "action_prop_ignored",
+      "checkedStates"
+    ],
+    "constraint on unbounded counter": "constraint_ignored",
+    "view projecting out monotonic tick": "view_ignored"
+  }
+]
+== gives
+{
+  "depth-2 violation under maxStates 10": {
+    "error": "proof/liveness exceeded maxStates (10) during state-space exploration."
+  },
+  "actionProperty holds despite 1->0 drop": true,
+  "actionProperty checkedStates": 2,
+  "constraint on unbounded counter": {
+    "error": "proof/liveness exceeded maxStates (10) during state-space exploration."
+  },
+  "view projecting out monotonic tick": {
+    "error": "proof/liveness exceeded maxStates (10) during state-space exploration."
+  }
+}
+
+== program es-simulate-gap.json
+[
+  "begin",
+  [
+    "define",
+    "big_model_simulate",
+    [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "proof/liveness",
+          {
+            "init": ["array/make", { "a": 0, "b": 0, "c": 0 }],
+            "step": [
+              "lambda",
+              ["s"],
+              [
+                "array/make",
+                {
+                  "a": [
+                    "number/remainder",
+                    ["number/add", ["object/get", "s", "a"], 1],
+                    10
+                  ],
+                  "b": ["object/get", "s", "b"],
+                  "c": ["object/get", "s", "c"]
+                },
+                {
+                  "a": ["object/get", "s", "a"],
+                  "b": [
+                    "number/remainder",
+                    ["number/add", ["object/get", "s", "b"], 1],
+                    10
+                  ],
+                  "c": ["object/get", "s", "c"]
+                },
+                {
+                  "a": ["object/get", "s", "a"],
+                  "b": ["object/get", "s", "b"],
+                  "c": [
+                    "number/remainder",
+                    ["number/add", ["object/get", "s", "c"], 1],
+                    10
+                  ]
+                }
+              ]
+            ],
+            "invariant": [
+              "lambda",
+              ["s"],
+              [
+                "number/lessThan",
+                [
+                  "number/add",
+                  ["object/get", "s", "a"],
+                  ["object/get", "s", "b"]
+                ],
+                18
+              ]
+            ],
+            "simulate": { "traces": 20, "depth": 15, "seed": 42 },
+            "maxStates": 50
+          }
+        ]
+      ],
+      ["lambda", ["e"], { "error": ["object/get", "e", "message"] }]
+    ]
+  ],
+  {
+    "simulate option on 1000-state model with maxStates 50": "big_model_simulate"
+  }
+]
+== gives
+{
+  "simulate option on 1000-state model with maxStates 50": {
+    "error": "proof/liveness exceeded maxStates (50) during state-space exploration."
+  }
+}
+
+== program es-baseline-strengths.json
+[
+  "begin",
+  [
+    "define",
+    "ltl_ok",
+    [
+      "proof/liveness",
+      {
+        "init": ["array/make", "idle"],
+        "actions": ["array/make", "stutter", "work"],
+        "step": [
+          "lambda",
+          ["s", "act"],
+          [
+            "cond",
+            [["=", "act", "stutter"], "s"],
+            [["=", "s", "idle"], "done"],
+            ["else", "done"]
+          ]
+        ],
+        "wf": ["array/make", "work"],
+        "formula": ["array/make", "leads-to", "idle", "done"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "sym_liveness_rejected",
+    [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "proof/liveness",
+          {
+            "init": ["array/make", "idle"],
+            "step": ["lambda", ["s"], ["array/make", "done"]],
+            "symmetry": ["lambda", ["s"], "s"],
+            "p": "idle",
+            "q": "done"
+          }
+        ]
+      ],
+      ["lambda", ["e"], { "error": ["object/get", "e", "message"] }]
+    ]
+  ],
+  [
+    "define",
+    "sym_inductive_ok",
+    [
+      "proof/invariant",
+      {
+        "vars": { "x": "value/integer?" },
+        "init": ["lambda", ["s"], ["=", ["object/get", "s", "x"], 0]],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "=",
+            ["object/get", "s2", "x"],
+            ["number/add", ["object/get", "s1", "x"], 1]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          ["number/greaterThanOrEqualTo", ["object/get", "s", "x"], 0]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "number/greaterThanOrEqualTo",
+            ["object/get", "s2", "x"],
+            ["object/get", "s1", "x"]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "bmc_ok",
+    [
+      "proof/bmc",
+      {
+        "vars": { "x": "value/integer?" },
+        "init": ["lambda", ["s"], ["=", ["object/get", "s", "x"], 0]],
+        "next": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "=",
+            ["object/get", "s2", "x"],
+            ["number/add", ["object/get", "s1", "x"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/greaterThanOrEqualTo", ["object/get", "s", "x"], 0]
+        ],
+        "actionProperty": [
+          "lambda",
+          ["s1", "s2"],
+          [
+            "number/greaterThanOrEqualTo",
+            ["object/get", "s2", "x"],
+            ["object/get", "s1", "x"]
+          ]
+        ],
+        "depth": 4
+      }
+    ]
+  ],
+  {
+    "general LTL holds": ["object/get", "ltl_ok", "holds"],
+    "general LTL cert valid": ["proof/valid?", "ltl_ok"],
+    "symmetry + liveness rejected": "sym_liveness_rejected",
+    "unbounded symbolic invariant + actionProperty proved": [
+      "object/get",
+      "sym_inductive_ok",
+      "proved"
+    ],
+    "unbounded symbolic invariant cert valid": [
+      "proof/valid?",
+      ["object/get", "sym_inductive_ok", "proof"]
+    ],
+    "symbolic BMC + actionProperty proved": ["object/get", "bmc_ok", "proved"]
+  }
+]
+== gives
+{
+  "general LTL holds": true,
+  "general LTL cert valid": true,
+  "symmetry + liveness rejected": {
+    "error": "proof/liveness cannot combine symmetry reduction with temporal liveness checking (symmetry is sound for safety invariants only)."
+  },
+  "unbounded symbolic invariant + actionProperty proved": true,
+  "unbounded symbolic invariant cert valid": true,
+  "symbolic BMC + actionProperty proved": true
+}
