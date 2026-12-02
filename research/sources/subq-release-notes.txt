@@ -1,0 +1,69 @@
+---
+title: Release notes
+description: New SubQ models, API changes, and model retirements, newest first.
+---
+
+## November 11, 2026
+
+### SubQ Snap 1.2
+
+SubQ Snap 1.2 is now the default
+Decision model. It brings higher accuracy across decision and long-context
+benchmarks and eliminates order sensitivity for choice questions.
+
+`subq-snap-1.2` · `subq-snap-latest` · Retired: `subq-snap-1.1`, `subq-snap-preview`
+
+- **Improved consistency:** Choice questions now return identical decisions
+  regardless of option ordering.
+- **Higher accuracy:** Better performance across decision and long-context
+  evaluation benchmarks.
+- **Drop-in upgrade:** Context window (384K tokens), image input, request
+  format, and pricing remain identical to Snap 1.1.
+- **New model alias:** Use `subq-snap-latest` to automatically point to the
+  newest Snap model.
+- **Retired models:** `subq-snap-1.1` and `subq-snap-preview` are now
+  retired, and requests to them are routed to Snap 1.2. Update your requests
+  to `subq-snap-1.2` or `subq-snap-latest`, and test any thresholds you rely
+  on, as decisions and probabilities may differ.
+
+### SubQ Savant 1.4
+
+SubQ Savant, previously SubQ Preview, entered early access as a long-context
+model for text generation. It reads up to 4M tokens in one request and
+reasons before it answers. Input costs $0.10 per 1M tokens, cached input
+$0.01, and output $0.50.
+
+`subq-savant-1.4` · `subq-savant-latest` · Deprecated: `subq-preview`, `subq-1p2-medium`
+
+- **New model IDs:** Use `subq-savant-1.4`, or the `subq-savant-latest` alias
+  to automatically point to the newest Savant model.
+- **Deprecated models:** `subq-preview` and `subq-1p2-medium` shut down on
+  November 25, 2026, after which requests to them return an error.
+  `subq-preview` already serves Savant 1.4, so switching the ID does not
+  change the model you call. Update your requests to `subq-savant-1.4` or
+  `subq-savant-latest` before then.
+- **Temperature is fixed at 1:** On Chat Completions, a `temperature` other
+  than `1` now returns `400` `unsupported_value`. Omit the field or send `1`.
+- **Reasoning is always on:** A request that turns reasoning off, such as
+  `reasoning_effort` set to `none`, now returns `400` `unsupported_value`.
+  Use `low` for the least reasoning.
+
+## October 22, 2026
+
+### SubQ Snap 1.1
+
+SubQ Snap 1.1 is the new default Decision model, in public preview. Input
+costs $0.04 per 1M tokens and output is free. Snap Preview input drops to the
+same price.
+
+`subq-snap-1.1` · `subq-snap-preview`
+
+## October 2, 2026
+
+### SubQ Snap Preview
+
+SubQ Snap Preview launches in the Decisions API.
+Send a state and typed questions, and get back yes/no, choice, and score
+decisions with probabilities.
+
+`subq-snap-preview` · `/v1/systemone`
