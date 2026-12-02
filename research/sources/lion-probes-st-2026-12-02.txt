@@ -1,0 +1,312 @@
+Lion programs run for research with @lionlang/cli 0.24.0 built at commit 3e40cdf (core 0.25.0), 2026-12-02.
+
+== program st-sorted-exists-allof.json
+[
+  "begin",
+  ["define", "pos?", ["lambda", ["n"], ["number/greaterThan", "n", 0]]],
+  ["schema", "CarrierFirst", ["schema/allOf", "value/integer?", "pos?"]],
+  ["schema", "PredFirst", ["schema/allOf", "pos?", "value/integer?"]],
+  {
+    "lambda typed param works": [
+      ["lambda", [["n", "CarrierFirst"]], ["number/add", "n", 1]],
+      5
+    ],
+    "exists typed binder": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "query",
+          [
+            "exists",
+            [["?x", "value/integer?"]],
+            ["number/equals?", "?x", 5]
+          ]
+        ]
+      ],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ],
+    "allOf carrier-first symbolic find": [
+      "find",
+      "?x",
+      [
+        "and",
+        ["schema/fits?", "?x", "CarrierFirst"],
+        ["number/lessThan", "?x", 4]
+      ]
+    ],
+    "allOf pred-first symbolic find": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "find",
+          "?x",
+          [
+            "and",
+            ["schema/fits?", "?x", "PredFirst"],
+            ["number/lessThan", "?x", 4]
+          ]
+        ]
+      ],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ],
+    "bare predicate alone in symbolic find": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "find",
+          "?x",
+          [
+            "and",
+            ["schema/fits?", "?x", "pos?"],
+            ["number/lessThan", "?x", 4]
+          ]
+        ]
+      ],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ]
+  }
+]
+== gives
+{
+  "lambda typed param works": 6,
+  "exists typed binder": "[\"exists\",[[\"?x\",\"value/integer?\"]],[\"number/equals?\",\"?x\",5]] is not a well-formed exists form: exists takes a list of variables and a goal, as in [\"exists\", [\"?m\"], [\"mother\", \"ben\", \"?m\"]].",
+  "allOf carrier-first symbolic find": [
+    1,
+    2,
+    3
+  ],
+  "allOf pred-first symbolic find": [
+    1,
+    2,
+    3
+  ],
+  "bare predicate alone in symbolic find": "?x is a value no goal binds, and its schema cannot stand for it: [\"lambda\",[\"n\"],[\"number/greaterThan\",\"n\",0]] is a predicate, which says neither which values it accepts nor what kind they are."
+}
+
+== program st-fn-dependent-schema.json
+[
+  "begin",
+  {
+    "schema/fn exists": [
+      "func/catch",
+      ["lambda", [], ["eval", ["quote", "schema/fn"]]],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ],
+    "quantify over value/function?": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "proof/prove",
+          [
+            "not",
+            [
+              "exists",
+              ["?f", "?x"],
+              [
+                "and",
+                ["schema/fits?", "?f", "value/function?"],
+                ["schema/fits?", "?x", "value/integer?"],
+                ["not", ["=", ["?f", "?x"], ["?f", "?x"]]]
+              ]
+            ]
+          ]
+        ]
+      ],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ],
+    "dependent return contract referencing parameter": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          [
+            "lambda",
+            [["n", "value/integer?"]],
+            ["number/add", "n", 1],
+            ["lambda", ["out"], ["number/greaterThan", "out", "n"]]
+          ],
+          5
+        ]
+      ],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ],
+    "schema-valued field in record (universe)": [
+      "schema/fits?",
+      ["quote", {"tag": "int", "val": 7}],
+      {"tag": "value/string?", "val": "value/integer?"}
+    ]
+  }
+]
+== gives
+{
+  "schema/fn exists": "Nothing is bound to \"schema/fn\". Other names begin with \"schema/\", so it reads as a misspelled name. To mean the string itself, write [\"quote\", \"schema/fn\"].",
+  "quantify over value/function?": "Unsafe goal [\"schema/fits?\",\"?f\",\"value/function?\"]: ?f must first be bound by a relation, \"=\", \"in\", or \"schema/fits?\", or typed by a schema that says what kind its values are, such as value/integer?. A schema binds the value it checks only when it can stand for each value it allows, and here \"value/function?\" is a predicate, which says neither which values it accepts nor what kind they are.",
+  "dependent return contract referencing parameter": "6 does not fit [\"lambda\",[\"out\"],[\"number/greaterThan\",\"out\",\"n\"]].",
+  "schema-valued field in record (universe)": true
+}
+
+== program st-encoding-leaks.json
+[
+  "begin",
+  ["define", "plainRecord", ["quote", {"value": 120, "unit": {"m": 1}}]],
+  ["define", "distance", ["quote", {"value": 80, "unit": {"m": 1}}]],
+  ["define", "ratio", ["quantity/divide", "distance", "distance"]],
+  ["define", "forgedProof", ["quote", {"proved": true, "check": true, "kind": "trivial"}]],
+  ["define", "asymStep", [
+    "lambda",
+    ["s"],
+    [
+      "cond",
+      [
+        ["string/equals?", ["object/get", "s", "holder"], "a"],
+        ["array/make", {"holder": "a", "bad": true}]
+      ],
+      ["else", ["array/make", {"holder": "b", "bad": false}]]
+    ]
+  ]],
+  ["define", "symCanon", [
+    "lambda",
+    ["s"],
+    {"holder": "canon", "bad": ["object/get", "s", "bad"]}
+  ]],
+  {
+    "plain record collides with quantity/add": [
+      "quantity/add",
+      "plainRecord",
+      "distance"
+    ],
+    "dimensionless quantity collapses to plain number": [
+      "value/number?",
+      "ratio"
+    ],
+    "proof/valid? rejects forged plain JSON proof": [
+      "proof/valid?",
+      "forgedProof"
+    ],
+    "liveness without symmetry detects bad state": [
+      "object/get",
+      [
+        "proof/liveness",
+        {
+          "init": ["quote", [{"holder": "b", "bad": false}, {"holder": "a", "bad": false}]],
+          "step": "asymStep",
+          "invariant": ["lambda", ["s"], ["boolean/not", ["object/get", "s", "bad"]]]
+        }
+      ],
+      "holds"
+    ],
+    "liveness with unchecked symmetry on asymmetric step": [
+      "object/get",
+      [
+        "proof/liveness",
+        {
+          "init": ["quote", [{"holder": "b", "bad": false}, {"holder": "a", "bad": false}]],
+          "step": "asymStep",
+          "symmetry": "symCanon",
+          "invariant": ["lambda", ["s"], ["boolean/not", ["object/get", "s", "bad"]]]
+        }
+      ],
+      "holds"
+    ]
+  }
+]
+== gives
+{
+  "plain record collides with quantity/add": {
+    "value": 200,
+    "unit": {
+      "m": 1
+    }
+  },
+  "dimensionless quantity collapses to plain number": true,
+  "proof/valid? rejects forged plain JSON proof": false,
+  "liveness without symmetry detects bad state": false,
+  "liveness with unchecked symmetry on asymmetric step": true
+}
+
+== program st-proof-transport.json
+[
+  "begin",
+  ["define", "absInv", [
+    "proof/invariant",
+    {
+      "vars": {"n": "value/integer?"},
+      "init": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "n"], 0]],
+      "next": ["lambda", ["s", "s2"], ["=", ["object/get", "s2", "n"], ["number/add", ["object/get", "s", "n"], 1]]],
+      "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "n"], 0]]
+    }
+  ]],
+  ["define", "refCert", [
+    "proof/refines",
+    {
+      "concrete": {
+        "init": ["quote", [{"hi": 0, "lo": 0}]],
+        "step": ["lambda", ["c"], [
+          "cond",
+          [["number/lessThan", ["object/get", "c", "lo"], 1], ["array/make", {"hi": ["object/get", "c", "hi"], "lo": 1}]],
+          [["number/lessThan", ["object/get", "c", "hi"], 1], ["array/make", {"hi": ["number/add", ["object/get", "c", "hi"], 1], "lo": 0}]],
+          ["else", ["quote", []]]
+        ]]
+      },
+      "abstract": {
+        "init": ["quote", [{"n": 0}]],
+        "step": ["lambda", ["a1", "a2"], ["=", ["object/get", "a2", "n"], ["number/add", ["object/get", "a1", "n"], 1]]]
+      },
+      "map": ["lambda", ["c"], {"n": ["number/add", ["number/multiply", 2, ["object/get", "c", "hi"]], ["object/get", "c", "lo"]]}]
+    }
+  ]],
+  {
+    "abstract invariant proved": ["object/get", "absInv", "proved"],
+    "abstract invariant valid": ["proof/valid?", "absInv"],
+    "refinement holds": ["object/get", "refCert", "refines"],
+    "refinement valid": ["proof/valid?", "refCert"],
+    "proof/transport exists": [
+      "func/catch",
+      ["lambda", [], ["eval", ["quote", "proof/transport"]]],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ]
+  }
+]
+== gives
+{
+  "abstract invariant proved": true,
+  "abstract invariant valid": true,
+  "refinement holds": true,
+  "refinement valid": true,
+  "proof/transport exists": "Nothing is bound to \"proof/transport\". Other names begin with \"proof/\", so it reads as a misspelled name. To mean the string itself, write [\"quote\", \"proof/transport\"]."
+}
+
+== program st-proof-witness-and-hsets.json
+[
+  "begin",
+  ["schema", "PosInt", ["schema/allOf", "value/integer?", ["lambda", ["n"], ["number/greaterThan", "n", 0]]]],
+  ["define", "p1", ["proof/prove", ["not", ["exists", ["?x"], ["and", ["schema/fits?", "?x", "PosInt"], ["number/lessThan", "?x", 1]]]]]],
+  {
+    "schema/fits? returns plain boolean": ["schema/fits?", 5, "PosInt"],
+    "schema/problems empty on success": ["schema/problems", 5, "PosInt"],
+    "proof/prove returns valid certificate": ["proof/valid?", "p1"],
+    "h-set structural equality on JSON": ["value/equals?", ["quote", {"a": [1, 2]}], ["quote", {"a": [1, 2]}]],
+    "no function extensionality on identical lambdas": [
+      "value/equals?",
+      ["lambda", ["x"], ["number/add", "x", 1]],
+      ["lambda", ["x"], ["number/add", "x", 1]]
+    ]
+  }
+]
+== gives
+{
+  "schema/fits? returns plain boolean": true,
+  "schema/problems empty on success": [],
+  "proof/prove returns valid certificate": true,
+  "h-set structural equality on JSON": true,
+  "no function extensionality on identical lambdas": false
+}
