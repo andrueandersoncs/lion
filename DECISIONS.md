@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 376 questions have been decided, 191 records explain them, and of what the records assert, 1013 hold when Lion is run, 0 are broken, 547 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 378 questions have been decided, 192 records explain them, and of what the records assert, 1017 hold when Lion is run, 0 are broken, 549 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -382,6 +382,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`semantic-union-merge-driver-for-friction-json`](#semantic-union-merge-driver-for-friction-json) | `three-way-union-merge-by-friction-lesson-id-in-lion-generated-driver` | [Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check](#probe-binding-lint-friction-union-merge-and-history-unclaimed) |
 | 2026-12-02 | [`history-plan-surfaces-probe-errors-and-substring-hints`](#history-plan-surfaces-probe-errors-and-substring-hints) | `surface-probe-error-line-and-includes-hint` | [Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main](#plan-probe-hints-and-merge-main-history-trigger) |
 | 2026-12-02 | [`friction-per-topic-union-merge`](#friction-per-topic-union-merge) | `route-all-friction-ledgers-via-isFrictionLedgerPath` | [Extend semantic friction-lesson union merge driver to per-topic policy/friction/*.json files](#friction-per-topic-union-merge) |
+| 2026-12-02 | [`deduplicate-friction-json-merge-driver`](#deduplicate-friction-json-merge-driver) | `delegate-merge-friction-json-texts-to-canonical-merge-friction-lessons-json` | [Pre-flight unclaimed commit guard in merge-main and deduplication of friction.json merge driver](#merge-main-unclaimed-preflight-and-friction-driver-dedup) |
+| 2026-12-02 | [`preflight-unclaimed-commits-in-merge-main`](#preflight-unclaimed-commits-in-merge-main) | `block-merge-main-preflight-on-unclaimed-main-to-head-commits` | [Pre-flight unclaimed commit guard in merge-main and deduplication of friction.json merge driver](#merge-main-unclaimed-preflight-and-friction-driver-dedup) |
 
 <a id="program-representation"></a>
 
@@ -8779,3 +8781,45 @@ Recorded 2026-12-02 in `history/notes/friction-per-topic-union-merge.json`.
 
 - Stated, not checked by running Lion: decided `friction-per-topic-union-merge`: `route-all-friction-ledgers-via-isFrictionLedgerPath`. "Export isFrictionLedgerPath in packages/metrics/src/merge-driver.ts matching both policy/friction.json and policy/friction/*.json, route matching paths through resolveFrictionMerge in packages/metrics/merge-generated.ts, and add policy/friction/*.json merge=lion-generated to .gitattributes."
 - Holds when Lion is run: rule `friction-union-merge-covers-per-topic-files` holds. "Export isFrictionLedgerPath in packages/metrics/src/merge-driver.ts matching both policy/friction.json and policy/friction/*.json, route matching paths through resolveFrictionMerge in packages/metrics/merge-generated.ts, and add policy/friction/*.json merge=lion-generated to .gitattributes."
+
+<a id="deduplicate-friction-json-merge-driver"></a>
+
+## deduplicate-friction-json-merge-driver
+
+Now: `delegate-merge-friction-json-texts-to-canonical-merge-friction-lessons-json`.
+
+- 2026-12-02 `deduplicate-friction-json-merge-driver`: `delegate-merge-friction-json-texts-to-canonical-merge-friction-lessons-json` over `maintain-two-parallel-three-way-friction-merge-implementations`: "Deduplicate `packages/metrics/src/merge-driver.ts` by making `mergeFrictionLessonsJson` the single canonical 3-way engine (accepting optional `{ preferOursOnConflict?: boolean }`), removing the duplicate `parseFrictionRows`, `frictionRowId`, and `indexFrictionRows` helpers, and having `mergeFrictionJsonTexts` delegate directly to `mergeFrictionLessonsJson`, verified by existing and extended property tests in `packages/metrics/src/tests/regen.test.ts`." (`merge-main-unclaimed-preflight-and-friction-driver-dedup.json`)
+
+<a id="merge-main-unclaimed-preflight-and-friction-driver-dedup"></a>
+
+### Pre-flight unclaimed commit guard in merge-main and deduplication of friction.json merge driver
+
+Recorded 2026-12-02 in `history/notes/merge-main-unclaimed-preflight-and-friction-driver-dedup.json`.
+
+**Context.** Two concrete cleanup and automation opportunities surfaced after merging concurrent worktrees: (1) `bun run merge-main` did not invoke `bun run history unclaimed <mainBranch>` before launching `git merge` and `affected --run`, so an unclaimed `fix:` or `feat:` commit on the branch was still discovered late during `history write`; and (2) concurrent implementation of `policy/friction.json` union merging left both `mergeFrictionJsonTexts` and `mergeFrictionLessonsJson` with duplicate parsing and 3-way merge loops in `packages/metrics/src/merge-driver.ts`.
+
+**Decision.** Add `unclaimed-commits` as a non-transient `MergeBlockerCode` in `evaluateMergeReadiness` (`packages/metrics/src/merge-main.ts`) and run `bun run history unclaimed <mainBranch>` as a fast pre-flight check in `packages/metrics/merge-main.ts` before merging into `main`, verified with property tests in `packages/metrics/src/tests/merge-main.test.ts`. Deduplicate `packages/metrics/src/merge-driver.ts` by making `mergeFrictionLessonsJson` the single canonical 3-way engine (accepting optional `{ preferOursOnConflict?: boolean }`), removing the duplicate `parseFrictionRows`, `frictionRowId`, and `indexFrictionRows` helpers, and having `mergeFrictionJsonTexts` delegate directly to `mergeFrictionLessonsJson`, verified by existing and extended property tests in `packages/metrics/src/tests/regen.test.ts`. Record the pre-flight unclaimed commit gate in `policy/friction.json`.
+
+**Consequences.** `bun run merge-main` and `bun run merge-main --check` fail fast in milliseconds with a grounded claim scaffold whenever `main..HEAD` holds an unclaimed non-merge `feat:`/`fix:` commit without disrupting local iterative commits; `packages/metrics/src/merge-driver.ts` drops ~90 lines of duplicated 3-way merge logic while keeping 100% API and probe compatibility; and `bun run policy` enforces the promoted friction gate with zero `@lionlang/core` changes.
+
+**Alternatives considered.**
+
+- Block unclaimed `feat:`/`fix:` commits inside `.husky/pre-commit` on every local commit. Iterative branches often make a quick `fix:` commit before updating the branch's plan note. Enforcing unclaimed commits at `merge-main` time catches every unclaimed commit before merging to `main` without blocking local development.
+- Delete `mergeFrictionJsonTexts` outright. Existing history probes and tests reference `mergeFrictionJsonTexts`. Delegating it in 3 lines to `mergeFrictionLessonsJson` eliminates all duplicated logic while keeping full backwards compatibility.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `preflight-unclaimed-commits-in-merge-main`: `block-merge-main-preflight-on-unclaimed-main-to-head-commits`. "Add `unclaimed-commits` as a non-transient `MergeBlockerCode` in `evaluateMergeReadiness` (`packages/metrics/src/merge-main.ts`) and run `bun run history unclaimed <mainBranch>` as a fast pre-flight check in `packages/metrics/merge-main.ts` before merging into `main`, verified with property tests in `packages/metrics/src/tests/merge-main.test.ts`."
+- Stated, not checked by running Lion: decided `deduplicate-friction-json-merge-driver`: `delegate-merge-friction-json-texts-to-canonical-merge-friction-lessons-json`. "Deduplicate `packages/metrics/src/merge-driver.ts` by making `mergeFrictionLessonsJson` the single canonical 3-way engine (accepting optional `{ preferOursOnConflict?: boolean }`), removing the duplicate `parseFrictionRows`, `frictionRowId`, and `indexFrictionRows` helpers, and having `mergeFrictionJsonTexts` delegate directly to `mergeFrictionLessonsJson`, verified by existing and extended property tests in `packages/metrics/src/tests/regen.test.ts`."
+- Holds when Lion is run: rule `merge-main-checks-unclaimed-commits-preflight` holds. "Add `unclaimed-commits` as a non-transient `MergeBlockerCode` in `evaluateMergeReadiness` (`packages/metrics/src/merge-main.ts`) and run `bun run history unclaimed <mainBranch>` as a fast pre-flight check in `packages/metrics/merge-main.ts` before merging into `main`, verified with property tests in `packages/metrics/src/tests/merge-main.test.ts`."
+- Holds when Lion is run: rule `friction-merge-driver-has-single-canonical-engine` holds. "Deduplicate `packages/metrics/src/merge-driver.ts` by making `mergeFrictionLessonsJson` the single canonical 3-way engine (accepting optional `{ preferOursOnConflict?: boolean }`), removing the duplicate `parseFrictionRows`, `frictionRowId`, and `indexFrictionRows` helpers, and having `mergeFrictionJsonTexts` delegate directly to `mergeFrictionLessonsJson`, verified by existing and extended property tests in `packages/metrics/src/tests/regen.test.ts`."
+- Holds when Lion is run: `merge-main-unclaimed-preflight` is `checked`. "Add `unclaimed-commits` as a non-transient `MergeBlockerCode` in `evaluateMergeReadiness` (`packages/metrics/src/merge-main.ts`) and run `bun run history unclaimed <mainBranch>` as a fast pre-flight check in `packages/metrics/merge-main.ts` before merging into `main`, verified with property tests in `packages/metrics/src/tests/merge-main.test.ts`."
+- Holds when Lion is run: `friction-merge-driver-deduplicated` is `deduplicated`. "Deduplicate `packages/metrics/src/merge-driver.ts` by making `mergeFrictionLessonsJson` the single canonical 3-way engine (accepting optional `{ preferOursOnConflict?: boolean }`), removing the duplicate `parseFrictionRows`, `frictionRowId`, and `indexFrictionRows` helpers, and having `mergeFrictionJsonTexts` delegate directly to `mergeFrictionLessonsJson`, verified by existing and extended property tests in `packages/metrics/src/tests/regen.test.ts`."
+
+<a id="preflight-unclaimed-commits-in-merge-main"></a>
+
+## preflight-unclaimed-commits-in-merge-main
+
+Now: `block-merge-main-preflight-on-unclaimed-main-to-head-commits`.
+
+- 2026-12-02 `preflight-unclaimed-commits-in-merge-main`: `block-merge-main-preflight-on-unclaimed-main-to-head-commits` over `block-every-local-commit-in-precommit-or-discover-late-in-history-write`: "Add `unclaimed-commits` as a non-transient `MergeBlockerCode` in `evaluateMergeReadiness` (`packages/metrics/src/merge-main.ts`) and run `bun run history unclaimed <mainBranch>` as a fast pre-flight check in `packages/metrics/merge-main.ts` before merging into `main`, verified with property tests in `packages/metrics/src/tests/merge-main.test.ts`." (`merge-main-unclaimed-preflight-and-friction-driver-dedup.json`)
