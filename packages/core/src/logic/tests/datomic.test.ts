@@ -13,6 +13,7 @@ import {
   type ProllyNode,
   snapshotDatabaseToProlly,
 } from "@/logic/prolly";
+import { SortedColumnIndex } from "@/logic/range-index";
 import { loadDatabase, saveDatabase } from "@/logic/snapshot";
 import { watchQuery } from "@/logic/watch";
 import { safeStdlib, stdlib } from "@/modules";
@@ -169,13 +170,75 @@ describe("Datomic & DataScript architectural mechanisms", () => {
   );
 
   it.effect.prop(
+    "SortedColumnIndex enforces strict lower bounds and returns undefined on heterogeneous columns",
+    {
+      values: Arbitrary.array(smallInt, { maxLength: 30, minLength: 8 }),
+      pivotIdx: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 29 }))
+      ),
+    },
+    ({ pivotIdx, values }) =>
+      Effect.sync(() => {
+        const idx = new SortedColumnIndex(
+          1,
+          values.map((v, i) => [`k${i}`, [`k${i}`, v], i] as const)
+        );
+        const sorted = [...values].sort((a, b) => a - b);
+        const pivot = sorted[Math.floor((sorted.length * 3) / 4)] ?? 0;
+        const strictRes = idx.lookupRange({
+          hasLower: true,
+          hasUpper: false,
+          kind: "number",
+          lower: pivot,
+          lowerInclusive: false,
+          position: 1,
+          upper: undefined,
+          upperInclusive: false,
+        });
+        if (strictRes !== undefined) {
+          for (const tuple of strictRes) {
+            expect(tuple[1] as number).toBeGreaterThan(pivot);
+          }
+        }
+        const exactUpper = sorted[pivotIdx % sorted.length] ?? 0;
+        const strictPoint = idx.lookupRange({
+          hasLower: true,
+          hasUpper: true,
+          kind: "number",
+          lower: exactUpper,
+          lowerInclusive: false,
+          position: 1,
+          upper: exactUpper,
+          upperInclusive: true,
+        });
+        expect(strictPoint).toEqual([]);
+
+        // Inserting a string into a numeric column must make lookupRange("number") return undefined
+        idx.add("hetero", ["hetero", "not-a-number"], values.length);
+        expect(
+          idx.lookupRange({
+            hasLower: true,
+            hasUpper: true,
+            kind: "number",
+            lower: exactUpper,
+            lowerInclusive: true,
+            position: 1,
+            upper: exactUpper,
+            upperInclusive: true,
+          })
+        ).toBeUndefined();
+      }),
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.effect.prop(
     "lazy Prolly restore performs bounded prelude-only reads on open and O(log N) point reads while matching full snapshots",
     {
       count: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ minimum: 60, maximum: 140 }))
+        Schema.Int.check(Schema.isBetween({ minimum: 260, maximum: 340 }))
       ),
       probeOffset: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 59 }))
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 259 }))
       ),
     },
     ({ count, probeOffset }) =>
@@ -202,19 +265,18 @@ describe("Datomic & DataScript architectural mechanisms", () => {
         const reopened = yield* openJournal(store, safeStdlib);
         const openGets = blocks.gets;
         // Open only reads prelude + invariant range (never all fact leaves when tree has multiple blocks)
-        if (totalBlocks > 4) {
-          expect(openGets).toBeLessThan(totalBlocks);
-        }
+        expect(totalBlocks).toBeGreaterThan(6);
+        expect(openGets).toBeLessThan(totalBlocks);
 
+        blocks.gets = 0;
         const targetKey = `k${String(probeOffset).padStart(4, "0")}`;
         const point = (yield* reopened.read([
           "query",
           ["item", targetKey, "?v"],
         ])) as readonly { readonly v: number }[];
         expect(point).toEqual([{ v: probeOffset * 3 }]);
-        if (totalBlocks > 6) {
-          expect(blocks.gets).toBeLessThan(totalBlocks);
-        }
+        // Narrowing prefix to bound key columns reads strictly fewer blocks than a full relation scan
+        expect(blocks.gets).toBeLessThan(totalBlocks - 2);
 
         // Full snapshot & Prolly Merkle root remain identical
         const rootAfter = yield* snapshotDatabaseToProlly(
@@ -229,7 +291,7 @@ describe("Datomic & DataScript architectural mechanisms", () => {
         })) as readonly unknown[];
         expect(all.length).toBe(count);
       }),
-    { arbitrary: { runs: 15 } }
+    { arbitrary: { runs: 10 } }
   );
 
   it.effect.prop(
