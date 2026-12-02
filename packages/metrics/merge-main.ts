@@ -19,6 +19,7 @@ import {
   resolveGitDir,
 } from "./src/merge-driver.ts";
 import {
+  classifyPostMergeDirtyFiles,
   decideFastForwardRetry,
   evaluateMergeReadiness,
   findMainWorktree,
@@ -30,7 +31,13 @@ import {
   parseWorktreeList,
   planPreCommitMergeRegen,
 } from "./src/merge-main.ts";
-import { generatedPathsOf, HISTORY_OUTPUT_FILES } from "./src/regen.ts";
+import {
+  FRICTION_LEDGER_FILE,
+  generatedPathsOf,
+  HISTORY_OUTPUT_FILES,
+  mergeFrictionJson,
+  resolveFrictionConflictInRepo,
+} from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
 const mainBranch = "main";
@@ -121,6 +128,25 @@ const waitForReadiness = (waitSeconds: number): ReadinessCheck => {
   return state;
 };
 
+const resolveAutoMergeableConflicts = (
+  conflicted: readonly string[]
+): readonly string[] => {
+  if (!conflicted.includes(FRICTION_LEDGER_FILE)) {
+    return conflicted;
+  }
+  console.log(
+    `Auto-merging conflicted ${FRICTION_LEDGER_FILE} by friction_lesson id...`
+  );
+  const merged = resolveFrictionConflictInRepo(REPOSITORY, mergeFrictionJson);
+  if (merged.resolved) {
+    return conflicted.filter((f) => f !== FRICTION_LEDGER_FILE);
+  }
+  console.error(
+    `Could not auto-merge ${FRICTION_LEDGER_FILE}: ${merged.error ?? "unknown error"}`
+  );
+  return conflicted;
+};
+
 const finalizeStagedMerge = (): {
   readonly conflictKind: MergeConflictKind;
   readonly ok: boolean;
@@ -128,11 +154,9 @@ const finalizeStagedMerge = (): {
   const gitDir = resolveGitDir(REPOSITORY);
   const sentinelPaths =
     gitDir === undefined ? [] : consumeMergedGeneratedPaths(gitDir);
-  const conflicted = gitLines(REPOSITORY, [
-    "diff",
-    "--name-only",
-    "--diff-filter=U",
-  ]);
+  const conflicted = resolveAutoMergeableConflicts(
+    gitLines(REPOSITORY, ["diff", "--name-only", "--diff-filter=U"])
+  );
   const changedFiles = gitLines(REPOSITORY, ["diff", "--name-only", "HEAD"]);
   const plan = planPreCommitMergeRegen({
     changedFiles,
@@ -184,6 +208,37 @@ const finalizeStagedMerge = (): {
   };
 };
 
+const commitPostMergeGeneratedFiles = (): boolean => {
+  const dirty = inspectWorktreeGitState(REPOSITORY).dirtyFiles;
+  if (dirty.length === 0) {
+    return true;
+  }
+  const { generated, handwritten } = classifyPostMergeDirtyFiles(
+    dirty,
+    generatedPathsOf(REPOSITORY)
+  );
+  if (handwritten.length > 0) {
+    console.error(
+      `merge-main stopped: ${handwritten.length} handwritten dirty file(s) after merge:\n  ${handwritten.join("\n  ")}`
+    );
+    return false;
+  }
+  if (generated.length === 0) {
+    return true;
+  }
+  console.log(
+    `Committing ${generated.length} generated post-merge file(s): ${generated.join(", ")}...`
+  );
+  if (!runChecked(REPOSITORY, "git", ["add", ...generated])) {
+    return false;
+  }
+  return runChecked(REPOSITORY, "git", [
+    "commit",
+    "-m",
+    "chore(history): regenerate generated outputs after merging main",
+  ]);
+};
+
 const attemptMergeAndFastForward = (input: {
   readonly attempt: number;
   readonly branch: string;
@@ -215,6 +270,10 @@ const attemptMergeAndFastForward = (input: {
     if (!finalized.ok) {
       return "failed";
     }
+  }
+
+  if (!commitPostMergeGeneratedFiles()) {
+    return "failed";
   }
 
   const afterCheck = waitForReadiness(waitSeconds);

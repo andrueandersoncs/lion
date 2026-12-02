@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 364 questions have been decided, 184 records explain them, and of what the records assert, 990 hold when Lion is run, 0 are broken, 535 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 370 questions have been decided, 187 records explain them, and of what the records assert, 1001 hold when Lion is run, 0 are broken, 541 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -363,6 +363,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`bounded-merge-main-fast-forward-retry`](#bounded-merge-main-fast-forward-retry) | `bounded-retry-loop-with-explicit-cap-and-conflict-abort` | [Formatting-resilient repo probes, bounded merge-main fast-forward retries, and live parallel affected progress streaming](#formatting-resilient-probes-merge-retry-and-parallel-progress) |
 | 2026-12-02 | [`formatting-resilient-repo-probe-helpers`](#formatting-resilient-repo-probe-helpers) | `add-normalized-and-token-matchers-in-history-repo-functions` | [Formatting-resilient repo probes, bounded merge-main fast-forward retries, and live parallel affected progress streaming](#formatting-resilient-probes-merge-retry-and-parallel-progress) |
 | 2026-12-02 | [`live-parallel-progress-streaming-in-affected-run`](#live-parallel-progress-streaming-in-affected-run) | `emit-one-line-start-done-progress-while-buffering-full-output` | [Formatting-resilient repo probes, bounded merge-main fast-forward retries, and live parallel affected progress streaming](#formatting-resilient-probes-merge-retry-and-parallel-progress) |
+| 2026-12-02 | [`affected-run-failure-replay-summary`](#affected-run-failure-replay-summary) | `capture-and-summarize-fail-lines-and-replay-tokens` | [Resilient merge-main with AGENTS.md docs, affected Replay token summaries, and waiting.test constant-filter fix](#merge-main-resilience-replay-summary-and-waiting-test-fix) |
+| 2026-12-02 | [`merge-main-post-merge-commit-and-retry`](#merge-main-post-merge-commit-and-retry) | `document-merge-main-auto-commit-generated-and-bounded-retry` | [Resilient merge-main with AGENTS.md docs, affected Replay token summaries, and waiting.test constant-filter fix](#merge-main-resilience-replay-summary-and-waiting-test-fix) |
+| 2026-12-02 | [`waiting-test-constant-failing-filter-handling`](#waiting-test-constant-failing-filter-handling) | `verify-model-fails-on-declaration-refusal-in-waiting-test` | [Resilient merge-main with AGENTS.md docs, affected Replay token summaries, and waiting.test constant-filter fix](#merge-main-resilience-replay-summary-and-waiting-test-fix) |
 | 2026-12-02 | [`extract-preemit-spec-lint-and-stage-parity`](#extract-preemit-spec-lint-and-stage-parity) | `fail-fast-spec-lint-and-stage-parity` | [Pre-emit spec lint and Stage-0 parity in extract, Map-cached quote verification, and actionable hints in history plan and policy](#extract-lint-quote-cache-and-diagnostic-hints) |
 | 2026-12-02 | [`ast-reanchor-reach-known-files-and-mutate-ignore-stale`](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) | `known-files-for-map-ast-reanchor-111-and-mutate-ignore-stale` | [Fix affected --map --only fan-out via knownFilesForMap, switch mutation re-anchoring to TypeScript AST tokenization (ratcheting ceiling to 111), and add mutate --ignore-stale](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) |
 | 2026-12-02 | [`post-merge-ff-sentinel-guard`](#post-merge-ff-sentinel-guard) | `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep` | [Skip post-merge generated regeneration on fast-forward pulls and clear stale sentinels before merge-main](#post-merge-ff-sentinel-guard) |
@@ -370,6 +373,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`atomic-extract-and-stage0-guard`](#atomic-extract-and-stage0-guard) | `two-phase-atomic-extract-with-stage0-parity-and-operator-guards` | [DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage](#devex-hardening) |
 | 2026-12-02 | [`inclusion-structural-same-schema`](#inclusion-structural-same-schema) | `kind-tagged-structural-schema-equality` | [DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage](#devex-hardening) |
 | 2026-12-02 | [`policy-stdlib-docs-gate`](#policy-stdlib-docs-gate) | `unified-policy-check-for-stdlib-docs-arity-and-messages` | [DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage](#devex-hardening) |
+| 2026-12-02 | [`friction-ledger-semantic-union-merge`](#friction-ledger-semantic-union-merge) | `semantic-id-keyed-union-in-lion-generated` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
+| 2026-12-02 | [`plan-validates-outer-notes-schema`](#plan-validates-outer-notes-schema) | `validate-notes-against-history-core` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
+| 2026-12-02 | [`merge-spec-scoping-friction-union-and-timeout-leaf`](#merge-spec-scoping-friction-union-and-timeout-leaf) | `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf` | [Scope extract --changed during 2-parent merges, auto union-merge policy/friction.json by id, and decouple grid/skill tests from reach.ts via timeout.ts](#merge-spec-scoping-friction-union-and-timeout-leaf) |
 
 <a id="program-representation"></a>
 
@@ -8355,6 +8361,59 @@ Now: `emit-one-line-start-done-progress-while-buffering-full-output`.
 
 - 2026-12-02 `live-parallel-progress-streaming-in-affected-run`: `emit-one-line-start-done-progress-while-buffering-full-output` over `buffer-silently-until-all-workers-finish-or-interleave-raw-stdout`: "Add pure `formatParallelProgress` in `packages/metrics/src/affected-cli.ts` so parallel `runPicked` emits immediate timestamped `[start]` and `[done]` progress lines while keeping grouped command output intact, verified by property tests in `packages/metrics/src/tests/affected.test.ts`." (`formatting-resilient-probes-merge-retry-and-parallel-progress.json`)
 
+<a id="affected-run-failure-replay-summary"></a>
+
+## affected-run-failure-replay-summary
+
+Now: `capture-and-summarize-fail-lines-and-replay-tokens`.
+
+- 2026-12-02 `affected-run-failure-replay-summary`: `capture-and-summarize-fail-lines-and-replay-tokens` over `buried-replay-tokens-in-raw-scrollback`: "Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`." (`merge-main-resilience-replay-summary-and-waiting-test-fix.json`)
+
+<a id="merge-main-resilience-replay-summary-and-waiting-test-fix"></a>
+
+### Resilient merge-main with AGENTS.md docs, affected Replay token summaries, and waiting.test constant-filter fix
+
+Recorded 2026-12-02 in `history/notes/merge-main-resilience-replay-summary-and-waiting-test-fix.json`.
+
+**Context.** Two recurring friction points surfaced during multi-worktree development and pre-commit verification: (1) `bun run merge-main` was not documented in `AGENTS.md`, blocked fast-forward whenever `.husky/post-merge` legitimately regenerated generated files (`CHANGELOG.md`, `DECISIONS.md`, `docs/changelog.html`), and exited immediately when a concurrent worktree advanced `main` during the merge pre-commit hook; and (2) `packages/core/src/logic/tests/waiting.test.ts` had a rare non-deterministic fast-check flake in `"rejects exactly the facts its filter is true for"` (and `"explains each answer..."`) because both unconditionally asserted `setup.ok === true` even when `booleanOf(2, ANY)` generated a constant-failing filter independent of `?x` (which the engine intentionally refuses at declaration time, as tested later in the same file), while `packages/metrics/src/affected-cli.ts` did not surface `FAIL` titles or fast-check `Replay:` tokens in a failure summary at the end of `affected --run`.
+
+**Decision.** Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`. Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`. Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`.
+
+**Consequences.** Worktrees merge into `main` cleanly with `bun run merge-main` even when `.husky/post-merge` refreshes generated files or a concurrent session lands on `main`. Any property test failure during `affected --run` ends with its exact `Replay:` token immediately visible, and `waiting.test.ts` no longer flakes on rare constant-failing generated filters.
+
+**Alternatives considered.**
+
+- Filter out constant-failing expressions from `booleanOf` in `expressions.ts`. Keeping constant-failing expressions in `booleanOf` exercises real declaration-time rejection paths in the engine; checking that `substitute(filter, input).ok === false` for every input when `setup.ok === false` tests the true semantic invariant without weakening generator coverage.
+- Leave `bun run merge-main` single-attempt without committing post-merge generated files. Since `.husky/post-merge` automatically regenerates `CHANGELOG.md`, `DECISIONS.md`, and `docs/changelog.html`, refusing on generated-only dirty files forces manual intervention on almost every non-trivial merge.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-main-post-merge-commit-and-retry`: `document-merge-main-auto-commit-generated-and-bounded-retry`. "Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`."
+- Stated, not checked by running Lion: decided `affected-run-failure-replay-summary`: `capture-and-summarize-fail-lines-and-replay-tokens`. "Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`."
+- Stated, not checked by running Lion: decided `waiting-test-constant-failing-filter-handling`: `verify-model-fails-on-declaration-refusal-in-waiting-test`. "Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`."
+- Holds when Lion is run: rule `merge-main-documented-and-resilient` holds. "Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`."
+- Holds when Lion is run: rule `affected-run-surfaces-replay-tokens` holds. "Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`."
+- Holds when Lion is run: rule `waiting-test-verifies-constant-failing-filter-refusal` holds. "Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`."
+- Holds when Lion is run: `merge-main-documented-and-retry-resilient` is `resilient`. "Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`."
+- Holds when Lion is run: `affected-surfaces-vitest-replay-tokens` is `surfaced`. "Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`."
+- Holds when Lion is run: `waiting-test-handles-constant-failing-filters` is `handled`. "Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`."
+
+<a id="merge-main-post-merge-commit-and-retry"></a>
+
+## merge-main-post-merge-commit-and-retry
+
+Now: `document-merge-main-auto-commit-generated-and-bounded-retry`.
+
+- 2026-12-02 `merge-main-post-merge-commit-and-retry`: `document-merge-main-auto-commit-generated-and-bounded-retry` over `single-attempt-merge-main-blocking-on-post-merge-generated-files`: "Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`." (`merge-main-resilience-replay-summary-and-waiting-test-fix.json`)
+
+<a id="waiting-test-constant-failing-filter-handling"></a>
+
+## waiting-test-constant-failing-filter-handling
+
+Now: `verify-model-fails-on-declaration-refusal-in-waiting-test`.
+
+- 2026-12-02 `waiting-test-constant-failing-filter-handling`: `verify-model-fails-on-declaration-refusal-in-waiting-test` over `unconditional-setup-ok-or-weakening-generator`: "Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`." (`merge-main-resilience-replay-summary-and-waiting-test-fix.json`)
+
 <a id="extract-preemit-spec-lint-and-stage-parity"></a>
 
 ## extract-preemit-spec-lint-and-stage-parity
@@ -8511,3 +8570,70 @@ Now: `kind-tagged-structural-schema-equality`.
 Now: `unified-policy-check-for-stdlib-docs-arity-and-messages`.
 
 - 2026-12-02 `policy-stdlib-docs-gate`: `unified-policy-check-for-stdlib-docs-arity-and-messages` over `separate-docs-check-only`: "collect `docStdlibEntries` (`doc_stdlib_entry`) from `docs-model/pages/reference/standard-library.json` in `packages/metrics/src/policy.ts` and derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`" (`devex-hardening.json`)
+
+<a id="friction-ledger-semantic-union-merge"></a>
+
+## friction-ledger-semantic-union-merge
+
+Now: `semantic-id-keyed-union-in-lion-generated`.
+
+- 2026-12-02 `friction-ledger-semantic-union-merge`: `semantic-id-keyed-union-in-lion-generated` over `manual-json-merge-conflicts`: "Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes." (`plan-notes-schema-and-friction-union-merge.json`)
+
+<a id="plan-notes-schema-and-friction-union-merge"></a>
+
+### Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json
+
+Recorded 2026-12-02 in `history/notes/plan-notes-schema-and-friction-union-merge.json`.
+
+**Context.** Two concrete agent-friction gaps surfaced during the previous improvement run. First, bun run history plan validated each claim's says object against Says in 01-frame.src.json, but did not validate the outer note object against the Notes schema in history/core.json; adding an unexpected top-level field such as date passed history plan cleanly and only failed later during bun run history write. Second, concurrent multi-worktree merges into main conflicted on policy/friction.json whenever two branches appended new friction_lesson facts.
+
+**Decision.** Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys. Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes. Record both lessons as promoted gates in policy/friction.json.
+
+**Consequences.** Malformed decision notes fail immediately at step 1 in bun run history plan with exact allowed-key hints, and concurrent worktrees promoting friction lessons merge cleanly without manual conflict resolution while preserving conflict detection on true same-id edits.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `plan-validates-outer-notes-schema`: `validate-notes-against-history-core`. "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys."
+- Holds when Lion is run: rule `history-plan-validates-outer-notes-schema` holds. "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys."
+- Stated, not checked by running Lion: decided `friction-ledger-semantic-union-merge`: `semantic-id-keyed-union-in-lion-generated`. "Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes."
+- Holds when Lion is run: rule `friction-ledger-uses-semantic-union-merge-driver` holds. "Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes."
+
+<a id="plan-validates-outer-notes-schema"></a>
+
+## plan-validates-outer-notes-schema
+
+Now: `validate-notes-against-history-core`.
+
+- 2026-12-02 `plan-validates-outer-notes-schema`: `validate-notes-against-history-core` over `validate-says-only`: "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys." (`plan-notes-schema-and-friction-union-merge.json`)
+
+<a id="merge-spec-scoping-friction-union-and-timeout-leaf"></a>
+
+## merge-spec-scoping-friction-union-and-timeout-leaf
+
+Now: `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf`.
+
+- 2026-12-02 `merge-spec-scoping-friction-union-and-timeout-leaf`: `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf` over `skip-extract-on-merges`, `ours-or-theirs-friction-overwrite`: "Resolve all three cleanly. First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure. Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated. Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts. Record all three promoted lessons in policy/friction.json." (`merge-spec-scoping-friction-union-and-timeout-leaf.json`)
+
+<a id="merge-spec-scoping-friction-union-and-timeout-leaf"></a>
+
+### Scope extract --changed during 2-parent merges, auto union-merge policy/friction.json by id, and decouple grid/skill tests from reach.ts via timeout.ts
+
+Recorded 2026-12-02 in `history/notes/merge-spec-scoping-friction-union-and-timeout-leaf.json`.
+
+**Context.** Three concrete sources of merge and pre-commit latency appeared while landing 0a13144: (1) listChangedSpecFiles() in packages/metrics/src/extract-ts.ts diffed solely against HEAD without checking MERGE_HEAD, so merging a main commit that touched packages/metrics/src/extract-ts.ts or 14 specs forced pre-commit to re-verify up to all 150 specs and 219 kernel-checked theorems even when our branch touched zero specs and zero compiler files; (2) concurrent branches appending distinct friction_lesson rows to policy/friction.json caused both merge-main and regen --resolve-generated to abort with a manual conflict even though rows are uniquely keyed by id; and (3) heavy tests (grid.test.ts, grid-shard-2/3/4.test.ts via grid-shared.ts, reasoning-skill.test.ts, research-skill.test.ts) imported loadScaledTimeout/scaledTestTimeout/traceTimeoutScale from the 1,145-line packages/metrics/src/reach.ts module, pulling 30-45s grid shards into every reach.ts edit.
+
+**Decision.** Resolve all three cleanly. First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure. Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated. Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts. Record all three promoted lessons in policy/friction.json.
+
+**Consequences.** Non-spec merge commits verify 0 specs instead of 14-150 specs (saving minutes per merge) while remaining 100% sound for conflict resolutions and cross-branch spec/compiler interactions; concurrent policy/friction.json additions auto-merge cleanly inside merge-main and regen --resolve-generated; and reach.ts edits no longer pull 30-45s grid shards or skill suites into pre-commit.
+
+**Alternatives considered.**
+
+- Skip extract --changed --check entirely during merge commits. Unsound when a merge resolves spec conflicts or combines compiler changes on one branch with spec changes on the other.
+- Always accept --theirs or --ours on policy/friction.json conflicts. Silently drops concurrent friction lessons from one branch instead of preserving both branches' distinct id-keyed rows.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-spec-scoping-friction-union-and-timeout-leaf`: `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf`. "Resolve all three cleanly. First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure. Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated. Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts. Record all three promoted lessons in policy/friction.json."
+- Holds when Lion is run: rule `extract-changed-uses-3-way-merge-spec-scoping` holds. "First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure."
+- Holds when Lion is run: rule `merge-main-and-regen-union-merge-friction-json` holds. "Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated."
+- Holds when Lion is run: rule `heavy-metrics-tests-import-timeout-leaf-not-reach` holds. "Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts."

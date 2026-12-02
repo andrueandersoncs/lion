@@ -11,6 +11,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   runAllExtractions,
+  selectMergeSpecFiles,
   validateSpecExpressions,
   verifyAndExtractSpec,
   verifyBootstrapFixedPoint,
@@ -620,5 +621,81 @@ describe("verified Lion -> TypeScript extractor", () => {
         }
       }),
     { arbitrary: { runs: 6 } }
+  );
+
+  it.prop(
+    "selectMergeSpecFiles skips already-verified one-sided MERGE_HEAD specs/compiler edits while staying sound on conflicts and cross-branch interactions",
+    {
+      conflictCompiler: Arbitrary.schema(Schema.Boolean),
+      conflictSpec: Arbitrary.schema(Schema.Boolean),
+      headCompiler: Arbitrary.schema(Schema.Boolean),
+      headSpec: Arbitrary.schema(Schema.Boolean),
+      otherCompiler: Arbitrary.schema(Schema.Boolean),
+      otherSpec: Arbitrary.schema(Schema.Boolean),
+    },
+    ({
+      conflictCompiler,
+      conflictSpec,
+      headCompiler,
+      headSpec,
+      otherCompiler,
+      otherSpec,
+    }) => {
+      const allRelSpecs = [
+        "specs/a.lion.json",
+        "specs/b.lion.json",
+        "specs/c.lion.json",
+      ];
+      const targetToSpec = new Map<string, string>([
+        ["packages/core/src/a.ts", "specs/a.lion.json"],
+        ["packages/core/src/b.ts", "specs/b.lion.json"],
+        ["packages/core/src/c.ts", "specs/c.lion.json"],
+      ]);
+      const dependents = new Map<string, readonly string[]>([
+        ["specs/a.lion.json", ["specs/c.lion.json"]],
+      ]);
+      const compilerFile = "packages/metrics/src/extract-ts.ts";
+      const sets = {
+        conflict: [
+          ...(conflictCompiler ? [compilerFile] : []),
+          ...(conflictSpec ? ["specs/a.lion.json"] : []),
+        ],
+        head: [
+          "packages/metrics/src/reach.ts",
+          ...(headCompiler ? [compilerFile] : []),
+          ...(headSpec ? ["specs/a.lion.json"] : []),
+        ],
+        other: [
+          "packages/history/src/cache.ts",
+          ...(otherCompiler ? [compilerFile] : []),
+          ...(otherSpec ? ["packages/core/src/b.ts"] : []),
+        ],
+      };
+      const got = selectMergeSpecFiles({
+        allRelSpecs,
+        dependents,
+        sets,
+        targetToSpec,
+      });
+
+      if (conflictCompiler) {
+        expect(got).toStrictEqual(allRelSpecs);
+        return;
+      }
+      const want = new Set<string>();
+      if (
+        conflictSpec ||
+        (otherCompiler && headSpec) ||
+        (headSpec && otherSpec)
+      ) {
+        want.add("specs/a.lion.json");
+        want.add("specs/c.lion.json");
+      }
+      if ((headCompiler && otherSpec) || (headSpec && otherSpec)) {
+        want.add("specs/b.lion.json");
+      }
+      expect(got).toStrictEqual(allRelSpecs.filter((s) => want.has(s)));
+    },
+    { arbitrary: { runs: 64 } }
   );
 });
