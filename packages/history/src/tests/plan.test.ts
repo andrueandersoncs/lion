@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import { unexpectedNoArgCommandError } from "../../history.ts";
 import {
   buildPlanScaffold,
   type CommitSummary,
@@ -694,5 +695,29 @@ describe("plan evaluation in Lion", () => {
       }
     },
     { arbitrary: { runs: 12 } }
+  );
+
+  it.prop(
+    "unexpectedNoArgCommandError rejects stray positional args on check/write with a bunx vitest run hint and permits other commands",
+    {
+      arg: Arbitrary.schema(
+        Schema.Literals(["src/tests/plan.test.ts", "foo", "--watch"])
+      ),
+      command: Arbitrary.schema(
+        Schema.Literals(["check", "write", "plan", "ask", "merge-probes"])
+      ),
+      hasArgs: flagArb,
+    },
+    ({ arg, command, hasArgs }) => {
+      const err = unexpectedNoArgCommandError(command, hasArgs ? [arg] : []);
+      if ((command === "check" || command === "write") && hasArgs) {
+        expect(err).toBeDefined();
+        expect(err).toContain(arg);
+        expect(err).toContain("bunx vitest run");
+      } else {
+        expect(err).toBeUndefined();
+      }
+    },
+    { arbitrary: { runs: 25 } }
   );
 });
