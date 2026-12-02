@@ -1,8 +1,8 @@
 /**
  * The interop grid as a property (shard 1/4, plus sharding, timeout scaling,
  * and `substitute` properties). Shards 2–4 and full-grid meta properties run
- * in parallel Vitest workers via `grid-shard-{2,3,4}.test.ts` and
- * `grid-meta.test.ts`.
+ * in parallel Vitest workers via `grid-shard-{2,3,4}.test.ts`,
+ * `grid-meta.test.ts`, and `grid-known.test.ts`.
  */
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect } from "effect";

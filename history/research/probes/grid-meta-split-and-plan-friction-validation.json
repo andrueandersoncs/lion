@@ -1,0 +1,63 @@
+[
+  {
+    "case": "grid-meta-parallel-split-workers",
+    "area": "tests",
+    "program": [
+      "begin",
+      ["define", "testFiles", ["repo/files", "packages/metrics/src/tests"]],
+      ["define", "meta", ["repo/read", "packages/metrics/src/tests/grid-meta.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "testFiles", "packages/metrics/src/tests/grid-meta.test.ts"],
+            ["array/includes?", "testFiles", "packages/metrics/src/tests/grid-known.test.ts"],
+            ["boolean/not", ["string/includes", "meta", "lists as known only cells that are exceptions"]]
+          ],
+          ["quote", "split"]
+        ],
+        ["else", ["quote", "combined"]]
+      ]
+    ]
+  },
+  {
+    "case": "plan-topic-friction-ledger-validation",
+    "area": "process",
+    "program": [
+      "begin",
+      ["define", "plan", ["repo/read", "packages/history/src/plan.ts"]],
+      ["define", "frictionFiles", ["repo/files", "policy/friction/*.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "plan", "export const validateTopicFrictionLedger"],
+            ["string/includes", "plan", "validateTopicFrictionLedger("],
+            [
+              "array/includes?",
+              "frictionFiles",
+              "policy/friction/grid-meta-split-and-plan-friction-validation.json"
+            ]
+          ],
+          ["quote", "validated"]
+        ],
+        ["else", ["quote", "unvalidated"]]
+      ]
+    ]
+  },
+  {
+    "feature": "plan-topic-friction-validation",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "plan", ["repo/read", "packages/history/src/plan.ts"]],
+      [
+        "and",
+        ["string/includes", "plan", "export const validateTopicFrictionLedger"],
+        ["string/includes", "plan", "validateTopicFrictionLedger("]
+      ]
+    ]
+  }
+]

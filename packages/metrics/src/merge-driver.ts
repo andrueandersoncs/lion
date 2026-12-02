@@ -24,12 +24,43 @@ import {
   HISTORY_OUTPUT_FILES,
   STATIC_GENERATED_FILES,
 } from "./regen.ts";
+import { REPOSITORY } from "./sources.ts";
 
 export const GENERATED_MERGE_DRIVER_NAME = "lion-generated";
 export const GENERATED_MERGE_DRIVER_CMD =
   "bun run packages/metrics/merge-generated.ts %O %A %B %P";
 export const MERGED_SENTINEL_NAME = "lion-generated-merged";
 export const FRICTION_LEDGER_PATH = "policy/friction.json";
+
+/** Git environment variables exported by hooks that override `cwd` repository discovery. */
+export const REPO_GIT_ENV_KEYS: ReadonlySet<string> = new Set([
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_COMMON_DIR",
+  "GIT_DIR",
+  "GIT_INDEX_FILE",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_WORK_TREE",
+]);
+
+/** Returns a copy of `env` stripped of repository-pinning `GIT_*` hook variables. */
+export const cleanGitEnv = (
+  env: NodeJS.ProcessEnv = process.env
+): NodeJS.ProcessEnv =>
+  Object.fromEntries(
+    Object.entries(env).filter(([key]) => !REPO_GIT_ENV_KEYS.has(key))
+  );
+
+/**
+ * Returns `env` sanitized for spawning `git` in `cwd`: strips outer hook
+ * `GIT_DIR` / `GIT_INDEX_FILE` / `GIT_WORK_TREE` variables whenever `cwd`
+ * points outside `repoRoot` (such as a temp repo in tests or another worktree).
+ */
+export const gitEnvForCwd = (
+  cwd: string,
+  repoRoot: string = REPOSITORY,
+  env: NodeJS.ProcessEnv = process.env
+): NodeJS.ProcessEnv =>
+  resolve(cwd) === resolve(repoRoot) ? env : cleanGitEnv(env);
 
 const HISTORY_OUTPUT_SET = new Set<string>(HISTORY_OUTPUT_FILES);
 
@@ -38,10 +69,11 @@ export const resolveGitDir = (
   repoRoot: string,
   env?: NodeJS.ProcessEnv
 ): string | undefined => {
+  const effectiveEnv = env === undefined ? gitEnvForCwd(repoRoot) : env;
   const res = spawnSync("git", ["rev-parse", "--git-dir"], {
     cwd: repoRoot,
     encoding: "utf8",
-    ...(env === undefined ? {} : { env }),
+    env: effectiveEnv,
   });
   const dir = res.status === 0 ? res.stdout.trim() : "";
   return dir.length > 0 ? resolve(repoRoot, dir) : undefined;
@@ -56,7 +88,7 @@ export const installMergeDriver = (
   const opts = {
     cwd: repoRoot,
     encoding: "utf8" as const,
-    ...(env === undefined ? {} : { env }),
+    env: env === undefined ? gitEnvForCwd(repoRoot) : env,
   };
   const setName = spawnSync(
     "git",
