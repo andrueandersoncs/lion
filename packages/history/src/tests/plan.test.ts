@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
@@ -6,9 +9,25 @@ import {
   formatPlanReport,
   formatSaysSchemaHint,
   probeFailureHint,
+  validateTopicFrictionLedger,
 } from "../plan.ts";
 import type { Probe } from "../probes.ts";
 import type { Notes } from "../record.ts";
+
+const LESSON_ID_RE = /^[a-z][a-z0-9-]{2,10}$/;
+
+const gateRefFor = (
+  gateKind: "file" | "policy" | "probe",
+  gateExists: boolean
+): string => {
+  if (gateKind === "probe") {
+    return gateExists ? "probe:known-probe" : "probe:missing-probe";
+  }
+  if (gateKind === "policy") {
+    return gateExists ? "policy:known-policy-kind" : "policy:missing-kind";
+  }
+  return gateExists ? "gate-file.ts" : "missing-file.ts";
+};
 
 const outcomeArb = Arbitrary.schema(
   Schema.Literals(["enabled", "disabled", "fast", "strict"])
@@ -371,6 +390,133 @@ describe("plan evaluation in Lion", () => {
           expect(hint).toBeUndefined();
         }
       }),
+    { arbitrary: { runs: 12 } }
+  );
+
+  it.prop(
+    "validateTopicFrictionLedger checks source, status, cross-file duplicate IDs, and promoted gate backing",
+    {
+      dupMode: Arbitrary.schema(
+        Schema.Literals(["none", "self", "legacy", "peer"])
+      ),
+      gateExists: flagArb,
+      gateKind: Arbitrary.schema(Schema.Literals(["probe", "policy", "file"])),
+      id: Arbitrary.schema(Schema.String.check(Schema.isPattern(LESSON_ID_RE))),
+      source: Arbitrary.schema(Schema.Literals(["human", "agent", "bot"])),
+      status: Arbitrary.schema(
+        Schema.Literals(["open", "promoted", "wontfix", "retired"])
+      ),
+    },
+    ({ dupMode, gateExists, gateKind, id, source, status }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-plan-friction-"));
+      try {
+        mkdirSync(join(root, "policy/friction"), { recursive: true });
+        writeFileSync(
+          join(root, "policy/repo-invariants.json"),
+          JSON.stringify([
+            "begin",
+            [
+              "rule",
+              ["policy_violation", "known-policy-kind", "?s", "?d"],
+              ["fact", "x"],
+            ],
+          ])
+        );
+        if (gateKind === "file" && gateExists) {
+          writeFileSync(join(root, "gate-file.ts"), "export const ok = 1;\n");
+        }
+        const gateRef = gateRefFor(gateKind, gateExists);
+
+        const lesson = [
+          "friction_lesson",
+          id,
+          source,
+          "process",
+          status,
+          "packages/history/src/plan.ts",
+          gateRef,
+        ];
+        const topicAtoms = dupMode === "self" ? [lesson, lesson] : [lesson];
+        writeFileSync(
+          join(root, "policy/friction/demo-topic.json"),
+          JSON.stringify(["begin", ["fact", ...topicAtoms]])
+        );
+        if (dupMode === "legacy") {
+          writeFileSync(
+            join(root, "policy/friction.json"),
+            JSON.stringify(["begin", ["fact", lesson]])
+          );
+        } else if (dupMode === "peer") {
+          writeFileSync(
+            join(root, "policy/friction/other-topic.json"),
+            JSON.stringify(["begin", ["fact", lesson]])
+          );
+        }
+
+        const probes: Probe[] = [
+          {
+            area: "process",
+            case: "known-probe",
+            program: ["quote", "ok"],
+          },
+        ];
+
+        expect(
+          validateTopicFrictionLedger(root, "absent-topic", probes)
+        ).toEqual([]);
+
+        const errors = validateTopicFrictionLedger(root, "demo-topic", probes);
+        const validSource = source === "human" || source === "agent";
+        const validStatus =
+          status === "open" || status === "promoted" || status === "wontfix";
+        const hasDup = dupMode !== "none";
+        const unbackedPromoted = status === "promoted" && !gateExists;
+
+        expect(errors.some((e) => e.includes("invalid source"))).toBe(
+          !validSource
+        );
+        expect(errors.some((e) => e.includes("invalid status"))).toBe(
+          !validStatus
+        );
+        expect(
+          errors.some((e) => e.includes("duplicate friction_lesson"))
+        ).toBe(hasDup);
+        expect(errors.some((e) => e.includes("unbacked gate"))).toBe(
+          unbackedPromoted
+        );
+        if (validSource && validStatus && !hasDup && !unbackedPromoted) {
+          expect(errors).toEqual([]);
+        }
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "validateTopicFrictionLedger rejects malformed JSON, non-begin programs, and malformed friction_lesson atoms",
+    {
+      badBody: Arbitrary.schema(
+        Schema.Literals([
+          "{not json",
+          '{"not": "an array"}',
+          '["begin", ["rule", ["x"]]]',
+          '["begin", ["fact", ["friction_lesson", "short"]]]',
+        ])
+      ),
+    },
+    ({ badBody }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-plan-friction-bad-"));
+      try {
+        mkdirSync(join(root, "policy/friction"), { recursive: true });
+        writeFileSync(join(root, "policy/friction/bad-topic.json"), badBody);
+        const errors = validateTopicFrictionLedger(root, "bad-topic", []);
+        expect(errors.length).toBeGreaterThan(0);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
     { arbitrary: { runs: 12 } }
   );
 });
