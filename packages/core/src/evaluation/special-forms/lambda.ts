@@ -8,6 +8,7 @@
 import { Effect, Option } from "effect";
 import { atLeast, counted, leaving, type UnboundNameError, wrongCount } from "@/errors/evaluation";
 import { nameOrString, readsAsName } from "@/evaluation/base-forms/primitive";
+import { shouldElideSite } from "@/evaluation/contract-elision-kernel";
 import { andThen, type Compiled, DEEPEST, Pending, runAll, toEffect } from "@/evaluation/compiled";
 import { asWritten, type Environment, lookup, makingScope, predeclare, type Scope, scopeWith, UNBOUND } from "@/evaluation/environment";
 import { compile } from "@/evaluation/evaluate";
@@ -30,6 +31,8 @@ interface Lambda {
   /** The name the `define` that bound it gave it, for its failures. */
   name: string | undefined;
   readonly parameters: readonly string[];
+  /** AST-site-keyed proven contract check sites elided at runtime. */
+  provenSites?: Set<string>;
   /** Whether its one parameter is bound to the list of every argument. */
   readonly rest: boolean;
   /** The scope its form is written in, which settles what its strings mean. */
@@ -199,7 +202,7 @@ const runBody = (lambda: Lambda, args: readonly unknown[], depth: number, meter?
   lambda.compiled ??= compile(lambda.body, asWritten(scope));
   const result = lambda.compiled(scope, (depth + 1));
   const returnSchema = lambda.contract?.returns;
-  if (returnSchema !== undefined) {
+  if ((returnSchema !== undefined) && !(shouldElideSite(((lambda.provenSites !== undefined) && lambda.provenSites.has("return")), true))) {
     return checkReturn(lambda, result, returnSchema, depth);
   }
   return (result instanceof Pending) && !((result instanceof Called)) ? blameLambda(lambda, result) : result;
@@ -587,6 +590,22 @@ export const suspend = (form: LionExpressionType, environment: Environment, comp
 export const suspendArguments = (args: readonly unknown[]) => {
   const closed = new Map<unknown, unknown>();
   return Effect.forEach(args, ((arg) => close(arg, closed)));
+};
+
+/** Records an AST-site-keyed proven contract site on a Lion lambda so that specific proven runtime check site is elided. */
+export const markProvenSite = (value: unknown, site: string): boolean => {
+  if ((typeof value) !== "function") {
+    return false;
+  }
+  const lambda = LAMBDAS.get((value as object));
+  if (lambda === undefined) {
+    return false;
+  }
+  if (lambda.provenSites === undefined) {
+    lambda.provenSites = new Set();
+  }
+  lambda.provenSites.add(site);
+  return true;
 };
 
 /** What a call gave that needs Effect. A body that gives it back as it is made the call in tail position, so its own frame is gone, as in Scheme: it adds nothing to the call, not even its name to a failure. */

@@ -1,0 +1,7 @@
+[
+  "begin",
+  ["define", "capAdd", ["lambda", ["a", "b"], ["cond", [["number/greaterThan", ["number/add", "a", "b"], 10], 10], ["else", ["number/add", "a", "b"]]]]],
+  ["define", "commProof", ["proof/prove", ["not", ["exists", ["?a", "?b"], ["and", ["schema/fits?", "?a", "value/integer?"], ["schema/fits?", "?b", "value/integer?"], ["not", ["=", ["capAdd", "?a", "?b"], ["capAdd", "?b", "?a"]]]]]]]],
+  ["define", "mergeErr", ["func/catch", ["lambda", [], ["relation", "capped", ["k", "v"], {"key": "k", "merge": {"v": "capAdd"}}]], ["lambda", ["e"], "e"]]],
+  {"commProved": ["object/get", "commProof", "proved"], "commValid": ["proof/valid?", "commProof"], "mergeResult": "mergeErr"}
+]

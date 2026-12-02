@@ -67,6 +67,33 @@
     ],
     [
       "friction_lesson",
+      "history-probe-cache-stale-dist-errors",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/cache.ts",
+      "probe:history-probe-cache-dist-and-no-errors"
+    ],
+    [
+      "friction_lesson",
+      "post-merge-dirty-generated-changelog",
+      "agent",
+      "merge",
+      "promoted",
+      "packages/metrics/merge-main.ts",
+      "probe:merge-main-precommit-regen-zero-dirty-tree"
+    ],
+    [
+      "friction_lesson",
+      "research-readme-dropped-concurrent-rows",
+      "human",
+      "research",
+      "promoted",
+      "research/README.md",
+      "probe:research-readme-union-merge-and-run-coverage"
+    ],
+    [
+      "friction_lesson",
       "only-trace-new-file-fanout",
       "agent",
       "metrics",

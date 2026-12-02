@@ -13,6 +13,7 @@ import { appTermId, checkCongruenceCertificate, type CongruenceCertificate, EGra
 import { type NumberSym, numberSym, polyAdd, polyMul, polySub } from "@/logic/polynomial";
 import { evaluateCmp } from "@/logic/polynomial-ops";
 import { type BoolEncodeContext, type BoolEncodeHooks, checkRupCertificate, encodeBoolFormula, freshSatVar, type RupCertificate, solveSat } from "@/logic/sat";
+import { arenaNextSize, isValidRlimit, nextRlimitUsed, rlimitExceeded } from "@/logic/smt-arena-kernel";
 import { blastBvPredicate, type BvContext, checkAdtAxiomCertificate, checkAdtEqualities, decodeBvModel, isBvExpr, isBvPredicate, isValidBvWidth, skolemizeFormula } from "@/logic/smt-theories";
 import { checkArrayAxiomCertificate as checkArrayAxiomKernel, checkArrayExtCertificate as checkArrayExtKernel, checkForallInstCertificate as checkForallInstKernel, substituteBoundVars } from "@/logic/smt-theory-kernel";
 import { constant, type Constraint, fromNumber, type Relation, solve, type Sort, toNumber, variable } from "@/logic/solver";
@@ -78,10 +79,12 @@ export interface DpllTCertificate {
 }
 
 export interface SmtResult {
+  readonly arenaNodes?: number;
   readonly model?: Readonly<Record<string, unknown>>;
   readonly proof?: DpllTCertificate;
   readonly proved?: boolean;
-  readonly reason?: "decision-limit" | "incomplete-theory" | "quantifiers" | "round-limit" | "uncertified";
+  readonly reason?: "decision-limit" | "incomplete-theory" | "quantifiers" | "rlimit" | "round-limit" | "uncertified";
+  readonly rlimitUsed?: number;
   readonly satisfiable: boolean;
   readonly unknown?: boolean;
 }
@@ -1276,9 +1279,33 @@ const runDpllTLoop = (state: DpllTState): Effect.Effect<SmtResult, EvaluationErr
   return unknownSmtResult("round-limit");
 });
 
-/** Solves an SMT formula via lazy DPLL(T) over SAT + LIA/LRA + polynomial SOS + EUF congruence closure + Theory of Arrays with Extensionality + Bit-Vectors + Algebraic Datatypes + iterative E-graph `forall` E-matching + Skolemization, returning a model, a kernel-verifiable `DpllTCertificate`, or `unknown`. */
+const walkArena = (x: unknown, seen: Set<string>, state: { size: number }): void => {
+  const key = JSON.stringify(x);
+  const present = seen.has(key);
+  state.size = arenaNextSize(state.size, present);
+  if (present) {
+    return;
+  }
+  seen.add(key);
+  if (Array.isArray(x)) {
+    for (const item of x) {
+      walkArena(item, seen, state);
+    }
+  }
+};
+
+/** Interns every sub-expression of an SMT formula into a hash-consed arena and returns its deduplicated node count. */
+const countArenaNodes = (node: unknown): number => {
+  const seen = new Set<string>();
+  const state = { "size": 0 };
+  walkArena(node, seen, state);
+  return state.size;
+};
+
+/** Solves an SMT formula via lazy DPLL(T) over SAT + LIA/LRA + polynomial SOS + EUF congruence closure + Theory of Arrays with Extensionality + Bit-Vectors + Algebraic Datatypes + iterative E-graph `forall` E-matching + Skolemization, returning a model, a kernel-verifiable `DpllTCertificate`, or `unknown` with deterministic `rlimitUsed` and hash-consed `arenaNodes`. */
 export const solveSmt = (input: unknown): Effect.Effect<SmtResult, EvaluationError> =>
   Effect.gen(function* () {
+  const rlimit = isPlainObject(input) && ((typeof input.rlimit) === "number") && isValidRlimit(input.rlimit) ? input.rlimit : 2_000_000;
   const { axioms, bvWidths, constructors, formula, rawFormula, varSorts } = parseSmtInput(input);
   const clauses: number[][] = [];
   const boolVars = new Map<string, number>();
@@ -1288,7 +1315,17 @@ export const solveSmt = (input: unknown): Effect.Effect<SmtResult, EvaluationErr
   const forallInstances = yield* instantiateForallAxioms(formula, state);
   const combinedFormula = forallInstances.length > 0 ? ["and", formula, ...(forallInstances)] : formula;
   registerArrayTerms(combinedFormula, state);
-  return yield* runDpllTLoop(state);
+  const arenaNodes = countArenaNodes(combinedFormula);
+  const initialUsed = nextRlimitUsed(arenaNodes, state.ctx.clauses.length);
+  if (rlimitExceeded(initialUsed, rlimit)) {
+    return { arenaNodes, "reason": "rlimit", "rlimitUsed": initialUsed, "satisfiable": false, "unknown": true };
+  }
+  const res = yield* runDpllTLoop(state);
+  const used = nextRlimitUsed(initialUsed, ((state.lemmas.length + 1) * 100));
+  if (rlimitExceeded(used, rlimit)) {
+    return { arenaNodes, "reason": "rlimit", "rlimitUsed": used, "satisfiable": false, "unknown": true };
+  }
+  return { ...(res), arenaNodes, "rlimitUsed": used };
 });
 
 const checkTheoryLemmaCertificate = (cert: unknown): boolean => {

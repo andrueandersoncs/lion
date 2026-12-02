@@ -130,21 +130,39 @@ const resolveOneMerge = (column: string, kind: string | CustomMerge | readonly u
   return [column, { aci, closed, fn, "id": `custom:${JSON.stringify(kind)}`, "written": kind }] as const;
 });
 
-/** Evaluates any inline merge lambdas and certifies their ACI lattice laws. */
+/** Resolves a bound 2-argument lambda name in a relation merge option into its lambda form so named and inline merge lambdas behave identically. */
+const expandNamedMerge = (kind: string | CustomMerge | readonly unknown[], environment: Environment): string | CustomMerge | readonly unknown[] => {
+  if (((typeof kind) !== "string") || kind.startsWith("aggregate/")) {
+    return kind;
+  }
+  const bound = lookup(environment, kind);
+  if (bound === UNBOUND) {
+    return kind;
+  }
+  const lam = lambdaOf(bound);
+  if ((lam === undefined) || lam.rest || (lam.parameters.length !== 2)) {
+    return kind;
+  }
+  const params = lam.contract?.written ?? lam.parameters;
+  return ["lambda", params, lam.body];
+};
+
+/** Evaluates any inline or named merge lambdas and certifies their ACI lattice laws. */
 const resolveMerges = (name: string, columns: readonly string[], key: readonly string[] | undefined, merge: | readonly (readonly [string, string | CustomMerge | readonly unknown[]])[]
     | undefined, rowSchema: unknown, part: Part, environment: Environment) =>
   Effect.gen(function* () {
   if (merge === undefined) {
     return undefined;
   }
-  const problem = validateRelationParts(name, columns, key, merge);
+  const expanded = merge.map(((entry: readonly [string, string | CustomMerge | readonly unknown[]]) => [entry[0], expandNamedMerge(entry[1], environment)] as readonly [string, string | CustomMerge | readonly unknown[]]));
+  const problem = validateRelationParts(name, columns, key, expanded);
   if (problem !== undefined) {
     return yield* logicError(problem);
   }
   const rowShape = rowSchema === undefined ? undefined : (schemaOf(rowSchema))?.shape;
   const fallbacks = ([lookup(environment, "value/number?"), lookup(environment, "value/boolean?"), lookup(environment, "value/string?")]).filter(((value) => value !== UNBOUND));
   const resolved: (readonly [string, string | CustomMerge])[] = [];
-  for (const [column, kind] of merge) {
+  for (const [column, kind] of expanded) {
     resolved.push((yield* resolveOneMerge(column, kind, rowShape, fallbacks, part, environment)));
   }
   return resolved;

@@ -47,6 +47,24 @@ const PATIENCE = 3;
 const quoted = (value) => ["quote", value];
 
 /**
+ * Normalizes 8-digit YYYYMMDD publication dates to 14-digit YYYYMMDD000000
+ * timestamps so 8-digit dates and 14-digit timestamps compare on one scale,
+ * while leaving null, 14-digit timestamps, and small ordinal test integers as-is.
+ */
+export const normalizePublished = (value) => {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (typeof value === "number" && Number.isInteger(value)) {
+    if (value >= 10_000_000 && value < 100_000_000) {
+      return value * 1_000_000;
+    }
+    return value;
+  }
+  return value;
+};
+
+/**
  * The step that records the notes: one `fact` form, so sources and the
  * claims that cite them go in together. Everything is written as data, so no
  * text in the notes can be read as a name, a variable, or code. The sources
@@ -63,7 +81,7 @@ export const stepOf = (notes, first = 1) => [
       quoted(source.title),
       quoted(source.publisher),
       quoted(source.kind),
-      quoted(source.published ?? null),
+      quoted(normalizePublished(source.published)),
     ]),
     ...(notes.claims ?? []).flatMap((claim) => [
       [
@@ -122,8 +140,22 @@ export const stepOf = (notes, first = 1) => [
  * source's saved text, or whose source has none. `textOf` gives the text
  * saved for a source, or undefined.
  */
-export const problemsOf = (notes, textOf) =>
-  (notes.claims ?? []).flatMap((claim) => {
+export const problemsOf = (notes, textOf) => [
+  ...(notes.sources ?? []).flatMap((source) => {
+    const pub = source.published;
+    if (
+      typeof pub === "number" &&
+      Number.isInteger(pub) &&
+      pub >= 100_000_000 &&
+      pub < 10_000_000_000_000
+    ) {
+      return [
+        `${source.id}: published ${pub} has ambiguous integer precision; use 8-digit YYYYMMDD or 14-digit YYYYMMDDHHMMSS.`,
+      ];
+    }
+    return [];
+  }),
+  ...(notes.claims ?? []).flatMap((claim) => {
     const text = textOf(claim.source);
     if (text === undefined) {
       return [
@@ -135,7 +167,8 @@ export const problemsOf = (notes, textOf) =>
       : [
           `${claim.id}: these words are not in sources/${claim.source}.txt: "${String(claim.quote).slice(0, SHOWN)}"`,
         ];
-  });
+  }),
+];
 
 /**
  * The number of the last source read for a lead in the steps before `name`,
