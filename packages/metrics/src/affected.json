@@ -9,6 +9,7 @@
   ["relation", "mutation", ["mutation", "file"]],
   ["relation", "mutation_test", ["mutation", "test"]],
   ["relation", "new_file", ["file"]],
+  ["relation", "non_runtime_root_file", ["file"]],
 
   ["relation", "in_package", ["change", "file", "package"]],
   [
@@ -84,7 +85,7 @@
     ["picked", "?c", "?t"],
     ["unmapped", "?c", "?f"],
     ["boolean/not", ["string/includes", "?f", "/"]],
-    ["boolean/not", ["string/endsWith", "?f", ".md"]],
+    ["not", ["non_runtime_root_file", "?f"]],
     ["test", "?t", "?_", "?_"]
   ],
 

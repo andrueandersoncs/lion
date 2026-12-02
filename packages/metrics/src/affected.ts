@@ -109,6 +109,23 @@ export interface Picked {
 
 const RULES = join(import.meta.dirname, "affected.json");
 
+/** Root-level lint, editor, and metadata files that cannot alter runtime Vitest execution. */
+export const NON_RUNTIME_ROOT_FILES: ReadonlySet<string> = new Set([
+  ".editorconfig",
+  ".gitignore",
+  ".npmrc",
+  ".prettierignore",
+  ".vscodeignore",
+  "LICENSE",
+  "LICENSE.md",
+  "biome.jsonc",
+]);
+
+/** True when `file` is a root-level non-runtime file (Markdown or lint/editor config). */
+export const isNonRuntimeRootFile = (file: string): boolean =>
+  !file.includes("/") &&
+  (file.endsWith(".md") || NON_RUNTIME_ROOT_FILES.has(file));
+
 /** The rules, as the forms of their program. */
 const rules = (): readonly unknown[] =>
   (JSON.parse(readFileSync(RULES, "utf8")) as unknown[]).slice(1);
@@ -163,12 +180,14 @@ export const programOf = (
     c.files.filter((f) => !wholeOf(c).includes(f));
   const touchedFiles = new Set(asked.flatMap(touchedOf));
   const held = map.files === undefined ? undefined : new Set(map.files);
-  const newFiles = [
+  const allFiles = [
     ...new Set([
       ...asked.flatMap((c) => c.files),
       ...mutations.map((m) => m.file),
     ]),
-  ].filter((f) => held !== undefined && !held.has(f));
+  ];
+  const newFiles = allFiles.filter((f) => held !== undefined && !held.has(f));
+  const nonRuntimeRoots = allFiles.filter(isNonRuntimeRootFile);
   return [
     "begin",
     ...rules(),
@@ -219,6 +238,10 @@ export const programOf = (
     ...fact(
       "new_file",
       newFiles.map((f) => [f])
+    ),
+    ...fact(
+      "non_runtime_root_file",
+      nonRuntimeRoots.map((f) => [f])
     ),
     ...fact(
       "mutation",

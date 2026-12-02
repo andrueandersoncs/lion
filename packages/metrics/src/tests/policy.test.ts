@@ -372,7 +372,7 @@ describe("declarative Lion repo policy gate", () => {
         const hit = report.violations.find(
           (v) => v.kind === "stale-mutation-ratchet"
         );
-        if (stale > 353) {
+        if (stale > 350) {
           expect(report.ok).toBe(false);
           expect(hit).toBeDefined();
           expect(hit?.subject).toBe("packages/metrics/src/mutations.ts");

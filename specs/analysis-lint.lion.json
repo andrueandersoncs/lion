@@ -143,6 +143,41 @@
       ]
     },
     {
+      "name": "STRICT_BOOLEAN_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        "boolean/and",
+        "boolean/or"
+      ]
+    },
+    {
+      "name": "STRICT_READ_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        "repo/read",
+        "repo/json"
+      ]
+    },
+    {
+      "name": "STRICT_GUARD_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        "repo/files",
+        "array/length",
+        "array/empty?",
+        "array/includes?"
+      ]
+    },
+    {
       "name": "q",
       "export": false,
       "afterFunctions": true,
@@ -2675,6 +2710,100 @@
               "?r"
             ]
           ]
+        ],
+        [
+          "rel",
+          "strict_boolean_guard",
+          "at",
+          "op"
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "strict_boolean_guard",
+            "?b",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?b",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "in"
+            ],
+            "?op",
+            [
+              "q",
+              "STRICT_BOOLEAN_OPS"
+            ]
+          ],
+          [
+            "notQuoted",
+            "?b"
+          ],
+          [
+            "array/make",
+            "inside",
+            "?rd",
+            "?b"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?rd",
+            "?read_op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "in"
+            ],
+            "?read_op",
+            [
+              "q",
+              "STRICT_READ_OPS"
+            ]
+          ],
+          [
+            "array/make",
+            "inside",
+            "?gd",
+            "?b"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?gd",
+            "?guard_op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "in"
+            ],
+            "?guard_op",
+            [
+              "q",
+              "STRICT_GUARD_OPS"
+            ]
+          ]
         ]
       ]
     }
@@ -3820,6 +3949,26 @@
                     "?op"
                   ]
                 ]
+              ],
+              [
+                "kv",
+                "strictBooleanGuard",
+                [
+                  "array/make",
+                  "find",
+                  [
+                    "array/make",
+                    "array/make",
+                    "?p",
+                    "?op"
+                  ],
+                  [
+                    "array/make",
+                    "strict_boolean_guard",
+                    "?p",
+                    "?op"
+                  ]
+                ]
               ]
             ]
           ]
@@ -4256,7 +4405,7 @@
                 [
                   "as",
                   "raw",
-                  "{\n        readonly bareVarFact: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly listAsCall: [string, string][];\n        readonly mixedAgg: [string, string][];\n        readonly multiGoal: [string, string][];\n        readonly proxyLength: [string, string][];\n      }"
+                  "{\n        readonly bareVarFact: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly listAsCall: [string, string][];\n        readonly mixedAgg: [string, string][];\n        readonly multiGoal: [string, string][];\n        readonly proxyLength: [string, string][];\n        readonly strictBooleanGuard: [string, string][];\n      }"
                 ]
               ],
               [
@@ -4547,6 +4696,36 @@
                             [
                               "quote",
                               " on string/length (>= 100) without checking string content; pair with a behavioral content predicate such as string/includes or string/matches?."
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "pairWarnings",
+                        [
+                          ".",
+                          "found",
+                          "strictBooleanGuard"
+                        ],
+                        [
+                          "lambda",
+                          [
+                            "_at",
+                            "op"
+                          ],
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "strict-boolean-guard: "
+                            ],
+                            "op",
+                            [
+                              "quote",
+                              " evaluates all arguments eagerly alongside a file/collection guard and repo/read; use short-circuiting \"and\"/\"or\" instead."
                             ]
                           ]
                         ]

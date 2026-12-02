@@ -6,11 +6,17 @@ import { Arbitrary, Effect, Schema } from "effect";
 import {
   type Change,
   type Checked,
+  isNonRuntimeRootFile,
   pick,
   type Reached,
   type ReachMap,
 } from "../affected.ts";
-import { formatReachMapStatus, selectRefreshTargets } from "../affected-cli.ts";
+import {
+  formatReachMapStatus,
+  planPackageRuns,
+  runWithConcurrency,
+  selectRefreshTargets,
+} from "../affected-cli.ts";
 import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
 import {
@@ -48,6 +54,8 @@ const FILES = [
   "docs/page.md",
   "bun.lock",
   "CHANGELOG.md",
+  "biome.jsonc",
+  ".gitignore",
   ...TESTS,
 ];
 
@@ -245,7 +253,7 @@ const model = (
     f === t.test ||
     (unmapped(f) &&
       (inPackage(f).includes(t.package) ||
-        !(f.includes("/") || f.endsWith(".md"))));
+        !(f.includes("/") || isNonRuntimeRootFile(f))));
   const every: Change[] = [
     ...asked,
     ...asMutations.map((x) => ({
@@ -468,7 +476,7 @@ describe("a file the map's commit did not hold", () => {
             expect.arrayContaining([...(before.tests[change.id] ?? [])])
           );
           for (const file of change.files.filter((f) => !held.includes(f))) {
-            const atRoot = !(file.includes("/") || file.endsWith(".md"));
+            const atRoot = !(file.includes("/") || isNonRuntimeRootFile(file));
             const mine = m.tests
               .filter((t) => atRoot || file.startsWith(`${t.package}/`))
               .map((t) => t.test);
@@ -859,5 +867,67 @@ describe("the reach map", () => {
       });
       expect(lines[0]).toContain("active: none");
     }
+  );
+
+  it.prop(
+    "classifies root Markdown and lint/editor configs as non-runtime root files while keeping bun.lock and package.json runtime-global",
+    {
+      config: element([
+        "biome.jsonc",
+        ".editorconfig",
+        ".gitignore",
+        ".prettierignore",
+        "CHANGELOG.md",
+        "README.md",
+      ]),
+      runtimeRoot: element(["bun.lock", "package.json", "tsconfig.json"]),
+      nested: element(["packages/a/biome.jsonc", "docs/README.md"]),
+    },
+    ({ config, nested, runtimeRoot }) => {
+      expect(isNonRuntimeRootFile(config)).toBe(true);
+      expect(isNonRuntimeRootFile(runtimeRoot)).toBe(false);
+      expect(isNonRuntimeRootFile(nested)).toBe(false);
+    }
+  );
+
+  it.effect.prop(
+    "plans per-package runs deterministically and executes runWithConcurrency within the concurrency bound while preserving order",
+    {
+      items: Arbitrary.array(between(1, 50), { maxLength: 10, minLength: 1 }),
+      limit: between(1, 4),
+      m: map,
+    },
+    ({ items, limit, m }) =>
+      Effect.promise(async () => {
+        const plans = planPackageRuns([
+          ...m.tests,
+          {
+            package: "packages/history",
+            packages: [],
+            reaches: [],
+            repository: true,
+            seconds: 1,
+            test: "packages/history: bun run check",
+          },
+        ]);
+        const folders = plans.map((p) => p.folder);
+        expect(folders).toStrictEqual([...folders].sort());
+        expect(
+          plans.find((p) => p.folder === "packages/history")?.commands
+        ).toStrictEqual([["sh", "-c", "bun run check"]]);
+
+        let active = 0;
+        let peak = 0;
+        const results = await runWithConcurrency(items, limit, async (n) => {
+          active += 1;
+          peak = Math.max(peak, active);
+          await Promise.resolve();
+          active -= 1;
+          return n * 2;
+        });
+        expect(results).toStrictEqual(items.map((n) => n * 2));
+        expect(peak).toBeLessThanOrEqual(limit);
+      }),
+    { arbitrary: { runs: 40 } }
   );
 });

@@ -3,14 +3,16 @@
  * reach mapping covers it directly via `affected.test.ts` instead of falling
  * back to every test in `@lionlang/metrics`.
  */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { cpus } from "node:os";
 import { join } from "node:path";
 import { Effect } from "effect";
 import {
   type Change,
   type Checked,
   checkedOf,
+  isNonRuntimeRootFile,
   type Picked,
   packageFolder,
   pick,
@@ -321,38 +323,134 @@ const runReplayMode = async (
   );
 };
 
-/** Runs the picked test files of each package, and the checks picked, and logs telemetry. */
-const runPicked = (tests: readonly Reached[]) => {
-  const tree = git("write-tree")[0] ?? "unknown";
-  let failed = 0;
-  for (const folder of new Set(tests.map((t) => t.package))) {
+export interface PackageRunPlan {
+  readonly commands: readonly (readonly [string, ...string[]])[];
+  readonly folder: string;
+}
+
+/** Purely groups picked tests/checks by package into ordered runnable command invocations. */
+export const planPackageRuns = (
+  tests: readonly Reached[]
+): PackageRunPlan[] => {
+  const folders = [...new Set(tests.map((t) => t.package))].sort();
+  return folders.flatMap((folder) => {
     const mine = tests.filter((t) => t.package === folder);
     const files = mine
       .filter((t) => !t.test.includes(": "))
       .map((t) => t.test.slice(folder.length + 1));
-    const commands = mine
+    const shellCommands = mine
       .filter((t) => t.test.includes(": "))
       .map((t) => t.test.slice(folder.length + 2));
-    const runs = [
-      ...(files.length === 0 ? [] : [["bunx", "vitest", "run", ...files]]),
-      ...commands.map((command) => ["sh", "-c", command]),
+    const commands: (readonly [string, ...string[]])[] = [
+      ...(files.length === 0
+        ? []
+        : ([["bunx", "vitest", "run", ...files]] as const)),
+      ...shellCommands.map((command) => ["sh", "-c", command] as const),
     ];
-    for (const [program, ...words] of runs) {
-      const started = performance.now();
-      const ran = spawnSync(program as string, words, {
-        cwd: join(REPOSITORY, folder),
-        stdio: "inherit",
+    return commands.length === 0 ? [] : [{ commands, folder }];
+  });
+};
+
+/** Runs async `worker` over `items` with at most `limit` concurrent invocations, preserving order. */
+export const runWithConcurrency = async <T, R>(
+  items: readonly T[],
+  limit: number,
+  worker: (item: T) => Promise<R>
+): Promise<R[]> => {
+  const safeLimit = Math.max(1, Math.floor(limit));
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  const runWorker = async () => {
+    while (cursor < items.length) {
+      const index = cursor;
+      cursor += 1;
+      results[index] = await worker(items[index] as T);
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(safeLimit, items.length) }, () => runWorker())
+  );
+  return results;
+};
+
+const spawnAsync = (
+  program: string,
+  words: readonly string[],
+  cwd: string,
+  buffered: boolean
+): Promise<{ readonly output: string; readonly status: number }> =>
+  new Promise((resolve) => {
+    const child = spawn(program, [...words], {
+      cwd,
+      stdio: buffered ? ["ignore", "pipe", "pipe"] : "inherit",
+    });
+    let output = "";
+    if (buffered) {
+      child.stdout?.on("data", (chunk: Buffer) => {
+        output += chunk.toString("utf8");
       });
-      failed += ran.status === 0 ? 0 : 1;
-      logCheck({
-        check: `${folder}: ${[program, ...words].join(" ")}`,
-        passed: ran.status === 0,
-        seconds: Math.round((performance.now() - started) / 100) / 10,
-        tree,
+      child.stderr?.on("data", (chunk: Buffer) => {
+        output += chunk.toString("utf8");
       });
     }
+    child.on("close", (code) => {
+      resolve({ output, status: code ?? 1 });
+    });
+    child.on("error", (err) => {
+      resolve({ output: `${output}${err.message}\n`, status: 1 });
+    });
+  });
+
+const defaultAffectedConcurrency = (): number => {
+  const fromEnv = Number(process.env.LION_AFFECTED_CONCURRENCY);
+  if (Number.isFinite(fromEnv) && fromEnv >= 1) {
+    return Math.floor(fromEnv);
   }
-  process.exitCode = failed === 0 ? 0 : 1;
+  return Math.min(3, Math.max(1, Math.floor(cpus().length / 4)));
+};
+
+/** Runs picked packages concurrently (bounded) and logs telemetry for each check. */
+const runPicked = async (tests: readonly Reached[]) => {
+  const tree = git("write-tree")[0] ?? "unknown";
+  const plans = planPackageRuns(tests);
+  const concurrency = Math.min(defaultAffectedConcurrency(), plans.length || 1);
+  const buffered = concurrency > 1;
+  if (buffered) {
+    console.log(
+      `Running ${plans.length} affected packages with concurrency ${concurrency}...`
+    );
+  }
+  const failures = await runWithConcurrency(
+    plans,
+    concurrency,
+    async (plan) => {
+      let failed = 0;
+      for (const [program, ...words] of plan.commands) {
+        const started = performance.now();
+        const ran = await spawnAsync(
+          program,
+          words,
+          join(REPOSITORY, plan.folder),
+          buffered
+        );
+        if (buffered && ran.output.length > 0) {
+          process.stdout.write(
+            `\n--- ${plan.folder}: ${[program, ...words].join(" ")} ---\n${ran.output}`
+          );
+        }
+        failed += ran.status === 0 ? 0 : 1;
+        logCheck({
+          check: `${plan.folder}: ${[program, ...words].join(" ")}`,
+          passed: ran.status === 0,
+          seconds: Math.round((performance.now() - started) / 100) / 10,
+          tree,
+        });
+      }
+      return failed;
+    }
+  );
+  const totalFailed = failures.reduce((sum, n) => sum + n, 0);
+  process.exitCode = totalFailed === 0 ? 0 : 1;
 };
 
 /** Queries affected tests via persistent on-disk LsmSpine semi-join pushdown (`--spine`). */
@@ -414,7 +512,7 @@ const nowSpine = async (options: AffectedCliOptions) => {
         test,
       };
     });
-    runPicked(pickedReached);
+    await runPicked(pickedReached);
   }
 };
 
@@ -448,7 +546,7 @@ const now = async (
     if ([...packages].some((p) => file.startsWith(`${p}/`))) {
       return "its package's tests run";
     }
-    return file.includes("/") || file.endsWith(".md")
+    return file.includes("/") || isNonRuntimeRootFile(file)
       ? "only the tests that run git reach it"
       : "every test runs";
   };
@@ -459,7 +557,7 @@ const now = async (
     console.log(`  ${test.test}`);
   }
   if (options.run) {
-    runPicked(tests);
+    await runPicked(tests);
   }
 };
 

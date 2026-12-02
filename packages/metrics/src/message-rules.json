@@ -3445,6 +3445,14 @@
       "lint-warning"
     ],
     [
+      "reads",
+      [
+        "quote",
+        "strict-boolean-guard: … evaluates all arguments eagerly alongside a file/collection guard and repo/read; use short-circuiting \"and\"/\"or\" instead."
+      ],
+      "lint-warning"
+    ],
+    [
       "kept",
       "lint-warning",
       ["quote", "each lint rule warns of a distinct static mistake"]
