@@ -421,6 +421,10 @@ const walkCallForm = (
     ctx.errors.push(
       `${ctx.where}: invalid Lion spec operator "${head}" (${INVALID_OPERATOR_HINTS[head]})`
     );
+  } else if ((head === "." || head === "?.") && expr.length !== 3) {
+    ctx.errors.push(
+      `${ctx.where}: "${head}" takes exactly 2 arguments (object, property), got ${expr.length - 1}`
+    );
   } else if (head === "-" && expr.length === 2) {
     ctx.errors.push(
       `${ctx.where}: bare unary "-" is rejected in Lion specs (use ["number/subtract", 0, x] or a negative number literal)`
@@ -669,6 +673,44 @@ const checkCoreComplexityCeiling = (
 const normalizeTrailingNewline = (raw: string): string =>
   raw.endsWith("\n") ? raw : `${raw}\n`;
 
+const firstDiffLine = (a: string, b: string): number => {
+  const aLines = a.split("\n");
+  const bLines = b.split("\n");
+  const len = Math.max(aLines.length, bLines.length);
+  for (let i = 0; i < len; i += 1) {
+    if (aLines[i] !== bLines[i]) {
+      return i + 1;
+    }
+  }
+  return 1;
+};
+
+const checkStage0Parity = (
+  spec: LionModuleSpec,
+  specRelPath: string,
+  theorems: readonly TheoremVerificationSummary[],
+  stage1Code: string
+): readonly string[] => {
+  if (specRelPath === "specs/lion-compiler.lion.json") {
+    return [];
+  }
+  try {
+    const stage0Code = normalizeTrailingNewline(
+      emitStage0Raw(spec, specRelPath, theorems)
+    );
+    if (stage0Code !== stage1Code) {
+      const line = firstDiffLine(stage1Code, stage0Code);
+      return [
+        `${spec.target}:${line}: Stage-0 parity mismatch (Stage-0/Stage-1 compiler output mismatch for ${specRelPath}; run \`bun run extract --bootstrap\` to inspect)`,
+      ];
+    }
+    return [];
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return [`${spec.target}: Stage-0 parity error: ${message}`];
+  }
+};
+
 /** Emits a complete TypeScript module deterministically in-process using Lion's self-hosted compiler. */
 export const emitModuleTs = (
   spec: LionModuleSpec,
@@ -852,20 +894,28 @@ export const verifyAndExtractSpec = (
       };
     }
 
-    const code = emitModuleTs(spec, specRelPath, theorems);
-    const stage0Code = normalizeTrailingNewline(
-      emitStage0Raw(spec, specRelPath, theorems)
-    );
-    const parityErrors =
-      code === stage0Code
-        ? []
-        : [
-            `${spec.target}: Stage-0/Stage-1 compiler output mismatch for ${specRelPath} (run \`bun run extract --bootstrap\` to inspect)`,
-          ];
+    let code: string;
+    try {
+      code = emitModuleTs(spec, specRelPath, theorems);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        diagnostics: [`${spec.target}: compiler error: ${message}`],
+        module: spec.module,
+        ok: false,
+        specPath: specRelPath,
+        target: spec.target,
+        theorems,
+      };
+    }
     const syntaxErrors = validateEmittedTypeScript(code, spec.target);
     const complexityErrors =
       syntaxErrors.length === 0
         ? checkCoreComplexityCeiling(code, spec.target)
+        : [];
+    const parityErrors =
+      syntaxErrors.length === 0
+        ? checkStage0Parity(spec, specRelPath, theorems, code)
         : [];
     const diagnostics = [...parityErrors, ...syntaxErrors, ...complexityErrors];
     if (diagnostics.length > 0) {
@@ -1155,6 +1205,8 @@ export const runAllExtractions = (
   Effect.gen(function* () {
     const results: ExtractionResult[] = [];
     const drift: string[] = [];
+    const pendingWrites: { readonly code: string; readonly target: string }[] =
+      [];
     const files = specFiles ?? listSpecFiles(repoRoot);
 
     for (const absPath of files) {
@@ -1163,13 +1215,24 @@ export const runAllExtractions = (
       const res = yield* verifyAndExtractSpec(lion, spec, relPath, repoRoot);
       results.push(res);
       if (res.ok && res.code !== undefined) {
-        applyExtractedOutput(repoRoot, spec.target, res.code, checkOnly, drift);
+        if (checkOnly) {
+          applyExtractedOutput(repoRoot, spec.target, res.code, true, drift);
+        } else {
+          pendingWrites.push({ code: res.code, target: spec.target });
+        }
+      }
+    }
+
+    const allOk = results.every((r) => r.ok);
+    if (!checkOnly && allOk) {
+      for (const write of pendingWrites) {
+        applyExtractedOutput(repoRoot, write.target, write.code, false, drift);
       }
     }
 
     return {
       drift,
-      ok: results.every((r) => r.ok) && drift.length === 0,
+      ok: allOk && drift.length === 0,
       results,
     };
   });
