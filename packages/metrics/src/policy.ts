@@ -958,3 +958,46 @@ export const diffRepoPolicy = (
 
     return { current, newViolations, resolvedViolations };
   });
+
+/** Ratchet ceilings and coverage floors declared as facts in `policy/repo-invariants.json`. */
+export interface PolicyThresholds {
+  readonly complexityCeiling: number;
+  readonly mutationStaleCeiling: number;
+  readonly specCoverageFloor: {
+    readonly universalTheorems: number;
+    readonly verifiableFns: number;
+    readonly verifiedKernels: number;
+  };
+}
+
+/**
+ * Reads declared monotonic ratchet facts (`complexity_ceiling`,
+ * `spec_coverage_floor`, `mutation_stale_ceiling`) directly from a parsed
+ * Lion policy program so tests stay single-source-of-truth with the policy.
+ */
+export const readPolicyThresholds = (
+  policyProgram: unknown
+): PolicyThresholds => {
+  const factRows = (Array.isArray(policyProgram) ? policyProgram : [])
+    .filter(
+      (form): form is unknown[] => Array.isArray(form) && form[0] === "fact"
+    )
+    .flatMap((form) => form.slice(1))
+    .filter((row): row is unknown[] => Array.isArray(row));
+
+  const findRow = (name: string) => factRows.find((row) => row[0] === name);
+  const complexityRow = findRow("complexity_ceiling");
+  const floorRow = findRow("spec_coverage_floor");
+  const staleRow = findRow("mutation_stale_ceiling");
+
+  return {
+    complexityCeiling:
+      typeof complexityRow?.[1] === "number" ? complexityRow[1] : 0,
+    mutationStaleCeiling: typeof staleRow?.[1] === "number" ? staleRow[1] : 0,
+    specCoverageFloor: {
+      universalTheorems: typeof floorRow?.[3] === "number" ? floorRow[3] : 0,
+      verifiableFns: typeof floorRow?.[2] === "number" ? floorRow[2] : 0,
+      verifiedKernels: typeof floorRow?.[1] === "number" ? floorRow[1] : 0,
+    },
+  };
+};

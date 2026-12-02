@@ -6,11 +6,13 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary } from "effect";
+import { computeSharedVitestConfig } from "../../../../vitest.shared.ts";
 import { expandSpecTargets, mapPackagesOf } from "../../affected.ts";
 import { resolveSpecArgs, selectSpecs } from "../../extract.ts";
+import { formatReanchorReport } from "../../mutate.ts";
 import type { ReachMap } from "../affected.ts";
 import { REPOSITORY } from "../sources.ts";
-import { element, word } from "./generators.ts";
+import { between, element, word } from "./generators.ts";
 
 const REAL_SPECS = [
   "specs/model.lion.json",
@@ -92,6 +94,69 @@ describe("metrics CLI entrypoints (affected.ts & extract.ts)", () => {
       expect(resolved).toEqual(specs.map((spec) => resolve(REPOSITORY, spec)));
       expect(selectSpecs(argv, true)).toEqual(resolved);
       expect(selectSpecs(["--check"], false)).toBeUndefined();
+    }
+  );
+
+  it.prop(
+    "formatReanchorReport summarizes recoverable and manual counts and includes spec annotations",
+    {
+      manualCount: between(0, 3),
+      recoverableCount: between(0, 3),
+      slug: word,
+    },
+    ({ manualCount, recoverableCount, slug }) => {
+      const lines = formatReanchorReport({
+        manual: Array.from({ length: manualCount }, (_, idx) => ({
+          file: `packages/core/src/logic/${slug}.ts`,
+          find: `fn(${idx})`,
+          name: `manual-${idx}`,
+          spec: `specs/${slug}.lion.json`,
+        })),
+        recoverable: Array.from({ length: recoverableCount }, (_, idx) => ({
+          file: `packages/core/src/logic/${slug}.ts`,
+          name: `auto-${idx}`,
+          nextFind: `((fn(${idx})))`,
+          previousFind: `fn(${idx})`,
+        })),
+      });
+      const joined = lines.join("\n");
+      expect(lines[0]).toContain(`${recoverableCount} auto-recoverable`);
+      expect(lines[0]).toContain(`${manualCount} manual`);
+      if (manualCount > 0) {
+        expect(joined).toContain(`from specs/${slug}.lion.json`);
+      }
+    }
+  );
+
+  it.prop(
+    "computeSharedVitestConfig scales testTimeout monotonically under load and throttles maxWorkers only above 1.5x cores",
+    {
+      baseMs: between(10_000, 300_000),
+      cpuCount: between(1, 32),
+      loadA: between(0, 160),
+      loadB: between(0, 160),
+      maxScale: between(1, 5),
+    },
+    ({ baseMs, cpuCount, loadA, loadB, maxScale }) => {
+      const low = Math.min(loadA, loadB);
+      const high = Math.max(loadA, loadB);
+      const cLow = computeSharedVitestConfig(low, cpuCount, baseMs, maxScale);
+      const cHigh = computeSharedVitestConfig(high, cpuCount, baseMs, maxScale);
+      const upper = Math.ceil(baseMs * maxScale);
+
+      expect(cLow.fsModuleCache).toBe(true);
+      expect(cLow.testTimeout).toBeGreaterThanOrEqual(baseMs);
+      expect(cLow.testTimeout).toBeLessThanOrEqual(upper);
+      expect(cHigh.testTimeout).toBeGreaterThanOrEqual(cLow.testTimeout);
+      expect(cHigh.testTimeout).toBeLessThanOrEqual(upper);
+      if (low <= cpuCount) {
+        expect(cLow.testTimeout).toBe(baseMs);
+        expect(cLow.maxWorkers).toBeUndefined();
+      }
+      if (high / cpuCount > 1.5) {
+        expect(cHigh.maxWorkers).toBeDefined();
+        expect(cHigh.maxWorkers).toBeGreaterThanOrEqual(2);
+      }
     }
   );
 });

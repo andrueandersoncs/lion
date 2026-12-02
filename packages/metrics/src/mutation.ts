@@ -239,6 +239,192 @@ export const reanchorMutation = (
   return candidate;
 };
 
+const GENERATED_SPEC_RE = /^\/\/ Generated from (specs\/[^\s]+\.lion\.json)/;
+
+export interface RecoverableMutationAnchor {
+  readonly file: string;
+  readonly name: string;
+  readonly nextFind: string;
+  readonly previousFind: string;
+}
+
+export interface ManualMutationAnchor {
+  readonly file: string;
+  readonly find: string;
+  readonly name: string;
+  readonly spec?: string;
+}
+
+export interface MutationReanchorPlan {
+  readonly manual: readonly ManualMutationAnchor[];
+  readonly recoverable: readonly RecoverableMutationAnchor[];
+}
+
+/**
+ * Classifies every stale mutation into either `recoverable` (formatting drift
+ * recovered automatically by `reanchorMutation`) or `manual` (structurally
+ * refactored code, annotated with its generating `specs/*.lion.json` path when
+ * present).
+ */
+export const planMutationReanchors = (
+  mutations: readonly Mutation[],
+  root: string,
+  readText: (file: string) => string | undefined = (file) => {
+    const full = join(root, file);
+    return existsSync(full) ? readFileSync(full, "utf8") : undefined;
+  }
+): MutationReanchorPlan => {
+  const cache = new Map<string, string | undefined>();
+  const recoverable: RecoverableMutationAnchor[] = [];
+  const manual: ManualMutationAnchor[] = [];
+  for (const mutation of mutations) {
+    let text = cache.get(mutation.file);
+    if (!cache.has(mutation.file)) {
+      text = readText(mutation.file);
+      cache.set(mutation.file, text);
+    }
+    if (text === undefined) {
+      manual.push({
+        file: mutation.file,
+        find: mutation.find,
+        name: mutation.name,
+      });
+      continue;
+    }
+    if (mutated(text, mutation) !== undefined) {
+      continue;
+    }
+    const nextFind = reanchorMutation(text, mutation);
+    if (nextFind !== undefined && nextFind !== mutation.find) {
+      recoverable.push({
+        file: mutation.file,
+        name: mutation.name,
+        nextFind,
+        previousFind: mutation.find,
+      });
+    } else {
+      const specMatch = GENERATED_SPEC_RE.exec(text);
+      manual.push({
+        file: mutation.file,
+        find: mutation.find,
+        name: mutation.name,
+        ...(specMatch?.[1] === undefined ? {} : { spec: specMatch[1] }),
+      });
+    }
+  }
+  return { manual, recoverable };
+};
+
+interface SourceEdit {
+  readonly end: number;
+  readonly replacement: string;
+  readonly start: number;
+}
+
+const formatAnchorLiteral = (value: string, indent: string): string =>
+  value.includes("${")
+    ? `// biome-ignore lint/suspicious/noTemplateCurlyInString: source code literal\n${indent}${JSON.stringify(value)}`
+    : JSON.stringify(value);
+
+const reanchorEditFromObject = (
+  node: ts.ObjectLiteralExpression,
+  sf: ts.SourceFile,
+  byName: ReadonlyMap<string, string>
+): SourceEdit | undefined => {
+  let nameVal: string | undefined;
+  let findInit: ts.Expression | undefined;
+  for (const prop of node.properties) {
+    if (!(ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name))) {
+      continue;
+    }
+    if (prop.name.text === "name" && ts.isStringLiteralLike(prop.initializer)) {
+      nameVal = prop.initializer.text;
+    } else if (prop.name.text === "find") {
+      findInit = prop.initializer;
+    }
+  }
+  const nextFind = nameVal === undefined ? undefined : byName.get(nameVal);
+  if (nextFind === undefined || findInit === undefined) {
+    return undefined;
+  }
+  return {
+    end: findInit.getEnd(),
+    replacement: formatAnchorLiteral(nextFind, "      "),
+    start: findInit.getStart(sf),
+  };
+};
+
+const reanchorEditFromCall = (
+  node: ts.CallExpression,
+  sf: ts.SourceFile,
+  byName: ReadonlyMap<string, string>
+): SourceEdit | undefined => {
+  if (node.arguments.length < 3) {
+    return undefined;
+  }
+  const [arg0, arg1] = node.arguments;
+  if (
+    arg0 === undefined ||
+    arg1 === undefined ||
+    !ts.isStringLiteralLike(arg0)
+  ) {
+    return undefined;
+  }
+  const nextFind = byName.get(arg0.text);
+  if (nextFind === undefined) {
+    return undefined;
+  }
+  return {
+    end: arg1.getEnd(),
+    replacement: formatAnchorLiteral(nextFind, "    "),
+    start: arg1.getStart(sf),
+  };
+};
+
+/**
+ * Rewrites `find` string literals in a `mutations.ts` source string for every
+ * recoverable anchor (supporting both `{ name, find, ... }` object literals and
+ * helper call expressions `helper(name, find, replace)`).
+ */
+export const applyReanchorsToSource = (
+  source: string,
+  recoverable: readonly RecoverableMutationAnchor[]
+): { readonly applied: number; readonly updated: string } => {
+  if (recoverable.length === 0) {
+    return { applied: 0, updated: source };
+  }
+  const byName = new Map(recoverable.map((r) => [r.name, r.nextFind]));
+  const sf = ts.createSourceFile(
+    "mutations.ts",
+    source,
+    ts.ScriptTarget.Latest,
+    true
+  );
+  const edits: SourceEdit[] = [];
+
+  const visit = (node: ts.Node) => {
+    let edit: SourceEdit | undefined;
+    if (ts.isObjectLiteralExpression(node)) {
+      edit = reanchorEditFromObject(node, sf, byName);
+    } else if (ts.isCallExpression(node)) {
+      edit = reanchorEditFromCall(node, sf, byName);
+    }
+    if (edit !== undefined) {
+      edits.push(edit);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+
+  edits.sort((a, b) => b.start - a.start);
+  let updated = source;
+  for (const edit of edits) {
+    updated =
+      updated.slice(0, edit.start) + edit.replacement + updated.slice(edit.end);
+  }
+  return { applied: edits.length, updated };
+};
+
 /** The property tests of the logic layer, which most mutations should fail. */
 export const DEFAULT_TESTS = [
   "src/logic/tests/asking.test.ts",
