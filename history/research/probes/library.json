@@ -2544,5 +2544,78 @@
         ]
       ]
     ]
+  },
+  {
+    "case": "strata-typed-holes",
+    "area": "library",
+    "program": [
+      "begin",
+      [
+        "define",
+        "res",
+        [
+          "func/catch",
+          ["lambda", [], ["func/hole", "refund_policy", "value/integer?"]],
+          ["lambda", ["e"], ["object/get", "e", "message"]]
+        ]
+      ],
+      [
+        "cond",
+        [
+          ["and", ["value/string?", "res"], ["string/includes", "res", "refund_policy"]],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "strata-mocks-and-virtual-clock",
+    "area": "library",
+    "program": [
+      "begin",
+      [
+        "define",
+        "ok",
+        [
+          "func/catch",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "clk", ["time/virtual-clock", 1000]],
+              ["define", "sched", ["object/get", "clk", "schedule"]],
+              ["define", "adv", ["object/get", "clk", "advanceNext"]],
+              ["sched", 500, "ping"],
+              ["define", "fired", ["adv"]],
+              [
+                "define",
+                "m",
+                [
+                  "func/mock",
+                  {
+                    "testMode": true,
+                    "model": { "count": 0 },
+                    "methods": {
+                      "inc": {
+                        "update": ["lambda", ["st", "args"], { "count": ["number/add", ["object/get", "st", "count"], 1] }],
+                        "returns": ["lambda", ["st", "args"], ["object/get", "st", "count"]]
+                      }
+                    }
+                  }
+                ]
+              ],
+              ["define", "incFn", ["object/get", "m", ["quote", "inc"]]],
+              ["define", "v1", ["incFn"]],
+              ["define", "v2", ["incFn"]],
+              ["and", ["=", ["object/get", "fired", "now"], 1500], ["=", "v1", 1], ["=", "v2", 2]]
+            ]
+          ],
+          ["lambda", ["_"], false]
+        ]
+      ],
+      ["cond", ["ok", ["quote", "supported"]], ["else", ["quote", "missing"]]]
+    ]
   }
 ]

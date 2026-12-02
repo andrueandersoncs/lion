@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 307 questions have been decided, 156 records explain them, and of what the records assert, 797 hold when Lion is run, 0 are broken, 478 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 311 questions have been decided, 157 records explain them, and of what the records assert, 818 hold when Lion is run, 0 are broken, 482 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -313,6 +313,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`ui-universal-overflow-containment-and-oracle-gate`](#ui-universal-overflow-containment-and-oracle-gate) | `universal-css-containment-plus-datalog-stylesheet-proof-glyph-oracle-and-all-apps-gate` | [Eliminate all UI text and container overflows permanently with universal CSS containment, static Datalog stylesheet proofs, universal text-glyph browser oracle, and an all-apps CI browser gate](#ui-universal-overflow-containment-and-oracle-gate) |
 | 2026-12-02 | [`reach-trace-timeout-scaling`](#reach-trace-timeout-scaling) | `scale-timeouts-only-under-v8-reach-tracing` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
 | 2026-12-02 | [`regen-history-convergence-pass`](#regen-history-convergence-pass) | `conditional-single-convergence-retry-when-history-outputs-changed` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
+| 2026-12-02 | [`strata-certified-merge-lambdas`](#strata-certified-merge-lambdas) | `solver-certified-aci-relation-merge-and-proof-laws` | [Adopt all 12 Strata mechanisms and 4 research-loop improvements across core specs, CLI, docs, and skills](#strata-adoption) |
+| 2026-12-02 | [`strata-json-ast-cli-tooling`](#strata-json-ast-cli-tooling) | `structural-cli-commands-over-json-ast` | [Adopt all 12 Strata mechanisms and 4 research-loop improvements across core specs, CLI, docs, and skills](#strata-adoption) |
+| 2026-12-02 | [`strata-site-keyed-check-elision`](#strata-site-keyed-check-elision) | `ast-site-keyed-proven-contract-elision` | [Adopt all 12 Strata mechanisms and 4 research-loop improvements across core specs, CLI, docs, and skills](#strata-adoption) |
+| 2026-12-02 | [`strata-typed-holes-form`](#strata-typed-holes-form) | `stdlib-func-hole-with-static-extraction` | [Adopt all 12 Strata mechanisms and 4 research-loop improvements across core specs, CLI, docs, and skills](#strata-adoption) |
 
 <a id="program-representation"></a>
 
@@ -7192,3 +7196,81 @@ Recorded 2026-12-02 in `history/notes/trace-timeout-scaling-and-regen-convergenc
 Now: `conditional-single-convergence-retry-when-history-outputs-changed`.
 
 - 2026-12-02 `regen-history-convergence-pass`: `conditional-single-convergence-retry-when-history-outputs-changed` over `unconditional-double-history-write`: "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`." (`trace-timeout-scaling-and-regen-convergence.json`)
+
+<a id="strata-certified-merge-lambdas"></a>
+
+## strata-certified-merge-lambdas
+
+Now: `solver-certified-aci-relation-merge-and-proof-laws`.
+
+- 2026-12-02 `strata-certified-merge-lambdas`: `solver-certified-aci-relation-merge-and-proof-laws` over `builtin-aggregates-only`: "wire certified ACI custom merge lambdas into `relation { merge }` and add `proof/laws` for reusable algebraic law bundles" (`strata-adoption.json`)
+
+<a id="strata-adoption"></a>
+
+### Adopt all 12 Strata mechanisms and 4 research-loop improvements across core specs, CLI, docs, and skills
+
+Recorded 2026-12-02 in `history/notes/strata-adoption.json`.
+
+**Context.** The `strata` research run (`research/runs/strata/report.md`, 105 steps, 1,988/1,988 quotes verified at `c63bac9`) weighed 16 mechanisms from Strata (`strata-lang.dev`, commit `f9f945e`), proving Lion already covers exact rationals, small-kernel checked proofs, and two-state `was` action invariants, rejecting binary-only `.strata` storage as conflicting with Lion's JSON guarantee, and ranking 12 Stage 1 mechanisms worth adopting directly on top of Lion's JSON AST and exact solver. In addition, the run identified 4 concrete friction improvements in Lion's research tooling (`published` timestamp precision normalization, single-process batched `replay.mjs`, `stated`-scoped assumption checking in `01-frame.src.json`, and single-file verified onboarding + offline cost-annotated CLI docs).
+
+**Decision.** Implement all 12 adoptable Strata mechanisms and all 4 research-loop improvements in unified, spec-verified form: (1) add `func/hole` for typed expression, pending-change, and merge-conflict holes with static extraction in `@lionlang/core` and `lion holes`; (2) wire certified ACI custom merge lambdas into `relation { merge }` and add `proof/laws` for reusable algebraic law bundles; (3) add tautological-postcondition detection (`trivial: true`) in `proof/prove`, plus Datalog lints in `specs/analysis-lint.lion.json` for prose claims (`--claims`), static must-close linear resources (`unclosed-resource`), and single-step `shared` interface TOCTOU races (`shared-toctou-race`); (4) add AST-site-keyed verified-check elision (`specs/contract-elision-kernel.lion.json`) in `specs/sf-lambda.lion.json` and `specs/eval-compiled.lion.json` with dual checked/unchecked paths; (5) add hash-consed symbolic term arenas and deterministic `rlimit` solver budgets (`specs/smt-arena-kernel.lion.json`, `specs/smt.lion.json`, `specs/proof.lion.json`); (6) add graduated solver-plus-fuzzer verification (`proven`/`fuzzed`/`failed`/`incomplete`/`assumed`), proven-function cross-checking, interface-split proof caching, unsat-core proof replay, and standalone replayable release certificates (`specs/verify-kernel.lion.json`, `specs/verify.lion.json`, `proof/verify`, `lion verify`, `lion check-certificate`); (7) add contract-and-model-driven test mocks (`func/mock`, restricted to test mode) and deterministic auto-advancing `time/virtual-clock`; (8) add agent-native JSON-AST CLI commands (`lion view`, `lion holes`, `lion edit`, `lion done`, `lion abort`, `lion rename`, `lion move`, `lion find`, `lion refs`, `lion merge-file`, `lion doc`, `lion skill`, and `lion serve --live`) plus CI-verified single-file `examples/learn-lion.json` and measured `Cost: O(...)` clauses across stdlib docs; and (9) upgrade `skills/lion-research` (`record.mjs` timestamp normalization, batched single-process `replay.mjs`, `assets/core.json` + `research/steps/00-core.json` precision-safe `restated`) and `research/steps/01-frame.src.json` (`currently_violated` / `stated`-scoped violation rules).
+
+**Consequences.** Lion gains Strata's entire agent-native structural workflow and verification robustness without sacrificing `every program is valid JSON`, while keeping core verified kernels pure, deterministic, and backed by `bun run extract` and `bun run policy`. Research model replays drop from minutes to seconds and mixed 8/14-digit timestamps can never invert restatements.
+
+**Alternatives considered.**
+
+- Add a binary `.lionb` AST file format like Strata's `.strata`. Conflicts directly with Lion's core guarantee that every program is valid JSON; implementing views, holes, checked edits, semantic search, and 3-way structural merges directly on JSON ASTs preserves GitHub diffs and standard JSON tooling.
+- Add a new `hole` special form instead of `func/hole`. Implementing typed, pending-change, and merge-conflict holes via one stdlib function `func/hole` avoids growing special-form semantic complexity and integrates uniformly with `eval-compiled`, rules, `cond`, and `match`.
+- Elide proven runtime contract checks by check name instead of AST JSON-pointer site. Strata's Issue #1 demonstrated that eliding checks by name silently strips unrelated unproven checks in the same function; keying elision strictly by AST site prevents soundness bugs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `strata-typed-holes-form`: `stdlib-func-hole-with-static-extraction`. "add `func/hole` for typed expression, pending-change, and merge-conflict holes with static extraction in `@lionlang/core` and `lion holes`"
+- Holds when Lion is run: rule `graduated-verification-and-replayable-certificates` holds. "add graduated solver-plus-fuzzer verification (`proven`/`fuzzed`/`failed`/`incomplete`/`assumed`), proven-function cross-checking, interface-split proof caching, unsat-core proof replay, and standalone replayable release certificates (`specs/verify-kernel.lion.json`, `specs/verify.lion.json`, `proof/verify`, `lion verify`, `lion check-certificate`)"
+- Holds when Lion is run: rule `contract-mocks-and-virtual-clock` holds. "add contract-and-model-driven test mocks (`func/mock`, restricted to test mode) and deterministic auto-advancing `time/virtual-clock`"
+- Holds when Lion is run: rule `agent-native-json-ast-cli-and-onboarding` holds. "add agent-native JSON-AST CLI commands (`lion view`, `lion holes`, `lion edit`, `lion done`, `lion abort`, `lion rename`, `lion move`, `lion find`, `lion refs`, `lion merge-file`, `lion doc`, `lion skill`, and `lion serve --live`) plus CI-verified single-file `examples/learn-lion.json` and measured `Cost: O(...)` clauses across stdlib docs"
+- Holds when Lion is run: rule `research-tooling-precision-and-speed` holds. "upgrade `skills/lion-research` (`record.mjs` timestamp normalization, batched single-process `replay.mjs`, `assets/core.json` + `research/steps/00-core.json` precision-safe `restated`) and `research/steps/01-frame.src.json` (`currently_violated` / `stated`-scoped violation rules)"
+- Holds when Lion is run: `strata-typed-holes` is `supported`. "add `func/hole` for typed expression, pending-change, and merge-conflict holes with static extraction in `@lionlang/core` and `lion holes`"
+- Holds when Lion is run: `strata-certified-merge-lambdas` is `supported`. "wire certified ACI custom merge lambdas into `relation { merge }` and add `proof/laws` for reusable algebraic law bundles"
+- Holds when Lion is run: `strata-proof-laws` is `supported`. "wire certified ACI custom merge lambdas into `relation { merge }` and add `proof/laws` for reusable algebraic law bundles"
+- Holds when Lion is run: `strata-trivial-postcondition-flag` is `supported`. "add tautological-postcondition detection (`trivial: true`) in `proof/prove`, plus Datalog lints in `specs/analysis-lint.lion.json` for prose claims (`--claims`), static must-close linear resources (`unclosed-resource`), and single-step `shared` interface TOCTOU races (`shared-toctou-race`)"
+- Holds when Lion is run: `strata-prose-resource-shared-lints` is `supported`. "add tautological-postcondition detection (`trivial: true`) in `proof/prove`, plus Datalog lints in `specs/analysis-lint.lion.json` for prose claims (`--claims`), static must-close linear resources (`unclosed-resource`), and single-step `shared` interface TOCTOU races (`shared-toctou-race`)"
+- Holds when Lion is run: `strata-site-keyed-elision` is `supported`. "add AST-site-keyed verified-check elision (`specs/contract-elision-kernel.lion.json`) in `specs/sf-lambda.lion.json` and `specs/eval-compiled.lion.json` with dual checked/unchecked paths"
+- Stated, not checked by running Lion: decided `strata-certified-merge-lambdas`: `solver-certified-aci-relation-merge-and-proof-laws`. "wire certified ACI custom merge lambdas into `relation { merge }` and add `proof/laws` for reusable algebraic law bundles"
+- Holds when Lion is run: `strata-hash-consed-rlimit` is `supported`. "add hash-consed symbolic term arenas and deterministic `rlimit` solver budgets (`specs/smt-arena-kernel.lion.json`, `specs/smt.lion.json`, `specs/proof.lion.json`)"
+- Holds when Lion is run: `strata-graduated-verify-and-certs` is `supported`. "add graduated solver-plus-fuzzer verification (`proven`/`fuzzed`/`failed`/`incomplete`/`assumed`), proven-function cross-checking, interface-split proof caching, unsat-core proof replay, and standalone replayable release certificates (`specs/verify-kernel.lion.json`, `specs/verify.lion.json`, `proof/verify`, `lion verify`, `lion check-certificate`)"
+- Holds when Lion is run: `strata-mocks-and-virtual-clock` is `supported`. "add contract-and-model-driven test mocks (`func/mock`, restricted to test mode) and deterministic auto-advancing `time/virtual-clock`"
+- Holds when Lion is run: `strata-cli-ast-tooling` is `supported`. "add agent-native JSON-AST CLI commands (`lion view`, `lion holes`, `lion edit`, `lion done`, `lion abort`, `lion rename`, `lion move`, `lion find`, `lion refs`, `lion merge-file`, `lion doc`, `lion skill`, and `lion serve --live`) plus CI-verified single-file `examples/learn-lion.json` and measured `Cost: O(...)` clauses across stdlib docs"
+- Holds when Lion is run: `strata-onboarding-and-docs-cli` is `supported`. "add agent-native JSON-AST CLI commands (`lion view`, `lion holes`, `lion edit`, `lion done`, `lion abort`, `lion rename`, `lion move`, `lion find`, `lion refs`, `lion merge-file`, `lion doc`, `lion skill`, and `lion serve --live`) plus CI-verified single-file `examples/learn-lion.json` and measured `Cost: O(...)` clauses across stdlib docs"
+- Holds when Lion is run: `strata-research-loop-improvements` is `supported`. "upgrade `skills/lion-research` (`record.mjs` timestamp normalization, batched single-process `replay.mjs`, `assets/core.json` + `research/steps/00-core.json` precision-safe `restated`) and `research/steps/01-frame.src.json` (`currently_violated` / `stated`-scoped violation rules)"
+- Stated, not checked by running Lion: decided `strata-site-keyed-check-elision`: `ast-site-keyed-proven-contract-elision`. "add AST-site-keyed verified-check elision (`specs/contract-elision-kernel.lion.json`) in `specs/sf-lambda.lion.json` and `specs/eval-compiled.lion.json` with dual checked/unchecked paths"
+- Stated, not checked by running Lion: decided `strata-json-ast-cli-tooling`: `structural-cli-commands-over-json-ast`. "add agent-native JSON-AST CLI commands (`lion view`, `lion holes`, `lion edit`, `lion done`, `lion abort`, `lion rename`, `lion move`, `lion find`, `lion refs`, `lion merge-file`, `lion doc`, `lion skill`, and `lion serve --live`)"
+- Holds when Lion is run: rule `typed-holes-and-static-extraction` holds. "add `func/hole` for typed expression, pending-change, and merge-conflict holes with static extraction in `@lionlang/core` and `lion holes`"
+- Holds when Lion is run: rule `certified-aci-merge-and-law-bundles` holds. "wire certified ACI custom merge lambdas into `relation { merge }` and add `proof/laws` for reusable algebraic law bundles"
+- Holds when Lion is run: rule `spec-meaning-prose-resource-and-shared-lints` holds. "add tautological-postcondition detection (`trivial: true`) in `proof/prove`, plus Datalog lints in `specs/analysis-lint.lion.json` for prose claims (`--claims`), static must-close linear resources (`unclosed-resource`), and single-step `shared` interface TOCTOU races (`shared-toctou-race`)"
+- Holds when Lion is run: rule `site-keyed-verified-check-elision` holds. "add AST-site-keyed verified-check elision (`specs/contract-elision-kernel.lion.json`) in `specs/sf-lambda.lion.json` and `specs/eval-compiled.lion.json` with dual checked/unchecked paths"
+- Holds when Lion is run: rule `hash-consed-smt-and-deterministic-rlimit` holds. "add hash-consed symbolic term arenas and deterministic `rlimit` solver budgets (`specs/smt-arena-kernel.lion.json`, `specs/smt.lion.json`, `specs/proof.lion.json`)"
+
+<a id="strata-json-ast-cli-tooling"></a>
+
+## strata-json-ast-cli-tooling
+
+Now: `structural-cli-commands-over-json-ast`.
+
+- 2026-12-02 `strata-json-ast-cli-tooling`: `structural-cli-commands-over-json-ast` over `binary-ast-file-format`: "add agent-native JSON-AST CLI commands (`lion view`, `lion holes`, `lion edit`, `lion done`, `lion abort`, `lion rename`, `lion move`, `lion find`, `lion refs`, `lion merge-file`, `lion doc`, `lion skill`, and `lion serve --live`)" (`strata-adoption.json`)
+
+<a id="strata-site-keyed-check-elision"></a>
+
+## strata-site-keyed-check-elision
+
+Now: `ast-site-keyed-proven-contract-elision`.
+
+- 2026-12-02 `strata-site-keyed-check-elision`: `ast-site-keyed-proven-contract-elision` over `check-name-keyed-elision`, `always-runtime-check`: "add AST-site-keyed verified-check elision (`specs/contract-elision-kernel.lion.json`) in `specs/sf-lambda.lion.json` and `specs/eval-compiled.lion.json` with dual checked/unchecked paths" (`strata-adoption.json`)
+
+<a id="strata-typed-holes-form"></a>
+
+## strata-typed-holes-form
+
+Now: `stdlib-func-hole-with-static-extraction`.
+
+- 2026-12-02 `strata-typed-holes-form`: `stdlib-func-hole-with-static-extraction` over `new-hole-special-form`: "add `func/hole` for typed expression, pending-change, and merge-conflict holes with static extraction in `@lionlang/core` and `lion holes`" (`strata-adoption.json`)

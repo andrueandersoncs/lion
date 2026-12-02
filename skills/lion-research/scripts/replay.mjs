@@ -48,6 +48,33 @@ export const expanded = (program, helpers) => {
     : program;
 };
 
+/**
+ * Replays all step files in a single batched `lion` invocation (avoiding N
+ * process spawns and N JSON snapshot round-trips). If the batched run fails,
+ * falls back to stepping one file at a time so the caller sees the exact
+ * step that failed.
+ */
+export const replayBatch = (stepPaths, building) => {
+  const batch = lion([...stepPaths, "--database", building]);
+  if (batch.status === 0) {
+    return { mode: "batch", ok: true };
+  }
+  rmSync(building, { force: true });
+  for (const step of stepPaths) {
+    const result = lion([step, "--database", building]);
+    if (result.status !== 0) {
+      rmSync(building, { force: true });
+      return {
+        mode: "step",
+        ok: false,
+        output: `${result.stderr ?? ""}${result.stdout ?? ""}`.trim(),
+        step,
+      };
+    }
+  }
+  return { mode: "step", ok: true };
+};
+
 const main = () => {
   if (!existsSync("steps")) {
     console.error(
@@ -71,19 +98,17 @@ const main = () => {
   const steps = readdirSync("steps")
     .filter((file) => file.endsWith(".json") && !SOURCE.test(file))
     .sort();
-  for (const name of steps) {
-    const step = join("steps", name);
-    const result = lion([step, "--database", building]);
-    if (result.status !== 0) {
-      rmSync(building, { force: true });
-      console.error(`${result.stderr ?? ""}${result.stdout ?? ""}`.trim());
-      console.error(`Stopped at ${step}. model.json is as it was.`);
-      process.exit(1);
-    }
-    console.log(`ok ${step}`);
+  const stepPaths = steps.map((name) => join("steps", name));
+  const outcome = replayBatch(stepPaths, building);
+  if (!outcome.ok) {
+    console.error(outcome.output);
+    console.error(`Stopped at ${outcome.step}. model.json is as it was.`);
+    process.exit(1);
   }
   renameSync(building, "model.json");
-  console.log(`model.json rebuilt from ${steps.length} steps.`);
+  console.log(
+    `model.json rebuilt from ${steps.length} steps (${outcome.mode}).`
+  );
 };
 
 // True when this file is the program that was started, by whatever path:

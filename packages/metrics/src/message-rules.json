@@ -4674,6 +4674,158 @@
         "array/group-by needs its function to give a record key, but for … it gives …."
       ],
       "group-by-function-key"
+    ],
+    [
+      "stated",
+      "mock-and-virtual-clock",
+      "library",
+      [
+        "quote",
+        "Contract mocks run only in test mode and virtual clocks take finite non-negative timestamps"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "func/mock expects a specification record with testMode, model, and methods."
+      ],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "func/mock may only be instantiated in test mode (set testMode: true)."
+      ],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "reads",
+      ["quote", "Mock method \"…\" requires contract failed."],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "reads",
+      ["quote", "Mock method \"…\" ensures contract failed."],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "time/virtual-clock expects a finite starting millisecond timestamp."
+      ],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "reads",
+      ["quote", "VirtualClock advanceTo expects a finite timestamp."],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "reads",
+      ["quote", "VirtualClock schedule expects a non-negative delay in ms."],
+      "mock-and-virtual-clock"
+    ],
+    [
+      "kept",
+      "mock-and-virtual-clock",
+      [
+        "quote",
+        "each message names a distinct mock test-mode gate, contract failure, or virtual-clock bound"
+      ]
+    ],
+    [
+      "stated",
+      "verify-and-laws-spec",
+      "proofs",
+      [
+        "quote",
+        "proof/laws, proof/verify, and release certificate checks validate their spec records and replay kernel proofs"
+      ]
+    ],
+    [
+      "reads",
+      ["quote", "a graduated verification specification object"],
+      "verify-and-laws-spec"
+    ],
+    [
+      "reads",
+      ["quote", "an algebraic law specification object"],
+      "verify-and-laws-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/laws expects a specification record with op, domain, and optional laws."
+      ],
+      "verify-and-laws-spec"
+    ],
+    [
+      "reads",
+      ["quote", "proof/laws requires both \"op\" and \"domain\"."],
+      "verify-and-laws-spec"
+    ],
+    [
+      "reads",
+      ["quote", "proof/verify expects a specification record."],
+      "verify-and-laws-spec"
+    ],
+    [
+      "reads",
+      ["quote", "Kernel proof replay failed for …."],
+      "verify-and-laws-spec"
+    ],
+    [
+      "kept",
+      "verify-and-laws-spec",
+      [
+        "quote",
+        "each names a distinct proof/laws, proof/verify, or release-certificate replay failure"
+      ]
+    ],
+    [
+      "stated",
+      "strata-static-lints",
+      "lints",
+      [
+        "quote",
+        "Static lints flag informal prose invariants, branch-unclosed resources, and TOCTOU shared races"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "prose-claim: informal invariant in prose (…); express it as a checked schema, invariant, or proof/prove."
+      ],
+      "strata-static-lints"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "unclosed-resource: resource binding \"…\" is closed on another branch but left unclosed on this path."
+      ],
+      "strata-static-lints"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "shared-toctou-race: shared interface block performs a read-then-write or multiple writes (…); keep shared mutations to a single atomic step."
+      ],
+      "strata-static-lints"
+    ],
+    [
+      "kept",
+      "strata-static-lints",
+      [
+        "quote",
+        "each lint names a distinct static analysis rule (prose-claim, unclosed-resource, shared-toctou-race)"
+      ]
     ]
   ]
 ]

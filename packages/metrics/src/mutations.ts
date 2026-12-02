@@ -5691,4 +5691,49 @@ export const MUTATIONS: readonly Mutation[] = [
     replace: "      if (false) {",
     tests: ["src/logic/tests/datomic.test.ts"],
   },
+  {
+    name: "strata: mockAllowed permits mock construction outside testMode",
+    file: core("modules/lib/mock-kernel.ts"),
+    find: "export const mockAllowed = (testMode: boolean): boolean =>\n  testMode === true;",
+    replace:
+      "export const mockAllowed = (_testMode: boolean): boolean =>\n  true;",
+    tests: ["src/logic/tests/strata-mechanisms.test.ts"],
+  },
+  {
+    name: "strata: virtualClockAdvance allows time to move backwards",
+    file: core("modules/lib/mock-kernel.ts"),
+    find: "  targetMs > nowMs ? targetMs : nowMs;",
+    replace: "  targetMs;",
+    tests: ["src/logic/tests/strata-mechanisms.test.ts"],
+  },
+  {
+    name: "strata: shouldElideSite elides unproven sites when elision is enabled",
+    file: core("evaluation/contract-elision-kernel.ts"),
+    find: "  (siteProven === true) && (elisionEnabled === true);",
+    replace: "  elisionEnabled === true;",
+    tests: ["src/logic/tests/strata-mechanisms.test.ts"],
+  },
+  {
+    name: "strata: meetsRequireProven accepts fuzzed verdict code 3",
+    file: core("logic/verify-kernel.ts"),
+    find: "  (verdictCode === 4) || ((verdictCode === 2) && (allowAssumed === true));",
+    replace:
+      "  (verdictCode >= 3) || ((verdictCode === 2) && (allowAssumed === true));",
+    tests: ["src/logic/tests/strata-mechanisms.test.ts"],
+  },
+  {
+    name: "strata: rlimitExceeded ignores budget exhaustion",
+    file: core("logic/smt-arena-kernel.ts"),
+    find: "export const rlimitExceeded = (used: number, limit: number): boolean =>\n  used > limit;",
+    replace:
+      "export const rlimitExceeded = (_used: number, _limit: number): boolean =>\n  false;",
+    tests: ["src/logic/tests/strata-mechanisms.test.ts"],
+  },
+  {
+    name: "strata: verifyReleaseCertificate ignores artifact hash mismatch",
+    file: core("logic/verify.ts"),
+    find: "  if ((artifactText !== undefined) && (fnvHash(artifactText) !== certificate.artifactHash)) {",
+    replace: "  if (false) {",
+    tests: ["src/logic/tests/strata-mechanisms.test.ts"],
+  },
 ];

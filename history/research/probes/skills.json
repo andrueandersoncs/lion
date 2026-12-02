@@ -18522,5 +18522,22 @@
         "false"
       ]
     ]
+  },
+  {
+    "case": "strata-research-loop-improvements",
+    "area": "skills",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "skills/lion-research/scripts/record.mjs"], "normalizePublished"],
+          ["string/includes", ["repo/read", "skills/lion-research/scripts/replay.mjs"], "batch"],
+          ["string/includes", ["repo/read", "research/steps/01-frame.src.json"], "currently_violated"]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
   }
 ]
