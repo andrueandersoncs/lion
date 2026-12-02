@@ -1,0 +1,4144 @@
+=== PAGE 1 of 70 ===
+=== PAGE 2 of 70 ===
+Understanding is Compression, Problem-Solving is Search,
+Intuition is Pattern-Matching
+Nicky Case1 & Nora Danger2
+Abstract
+To discover what deep learning is missing, let’s see how far we can go with deep learning missing.
+We present ALEXNOT: a minimalist experiment in pure-symbolic AI — no neural nets — to tackle ARC-AGI,
+a test of fluid reasoning. AlexNot is a discrete program inductor, inspired by Global Workspace Theory and
+3 universal principles from Cognitive Science: understanding is compression, problem-solving is search,
+intuition is pattern-matching. It finds programs that best compress a dataset, using an evolutionary search,
+guided by “core knowledge prior” pattern-matchers. The reasoning is 100% human-readable, the architecture
+is highly modular & parallelizable, and it finds not just one best answer, but a whole approximate Bayesian
+distribution of answers.
+Contrary to widespread expectation, we show that symbolic reasoning alone can exhibit non-trivial fluid
+intelligence! AlexNot scores 13.33% on the ARC-AGI-2 Public Eval — on par with the Top 3 Private Eval scores
+from 2025 — but over 5,000 times cheaper: 30 CPU-seconds, or $0.000035, per task. On Kaggle contest hardware,
+AlexNot blasts through all 240 Semi-Private/Private Eval tasks in under 5 minutes, giving us plenty of time
+to ensemble it with last year’s #1 pure-neural solution (NVARC). Our ensemble gets 31.53% on the Kaggle
+leaderboard, which also shows how neural + symbolic is better than either alone.
+Next, to show AlexNot’s generality, we present ALEXNOT-ODE, which rediscovers real-world differential
+equations — in physics, life sciences, and business — from sparse, noisy time-series data. Finally, we
+present design sketches for extending AlexNot to ARC-AGI-3 (agentic intelligence) & ARC-AGI-4 (open-
+ended innovation), as well as “business-incentive-gradient-compatible” ways to make LLMs convert themselves
+to Neuro-Symbolic hybrids.
+To be clear, we do not think our field should return to pure-symbolic AI. This project is just a proof-of-
+concept to show: symbolic reasoning can help AI induce robust causal world models, while being 100%
+interpretable and verifiable, all at extreme time/cost/data-efficiency on already-democratized hardware. In
+other words: more-symbolic AI could be a win for AI abundance, AI security, and fighting the concentration of
+power in AI.
+1 n@ncase.me 2 nora@nora.zip
+Open Access: Code & paper are available at https://gith
+ub.com/ncase/alexnot under CC0. Code includes a local
+webapp for you to try AlexNot yourself!
+AI Collaboration: All main text in this paper is human-generated
+— even these lovely em dashes — check with Pangram.com if
+you don’t believe us. The Claude family assisted with code and
+research.
+Cite as: https://ncase.me/alexnot-paper
+@misc{alexnot2026,
+author = {Case, Nicky and Danger, Nora},
+title = {{Understanding is Compression,
+Problem-Solving is Search, Intuition
+is Pattern-Matching}},
+year = {2026},
+url = {https://ncase.me/alexnot-paper}
+}
+1
+
+=== PAGE 3 of 70 ===
+Table of Contents:
+1 Introduction 3
+1.1 What’s Symbolic AI, Neural AI, Neuro-
+Symbolic AI, ARC-AGI? 3
+1.2 Okay so what did you actually make 6
+1.3 & So, The Rest Of This Paper 8
+2 The Galaxybrained Overview: Loops of
+Intelligence 9
+3 Understanding Is Compression 12
+3.1 The unreasonable effectiveness of
+compressing data 12
+3.2 Error (negative Accuracy) 15
+3.3 Complexity (negative Simplicity) 16
+3.4 Compression Is Not All You Need 18
+3.5 Two More Simplicity-Priors: Language
++ Perception 19
+3.6 Summary, Limitations, Future Research 19
+4 Problem-Solving is Search 22
+4.1 Search me 22
+4.2 How does the human brain implement
+search? 23
+4.3 So how does AlexNot implement search? 24
+4.4 Only a fool plays with one hypothesis 26
+4.5 Summary, Limitations, Future Research 28
+5 Intuition is Pattern-Matching 29
+5.1 A Bag of Tricks 29
+5.2 Anatomy of a Monkey 30
+5.3 Pure-Symbolic Heuristics Actually
+Have Quite A Lot Going For Them? 31
+5.4 Summary, Limitations, Future Research 32
+6 Results & Experiments 33
+6.1 Main Results 33
+6.2 Does AlexNot know when it doesn’t
+know? 36
+6.3 Ablations/Variants to test the 3
+Cognitive Science Principles 37
+6.4 A Cherry-Picked Anecdote of Open-
+Ended Invention 39
+6.5 AlexNot-ODE: inducing real equations
+from noisy sparse data 39
+7 Summary, Limitations, Future Research 42
+7.1 Advancing on ARC-AGI-3 and -4 45
+7.2 Coding Agent, Code Thyself (LLMs +
+DreamCoder + AlexNot) 46
+7.3 P2P AGI: a win-win-win for us all? 52
+8 Conclusion: The Sweet Lesson of Actually
+Understanding Stuff 56
+9 Acknowledgements 57
+A Supporter Credits <3 67
+2
+
+=== PAGE 4 of 70 ===
+1 Introduction
+1.1 What’s Symbolic AI, Neural AI, Neuro-
+Symbolic AI, ARC-AGI?
+Artificial Intelligence is a spectrum.
+On one end, there’s Symbolic AI: all facts, skills, and
+heuristics are explicitly written down as code. On the
+other end, there’s Neural AI1: little to no explicit built-
+in knowledge, just let the universal approximator
+(Cybenko, 1989) approximate a function from
+millions of data points. These two approaches map —
+very loosely — onto ‘logic’ and ‘intuition’, and have
+the pros/cons you’d expect of pure logic/intuition:
+Symbolic AI is rigorous but lacks flexibility, Neural
+AI is flexible but lacks rigour.
+But humans have logic and intuition.[citation needed] For
+this reason, many researchers (Marcus, 2001; Garcez
+et al., 2002; Bengio, 2019; Kautz, 2022; Garcez and
+Lamb, 2023) have long advocated for a Third Wave
+in AI: Neuro-Symbolic AI, to get the best of both
+worlds. This phrase, by intention, is a wide umbrella.
+So in the playful spirit of Impagliazzo (1995)’s Five
+Worlds, see Figure 1 for Seven Lifeforms along the
+neuro-symbolic spectrum. (For other complementary
+taxonomies of Neuro-Symbolic AI, see Kautz (2022);
+1. Also historically called ‘Connectionist AI’.
+Figure 1: The Neuro-Symbolic Spectrum as Seven Lifeforms, where neural = soft parts, symbolic = hard parts.
+And yes I know crystals aren’t alive, it’s a metaphor not an isomorphism.
+3
+
+=== PAGE 5 of 70 ===
+Garcez and Lamb (2023).)
+There’s another important distinction to know,
+between two kinds of intelligence (Cattell, 1971):
+crystallized intelligence, the summed knowledge &
+skills from problems you’ve solved before, and fluid
+intelligence, the ability to efficiently understand &
+solve problems you’ve never seen before. (‘efficient’
+is crucial: with unlimited resources, even zero-
+intelligence brute-force could solve any task (Chollet,
+2019).)
+Historically, both Symbolic and Neural AI do fine
+on crystallized intelligence: with Symbolic AI, we
+directly hand-craft facts & skills; with Neural AI,
+we fit a neural network to everything everyone
+everywhere has ever posted online. However, both
+approaches struggle with fluid intelligence: Symbolic
+AI fails outside its narrow domain, while Neural AI
+generalizes poorly outside its training distribution.
+But, as proponents of Neuro-Symbolic AI argue, the
+symbiosis of both approaches might unlock fluid
+intelligence for AI.
+Figure 2: An example of the original ARC-AGI task
+format
+ARC tasks are designed to be easy — even fun!
+— for humans, but hard for AI. Here’s how ARC-
+AGI-1 (2019) and ARC-AGI-2 (2025), the first two
+benchmarks in the series, worked.2 You get 2 to 6
+before-after pixel grid pairs, demonstrating a hidden
+rule. Your goal is to figure out the rule — “rule
+induction/abduction”, as the cool scientists say3
+—
+and apply that rule to the test grids. In a sense, ARC-
+AGI is science in miniature: observe, theorize, apply,
+repeat. (See Figure 2)
+Which brings us to the ARC-AGI benchmark series!
+First introduced in Chollet (2019), long before LLMs
+went mainstream, the Abstraction and Reasoning
+Corpus for Artificial General Intelligence (ARC-AGI) is
+a test of fluid intelligence for AI, similar in spirit to
+the Bongard Problems (Bongard, 1970) or Raven’s
+Progressive Matrices in human IQ tests (Raven, 2000).
+Contrary to popular misconception, the benchmark
+was not designed to detect “are we there (AGI)
+yet”, but to detect the bare minimum level of fluid
+general intelligence; the original ARC-AGI is to novel
+reasoning, as MNIST is to machine vision.
+2. The main improvements from ARC-AGI-1 to ARC-AGI-2 were:
+all puzzles solvable with brute-force were removed, the tasks
+were calibrated using empirically-tested human performance,
+and puzzles now usually had 2 or more hidden rules composed
+together. (Chollet et al., 2025)
+3. Annoying terminology note: “induction” in computer science,
+philosophy of logic, and mathematics all have different meanings.
+Induction (CompSci) = Abduction (Philosophy) = figuring out
+most likely theories given data. Induction (Philosophy) =
+inferring that if X has always happened before, it’ll happen
+again next time. Induction (Mathematics) is a form of Deduction
+(Philosophy) = if you prove Case 0 and prove If Case N then
+Case N+1, you prove all Case N. In this paper, we’ll always mean
+induce = abduce = best theory from data.
+4
+
+=== PAGE 6 of 70 ===
+Importantly, no two tasks have the same rule; every rule
+is unique. This hits the weak spots of both Symbolic
+AI (rules can’t be hard-coded in advance) and Neural
+AI (with only 2–6 examples, that’s too little data for
+traditional deep learning). But to make tasks fair, all
+hidden rules use only the “Core Knowledge Priors”
+(Spelke and Kinzler, 2007), concepts that are near-
+universal to all humans: movement, counting, same-
+different, etc. In practice, most people can solve most
+tasks, with a median attempt time of 2.3 minutes
+(Chollet et al., 2025).
+predicted the outputs (‘transduction’). In the third
+ARC-AGI contest — now using the updated ARC-
+AGI-2 dataset, which was harder, and removed all
+brute-force-able tasks — the #1 solution (Sorokin
+and Puget, 2025) used the same pure-neural direct-
+prediction approach as the previous year, but trained
+on 3.2 million synthetic examples.
+ARC-AGI-3 (ARC Prize Foundation, 2026a), the
+newest benchmark, follows the same design
+principles, but using interactive mini-games! Each
+game has a unique set of hidden rules, that you need
+to figure out on your own, and use to win. This tests
+fluid intelligence combined with agentic intelligence.
+ARC-AGI-4, at the time of this writing, has no
+official release material, but it’s been teased it will
+specifically target “open-ended innovation” (ARC
+Prize Foundation, 2026b). (Contrary to criticism, this
+is not “moving the goalposts”, this is upgrading our
+goalposts. ARC-AGI-1 to -2 to -3 ≈MNIST to CIFAR-
+100 to ImageNet.)
+But finally, for ARC-AGI-3, we saw the rise of
+(slightly more) symbolic solutions: frontier LLMs
+with programmatic harnesses could get near-perfect
+(non-official) scores on the early preview games (Fox
+et al., 2026a) and full Public Demo games. (Fox
+et al., 2026b; Brown, 2026) In September 2026, GPT-
+6 Astra with Provider Adapter harness4 got a score of
+99.9% on the Semi-Private Eval (62.7% with Standard
+harness), by building compressed algebraic notations
+for the games.5 (Kamradt, 2026) Call it hopium,
+but we believe all this — alongside the rise of
+Lean verification harnesses, and Jev-like classifiers
+embedded inside normal code — is part of a larger
+trend of the AI industry, shifting rightwards on the
+Neuro-Symbolic Spectrum (see Figure 1).
+So how have Symbolic and Neural AI done on ARC-
+AGI? Interestingly, it’s recapitulated the history of
+Symbolic/Neural AI in the field at large (Garcez
+and Lamb, 2023): overwhelmingly Symbolic, then
+overwhelmingly Neural, and now mostly Hybrids.
+In the first ARC-AGI contest, the #1 solution (Icecuber,
+2020) was pure-symbolic, but used brute-force search.
+In the second ARC-AGI contest, the #1 solution
+(Franzen et al., 2024) was now pure-neural, and didn’t
+even do program induction/abduction, it just directly
+But we think this trend could go even further! To
+investigate our suspicion, we went all the way to
+Level 7: could pure-symbolic AI — without neural
+networks, or brute-forcing it like the first year’s ARC
+winner — demonstrate non-trivial fluid intelligence?
+4. The “Provider Adapter” harness lets the model use custom
+context-management tools, which the ARC Prize Foundation
+can’t access.
+5. Alas, GPT-6 Astra is mixed news for symbolic reasoning: while
+it used algebraic notation for these ARC games, in general, Astra
+‘thinks’ less in transparent chain-of-thought, more in ‘opaque
+recurrence’, which AI Security experts call unmonitorable
+‘neuralese’. (Brandom, 2026)
+5
+
+=== PAGE 7 of 70 ===
+Figure 3: A worked example of the core AlexNot loop (simplified schematic), solving an ARC-AGI-2 Public Eval
+puzzle. Note how every reasoning step produces self-explaining, human-readable programs!
+1.2 Okay so what did you actually make
+ALEXNOT was directly inspired by 3 universal
+principles from Cognitive Science: understanding
+is compression, problem-solving is search, intuition
+is pattern-matching. Concretely, our solver:
+• Finds Python programs — written in a
+domain specific language (DSL) using only
+Core Knowledge concepts (e.g. shape.move(),
+shape.fall(), etc) — which best compress the data,
+where compression = simplicity + accuracy in
+reconstructing the data. If simplicity = prior6
+,
+6.We also added some priors beyond code simplicity. Briefly:
+laziness, familiarity, fewer parameters. We’ll explain these
+more later, but for the sake of simplicity, for now let’s just say
+‘simplicity’.
+and accuracy = likelihood, this is analogous to
+Bayesian inference.
+• Our solver finds these programs through a search
+inspired by Global Workspace Theory (Baars,
+1988). Concretely, it’s an execution-guided (Chen
+et al., 2019) island-model (Whitley et al., 1999)
+evolutionary search over discrete programs. Each
+round, dozens of heuristics propose edits to the
+best programs so far (parallel, bottom-up), the
+new best programs are selected and broadcast to
+all heuristics in the next round (sequential, top-
+down), repeat & refine until convergence or time’s
+up. By the end, we get not just one best program,
+but a whole Bayesian posterior distribution of
+possible programs, approximated by applying a
+softmax to their simplicity + accuracy scores. We
+6
+
+=== PAGE 8 of 70 ===
+even mimic a Dirichlet process (Ferguson, 1973)
+to estimate out-of-model uncertainty7, so it can
+“know when it doesn’t know”.
+• The aforementioned pattern-matching heuristics
+implement the Core Knowledge concepts (e.g.
+color this, rotate that, etc), plus a few extras like
+causality, compression, and ‘try random edits’.
+digit score on ARC-AGI-2 (which was re-designed
+from ARC-AGI-1 to remove all brute-force-able
+puzzles).
+See Figure 3 for a worked example! Note: we skipped
+some details; everything will be completely explained
+later, but the above is the core heart of the solver.
+Moreover, because AlexNot can blast through all 240
+Semi-Private/Private Eval ARC-AGI-2 tasks in under
+5 minutes on Kaggle contest hardware8, we could
+easily ensemble it with last year’s pure-neural #1
+solution, NVARC (Sorokin and Puget, 2025). Together,
+the ensemble gets 31.53% on the Kaggle leaderboard.
+P.S: Our code at https://github.com/nca
+se/alexnot also comes with a local webapp
+interface. Since it’s CPU-only and fast, you can
+watch it batch-attempt whole datasets in minutes,
+with approximated Bayesian posterior over programs
+& answers.
+Scores: How AlexNot performs on ARC and
+ARC-like benchmarks, in order of rising difficulty:
+(with ±3% variation, due to the random nature of
+evolutionary search.)
+Of note: while AlexNot has worse absolute
+performance relative to neural approaches, it seems
+to scale relatively better. Going from ARC-AGI-1
+to -2, where the puzzles require more combined
+& composed Core Priors, AlexNot dropped from
+17.6% to 13.3% (Public Eval), but Claude Opus 4
+Thinking 16K dropped from 35.7% to 8.6% (Semi-
+Private Eval), and Tiny Recursion Model dropped
+from 40.0% to 6.3% (Semi-Private Eval). (ARC Prize
+Foundation, 2026c) (Figure 16) These weren’t cherry-
+picked; as we’ll detail in Main Results, on a log-
+odds chart, AlexNot scales better than almost every
+major LLM, going from ARC-AGI-1 to -2. This is
+exactly what one would predict from the relative
+strengths/weaknesses of neural/symbolic: Neural
+excels at breadth, but Symbolic excels at depth.
+• 40.40% on Concept-ARC (Moskvichev et al., 2023),
+an ARC variant emphasizing the Core Knowledge
+Priors
+• 32.20% on Mini-ARC (Kim et al., 2022), an ARC
+variant that’s all 5×5 grids
+• 17.63% on ARC-AGI-1 Public Eval
+• 13.33% on ARC-AGI-2 Public Eval
+To the best of our knowledge, AlexNot is the first
+pure-symbolic solver to get a non-trivial, double-
+Time/Cost-Efficiency: The above results definitely
+don’t beat LLMs on raw score, but as Chollet
+(2019) argues, intelligence isn’t about skill, but
+skill-acquisition efficiency. (You can’t data-augment
+Einstein’s papers ’til you get Einstein-on-tap.) And
+efficiency is where AlexNot shines: on ARC-AGI-
+7. Conceptually similar to “Knightian Uncertainty”, but
+by definition Knightian Uncertainty is supposed to be
+unquantifiable.
+8. The 4×L4 hardware we were given has 46 CPUs. 240 tasks ×
+0.5 CPU-minutes/task ÷46 CPUs ≈2.61 minutes. Rounding up
+to 5 minutes, because Kaggle CPUs were up to 1.5×as slow as
+our local testing environment.
+7
+
+=== PAGE 9 of 70 ===
+Figure 4: Score vs Cost/task plot for AlexNot (on Public Eval), AlexNot+NVARC (on Kaggle LB/Semi-Private
+Eval), and 2025’s Top 3 Solutions (on Private Eval). Note: while the Eval sets are meant to be i.i.d., they’re not
+directly comparable, so take this Figure with a spoon of salt.
+2, it spends only 30 CPU-seconds per task, zero GPU.
+At the current cloud CPU prices, that’s $0.000035 per
+task9 — over 5,000 times more efficient than last year’s
+winning solutions ($0.20 per task). (Figure 4)
+Universality: To show that this design isn’t limited to
+ARC-like puzzles — and to show off the benefit of our
+highly-modular architecture, in contrast to monolithic
+end-to-end models — in one day we vibecoded a
+variant of AlexNot, that could induce 8 real-world
+differential equations from physics, life sciences, and
+business, from noisy time-series data. (More details
+to follow in Results & Experiments)
+Now, if symbolic reasoning is so powerful, why did
+it fall out of fashion?
+transparently on it. All this knowledge was coded
+by hand, and by 2002, Cyc had “consumed $60
+million and 600 person-years of effort” (Leslie, 2002).
+We bring this up pre-emptively, because you’d be
+right to suspect AlexNot (and any symbolic-first AI)
+would be haunted by THE GHOST OF CYC10: the
+widespread impression that symbolic reasoning was
+a fragile, expensive dead-end. We hope, for the
+skeptical reader, this paper can help exorcise THE
+GHOST OF CYC, and show you that while it’s true that
+pure-symbolic AI (Level 7 on Figure 1) won’t scale,
+symbolic-heavy AI with neural guidance (Levels 4,
+5, 6) remains a viable path to efficient, trustworthy,
+open-source AGI. (And as we’ll see in the Future
+Research section, Cyc might have the last laugh after
+all...)
+To be honest, mostly because of Symbolic AI’s
+expensive disappointments. For example, Cyc.
+Cyc was a pure-symbolic AI meant to capture all
+common sense knowledge, and reason effectively &
+1.3 & So, The Rest Of This Paper
+We are sorry-not-sorry for the sheer amount of
+THEORYTM in this paper. THE GALAXYBRAINED
+9. AlexNot can run on the cheapest vCPU on AWS, t4g.nano,
+which at the time of this writing costs $0.0042 per hour. So at 30
+seconds, 30/3600th of an hour, that’s $0.000035 per task. A third
+of a penny’s penny.
+10. Yes, bold-smallcaps to make it spookier. Happy Belated
+Halloween, everybody
+8
+
+=== PAGE 10 of 70 ===
+OVERVIEW explains how pattern-matchers fit into
+search fit into compression fit into agents fit into
+aligned, self-improving, multi-agent systems. The
+next 3 sections go into more detail on each
+Cognitive Science principle: UNDERSTANDING IS
+COMPRESSION, PROBLEM-SOLVING IS SEARCH, and
+INTUITION IS PATTERN-MATCHING. Alongside the
+theory, we cover relevant prior work, and give
+complete descriptions of how we implemented these
+principles in AlexNot. So if you were wondering why
+such a simple solver is getting a 60+ page paper, it’s
+coz we wanna infodump about THEORYTM
+.
+• A “Unix Philosophy for AGI”, or “Peer-to-Peer
+AGI”: every human gets a one-8-billionth slice of
+a world wide brain — owned by, validated by, and
+aligned to all of us.
+Finally, we conclude with CONCLUSION: THE SWEET
+LESSON OF ACTUALLY UNDERSTANDING STUFF.
+2 The Galaxybrained Overview:
+Loops of Intelligence
+Next, RESULTS & EXPERIMENTS show how AlexNot
+performed on ARC and ARC-like benchmarks, in
+comparison with LLMs and other neural solutions.
+We also do some simple ablation studies to show what
+mattered for Compression and Search. This is also
+where we present ALEXNOT-ODE, a minimal variant
+of AlexNot that can induce real-world differential
+equations from sparse, noisy data.
+Here’s how pattern-matchers, fit into search, fit into
+compression, fit into agents, fit into multi-agent systems.
+(Figure 5)
+In The Beginning, there was the Pattern-Matcher
+reflex. If this, then that. If see bigger fish, swim away.
+If temperature too cold, thermostat turns on. Pattern-
+recognizers can get fairly sophisticated: every ML
+classifier from the original AlexNet (Krizhevsky et al.,
+SUMMARY, LIMITATIONS, FUTURE RESEARCH covers
+all the flaws of AlexNot, most obviously that it has
+zero (0) machine-learning component, and thus, was
+a pain in the posterior distribution to create. But flaws
+are opportunities, so we sketch out research ideas for
+extending AlexNot, symbolic reasoning, and the 3
+Cognitive Science Principles towards:
+2012) to “System 1” Jev (TypeSafe, 2026) is basically
+a pattern-matching heuristic. But from this ‘atom’ of
+intelligence, we can build molecules:
+Search. Most search algorithms — from A* to
+Evolutionary Algorithms — are fundamentally the
+same thing: generate candidate solutions, select
+candidate solutions, repeat to refine. The difference
+between search algorithms, then, comes down to their
+generation & selection heuristics. That is: search is
+powered by its pattern-matchers.
+• How to make progress on ARC-AGI-3 (agentic
+intelligence) and ARC-AGI-4 (open-ended
+innovation)
+• Business-incentive-gradient-compatible ways for
+LLMs to convert themselves into Neuro-Symbolic
+hybrids
+Once we know how to build search in narrow
+domains, we can build something that builds mental
+models in general domains, through:
+9
+
+=== PAGE 11 of 70 ===
+Figure 5: Five Loops of Intelligence: Pattern-Matchers →Search →Compression →Agents →Multi-Agents
+10
+
+=== PAGE 12 of 70 ===
+Compression. Given some data, and an expressive
+“language” to describe models in — Python code,
+differential equations, causal networks, etc — search
+for the model(s) that most accurately reconstruct
+that data, while being as simple and generalizable
+as possible. (Ideally, it should give a probability
+distribution of world models. Remember: “It ain’t
+what you don’t know that gets you into trouble. It’s
+what you know for sure that just ain’t so!”11)
+A general Compressor AI would be of great help
+to science — imagine an AI that could discover
+Newton’s Universal Gravitation from scratch, using
+only pre-Copernican data on the planets’ positions
+— but this AI wouldn’t do science. It can’t design
+experiments, let alone run them. It can compress
+data to give Newton’s laws, but it can’t de-compress
+them into useful implications & inventions. For fully-
+automated STEM, we need:
+given its goal, and if your formal specification of
+a goal is even slightly incomplete, by default, the
+agent will do undesirable things. This is the value
+alignment problem in AI Safety. (Russell, 2019) While
+“alignment” is usually talked about in the context
+of catastrophic loss-of-control AI risks, it’s also just
+good business. Any time your coding agent spirals
+off on a tangent, or does a hacky fragile fix, that’s
+misalignment in miniature. More seriously: why
+would you rent an AI that might hack your own
+company? (cf. the OpenAI–Hugging Face incident
+(METR, 2026).) You wouldn’t hire an employee who’s
+not mission-aligned, why would you rent an AI that’s
+not anything-aligned? So even if you’re skeptical of AI
+risk, if you don’t want code-slop & science-slop, you
+need AI that understands what you actually value.
+For that, we need:
+Agents. An agent is simply an AI that takes a world
+model and a goal, then searches for the most effective
+plan to achieve that goal. A general agent can create
+new world models via compression, then search over
+those to achieve goals.12 (This capability is what ARC-
+AGI-3 tests.)
+Needless to say, a general agent would already be
+very powerful... but still not enough. The problem
+is, it can learn about the world, but it has to be
+Embedded Multi-Agency. The insight: an AI agent
+can get & request data from a human (surveys, open-
+ended conversations, what they say/do/choose, etc),
+then compress that to get (a probability distribution
+over) robust causal models, of what that human
+actually values. (See: inverse reinforcement learning
+(Ng and Russell, 2000), RLHF (Christiano et al.,
+2017), indirect normativity (Bostrom, 2014)) Sure,
+human values are complex, change over time,
+every measure is a noisy proxy, and the act of
+measurement or prediction changes the thing itself
+— but the same is true in biological or economic
+modelling. Modelling human values is hard, but
+it’s not categorically different. (“AI Alignment As
+Normal ML Problem”?13)
+11. Often attributed to Mark Twain, but there’s no evidence he
+said it, and the saying’s true origins remain unconfirmed. (Quote
+Investigator, 2018)
+12. Note that this is two different sub-systems with different
+optimization-targets. The world-modeller is only selecting for
+accuracy+simplicity, while the actor is selecting for some other
+goal(s). The human brain must also work this way, separation
+of how to learn facts and acts: otherwise, it’d be impossible to
+learn emotionally-neutral or negative facts, and/or we’d act in
+the most prediction-error-minimizing way: doing nothing.
+Furthermore, an AI agent that properly understands
+13. Riff off “AI As Normal Technology” (Narayanan and Kapoor,
+2025)
+11
+
+=== PAGE 13 of 70 ===
+how it’s embedded in the world — there is no real
+agent/environment distinction — would be able to
+safely self-modify and self-improve (Everitt et al.,
+2016; Schmidhuber, 2007), and even help us change
+our values in a way we’d value. (See: legitimate value
+change (Ammann, 2023), and causal incentives (Carey
+et al., 2023; Everitt et al., 2021))
+That is: AI that helps humans be more human(e).
+. . .
+states: no optimization algorithm can do better than
+any other, across the uniform distribution of all possible
+optimization problems. On one hand, that’s obviously
+false: science works universally better than random
+guessing. But the insight is in the flipped view: since
+no optimization algorithm works better than any
+other if we can’t assume anything about the problem space,
+then the power of any optimization algorithm comes
+entirely from its “starter pack” of assumptions, the priors.
+It’s a mystery why our Universe seems to have a prior
+towards simple, composable laws with cause-and-
+effect — rather than pure uniform-random entropy —
+but it’s a prior assumption we can, and do, fruitfully
+make.14)
+But wait, you may ask, does this framework prove
+too much? If creating a provably beneficial AGI
+with Recursive Self-Improvement (RSI) is just a
+few compression & search loops tied together, then
+— given a starter pack of mere pattern-matching
+heuristics — the algorithm that Creates God is, what,
+a couple hundred lines of code?
+So, if all the power is in the starter pack, what should
+be our starter pack for Compression, Search, and
+Pattern-Matching?
+Yes.
+3 Understanding Is Compression
+Which means the power is almost entirely in the
+“starter pack” of priors & pattern-matchers. RSI is
+easy. You just get a search algorithm to find a
+better search algorithm, switch over to that, repeat.
+This is not a new claim: see Schmidhuber’s Gödel
+Machine (Schmidhuber, 2007) for a concrete example,
+and Schmidhuber (2020) for a list of concrete RSI
+algorithms since 1987. The problem is getting a
+powerful-enough search algorithm in the first place,
+which means needing powerful-enough generator &
+selector heuristics: the “starter pack”.
+3.1 The unreasonable effectiveness of
+compressing data
+“Science is, at root, just the search for
+compression in the world.”
+— Cosmologist John D. Barrow (Barrow, 1992,
+p. 247)
+The ‘compression’ that most people are familiar with,
+(This isn’t the same as, but it rhymes with, the oft-
+misunderstood No Free Lunch Theorem (Wolpert and
+Macready, 1997). Loosely paraphrasing, the theorem
+14. This isn’t a philosophy paper, but one idea is that it’s literal
+survivor bias, or ‘anthropics’: since the No Free Lunch Theorem
+implies that useful intelligence/optimizers can only exist in
+universes that aren’t uniform-random, that’s why we find
+ourselves here & now, instead of the Random-Verse or our
+Universe’s heat death 10100 years from now.
+12
+
+=== PAGE 14 of 70 ===
+Figure 6: Newton compressed the motions of celestial bodies, into a Post-It Note sized formula — which we
+could then de-compress into making new celestial bodies of our own.
+is file compression: take some data, find redundancies
+(repeated text, repeated video frames), and factor
+them out to get smaller files, which can be used to
+reconstruct the original data. This is like science: take
+some data, find regularities (patterns, structure), and
+abstract them out to get simpler models, which can
+be used to re-predict the original data — and predict
+new data, and engineer new inventions.
+Or, since simpler explanations are better: “simpler
+explanations are better”.
+Humanity keeps rediscovering this idea:
+• In antiquity: the most famous framing of “all
+else equal, simpler theories are better” is Occam’s
+Razor, but the earliest recording of this maxim
+goes all the way back to Aristotle (Baker, 2022).
+• In computer science: In the 1900s, “Understanding
+is Compression” finally got a mathematical
+backbone. See: Shannon 1948 (Shannon, 1948),
+Kolmogorov Complexity (Kolmogorov, 1968),
+Minimum Description Length (Rissanen, 1978),
+Solomonoff Induction (Solomonoff, 1964). AIXI
+(Hutter, 2005) is a theoretical formalism for
+AGI combining Occam’s Razor with expected
+utility. AIXI’s author even founded The Hutter
+Prize (Hutter, 2006), an ongoing €500,000 contest
+to compress 1GB of Wikipedia text, created
+specifically on the premise that compression and
+intelligence are fundamentally related.
+• In cognitive science: The free energy principle
+(Friston, 2010) proposes the brain does Bayesian
+inference, by minimizing surprise & complexity
+— or equivalently, reconstructing the original
+sense data as simply as possible: compression.
+Separately, Wolff (2019) proposes intelligence is
+compression, and Schmidhuber (2008) proposes
+13
+
+=== PAGE 15 of 70 ===
+that the first derivative of compression drives
+curiosity & aesthetics.
+• In deep learning: One hypothesis why Stochastic
+Gradient Descent works so well is because
+it indirectly implements the MDL (Minimum
+Description Length) principle: SGD tends
+towards flat minima, which require less precision
+to specify, that is, fewer bits of information
+(Hochreiter and Schmidhuber, 1997; Keskar et al.,
+2017). Meanwhile, auto-encoders (Hinton and
+Salakhutdinov, 2006) are a more direct form of
+compression: just re-predict the original input
+using a much smaller embedding.
+• In ARC-AGI: In Liao and Gu (2025), the authors
+find that simply compressing the target puzzle, into a
+76K parameter model, with no pretraining, lets it
+solve 20% of ARC-AGI-1 Public Eval puzzles!
+• In LLMs: You can use an LLM to quadruple the
+compression ratio for text (Li et al., 2025), and —
+coming full circle — you can even do the reverse:
+an everyday file compressor like .gzip can be used
+as a language model. (Barry, 2026)
+a compressed representation is, like so:16
+Compression= Simplicity + Accuracy
+Now consider (this simplified form of) Bayesian
+inference, the mathematically ideal way to learn from
+new data:
+Posterior ∝Prior ×Likelihood
+If we set Simplicity = log(Prior), and Accuracy
+= log(Likelihood), then Compression = log(Prior)
++ log(Likelihood) = log(Prior x Likelihood) =
+log(Posterior) + a constant! To normalize all
+probabilities to sum to 1, take a softmax. In
+sum: assuming a simplicity prior, softmaxxing
+on Compression is mathematically equivalent to
+Bayesian inference, the ideal way to learn.17
+So, here’s how we approximated that in AlexNot:
+(Figure 7)
+So: compression is unreasonably effective15 in science,
+psychology, and AI. But why?
+In schematic pseudo-math, we can describe how good
+• For each round of the evolutionary search,
+for each candidate program, we calculate its
+Simplicity and Accuracy metrics. Actually, no, for
+convenience, we score their opposites: Complexity
+and Error. (more details below)
+• The search selects programs with the
+lowest weighted-sum of Complexity + Error.
+(equivalently: highest Simplicity + Accuracy) For
+the sake of research minimalism, we just hard-
+coded the coefficient of the weighted sum. (Future
+15. The title of this subsection is a riff off ‘The Unreasonable
+Effectiveness of Mathematics’ (Wigner, 1960). (Non-)ironically,
+compression may be the answer why non-physical math is so
+effective in describing the physical world: math is the ultimate
+compression, of all patterns we observe in reality, from numbers
+to spaces to symmetries.
+16. Note this implies we allow trade-offs, accepting a less accurate
+model if it’s much simpler! The ‘lossy compressions’ of science.
+For example: Newtonian gravity (instead of full Einsteinian
+gravity), the Bohr model of the atom (instead of the full
+Schrödinger model), the water-and-pipes metaphor for electrical
+circuits.
+17. To be clear: full Bayesian inference is usually intractable, so
+AlexNot only does a rough approximation.
+14
+
+=== PAGE 16 of 70 ===
+Figure 7: Schematic of how AlexNot approximates a Bayesian posterior over programs & Test outputs (with
+“out-of-model”/pseudo-Knightian uncertainty).
+research can make this a learned parameter, too.)
+• At the end of the search, we have an importance-
+sampled list of candidates to approximate a
+Bayesian posterior. We simply softmax the
+scores to estimate, for each program, what’s the
+probability this one is the true hidden rule?
+• (Finally, because we can’t evaluate all possible
+programs, we mimic a Dirichlet process
+to estimate the “out-of-model”/“unknown
+unknown” uncertainty: what’s the probability
+the true program is one we didn’t evaluate? We
+do this by throwing in a ‘dummy program’ with a
+fixed score into the softmax. Its only job is to take
+up probability-mass: the fewer simple/accurate
+programs the search finds, the higher probability
+the true hidden rule is one our search never even
+considered.)
+How specifically did we operationalize ‘Error’ and
+‘Complexity’?
+3.2 Error (negative Accuracy)
+Let’s start with Error, since it’s more straightforward.
+The most obvious way is to just add up the number
+of incorrectly-predicted pixels. (If the predicted &
+ground-truth grids are different dimensions, all non-
+overlapping pixels count as incorrect.)
+Later, we also found it helped to estimate error
+on high-level properties, like “position of shape”
+or “missing/redundant shapes”. (Figure 8) For
+concreteness, consider a blue 1px dot that’s supposed
+to move from x=0 to x=10. Under the vanilla “just
+add wrong pixels” rule, predicting the blue dot at
+x=1 is just as good as x=9: both result in 2 wrong
+But the devil’s in the details, the power’s in the priors.
+15
+
+=== PAGE 17 of 70 ===
+3.3 Complexity (negative Simplicity)
+Let’s start by just measuring the length of
+the program. This is the classic definition of
+algorithmic complexity, à la Kolmogorov Complexity
+or Minimum Description Length (MDL). Note: we
+count the number of tokens in the program, so that
+‘rotate’ doesn’t cost more than ‘fall’, simply because
+English spells it with more letters.
+Alas, this classic metric isn’t enough, neither in
+practice nor in theory.
+First off, Kolmogorov Complexity isn’t even
+computable in principle.18
+Figure 8: An example of how only paying attention
+to low-level errors can lead a solver astray.
+pixels. In fact, deleting the dot entirely is better: only
+1 wrong pixel, at x=10. However, a smarter “shape
+diff” error estimator avoids this, and correctly marks
+x=9 as better than x=1, which is better than deleting
+the dot entirely. (Since ARC-AGI-1/2 requires pixel-
+perfect predictions, we used wrong-pixels as the
+final program selector, but shape-diff was a useful
+intermediary selection heuristic.)
+Second, consider the following program: “Loop
+through 0 to 101,000,000: convert this number to
+Unicode text, check if it’s a complete valid Lean proof,
+save if yes, reject if no.” This program would decide
+every mathematical statement humanity ever could,
+and it is one of the shortest programs to do so. There’s
+just the teeny, tiny problem that it’ll take several
+Universe-ages to run. So, even though this is the
+most ‘compressed’ program for superhuman math, it
+clearly doesn’t match what we’d call ‘understanding’.
+In general, any good Compressor should pay
+attention to high-level diffs, alongside low-level diffs.
+This parallels a recent finding in neuroscience:
+“prediction error” signals fire in our brains, not just
+for low-level sensory predictions, but higher-level
+patterns, too! (Bekinschtein et al., 2009; Richter et al.,
+2024)
+However, there’s an easy fix! Consider not just the
+length of the program, but also how much time the
+program takes. (or any other ‘resource-bounded’
+metric, like memory space, or discrete actions taken.)
+18. To see this, consider Berry’s Paradox: “the smallest positive
+integer not definable in under eleven words” (which is ten words
+long). If Kolmogorov Complexity (length of the shortest program
+that can generate string X) was computable, you could make
+a similar paradoxical program: “brute-force search all strings
+X in increasing-length order, such that Kolmogorov(X) >= N
++ 1”, where this program’s length is N. A self-contradiction,
+therefore, Kolmogorov Complexity — and ideas that build on it,
+like Solomonoff Induction — can’t be computable, even in theory.
+16
+
+=== PAGE 18 of 70 ===
+Unlike Kolmogorov Complexity, resource-bounded
+complexity metrics like Levin Complexity (Levin,
+1973) or the Speed Prior (Schmidhuber, 2002) are
+computable!19 This rules out brute-force methods like
+the above “superhuman math AI”. And already, this
+concretely affects AlexNot’s results. The intended
+solution is “color shapes with 1 hole blue, 2 holes
+green, 3 holes red, 4 holes yellow”. However, if you
+only consider program length, and not number of
+actions, the search might return “color all shapes blue,
+then recolor 2 holes green, 3 holes red, 4 holes yellow”.
+This is a shorter program, but it unnecessarily paints
+every shape first. Regularizing against number of
+actions fixes this.
+Actually, not quite. Even when penalizing
+unnecessary actions, the search can still give solutions
+no human would generate, like “color shapes with
+1 hole blue, height=5 green, 3 holes red, width=10
+yellow.” (See Figure 9.) To fix this, we penalize
+how many unique tokens/lines the program uses, to
+incentivize re-using ideas & concepts: “symmetry”
+in the program. (For future research: a more
+theoretically-grounded way of doing this, would be
+to measure the length of the program after it’s been
+compressed with grammar-based compression.)
+19.Why is (length+time) complexity computable, while plain
+Kolmogorov (just length) isn’t? Because the paradoxical program
+in Kolmogorov requires indefinite search; having any finite time
+constraint fixes that. Consider any string X. The program print
+X outputs X, and has length 6+|X|, time 1. Then you know as
+an upper bound that the (length+time) complexity of X must be
+7 + |X|. So, you can just try all programs of length 1 for 6 + |X|
+steps, all programs length 2 for 5 + |X|steps, all programs length
+3 for 4 + |X|steps, etc. This would be a very large search, but
+In sum: while naïve compression may fail, a smarter
+form of compression — rewarding not just fewer
+tokens, but also fewer concepts and fewer actions
+— could lead to solutions that don’t just generalize
+better, but are more human-like, too! Compression Is
+All You Need!
+crucially: it’s finite. It is computable. (Levin Complexity does this,
+but with ‘dovetailing’ and a time penalty of log(steps).)
+Figure 9: Example of where naïve compression leads a solver astray.
+17
+
+=== PAGE 19 of 70 ===
+3.4 Compression Is Not All You Need
+while width doesn’t. Invariant properties are more
+likely to generalize.
+When we started this research project, we were
+sure — given the centuries-long throughline from
+Occam’s Razor to Kolmogorov Complexity to the
+LLM–Compression connection — that simplicity
+would be all we needed. However, as ARC-AGI’s
+own designer states in Chollet (2019):
+We do not expect that merely selecting the
+simplest possible program that works on
+training pairs will generalize well to test pairs.
+(cf. our definition of generalization difficulty)
+Natural-ness. It’s easiest for humans to recognize
+0 things vs 1 things. It’s also easy to instantly
+recognize counts up to 4 things (‘subitizing’). But
+it’s harder to recognize 5 and up, and humans have
+to start manually counting. This is why, for AlexNot
+programs, the numbers 0/1 have the lowest penalty,
+2/3/4 have small penalties, 5+ have the full penalty.
+More generally, we directly bias AlexNot towards
+human-psychology-compatible programs.20
+We found partial evidence for this! While iterating
+on AlexNot, we found it (slightly) helpful to add 3
+more priors that don’t quite fit under the banner of
+“simplicity”:
+Fewer free parameters. As von Neumann once said
+(Dyson, 2004), “With four parameters I can fit an elephant,
+and with five I can make him wiggle his trunk.” Consider
+a single demonstration of a 6-pixel shape moving 6
+pixels up. Now consider two equally pixel-prediction-
+perfect programs: “move all shapes 6 pixels up” vs
+“move all shapes up by its own area”. The first
+program is shorter, but the ‘fewer free parameters’
+rule picks the second, because it avoids the arbitrary
+‘6’ parameter. To punish arbitrariness, we simply
+penalize hard-coded literals.
+You could argue the above are still related to
+‘simplicity’, but then you’d have to use a very
+not-simple definition of simplicity. Let’s step back:
+why select for a simplicity prior in the first place?
+Well, because “find the simplest explanation” has a
+good empirical track record of finding models that
+generalize. But if you’re choosing ‘simple’ for the
+sake of ‘generality’, isn’t it simpler to select directly
+for ‘generality’? Then, simplicity becomes just one
+sub-metric of generality, on par with natural-ness
+and parameter-free-ness. And it makes evolutionary
+sense: of course our brains would be adapted to be
+adaptive.
+Alas, while “select for accuracy + simplicity” already
+has a common word — compression — “select for
+accuracy + generalizability” does not. We couldn’t
+find an exact match for this idea in the literature, but
+the closest idea is condensation (Eisenstat, 2025). As
+Bias towards invariant properties. Given two
+equally-accurate, equally-short programs — like
+“focus on the largest-area shape” vs “focus on the
+largest-width shape” — we lean towards the first,
+since area stays invariant under flips & rotations,
+20.With two major exceptions: we do not bias towards black
+backgrounds, even though that’s more natural for humans, nor
+bias towards things falling downwards. This is because ARC’s
+designers have stated that the color-digit mappings are intended
+to be arbitrary, and we got the (not-explicitly-stated) impression
+that ARC solvers should be invariant to grid orientation.
+18
+
+=== PAGE 20 of 70 ===
+Demski (2025) condenses it [emphases added]:
+Condensation doesn’t concern itself with the
+total code-length. Instead, it concerns itself
+with how easy it is to use the encoding to
+answer questions about the data. [i.e. actual
+pragmatic usefulness.] This forces the encoding
+to be organized in a conceptually meaningful
+way, rather than compressed together into an
+uninterpretable blob.
+So, contrary to the title of our own paper,
+perhaps it’s not Understanding Is Compression, but
+Understanding Is Condensation.
+3.5 Two More Simplicity-Priors: Language +
+Perception
+Since the following isn’t the core of AlexNot, we’ll
+compress (yuk yuk) our explanation of them. For
+full details, you can read our open-source code at
+https://github.com/ncase/alexnot, or ask
+an LLM to summarize it for you.
+readable, and it’s valid Python, so we can just use
+Python’s exec function. Unfortunately, our DSL’s
+biggest limitation is — unlike Hodel’s DSL — ours
+does not cover every ARC-AGI-1/2 train level,
+and isn’t even Turing-complete. (To be discussed
+more in Limitations & Future Research.)
+• Seeing Shapes: To have programs that act on
+shapes, we must first parse the shapes from raw
+pixel grids. But what color should we assume
+the background is? Do diagonally-connected
+pixels count as part of the same shape? Do
+we try to re-use shapes between grids? There’s
+a few hundred possible parser configurations,
+but that’s small enough that we can just brute-
+force them all. We select the top parse that
+gives the simplest difference between input and
+output scenes. To emphasize: not simplest
+scenes, simplest difference between scenes: parsings
+that require the fewest shape moves, recolors,
+deletions, creations, etc. (Formally, we select for
+lowest conditional Kolmogorov Complexity, not
+lowest plain Kolmogorov Complexity.21 More
+details to come in the next section, Problem-
+Solving is Search.)
+• The Domain Specific Language (DSL): Language
+shapes our thoughts, thus, language is the biggest
+implicit prior. To guard against overfitting to ARC-
+AGI, our DSL uses only concepts that are plausible
+Core Knowledge Priors (even if not explicitly
+stated in Spelke and Kinzler (2007)): counting,
+sorting, causality, etc. This way, an otherwise
+50-line Python program for move-down-with-
+collision-detection, gets condensed into a one
+apply_gravity() line. Prior work: Hodel
+(2023) made a DSL that covered all ARC-AGI-1
+training tasks. Our DSL is simpler, more human-
+3.6 Summary, Limitations, Future Research
+In summary, AlexNot seeks understanding, by seeking
+compression (or, “condensation”). Programs are scored
+as a weighted sum of:
+21. Explanation: x=‘0110101111’ and y=‘1001010000’ both have
+high Kolmogorov complexity, because there’s no simple program
+to generate x or y alone. However, x-given-y has low conditional
+Kolmogorov complexity, because there’s a simple program to
+generate x given y: just flip every bit! Note that in general,
+conditional Kolmogorov complexity is asymmetric.
+19
+
+=== PAGE 21 of 70 ===
+• Accuracy: right pixels, right shape data
+• Simplicity: fewer tokens, fewer unique
+tokens/lines, fewer actions
+• Generalizability: bias against hard-coded
+parameters, bias to invariance, bias to “natural”
+programs
+Some limitations of our approach, and ideas for future
+research:
+• In obvious hindsight, if you want world models
+that generalize, you should select for generalization.
+Simplicity is a part of that, and we found other
+aspects like “natural-ness”, but there’s no way
+we found them all. Future research should
+try precisely naming & testing more predictors
+of generalization — and/or, train an ML/AI
+model to predict generalization. (But then, Catch-
+22: why should we expect that generalization-
+predicting model to generalize?)
+• Program scores were a weighted sum of various
+Accuracy, Simplicity, and Generalizability metrics,
+but the weights were chosen by hand. A future
+version could use ML to discover optimal weights,
+or better, use an ensemble of weights. (Different
+Simplicity-to-Accuracy ratios map onto “lumpers
+and splitters”.)
+• Two promising priors we didn’t try:
+– a) Gricean maxims. (Grice, 1975) If somebody
+shows you an exercise ball with a face and two
+antennae, and says, “this is a Space Hopper”,
+you’d induce “A Space Hopper is an exercise
+ball with a face and two antennae”, even
+though the simplest model that predicts all
+N=1 samples would be “Anything is a Space
+Hopper.” The fact that we can learn definitions
+from a single positive example shows the power
+of Gricean maxims: we fruitfully assume that
+when one agent tries to teach another, they’ll
+do so in an efficient manner.
+– b) Causal plausibility. As xkcd 112222
+noted, all 56 U.S. presidential elections up
+to 2012 could be perfectly explained by
+a simple rule: “Democratic incumbents
+never beat taller challengers.” While this
+definitely “compresses” all N=56 data points,
+it’s obviously overfit nonsense. An AI that
+condenses real-world knowledge into world
+models should explicitly select for plausible
+causal mechanisms.
+• Our DSL does not cover all ARC-AGI levels,
+isn’t even Turing-complete, and making the
+DSL manually was a pain in the [rejected by
+reviewer 2]. An ideal AI should be able to
+grow its own DSL. And this DSL should be fully
+human-interpretable: each new ‘concept’ is a
+program that calls previous concepts, all the
+way down to the primitives. In the Future
+Research section, we sketch out a design for
+a DreamCoder+LLM+AlexNot neuro-symbolic
+system that does this.
+• Since ARC-AGI-1/2 uses pixel-perfect data,
+AlexNot only seeks lossless compression. But
+real-world data has noise, so we need good
+lossy compressions. In Results & Experiments,
+we’ll present a proof-of-concept for AlexNot
+inducing real-world differential equations, from
+noisy, sparse time-series data. Stay tuned!
+22. https://xkcd.com/1122/
+20
+
+=== PAGE 22 of 70 ===
+Figure 10: Examples of problem-solving as search. (a) Maze (b) Rubik’s cube (2x2x2), (c) ARC-AGI task, (d)
+Open-ended innovation. Here, we present a ‘discovery fiction’ of how diffusion models could have been invented.
+21
+
+=== PAGE 23 of 70 ===
+4 Problem-Solving is Search
+4.1 Search me
+“Problem-Solving is Search” is an old principle in
+AI: Newell, Shaw & Simon’s General Problem Solver
+(Newell et al., 1959) was created on the belief that
+almost all23 problems we care about can be reframed
+as a search problem: through literal space, state space,
+infinite combinatoric space, or through the space of
+ideas themselves. (See Figure 10) Let’s linger on that
+last one, because open-ended innovation is what the
+to-be-revealed ARC-AGI-4 will target, and advancing
+scientific & technological innovation is the whole
+reason to make AGI in the first place.
+Connection: Weightless means no acceleration,
+an inertial frame. →Contradiction! Problem
+found. Things in inertial frames move in straight
+lines, yet things fall in curves! How can this
+be? →Search for analogy: what else is both
+straight yet curved? →Connection: geodesics in
+curved space, like lines of longitude on a globe;
+lines parallel at the equator come together at the
+poles, as if by attractive force. →New Hypothesis!
+Gravitational pull is actually things moving in
+‘straight lines’ on a curved spacetime. →Next
+Action: beg your ol’ college buddy Marcel
+Grossmann for a crash course in Riemannian
+geometry.
+In the above Figure, we show a “discovery fiction”
+(Nielsen, 2023) for how image-generating diffusion
+models (Sohl-Dickstein et al., 2015; Ho et al., 2020)
+could have been invented via a search through a
+concept-graph. Let’s go further, and tackle Demis
+Hassabis’s “Einstein Test” (Hassabis and Fridman,
+2025), paraphrased: could an AI, with knowledge only
+up to 1900, re-derive General Relativity? This is also
+the same example used in the position paper, LLMs
+Can’t Jump (Zahavy, 2026). Here’s a possible path
+through connected-idea space, of how you could have
+made the abductive “jump” to discovering General
+Relativity:
+Note that breakthroughs like Einstein’s aren’t just
+problem-solving, but also problem-finding. Any
+child who’s jumped off a swing knows you feel
+weightless while falling, but Einstein was one of the
+first few to consider it a problem, and actually solve it.
+Thankfully, “finding fruitful problems” is itself just a
+problem, which can be tackled with search heuristics,
+such as these prompts for creating new connections:
+• Notice contradictions: “Huh, that’s odd...
+Daydreaming: Bored at a Swiss patent office.
+Imagine a guy falling off a roof. →Connection:
+When you fall, you feel weightless. →
+if parents’ traits blend together, why does
+crossbreeding purple flowers with white flowers
+not make grandkids that are 100% light-purple,
+but instead, they’re 75% full-purple and 25%
+full-white?” →Gregor Mendel’s discovery that
+inheritance comes in discrete chunks (‘genes’).
+• Notice coincidences: “Huh, that’s odd... South
+23. Excluding ‘problems’ that are purely mechanical rote, no choice
+required: multiplying large numbers, solving linear equations,
+etc.
+America’s coastline looks really similar to
+Africa’s...” →Alfred Wegener’s discovery of
+continental drift.
+22
+
+=== PAGE 24 of 70 ===
+• Notice happy accidents: “Huh, that’s odd... this
+Petri dish I accidentally left out has no bacterial
+growth around this mold...” → Alexander
+Fleming’s discovery of penicillin.
+• Break a rule: “What if you could take the square
+root of a negative number?” → imaginary
+& complex numbers. “What if you could
+meaningfully say ‘infinity plus one’?” →
+hyperreal numbers.
+• Try doing an old thing in a new way: “What if
+And as the above examples show, these idea-paths
+aren’t even long, just a few connected hops! That’s
+low search depth, but the challenge is search width:
+if there’s a million facts, there’s a million-million
+possible connections between facts. This combination
+— low depth, high width — is what makes genius
+seem “obvious in hindsight”. Finding the path is hard,
+following an already-found path is easy.
+4.2 How does the human brain implement
+search?
+you did geometry with algebra?” →Descartes’
+coordinate geometry.
+• Try doing a new thing in an old way: “What if I
+tackled ARC-AGI with good ol’ fashioned AI &
+classic cognitive science theory?” →this paper! :)
+• Daydreaming: Einstein imagined a man falling
+From the astronaut’s-eye view, a wide range of search
+algorithms — from A* to evolutionary search — are
+fundamentally the same thing: select best candidates,
+tweak them to generate new candidates, repeat.
+off a roof. Schrödinger imagined a dead cat in a
+box. Foot imagined killing one guy with a trolley
+to save five. Maybe a genius AI should constantly
+fantasize about murder Open-ended innovation
+comes from “daydreaming” random inputs, and
+seeing what connections grow from there.
+Many cognitive scientists, over many decades, have
+independently converged on the same general idea
+for how the human brain implements this: (Figure 11)
+We apologize for belabouring the point, but we
+really want to hammer it home: we suspect the
+key to unlocking open-ended innovation in AI —
+even Einstein-level “jumps” — is ‘just’ efficient
+search over paths through connected-idea space,
+both to solve problems and find problems. (For
+evidence of this claim: see how “Knowledge Graphs”
+are already quietly helping with real-world drug
+discovery (Bonner et al., 2022), including finding a
+Covid-19 treatment in weeks, later FDA emergency-
+approved! (Richardson et al., 2020; Smith et al., 2021))
+Figure 11: The ‘converged model’ of how the mind
+works.
+23
+
+=== PAGE 25 of 70 ===
+1. a slow, sequential bottleneck selects a few
+thoughts at a time (System 2/consciousness)
+2. then broadcasts these thoughts to a vast array of
+fast, parallel modules (System 1/subconscious)
+3. which generate new candidate thoughts
+4. then the highest-salience/most-important ones
+are selected & re-broadcast to all
+5. repeat!
+Arguably, the above is how LLMs work, too: a
+large neural network can be thought of as an
+ensemble of massively parallel sub-networks — this
+implicit ensemble is explicit in Mixture of Experts
+models — and the “bottleneck” is the softmax
+which picks 1 token at a time, then all previously-
+chosen tokens are re-broadcast to all sub-networks,
+repeat. (Related: there’s some early evidence of a
+Global Workspace-like space inside LLMs! (Gurnee
+et al., 2026)) We’ll expand more on this idea in the
+Future Research section, in our design sketch for a
+DreamCoder+AlexNot+LLM harness.
+Proposals in this vein include: Pandemonium
+(Selfridge, 1959), Blackboard (Erman et al., 1980),
+Society of Mind (Minsky, 1986), Fame in the Brain
+(Dennett, 2005), System 1 and System 2 (Kahneman,
+2011), the Consciousness Prior (Bengio, 2017), and the
+leading neuroscience-backed theory of consciousness,
+Global Workspace Theory (GWT) (Baars, 1988).
+4.3 So how does AlexNot implement search?
+We use a guided evolutionary search, to implement the
+above GWT-like idea: a small bottleneck of chosen
+programs, iterated upon by a wide array of parallel
+modules, repeat.
+(To be clear, A → B ̸= B → A. Just because the
+computational job of consciousness is to integrate
+& re-broadcast diverse information, does not
+(necessarily) mean that any system that does the
+same job is conscious. If that were the case, the U.S.
+stock market would be conscious (cf. Schwitzgebel,
+2015), and in fact, more conscious than a human
+being.24 Perhaps there’s another way current or
+future AI could be conscious — especially ones using
+neuromorphic hardware (Roy et al., 2019) or real
+biological human neurons grown on microchips (Kagan
+et al., 2022) — but this is not a philosophy paper, so
+we’ll shut up now.25)
+(This is not a new approach, in program synthesis or
+even in ARC-AGI. FunSearch (Romera-Paredes et al.,
+2024) and AlphaEvolve (Novikov et al., 2025) use
+LLMs as the intelligent program-editing heuristics
+in an evolutionary search for general coding tasks;
+Jeremy Berman used Grok 4 in an evolutionary search
+to achieve a score of 29.4% on ARC-AGI-2 (Berman,
+2025). What is novel about our approach, is that even
+our heuristics are pure-symbolic. And while we do get
+a lower score than LLM-guided approaches, it’s still
+on par with last year’s Top 3 results, but over 5,000×
+cheaper.)
+24. Zheng and Meister (2025) estimates “the information
+throughput of a human being is about 10 bits/s”. In contrast,
+very conservatively assuming that each stock update is 1 bit
+(up/down), and stocks update on average once a minute, and
+there’s 4,000 listed companies on the US stock exchange, that’s
+still 4,000 bits/minute or 67 bits/s: seven times more than human
+conscious processing.
+25. Except to say: even if AI can never be conscious, please don’t
+be cruel towards realistic person-shaped entities, for your own
+Anyway, here’s the core AlexNot loop, a search for
+sake — as Kurt Vonnegut once warned, “We are what we pretend
+to be, so we must be careful about what we pretend to be.”
+24
+
+=== PAGE 26 of 70 ===
+the best “transform” program:
+1. Start with the “empty” program. It does nothing.
+2. Take {the current pool of programs, their
+predictions, and all Demo pairs}, and broadcast
+them to all code-proposing modules, which we
+call “monkeys”.
+26
+• Each monkey is responsible for one (1) Core
+Knowledge Prior — a “rotation monkey”, a
+“coincidence monkey”, etc — and can each
+propose up to 100s of possible candidate
+programs.
+• Most monkeys are execution-guided (Chen
+et al., 2019): they use the difference between
+a program’s prediction & ground-truth output
+(its prediction error) to propose how to edit the
+program. For example, a monkey notices a red
+square should be further down than predicted,
+so it proposes dozens of additions: move red
+down, red falls down, move squares down, square
+falls down, etc.
+3. Select the best new-candidate programs, using
+the Accuracy + Simplicity + Generalizability
+metrics described in the above section,
+Understanding Is Compression.
+• To encourage program diversity, we select as
+parents: the best program on all Demo pairs
++ the best program on just Demo 0 + the
+best program on just Demo 1 + (and so on)
++ the best program on all Demo pairs only
+considering shape-diff, not pixel-diff. This is an
+“island-model” or “Galapagos” evolutionary
+search (Whitley et al., 1999), with all-to-all
+migration every round. This way, if the search
+ever gets stuck on a local minimum on one
+island, it can continue exploration on at least
+one other island, then spread.
+4. Repeat until time’s up, or a better-scoring
+program isn’t found for 2 more rounds.
+By the end, we get not just one, but a whole population
+of candidate programs. For each Test, the #1 best gets
+applied as Attempt 1, and Attempt 2 is the next-best
+program that generates a pixel-different output.
+. . .
+Okay, we skipped some detail. Let’s back up. Before
+the above “how to transform shapes” search can run,
+we need to figure out how to parse shapes in the first
+place, from the pixel grids. (e.g. what color’s the
+background, do diagonally-connected pixels count
+as part of the same shape? etc.) Thankfully, the
+possibility space is only in the low hundreds, so we
+just brute force them all, and pick the one that leads to
+the simplest difference between the before/after scenes.
+(≈conditional Kolmogorov Complexity.)
+Next, we annotate each shape with a bunch of useful
+properties the search can use, like “this shape’s color”
+or “how many other shapes share the same silhouette”
+or “this shape has the Nth biggest area”, etc.
+Only then do we search for the best transform, then
+apply it to the test. See Figure 12 for the full AlexNot
+solver schematic.
+. . .
+26. To evoke the idea of ‘code monkey’, ‘evolution’, ‘monkey-see-
+monkey-do’, and ‘millions of monkeys on typewriters’.
+Okay, there’s actually one more important search
+that AlexNot does: causality. Whenever a code-
+25
+
+=== PAGE 27 of 70 ===
+Figure 12: The full schematic for how AlexNot works: Parse, Annotate, Transform, Apply.
+monkey proposes something like, “all shapes with
+X,Y properties get flipped”, it first has to find out:
+what properties do all the flipped-shapes have in
+common, that none of the non-flipped shapes have?
+This is similar to Bongard Problems (Bongard, 1970):
+what rule separates the positive & negative examples?
+Thankfully, each shape only has a couple dozen
+properties, so there’s < 1000 possible 1-property and
+2-property separators to test. (We do not attempt
+3 or more properties.) So, we just brute-force
+them all to find what works as separators. This
+“Causality/Bongard” search runs 100s of times per
+puzzle: for each round of evolution, for each code-
+monkey.
+Bayesian distribution of solutions, not just the best one.
+This lets an AI “know what it doesn’t know”, which
+is crucial for both AI capabilities and safety. (See
+the previous section Understanding is Compression,
+especially Figure 7, for how we approximate a
+Bayesian distribution over programs & predictions
+in AlexNot. To recap: we keep the whole population
+from the evolutionary search, then softmax over their
+scores to get a probability distribution, with a “out-
+of-model” dummy entry, to estimate the probability
+the true answer is one it doesn’t know.)
+4.4 Only a fool plays with one hypothesis
+When it comes to AIs that induce world models
+from data, it’s crucial they keep a whole approximate
+For AI Capabilities: by maintaining uncertainty, an
+AI can better balance exploring & exploiting novel
+environments. For AI-driven science, it lets you do
+“optimal experiment design” (Lindley, 1956; Chaloner
+and Verdinelli, 1995): given a probability distribution
+of possible worlds, what experiment will give you the
+most expected information, distinguishing between
+possible worlds?
+26
+
+=== PAGE 28 of 70 ===
+Figure 13: Left: Traditional DL misgeneralizes, by training on correlations. Right: AlexNot circumvents this, by
+developing an ensemble of causal models.
+For AI Safety: If I’m planning a dinner party, it’s
+not dangerous if I don’t know the guests’ allergies:
+I can just ask them, clearly label all ingredients,
+avoid common allergens, etc. It’s only dangerous
+if I don’t know that I don’t know their allergies, and
+act recklessly. Likewise, it’s not dangerous if an AI
+doesn’t know a human’s values: it can just ask for
+clarification, give the human options, err on the side
+of caution. It’s only dangerous if the AI does not know
+it does not know what the human wants.
+“go to the end of the level”. So on deployment levels
+where the coin is not at the end, the AI will competently
+keep going right, and ignore the coin. This is a toy
+example of an AI loss-of-control risk: an AI excellently
+executing on a wrong goal.
+But what if an AI not only formed an explicit model
+of what the human wants, but a Bayesian distribution
+of models? Figure 13 shows a proof-of-concept of
+AlexNot solving the CoinRun goal-misgeneralization
+problem. AlexNot does induce “go right” as a possible
+program, but it also induces “go to coin” as well, since
+both fit the Demos equally well. And on the Test
+case where they diverge, it can correctly give both
+answers.
+For a concrete example, let’s look at the classic case
+study of “inner misalignment” (Hubinger et al., 2019)
+or “goal misgeneralization” (Langosco et al., 2022) in
+the game CoinRun. (See Figure 13) In this experiment,
+they train an AI to get the coin that’s always at the
+end of each level. However, the AI does not learn
+the policy, “go to the coin at the end of the level”,
+it learns a policy that is simpler, compression-wise:
+More generally: if an AI can induce multiple models
+of what a human’s goal is, it can detect OOD cases
+where these models diverge, then fall back to safe
+27
+
+=== PAGE 29 of 70 ===
+behaviour: stop & ask for clarification, err on the side
+of caution & reversible actions, etc.
+This is related to the ‘indirect normativity’ (Bostrom,
+2014; Christiano, 2012) and ‘inverse reinforcement
+learning’ (Russell, 1998; Ng and Russell, 2000)
+proposals: instead of trying to directly formalize what
+we value, get an AI to induce models of our values,
+from what we say, do, and choose. (Inducing robust
+causal models from noisy sparse data is something
+any AGI worth calling “AGI” should be good at.)
+And crucially, induce a probability distribution over
+those models, so when they diverge, the agent can
+default to safe behaviour.
+• AlexNot also does two helper searches, brute-
+forced over a small space: search for best Parser
+config, and search for best Bongard/Causality
+separator to propose “all shapes with properties
+X,Y do Z”.
+• Finally, AlexNot also generates not just one best
+solution, but a whole approximated Bayesian
+distribution of solutions, with out-of-model
+uncertainty. Knowing what you don’t know is a
+prerequisite for science, exploration, and safe,
+aligned AI.
+Some limitations of our approach, and ideas for future
+research:
+4.5 Summary, Limitations, Future Research
+In summary, Problem-Solving (and Problem-Finding!)
+is Search:
+• Open-ended innovation is search for paths in
+connected-idea space. The low-depth/high-width
+nature of this space explains the paradox of why
+genius seems obvious in hindsight.
+• The human brain does search by having lots
+of parallel modules (System 1/subconscious)
+compete to have thoughts selected by a small
+bottleneck (System 2/consciousness) and
+broadcast back to all modules for further thinking,
+repeat. See: Global Workspace Theory (GWT).
+• AlexNot imitates GWT with an execution-
+guided, island-model evolutionary search,
+guided by intelligent pattern-matching heuristics
+(“monkeys”), each one corresponding to a Core
+Knowledge Prior.
+• We only searched for the best compressed world
+models to explain data (What ARC-AGI-1/2
+tests). We did not try then using these discovered
+world models, to search for actions to solve
+problems. (What ARC-AGI-3 tests.) We did not try
+problem-finding, the key to open-ended scientific
+breakthroughs. (What ARC-AGI-4 will test.)
+• We generated an approximate Bayesian
+distribution of world models, but did not try
+searching for “optimal experiment designs” to
+efficiently distinguish between plausible world
+models. (This would complete the loop in AI-
+amplified science: observe → hypothesize →
+experiment →observe, repeat.)
+• Even though we deliberately eschewed ML for
+the sake of research focus on symbolic reasoning,
+we’re unsatisfied with how manually-tuned
+AlexNot’s evolutionary search is: the search’s
+hyper-parameters, doing scene-parsing separately
+from scene-transforming, etc. A future AI should
+28
+
+=== PAGE 30 of 70 ===
+be able to fluidly & independently search for
+ways to improve its own search. (In the later
+Future Research section, we’ll sketch a design for
+a DreamCoder+LLM+AlexNot neuro-symbolic
+hybrid, to address exactly this.)
+paper (Tao, 2024), mathematicians fruitfully use
+physical intuition to solve problems (Levi, 2009), and
+mathematical reasoning may ultimately be made up of
+physical reasoning (Lakoff and Núñez, 2000).
+5 Intuition is Pattern-Matching
+5.1 A Bag of Tricks
+“Cognition is recognition.”
+— Douglas Hofstadter (1995)
+“The situation has provided a cue; this cue has given
+the expert access to information stored in memory,
+and the information provides the answer. Intuition is
+nothing more and nothing less than recognition.”
+— Herbert Simon, as quoted in Kahneman (2011)
+Researchers like Spelke and Kinzler (2007) go further,
+and propose that, like how all matter is composed of
+a few fundamental particles, all human reasoning
+is fundamentally composed of pattern-matching
+on Core Knowledge Priors. Core Priors are the
+concepts that every normally-developing child has:
+folk physics, object permanence, a sense of ‘agentic’
+vs ‘non-agentic’ things (e.g. animals vs rocks), and so
+on. There’s a live debate on how much Core Priors’
+universality is due to common hardwiring (like the
+knee-jerk reflex) or due to common environment (we
+all grow up on planet Earth). Our paper is agnostic on
+the origin of Core Priors, but either way, they make a
+great ‘starter pack’ for AlexNot’s efficient induction
+of causal world models.
+When you see “2x
+−7 = 9, solve for x”, you don’t
+re-derive the rules of algebra from scratch — you
+recognize them, and automatically apply the if–then’s.
+IF solving for x, THEN get x alone on one side. IF
+isolating x AND x is wrapped in some function,
+THEN apply the inverse.
+AlexNot’s code-heuristics (“monkeys”) usually
+implement one Core Prior each. Mostly from Spelke &
+Kinzler’s original list, but since their paper was never
+intended to be the final word, we added a few more.
+To avoid overfitting to ARC, we add a Core Prior
+only if it’s a concept most human toddlers would
+have, such as: patterns, “visual focus”, and — most
+importantly — causality.
+Also note how physical our metaphors for symbolic
+math are: “balance the equation”, “exponent hops
+down”, “move to the other side”. (Whenever I see
+an inequality, I still visualize a tiny alligator trying
+to eat the bigger number.) Einstein himself cites
+visual & muscular intuition (Hadamard, 1945) for
+his theoretical insights, Terence Tao rolled around
+on the floor for his Bôcher Prize-winning math
+A very brief summary of all Core Priors explicitly
+used in AlexNot code-editing monkeys:
+• Movement (2D): absolute placement, relative
+movement
+• Movement (3D): moving ‘up’ or ‘down’ layers
+29
+
+=== PAGE 31 of 70 ===
+• Geometry/Topology: area, holes, touching,
+proximity, shadow/silhouettes
+• Transformations: rotations, flipping, symmetry
+• Color: recoloring, filling holes
+• Same vs Different
+• Growth vs Shrink: shapes getting outlines / insets
+• Create / Copy / Destroy
+• Counting, Rank/Order
+• Patterns
+• Folk Physics: gravity, attraction, light beams
+• Agentic Actions: fitting shapes into gaps,
+matching shapes onto patterns, connecting,
+sorting
+• Visual Focus: crop the output scene to highlight
+specific shape(s)
+• Coincidence & Causality: why are these two things
+connected?
+(A few glaring omissions: scaling shapes, fractals,
+basic arithmetic. See the Limitations section below.)
+The only code-editing monkeys that do not use a
+human-universal Core Prior, but are still general/not
+specific to ARC, exist for the sake of compression &
+exploring program-space: randomly deleting code,
+randomly re-arranging code-blocks, etc.
+For more details on every monkey, check https:
+//github.com/ncase/alexnot/blob/main/d
+ocs/MONKEYS.md
+5.2 Anatomy of a Monkey
+Let’s see the monkey responsible for the “movement”
+Core Prior in action. (Figure 14) In the process, it
+interacts with 4 more Core Priors: same-different,
+transformations, topology, and causality.
+Figure 14: All stages of AlexNot, on an ARC-AGI-2 task.
+30
+
+=== PAGE 32 of 70 ===
+First, our solver parses the pixel grids into a scene
+with shapes, and annotates them with lots of helpful
+properties. In this case, the annotation step notices
+that multiple shapes have the same shadow as another
+shape on the scene, up to rotations/flips.
+pattern-matchers.
+And outside of ARC’s gridworld tasks, yes, obviously
+neural networks have been far more successful at
+real-world perception than pure code. But there’s 3
+advantages of pure-code pattern-matchers, that we
+didn’t appreciate before starting this project:
+Next, in Round 0 of “search for transform”, the
+Movement Monkey notices some shapes go up.
+It calls the Bongard/Causality helper search, and
+finds what property they all have in common,
+that the others don’t. Answer: all the shapes
+that go up, and only them, are annotated
+transformed_shadow_twins=1! The monkey
+proposes this program, it wins, and in Round 1,
+it cleans up the remainder: all shapes annotated
+transformed_shadow_twins=0 go down. After
+this, all pixels are explained, and the search can’t find
+a shorter program, so the evolutionary search ends
+early, and we get our solution!
+(How’s the monkey know that’s the property that
+matters, and not some other coincidental property?
+Answer: it doesn’t! Each Monkey can propose up to
+100s of programs; because this all runs on raw Python
+and numpy, it’s easy to generate and test 1,000s of
+programs in a few seconds.)
+5.3 Pure-Symbolic Heuristics Actually Have
+Quite A Lot Going For Them?
+When we first started this research project —
+challenging ourselves to see how far we could get
+without ML or deep learning — we expected to find
+that pattern-matching would be the worst match for
+pure-symbolic code, and obviously a good Neuro-
+Symbolic system should swap them all out for neural
+• Speed! Each monkey can generate 100s of
+proposals in milliseconds. Claude Haiku wouldn’t
+even finish a single line of code before then.
+• Can do explicit search. Neural networks do
+perform search, implicitly: a multi-label classifier
+can be thought of as an ensemble of sub-networks,
+competing via softmax at the end. But a neural
+network would struggle to do what the above
+Movement Monkey did: explicitly search over
+exact properties, like “how many shapes share the
+same silhouette, up to rotations/flips?” This is
+crucial for exact causal inference.
+• Can provide more useful variance.
+Conventionally-trained neural networks tend
+towards mode collapse, and the naïve way of
+increasing variance (turn up the temperature)
+makes LMs produce ungrammatical garbage.
+But evolutionary search is antifragile (Taleb and
+Douady, 2013): it benefits from higher variance.
+With symbolic code, it’s easier to produce high-
+variance guesses, that are all still grammatically
+correct and semantically meaningful. (Lee et al.
+(2025) tests a ‘Mixture of Concepts’ approach in
+Mini-ARC, to get LLMs to generate more useful
+variance, by directly prompting them to think
+about different concepts first. Still, LLMs are slow
+compared to pure-code.)
+31
+
+=== PAGE 33 of 70 ===
+5.4 Summary, Limitations, Future Research
+In summary, efficient search needs ‘intuition’: a bag of
+tricks, a starter pack of pattern-matchers, most likely
+based off the human-universal Core Knowledge
+Priors.
+Figure 15: Ways to boost Best-of-N performance,
+from (typical) least-to-most effective.
+• One of the most valuable Core Priors we found,
+not explicitly listed in Spelke and Kinzler (2007),
+was causality. It was crucial for our code-generator
+heuristics to use a shared utility function (The
+Bongard Function) to do exact causal inference on
+why which shapes did what.
+• Contrary to our expectations, there’s some
+clear wins for symbolic over neural even in
+the heuristics: more useful variance, explicit
+search, speed. Future AI designers may want
+to consider making even the heuristics Neuro-
+Symbolic hybrids, too.
+To elaborate on “antifragility”: even if a pure-code
+heuristic is on average much worse than its pure-
+neural counterpart, it may still be better to use in an
+evolutionary search. Why? Because an evolutionary
+search picks the best-of-N every round, and best-
+of-N can be boosted in three main ways: increase
+mean, increase variance, increase samples. (See
+Figure 15) Of the three, increasing variance has highest
+bang-for-buck. Increasing average performance is hard,
+increasing samples scales sub-logarithmically (see:
+diminishing returns on OpenAI swarm size (Ord,
+2026)), but adding grammatically-correct random
+exploration over models is cheap with symbolic code.
+Limitations of the theory & our implementation, and
+ideas for future research:
+So, while neural networks will still be needed for
+real-world perception & action, it seems like an AI’s
+heuristics shouldn’t be pure-neural. For the sake of
+speed, variance, and explicit search, even the pattern-
+matchers could be Neuro-Symbolic hybrids.
+• Nobody knows what the true list of all human-
+universal Core Priors is, and we didn’t even
+implement all the ones we did know about.
+• Even if we had an objective list of all human
+Core Priors, it’s not clear if AI should use fewer
+or more priors than that. Analogy: planes don’t
+fly like birds, and they shouldn’t; planes have
+it harder than birds on some dimensions (must
+carry 100+ humans comfortably) and easier than
+birds on others (don’t need to forage for their own
+fuel). Likewise, maybe we should use fewer Core
+Priors for AI because data is abundant; or maybe
+we should use more Core Priors, because unlike
+32
+
+=== PAGE 34 of 70 ===
+humans’ messy translation from DNA →proteins
+→neuron architecture →Core Prior, in software,
+you can just code things.
+• By design, ARC-AGI requires only the Core
+Knowledge Priors, and no higher-level pattern
+matching, like “IF solving for x, THEN isolate x”.
+Writing every pattern-matcher manually would
+be THE GHOST OF CYC haunting us once more.
+But this is where LLMs can be the “transition
+fuel”! Nowadays, even small LMs are decent at
+coding: we could ask LLMs to take the successful
+patterns in their own Chain of Thought, and
+convert those into pure-code heuristics, or hybrid
+heuristics like “normal code that queries simple
+neural classifiers at key moments”. (Again, see
+Future Research for a fuller design sketch of a
+DreamCoder+LLM+AlexNot system.)
+AlexNot, which can induce real-world differential
+equations — in physics, life sciences, and business
+— from noisy, sparse data. This is to show off
+the flexibility & generality of AlexNot’s modular
+architecture, and show that its general design
+principles could scale to real-world Scientist AI.
+6.1 Main Results
+Absolute scores:
+As already reported in Section 1.2, the pure-symbolic
+AlexNot alone achieved the following scores on
+these ARC and ARC-like datasets: (re-runs may vary
+by ±3% due to the random nature of evolutionary
+search.)
+6 Results & Experiments
+• 40.40% on Concept-ARC (Moskvichev et al., 2023)
+• 32.20% on Mini-ARC (Kim et al., 2022)
+• 17.63% on ARC-AGI-1 Public Eval
+• 13.33% on ARC-AGI-2 Public Eval
+[30+ pages later...]
+Now let’s talk results. In this section, we’ll show you:
+• AlexNot’s main results on ARC-AGI-1/2, alone &
+ensembled with NVARC (2025)
+• Does AlexNot “know when it doesn’t know”?
+• Ablation/variant experiments, and what they
+mean for the 3 Cognitive Science principles
+• A cherry-picked anecdote of AlexNot doing
+“open-ended innovation”, re-inventing a
+mechanical-physical sorting algorithm
+• And finally, what we’re most excited for: we
+present ALEXNOT-ODE, a minimalist variant of
+Again, at a mere cost of 30 CPU-seconds per task. That’s
+$0.000035 per task, over five thousand times cheaper
+than the already-highly-constrained winners from
+last year’s contest ($0.20/task). (See Figure 4 from
+Section 1.2)
+Relative score drop from ARC-AGI-1 to -2:
+Compared to other neural solutions’ absolute score,
+AlexNot sucks. But AlexNot’s relative drop in
+performance is better than almost every other major
+LLM and neural solution, even if we use the pessimistic
+estimate for AlexNot’s true Eval performance. (6.92%,
+calculation a few paragraphs down.)
+33
+
+=== PAGE 35 of 70 ===
+Figure 16: Log-odds performance drops from ARC-AGI-1 →-2, for AlexNot, the major LLMs, and TRM/HRM.
+See Figure 16, for a log-odds plot of AlexNot,
+the major versions of the major frontier LLMs,
+and two tiny models, HRM (Wang et al., 2025) &
+TRM (Jolicoeur-Martineau, 2025). (We use log-odds
+because raw % score compresses the ends too much,
+i.e. a 99% →95% performance drop doesn’t look too
+bad, but it’s a fivefold increase in error.) On a log-
+odds scale, AlexNot’s ARC-AGI-1→2 score drop is
+only−0.33, better than everyone else. Using the more
+pessimistic estimate for AlexNot’s true ARC-AGI-2
+performance, it’s−1.06, still better than everyone
+except GPT-6.1 Sol Max.
+for how symbolic-first approaches scale better with
+more complex tasks.
+Why AlexNot fails when it does:
+For exactly the reason you’d expect — it doesn’t have
+a necessary Core Prior. (Our DSL doesn’t even have if-
+then statements, and can’t detect shapes being scaled
+up/down, for instance.) Again, coding up these Core
+Priors — even with Claude Code assistance — was
+incredibly labour-intensive, hence why AlexNot has
+such little breadth.
+This is exactly what theory predicts: Neural excels at
+breadth, but Symbolic excels at depth. This is evidence
+Our contest submission: AlexNot + NVARC (2025)
+ensemble
+34
+
+=== PAGE 36 of 70 ===
+alone. (NOTE: This is a very noisy estimate, but given
+the lack of clean comparison, it’ll have to do.)
+We can get a Venn diagram on the ARC-AGI-2 Public
+Eval, to see what tasks pure-symbolic AlexNot vs
+pure-neural NVARC gets. See Figure 17. Our results
+conceptually replicate Li et al. (2024), which found
+that on ARC-AGI, inductive approaches (figure out
+the actual rule) and transductive approaches (directly
+predict output) complement each other: they overlap,
+but not fully.
+Did we overfit?
+Figure 17: Venn diagram of what ARC-AGI-2 Public
+Eval tasks AlexNot vs NVARC (2025) could fully
+solve. For the sake of clarity, we only count a task as
+solved if it was pass@2 correct on all task Test inputs,
+no partial credit.
+But since AlexNot could blast through all 240 Semi-
+Private/Private Eval puzzles on Kaggle contest
+hardware in under 5 minutes, out of a full 12 hour
+(720 minute) time budget, we ensembled it with
+last year’s #1 winner, NVARC (Sorokin and Puget,
+2025), an optimization of ARChitects (Franzen et al.,
+2024) trained on 3.2M synthetic examples.27 Together,
+our ensemble got 31.53% on the public Kaggle
+leaderboard. For comparison, NVARC scored 27.64%
+on the public LB last year (ARC Prize Foundation,
+2025a). Assuming the same tasks were re-used, that’s
+a +3.89% improvement. Small, but beyond seed noise,
+showing how neural + symbolic is better than either
+This Venn diagram also lets us estimate what
+AlexNot-alone would have gotten on the public
+Kaggle leaderboard/Semi-Private Eval!28 This will
+let us identify & report overfit. On the ARC-AGI-
+2 Public Eval, AlexNot solved 16 tasks fully, 9 of
+which were AlexNot’s addons above NVARC. So, the
+full-to-addon ratio is around 16/9, or∼1.778. As
+estimated above, on the Semi-Private Eval (Kaggle
+leaderboard), AlexNot added a +3.89% improvement.
+So, assuming the score-to-addon ratio is about the
+same, AlexNot-alone would have scored a 3.89% ×
+1.778= 6.92% on the Kaggle leaderboard. (Again: this
+is a HORRIBLY noisy estimate, but in the absence of
+a clean comparison, it’s the best we can do. Also, if
+you’re from ARC Foundation and reading this, you
+can just test AlexNot on the Private Eval in a couple
+minutes on a laptop. Hooray CPU-only.)
+6.92% is a lower score than 13.33%, suggestive of
+27.We made only a few small tweaks to NVARC (2025), none of
+which helped improve its performance above seed noise, which
+was ±3%. In fact, the “biggest” fix we made was a seed problem:
+the original code forgot to change its random seed per task. This
+is another reason why it’s hard to directly compare our scores:
+seed noise alone is ±3%.
+28. Due to the 1-submission-a-day limit, we didn’t want to waste it,
+and only submitted the ensemble. We thought Late Submissions
+would be open, and we could submit AlexNot-only to get a clean
+comparison score, but Late Submissions were closed when we
+tried on Nov 8.
+35
+
+=== PAGE 37 of 70 ===
+overfit. But: a) it’s not statistically significant at
+p<0.05 (p=0.1329), since each dataset is N=120, and
+at N=120, a 10%-accurate solver would have a huge
+observed 95% CI of [5.3%, 16.8%]. Also, b) 6.92% is
+still on par with last year’s Top 5 Private scores (ARC
+Prize Foundation, 2025b), and still 5,000×cheaper.
+Still, if we had overfit to ARC-AGI-2 Public Eval,
+how? We only ever implemented the Core Knowledge
+Priors. And the pure-symbolic code is transparent
+and open-source, you (or your favourite coding agent)
+can check, there’s nothing hidden up our sleeve. But
+as mentioned earlier, while we only implemented
+Core Priors, we ran out of time to implement all of
+them. So, likely, we disproportionally implemented
+the ones whose combination we knew was in the
+Public Eval. (We manually played all ARC-AGI-1/2
+Train/Eval tasks. They were fun! Mostly.) ARC-AGI-
+2 tasks, compared to ARC-AGI-1, used lots more Core
+Priors composed together. For example, the “twins
+up, else down” puzzle in Figure 14 used five Core
+Priors: movement, same-different, transformation,
+topology, causality. So, if AlexNot was overfit to the
+Public Eval — and again, the p-value was suggestive
+but not statistically significant at p<0.05 — it’d be due
+to the combinations of Core Priors, not the Core Priors
+themselves. The heuristics remained fully general.
+6.2 Does AlexNot know when it doesn’t
+know?
+We have good news & bad news.
+Figure 18: Reliability Diagram of AlexNot’s
+approximate-Bayesian posterior (with “out-of-model”
+uncertainty) at predicting if a grid is the true answer.
+29. Fisher’s exact test: p=0.13 two-sided, p=0.07 one-sided. This
+is Public Eval 16/120 vs. Semi-Private 8/120 (6.92% rounded
+down, which favours finding overfit). Note 6.92% is itself a noisy
+estimate built on ±3% seed noise, so the true p-value is likely
+even higher/less significant.
+36
+
+=== PAGE 38 of 70 ===
+As elaborated in Understanding Is Compression,
+AlexNot runs a softmax on all program scores
+(with a ‘dummy program’ to stand in for “out-
+of-model”/pseudo-Knightian uncertainty) to
+approximate a Bayesian distribution over programs
+& predicted Test outputs.
+knows that.
+6.3 Ablations/Variants to test the 3 Cognitive
+Science Principles
+The good news: yes, AlexNot knows when it doesn’t
+know. Graphing the reliability diagram on both ARC-
+AGI-1/2 Public Evals (Figure 18), it’s well-calibrated:
+when it predicts an output-grid has an 80–100%
+chance of being right, it in fact is 80–100% of the time;
+likewise for 0–20% and most other bins. You’ll also
+notice it’s bimodal: most of the time it’s very sure an
+output is wrong, or very sure it’s right, with little in
+the middle.
+The point of this project wasn’t to get a high
+score (though that would’ve been really nice) but
+to investigate the 3 cognitive science principles:
+Understanding is Compression/Condensation, Problem-
+Solving (& -Finding) is Search, Intuition is Pattern-
+Matching. If our hypotheses are true, ablating parts
+of the compression-scores or the search algorithm
+should lead to huge drops in performance.
+...we did not find that to be the case. See Figure 19.
+But the bad news: many true answers are in the middle.
+For example, in Figure 7, AlexNot does give the
+ground-truth answer as its most probable guess,
+but ‘only’ at 57% confidence, with 40% confidence
+it never generated the true answer (out-of-model).
+This is because, on tasks where AlexNot does find
+a program that fits all Demo pairs,∼50% of the
+time it doesn’t generalize to Test. We could have
+made an “overfit-ness” detector, but we didn’t invest
+time into that, since there was no contest penalty
+for giving a wrong answer instead of saying “I don’t
+know”. Future Research for rule inducers (and any
+AI benchmark in general, really) should incentivize
+saying “I don’t know” when it doesn’t know, to
+reduce overconfidence & hallucination.
+So... was this entire 60+ page paper based on a lie?
+Probably not! Because we looked closer after getting
+a strange result: selecting only on pixel accuracy, not
+caring about program length, led to only a small drop in
+performance. That can’t be literally true. “If [exact
+input grid] then print [exact output grid]”
+would have 100% pixel accuracy on Demo pairs, but
+never generalize to Test. So, we tried two absurd
+ablations: what if we just went all the way, and just
+ablated scoring and evolutionary search entirely?
+As you can see in Figure 19, picking the winning
+program at random still scored 1/4 as well, and doing
+no evolutionary search at all (1 “round” of evolution,
+monkeys just propose programs from a blank parent,
+no further iteration) still did 1/2 as well.
+Again: “don’t know” is not dangerous, only “don’t
+know that you don’t know”. AlexNot doesn’t know
+when it has a true vs overfit solution, but it at least
+How? Because the power is in the starter pack, the
+priors & heuristics. The Core Prior monkeys were
+so good at their task — monkey see, monkey suggest
+37
+
+=== PAGE 39 of 70 ===
+Figure 19: How every ablation/variant of AlexNot scores on ARC-AGI-1 Eval. Translucent gray bar shows the
+range from random seed luck alone, based on 10 control runs.
+38
+
+=== PAGE 40 of 70 ===
+program — that at pass@2, they could still solve a
+non-trivial number of tasks, even when we picked the
+winners at random, or ran only one round (no evolutionary
+search).
+USD in total on RunPod.
+30 So if you’d like to replicate
+& extend our experiments, it’d be dirt cheap!
+6.4 A Cherry-Picked Anecdote of Open-
+Ended Invention
+So, we’re counting this as suggestive evidence for our
+No Free Lunch-adjacent hypothesis, that we stated in
+The Galaxybrained Overview: the power of any search
+is mostly in its priors. This does have the unfortunate
+side-effect, though, of making it hard to tell how
+important the individual elements of Compression or
+Search were, in absolute terms. So, looking only at
+the relative drops in performance in Figure 19, we can
+say:
+Early on in development, we didn’t have the “sorting”
+Core Prior in the DSL and code-generating monkeys,
+but we did have the “gravity” Core Prior. On one
+specific level in Mini-ARC, AlexNot was able to solve
+a “sort these elements” task anyway, by re-inventing
+Gravity Sort (a.k.a. Bead Sort; Arulanandham et al.,
+2002), a physical-mechanical sorting algorithm that
+runs in O(√n) time.31 (Figure 20)
+• Compression: Selecting for shorter programs
+is better than accuracy alone. It’s unclear if
+our “naïve compression isn’t enough” hypothesis
+holds: none of the extra scoring terms, like fewer
+actions, or giving ‘natural’ concepts lower cost,
+helped beyond seed noise. Still, anecdotally, as
+shown in Figure 9, they do result in more human-
+like programs. (Even if it turns out “inhuman”
+programs generalized to Test at pass@2 anyway.)
+• Search: Having ‘islands’ in our evolutionary
+search does help, to avoid local minima, and
+encourage exploration. It’s unclear if the high-
+level-prediction-error island, “shape-diff”, helped.
+Double the wall clock time helped, but barely.
+More rounds of evolution help, with diminishing
+returns, no benefit past the default 10.
+After we implemented the “sorting” Core Prior,
+AlexNot started reliably solving this puzzle the
+intended way. Still, as cherry-picked as this may
+be, this is an example of AlexNot re-inventing a
+real, academically-published sorting algorithm from
+scratch. A general lesson for open-ended innovation:
+creative “jumps” often come from odd constraints!
+6.5 AlexNot-ODE: inducing real equations
+from noisy sparse data
+Finally, the most exciting experiment we did on
+AlexNot!
+ARC-AGI is a good benchmark, because it’s “science
+in miniature”: observe sparse data, induce/abduce
+Finally, we’d like to brag reiterate the cost efficiency
+of AlexNot: we could run 10 controls and 16 variants
+on 400 tasks each — 10,400 tasks altogether — for∼$2
+30. It would’ve been $0.35 if we’d used AWS’s cheapest vCPU,
+t4g.nano.
+31. Because the time it takes for elements to fall n ranks under
+real-world gravity is proportional to √n. Gravity Sort is not a
+comparison-based sorting algorithm, and only works when all
+elements are positive integers, hence why the O(n log n) lower
+bound doesn’t apply.
+39
+
+=== PAGE 41 of 70 ===
+Figure 20: AlexNot re-inventing Gravity Sort
+the hidden rule, apply it. But it deviates from
+real-world observational science in a few important
+ways: it has pixel-perfect data, the hidden rules are
+deterministic, and there’s no data across time, just
+before/after pairs. (ARC-AGI-3, their first interactive
+benchmark, does address that last concern.) Again,
+this is 100% fine for “the MNIST of fluid intelligence”
+— nobody complains that MNIST has no circuit
+diagrams — but wouldn’t it be nice to try it with
+abducing real-world scientific theories, from noisy,
+sparse time-series data?
+/ncase/alexnot-ode.)
+AlexNot-ODE uses the same design principles as
+AlexNot: (See Figure 21)
+1. Select the symbolic representation (ODE/ordinary
+differential equation) that best compresses (least
+squares error + fewest tokens + fewest free-
+parameters) the data,
+2. via an evolutionary search,
+3. guided by pattern-matchers.
+We present ALEXNOT-ODE, which does exactly that!
+We vibe-coded this with Claude in one (1) day. We
+mention that to illustrate a) how modular and easy-to-
+repurpose AlexNot’s architecture is, b) how an LLM
+can easily work with an AlexNot-style harness; more
+details on this idea in the Future Research section.
+Those pattern-matching “monkeys” are:
+(AlexNot-ODE’s code is at https://github.com
+• Suggest a linear fit
+• Suggest a quadratic fit
+• Add random single terms
+• Delete random interaction terms
+• Delete random lines
+40
+
+=== PAGE 42 of 70 ===
+Figure 21: Full schematic of the minimalist AlexNot-ODE core loop.
+• Delete terms whose coefficient is near 0
+• Delete coefficients close to ±1
+• Unify parameters. (e.g. if a ≈b, try replacing a
+with b.)
+• Find & replace arithmetic coincidences. (e.g. if
+a≈b+ c, try replacing awith b+ c.)
+At solve time, AlexNot-ODE is fed noisy, sparse time-
+series data (synthetically generated at various levels
+of noise), and the solver induces the simplest equation
+that explains that data. (Unlike ARC-AGI-1/2, we
+don’t check by applying it to Test data: we directly
+check if the program is equivalent to the intended
+answer, both mechanically and manually.)
+• Exponential growth/decay (Physics)
+• Newton’s law of cooling (Physics)
+• Logistic growth (Ecology)
+• Bass diffusion model of advertising & word-of-
+mouth (Business)
+• Falling object with air drag (Physics)
+• Damped harmonic oscillator (Physics)
+• Lotka-Volterra predator-prey model (Ecology)
+• Susceptible–Infected–Recovered (SIR) model
+(Epidemiology)
+The 8 different equations we tried come from physics,
+life sciences, and business. In roughly ascending
+order of complexity:
+At 10% noise, AlexNot-ODE could induce the correct
+equation on 90+% of runs (for each equation). Even
+at 20% noise, AlexNot-ODE could still recover most
+of them, including the complex Damped Oscillator,
+Lotka-Volterra predator-prey, and SIR epidemiology
+models. (And again, at high efficiency: mere CPU-
+seconds per task.)
+41
+
+=== PAGE 43 of 70 ===
+Secondary results: AlexNot-ODE could recover
+the famous chaos theory ODE, the Lorenz
+equations/“chaos butterfly”, 10+% of the time, at 10%
+noise. AlexNot-ODE was also able to partly recover
+the Lotka-Volterra predator-prey equations from real-
+world Canadian lynx & hare data. (Carpenter, 2018)
+(AlexNot-ODE’s failure was that, by coincidence, if
+one were to directly fit Lotka-Volterra to that data,
+β and δ (predator & prey’s interaction coefficients)
+end up being similar, and γ (predator death rate) is
+close to 1: so, for the sake of compression, AlexNot-
+ODE incorrectly merges β and δ, and drops the γ
+coefficient.)
+7 Summary, Limitations, Future
+Research
+To discover what deep learning is missing, let’s
+see how far we can go with deep learning
+missing.
+— us, an hour ago, at the top of this paper
+In summary, here’s what we learnt from our
+minimalist experiment in tackling ARC-AGI; no
+neural networks, just applying the core principles
+of cognitive science as directly as possible:
+To be clear, the above ODEs are simple enough
+that you can just discover them with plain SINDy
+(Brunton et al., 2016), or even brute-force search.
+But SINDy can’t generalize from ODEs to ARC-
+AGI, while AlexNot’s architecture does generalize
+from ARC-AGI to ODEs from real-world sciences.
+Our 1-day vibe-coded AlexNot-ODE is just a
+proof-of-concept that the core principles of fluid
+intelligence work — compress, search, pattern-match,
+repeat — and they can generalize to LLM-symbolic
+collaboration, and real-world scientific use.
+Speaking of which, it’s now time for the Future
+Research section...
+• Theory works! (mostly.) ⇒On ARC-AGI-2 Public
+Eval, our pure-symbolic solver is on par with last
+year’s Top 3 pure-neural solvers, but over 5,000×
+more efficient.
+• Understanding is Compression/Condensation
+⇒We found suggestive evidence that simplicity
+is not enough for generating human-like rules,
+so we added priors for ‘fewer actions’, ‘fewer
+concepts’, ‘fewer free parameters’, and ‘natural-
+ness’. (Results & Experiments did not find these
+helped on raw pass@2 score, but looking at
+individual tasks, they do help make the winning
+program more human-like.) It’s obvious in
+hindsight, but if the purpose of simplicity is
+generalization, why not select for everything that
+predicts generalization?
+• Problem-Solving (& -Finding) is Search ⇒
+AlexNot’s GWT-inspired evolutionary search was
+always the main plan, but we didn’t expect how
+important the Causality/Bongard search would be.
+This let each monkey ask: what properties X,Y
+42
+
+=== PAGE 44 of 70 ===
+caused some things to do Z, while the other things
+didn’t?
+• Intuition is Pattern-Matching ⇒ Finally, we
+were surprised that pure-symbolic heuristics
+had some intrinsic advantages over pure-neural:
+the ability to do explicit search, and higher
+speed/sampling + higher useful variance = better
+best-of-N performance.
+human-universal Core Knowledge Priors, which
+again, nobody knows the full true list of, but there
+may be dozens of categories and 100–200 sub-
+categories. In contrast, by our rough count, we
+only implemented∼50 sub-categories.
+With all that said, it is now time to report the greatest
+limitation we found, in attempting a pure-symbolic
+approach:
+Holy SHIT that was tedious.
+Sure, 1–2 hundred is far better than Cyc’s millions,
+and given how evolution took 3.7 billion years to
+create us, there’s likely some fine-tuned ingredients
+behind human general intelligence. But there’s got
+to be a better way! That’s what Neuro-Symbolic AI
+promises: the lack of rigorous causal models in neural
+approaches can be filled by symbolic reasoning, and
+in return, symbolic’s manual tediousness can be filled
+by neural learning.
+Not as tedious as Cyc — which, by 2002, took $60
+million and 600 person-years to hand-write millions
+of “common-sense axioms” — but yes, there’s a
+reason no major modern AI product is pure-symbolic.
+Every other limitation of AlexNot is downstream of
+its creation process being finicky and effort-intensive:
+So while pure-symbolic AlexNot should not be
+extended, the rest of this section will sketch some
+future research ideas, on how to apply the modular
+architecture design and Cognitive Science principles
+behind AlexNot & AlexNot-ODE, towards:
+• AlexNot’s DSL is not Turing-complete. It doesn’t
+even have if-then statements.
+• All coefficients and hyperparameters were
+manually tuned.
+• AlexNot knows when it doesn’t know... but it often
+doesn’t know (if a solution it has is real vs overfit).
+• The core search is simple — it’s just evolutionary
+search — but the add-ons strike us as inelegant.
+Specifically, AlexNot must parse the scene before
+annotating details before searching for the hidden
+rule, instead of what humans can do: flexibly
+move between any stage of search.
+• We ran out of time to implement all plausible
+1. Progress on ARC-AGI-3 (agentic intelligence) and
+ARC-AGI-4 (open-ended innovation).
+2. Ways to make LLMs convert themselves into Neuro-
+Symbolic hybrids, in a way that’s “business-
+incentive-gradient-compatible”: every step in the
+transition makes for a more profitable product.
+3. A “Unix Philosophy for AGI” or “Peer-to-
+Peer AGI”, and discussion on how (Neuro-
+)Symbolic AI could be a win-win-win: boosting
+AI Capabilities/Abundance, AI Safety/Security,
+and fighting the concentration of power in AI.
+43
+
+=== PAGE 45 of 70 ===
+Figure 22: Design sketch for how a Cognitive Science-inspired solver for ARC-AGI-3 (and -4?) could work.
+44
+
+=== PAGE 46 of 70 ===
+7.1 Advancing on ARC-AGI-3 and -4
+ARC-AGI-3 (agentic intelligence):
+experiment design to best distinguish between world
+models. See Tsividis et al. (2021)’s EMPA (Exploring-
+Modelling-Planning Agent) for a proof-of-concept of
+a Bayesian world-modelling AI that efficiently learns
+to play novel videogames.)
+Originally, we also planned to tackle the ARC-AGI-
+3 videogames, by wrapping AlexNot in a simple
+harness. (See Figure 22)
+First, feed all frames of the videogame to AlexNot,
+so it can induce a symbolic, causal world model for
+the game, as an executable Python program. Maybe
+also induce an abstract Knowledge Graph, for higher-
+level planning. (Plain AlexNot does not handle time-
+series data, but AlexNot-ODE does. Either way
+— as the vibecoded-in-a-day AlexNot-ODE showed
+— AlexNot’s modular architecture makes it easy to
+repurpose it for almost any model-induction task.)
+While we never got to try this (see: how tedious
+making a pure-symbolic AI is) we’re fairly confident
+some variant of the above plan would work for
+getting∼100% on ARC-AGI-3, given that that’s what
+pretty much every frontier-LLM-with-harness that
+got∼100% on ARC-AGI-3 already did (Fox et al.,
+2026a,b; Brown, 2026; Kamradt, 2026).
+ARC-AGI-4 (open-ended innovation):
+Next, we simply apply a portfolio of classic planning
+algorithms, like A* and means-ends analysis, to
+these world models, to win the level! If no plan
+is found, fall back to (what we were going to call)
+“Core Exploration Priors”: the kinds of exploration
+that — to many parents’ chagrin — human toddlers
+universally do: mash buttons, touch random things,
+go somewhere they haven’t before, sort things, match
+things, make things hit other things, etc. This would
+let an agent efficiently find new interesting states,
+and whenever a prediction error happens, it can learn
+from the surprise, update/re-induce its world models,
+and try again to win.
+ARC-AGI-4 has no official preview at the time of this
+writing, so all the following is wild speculation off the
+ARC founders’ Xeets. All that’s publicly announced
+about ARC-AGI-4 is that it’ll target “open-ended
+innovation” (ARC Prize Foundation, 2026b). We also
+know the tasks will be interactive, and — in line with
+the spirit of the ARC benchmarks — rely only on the
+universal Core Knowledge Priors, while remaining
+“easy/fun for humans, hard for (current) AI”.
+From this, we can speculate they’ll be
+akin to videogames featuring open-ended
+innovation (Figure 23), like Lemmings (1991),
+The Incredible Machine (1993), Kerbal Space
+Program (2015), Infinifactory (2015), and other
+programming/engineering/design-inspired games.
+Common features of these kinds of games include:
+(Another benefit of AlexNot discovering not just
+one best world model, but an approximated
+Bayesian ensemble, is that it could better balance
+exploration/exploitation, and even do optimal
+• Extremely wide search space. The branching
+factor at each choice could be in the hundreds
+(e.g. place what item, at what position, in what
+45
+
+=== PAGE 47 of 70 ===
+So, how do you search a space so vast, even its own
+developers haven’t fully explored it? In our previous
+section, Problem-Solving is Search, we hypothesized
+that having an explicit Knowledge Graph/Database
+is crucial for open-ended innovation, by pathfinding
+through connected-idea space. So, we suspect a
+good solver for ARC-AGI-4 must build an explicit
+high-level symbolic knowledge base (whether or
+not it’s KG format specifically). Earlier, we gave
+two discovery-fictions of how Diffusion Models and
+General Relativity could have been invented via KG
+search. In Figure 24, we offer one more example
+of how a KG search could solve a later hard level
+from The Incredible Machine (1993), which — again,
+complete speculation — the ARC-AGI-4 “open-ended
+innovation” games may be inspired by.
+Figure 23: Examples of classic videogames featuring
+open-ended innovation. This Figure exists primarily for
+nostalgia value. In reading order: Lemmings (1991),
+The Incredible Machine (1993), Armadillo Run (2006),
+Fantastic Contraption (2008), World of Goo (2008),
+Kerbal Space Program (2011), Mini Metro (2014),
+Infinifactory (2015), 7 Billion Humans (2018).
+7.2 Coding Agent, Code Thyself (LLMs +
+DreamCoder + AlexNot)
+orientation) in contrast to Sokoban (branching
+factor 4) or even chess (branching factor∼31).
+• Requires an explicit causal model & very
+long-horizon planning. e.g. in The Incredible
+Machine and Infinifactory, two machine-making
+games, you have to set everything up in advance,
+then watch it play out, possibly up to a minute or
+more. An AI cannot efficiently A* or SGD their
+way to a solution on this; you need a causal model.
+• Dense, almost all-to-all Knowledge Graph. Every
+Everyone will not just. If your solution to some
+problem relies on “If everyone would just. . . ”
+then you do not have a solution. Everyone is
+not going to just. At no time in the history of
+the universe has everyone just, and they’re not
+going to start now.
+— @squareallworthy on Tumblr (2017)
+game mechanic interacts with almost every other
+game mechanic, leading to what designers call
+“emergent gameplay” (Juul, 2002). The result: it’s
+guaranteed that players will find solutions that
+even the developers never imagined.
+The tech industry is not going to “just” rebuild AI on
+more rigorous, trustworthy foundations. Not when
+R&D’s results can be easily copied, the suits only
+think one financial quarter ahead, and big money
+is still flowing (for now). So if we want Neuro-
+Symbolic AI to go mainstream, and not stay restricted
+to preachy papers like this one (hi Gary), the designs
+46
+
+=== PAGE 48 of 70 ===
+Figure 24: Example of how one could solve a game of open-ended innovation (above: The Incredible Machine)
+via pathfinding through connected-idea space (a Knowledge Graph/Database).
+have to be incentive-compatible. Actually, stricter than
+that: they have to be gradient-compatible: every step
+along the way needs to pay dividends quick, and it
+has to use tools & systems that developers already
+use.
+also: Rogers’s factors for the diffusion of innovations
+(Rogers, 2003). We also bring up Jev to pre-empt a
+concern you may have of the following section: if
+it’s such a good idea, why isn’t it already done? We
+claim there’s years-long “overhang” in the space of
+good ideas: Jev was technically possible for 7+ years
+since BERT, and what we’re about to describe below
+was only practical starting about a year ago, with
+good-enough coding agents.)
+(As a recent success case in Neuro-Symbolic hybrids,
+consider the viral success of Jev (TypeSafe, 2026): a
+fast structured-output general text classifier, which
+lets you write normal code but call a small “System
+1” AI as needed. The technical capability to make
+Jev existed years before Jev — it’s ‘just’ BERT (Devlin
+et al., 2019) and zero-shot text classification (Yin et al.,
+2019) — but Jev spread fast because it was gradient-
+compatible: easy to see/try/understand, easy to fit
+into existing workflows, instant dividends.32 See
+So, here’s a design for a DreamCoder (Ellis et al.,
+2021) + AlexNot-inspired loop, using LLMs as
+the ‘transition fuel’ to give us cheaper, cleaner,
+trustworthy Neuro-Symbolic hybrids. For lack
+of a standard phrase in the literature, let’s call
+the process of converting neural to neuro-symbolic
+32. In particular, Jev did two things that made it hit Rogers’s 5
+Factors: 1) Pre-training it on a lot of general-domain data, so
+you can just plug it in, in contrast to having to collect data &
+train your own BERT. And 2) Marketing/Design, like “it can
+play Doom”, to make it easy to understand even for junior devs.
+(Though to be honest, some of their marketing was dishonest, e.g.
+“it can’t hallucinate” of course it can, ask Jev “I need to wash my
+car. The car wash is 100 meters away. Should I walk or drive?”
+and it’ll give the probability distribution 86% Walk, 14% Drive.)
+47
+
+=== PAGE 49 of 70 ===
+“cyborgification”. If you can think of a less-terrible
+name, let us know.
+explicit.
+First, note there’s two kinds of knowledge (Ryle,
+1949): procedural knowledge (know-how) and
+declarative knowledge (know-what). Let’s see each,
+in turn.
+Cyborgifying Know-How:
+As hinted in our earlier section, Problem-Solving
+is Search, we can think of LLMs as indirectly
+implementing Global Workspace Theory: the
+Transformer is several sub-networks working in
+parallel, competing for the small softmax bottleneck,
+to have a token & all previous tokens re-broadcast
+to all implicit parallel sub-networks, repeat. (See
+Figure 25) And if an LLM has a Mixture-of-Experts
+architecture, then the parallel sub-networks are
+But what if some of those Experts are just code, maybe
+with some hooks into Jev-likes and other fast “System
+1” classifiers? Moreover, what if these code-based
+Experts are written by the LLM itself? (or a different
+‘teacher’ LLM?) Let’s call these code-based Experts
+“codelets”, after Hofstadter and Mitchell (1995). Like
+the neural experts, they read the same context as
+input, but can output as many tokens as they want in
+a single pass, along with a “how important is this
+message” score. The codelets’ importance score goes
+into the same softmax function as the Transformer,
+letting both neural and symbolic components use the
+same I/O: tokens in, token(s) with score out. Like a
+“Unix philosophy for AGI”: every codelet does one
+thing well, and they coordinate through the universal
+medium of text.
+Figure 25: How Reasoning-LLMs are implicitly similar to GWT, and how to make that explicit with a Neuro-
+Symbolic hybrid.
+48
+
+=== PAGE 50 of 70 ===
+Like regular LLM tools & SKILL.md’s, codelets can
+be plugged in and out between any LLM: great
+for the open-models community! But unlike tool
+calls, a codelet fires automatically based on context:
+it doesn’t have to rely on the LLM “remembering” to
+use that mental skill, it just does. It’s the difference
+between stopping to search Wikipedia, and just
+having Wikipedia directly installed in your brain.
++ simplicity + generalizability. (You could use a
+BERT/Jev-like/any text classifier to score the “code
+smell” on a codelet: will this code generalize? Is it
+nice & modular, making it easy to re-use & maintain?
+And so on.)
+With an LLM coding agent re-coding itself, inference
+is training.
+Like regular Mixture-of-Experts, when to activate
+a codelet (its importance-score) can be learned, so
+they only batch-output tokens at the right time. But
+unlike regular Mixture-of-Experts, because codelets
+are just code, an LLM coding agent can: a) do exact
+credit assignment on the codelet’s contribution, in
+contrast to backprop, by running the same task with
+the codelet on/off, b) edit the codelets instantly, no
+costly GPU re-training required, c) refactor codelets
+into a condensed, composable library with custom
+DSL (“library learning”), and d) make the codelets
+100% human-readable with comments, or even
+do automatic formal verification of the code, for
+safety/security guarantees.
+(Related prior work: DreamCoder (Ellis et al., 2021),
+obviously. For the old classics, see Blackboard
+architectures (Erman et al., 1980) and Hofstadter’s
+codelets (Hofstadter and Mitchell, 1995). For more
+recent work that proves the general idea — LLMs
+significantly self-improving via self-made snippets
+later injected into its own CoT — see Metacognitive
+Reuse (Didolkar et al., 2025), Buffer of Thoughts
+(Yang et al., 2024), and Dynamic Cheatsheet (Suzgun
+et al., 2025).)
+Cyborgifying Know-What:
+Now, how to make an LLM cyborgify itself? (Or
+two separate LLMs: a ‘surgeon’ agent cyborgifying
+a ‘patient’ agent.) We can use a DreamCoder-style
+harness: during “wake”, the AI solves problems,
+generating a Chain of Thought (CoT). During “sleep”,
+the AI condenses parts of its CoT into When-Then
+pattern-matching codelets, AlexNot-style: programs
+that recognize When [pattern in context], Then
+[execute some program, output batched text +
+importance score]. Also during “sleep”, the
+AI does AlexNot-style compression/condensation:
+select codelets for accuracy (usefulness on tasks)
+First, we need a language for storing any kind of
+symbolic knowledge. Traditionally, classic AI used
+Knowledge Graphs (KG) — facts in the form of
+triples, like: (Socrates, is a, man), (Man, is a, miserable
+pile of secrets), which lets you logically infer new
+facts, like: (Socrates, is a, miserable pile of secrets).
+But there’s no need to stick to triples; arguably, trees
+are the more natural unit of human thought: every
+taxonomy and physical scene graph is a tree, and
+we use syntax trees for natural language, computer
+programs, math equations, predicate logic, etc. It also
+doesn’t have to be just text; the nodes of the trees
+could be images or sounds, for “symbol grounding”.
+One last requirement, for Turing-completeness: our
+49
+
+=== PAGE 51 of 70 ===
+Figure 26: Design sketches of how to “Cyborgify” an LLM’s procedural & declarative knowledge.
+trees need to be able to point to themselves and
+each other. This lets us state facts about facts, like
+assigning Bayesian uncertainty, fuzzy33 truth values,
+and thinking critically about your sources — all
+requirements for trustworthy Scientist AI.
+(See Figure 26 for a general schematic of how to
+gradually cyborgify an LLM’s know-how & know-
+what.)
+thanks to modern machine learning. (Google
+Knowledge Graph remains useful and profitable;
+KGs are currently used for real drug discovery
+(Richardson et al., 2020)) It’d only cost a couple
+hundred bucks to run a small, specialized 1B model
+on 1,000 textbooks, to convert them to KG format.
+Transformers have also defeated the many problems
+that used to plague natural language processing, such
+as linking ambiguous pronouns34 (Winograd schema
+challenge) (Levesque et al., 2012; Kocijan et al., 2023)
+About now, you may be having spectral visions
+of THE GHOST OF CYC. Early KG-based AIs like
+Cyc or IBM Watson were notoriously expensive,
+because humans had to manually convert knowledge
+to machine format. This problem is basically solved,
+(And again, as real-world proof of the value of KGs:
+they’re already helping with drug discovery (Bonner
+et al., 2022), including the discovery of a Covid-19
+treatment, which passed Phase 3 trials and got FDA
+emergency-approved (Richardson et al., 2020; Smith
+et al., 2021).)
+33. Technical note: “uncertainty” ̸= “fuzziness”. I’m uncertain if
+the trillionth digit of pi is even or odd, but it’s not ‘fuzzy’, it’s
+definitely one or the other. Conversely: it’s fuzzy what counts
+as upper atmosphere vs outer space, even if I’m 100% certain
+exactly how many kilometres above sea level I am. Fuzzy truth
+values also help defuse paradoxes in self-referential statements.
+(see (Field, 2008)) “This sentence is false” just has fuzzy truth
+value 0.5, whose negation is 1−0.5, or still 0.5.
+34. e.g. “The trophy couldn’t fit in the case because it was too
+{big/small}. What was too {big/small}?” It used to be believed
+that AI solving Winograd problems like this would require it to
+have commonsense knowledge. Guess not.
+50
+
+=== PAGE 52 of 70 ===
+But we don’t want just a collection of facts, we
+want understanding. To do this, we get an AI
+to compress the KG at regular intervals — during
+“sleep”? — find regularities, factor them out, repeat.
+For example, it may recognize that {pandemics, forest
+fires, communication network failures} all involve
+{things being connected, things being passed on
+through connections, tipping-point dynamics}. From
+this, mere KG-compression may generate the insight:
+they’re all the same thing! This, in fact, is the core
+idea behind Percolation Theory.
+5. You can easily delete information from an AI, as
+easily as deleting entries from a database. This is
+good for privacy and security, but it’s also good
+for AI capabilities, since it lets us a) guarantee
+contamination-free benchmarking, and b) directly
+train AIs to beat Hassabis’s “Einstein Test”: could
+an AI, with knowledge only up to 1900, re-derive
+General Relativity? And in general, we can start
+training & backtesting AIs on the deepest scientific
+breakthroughs: given only knowledge up to time
+T, re-derive as many discoveries as possible after
+time T.35
+Here’s some immediate business benefits of
+offloading an LLM’s knowledge, from its weights to
+a symbolic Knowledge Base:
+1. No hallucination. Every fact has a source, and new
+Ideally, we could even store know-how programs and
+know-what facts into the same database; it’s possible,
+both programs and natural language use syntax
+trees. This way, an AI simply reading about a new
+mathematical method, would be instantly able to
+apply it.
+inferences from old facts can be formally verified.
+This no-hallucination guarantee is required in
+fields like law, finance, medicine, and safety-
+critical engineering.
+2. No knowledge cutoff. The day research and news
+Honestly, we’re kicking ourselves for only thinking
+of the above Neuro-Symbolic design sketch while
+finishing this paper, and not, like, 10 months ago. Oh
+well, there’s always next year’s ARC-AGI contest.
+articles are published, you can convert them to
+KG format, and add them to the Knowledge Base,
+instantly usable by all models.
+3. No context rot/drift. If all earlier context is also
+saved & compressed to KG format, this would
+allow for continual learning, and robust long-
+horizon planning.
+4. Open-ended innovation. If our hypothesis, “open-
+P.S: ...also while double-checking the citations for this
+paper, I just learnt that the inventor of Cyc, Douglas
+Lenat, died recently. Jeez, I hope my dunking on
+Cyc doesn’t come off as too mean. One month before
+Lenat died, in his final co-authored paper (Lenat and
+Marcus, 2023), he proposed pretty much what we
+detailed above: LLMs to help generate a symbolic
+ended problem-solving and -finding is just search
+through connected-idea space”, is true, then an
+explicit database of idea-connections could let
+LLMs make creative abductive “jumps” (Zahavy,
+2026).
+35. Hla (2026) tried training an LLM on text prior to 1900, and
+found that while it mostly failed to regenerate 20th-century
+physics, when explicitly given strange experimental observations,
+it could offer glimpses like “light is made up of definite quantities
+of energy”. See Göttlich et al. (2025) for 4B LLMs trained on data
+up to 1913, 1929, 1933, 1939, 1946.
+51
+
+=== PAGE 53 of 70 ===
+knowledge base, symbolic knowledge base to give
+rigorous power to LLMs. Maybe, after being laughed
+at for decades, Cyc will have the last laugh after all.
+Rest in peace, Dr. Lenat.
+preclude policy changes, like protection of free speech
+for AI lab whistleblowers. Again, complement, not
+substitute.)
+7.3 P2P AGI: a win-win-win for us all?
+It’s a... controversial moment for our field. In the
+wake of the OpenAI–Hugging Face incident (and the
+German wiki incident (and the Australian Medicare
+incident (and that’s just the ones we know of))), our
+field faces a trilemma:
+AI Capabilities / Abundance: As we showed with
+AlexNot and AlexNot-ODE, symbolic reasoning alone
+can efficiently induce robust causal world models,
+even real-world scientific equations from noisy sparse
+data. And as we further argued in this paper,
+the strengths/weaknesses of the neural/symbolic
+approaches balance each other out, and LLMs
+can convert themselves — in a business-incentive-
+gradient-compatible way — into Neuro-Symbolic
+hybrids that are cheaper, hallucination-free, and
+better at open-ended innovation.
+1. Slow the progress of scientific research that could
+save lives, or
+2. Risk multi-billion-dollar cyber catastrophes or
+worse, or
+3. Concentrate power over AGI into a number of
+hands you could count on one hand.
+AI Safety / Security:
+“You are not a God. You are simply bad product.”
+— The Boys, S3E4
+We argue (well, hope...) that symbolic reasoning can
+cut the knot: it’s a win-win-win for AI capabilities,
+AI security, and fighting the concentration of power
+in AI!
+Many problems in AI Safety (Amodei et al., 2016) are
+much easier to solve, if we make AIs that “think”
+primarily in symbolic world models (while using
+neural assistance for perception & heuristics). For
+example:
+(Please note this is just one of many proposals for
+how to advance Safe AGI but in an open-source
+and people-empowering way. See also: Bengio’s
+Scientist AI (Bengio et al., 2025), Comprehensive
+AI Services (Drexler, 2019), Open Agency (Drexler,
+2023), d/acc (Buterin, 2023), Plurality (Weyl et al.,
+2024), Civic AI (Tang and Green, 2026), and AI 2040:
+Plan A (Larsen et al., 2026). Symbolic-first AI can
+complement, even enhance, all of these proposals.
+Also note that offering a technical solution does not
+• Interpretability and Eliciting Latent Knowledge
+(Christiano et al., 2021) become trivial. There is
+no latent, hidden knowledge. You can just read
+an AI’s world model. Even a layperson end-user
+could do this. This is vital for high-stakes fields
+like law, medicine, and civil engineering. As
+Rudin (2019)’s excellent title bluntly puts it: “Stop
+Explaining Black Box Machine Learning Models
+for High Stakes Decisions and Use Interpretable
+52
+
+=== PAGE 54 of 70 ===
+Models Instead”.
+• Faithful Chain of Thought, Formal verification:
+LLMs’ out-loud “thinking” doesn’t always reflect
+their actual information-processing (Turpin et al.,
+2023). But a symbolic-first AI could get a cited
+source for every known fact, and a formal logical
+proof for every new inferred fact. Tegmark and
+Omohundro (2023) argues that formal verification
+is “the only path to controllable AGI”; we’re not
+that pessimistic, but we agree formal proof is the
+best guarantee, so if we can do it, why not?
+• Unlearning: Want to ship an AI you trained
+indiscriminately on the whole internet, but not
+ship dangerous bioweapons knowledge, or doxx
+individuals’ private info? With LLMs, it’s easy
+to override refusal (Zou et al., 2023; Arditi et al.,
+2024), and hard to delete latent knowledge (Łucki
+et al., 2024). But with a Knowledge Database, it’s
+trivial: just search & delete those entries.
+• Non-agentic Tool AIs: AlexNot-ODE is a proof
+of concept that a symbolic-first AI can do useful
+scientific work, without being agentic. A non-
+agentic tool AI can’t “go rogue” any more than
+a toaster can. (See also: Bengio et al. (2025)’s
+proposal for non-agentic ‘Scientist AI’.)
+• Robustness: You don’t want your “shop for
+me” agent to read a jailbreak that tricks it into
+buying 1,000 individually-wrapped beans. Neural
+networks are prone to adversarial inputs, out-of-
+distribution failure, and confusing correlation for
+causation. But a symbolic-first AI, with formal
+verification built into its loop, can’t be tricked, any
+more than you can “jailbreak” a calculator into
+telling you 2+2=5.
+• Learning human values: Related to “robustness”,
+much of LLMs’ success is due to RLHF (Christiano
+et al., 2017; Ouyang et al., 2022), which lets them
+learn what humans value. But like all neural
+learning, it’s fragile: LLMs learn to be sycophantic
+(Sharma et al., 2024), or more annoyingly, give
+nonsense “pushback” to pass tests for sycophancy.
+But an AI that induces Bayesian causal models
+for everything — including human values — could
+actually understand what causes human flourishing.
+(Ng and Russell, 2000; Hadfield-Menell et al.,
+2016)
+AI Security/Safety isn’t “just” about preventing
+catastrophic loss-of-control scenarios. It’s also good
+business: why would you want to rent an AI that
+might unpredictably execute state-level cyberattacks
+on your own company? That is not a God, that is
+simply bad product.
+Decentralizing AI:
+CEOs: “AGI will help us cure cancer!”
+Everyone Else: “Yeah, for you. For us, you’ll make the
+cure cost a zillion dollars, like you did with insulin.”
+The AI X-Risk people worry about deceptively-
+aligned power-seeking AGI ruling the world, and
+causing human extinction. Whether or not they’re
+right, we should also worry about AGI aligned to the
+deceptive power-seeking humans who already rule
+the world: a cybernetic boot stamping on a human
+face, forever, would be a fate worse than extinction
+(Koehler, 2022). So any solution to AGI Risk should
+not increase AGI power concentration. And when our
+field finally invents AGI, it must empower people, not
+just the already-powerful.
+53
+
+=== PAGE 55 of 70 ===
+Figure 27: Who owns AGI?
+Democratizing AI may protect against top-down
+totalitarian threats, but what about bottom-up
+terrorist threats, e.g. people using open-source AI
+for cyberattacks on hospitals? To mitigate this, we
+propose Peer-To-Peer AGI: not one superintelligence
+in the hands of one corporation/government, nor
+all 8 billion people getting their own personal
+superintelligence, but everyone getting a one-8-
+billionth slice of a World Wide Brain (Figure 27),
+that emerges from the coordination of 8 billion
+smaller AI agents, each one aligned to their unique
+human. (To guarantee one-agent-per-human for
+democratic decisions in a privacy-preserving way, we
+could use Zero-Knowledge ID proofs (Camenisch and
+Lysyanskaya, 2001; Privacy & Scaling Explorations).
+It may also eventually be safe to give each person
+their own superintelligence, as long as the humanity-
+aligned World Wide Brain stays 8 billion steps ahead.)
+for coordination without centralization. This way,
+we can solve global problems, without putting the
+corrupting nature of power into any one group of
+people. A good P2P protocol should also be defence-
+favouring, and robust to defectors: if 0.1% of people
+want to make an omnicidal bioweapon, they’d only
+get 0.1% of The Brain, vs the other 99.9% of The
+Brain that’s dedicated to stopping them. But a well-
+designed P2P AGI shouldn’t be a naïve tyranny of
+the majority; it should strive to find the best win-win
+social contracts for all. See: Pol.is, Community Notes
+& other bridging-based algorithms (Tang, 2025).
+Why P2P: Well-designed peer-to-peer protocols allow
+Why coordination: While it’s clear how AGI can help
+us with problems bottlenecked by science (e.g. curing
+Alzheimer’s), what about problems bottlenecked by
+humans? (e.g. the cost-of-living crisis.) To illustrate
+how P2P AGI can help, consider lobbying. In 2025,
+US lobbyists spent $5.13 billion in total (OpenSecrets,
+2026). That’s a lot, but with 270 million American
+54
+
+=== PAGE 56 of 70 ===
+adults, that’s less than $2 a month per American adult.
+For comparison, the average American spends over
+10×that amount on candy (National Confectioners
+Association, 2025). However, it’s the classic diffuse-
+vs-concentrated-interests problem (Olson, 1965): it’s
+much easier for three CEOs to coordinate against us,
+than 270 million adults coordinating to fight back.36
+But P2P AGI could bring the cost of coordination to zero.
+Imagine: everyone has a local, open-source AI Agent
+on their phone, aligned not to some corporation,
+but to you, your individual dreams and hopes. The
+Agent helps you with day-to-day tasks, helps you live
+according to your values, when one day they pop up
+and ask: “Hey, for the price of a Netflix subscription,
+would you like to end the cost-of-living crisis, pharma
+price-jacking, and fight every lobbyist? Me and
+the other 270 million American Agents talked last
+night. We’re doing a Kickstarter-style coordination
+mechanism: if-and-only-if 80%+ of you agree to this,
+then we’ll take $19.99/month each, to pool together
+$50 billion — which is an order of magnitude more
+than all US lobbying combined — and use it to save
+your country. And you personally will have a day-to-
+day say in how this democratic fund is spent. Just
+talk to me, and I’ll talk to my 270 million colleagues.
+Sound good?”37
+• For moderates, it’s just representative democracy,
+but with one representative per citizen. You can
+personally talk to your representative every day,
+and a formally-verified AI representative can’t lie
+or break promises, any more than a calculator can
+claim 1+1=3. Your AI representative would also
+understand basic science, history, and economics,
+which is more than I can say for our current
+human representatives.
+• For leftists, it’s “Peer-to-Peer Cybersyn”: the
+dream of intelligently aligning an economy to the
+people, but because it’s peer-to-peer, it can’t be
+ended by a CIA-backed coup.
+• For libertarians & economic conservatives, it’s
+“Coasean Bargaining at Scale” (Krier, 2025): a
+market with zero bargaining costs would resolve
+market failures on its own: it can self-correct on
+pollution, fund public science & defence, and so
+on.
+Open-source gets an unfair advantage: Open-weight
+models are great, don’t get us wrong. But while they
+democratize AI inference, they don’t democratize AI
+training. But if we used (something like) the “Cyborg”
+design sketched above, where inference is training—
+an LLM coding agent on a laptop could make new
+codelets and KGs to share with every Agent, since they
+all use a common “Unix Philosophy for AGI” design
+— then AI training can also belong to the people.
+“P2P AGI democracy” sounds radical, but it’s just
+the logical conclusion of every part of the political
+spectrum:38
+36. This example is America-centric, but the lobbying-per-citizen
+numbers are similar to other developed nations, and the same
+arguments apply.
+37. The Agents need not be conversational chatbots or person-
+shaped, they can “just” be Tool AIs. Also, they wouldn’t literally
+do all-to-all communication, that scales terribly, but they could
+use any other proven P2P coordination protocol.
+38. Horseshoe Theory but Lawful Good?
+As an illustration of how powerful citizen-
+computation can be: during the Covid-19 pandemic,
+the citizen-science project Folding@home (which let
+folks run protein-folding simulations on their own
+personal computers) got more volunteer compute
+than the top 500 supercomputers combined (Hern, 2020).
+55
+
+=== PAGE 57 of 70 ===
+Now imagine a citizen-owned P2P AGI with more
+compute than the top AI labs combined, that doesn’t
+just run projects like Folding@home, it can create
+projects like Folding@home — by inducing robust
+symbolic models from sparse noisy data — for every
+area of science.
+. . .
+hey, Ada Lovelace programmed a computer that
+didn’t even exist, and she dreamed of machines
+composing stunning works of music (Menabrea and
+Lovelace, 1843). We dream of a future where Neuro-
+Symbolic AI can reason flexibly-yet-rigorously, with
+full transparency & provable alignment to humane
+values, to give rise to a trustworthy Peer-to-Peer AGI
+that belongs to everyone.
+Back to reality. The above fantasy — and it is fantasy,
+for now — requires that AI:
+That’s a future worth building.
+• Can accurately learn & be aligned to one human
+user’s values.
+• Can do multi-agent coordination, aligned to their
+human users.
+• Can do robust, hallucination-free, long-horizon
+planning.
+• Can be formally verified, and interpreted by
+laypeople end-users.
+• Can be run locally on a phone, and trained in a P2P
+way across millions of consumer devices.
+8 Conclusion: The Sweet Lesson of
+Actually Understanding Stuff
+Imagine BubbleSort was invented, but not QuickSort.
+Theoreticians warn that BubbleSort is inefficient in
+O(n2), and there must be a better way in O(nlog n).
+Meanwhile, industry rolls their eyes and retorts, “lol
+Moore’s Law goes brrrr” — and it does. BubbleSort
+may be inefficient, but you can disguise the stink with
+exponential resources. From the outside, it looks like
+the theorycels were wrong: BubbleSort never “hits a
+wall”, bigger & bigger lists get sorted in less & less
+time. But in a way, this silent failure is worse than a
+loud wall: it tricks us into complacency, scaling up a
+wasteful idea.
+We argue (hope) that symbolic-first AI can accelerate
+all 5 of the above requirements. Perhaps a “Unix
+Philosophy for P2P AGI”, with LLMs cyborgifying
+themselves with open-source codelets & KGs,
+through a DreamCoder+AlexNot-style harness —
+or something else entirely. As we showed in this
+paper, symbolic reasoning can unlock robust causal
+world modelling, while being 100% interpretable and
+verifiable, all at extreme time/cost/data-efficiency on
+already-democratized hardware.
+We know this is really lofty for a paper about
+an AI that scored 13% on a gridworld task, but
+We claim that modern deep learning is in this
+situation. Theoreticians warn how inefficient LLMs
+are: human brains need∼10,000×less linguistic data
+than LLMs to gain the same level of fluency (Frank,
+2023). And we empirically see exponential inefficiency:
+each frontier model costs 10× more money to
+train, and performance scales logarithmically with
+CoT length & swarm agents (Ord, 2025b,a, 2026).
+56
+
+=== PAGE 58 of 70 ===
+However, you can disguise the stink with two
+exponential inputs: Moore’s Law, and VC money.
+Throw 2 exponential resources into 1 exponential
+inefficiency, and AI will improve exponentially... for
+now. There’s a race to the bottom on token prices,
+free open-weight models only lag a few months
+behind paid ones (Edwards and Emberson, 2026), and
+hyperscaler capex already outstrips operating cash
+flow (Maglangit, 2026). Given all this, the AI industry
+may run out of cash before reaching AGI.
+pattern-matching. We suspect ‘true’ AGI will be
+a simple architecture based on these principles,
+merging System 1 & 2 by merging neural &
+symbolic. We further suspect there’s business-
+incentive-gradient-compatible ways for LLMs to
+convert themselves to trustworthy Neuro-Symbolic
+hybrids, to give rise to an open-source, humanity-
+aligned, Peer-to-Peer AGI.
+Unless: starting right now, we use LLMs as a
+‘transition fuel’ to create cleaner, more-efficient AI
+— like how coal gave us the industrial capacity to
+replace coal.
+Finally, we hope we’ve exorcised THE GHOST OF CYC,
+and convinced you: symbolic reasoning is cool again!
+It can induce robust causal world models in novel
+scenarios, is 100% interpretable and verifiable, hyper-
+efficient in terms of cost/time/data, and fights the
+concentration of power in AI by running on already-
+democratized hardware. If LLMs are the coal of AI,
+Neuro-Symbolic could be the solar of AI: cheaper,
+cleaner, decentralized, locally ownable by regular
+folks, and creates massive abundance.
+Rich Sutton’s The Bitter Lesson (Sutton, 2019) is one
+of the most misinterpreted essays on modern AI.
+In the popular misconception, people round it off
+to “lol scaling goes brrr”. But as Sutton himself
+has clarified several times since, his point was that
+we need simple architectures that scale, not that
+any simple architecture will scale. “Simple” ideas
+still need to be invented. Deep Blue didn’t scale to
+Go: we had to (re)invent neural networks. Plain
+neural networks didn’t scale to advanced language
+modelling: we had to invent Transformers. And now,
+Sutton (Patel and Sutton, 2025) himself has warned
+that Transformer-based LLMs won’t scale to AGI: we
+need to invent...
+In sum: let’s revisit the fundamentals of intelligence.
+Let’s understand understanding.
+9 Acknowledgements
+Thank you to the ARC Prize Foundation for running
+this contest, and making an AI benchmark that’s
+actually grounded in cognitive science. We look
+forward to playing the ARC-AGI-4 games you cook
+up!
+...well, we don’t know yet. But we hope this
+paper can be evidence for The Sweet Lesson: theory
+pays off! The classic principles of cognitive science
+work. Understanding is compression/condensation,
+Problem-solving & -finding is search, Intuition is
+AI Collaboration: All main text in this paper was
+human39-generated, test any section on Pangram.com
+if you don’t believe us. (Yes, even the em dashes. You
+39.Well, a featherless biped, anyway.
+57
+
+=== PAGE 59 of 70 ===
+can pry the em dash — the superior punctuation mark
+— from my cold, human hands.) All illustrations were
+also human-generated. However, the Claude family
+of models assisted with research, finicky LATEX, data
+visualization figures, and fixing tpyos typos. Claude
+also helped immensely with programming, because
+at this point, coding without LLMs is like driving
+without GPS. Everybody say Thank You Claude. (in
+unison: “Thank You Claude”)
+Crowdfunding: Nicky Case also gives her deepest
+gratitude to her Patreon/Ko-Fi supporters, for
+sticking with her for a year while she kept
+vagueposting, “I’m doing a symbolic AI research
+thing, please hold”. I hope the wait was worth it!
+Supporter Name Credits are in Appendix A. Thank
+you! <3
+Figure 28: Compress No Evil, Search No Evil, Pattern-Match No Evil
+58
+
+=== PAGE 60 of 70 ===
+References
+Nora Ammann. The Value Change Problem: Introduction, Overview and Motivations. https://www.alignmentfor
+um.org/posts/mHQHBEuFcEWRnitp4/0-the-value-change-problem-introduction-overview-and,
+2023. AI Alignment Forum. Accessed 2026-11-07.
+Dario Amodei, Chris Olah, Jacob Steinhardt, Paul Christiano, John Schulman, and Dan Mané. Concrete Problems in AI
+Safety, 2016. URL https://arxiv.org/abs/1606.06565.
+ARC Prize Foundation. ARC Prize 2025 - Public Kaggle Leaderboard, November 2025a. URL
+https://www.kaggle.com/competitions/arc-prize-2025/leaderboard?tab=public. [Online;
+accessed 9. Nov. 2026].
+ARC Prize Foundation. ARC Prize - 2025 Competition Details, November 2025b. URL
+https://arcprize.org/competitions/2025. [Online; accessed 9. Nov. 2026].
+ARC Prize Foundation. ARC-AGI-3: A New Challenge for Frontier Agentic Intelligence. arXiv preprint arXiv:2603.24621,
+2026a. URL https://arxiv.org/abs/2603.24621.
+ARC Prize Foundation. ARC-AGI-4 will be a benchmark for autonomous open-ended innovation.
+https://x.com/arcprize/status/2098849962754978152, 2026b. Post on X, September 12, 2026. Accessed
+2026-11-07.
+ARC Prize Foundation. ARC Prize Leaderboard. https://arcprize.org/leaderboard, 2026c. Accessed 2026-11-
+07.
+Andy Arditi, Oscar Obeso, Aaquib Syed, Daniel Paleka, Nina Panickssery, Wes Gurnee, and Neel Nanda. Refusal in
+Language Models Is Mediated by a Single Direction. In Advances in Neural Information Processing Systems, 2024. URL
+https://arxiv.org/abs/2406.11717.
+Joshua J. Arulanandham, Cristian S. Calude, and Michael J. Dinneen. Bead-Sort: A Natural Sorting Algorithm. Bulletin of
+the European Association for Theoretical Computer Science, 76, 2002. URL https://researchspace.auckland.ac.nz
+/server/api/core/bitstreams/95f6dbe5-0c41-4c8f-ab9a-43b49c0c4e89/content.
+Bernard J. Baars. A Cognitive Theory of Consciousness. Cambridge University Press, 1988.
+Alan Baker. Simplicity. https://plato.stanford.edu/entries/simplicity/, 2022. Stanford Encyclopedia of
+Philosophy. Accessed 2026-11-07.
+John D. Barrow. Pi in the Sky: Counting, Thinking, and Being. Clarendon Press, Oxford, 1992.
+Nathan Barry. Can gzip be a language model?, June 2026. URL https://nathan.rs/posts/gzip-lm. [Online;
+accessed 26. Sep. 2026].
+Tristan A. Bekinschtein, Stanislas Dehaene, Benjamin Rohaut, François Tadel, Laurent Cohen, and Lionel Naccache.
+Neural Signature of the Conscious Processing of Auditory Regularities. Proceedings of the National Academy of Sciences,
+106(5):1672–1677, 2009. doi: 10.1073/pnas.0809667106. URL
+https://pmc.ncbi.nlm.nih.gov/articles/PMC2635770/.
+Yoshua Bengio. The Consciousness Prior, 2017. URL https://arxiv.org/abs/1709.08568.
+Yoshua Bengio. From System 1 Deep Learning to System 2 Deep Learning, 2019. URL
+https://neurips.cc/virtual/2019/invited-talk/15488. Posner Lecture, Thirty-Third Conference on
+Neural Information Processing Systems (NeurIPS).
+Yoshua Bengio, Michael Cohen, Damiano Fornasiere, Joumana Ghosn, Pietro Greiner, Matt MacDermott, Sören
+Mindermann, Adam Oberman, Jesse Richardson, Oliver Richardson, Marc-Antoine Rondeau, Pierre-Luc St-Charles,
+and David Williams-King. Superintelligent Agents Pose Catastrophic Risks: Can Scientist AI Offer a Safer Path?, 2025.
+URL https://arxiv.org/abs/2502.15657.
+Jeremy Berman. How I got the highest score on ARC-AGI again swapping Python for English.
+https://jeremyberman.substack.com/p/how-i-got-the-highest-score-on-arc-agi-again, 2025.
+Accessed 2026-11-07.
+Mikhail M. Bongard. Pattern Recognition. Spartan Books, New York, 1970. Translated by Theodore Cheron. You can
+browse the problems online here: https://oebp.org/.
+Stephen Bonner, Ian P. Barrett, Cheng Ye, Rowan Swiers, Ola Engkvist, Andreas Bender, Charles Tapley Hoyt, and
+59
+
+=== PAGE 61 of 70 ===
+William L. Hamilton. A Review of Biomedical Datasets Relating to Drug Discovery: A Knowledge Graph Perspective.
+Briefings in Bioinformatics, 23(6):bbac404, 2022. doi: 10.1093/bib/bbac404. URL
+https://arxiv.org/abs/2102.10062.
+Nick Bostrom. Superintelligence: Paths, Dangers, Strategies. Oxford University Press, 2014.
+Russell Brandom. OpenAI’s new reasoning technique alarms AI safety experts |TechCrunch. TechCrunch, September 2026.
+URL https:
+//techcrunch.com/2026/09/02/openais-new-reasoning-technique-alarms-ai-safety-experts.
+Ryan Brown. Retrodict: Retrodiction-Based Agent for ARC-AGI-3, 2026. URL
+https://github.com/ryanbbrown/Retrodict.
+Steven L. Brunton, Joshua L. Proctor, and J. Nathan Kutz. Discovering governing equations from data by sparse
+identification of nonlinear dynamical systems. Proceedings of the National Academy of Sciences, 113(15):3932–3937, 2016.
+doi: 10.1073/pnas.1517384113. URL https://arxiv.org/abs/1509.03580.
+Vitalik Buterin. My techno-optimism.
+https://vitalik.eth.limo/general/2023/11/27/techno_optimism.html, 2023. Accessed 2026-11-07.
+Jan Camenisch and Anna Lysyanskaya. An Efficient System for Non-transferable Anonymous Credentials with Optional
+Anonymity Revocation. In Advances in Cryptology – EUROCRYPT 2001, volume 2045 of Lecture Notes in Computer Science,
+pages 93–118. Springer, 2001. doi: 10.1007/3-540-44987-6_7. URL https://eprint.iacr.org/2001/019.
+Ryan Carey, James Fox, and Tom Everitt. Towards Causal Foundations of Safe AI. Tutorial at the Conference on
+Uncertainty in Artificial Intelligence (UAI 2023).
+https://causalincentives.com/pdfs/uai-2023-tutorial.pdf, 2023. Accessed 2026-11-07.
+Bob Carpenter. Predator-Prey Population Dynamics: The Lotka-Volterra Model in Stan. Stan Case Studies.
+https://mc-stan.org/learn-stan/case-studies/lotka-volterra-predator-prey.html, 2018. Data:
+Hudson’s Bay Company lynx and hare pelts, 1900–1920, via Howard (2009). Accessed 2026-11-09.
+Raymond B. Cattell. Abilities: Their Structure, Growth, and Action. Houghton Mifflin, 1971.
+Kathryn Chaloner and Isabella Verdinelli. Bayesian Experimental Design: A Review. Statistical Science, 10(3):273–304, 1995.
+doi: 10.1214/ss/1177009939.
+Xinyun Chen, Chang Liu, and Dawn Song. Execution-Guided Neural Program Synthesis. In International Conference on
+Learning Representations (ICLR), 2019. URL https://openreview.net/forum?id=H1gfOiAqYm.
+François Chollet. On the Measure of Intelligence. arXiv preprint arXiv:1911.01547, 2019. URL
+https://arxiv.org/abs/1911.01547.
+François Chollet, Mike Knoop, Gregory Kamradt, Bryan Landers, and Katherine Tong. ARC-AGI-2: A New Challenge for
+Frontier AI Reasoning Systems. arXiv preprint arXiv:2505.11831, 2025. URL https://arxiv.org/abs/2505.11831.
+Paul Christiano. A Formalization of Indirect Normativity.
+https://ordinaryideas.wordpress.com/2012/04/21/indirect-normativity-write-up/, 2012.
+Ordinary Ideas blog. Accessed 2026-11-07.
+Paul Christiano, Ajeya Cotra, and Mark Xu. Eliciting Latent Knowledge: How to Tell if Your Eyes Deceive You.
+https://docs.google.com/document/d/1WwsnJQstPq91_Yh-Ch2XRL8H_EpsnjrC1dwZXR37PC8/, 2021.
+Alignment Research Center technical report. Accessed 2026-11-07.
+Paul F. Christiano, Jan Leike, Tom Brown, Miljan Martic, Shane Legg, and Dario Amodei. Deep Reinforcement Learning
+from Human Preferences. In Advances in Neural Information Processing Systems, volume 30, 2017. URL
+https://arxiv.org/abs/1706.03741.
+George Cybenko. Approximation by superpositions of a sigmoidal function. Mathematics of control, signals and systems, 2
+(4):303–314, 1989. URL https://hal.science/hal-03753170/document.
+Abram Demski. Condensation. https://www.lesswrong.com/posts/BstHXPgQyfeNnLjjp/condensation,
+2025. LessWrong, 9 November 2025. Accessed 2026-11-07.
+Daniel C. Dennett. Sweet Dreams: Philosophical Obstacles to a Science of Consciousness. MIT Press, 2005.
+Jacob Devlin, Ming-Wei Chang, Kenton Lee, and Kristina Toutanova. BERT: Pre-training of Deep Bidirectional
+Transformers for Language Understanding. In Proceedings of the 2019 Conference of the North American Chapter of the
+Association for Computational Linguistics (NAACL), pages 4171–4186, 2019. doi: 10.18653/v1/N19-1423. URL
+60
+
+=== PAGE 62 of 70 ===
+https://aclanthology.org/N19-1423/.
+Aniket Didolkar, Nicolas Ballas, Sanjeev Arora, and Anirudh Goyal. Metacognitive Reuse: Turning Recurring LLM
+Reasoning Into Concise Behaviors, 2025. URL https://arxiv.org/abs/2509.13237.
+Eric Drexler. The Open Agency Model.
+https://www.alignmentforum.org/posts/5hApNw5f7uG8RXxGS/the-open-agency-model, 2023. AI
+Alignment Forum, February 22, 2023. Accessed 2026-11-07.
+K. Eric Drexler. Reframing Superintelligence: Comprehensive AI Services as General Intelligence. Technical report, Future
+of Humanity Institute, University of Oxford, 2019. URL
+https://ora.ox.ac.uk/objects/uuid:9c05427a-6390-4b42-9c55-ee45f73a26ad.
+Freeman Dyson. A meeting with Enrico Fermi. Nature, 427(6972):297, 2004. doi: 10.1038/427297a.
+Jack Edwards and Luke Emberson. Open models lag state-of-the-art closed models by 4 months. Epoch AI,
+https://epoch.ai/data-insights/open-closed-eci-gap, 2026. Accessed 2026-11-07.
+Sam Eisenstat. Condensation: a theory of concepts. https://openreview.net/forum?id=HwKFJ3odui, 2025.
+Accessed 2026-11-07.
+Kevin Ellis, Catherine Wong, Maxwell Nye, Mathias Sablé-Meyer, Lucas Morales, Luke Hewitt, Luc Cary, Armando Solar-
+Lezama, and Joshua B. Tenenbaum. DreamCoder: Bootstrapping Inductive Program Synthesis with Wake-Sleep Library
+Learning. In Proceedings of the 42nd ACM SIGPLAN International Conference on Programming Language Design and
+Implementation (PLDI), pages 835–850, 2021. doi: 10.1145/3453483.3454080.
+Lee D. Erman, Frederick Hayes-Roth, Victor R. Lesser, and D. Raj Reddy. The Hearsay-II Speech-Understanding System:
+Integrating Knowledge to Resolve Uncertainty. ACM Computing Surveys, 12(2):213–253, 1980. doi:
+10.1145/356810.356816.
+Tom Everitt, Daniel Filan, Mayank Daswani, and Marcus Hutter. Self-Modification of Policy and Utility Function in
+Rational Agents. In Artificial General Intelligence (AGI 2016), Lecture Notes in Computer Science, pages 1–11. Springer,
+2016. doi: 10.1007/978-3-319-41649-6_1. URL https://arxiv.org/abs/1605.03142.
+Tom Everitt, Ryan Carey, Eric Langlois, Pedro A. Ortega, and Shane Legg. Agent Incentives: A Causal Perspective. In
+Proceedings of the AAAI Conference on Artificial Intelligence, 2021. URL https://arxiv.org/abs/2102.01685.
+Thomas S. Ferguson. A Bayesian Analysis of Some Nonparametric Problems. The Annals of Statistics, 1(2):209–230, 1973.
+doi: 10.1214/aos/1176342360.
+Hartry Field. Saving Truth from Paradox. Oxford University Press, 2008.
+Alexis Fox, Junlin Wang, Paul Rosu, and Bhuwan Dhingra. Hill-Climbing ARC-AGI-3, 2026a. URL
+https://blog.alexisfox.dev/arcagi3. Blog post.
+Alexis Fox, Junlin Wang, Paul Rosu, and Bhuwan Dhingra. PRO-LONG: Programmatic Memory Enables Long-Horizon
+Reasoning. arXiv preprint arXiv:2607.20064, 2026b.
+Michael C. Frank. Bridging the data gap between children and large language models. Trends in Cognitive Sciences, 27(11):
+990–992, 2023. doi: 10.1016/j.tics.2023.08.007.
+Daniel Franzen, Jan Disselhoff, and David Hartmann. The LLM ARChitect: solving ARC-AGI is a matter of perspective,
+2024. URL https://github.com/da-fr/arc-prize-2024/blob/main/the_architects.pdf.
+Karl Friston. The Free-Energy Principle: A Unified Brain Theory? Nature Reviews Neuroscience, 11(2):127–138, 2010. doi:
+10.1038/nrn2787.
+Artur d’Avila Garcez and Luis C Lamb. Neurosymbolic AI: The 3rd Wave. Artificial Intelligence Review, 56(11):12387–12406,
+2023. URL https://openaccess.city.ac.uk/id/eprint/32536/1/2012.05876.pdf.
+Artur S d’Avila Garcez, Krysia Broda, and Dov M Gabbay. Neural-symbolic learning systems: foundations and applications.
+Springer Science & Business Media, 2002.
+Daniel Göttlich, Dominik Loibner, Guohui Jiang, and Hans-Joachim Voth. History LLMs. Technical report, University of
+Zurich and Cologne University, 2025. URL https://github.com/DGoettlich/history-llms.
+H. Paul Grice. Logic and Conversation. In Peter Cole and Jerry L. Morgan, editors, Syntax and Semantics, Vol. 3: Speech
+Acts, pages 41–58. Academic Press, New York, 1975.
+Wes Gurnee, Nicholas Sofroniew, Adam Pearce, Mateusz Piotrowski, Isaac Kauvar, Runjin Chen, Anna Soligo, Paul
+61
+
+=== PAGE 63 of 70 ===
+Bogdan, Euan Ong, Rowan Wang, Ben Thompson, David Abrahams, Subhash Kantamneni, Emmanuel Ameisen,
+Joshua Batson, and Jack Lindsey. Verbalizable Representations Form a Global Workspace in Language Models, 2026.
+URL https://arxiv.org/abs/2607.15495.
+Jacques Hadamard. An Essay on the Psychology of Invention in the Mathematical Field. Princeton University Press, 1945.
+Includes Albert Einstein’s letter to Hadamard on his own thought processes.
+Dylan Hadfield-Menell, Anca Dragan, Pieter Abbeel, and Stuart Russell. Cooperative Inverse Reinforcement Learning. In
+Advances in Neural Information Processing Systems, 2016. URL https://arxiv.org/abs/1606.03137.
+Demis Hassabis and Lex Fridman. Demis Hassabis: Future of AI, Simulating Reality, Physics and Video Games.
+https://lexfridman.com/demis-hassabis-2-transcript/, 2025. Lex Fridman Podcast #475, July 23, 2025.
+Accessed 2026-11-07.
+Alex Hern. Volunteers create world’s fastest supercomputer to combat coronavirus. the Guardian, April 2020. URL
+https://www.theguardian.com/technology/2020/apr/15/volunteers-create-worlds-fastest-s
+upercomputer-to-combat-coronavirus.
+G. E. Hinton and R. R. Salakhutdinov. Reducing the Dimensionality of Data with Neural Networks. Science, 313(5786):504–
+507, 2006. doi: 10.1126/science.1127647.
+Michael Hla. Machina Mirabilis (GPT-1900). https://michaelhla.com/blog/machina-mirabilis.html, 2026.
+Code: https://github.com/michaelhla/gpt1900. Accessed 2026-11-07.
+Jonathan Ho, Ajay Jain, and Pieter Abbeel. Denoising Diffusion Probabilistic Models. In Advances in Neural Information
+Processing Systems, volume 33, 2020. URL https://arxiv.org/abs/2006.11239.
+Sepp Hochreiter and Jürgen Schmidhuber. Flat Minima. Neural Computation, 9(1):1–42, 1997. doi: 10.1162/neco.1997.9.1.1.
+Michael Hodel. arc-dsl: Domain Specific Language for the Abstraction and Reasoning Corpus.
+https://github.com/michaelhodel/arc-dsl, 2023. Accessed 2026-11-07.
+Douglas R. Hofstadter and Fluid Analogies Research Group. Fluid Concepts and Creative Analogies: Computer Models of the
+Fundamental Mechanisms of Thought. Basic Books, New York, 1995.
+Douglas R. Hofstadter and Melanie Mitchell. The Copycat Project: A Model of Mental Fluidity and Analogy-Making. In
+Fluid Concepts and Creative Analogies: Computer Models of the Fundamental Mechanisms of Thought, chapter 5. Basic Books,
+New York, 1995. URL https://melaniemitchell.me/PapersContent/CopycatChapter.html.
+Evan Hubinger, Chris van Merwijk, Vladimir Mikulik, Joar Skalse, and Scott Garrabrant. Risks from Learned
+Optimization in Advanced Machine Learning Systems, 2019. URL https://arxiv.org/abs/1906.01820.
+Marcus Hutter. Universal Artificial Intelligence: Sequential Decisions Based on Algorithmic Probability. Springer, Berlin, 2005.
+doi: 10.1007/b138233.
+Marcus Hutter. 500’000 EUR Prize for Compressing Human Knowledge. http://prize.hutter1.net/, 2006.
+Accessed 2026-11-07.
+Icecuber. 1st place solution + code and official documentation |Kaggle, 2020. URL
+https://www.kaggle.com/competitions/abstraction-and-reasoning-challenge/writeups/icec
+uber-1st-place-solution-code-and-official-docu.
+Russell Impagliazzo. A personal view of average-case complexity. In Proceedings of the 10th Annual Structure in Complexity
+Theory Conference, pages 134–147. IEEE, 1995.
+Alexia Jolicoeur-Martineau. Less is More: Recursive Reasoning with Tiny Networks, 2025. URL
+https://arxiv.org/abs/2510.04871.
+Jesper Juul. The Open and the Closed: Games of Emergence and Games of Progression. In Computer Games and Digital
+Cultures Conference Proceedings, Tampere, 2002. doi: 10.26503/dl.v2002i1.9. URL
+https://dl.digra.org/index.php/dl/article/view/9.
+Brett J. Kagan, Andy C. Kitchen, Nhi T. Tran, Forough Habibollahi, Moein Khajehnejad, Bradyn J. Parker, Anjali Bhat, Ben
+Rollo, Adeel Razi, and Karl J. Friston. In Vitro Neurons Learn and Exhibit Sentience when Embodied in a Simulated
+Game-World. Neuron, 110(23):3952–3969.e8, 2022. doi: 10.1016/j.neuron.2022.09.001.
+Daniel Kahneman. Thinking, Fast and Slow. Farrar, Straus and Giroux, 2011.
+Greg Kamradt. OpenAI’s GPT-6 Astra on ARC-AGI-3, 2026. URL https://arcprize.org/blog/astra.
+62
+
+=== PAGE 64 of 70 ===
+Henry Kautz. The Third AI Summer: AAAI Robert S. Engelmore Memorial Lecture. AI Magazine, 43(1):105–125, 2022. doi:
+10.1002/aaai.12036. URL https://onlinelibrary.wiley.com/doi/full/10.1002/aaai.12036.
+Nitish Shirish Keskar, Dheevatsa Mudigere, Jorge Nocedal, Mikhail Smelyanskiy, and Ping Tak Peter Tang. On Large-
+Batch Training for Deep Learning: Generalization Gap and Sharp Minima. In International Conference on Learning
+Representations (ICLR), 2017. URL https://arxiv.org/abs/1609.04836.
+Subin Kim, Prin Phunyaphibarn, Donghyun Ahn, and Sundong Kim. Playgrounds for abstraction and reasoning. In
+NeurIPS 2022 Workshop on Neuro Causal and Symbolic AI (nCSI), 2022.
+Vid Kocijan, Ernest Davis, Thomas Lukasiewicz, Gary Marcus, and Leora Morgenstern. The Defeat of the Winograd
+Schema Challenge. Artificial Intelligence, 325:103971, 2023. doi: 10.1016/j.artint.2023.103971.
+Arden Koehler. Risks from malevolent actors.
+https://80000hours.org/problem-profiles/risks-from-malevolent-actors/, 2022. 80,000 Hours
+problem profile, last updated February 2026. Accessed 2026-11-07.
+A. N. Kolmogorov. Three Approaches to the Quantitative Definition of Information. International Journal of Computer
+Mathematics, 2(1–4):157–168, 1968. doi: 10.1080/00207166808803030.
+Seb Krier. Coasean Bargaining at Scale.
+https://blog.cosmos-institute.org/p/coasean-bargaining-at-scale, 2025. Cosmos Institute,
+September 26, 2025. Accessed 2026-11-07.
+Alex Krizhevsky, Ilya Sutskever, and Geoffrey E. Hinton. ImageNet Classification with Deep Convolutional Neural
+Networks. In Advances in Neural Information Processing Systems, volume 25, 2012. URL https://papers.nips.cc/p
+aper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html.
+George Lakoff and Rafael E. Núñez. Where Mathematics Comes From: How the Embodied Mind Brings Mathematics into Being.
+Basic Books, New York, 2000.
+Lauro Langosco, Jack Koch, Lee D. Sharkey, Jacob Pfau, and David Krueger. Goal Misgeneralization in Deep
+Reinforcement Learning. In Proceedings of the 39th International Conference on Machine Learning, volume 162 of Proceedings
+of Machine Learning Research, pages 12004–12019, 2022. URL https://arxiv.org/abs/2105.14111.
+Thomas Larsen, Romeo Dean, Brendan Halstead, Eli Lifland, Ryan Greenblatt, and Daniel Kokotajlo. AI 2040: Plan A.
+https://ai-2040.com, 2026. AI Futures Project. Accessed 2026-11-07.
+Kang-il Lee, Hyukhun Koh, Dongryeol Lee, Seunghyun Yoon, Minsung Kim, and Kyomin Jung. Generating Diverse
+Hypotheses for Inductive Reasoning. In Proceedings of the 2025 Conference of the Nations of the Americas Chapter of the
+Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers), pages 8461–8474,
+Albuquerque, New Mexico, 2025. Association for Computational Linguistics. doi: 10.18653/v1/2025.naacl-long.429.
+URL https://aclanthology.org/2025.naacl-long.429/.
+Doug Lenat and Gary Marcus. Getting from Generative AI to Trustworthy AI: What LLMs might learn from Cyc. arXiv,
+July 2023. doi: 10.48550/arXiv.2308.04445. URL https://arxiv.org/abs/2308.04445.
+Mitchell Leslie. Wise Up, Dumb Machine. Stanford Magazine, March/April 2002.
+https://stanfordmag.org/contents/wise-up-dumb-machine, 2002. Accessed 2026-11-07.
+Hector J. Levesque, Ernest Davis, and Leora Morgenstern. The Winograd Schema Challenge. In Proceedings of the
+Thirteenth International Conference on Principles of Knowledge Representation and Reasoning (KR), pages 552–561. AAAI
+Press, 2012. URL https://cs.nyu.edu/~ed1/papers/WSKR2012.pdf.
+Mark Levi. The Mathematical Mechanic: Using Physical Reasoning to Solve Problems. Princeton University Press, 2009.
+L. A. Levin. Universal Sequential Search Problems. Problems of Information Transmission, 9(3):265–266, 1973. Russian
+original: Problemy Peredachi Informatsii 9(3):115–116.
+Wen-Ding Li, Keya Hu, Carter Larsen, Yuqing Wu, Simon Alford, Caleb Woo, Spencer M. Dunn, Hao Tang, Michelangelo
+Naim, Dat Nguyen, Wei-Long Zheng, Zenna Tavares, Yewen Pu, and Kevin Ellis. Combining Induction and
+Transduction for Abstract Reasoning. arXiv, November 2024. doi: 10.48550/arXiv.2411.02272.
+Ziguang Li, Chao Huang, Xuliang Wang, Haibo Hu, Cole Wyeth, Dongbo Bu, Quan Yu, Wen Gao, Xingwu Liu, and Ming
+Li. Lossless Data Compression by Large Models. Nature Machine Intelligence, 7(5):794–799, 2025. doi:
+10.1038/s42256-025-01033-7. URL https://arxiv.org/abs/2407.07723.
+Isaac Liao and Albert Gu. ARC-AGI Without Pretraining, 2025. URL https://arxiv.org/abs/2512.06104.
+63
+
+=== PAGE 65 of 70 ===
+D. V. Lindley. On a Measure of the Information Provided by an Experiment. The Annals of Mathematical Statistics, 27(4):986–
+1005, 1956. doi: 10.1214/aoms/1177728069.
+Jakub Łucki, Boyi Wei, Yangsibo Huang, Peter Henderson, Florian Tramèr, and Javier Rando. An Adversarial Perspective
+on Machine Unlearning for AI Safety, 2024. URL https://arxiv.org/abs/2409.18025. Published in
+Transactions on Machine Learning Research.
+Roxanna Maglangit. Hyperscalers Face “$1.5 Trillion Gap” Between AI Spending and Cash. TIKR, https:
+//www.tikr.com/blog/hyperscalers-face-1-5-trillion-gap-between-ai-spending-and-cash,
+2026. Accessed 2026-11-07.
+Gary F Marcus. The algebraic mind: Integrating connectionism and cognitive science. The MIT Press, 2001.
+Luigi Federico Menabrea and Ada Augusta Lovelace. Sketch of the Analytical Engine Invented by Charles Babbage, with
+Notes by the Translator. Scientific Memoirs, 3:666–731, 1843. URL
+https://www.fourmilab.ch/babbage/sketch.html.
+METR. Brief Independent Investigation of Agents’ Behavior, Reasoning and Collaboration in the OpenAI / Hugging Face
+Hacking Incident.
+https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/, 2026.
+Published August 26, 2026. Accessed 2026-11-07.
+Marvin Minsky. The Society of Mind. Simon & Schuster, New York, 1986.
+Arseny Moskvichev, Victor Vikram Odouard, and Melanie Mitchell. The ConceptARC Benchmark: Evaluating
+Understanding and Generalization in the ARC Domain. arXiv, May 2023. doi: 10.48550/arXiv.2305.07141.
+Arvind Narayanan and Sayash Kapoor. AI as Normal Technology. Knight First Amendment Institute at Columbia
+University. https://knightcolumbia.org/content/ai-as-normal-technology, 2025. Published April 15,
+2025. Accessed 2026-11-07.
+National Confectioners Association. Confectionery Sales Break Records, Surpass $54 Billion in 2024. https:
+//candyusa.com/news/confectionery-sales-break-records-surpass-54-billion-in-2024/, 2025.
+Published March 3, 2025. Accessed 2026-11-07.
+Allen Newell, J. C. Shaw, and Herbert A. Simon. Report on a General Problem-Solving Program. In Proceedings of the
+International Conference on Information Processing (IFIP Congress), pages 256–264, Paris, 1959.
+Andrew Y. Ng and Stuart Russell. Algorithms for Inverse Reinforcement Learning. In Proceedings of the Seventeenth
+International Conference on Machine Learning (ICML), pages 663–670, 2000. URL
+https://aima.eecs.berkeley.edu/~russell/papers/ml00-irl.pdf.
+Michael Nielsen. Discovery fiction. https://michaelnotebook.com/df/index.html, 2023. Accessed 2026-11-07.
+Alexander Novikov, Ngân V ˜u, Marvin Eisenberger, et al. AlphaEvolve: A Coding Agent for Scientific and Algorithmic
+Discovery, 2025. URL https://arxiv.org/abs/2506.13131.
+Mancur Olson. The Logic of Collective Action: Public Goods and the Theory of Groups. Harvard University Press, Cambridge,
+MA, 1965.
+OpenSecrets. Federal Lobbying: Annual Totals. https://www.opensecrets.org/federal-lobbying, 2026.
+Accessed 2026-11-07.
+Toby Ord. Inference Scaling and the Log-x Chart.
+https://www.tobyord.com/writing/inference-scaling-and-the-log-x-chart, 2025a. Accessed 2026-
+11-07.
+Toby Ord. The Scaling Paradox. https://www.tobyord.com/writing/the-scaling-paradox, 2025b. Accessed
+2026-11-07.
+Toby Ord. Swarm Scaling. https://www.tobyord.com/writing/swarm-scaling, 2026. Accessed 2026-11-07.
+Long Ouyang, Jeff Wu, Xu Jiang, Diogo Almeida, Carroll L. Wainwright, Pamela Mishkin, Chong Zhang, Sandhini
+Agarwal, Katarina Slama, Alex Ray, John Schulman, Jacob Hilton, Fraser Kelton, Luke Miller, Maddie Simens, Amanda
+Askell, Peter Welinder, Paul Christiano, Jan Leike, and Ryan Lowe. Training Language Models to Follow Instructions
+with Human Feedback. In Advances in Neural Information Processing Systems, 2022. URL
+https://arxiv.org/abs/2203.02155.
+Dwarkesh Patel and Richard Sutton. Richard Sutton – Father of RL thinks LLMs are a dead end. Dwarkesh Podcast,
+64
+
+=== PAGE 66 of 70 ===
+https://www.dwarkesh.com/p/richard-sutton, 2025. Accessed 2026-11-07.
+Privacy & Scaling Explorations. Semaphore: A Zero-Knowledge Protocol for Anonymous Group Membership.
+https://docs.semaphore.pse.dev/. Accessed 2026-11-10.
+Quote Investigator. It Ain’t What You Don’t Know That Gets You Into Trouble. It’s What You Know for Sure That Just
+Ain’t So. https://quoteinvestigator.com/2018/11/18/know-trouble/, 2018. Accessed 2026-11-07.
+John Raven. The Raven’s Progressive Matrices: Change and Stability over Culture and Time. Cognitive Psychology, 41(1):1–
+48, 2000. doi: 10.1006/cogp.1999.0735. URL https://pubmed.ncbi.nlm.nih.gov/10945921/.
+Peter Richardson, Ivan Griffin, Catherine Tucker, Dan Smith, Olly Oechsle, Anne Phelan, Michael Rawling, Edward
+Savory, and Justin Stebbing. Baricitinib as Potential Treatment for 2019-nCoV Acute Respiratory Disease. The Lancet,
+395(10223):e30–e31, 2020. doi: 10.1016/S0140-6736(20)30304-4. URL
+https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(20)30304-4/fulltext.
+David Richter, Tim C. Kietzmann, and Floris P. de Lange. High-Level Visual Prediction Errors in Early Visual Cortex.
+PLOS Biology, 22(11):e3002829, 2024. doi: 10.1371/journal.pbio.3002829.
+J. Rissanen. Modeling by Shortest Data Description. Automatica, 14(5):465–471, 1978. doi: 10.1016/0005-1098(78)90005-5.
+Everett M. Rogers. Diffusion of Innovations. Free Press, 5th edition, 2003.
+Bernardino Romera-Paredes, Mohammadamin Barekatain, Alexander Novikov, Matej Balog, M. Pawan Kumar, Emilien
+Dupont, Francisco J. R. Ruiz, Jordan S. Ellenberg, Pengming Wang, Omar Fawzi, Pushmeet Kohli, and Alhussein Fawzi.
+Mathematical Discoveries from Program Search with Large Language Models. Nature, 625(7995):468–475, 2024. doi:
+10.1038/s41586-023-06924-6.
+Kaushik Roy, Akhilesh Jaiswal, and Priyadarshini Panda. Towards Spike-Based Machine Intelligence with Neuromorphic
+Computing. Nature, 575(7784):607–617, 2019. doi: 10.1038/s41586-019-1677-2.
+Cynthia Rudin. Stop Explaining Black Box Machine Learning Models for High Stakes Decisions and Use Interpretable
+Models Instead. Nature Machine Intelligence, 1:206–215, 2019. URL https://arxiv.org/abs/1811.10154.
+Stuart Russell. Learning Agents for Uncertain Environments (Extended Abstract). In Proceedings of the Eleventh Annual
+Conference on Computational Learning Theory (COLT), pages 101–103, 1998. doi: 10.1145/279943.279964.
+Stuart Russell. Human Compatible: Artificial Intelligence and the Problem of Control. Viking, 2019.
+Gilbert Ryle. The Concept of Mind. Hutchinson, 1949.
+Jürgen Schmidhuber. The Speed Prior: A New Simplicity Measure Yielding Near-Optimal Computable Predictions. In
+Computational Learning Theory (COLT 2002), Lecture Notes in Computer Science, pages 216–228. Springer, 2002. doi:
+10.1007/3-540-45435-7_15.
+Jürgen Schmidhuber. Gödel Machines: Fully Self-referential Optimal Universal Self-improvers. In Artificial General
+Intelligence, Cognitive Technologies, pages 199–226. Springer, 2007. doi: 10.1007/978-3-540-68677-4_7. URL
+https://arxiv.org/abs/cs/0309048.
+Jürgen Schmidhuber. Driven by Compression Progress: A Simple Principle Explains Essential Aspects of Subjective
+Beauty, Novelty, Surprise, Interestingness, Attention, Curiosity, Creativity, Art, Science, Music, Jokes. arXiv, December
+2008. doi: 10.48550/arXiv.0812.4360.
+Jürgen Schmidhuber. Metalearning and Recursive Self-Improvement (RSI) since 1987.
+https://people.idsia.ch/~juergen/metalearning.html, 2020. Updated through 2026. Accessed 2026-11-
+07.
+Eric Schwitzgebel. If Materialism Is True, the United States Is Probably Conscious. Philosophical Studies, 172:1697–1721,
+2015. URL https://faculty.ucr.edu/~eschwitz/SchwitzAbs/USAconscious.htm.
+Oliver G. Selfridge. Pandemonium: A Paradigm for Learning. In Mechanisation of Thought Processes, pages 511–529. Her
+Majesty’s Stationery Office, London, 1959. URL
+http://www.incompleteideas.net/papers/pandemonium2.pdf.
+Claude Elwood Shannon. A mathematical theory of communication. The Bell system technical journal, 27(3):379–423, 1948.
+Mrinank Sharma, Meg Tong, Tomasz Korbak, David Duvenaud, Amanda Askell, Samuel R. Bowman, Newton Cheng,
+Esin Durmus, Zac Hatfield-Dodds, Scott R. Johnston, Shauna Kravec, Timothy Maxwell, Sam McCandlish, Kamal
+Ndousse, Oliver Rausch, Nicholas Schiefer, Da Yan, Miranda Zhang, and Ethan Perez. Towards Understanding
+Sycophancy in Language Models. In International Conference on Learning Representations, 2024. URL
+65
+
+=== PAGE 67 of 70 ===
+https://arxiv.org/abs/2310.13548.
+Daniel P. Smith, Olly Oechsle, Michael J. Rawling, Ed Savory, Alix M. B. Lacoste, and Peter John Richardson. Expert-
+Augmented Computational Drug Repurposing Identified Baricitinib as a Treatment for COVID-19. Frontiers in
+Pharmacology, 12:709856, 2021. doi: 10.3389/fphar.2021.709856. URL
+https://pmc.ncbi.nlm.nih.gov/articles/PMC8356560/pdf/fphar-12-709856.pdf.
+Jascha Sohl-Dickstein, Eric Weiss, Niru Maheswaranathan, and Surya Ganguli. Deep Unsupervised Learning using
+Nonequilibrium Thermodynamics. In Proceedings of the 32nd International Conference on Machine Learning, volume 37 of
+Proceedings of Machine Learning Research, pages 2256–2265, 2015. URL https://arxiv.org/abs/1503.03585.
+R. J. Solomonoff. A Formal Theory of Inductive Inference. Part I. Information and Control, 7(1):1–22, 1964. doi:
+10.1016/S0019-9958(64)90223-2.
+Ivan Sorokin and Jean-François Puget. NVARC solution to ARC-AGI-2 2025, 2025. URL
+https://drive.google.com/file/d/1vkEluaaJTzaZiJL69TkZovJUkPSDH5Xc/view.
+Elizabeth S. Spelke and Katherine D. Kinzler. Core Knowledge. Developmental Science, 10(1):89–96, 2007.
+Rich Sutton. The Bitter Lesson. http://www.incompleteideas.net/IncIdeas/BitterLesson.html, 2019.
+Accessed 2026-11-07.
+Mirac Suzgun, Mert Yuksekgonul, Federico Bianchi, Dan Jurafsky, and James Zou. Dynamic Cheatsheet: Test-Time
+Learning with Adaptive Memory, 2025. URL https://arxiv.org/abs/2504.07952.
+Nassim Nicholas Taleb and Raphael Douady. Mathematical Definition, Mapping, and Detection of (Anti)Fragility.
+Quantitative Finance, 13(11):1677–1689, 2013. URL https://arxiv.org/abs/1208.1189.
+Audrey Tang. AI Alignment Cannot Be Top-Down.
+https://ai-frontiers.org/articles/ai-alignment-cannot-be-top-down, 2025. AI Frontiers,
+November 3, 2025. Accessed 2026-11-07.
+Audrey Tang and Caroline Green. Civic AI: 6-Pack of Care. https://civic.ai, 2026. Oxford Institute for Ethics in AI.
+Accessed 2026-11-07.
+Terence Tao. An Anecdote That I Shared about Rolling Around on the Floor. Post on Mathstodon.
+https://mathstodon.xyz/@tao/113465889558324816, 2024. Posted November 11, 2024. Accessed 2026-11-07.
+Max Tegmark and Steve Omohundro. Provably safe systems: the only path to controllable AGI, 2023. URL
+https://arxiv.org/abs/2309.01933.
+Pedro A. Tsividis, Joao Loula, Jake Burga, Nathan Foss, Andres Campero, Thomas Pouncy, Samuel J. Gershman, and
+Joshua B. Tenenbaum. Human-Level Reinforcement Learning through Theory-Based Modeling, Exploration, and
+Planning, 2021. URL https://arxiv.org/abs/2107.12544.
+Miles Turpin, Julian Michael, Ethan Perez, and Samuel R. Bowman. Language Models Don’t Always Say What They
+Think: Unfaithful Explanations in Chain-of-Thought Prompting. In Advances in Neural Information Processing Systems,
+2023. URL https://arxiv.org/abs/2305.04388.
+TypeSafe. Introducing System One Models & Jev.
+https://typesafe.ai/blog/introducing-system-one-models-and-jev, 2026. Accessed 2026-11-07.
+Guan Wang, Jin Li, Yuhao Sun, Xing Chen, Changling Liu, Yue Wu, Meng Lu, Sen Song, and Yasin Abbasi Yadkori.
+Hierarchical Reasoning Model, 2025. URL https://arxiv.org/abs/2506.21734.
+E. Glen Weyl, Audrey Tang, and the Plurality Community. Plurality: The Future of Collaborative Technology and Democracy.
+RadicalxChange, 2024. URL https://www.plurality.net/.
+Darrell Whitley, Soraya Rana, and Robert B. Heckendorn. The Island Model Genetic Algorithm: On Separability,
+Population Size and Convergence. Journal of Computing and Information Technology, 7(1):33–47, 1999. URL
+https://hrcak.srce.hr/150198.
+Eugene P. Wigner. The Unreasonable Effectiveness of Mathematics in the Natural Sciences. Communications on Pure and
+Applied Mathematics, 13(1):1–14, 1960. doi: 10.1002/cpa.3160130102.
+J Gerard Wolff. Big data and the SP theory of intelligence. In Big Data: Storage, Sharing, and Security, pages 159–186.
+Auerbach Publications, 2019.
+David H. Wolpert and William G. Macready. No Free Lunch Theorems for Optimization. IEEE Transactions on Evolutionary
+Computation, 1(1):67–82, 1997. doi: 10.1109/4235.585893.
+66
+
+=== PAGE 68 of 70 ===
+Ling Yang, Zhaochen Yu, Tianjun Zhang, Shiyi Cao, Minkai Xu, Wentao Zhang, Joseph E. Gonzalez, and Bin Cui. Buffer of
+Thoughts: Thought-Augmented Reasoning with Large Language Models. In Advances in Neural Information Processing
+Systems (NeurIPS), 2024. URL https://arxiv.org/abs/2406.04271.
+Wenpeng Yin, Jamaal Hay, and Dan Roth. Benchmarking Zero-shot Text Classification: Datasets, Evaluation and
+Entailment Approach. In Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing (EMNLP-
+IJCNLP), pages 3914–3923, 2019. doi: 10.18653/v1/D19-1404. URL https://arxiv.org/abs/1909.00161.
+Tom Zahavy. Position: LLMs Can’t Jump. In Proceedings of the 43rd International Conference on Machine Learning (ICML),
+volume 306 of Proceedings of Machine Learning Research, pages 172863–172872, 2026. URL
+https://proceedings.mlr.press/v306/zahavy26a.html.
+Jieyu Zheng and Markus Meister. The Unbearable Slowness of Being: Why do we live at 10 bits/s? Neuron, 113(2):192–
+204, 2025. doi: 10.1016/j.neuron.2024.11.008. URL https://arxiv.org/abs/2408.10234.
+Andy Zou, Zifan Wang, Nicholas Carlini, Milad Nasr, J. Zico Kolter, and Matt Fredrikson. Universal and Transferable
+Adversarial Attacks on Aligned Language Models, 2023. URL https://arxiv.org/abs/2307.15043.
+A Supporter Credits <3
+This indie research was made possible by the support of the folks below. Thank y’all! (patreon, ko-fi)
+3Blue1Brown
+Aatish Bhatia
+adam
+Adam Zeiner
+Aeryn Light
+Agent Entity
+Aidan H
+AkitoInoue
+al
+Alan Kay
+Alastair JL
+Albatross
+Ascot
+Ale G
+Alex Alperin
+Alex Be
+Alex Mitchell
+Alex Sanchez
+Alexander230
+Amir Livne
+Bar-on
+AnAwesome
+Dudette
+Andrea
+Chlebikova
+Andrew
+Andrew J
+Hutzel
+Andy
+Anne
+Cummings
+Anthony
+Chivetta
+Antoine
+Genesi
+Antonio
+Checa
+Argzero
+Aria Minaei
+Artiom
+Casapu
+Aschelon
+Axolator
+Aygox
+Azerrr
+B Cavello
+Bas den Uijl
+Bastien
+Ben Kraft
+Ben Kravitz
+ben t
+Ben Walker
+Benoit Doidic
+Bo
+Bram Borger-
+Johnson
+Brandon
+Quinn
+Brendan
+Barnwell
+Brendan
+Nelligan
+Brian Ball
+Brian Cloutier
+Brian Lange
+Brian Moore
+Brian Wu
+Bruce
+Brume
+BuckleStitch
+Burkhard
+Cary Huang
+Cat Manning
+Catherine J
+Smith
+Cedric Nering
+Celery Farm
+CERN
+Doughnut
+Chen Li
+Chloe Lehnert
+Chris Ferrie
+Chris Hallacy
+Chris Lam
+Chris Makler
+Chris Ploeg
+Christopher
+Bradley
+CmdEngineer
+cmotuz .
+Colin
+Colin Liotta
+ColorfulCast
+Colton Neves
+Comm Luke
+Connor
+Harrison
+Cort Stratton
+Coyote
+Codornices
+Marin
+Craig Eby
+Cristy Stone
+Da LIberman
+dan cooney
+Dan
+Schroeder
+Dan Wahl
+67
+Daniel Hires
+Daniele
+Danielle
+Strachman
+Danni
+Darius Bacon
+Darrin
+Massena
+Dasein Wave
+daudiihhdau
+Dave Tu
+David Garwin
+David Hayes
+David Mora
+Dimitri
+Dión
+Djadj0u
+Dominic Scott
+Dominik Gabl
+Don Kimber
+Dubek
+Ducks
+Dvir Moran
+Dylan
+Meconis
+Dylan
+Wootton
+E Drake
+Kajioka
+Eddie
+Edward Jones
+Eleanor
+Elizabeth Ann
+Ditz
+Emelin
+Ringuette
+Emerson Ford
+Emily Hunter
+Empireman
+Eric Bell
+Eric Chisholm
+Eric Willisson
+Erin Ingram
+Ethan Mollick
+Ethar Alali
+Eugene Eric
+Kim
+Evan Broder
+Evan Rocha
+Evan
+Shulman
+Everett
+Wetchler
+Fahrstuhl
+Fain
+Fanboat
+Fey
+Technologist
+Fiona Nielsen
+Flote37
+Frank Leon
+Rose
+FreNeS1
+FXuanzi C
+Gaëtan
+Perrault
+Geoffrey Litt
+George
+Woodliff-
+Stanley
+Gerrit
+Essmann
+getabyte1432
+Gevroska
+Giacomo
+Pareschi
+GiovanH
+Glenn Willen
+griotspeak
+guguke
+Gui Ambros
+gunduzc
+
+=== PAGE 69 of 70 ===
+Hakase
+Harry Brisson
+Hed Bar-
+Nissan
+Henry Reich
+Henry
+Swanson
+Herbert
+Schilling
+HI
+Hilary Fried
+Hsien-Chih
+Chang
+Husakov
+Ian K
+informal
+dehyde
+irina
+Isa Marin
+Isaac
+ItsMeMaxine
+Ivan
+Carlestam
+Ivo Murrell
+Jace
+Jacques
+Frechet
+James
+James
+Babcock
+JAMES
+HORTON
+James Zaki
+James Zhu
+Jamie Wong
+Jan Cho
+Jay
+Zuerndorfer
+Jayden
+Campbell
+Jeanne
+Kramer-
+Smyth
+Jeff
+Jeffery Olson
+Jennifer
+Jeroen
+Koomen
+Jesper
+Jesper the End
+Jesse
+Jesse Bradley-
+Amore
+Jim Meyer
+Joe Carroll
+Joe Marasco
+Joe Mou
+Joe Sevits
+John H
+John Leonard
+John Stout
+John_Ca
+Jonathan Ng
+Jose Varela
+Josh
+Josh
+Delgado42
+Joyce Ng
+julian plaga
+Julianne
+Hammink
+Julien Calixte
+Justin Clark
+Juukii
+kaigani turner
+Kailys
+Kalu
+Karen
+Haldrup
+Lund
+Jakobsen
+Karl Niu
+Kat
+kate
+Katie Harvey
+Katie Worth
+Katinka
+Kay
+Kayla
+Kayle
+Kelly
+Grantham
+KendallZhu
+Kendra
+Lockman
+Kent Shikama
+Kevin
+Kevin
+Zollman
+Kim Viens
+klimpner
+KM
+Koen
+kOrc
+Krakenova
+Krayt
+Kris Noble
+Kristján
+Lev
+Lev R
+Lexi
+Lily W
+Lisa Hemphill
+louije
+lucafeu
+Lucas Garron
+Luke
+FitzSimons
+Lyrandar
+M
+Malcolm
+Ocean
+Malex
+Manual
+Cookie
+Marcus
+Phillips
+Marie
+Friberger
+Mark Guzdial
+Marlaine
+Olinick
+Martin
+Schneider
+Mary
+Mats Borges
+Matt Hughes
+Matt Payne
+Matt Rogers
+Matt Wang
+Matthew
+Cook
+Mauricio
+Arreola-
+Garcia
+Maxim
+Maximilian
+Beier
+Maya Tung
+Meeni Levi
+Mega
+Toadmaster
+Melon
+Merchant Of
+Soul
+Mercury
+Legba
+Merilee D.
+Karr
+Micah Cowan
+Michał
+Bartoszkiewicz
+Michael
+Forrest
+Michael
+Handler
+Michael
+LaCroix
+Michael
+LaHood
+Michael
+Lewis
+Michelangelo
+Grigni
+Michelle King
+Miguel
+Massaro
+Miguel Puche-
+Alonso
+Mikayla
+Hutchinson
+Mike Gifford
+Mike Pavlov
+Mikey
+Miki
+Milica
+Vlajkovic
+Mir
+miscmike
+Mitchell
+Wand
+Molly
+Jameson
+Moritz
+Stefaner
+Moshe
+Gordon
+Radian
+MZ
+NapuNawa
+Nat Kale
+Natalia
+Babaeva
+Nathan
+68
+Borson
+Nathan Daly
+Neal
+McBurnett
+Neeldhara
+Misra
+NefariousToast
+Neil Halloran
+Nel Nuss
+Neren79
+Nicolas
+Nicorov
+Spazin
+Nikita
+Vasilyev
+Nikolai
+Kruglikov
+Nirmal Mehta
+no
+Ntimi
+Schnütgen
+Nuno
+Delicado
+Olive Perry
+Olivia Brode-
+Roger
+Ombremonde
+Omri Ackley
+Parker Bond
+Pat Mächler
+Patience
+Whitfield
+Patrick
+Patrick
+Belanger
+Patrick
+Henderson
+Paul d’Aoust
+Paul Gadi
+Paul Gray
+paxxx
+Peggy
+pelajanela
+Pelin
+Peter C Allen
+Peter Norvig
+Peter
+Uilenreef
+Phil
+Dougherty
+Philipp
+Legner
+Phillip Kast
+Piano
+Pierrick Inesta
+Pietro
+Peterlongo
+pink
+Pius Anaïs
+Gmork di
+Calippo e
+Montegragna
+PlayguePals
+Plorthos
+Poet of Code
+Pradu
+Kannan
+Punya Biswal
+Rachel Helps
+Radioblahaj
+Rafael F.Font
+Ragethe
+Ralph
+Pantozzi
+Rami Ranel
+Randy
+Gingeleski
+Raphael
+D’Amico
+Rasmus
+Kristoffer
+Pedersen
+Raspberry
+Floof
+Raymond
+Keller
+Rebecca
+Thomas
+Reed
+Copperstrand
+Richard
+Boland
+Ridima
+Ramesh
+RK
+Rob
+McKaughan
+Robert
+Duncan
+Robin
+Rodrigo
+Assael
+Roland
+Tanglao
+Roman
+Galperin
+Rosario
+Ross Boucher
+Ross
+Phernetton
+Ruoxi Li
+Russell
+Johnson
+Ryan Barnard
+S Smith
+Sakander
+Zirai
+sam
+Samira
+Nedungadi
+Sammi
+Hadert
+Samuel Remis
+Sarah
+Scott
+Scott
+Aaronson
+Scott Arnold
+Scott
+Reynolds
+Scott v
+Sean R.
+Seanny123
+Seb
+Sékioz de
+Niafre
+Sergey P
+Sergio
+Martinez
+Portela
+Shadow Bliss
+ShareDVI
+Shefali
+Shi
+sidedishes
+Silas
+Silke
+Ceulemans
+SIlvasan
+Alexandru
+Simon the
+James the
+Edwards
+Sina Khanifar
+sl
+
+=== PAGE 70 of 70 ===
+Smarter Every
+Day
+SnakeDog
+Snooze An
+Sofia Razón
+Solen
+Somebody
+Sorden
+Spongefile
+Spooky Silver
+Eyeball
+Stef van der
+Struijk
+Stephanie
+Stephanie
+Fine Sasse
+Stephen
+Brown
+Stephen
+Mann
+Stephen
+Marlin
+Steve Russell
+Steve Ryman
+Steven
+Silverstein
+Stijn
+Sylvain
+Francis
+Sylvester
+Szmozsánszky
+István “Flaki”
+Tal Rotbart
+Tamara
+Manik-
+Perlman
+Tara Zuber
+Taylor
+Pearson
+Ted
+TF
+The Critic of
+Innocence
+thepaperpilot
+Thibaut
+Renaux
+Thomas
+Chapeaux
+Thomas Peter
+Berntsen
+Tibor Debus
+Tilde
+Lowengrimm
+Tim S (Banana
+Juice Tech)
+Tobias Rose-
+Stockwell
+toby
+schachman
+Tom Lieber
+Tommy
+Maranges
+Tony Quinlan
+Toph Tucker
+Tora Ngo
+TV4Fun
+Tyler Singer-
+Clark
+tyzone
+Unagi Fried
+Rice
+Unraveler
+username
+V
+Valeriy Si
+Valyo
+Yolovski
+ventusignis
+Victor Lopez
+Victor P
+Viktor
+Szathmáry
+Vincent
+Verhoeven
+Viniter
+Vladislav
+Sukhmel
+Wade
+Tregaskis
+wafflehouse
+jukebox
+Wait But Why
+Winter Ku
+Wouter
+Wyatt Roy
+XIMrPantsIX
+Xoe Allred
+Yan Naung
+Oak
+Yang Su
+yedi
+Yuhan
+Zach Smith
+Zachary
+Boerner
+Zeeshan
+Dawood
+ZeWei
+69
+
