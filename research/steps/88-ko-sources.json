@@ -1,0 +1,1851 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "https://github.com/decover-tech/kosha/blob/main/DESIGN.md"
+   ],
+   [
+    "quote",
+    "Kosha DESIGN.md — A Storage-Disaggregated Search Engine on S3 + SSD Cache"
+   ],
+   [
+    "quote",
+    "DecoverAI"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "ko-kosha-guarantees"
+   ],
+   [
+    "quote",
+    "https://github.com/decover-tech/kosha/blob/main/docs/guarantees.md"
+   ],
+   [
+    "quote",
+    "Kosha Guarantees and Limits"
+   ],
+   [
+    "quote",
+    "DecoverAI"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "ko-kosha-testing"
+   ],
+   [
+    "quote",
+    "https://github.com/decover-tech/kosha/blob/main/docs/testing.md"
+   ],
+   [
+    "quote",
+    "Kosha Write-Path Durability Testing"
+   ],
+   [
+    "quote",
+    "DecoverAI"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "ko-kosha-auth"
+   ],
+   [
+    "quote",
+    "https://github.com/decover-tech/kosha/blob/main/docs/reference/auth.md"
+   ],
+   [
+    "quote",
+    "Kosha Authorization and Durability Reference"
+   ],
+   [
+    "quote",
+    "DecoverAI"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "ko-kosha-errors"
+   ],
+   [
+    "quote",
+    "https://github.com/decover-tech/kosha/blob/main/docs/api/errors.md"
+   ],
+   [
+    "quote",
+    "Kosha API Errors Contract"
+   ],
+   [
+    "quote",
+    "DecoverAI"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "ko-kosha-cache"
+   ],
+   [
+    "quote",
+    "https://github.com/decover-tech/kosha/blob/main/crates/kosha-cache/src/lib.rs"
+   ],
+   [
+    "quote",
+    "Kosha SSD Cache & Scan-Resistant Policies (kosha-cache)"
+   ],
+   [
+    "quote",
+    "DecoverAI"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "ko-kosha-fair-admission"
+   ],
+   [
+    "quote",
+    "https://github.com/decover-tech/kosha/blob/main/crates/kosha-server/src/fair_admission.rs"
+   ],
+   [
+    "quote",
+    "Kosha Fair Search Admission Across Tenants (fair_admission.rs)"
+   ],
+   [
+    "quote",
+    "DecoverAI"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "ko-kosha-segment-commit"
+   ],
+   [
+    "quote",
+    "https://github.com/decover-tech/kosha/blob/main/crates/kosha-server/src/segment_commit.rs"
+   ],
+   [
+    "quote",
+    "Kosha Segment Commit Marker (_COMMIT)"
+   ],
+   [
+    "quote",
+    "DecoverAI"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "ko-kosha-ingest-v2"
+   ],
+   [
+    "quote",
+    "https://github.com/decover-tech/kosha/blob/main/docs/design-high-throughput-ingest.md"
+   ],
+   [
+    "quote",
+    "Kosha Next-Generation High-Throughput Ingest Architecture"
+   ],
+   [
+    "quote",
+    "DecoverAI"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "ko-kosha-features"
+   ],
+   [
+    "quote",
+    "https://github.com/decover-tech/kosha/blob/main/docs/reference/features.md"
+   ],
+   [
+    "quote",
+    "Kosha Feature Reference"
+   ],
+   [
+    "quote",
+    "DecoverAI"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s1"
+   ],
+   [
+    "quote",
+    "ko-kosha-cache"
+   ],
+   [
+    "quote",
+    "The cache is never authoritative — losing it is a performance event, not a"
+   ],
+   [
+    "quote",
+    {
+     "covers": "non-authoritative local disk read-through cache in front of remote object storage",
+     "by": "local NVMe read-through cache with per-tenant fair SIEVE/S3-FIFO eviction and warm-set preloading",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s1"
+   ],
+   [
+    "quote",
+    "kosha-cache/src/lib.rs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s2"
+   ],
+   [
+    "quote",
+    "ko-kosha-cache"
+   ],
+   [
+    "quote",
+    "//! furthest over its weighted share of `max_bytes` instead of strictly\n//! least-recently-used across the whole pod — so one tenant streaming a\n//! cold namespace larger than the cache cannot flush another tenant's warm\n//! working set below its floor."
+   ],
+   [
+    "quote",
+    {
+     "covers": "per-tenant fair cache quotas and active-read pinning against mid-query eviction",
+     "by": "local NVMe read-through cache with per-tenant fair SIEVE/S3-FIFO eviction and warm-set preloading",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s2"
+   ],
+   [
+    "quote",
+    "kosha-cache/src/lib.rs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s3"
+   ],
+   [
+    "quote",
+    "ko-kosha-cache"
+   ],
+   [
+    "quote",
+    "//! - **SIEVE** (Zhang et al., NSDI'24): one FIFO queue plus a \"hand\" that\n//!   walks from oldest to newest. An entry read since the hand last passed\n//!   survives (its visited bit is cleared, its position kept); an unread one\n//!   is evicted."
+   ],
+   [
+    "quote",
+    {
+     "covers": "scan-resistant cache eviction (SIEVE or S3-FIFO) preventing cold scans from thrashing hot blocks",
+     "by": "local NVMe read-through cache with per-tenant fair SIEVE/S3-FIFO eviction and warm-set preloading",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s3"
+   ],
+   [
+    "quote",
+    "kosha-cache/src/policy.rs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s4"
+   ],
+   [
+    "quote",
+    "ko-kosha-cache"
+   ],
+   [
+    "quote",
+    "/// contains it: a search pins its segments' directories so no file it is\n/// using can be evicted mid-request."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "local NVMe read-through cache with per-tenant fair SIEVE/S3-FIFO eviction and warm-set preloading",
+     "in": "Kosha"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s4"
+   ],
+   [
+    "quote",
+    "kosha-cache/src/lib.rs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s5"
+   ],
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "nothing durable\nlives there, so there's no data-loss risk to reason about, only a cold-start rewarm cost."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero cold-start rewarm latency after stateless node replacement",
+     "by": "local NVMe read-through cache with per-tenant fair SIEVE/S3-FIFO eviction and warm-set preloading",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s5"
+   ],
+   [
+    "quote",
+    "§9.1 NVMe on AWS"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s6"
+   ],
+   [
+    "quote",
+    "ko-kosha-segment-commit"
+   ],
+   [
+    "quote",
+    "//! The fix is the usual commit-record pattern: upload every data file\n//! first, then write `_COMMIT` last. It lists each file with its size and\n//! CRC32. A segment is durable only when `_COMMIT` exists and every file it\n//! lists is present at the recorded size. Readers that fetch whole files can\n//! check the CRC to detect corruption."
+   ],
+   [
+    "quote",
+    {
+     "covers": "two-phase commit-marker durability verification before treating multi-object uploads as complete",
+     "by": "two-phase _COMMIT markers, manifest retirement grace windows, and read-time checksum/hash verification",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s6"
+   ],
+   [
+    "quote",
+    "segment_commit.rs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s7"
+   ],
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "Every column has a presence\nbitmap and a CRC over its header and body; a damaged or truncated column fails the query\nrather than matching nothing."
+   ],
+   [
+    "quote",
+    {
+     "covers": "read-time cryptographic content-hash verification on stored Prolly blocks and WAL records",
+     "by": "two-phase _COMMIT markers, manifest retirement grace windows, and read-time checksum/hash verification",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s7"
+   ],
+   [
+    "quote",
+    "§6.2 Segment"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s8"
+   ],
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "A candidate is a segment\nprefix or `deletes-*.roaring` object the current manifest does not reference that was either\nretired more than `KOSHA_GC_GRACE` ago (default 1 h, above any replica's manifest lag) or has\nno record and whose newest object is older than `KOSHA_GC_ORPHAN_GRACE` (default 24 h"
+   ],
+   [
+    "quote",
+    {
+     "covers": "grace-windowed object-store garbage collection with manifest retirement records and orphan protection",
+     "by": "two-phase _COMMIT markers, manifest retirement grace windows, and read-time checksum/hash verification",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s8"
+   ],
+   [
+    "quote",
+    "§11 Consistency & Durability — Garbage collection"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s9"
+   ],
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "`_COMMIT` goes\nfirst, so a half-deleted segment never looks durable."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "two-phase _COMMIT markers, manifest retirement grace windows, and read-time checksum/hash verification",
+     "in": "Kosha"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s9"
+   ],
+   [
+    "quote",
+    "§11 Consistency & Durability — Garbage collection"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s10"
+   ],
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "superseded segments are deleted only after the max\nmanifest-staleness window elapses"
+   ],
+   [
+    "quote",
+    {
+     "covers": "immediate storage space reclamation without GC grace-window delay",
+     "by": "two-phase _COMMIT markers, manifest retirement grace windows, and read-time checksum/hash verification",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s10"
+   ],
+   [
+    "quote",
+    "§11 Consistency & Durability — Garbage collection"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s11"
+   ],
+   [
+    "quote",
+    "ko-kosha-fair-admission"
+   ],
+   [
+    "quote",
+    "//! queue per tenant and a freed permit goes to the next tenant in a round\n//! robin over the tenants that have waiters (deficit round robin: a tenant\n//! with weight `w` gets up to `w` permits per turn)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "deficit-round-robin per-tenant fair admission control with drop-from-longest-queue load shedding",
+     "by": "deficit-round-robin fair tenant admission, scoped hashed API keys, and unified retryable error contract",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s11"
+   ],
+   [
+    "quote",
+    "fair_admission.rs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s12"
+   ],
+   [
+    "quote",
+    "ko-kosha-errors"
+   ],
+   [
+    "quote",
+    "The identical request may succeed later, and the server did not apply it. A forwarded write whose outcome is unknown (the ingest pod may have applied it) says `retryable: false` and `details.outcome: \"unknown\"`, whatever its code"
+   ],
+   [
+    "quote",
+    {
+     "covers": "unified machine-readable HTTP error contract with stable codes, retryable flags, Retry-After, and unknown-outcome guards",
+     "by": "deficit-round-robin fair tenant admission, scoped hashed API keys, and unified retryable error contract",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s12"
+   ],
+   [
+    "quote",
+    "Errors contract"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s13"
+   ],
+   [
+    "quote",
+    "ko-kosha-auth"
+   ],
+   [
+    "quote",
+    "The server refuses to start when no credential is configured at all, unless\n`KOSHA_AUTH=disabled` is set explicitly (local development only)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fail-closed scoped tenant-bound hashed API keys with overlap rotation and non-escalating delegation",
+     "by": "deficit-round-robin fair tenant admission, scoped hashed API keys, and unified retryable error contract",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s13"
+   ],
+   [
+    "quote",
+    "Authorization and durability"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s14"
+   ],
+   [
+    "quote",
+    "ko-kosha-auth"
+   ],
+   [
+    "quote",
+    "A key never grants more than it holds: what it creates has a subset of its\nscopes and namespaces and expires no later than it does"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "deficit-round-robin fair tenant admission, scoped hashed API keys, and unified retryable error contract",
+     "in": "Kosha"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s14"
+   ],
+   [
+    "quote",
+    "Scoped API keys"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s15"
+   ],
+   [
+    "quote",
+    "ko-kosha-guarantees"
+   ],
+   [
+    "quote",
+    "Each limit is enforced per pod.\nQuery limits apply on the pod that serves the search, and write limits on\nthe ingest pod. A tenant's effective QPS therefore grows with the number of\nquery replicas."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero operator tuning of per-pod load-shedding limits for bulk backfills",
+     "by": "deficit-round-robin fair tenant admission, scoped hashed API keys, and unified retryable error contract",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s15"
+   ],
+   [
+    "quote",
+    "Per-tenant limits (opt-in)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s16"
+   ],
+   [
+    "quote",
+    "ko-kosha-testing"
+   ],
+   [
+    "quote",
+    "A dry run proves\nthe point is reached; then the workload crashes (a panic) at the point's first, middle and\nlast hit. The node is dropped without destructors, as in a process death, then reopened on\nthe same dir, control plane and bucket"
+   ],
+   [
+    "quote",
+    {
+     "covers": "named write-path crash-point failpoint matrix verifying zero acknowledged-write loss across crash boundaries",
+     "by": "named durability failpoint crash matrix, seeded interleaving schedules, and decoder corruption fuzzing",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s16"
+   ],
+   [
+    "quote",
+    "Crash-point matrix"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s17"
+   ],
+   [
+    "quote",
+    "ko-kosha-testing"
+   ],
+   [
+    "quote",
+    "runs flush\ncoalescing (leader and piggybacks), compaction vs delete, compaction vs upsert, and all\nthree at once under randomized schedules: every worker parks at each scheduling point and a\nseeded scheduler picks who runs next."
+   ],
+   [
+    "quote",
+    {
+     "covers": "seeded randomized concurrency interleaving schedules over flush, compaction, and mutation paths",
+     "by": "named durability failpoint crash matrix, seeded interleaving schedules, and decoder corruption fuzzing",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s17"
+   ],
+   [
+    "quote",
+    "Interleavings"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s18"
+   ],
+   [
+    "quote",
+    "ko-kosha-testing"
+   ],
+   [
+    "quote",
+    "a mutated or\ntruncated WAL file decodes to an error or a prefix of what was written, never a panic."
+   ],
+   [
+    "quote",
+    {
+     "covers": "byte-mutation and truncation decoder property tests guaranteeing typed errors instead of uncaught crashes",
+     "by": "named durability failpoint crash matrix, seeded interleaving schedules, and decoder corruption fuzzing",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s18"
+   ],
+   [
+    "quote",
+    "Property tests"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s19"
+   ],
+   [
+    "quote",
+    "ko-kosha-testing"
+   ],
+   [
+    "quote",
+    "The nightly workflow fuzzes each target for two minutes, keeps the corpus in the\nActions cache and uploads any crash as an artifact."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "named durability failpoint crash matrix, seeded interleaving schedules, and decoder corruption fuzzing",
+     "in": "Kosha"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s19"
+   ],
+   [
+    "quote",
+    "Fuzzing"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s20"
+   ],
+   [
+    "quote",
+    "ko-kosha-testing"
+   ],
+   [
+    "quote",
+    "a nightly workflow\n(`.github/workflows/fuzz.yml`) runs the same suites much longer."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero CI runtime and harness maintenance overhead for failpoint and fuzz suites",
+     "by": "named durability failpoint crash matrix, seeded interleaving schedules, and decoder corruption fuzzing",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s20"
+   ],
+   [
+    "quote",
+    "Write-path durability testing"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s21"
+   ],
+   [
+    "quote",
+    "ko-kosha-guarantees"
+   ],
+   [
+    "quote",
+    "- **Read-your-writes is the default.** A search with no `consistency` field\n  is `strong`. It searches the indexed segments and also scans the ingest\n  pod's unindexed tail."
+   ],
+   [
+    "quote",
+    {
+     "covers": "per-request strong read-your-writes and max-staleness consistency controls on SWMR read replicas",
+     "by": "per-request strong/eventual consistency, max-staleness catch-up, and degradation diagnostics",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s21"
+   ],
+   [
+    "quote",
+    "Consistency"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s22"
+   ],
+   [
+    "quote",
+    "ko-kosha-guarantees"
+   ],
+   [
+    "quote",
+    "If they still disagree, it\nserves the published manifest without the tail and sets\n`diagnostics.consistency_fallback` (`consistency_fallback` in the result)\ninstead of returning 503."
+   ],
+   [
+    "quote",
+    {
+     "covers": "graceful last-known-good serving with explicit staleness and consistency-fallback diagnostics",
+     "by": "per-request strong/eventual consistency, max-staleness catch-up, and degradation diagnostics",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s22"
+   ],
+   [
+    "quote",
+    "Consistency"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s23"
+   ],
+   [
+    "quote",
+    "ko-kosha-guarantees"
+   ],
+   [
+    "quote",
+    "A search can ask for fresher data with `max_staleness_seconds`. That makes\nthe pod check the manifest version before it answers."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "per-request strong/eventual consistency, max-staleness catch-up, and degradation diagnostics",
+     "in": "Kosha"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s23"
+   ],
+   [
+    "quote",
+    "Cross-node visibility"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s24"
+   ],
+   [
+    "quote",
+    "ko-kosha-ingest-v2"
+   ],
+   [
+    "quote",
+    "Strong searches stall for ~2 s and fall back to eventual consistency whenever an indexer publishes a compaction ahead of the ingest pod's local manifest version."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero extra catch-up round trip on strong read-your-writes across pods",
+     "by": "per-request strong/eventual consistency, max-staleness catch-up, and degradation diagnostics",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s24"
+   ],
+   [
+    "quote",
+    "§2.1 Staging Observations"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s25"
+   ],
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "Integer and float columns\nhold values in doc order with min/max zone maps per 4096 entries."
+   ],
+   [
+    "quote",
+    {
+     "covers": "per-run column min/max zone maps pruning non-overlapping runs before hydration",
+     "by": "per-run Bloom filters and column min/max zone maps for zero-I/O segment skipping",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s25"
+   ],
+   [
+    "quote",
+    "§6.2 Segment — Filter index formats"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s26"
+   ],
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "a segment\nwhose term bloom rules the term out contributes 0 without being opened"
+   ],
+   [
+    "quote",
+    {
+     "covers": "per-run Bloom filters skipping non-matching LSM spine runs with zero block reads",
+     "by": "per-run Bloom filters and column min/max zone maps for zero-I/O segment skipping",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s26"
+   ],
+   [
+    "quote",
+    "§8 Read Path"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s27"
+   ],
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "A `range` filter also skips, before\nhydration, every segment whose column min/max cannot overlap it (#702), so a time-bounded\nlog query reads only the segments in its window."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "per-run Bloom filters and column min/max zone maps for zero-I/O segment skipping",
+     "in": "Kosha"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s27"
+   ],
+   [
+    "quote",
+    "§6.2 Segment — Filter index formats"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s28"
+   ],
+   [
+    "quote",
+    "ko-kosha-ingest-v2"
+   ],
+   [
+    "quote",
+    "**Per-segment `doc_id` Bloom filter** (e.g., 10 bits/key ≈ 1.25 MB per 1M docs, ~1% FPR) stored in a tiny `doc_ids.bloom` file alongside `footer.json`"
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero write-path metadata overhead for per-run Bloom filters and zone maps",
+     "by": "per-run Bloom filters and column min/max zone maps for zero-I/O segment skipping",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s28"
+   ],
+   [
+    "quote",
+    "§3.3 Pillar 2"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s29"
+   ],
+   [
+    "quote",
+    "ko-kosha-guarantees"
+   ],
+   [
+    "quote",
+    "CI runs `scripts/docs/check_guarantees.py`, which reads each\nof these constants from the code and fails if the page shows a different\nvalue."
+   ],
+   [
+    "quote",
+    {
+     "covers": "machine-verified operational guarantees page binding documented limits, defaults, and retryability to runtime source constants",
+     "by": "CI-verified guarantees page binding documented limits, error retryability, and measurements to code",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s29"
+   ],
+   [
+    "quote",
+    "Guarantees and limits"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s30"
+   ],
+   [
+    "quote",
+    "ko-kosha-guarantees"
+   ],
+   [
+    "quote",
+    "When nothing committed backs a claim, the page says **not yet measured**\ninstead of giving a number."
+   ],
+   [
+    "quote",
+    {
+     "covers": "explicit not-yet-measured discipline prohibiting unbacked latency or durability claims in documentation",
+     "by": "CI-verified guarantees page binding documented limits, error retryability, and measurements to code",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s30"
+   ],
+   [
+    "quote",
+    "Guarantees and limits"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s31"
+   ],
+   [
+    "quote",
+    "ko-kosha-guarantees"
+   ],
+   [
+    "quote",
+    "a refusal cell names an error `code` whose status or retryability in\n`crates/kosha-server/src/api_error.rs` differs from the cell"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "CI-verified guarantees page binding documented limits, error retryability, and measurements to code",
+     "in": "Kosha"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s31"
+   ],
+   [
+    "quote",
+    "Keeping this page accurate"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s32"
+   ],
+   [
+    "quote",
+    "ko-kosha-guarantees"
+   ],
+   [
+    "quote",
+    "To change a number, change the code or commit a new results file, then\nupdate this page in the same PR."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero documentation update burden when changing runtime constants",
+     "by": "CI-verified guarantees page binding documented limits, error retryability, and measurements to code",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s32"
+   ],
+   [
+    "quote",
+    "Keeping this page accurate"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s33"
+   ],
+   [
+    "quote",
+    "ko-kosha-features"
+   ],
+   [
+    "quote",
+    "Skip-list postings, rarest-first probe ordering, leapfrog AND join; one top-k floor shared across segments, visited highest score ceiling first, with segments that cannot reach the page skipped"
+   ],
+   [
+    "quote",
+    {
+     "covers": "inverted-index BM25 lexical search with block-max WAND pruning and typo-tolerant fuzzy term matching",
+     "by": "inverted-index BM25 with block-max WAND, Levenshtein fuzzy search, and global-statistics hybrid RRF",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s33"
+   ],
+   [
+    "quote",
+    "Supported features — Query"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s34"
+   ],
+   [
+    "quote",
+    "ko-kosha-features"
+   ],
+   [
+    "quote",
+    "A lexical query (`query_text` / `wildcard` / `match_phrase` / `fuzzy`) plus a `knn` clause is fused with Reciprocal Rank Fusion, `score = Σ 1/(rank_constant + rank)`."
+   ],
+   [
+    "quote",
+    {
+     "covers": "global-statistics hybrid lexical-and-vector retrieval via Reciprocal Rank Fusion (RRF)",
+     "by": "inverted-index BM25 with block-max WAND, Levenshtein fuzzy search, and global-statistics hybrid RRF",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s34"
+   ],
+   [
+    "quote",
+    "Supported features — Query"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s35"
+   ],
+   [
+    "quote",
+    "ko-kosha-features"
+   ],
+   [
+    "quote",
+    "Each retriever is ranked across the whole namespace before fusing"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "inverted-index BM25 with block-max WAND, Levenshtein fuzzy search, and global-statistics hybrid RRF",
+     "in": "Kosha"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s35"
+   ],
+   [
+    "quote",
+    "Supported features — Query"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s36"
+   ],
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "Wildcard queries keep per-segment statistics, so their global lexical order is approximate."
+   ],
+   [
+    "quote",
+    {
+     "covers": "exact rational proof-bearing scoring without floating-point approximation",
+     "by": "inverted-index BM25 with block-max WAND, Levenshtein fuzzy search, and global-statistics hybrid RRF",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s36"
+   ],
+   [
+    "quote",
+    "§8 Read Path — Fusion"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s37"
+   ],
+   [
+    "quote",
+    "ko-kosha-features"
+   ],
+   [
+    "quote",
+    "Evaluated against the newest buffered or flushed version, under the namespace writer, with check and write atomic between conditional writers; later documents in a batch see earlier applied ones."
+   ],
+   [
+    "quote",
+    {
+     "covers": "atomic optimistic concurrency and conditional mutation guards preventing stale or duplicate writes",
+     "by": "conditional compare-and-write guards over stored record fields",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s37"
+   ],
+   [
+    "quote",
+    "Supported features — Conditional writes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s38"
+   ],
+   [
+    "quote",
+    "ko-kosha-features"
+   ],
+   [
+    "quote",
+    "Replaying an older version is a no-op, so out-of-order writers converge on the highest version"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "conditional compare-and-write guards over stored record fields",
+     "in": "Kosha"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s38"
+   ],
+   [
+    "quote",
+    "Supported features — Conditional writes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s39"
+   ],
+   [
+    "quote",
+    "ko-kosha-ingest-v2"
+   ],
+   [
+    "quote",
+    "Ingest pods and query pods maintain a lightweight `LISTEN` connection and immediately trigger `rebase_write_manifest(ns)` (which is a cheap metadata-only rebase—no segment download!) within **<5 ms** of a compaction commit."
+   ],
+   [
+    "quote",
+    {
+     "covers": "sub-5ms push manifest invalidation and O(1) pending-WAL discovery via Postgres control plane",
+     "by": "mandatory Postgres control plane for manifests, writer leases, and push invalidation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s39"
+   ],
+   [
+    "quote",
+    "§3.5 Pillar 4"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s40"
+   ],
+   [
+    "quote",
+    "ko-kosha-ingest-v2"
+   ],
+   [
+    "quote",
+    "`WalIndexer` queries `SELECT namespace, head_lsn FROM kosha.wal_heads WHERE head_lsn > committed_checkpoint ORDER BY pending_bytes DESC`—**zero S3 GETs** for discovery"
+   ],
+   [
+    "quote",
+    {
+     "designed": "mandatory Postgres control plane for manifests, writer leases, and push invalidation",
+     "in": "Kosha"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s40"
+   ],
+   [
+    "quote",
+    "§3.4 Pillar 3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s41"
+   ],
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "the control-plane metadata store (namespace registry, manifest\npointers) is a new stateful dependency (likely Postgres, reusing Callosum's existing database)\nand becomes a new availability-critical path for the *write* side"
+   ],
+   [
+    "quote",
+    {
+     "covers": "evaluates entirely in memory",
+     "by": "mandatory Postgres control plane for manifests, writer leases, and push invalidation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s41"
+   ],
+   [
+    "quote",
+    "§17 Open Questions / Risks"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "ko-s42"
+   ],
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "The write side still requires the store."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero external coordination cluster",
+     "by": "mandatory Postgres control plane for manifests, writer leases, and push invalidation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "ko-s42"
+   ],
+   [
+    "quote",
+    "§17 Open Questions / Risks"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "ko-lead-storage-cache"
+   ],
+   78
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "ko-kosha-design"
+   ],
+   [
+    "quote",
+    "ko-lead-serving-guarantees"
+   ],
+   78
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "ko-kosha-guarantees"
+   ],
+   [
+    "quote",
+    "ko-lead-serving-guarantees"
+   ],
+   79
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "ko-kosha-testing"
+   ],
+   [
+    "quote",
+    "ko-lead-storage-cache"
+   ],
+   80
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "ko-kosha-auth"
+   ],
+   [
+    "quote",
+    "ko-lead-serving-guarantees"
+   ],
+   81
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "ko-kosha-errors"
+   ],
+   [
+    "quote",
+    "ko-lead-serving-guarantees"
+   ],
+   82
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "ko-kosha-cache"
+   ],
+   [
+    "quote",
+    "ko-lead-storage-cache"
+   ],
+   83
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "ko-kosha-fair-admission"
+   ],
+   [
+    "quote",
+    "ko-lead-serving-guarantees"
+   ],
+   84
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "ko-kosha-segment-commit"
+   ],
+   [
+    "quote",
+    "ko-lead-storage-cache"
+   ],
+   85
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "ko-kosha-ingest-v2"
+   ],
+   [
+    "quote",
+    "ko-lead-storage-cache"
+   ],
+   86
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "ko-kosha-ingest-v2"
+   ],
+   [
+    "quote",
+    "ko-lead-serving-guarantees"
+   ],
+   86
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "ko-kosha-features"
+   ],
+   [
+    "quote",
+    "ko-lead-storage-cache"
+   ],
+   87
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "ko-kosha-features"
+   ],
+   [
+    "quote",
+    "ko-lead-serving-guarantees"
+   ],
+   87
+  ]
+ ],
+ "recorded"
+]

@@ -14,6 +14,7 @@ import { filterDatabase, historyOf, pullFromDatabase, txDataOf, txRangeOf, viewD
 import { type LogicValue, relationOf, show } from "@/logic/terms";
 import { LionAskerService } from "@/services/asker";
 import { LionDatabaseService } from "@/services/database";
+import { type SearchOptions, searchRelation } from "@/logic/search-index";
 
 const resolveRelationName = (value: unknown): string | undefined =>
   (typeof value) === "string" ? value : (relationOf(value))?.name;
@@ -104,4 +105,24 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   }
   const db = yield* LionDatabaseService;
   return txRangeOf(db, (startTx as number | undefined), (endTx as number | undefined));
-})), "optional start and end transaction ids") };
+})), "optional start and end transaction ids"), "search": takes([3, 4], ((relation: unknown, field: unknown, queryText: unknown, options?: unknown) => Effect.gen(function* () {
+  const relName = resolveRelationName(relation);
+  if (relName === undefined) {
+    {
+      return yield* logicError(`db/search expects a relation name or binding, but found ${show(relation)}`);
+    }
+  }
+  if ((typeof field) !== "string") {
+    {
+      return yield* logicError(`db/search expects a string field name, but found ${show(field)}`);
+    }
+  }
+  if ((typeof queryText) !== "string") {
+    {
+      return yield* logicError(`db/search expects a string query, but found ${show(queryText)}`);
+    }
+  }
+  const db = yield* LionDatabaseService;
+  const opts = (((typeof options) === "object") && (options !== null) ? options : {  }) as SearchOptions;
+  return yield* searchRelation(db, relName, field, queryText, opts);
+})), "a relation, a field name, a query string, and optional search options") };

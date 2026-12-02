@@ -34,21 +34,27 @@ describe("shared Vitest load-scaled timeout configuration", () => {
       traceScale: int(1, 4),
     },
     ({ cpuCount, deltaLoad, load1m, traceScale }) => {
-      const low = computeSharedVitestConfig({
-        cpuCount,
+      const low = computeSharedVitestConfig(
         load1m,
-        traceScale: 1,
-      });
-      const higherLoad = computeSharedVitestConfig({
         cpuCount,
-        load1m: load1m + deltaLoad,
-        traceScale: 1,
-      });
-      const traced = computeSharedVitestConfig({
+        BASE_VITEST_TIMEOUT_MS,
+        MAX_LOAD_SCALE,
+        1
+      );
+      const higherLoad = computeSharedVitestConfig(
+        load1m + deltaLoad,
         cpuCount,
+        BASE_VITEST_TIMEOUT_MS,
+        MAX_LOAD_SCALE,
+        1
+      );
+      const traced = computeSharedVitestConfig(
         load1m,
-        traceScale,
-      });
+        cpuCount,
+        BASE_VITEST_TIMEOUT_MS,
+        MAX_LOAD_SCALE,
+        traceScale
+      );
 
       expect(low.fsModuleCache).toBe(true);
       expect(low.testTimeout).toBeGreaterThanOrEqual(BASE_VITEST_TIMEOUT_MS);

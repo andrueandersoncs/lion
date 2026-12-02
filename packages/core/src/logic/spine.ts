@@ -13,8 +13,9 @@ import type { LogicDatabase } from "@/logic/database";
 import { type Tuple, TupleSet } from "@/logic/model";
 import { type ObjectStore, ObjectStoreBlockStore, readJsonObject, writeJsonObject } from "@/logic/object-store";
 import { type BlockCacheStats, type BlockStore, buildProllyTree, CachedBlockStore, getProllyEntry, MemoryBlockStore, type ProllyEntry, type ProllyOptions, type ProllyRoot, readProllyEntries, scanProllyRange } from "@/logic/prolly";
-import { clampCompactionThreshold, clampLiveWeight, clampMaxCachedBlocks, clampMemtableLimit, retractWeightDelta, shouldCompactRuns, shouldFlushMemtable, zsetWeightStep } from "@/logic/spine-kernel";
+import { clampCompactionThreshold, clampLiveWeight, clampMaxCachedBlocks, clampMemtableLimit, retractWeightDelta, shouldCompactRuns, shouldFlushMemtable, zoneContainsPoint, zoneMayOverlap, zsetWeightStep } from "@/logic/spine-kernel";
 import { getOrSet, valueKey } from "@/logic/terms";
+import { isNumber, toNearest } from "@/numbers/exact";
 
 export interface SpineEntry {
   readonly tuple: Tuple;
@@ -42,6 +43,7 @@ export interface SpineStats {
 
 export interface SpineManifest {
   readonly kind: "lion-spine-manifest";
+  readonly runMeta?: Readonly<Record<string, SpineRunMeta>>;
   readonly runs: readonly ProllyRoot[];
   readonly version: 1;
 }
@@ -57,11 +59,92 @@ interface MemRow {
   weight: number;
 }
 
+export interface SpineZoneMap {
+  readonly max: number;
+  readonly min: number;
+}
+
+export interface SpineRunMeta {
+  readonly bloom: readonly number[];
+  readonly bloomBits: number;
+  readonly zoneMaps: Readonly<Record<string, SpineZoneMap>>;
+}
+
 const DEFAULT_MEMTABLE_LIMIT = 256;
 
 const DEFAULT_COMPACTION_THRESHOLD = 4;
 
 const DEFAULT_MAX_CACHED_BLOCKS = 256;
+
+const BLOOM_BITS = 256;
+
+const BLOOM_SEEDS = [17, 131, 257] as const;
+
+const runMayMatchPositions = (meta: SpineRunMeta | undefined, positions: readonly number[], values: readonly unknown[]): boolean => {
+  if (meta === undefined) {
+    return true;
+  }
+  for (let i = 0; i < positions.length; i += 1) {
+    const pos = positions[i] as number;
+    const val = values[i];
+    if (!(bloomMayContain(meta, `${pos}:${valueKey(val)}`))) {
+      return false;
+    }
+    if (isNumber(val)) {
+      const zm = meta.zoneMaps[`${pos}`];
+      if ((zm !== undefined) && !(zoneContainsPoint(zm.min, zm.max, toNearest(val)))) {
+        return false;
+      }
+    }
+  }
+  return true;
+};
+
+const buildRunMeta = (rows: readonly (readonly [string, MemRow])[]): SpineRunMeta => {
+  const words = (new Array<number>((BLOOM_BITS / 32))).fill(0);
+  const zoneMaps = {  } as Record<string, SpineZoneMap>;
+  for (const [key, row] of rows) {
+    bloomAdd(words, BLOOM_BITS, key);
+    for (let i = 0; i < row.tuple.length; i += 1) {
+      const val = row.tuple[i];
+      bloomAdd(words, BLOOM_BITS, `${i}:${valueKey(val)}`);
+      if (isNumber(val)) {
+        const num = toNearest(val);
+        const colKey = `${i}`;
+        const prev = zoneMaps[colKey];
+        zoneMaps[colKey] = prev === undefined ? { "max": num, "min": num } : { "max": Math.max(prev.max, num), "min": Math.min(prev.min, num) };
+      }
+    }
+  }
+  return { "bloom": words, "bloomBits": BLOOM_BITS, zoneMaps };
+};
+
+const bloomMayContain = (meta: SpineRunMeta, key: string): boolean => {
+  for (const seed of BLOOM_SEEDS) {
+    const bit = bloomBit(key, seed, meta.bloomBits);
+    const word = meta.bloom[(bit >>> 5)] ?? 0;
+    if ((word & (1 << (bit & 31))) === 0) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const bloomAdd = (words: number[], bits: number, key: string): void => {
+  for (const seed of BLOOM_SEEDS) {
+    const bit = bloomBit(key, seed, bits);
+    const wordIdx = bit >>> 5;
+    words[wordIdx] = (words[wordIdx] ?? 0) | (1 << (bit & 31));
+  }
+};
+
+const bloomBit = (key: string, seed: number, bits: number): number => {
+  let h = seed;
+  for (let i = 0; i < key.length; i += 1) {
+    h = ((h * 31) + key.charCodeAt(i)) % bits;
+  }
+  return h;
+};
 
 const encodeRow = (key: string, tuple: Tuple, weight: number): string =>
   JSON.stringify({ "k": key, "t": encodeWire(tuple), "w": weight });
@@ -194,6 +277,8 @@ export class LsmSpine {
 
   private runs: ProllyRoot[] = [];
 
+  private readonly runMeta = new Map<string, SpineRunMeta>();
+
   private readonly indexRuns = new Map<string, Map<string, ProllyRoot>>();
 
   private readonly memtableLimit: number;
@@ -258,13 +343,22 @@ export class LsmSpine {
   }
 
   private buildRun(rows: Iterable<readonly [string, MemRow]>, keep: (weight: number) => boolean): Effect.Effect<ProllyRoot | undefined, LogicError> {
-    const entries: ProllyEntry[] = [];
+    const entries = [] as ProllyEntry[];
+    const kept = [] as (readonly [string, MemRow])[];
     for (const [key, row] of rows) {
       if (keep(row.weight)) {
         entries.push({ key, "value": encodeRow(key, row.tuple, row.weight) });
+        kept.push([key, row]);
       }
     }
-    return entries.length === 0 ? Effect.succeed(undefined) : buildProllyTree(entries, this.cache, this.prollyOptions);
+    if (entries.length === 0) {
+      return Effect.succeed(undefined);
+    }
+    const meta = buildRunMeta(kept);
+    return Effect.map(buildProllyTree(entries, this.cache, this.prollyOptions), ((root) => {
+  this.runMeta.set(root.hash, meta);
+  return root;
+}));
   }
 
   private mergeRunsInto(acc: Map<string, MemRow>, entriesOf: (
@@ -318,6 +412,10 @@ export class LsmSpine {
     return Effect.gen({ self: this }, function* () {
   let total = (this.memtable.get(key))?.weight ?? 0;
   for (const run of this.runs) {
+    const meta = this.runMeta.get(run.hash);
+    if ((meta !== undefined) && !(bloomMayContain(meta, key))) {
+      continue;
+    }
     const raw = yield* getProllyEntry(run, key, this.cache);
     if (raw !== undefined) {
       const decoded = yield* decodeRow(raw);
@@ -380,7 +478,38 @@ export class LsmSpine {
       acc.set(key, { "tuple": row.tuple, "weight": row.weight });
     }
   }
-  yield* this.mergeRunsInto(acc, ((run) => Effect.flatMap(this.ensureIndexRun(indexKey, positions, run), ((idxRun) => scanProllyRange(idxRun, this.cache, { "prefix": scanPrefix })))));
+  yield* this.mergeRunsInto(acc, ((run) => !(runMayMatchPositions(this.runMeta.get(run.hash), positions, values)) ? Effect.succeed([]) : Effect.flatMap(this.ensureIndexRun(indexKey, positions, run), ((idxRun) => scanProllyRange(idxRun, this.cache, { "prefix": scanPrefix })))));
+  return (entriesToLive(acc)).map(((entry) => entry.tuple));
+});
+  }
+
+  /** Numeric range lookup over column `position` in `[min, max]`, skipping flushed runs whose column min/max zone map cannot overlap. */
+  rangeLookup(position: number, min: number | undefined = undefined, max: number | undefined = undefined): Effect.Effect<readonly Tuple[], LogicError> {
+    const qMin = min ?? Number.NEGATIVE_INFINITY;
+    const qMax = max ?? Number.POSITIVE_INFINITY;
+    const colKey = `${position}`;
+    return Effect.gen({ self: this }, function* () {
+  const acc = new Map<string, MemRow>();
+  for (const [key, row] of this.memtable) {
+    const val = row.tuple[position];
+    if (isNumber(val) && zoneMayOverlap(toNearest(val), toNearest(val), qMin, qMax)) {
+      acc.set(key, { "tuple": row.tuple, "weight": row.weight });
+    }
+  }
+  for (const run of this.runs) {
+    const zm = (((this.runMeta.get(run.hash))?.zoneMaps ?? {  }))[colKey];
+    if ((zm !== undefined) && !(zoneMayOverlap(zm.min, zm.max, qMin, qMax))) {
+      continue;
+    }
+    const entries = yield* readProllyEntries(run, this.cache);
+    for (const entry of entries) {
+      const decoded = yield* decodeRow(entry.value);
+      const val = decoded.tuple[position];
+      if (isNumber(val) && zoneMayOverlap(toNearest(val), toNearest(val), qMin, qMax)) {
+        mergeWeight(acc, decoded.key, decoded.tuple, decoded.weight);
+      }
+    }
+  }
   return (entriesToLive(acc)).map(((entry) => entry.tuple));
 });
   }
@@ -389,12 +518,17 @@ export class LsmSpine {
   static loadManifest(manifest: SpineManifest, backing: BlockStore, options: SpineOptions = {  }): LsmSpine {
     const spine = new LsmSpine(backing, options);
     spine.runs = [...(manifest.runs)];
+    if (manifest.runMeta !== undefined) {
+      for (const [hash, meta] of Object.entries(manifest.runMeta)) {
+        spine.runMeta.set(hash, meta);
+      }
+    }
     return spine;
   }
 
   /** Flushes any buffered memtable rows and returns a serializable `SpineManifest`. */
   saveManifest(): Effect.Effect<SpineManifest, LogicError> {
-    return Effect.map(this.flush(), (() => ({ "kind": "lion-spine-manifest" as const, "runs": [...(this.runs)], "version": 1 as const })));
+    return Effect.map(this.flush(), (() => ({ "kind": "lion-spine-manifest" as const, "runMeta": Object.fromEntries(this.runMeta), "runs": [...(this.runs)], "version": 1 as const })));
   }
 
   /** Materializes all live tuples in this spine into an in-memory `TupleSet`. */

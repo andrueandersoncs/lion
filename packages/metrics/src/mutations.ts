@@ -104,14 +104,14 @@ const SCHEME_CASE_MUTATIONS: readonly Mutation[] = [
   {
     name: "a function that combines nothing combines an empty list",
     file: core("modules/lib/shared.ts"),
-    find: "none !== undefined && args.length === 0 ? Effect.succeed(none) : run(args)",
+    find: "(none !== undefined) && (args.length === 0) ? Effect.succeed(none) : run(args)",
     replace: "run(args)",
     tests: ["src/modules/tests/arity.test.ts"],
   },
   {
     name: "number/add of no numbers is 1",
     file: core("modules/number.ts"),
-    find: '  add: arithmetic("add", "+", sum, ANY, undefined, 0),',
+    find: '"add": arithmetic("add", "+", sum, ANY, undefined, 0),',
     replace: '  add: arithmetic("add", "+", sum, ANY, undefined, 1),',
     tests: ["src/modules/tests/arity.test.ts"],
   },
@@ -146,7 +146,7 @@ const SCHEME_CASE_MUTATIONS: readonly Mutation[] = [
   {
     name: "a lambda with one name for its parameters takes one argument",
     file: core("evaluation/special-forms/lambda.ts"),
-    find: "  if (!rest && args.length !== parameters.length) {",
+    find: "if (!(rest) && (args.length !== parameters.length)) {",
     replace: "  if (args.length !== parameters.length) {",
     tests: ["src/evaluation/tests/rest-parameter.test.ts"],
   },
@@ -192,7 +192,7 @@ const SCHEME_CASE_MUTATIONS: readonly Mutation[] = [
   {
     name: "func/apply takes a last argument that is not a list",
     file: core("modules/func.ts"),
-    find: "    if (!Array.isArray(last)) {",
+    find: "if (!(Array.isArray(last))) {",
     replace: "    if (false) {",
     tests: ["src/modules/tests/models.test.ts"],
   },
@@ -440,7 +440,7 @@ const SCALING: readonly Mutation[] = [
   {
     name: "a refused change's message shows one of its new answers",
     file: core("logic/database.ts"),
-    find: "        const answers = [...found.values()];",
+    find: "const answers = [...(found.values())];",
     replace: "        const answers = [...found.values()].slice(0, 1);",
     tests: [
       "src/logic/tests/invariants.test.ts",
@@ -450,7 +450,7 @@ const SCALING: readonly Mutation[] = [
   {
     ...maintained(
       "a function from the host reads nothing",
-      "  isBlind(stratum) ||\n",
+      "isBlind(stratum) ||",
       ""
     ),
     tests: ["src/logic/tests/incremental.test.ts"],
@@ -477,7 +477,7 @@ const SCALING: readonly Mutation[] = [
   ),
   maintained(
     "a goal that stands in a question is not followed",
-    "      uses.push(use(goal, skeleton, true));\n",
+    "uses.push(use(goal, skeleton, true));",
     ""
   ),
   maintained(
@@ -487,17 +487,17 @@ const SCALING: readonly Mutation[] = [
   ),
   maintained(
     "a relation read through a schema is taken for unread",
-    "        ![...loose].some(moves) &&\n",
+    "!(([...(loose)]).some(moves)) &&",
     ""
   ),
   maintained(
     "a group nobody has read is derived again",
-    "  return !adrift && names.some((name) => model.read.has(name))",
+    "return !(adrift) && names.some(((name) => model.read.has(name)))",
     "  return !adrift"
   ),
   maintained(
     "a group that cannot be followed is always forgotten",
-    "  return !adrift && names.some((name) => model.read.has(name))",
+    "return !(adrift) && names.some(((name) => model.read.has(name)))",
     "  return false"
   ),
   {
@@ -530,7 +530,7 @@ const SCALING: readonly Mutation[] = [
   {
     name: "a goal-directed query is not told what the facts it reads gained",
     file: core("logic/database.ts"),
-    find: "    gained.set(factsName(name), net.gained.get(name) ?? new TupleSet());\n",
+    find: "gained.set(factsName(name), (net.gained.get(name) ?? new TupleSet()));",
     replace: "",
     tests: [...MAINTAINED_TESTS, CANDIDATE_TESTS],
   },
@@ -558,7 +558,7 @@ const SCALING: readonly Mutation[] = [
   {
     name: "a refused change forgets the goal-directed queries it did not reach",
     file: core("logic/database.ts"),
-    find: "goals: new Map(goals)",
+    find: '"goals": new Map(goals)',
     replace: "goals",
     tests: MAINTAINED_TESTS,
   },
@@ -630,12 +630,12 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "a row that joins gives its answers no candidates",
-    "    yield* count(run, joining, 1);",
+    "yield* count(run, joining, 1);",
     "    yield* count(run, [], 1);"
   ),
   weighed(
     "a row that leaves keeps its answers' candidates",
-    "    yield* count(run, leaving, -1);",
+    "yield* count(run, leaving, -1);",
     "    yield* count(run, [], -1);"
   ),
   weighed(
@@ -650,7 +650,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "a fact a group gained or lost changes no weight",
-    "          weigh(run, name, tuple, valueKey(tuple), 0, by, false);",
+    "weigh(run, name, tuple, valueKey(tuple), 0, by, false);",
     "          weigh(run, name, tuple, valueKey(tuple), 0, 0, false);"
   ),
   weighed(
@@ -665,7 +665,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "a row the relation of a question gains reaches nothing",
-    "      for (const batch of [moved.lost, moved.gained]) {",
+    "for (const batch of [moved.lost, moved.gained]) {",
     "      for (const batch of [moved.lost]) {"
   ),
   weighed(
@@ -728,7 +728,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "a row that gives a head does not ask the answers that would invent it again",
-    "      } else if (asking.placed && stageOf(asking.from) >= stageOf(level)) {",
+    "} else if (asking.placed && (stageOf(asking.from) >= stageOf(level))) {",
     "      } else if (asking.placed && stageOf(asking.from) > stageOf(level)) {"
   ),
   weighed(
@@ -738,7 +738,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "a rule that invents asks about rows held only after its stage",
-    "            (found.placed && found.from <= last && found.until > last)",
+    "(found.placed && (found.from <= last)) && (found.until > last)",
     "            found.placed"
   ),
   weighed(
@@ -766,7 +766,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "a row that holds a value its class no longer writes does not end",
-    "    : Math.min(until, endIn(chase, entry.tuple));",
+    ": Math.min(until, endIn(chase, entry.tuple));",
     "    : until;"
   ),
   weighed(
@@ -811,7 +811,7 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "rows that hold an unknown a fact came or went with are not paired again with the rows that have their key",
-    "    repair(run, regiven);\n",
+    "repair(run, regiven);",
     ""
   ),
   weighed(
@@ -821,13 +821,13 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "two rows a key gets that differ where nothing merges both hold",
-    "    other === tuple ? [] : [clashOf(info, tuple, other)]",
+    "other === tuple ? [] : [clashOf(info, tuple, other)]",
     "    []",
     ["src/logic/tests/keys.test.ts", ...MERGE_TESTS]
   ),
   weighed(
     "of two rows with one key, the one that sorts first is told as the one derived",
-    "      byB.size === 0 && byA.size > 0 ? [a, b, byA] : [b, a, byB];",
+    "(byB.size === 0) && (byA.size > 0) ? [a, b, byA] : [b, a, byB];",
     "      byB.size === 0 && byA.size < 0 ? [a, b, byA] : [b, a, byB];",
     ["src/logic/tests/keys.test.ts"]
   ),
@@ -839,25 +839,25 @@ const WEIGHTS: readonly Mutation[] = [
   ),
   weighed(
     "a key clash names the rule whose written form sorts last",
-    "  [...rules].sort((x, y) => compareValues(x.source, y.source))[0];",
+    "(([...(rules)]).sort(((x, y) => compareValues(x.source, y.source))))[0];",
     "  [...rules].sort((x, y) => compareValues(x.source, y.source)).at(-1);",
     ["src/logic/tests/keys.test.ts"]
   ),
   weighed(
     "a row a key or an equality rule made is given by no rule",
-    "    for (const ended of formersOf(run, relation, tuple)) {",
+    "for (const ended of formersOf(run, relation, tuple)) {",
     "    for (const ended of NONE) {",
     ["src/logic/tests/keys.test.ts", "src/logic/tests/weights.test.ts"]
   ),
   weighed(
     "a change forgets which rows stood beside another with their key",
-    "    run.support.clashing = clashing.size === 0 ? undefined : clashing;",
+    "run.support.clashing = clashing.size === 0 ? undefined : clashing;",
     "    run.support.clashing = undefined;",
     ["src/logic/tests/weights.test.ts", "src/logic/tests/keys.test.ts"]
   ),
   weighed(
     "a group reads its own rows as a question about them would",
-    "    return name === undefined ? undefined : everOf(run, name);",
+    "return name === undefined ? undefined : everOf(run, name);",
     "    return name === undefined || !run.support.past.has(name)\n      ? undefined\n      : everOf(run, name);",
     ["src/logic/tests/weights.test.ts", "src/logic/tests/keys.test.ts"]
   ),
@@ -907,21 +907,21 @@ const WEIGHTS: readonly Mutation[] = [
   {
     name: "an invariant is not asked after a change to what it asks about",
     file: core("logic/database.ts"),
-    find: "    if (opaque || reaches(others) || regives(change)) {",
+    find: "if ((opaque || reaches(others)) || regives(change)) {",
     replace: "    if (opaque || regives(change)) {",
     tests: ["src/logic/tests/invariants.test.ts"],
   },
   {
     name: "an invariant that holds a function from the host is not asked in full",
     file: core("logic/database.ts"),
-    find: "    if (opaque || reaches(others) || regives(change)) {",
+    find: "if ((opaque || reaches(others)) || regives(change)) {",
     replace: "    if (reaches(others) || regives(change)) {",
     tests: ["src/logic/tests/invariants.test.ts"],
   },
   {
     name: "an invariant is not asked when a fact that holds an unknown comes or goes",
     file: core("logic/database.ts"),
-    find: "    if (opaque || reaches(others) || regives(change)) {",
+    find: "if ((opaque || reaches(others)) || regives(change)) {",
     replace: "    if (opaque || reaches(others)) {",
     tests: WEIGHT_TESTS,
   },
@@ -1537,7 +1537,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a message calls every host object an object",
     file: core("logic/terms.ts"),
-    find: '    return Object.getPrototypeOf(value)?.constructor?.name ?? "object";',
+    find: 'return ((Object.getPrototypeOf(value))?.constructor)?.name ?? "object";',
     replace: '    return "object";',
     tests: [HOST_VALUE_TESTS],
   },
@@ -1552,7 +1552,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "exists shares its variables with the goal around it",
     file: core("logic/compile.ts"),
-    find: "  return replaceVariables(goal, ({ name }) => renamed.get(name));",
+    find: "return replaceVariables(goal, (({ name }) => renamed.get(name)));",
     replace: "  return goal;",
     tests: EXISTENTIAL_TESTS,
   },
@@ -1570,7 +1570,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a goal-directed query rewrites relations that rules invent rows of",
     file: core("logic/magic.ts"),
-    find: "    const plain = rule.aggregates.length === 0 && rule.invents === undefined;",
+    find: "const plain = (rule.aggregates.length === 0) && (rule.invents === undefined);",
     replace: "    const plain = rule.aggregates.length === 0;",
     tests: EXISTENTIAL_TESTS,
   },
@@ -1632,7 +1632,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a copy's guard waits for the variables of a question it holds, which are the question's own",
     file: core("logic/magic.ts"),
-    find: "  for (; at < body.length && !isEvaluable(guard, known, scope); at += 1) {",
+    find: "for (; (at < body.length) && !(isEvaluable(guard, known, scope)); at += 1) {",
     replace:
       "  for (; !guard.variables.every((name) => known.has(name)); at += 1) {",
     tests: ["src/logic/tests/goal-directed.test.ts"],
@@ -1640,7 +1640,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a query's argument is not known when a question in it has variables of its own",
     file: core("logic/magic.ts"),
-    find: "    ? isQuery && isEvaluable(term, bound, scope)",
+    find: "? (isQuery && isEvaluable(term, bound, scope))",
     replace: "    ? isQuery && term.variables.every((name) => bound.has(name))",
     tests: ["src/logic/tests/known-arguments.test.ts"],
   },
@@ -1686,7 +1686,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a call in tail position keeps nothing of its caller",
     file: core("evaluation/special-forms/cond.ts"),
-    find: "        return (results[at] as Compiled)(environment, depth);",
+    find: "return ((results[at] as Compiled))(environment, depth);",
     replace:
       "        return andThen((results[at] as Compiled)(environment, depth), depth, (kept) => kept);",
     tests: ["src/evaluation/tests/compiled.test.ts"],
@@ -1701,14 +1701,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the compiled evaluator gives assuming no answers",
     file: core("evaluation/base-forms/array.ts"),
-    find: "  assuming: (form, scope) => inEffect(evaluateAssuming)(form, scope),",
+    find: '"assuming": (form, scope) => (inEffect(evaluateAssuming))(form, scope),',
     replace: "  assuming: () => () => [],",
     tests: ["src/evaluation/tests/compiled.test.ts"],
   },
   {
     name: "compiled code goes on after a node that needed Effect",
     file: core("evaluation/compiled.ts"),
-    find: "            runAll(nodes, environment, 0, at + 1, {",
+    find: "runAll(nodes, environment, 0, (at + 1), {",
     replace: "            runAll(nodes, environment, 0, nodes.length, {",
     tests: ["src/evaluation/tests/compiled.test.ts"],
   },
@@ -1761,7 +1761,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "= does not ask a goal among its operands",
     file: core("evaluation/asking.ts"),
-    find: "      : yield* Effect.forEach(operands, answer);",
+    find: ": (yield* Effect.forEach(operands, answer));",
     replace: "      : operands;",
   },
   {
@@ -1855,7 +1855,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a rule that asks assuming is followed through a change as other rules are",
     file: core("logic/maintain.ts"),
-    find: "      termsOf(rule).some((term) => isOpaque(term) || assumes(term))",
+    find: "(termsOf(rule)).some(((term) => isOpaque(term) || assumes(term)))",
     replace: "      termsOf(rule).some((term) => isOpaque(term))",
     tests: ASSUMING_TESTS,
   },
@@ -1903,7 +1903,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a change to the facts of a relation that merges is followed as a change to its rows",
     file: core("logic/database.ts"),
-    find: "      candidates.has(name) ? factsName(name) : name,",
+    find: "(candidates.has(name) ? factsName(name) : name),",
     replace: "      name,",
     tests: [...MERGE_TESTS, CANDIDATE_TESTS],
   },
@@ -1918,14 +1918,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a strict constraint over whole numbers is read as one that is not",
     file: core("logic/solver.ts"),
-    find: '  return { coefficients, constant: c.relation === ">" ? value - 1n : value };',
+    find: 'return { coefficients, "constant": c.relation === ">" ? (value - 1n) : value };',
     replace: "  return { coefficients, constant: value };",
     tests: SOLVER_TESTS,
   },
   {
     name: "the Omega test's dark shadow is its real shadow",
     file: core("logic/solver.ts"),
-    find: "  const dark = shadowOf(lower, upper, others, (a, b) => (a - 1n) * (b - 1n));",
+    find: "const dark = shadowOf(lower, upper, others, ((a, b) => (a - 1n) * (b - 1n)));",
     replace: "  const dark = shadowOf(lower, upper, others, () => 0n);",
     tests: SOLVER_TESTS,
   },
@@ -1953,7 +1953,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "an equation whose coefficients divide its constant unevenly can hold",
     file: core("logic/solver.ts"),
-    find: "  if (w.constant % g !== 0n) {",
+    find: "if ((w.constant % g) !== 0n) {",
     replace: "  if (false) {",
     tests: SOLVER_TESTS,
   },
@@ -2079,7 +2079,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "array/some? and array/every? on solved values swap",
     file: core("logic/symbolic.ts"),
-    find: "            truthSym(some ? holds.reduce(or, FALSE) : holds.reduce(and, TRUE))",
+    find: "truthSym((some ? holds.reduce(or, FALSE) : holds.reduce(and, TRUE)))",
     replace:
       "            truthSym(some ? holds.reduce(and, TRUE) : holds.reduce(or, FALSE))",
     tests: SOLVING_TESTS,
@@ -2154,7 +2154,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the solver runs a library call with the wrong number of arguments",
     file: core("logic/symbolic.ts"),
-    find: "  if (args.length < least || args.length > most) {",
+    find: "if ((args.length < least) || (args.length > most)) {",
     replace: "  if (false) {",
     tests: SOLVING_TESTS,
   },
@@ -2210,7 +2210,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why never shows a certificate",
     file: core("logic/explain.ts"),
-    find: "      ...(certificate === undefined ? {} : { certificate }),",
+    find: "...((certificate === undefined ? {  } : { certificate })),",
     replace: "      ...{},",
     tests: SOLVING_TESTS,
   },
@@ -2232,7 +2232,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "schema/anyOf lists only what its first schema lists",
     file: core("logic/listing.ts"),
-    find: "        : () => parts.flatMap((part) => part());",
+    find: ": (() => parts.flatMap(((part) => part())));",
     replace: "        : () => parts.slice(0, 1).flatMap((part) => part());",
     tests: LISTING_TESTS,
   },
@@ -2260,7 +2260,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a list may have more items than the most schema/arrayOf gives",
     file: core("logic/fit.ts"),
-    find: "      (most === undefined || value.length <= (most as number))",
+    find: "(most === undefined) || (value.length <= (most as number))",
     replace: "      true",
     tests: [...LISTING_TESTS, "src/logic/tests/schemas.test.ts"],
   },
@@ -2282,14 +2282,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the rest of a record or list is never checked",
     file: core("logic/fit.ts"),
-    find: "      found.push(...(yield* checkRest(rest, left, at, answered, whole, shift)));",
+    find: "found.push(...((yield* checkRest(rest, left, at, answered, whole, shift))));",
     replace: "      found.push(answered);",
     tests: REST_TESTS,
   },
   {
     name: "the rest of a record holds the keys the record names too",
     file: core("logic/fit.ts"),
-    find: "        Object.fromEntries(others.map((key) => [key, value[key]])),",
+    find: "Object.fromEntries(others.map(((key) => [key, value[key]]))),",
     replace: "        value,",
     tests: REST_TESTS,
   },
@@ -2303,28 +2303,28 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a problem in the rest of a list is shown at its place in the rest",
     file: core("logic/fit.ts"),
-    find: '              typeof step === "number" ? step + shift : step,',
+    find: '((typeof step) === "number" ? (step + shift) : step),',
     replace: "              step,",
     tests: REST_TESTS,
   },
   {
     name: "a variable for the rest of a known record is not a pattern",
     file: core("logic/terms.ts"),
-    find: "    (others.length > 0 && !(first instanceof LogicValue));",
+    find: "((others.length > 0) && !((first instanceof LogicValue)));",
     replace: "    false;",
     tests: REST_TESTS,
   },
   {
     name: "a predicate that answers something other than true still fits",
     file: core("logic/fit.ts"),
-    find: "        : Effect.succeed(result === true)",
+    find: ": Effect.succeed((result === true))",
     replace: "        : Effect.succeed(Boolean(result))",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
   {
     name: "a schema that asks about itself is never checked again assuming it fits",
     file: core("logic/fit.ts"),
-    find: "    if (entry.refused === undefined && entry.used && answers.length > 0) {",
+    find: "if (((entry.refused === undefined) && entry.used) && (answers.length > 0)) {",
     replace: "    if (false) {",
     tests: SELF_REFERENCE_TESTS,
   },
@@ -2338,7 +2338,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a schema with no consistent answer answers that the value does not fit",
     file: core("logic/fit.ts"),
-    find: "      if (entry.refused === undefined && answers.length === 0) {",
+    find: "if ((entry.refused === undefined) && (answers.length === 0)) {",
     replace: "      if (false) {",
     tests: SELF_REFERENCE_TESTS,
   },
@@ -2400,7 +2400,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a list fits a longer list",
     file: core("logic/fit.ts"),
-    find: "    (rest === NOTHING_LEFT && value.length > parts.length)",
+    find: "(rest === NOTHING_LEFT) && (value.length > parts.length)",
     replace: "    false",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
@@ -2436,7 +2436,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "schema/allOf checks only its first schema",
     file: core("logic/fit.ts"),
-    find: "    every(parts, at, vars, (part, answered) => check(part, value, at, answered))",
+    find: "every(parts, at, vars, ((part, answered) => check(part, value, at, answered)))",
     replace:
       "    every(parts.slice(0, 1), at, vars, (part, answered) => check(part, value, at, answered))",
     tests: ["src/logic/tests/schemas.test.ts"],
@@ -2444,7 +2444,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "schema/anyOf fits a value that fits none",
     file: core("logic/fit.ts"),
-    find: "      return found.size === 0\n        ? fail(at, { schema, value })\n        : [...found.values()];",
+    find: "return found.size === 0 ? fail(at, { schema, value }) : [...(found.values())];",
     replace: "      return found.size === 0 ? [vars] : [...found.values()];",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
@@ -2473,7 +2473,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "schema/fits? takes the schema for the value",
     file: core("logic/fit.ts"),
-    find: "      : yield* fits(values[1], values[0]).pipe(",
+    find: ": (yield* (fits(values[1], values[0])).pipe",
     replace: "      : yield* fits(values[0], values[1]).pipe(",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
@@ -2512,7 +2512,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a schema can be declared again with another shape",
     file: core("logic/database.ts"),
-    find: "    if (key === undefined || key !== logicKey(declaration.definition)) {",
+    find: "if ((key === undefined) || (key !== logicKey(declaration.definition))) {",
     replace: "    if (key === undefined) {",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
@@ -2540,7 +2540,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the relation option schema adds no invariant",
     file: core("evaluation/special-forms/logic.ts"),
-    find: "    if (schema !== undefined && rowSchema !== undefined) {",
+    find: "if ((schema !== undefined) && (rowSchema !== undefined)) {",
     replace:
       "    if (false && schema !== undefined && rowSchema !== undefined) {",
     tests: ["src/logic/tests/schemas.test.ts"],
@@ -2548,7 +2548,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a shape sees names that are redefined after it is declared",
     file: core("evaluation/special-forms/logic.ts"),
-    find: "      const shape = yield* resolve(definition).pipe(declaring(name));",
+    find: "const shape = yield* (resolve(definition)).pipe(declaring(name));",
     replace:
       "      const shape = yield* evaluate(form).pipe(\n        Effect.provideService(LionEnvironmentService, scope),\n        declaring(name)\n      );",
     tests: ["src/logic/tests/schemas.test.ts"],
@@ -2556,14 +2556,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a shape may ask the database while it is declared",
     file: core("evaluation/special-forms/logic.ts"),
-    find: "      const shape = yield* resolve(definition).pipe(declaring(name));",
+    find: "const shape = yield* (resolve(definition)).pipe(declaring(name));",
     replace: "      const shape = yield* resolve(definition);",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
   {
     name: "a later run does not find a schema under its name",
     file: core("evaluation/evaluate.ts"),
-    find: "          ...schemaBindings(database),\n",
+    find: "...(schemaBindings(database)),",
     replace: "",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
@@ -2577,7 +2577,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a snapshot writes a string that names a schema without quote",
     file: core("logic/snapshot.ts"),
-    find: "      database.schemas.has(text) ||\n",
+    find: "(database.schemas).has(text) ||",
     replace: "",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
@@ -2591,7 +2591,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a list that holds a function is written as a bare list",
     file: core("logic/terms.ts"),
-    find: '    return ["array/make", ...item.map(inner)];',
+    find: 'return ["array/make", ...(item.map(inner))];',
     replace: "    return item.map(inner);",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
@@ -2626,7 +2626,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a relation that rules derive counts as holding only facts",
     file: core("logic/database.ts"),
-    find: "      relation.computed !== undefined ||\n      edges.has(relation.name)",
+    find: "(relation.computed !== undefined)) || edges.has(relation.name",
     replace: "      relation.computed !== undefined",
     tests: [
       "src/logic/tests/incremental.test.ts",
@@ -2636,7 +2636,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a question in an argument of an invariant's goal is not seen",
     file: core("logic/database.ts"),
-    find: "      pending.push(...(literal as Atom).args.flatMap(mentioned));\n",
+    find: "pending.push(...((((literal as Atom)).args).flatMap(mentioned)));",
     replace: "",
     tests: [
       "src/logic/tests/incremental.test.ts",
@@ -2686,7 +2686,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a check on new rows that fails counts as passing",
     file: core("logic/database.ts"),
-    find: "      Effect.orElseSucceed(() => false)",
+    find: "Effect.orElseSucceed((() => false))",
     replace: "      Effect.orElseSucceed(() => true)",
     tests: [
       "src/logic/tests/incremental.test.ts",
@@ -2710,14 +2710,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a relation with several columns is a schema that nothing fits",
     file: core("logic/fit.ts"),
-    find: "  if (relation !== undefined && relation.columns.length !== 1) {",
+    find: "if ((relation !== undefined) && (relation.columns.length !== 1)) {",
     replace: "  if (false) {",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
   {
     name: "names that only lead to each other are followed forever",
     file: core("logic/fit.ts"),
-    find: "  return named?.definition === undefined || seen.has(schema)",
+    find: "return (named?.definition === undefined) || seen.has(schema)",
     replace: "  return named?.definition === undefined",
     tests: ["src/logic/tests/groups.test.ts"],
   },
@@ -2745,21 +2745,21 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "schema/anyOf gives a rule only the answers of its first schema that fits",
     file: core("logic/fit.ts"),
-    find: "        if (answers.length > 0 && at.term === undefined) {",
+    find: "if ((answers.length > 0) && (at.term === undefined)) {",
     replace: "        if (answers.length > 0) {",
     tests: ["src/logic/tests/patterns.test.ts"],
   },
   {
     name: "= asks a function in a pattern, as a schema does",
     file: core("logic/fit.ts"),
-    find: '  if (!at.equal) {\n    if (typeof schema === "function") {',
+    find: 'if (!(at.equal)) {\n    if ((typeof schema) === "function") {',
     replace: '  if (true) {\n    if (typeof schema === "function") {',
     tests: ["src/logic/tests/patterns.test.ts"],
   },
   {
     name: "schema/open around a variable binds it instead of waiting for it",
     file: core("logic/terms.ts"),
-    find: "  const isPattern =\n    ofPattern === false ||\n    patternParts(first, true) !== undefined ||\n    (others.length > 0 && !(first instanceof LogicValue));",
+    find: "const isPattern = ((ofPattern === false) || (patternParts(first, true) !== undefined)) || ((others.length > 0) && !((first instanceof LogicValue)));",
     replace: "  const isPattern = true;",
     tests: ["src/logic/tests/patterns.test.ts"],
   },
@@ -2788,7 +2788,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the facts of a relation whose rules aggregate are rows, not candidates",
     file: core("logic/database.ts"),
-    find: "    if (relation !== undefined) {\n      rules.push(\n        made(IMPLIED,",
+    find: "if (relation !== undefined) {\n      rules.push(made(IMPLIED,",
     replace: "    if (false) {\n      rules.push(\n        made(IMPLIED,",
     tests: [CANDIDATE_TESTS],
   },
@@ -2802,14 +2802,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "retract leaves a rule in place",
     file: core("logic/database.ts"),
-    find: "      written.filter((rule) => !gone(rule.key, rules))",
+    find: "written.filter(((rule) => !(gone(rule.key, rules))))",
     replace: "      written",
     tests: [CANDIDATE_TESTS],
   },
   {
     name: "retract leaves an invariant in place",
     file: core("logic/database.ts"),
-    find: "        (invariant) => !gone(invariant.key, invariants)",
+    find: "(invariant) => !(gone(invariant.key, invariants))",
     replace: "        () => true",
     tests: [CANDIDATE_TESTS],
   },
@@ -2837,14 +2837,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why tells a relation's facts as a way a row could be derived",
     file: core("logic/explain.ts"),
-    find: "      ({ equates, given }) => !(equates || given)",
+    find: "({ equates, given }) => !((equates || given))",
     replace: "      ({ equates }) => !equates",
     tests: ["src/logic/tests/why-not.test.ts"],
   },
   {
     name: "a string that reads as a misspelled name is a string",
     file: core("evaluation/base-forms/primitive.ts"),
-    find: "  if (isNamespacedName(name) && scope !== undefined) {",
+    find: "if (isNamespacedName(name) && (scope !== undefined)) {",
     replace: "  if (false) {",
     tests: ["src/evaluation/tests/names.test.ts"],
   },
@@ -2874,14 +2874,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a binding of a form's name leaves the form a form",
     file: core("evaluation/base-forms/array.ts"),
-    find: "  if (!isSpecialFormName(head) || declares(scope, head)) {",
+    find: "if (!(isSpecialFormName(head)) || declares(scope, head)) {",
     replace: "  if (!isSpecialFormName(head)) {",
     tests: [SCOPE_TESTS, "src/evaluation/tests/special-forms/define.test.ts"],
   },
   {
     name: "an array that names a form but has another shape is a call",
     file: core("evaluation/base-forms/array.ts"),
-    find: "  if (!fitsForm(head, expression)) {",
+    find: "if (!(fitsForm(head, expression))) {",
     replace:
       "  if (!fitsForm(head, expression)) {\n    return compileFunctionCall(expression as never, scope);\n  }\n  if (false) {",
     tests: [SCOPE_TESTS],
@@ -2889,14 +2889,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a condition may be any value, true when JavaScript says so",
     file: core("evaluation/special-forms/cond.ts"),
-    find: '    typeof holds === "boolean"\n      ? holds',
+    find: '(typeof holds) === "boolean" ? holds',
     replace: "    true\n      ? Boolean(holds)",
     tests: [SCOPE_TESTS],
   },
   {
     name: "set! binds a name no scope declares",
     file: core("evaluation/special-forms/set.ts"),
-    find: "  if (!declares(scope, id)) {",
+    find: "if (!(declares(scope, id))) {",
     replace: "  if (false) {",
     tests: [SCOPE_TESTS],
   },
@@ -2917,14 +2917,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a rule finds a misspelled name only when it runs",
     file: core("evaluation/special-forms/lambda.ts"),
-    find: "      } else if (!quoted && isNamespacedName(name)) {",
+    find: "} else if (!(quoted) && isNamespacedName(name)) {",
     replace: "      } else if (false) {",
     tests: ["src/evaluation/tests/names.test.ts"],
   },
   {
     name: "a rule takes a quoted module/name for a name",
     file: core("evaluation/special-forms/lambda.ts"),
-    find: "      } else if (!quoted && isNamespacedName(name)) {",
+    find: "} else if (!(quoted) && isNamespacedName(name)) {",
     replace: "      } else if (isNamespacedName(name)) {",
     tests: ["src/evaluation/tests/names.test.ts"],
   },
@@ -2938,7 +2938,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a string a shape quotes keeps its name from being declared",
     file: core("evaluation/special-forms/lambda.ts"),
-    find: "      quoted || isLogicVariableName(name) || isSpecialFormName(name);",
+    find: "(quoted || isLogicVariableName(name)) || isSpecialFormName(name);",
     replace: "      isLogicVariableName(name) || isSpecialFormName(name);",
     tests: ["src/logic/tests/groups.test.ts"],
   },
@@ -3045,42 +3045,42 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a schema among a relation call's arguments binds nothing for the goals after it",
     file: core("logic/compile.ts"),
-    find: "  return goal.parts.flatMap((part) => holes(part, goal instanceof Atom));",
+    find: "return goal.parts.flatMap(((part) => holes(part, (goal instanceof Atom))));",
     replace: "  return goal.parts.flatMap((part) => holes(part, false));",
     tests: ["src/logic/tests/patterns.test.ts"],
   },
   {
     name: "a string in a module that has other names is data",
     file: core("evaluation/base-forms/primitive.ts"),
-    find: "  return inModule || nearest !== null",
+    find: "return inModule || (nearest !== null)",
     replace: "  return nearest !== null",
     tests: ["src/evaluation/tests/names.test.ts"],
   },
   {
     name: "a string a letter away from a bound name is data",
     file: core("evaluation/base-forms/primitive.ts"),
-    find: "  return inModule || nearest !== null",
+    find: "return inModule || (nearest !== null)",
     replace: "  return inModule",
     tests: ["src/evaluation/tests/names.test.ts"],
   },
   {
     name: "every unbound string with a slash in it is a misspelled name",
     file: core("evaluation/base-forms/primitive.ts"),
-    find: "  return inModule || nearest !== null",
+    find: "return inModule || (nearest !== null)",
     replace: "  return true",
     tests: ["src/evaluation/tests/names.test.ts"],
   },
   {
     name: "a name that is not of the form module/name is suggested for one that is",
     file: core("evaluation/base-forms/primitive.ts"),
-    find: "  const names = [...boundNames(scope)].filter(isNamespacedName);",
+    find: "const names = ([...(boundNames(scope))]).filter(isNamespacedName);",
     replace: "  const names = [...boundNames(scope)];",
     tests: ["src/evaluation/tests/names.test.ts"],
   },
   {
     name: "a function built from a variable hides the variable from the goal that holds it",
     file: core("evaluation/special-forms/lambda.ts"),
-    find: "      if (!waits && copies.every((copy, at) => copy === parts[at])) {",
+    find: "if (!(waits) && copies.every(((copy, at) => copy === parts[at]))) {",
     replace: "      if (copies.every((copy, at) => copy === parts[at])) {",
     tests: ["src/logic/tests/patterns.test.ts"],
   },
@@ -3094,21 +3094,21 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a predicate whose answer still waits is taken for one the value does not fit",
     file: core("logic/fit.ts"),
-    find: "        ? Effect.fail(new WaitingError({ value: result }))",
+    find: '? Effect.fail(new WaitingError({ "value": result }))',
     replace: "        ? Effect.succeed(false)",
     tests: ["src/logic/tests/patterns.test.ts"],
   },
   {
     name: "a schema called with two arguments checks the first",
     file: core("logic/fit.ts"),
-    find: "  const schema: LionFunction = takes(\n    1,",
+    find: "const schema: LionFunction = takes(1,",
     replace: "  const schema: LionFunction = takes(\n    atLeast(1),",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
   {
     name: "a schema function that takes one schema takes any number",
     file: core("logic/fit.ts"),
-    find: "    takes(\n      count,",
+    find: "takes(count,",
     replace: "    takes(\n      atLeast(0),",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
@@ -3122,14 +3122,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the relation option schema takes a name nothing is declared under",
     file: core("evaluation/special-forms/logic.ts"),
-    find: "    if (schema !== undefined && rowSchema === undefined) {",
+    find: "if ((schema !== undefined) && (rowSchema === undefined)) {",
     replace: "    if (false) {",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
   {
     name: "the relation option schema takes a shape written in place",
     file: core("logic/query-options.ts"),
-    find: '    if (!(schema === undefined || typeof schema === "string")) {',
+    find: 'if (!(((schema === undefined) || ((typeof schema) === "string")))) {',
     replace: "    if (false) {",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
@@ -3143,14 +3143,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the schema form takes a name that is not one",
     file: core("evaluation/special-forms/logic.ts"),
-    find: "    if (misnamed !== undefined || shapes.length !== names.length) {",
+    find: "if ((misnamed !== undefined) || (shapes.length !== names.length)) {",
     replace: "    if (shapes.length !== names.length) {",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
   {
     name: "the schema form takes a name with no shape",
     file: core("evaluation/special-forms/logic.ts"),
-    find: "    if (misnamed !== undefined || shapes.length !== names.length) {",
+    find: "if ((misnamed !== undefined) || (shapes.length !== names.length)) {",
     replace: "    if (misnamed !== undefined) {",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
@@ -3164,7 +3164,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "value/any? is false for null",
     file: core("modules/value.ts"),
-    find: '  "any?": is(() => true),',
+    find: '"any?": is((() => true)),',
     replace: '  "any?": is((a) => a !== null),',
     tests: ["src/modules/tests/models.test.ts"],
   },
@@ -3200,7 +3200,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the analysis reads an array that starts with a bound form's name as the form",
     file: core("analysis/analyze.ts"),
-    find: "  if (!isSpecialFormName(head) || declares(context.scope, head)) {",
+    find: "if (!(isSpecialFormName(head)) || declares(context.scope, head)) {",
     replace: "  if (!isSpecialFormName(head)) {",
     tests: [ANALYSIS_TESTS],
   },
@@ -3221,7 +3221,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "the analysis flags no malformed form",
     file: core("analysis/analyze.ts"),
-    find: "  if (!fitsForm(head, expression)) {",
+    find: "if (!(fitsForm(head, expression))) {",
     replace: "  if (fitsForm(head, expression) === null) {",
     tests: [ANALYSIS_TESTS],
   },
@@ -3256,7 +3256,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "number/add takes two numbers and no more",
     file: core("modules/number.ts"),
-    find: '  add: arithmetic("add", "+", sum, ANY, undefined, 0),',
+    find: '"add": arithmetic("add", "+", sum, ANY, undefined, 0),',
     replace: '  add: arithmetic("add", "+", sum, 2, undefined, 0),',
     tests: ["src/modules/tests/arity.test.ts"],
   },
@@ -3324,7 +3324,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "string/padStart pads the end",
     file: core("modules/string.ts"),
-    find: "padStart: padding((text, length, fill) => text.padStart(length, fill))",
+    find: '"padStart": padding(((text, length, fill) => text.padStart(length, fill)))',
     replace:
       "padStart: padding((text, length, fill) => text.padEnd(length, fill))",
     tests: ["src/modules/tests/models.test.ts"],
@@ -3332,7 +3332,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "object/json-stringify writes only records and lists",
     file: core("modules/object.ts"),
-    find: '      return typeof text === "string"',
+    find: 'return (typeof text) === "string"',
     replace:
       '      return typeof text === "string" && typeof value === "object"',
     tests: ["src/modules/tests/models.test.ts"],
@@ -3340,7 +3340,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a fact holds a function that a string names",
     file: core("logic/database.ts"),
-    find: "  const at = atom.args.findIndex((arg) => !isGroundValue(arg));",
+    find: "const at = atom.args.findIndex(((arg) => !(isGroundValue(arg))));",
     replace:
       "  const at = atom.args.findIndex((arg) => arg instanceof LogicValue);",
     tests: ["src/logic/tests/fact-data.test.ts"],
@@ -3744,7 +3744,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a number read with a separator keeps the separator",
     file: core("modules/lib/numerals.ts"),
-    find: 'const digits = separator === "" ? whole : whole.split(separator).join("");',
+    find: 'const digits = separator === "" ? whole : (whole.split(separator)).join("");',
     replace: "const digits = whole;",
     tests: ["src/modules/tests/models.test.ts"],
   },
@@ -4274,8 +4274,8 @@ export const MUTATIONS: readonly Mutation[] = [
   researchScript(
     "the scripts run the published lion command though LION_CLI names another",
     "lion.mjs",
-    '  return words.length > 0 && words[0] !== "" ? words : undefined;',
-    "  return undefined;"
+    '  if (words.length > 0 && words[0] !== "") {\n    return words;\n  }',
+    "  if (false) {\n    return words;\n  }"
   ),
   {
     name: "a page's worker runs programs on a new database, not the one it loaded",
@@ -4487,7 +4487,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why tells a fact that does not hold as nothing",
     file: core("logic/explain.ts"),
-    find: "      : yield* missing(telling, atom, NO_VARS);",
+    find: ": (yield* missing(telling, atom, NO_VARS));",
     replace: "      : null;",
     tests: WHY_NOT_TESTS,
   },
@@ -4501,7 +4501,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why leaves out a rule that gave another row",
     file: core("logic/explain.ts"),
-    find: "        out.push(...(yield* gave(telling, route.rule, route.head, full)));",
+    find: "out.push(...((yield* gave(telling, route.rule, route.head, full))));",
     replace: "",
     tests: WHY_NOT_TESTS,
   },
@@ -4515,7 +4515,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why explains an absent goal each time the tree comes to it",
     file: core("logic/explain.ts"),
-    find: "    if (!hasRoutes(goal) || telling.told.has(key)) {",
+    find: "if (!(hasRoutes(goal)) || telling.told.has(key)) {",
     replace: "    if (!hasRoutes(goal) || telling.looking.has(key)) {",
     tests: WHY_NOT_TESTS,
   },
@@ -4529,7 +4529,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why names the row that was added first, of those a goal matched",
     file: core("logic/explain.ts"),
-    find: "      if (first === undefined || compareValues(tuple, first) < 0) {",
+    find: "if ((first === undefined) || (compareValues(tuple, first) < 0)) {",
     replace: "      if (first === undefined) {",
     tests: WHY_NOT_TESTS,
   },
@@ -4685,21 +4685,21 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a scope declares the names eval binds after code was compiled in it",
     file: core("evaluation/environment.ts"),
-    find: "    has: (name) => bindings.has(name) && !isLater(name),",
+    find: '"has": (name) => bindings.has(name) && !(isLater(name)),',
     replace: "    has: (name) => bindings.has(name),",
     tests: [SCOPE_TESTS],
   },
   {
     name: "a logic form's parts are compiled in the scope it runs in",
     file: core("evaluation/special-forms/logic.ts"),
-    find: "      toEffect(compile(expression, scope ?? environment)(environment, 0))",
+    find: "toEffect((compile(expression, (scope ?? environment)))(environment, 0))",
     replace: "      toEffect(compile(expression, environment)(environment, 0))",
     tests: [SCOPE_TESTS],
   },
   {
     name: "a form that waits keeps every name its environment binds",
     file: core("evaluation/special-forms/lambda.ts"),
-    find: "  scope === undefined || readsAsName(scope, name)",
+    find: "(scope === undefined) || readsAsName(scope, name)",
     replace: "  true",
     tests: [SCOPE_TESTS],
   },
@@ -4712,7 +4712,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "code that eval runs does not declare what it defines",
     file: core("evaluation/special-forms/eval.ts"),
-    find: "    predeclare(bodyOf(environment).bindings, definedIn(program, scope));\n",
+    find: "predeclare((bodyOf(environment)).bindings, definedIn(program, scope));",
     replace: "",
     tests: [SCOPE_TESTS],
   },
@@ -4733,7 +4733,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a sum adds as doubles do",
     file: core("logic/aggregates.ts"),
-    find: "  (values as readonly LionNumber[]).reduce<LionNumber>(add, 0);",
+    find: "((values as readonly LionNumber[])).reduce<LionNumber>(add, 0);",
     replace:
       "  (values as readonly number[]).reduce<LionNumber>((a, b) => (a as number) + b, 0);",
     tests: ["src/logic/tests/aggregates.test.ts"],
@@ -4763,7 +4763,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a whole power may have any number of digits",
     file: core("numbers/exact.ts"),
-    find: "    if (Math.floor(Number(abs(exponent)) * size) + 1 > DIGITS) {",
+    find: "if ((Math.floor((Number(abs(exponent)) * size)) + 1) > DIGITS) {",
     replace: "    if (false) {",
     tests: ["src/numbers/tests/exact.test.ts"],
   },
@@ -4809,14 +4809,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a change of assuming cannot state rows with exists",
     file: core("evaluation/special-forms/logic.ts"),
-    find: "            ? Effect.succeed(heldRows(value as LogicForm, goal))",
+    find: "? Effect.succeed(heldRows((value as LogicForm), goal))",
     replace: "            ? notACall(value)",
     tests: ASSUMING_TESTS,
   },
   {
     name: "a library function's wrong argument fails with the decoder's words",
     file: core("modules/lib/shared.ts"),
-    find: "        (values) => operate(...values),\n        refuse\n",
+    find: "((values) => operate(...(values))), refuse",
     replace: "        (values) => operate(...values)\n",
     tests: [
       "src/modules/tests/guard.test.ts",
@@ -4852,7 +4852,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a lambda ignores arguments past its parameters",
     file: core("evaluation/special-forms/lambda.ts"),
-    find: "  if (!rest && args.length !== parameters.length) {",
+    find: "if (!(rest) && (args.length !== parameters.length)) {",
     replace: "  if (!rest && args.length < parameters.length) {",
     tests: ["src/evaluation/tests/special-forms/lambda.test.ts"],
   },
@@ -4933,7 +4933,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "set! changes a binding made outside a rule while it runs",
     file: core("evaluation/special-forms/set.ts"),
-    find: "  return scope === undefined || since === undefined || (scope.made ?? 0) > since",
+    find: "return ((scope === undefined) || (since === undefined)) || ((scope.made ?? 0) > since)",
     replace: "  return true",
     tests: ["src/evaluation/tests/ordered-effects.test.ts"],
   },
@@ -4976,14 +4976,14 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "why tells only the step of a rule body, not an exists the solver decides",
     file: core("logic/explain.ts"),
-    find: '  isForm(goal, "and", "exists") && !hasRoutes(goal)',
+    find: 'isForm(goal, "and", "exists") && !(hasRoutes(goal))',
     replace: "  false",
     tests: ["src/logic/tests/contradiction.test.ts"],
   },
   {
     name: "a match's last pair is its fallback",
     file: core("evaluation/special-forms/match.ts"),
-    find: "  const hasFallback = !isMatchCase(last);",
+    find: "const hasFallback = !(isMatchCase(last));",
     replace: "  const hasFallback = true;",
     tests: ["src/logic/tests/host-functions.test.ts"],
   },
@@ -5085,7 +5085,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a quantity with no unit left stays a record",
     file: core("modules/quantity.ts"),
-    find: "  Object.keys(unit).length === 0 ? value : { value, unit };",
+    find: "(Object.keys(unit)).length === 0 ? value : { value, unit };",
     replace: "  ({ value, unit });",
     tests: ["src/modules/tests/quantity.test.ts"],
   },
@@ -5099,7 +5099,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a watcher is told when nothing came or went",
     file: core("logic/watch.ts"),
-    find: "          if (added.length > 0 || removed.length > 0) {",
+    find: "if (((added).length > 0) || ((removed).length > 0)) {",
     replace: "          if (true) {",
     tests: ["src/logic/tests/watch.test.ts"],
   },
@@ -5143,8 +5143,9 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a test that runs git is picked only for a file it reached",
     file: "packages/metrics/src/affected.json",
-    find: '    ["changed", "?c", "?_"],\n    ["reads_repository", "?t"]',
-    replace: '    ["changed", "?c", "?_"],\n    ["reads_repository", "?c"]',
+    find: '    ["changed", "?c", "?_"],\n    ["reads_repository", "?t"],\n    ["not", ["has_scope", "?t"]]',
+    replace:
+      '    ["changed", "?c", "?_"],\n    ["reads_repository", "?c"],\n    ["not", ["has_scope", "?t"]]',
     package: "metrics",
     tests: ["src/tests/affected.test.ts"],
   },
@@ -5247,7 +5248,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "string/chars splits UTF-16 code units instead of characters",
     file: core("modules/string.ts"),
-    find: "  chars: over([Schema.String], (text): string[] => Array.from(text)),",
+    find: '"chars": over([Schema.String], ((text): string[] => Array.from(text))),',
     replace:
       '  chars: over([Schema.String], (text): string[] => text.split("")),',
     tests: ["src/modules/tests/models.test.ts"],
@@ -5321,7 +5322,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "rule induction ignores induction hypothesis on recursive target atoms",
     file: core("logic/proof.ts"),
-    find: "  if (targetEntry !== undefined) {\n    return { extra: [], primary: targetEntry.schema };\n  }",
+    find: 'if (targetEntry !== undefined) {\n    return { "extra": [], "primary": targetEntry.schema };\n  }',
     replace:
       "  if (false && targetEntry !== undefined) {\n    return { extra: [], primary: targetEntry.schema };\n  }",
     tests: ["src/logic/tests/proof.test.ts"],
@@ -5345,7 +5346,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "bodyNames caches parameters on body AST across lambdas",
     file: core("evaluation/hoisting.ts"),
-    find: "export const bodyNames = (\n  parameters: readonly string[],\n  body: unknown,\n  scope: Scope | undefined\n): readonly string[] => [\n  ...new Set([\n    ...parameters,\n    ...cachedDefined(body, scopeWith(parameters, scope)),\n  ]),\n];",
+    find: "export const bodyNames = (parameters: readonly string[], body: unknown, scope: Scope | undefined): readonly string[] =>\n  [...(new Set([...(parameters), ...(cachedDefined(body, scopeWith(parameters, scope)))]))];",
     replace:
       'export const bodyNames = (\n  parameters: readonly string[],\n  body: unknown,\n  scope: Scope | undefined\n): readonly string[] => {\n  const known = typeof body === "object" && body !== null ? DEFINED.get(body) : undefined;\n  if (known !== undefined) return known;\n  const names = [...new Set([...parameters, ...definedIn(body, scopeWith(parameters, scope))])];\n  if (typeof body === "object" && body !== null) DEFINED.set(body, names);\n  return names;\n};',
     tests: ["src/logic/tests/snapshot.test.ts"],
@@ -5353,7 +5354,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "string/replaceAll interprets JavaScript replacement patterns like $&",
     file: core("modules/string.ts"),
-    find: "(text, search, replacement) => text.replaceAll(search, () => replacement)",
+    find: "(text, search, replacement) => text.replaceAll(search, (() => replacement))",
     replace:
       "(text, search, replacement) => text.replaceAll(search, replacement)",
     tests: ["src/modules/tests/models.test.ts"],
@@ -5420,7 +5421,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "composable why evaluates eagerly inside writing contexts",
     file: core("evaluation/special-forms/logic.ts"),
-    find: "    if (yield* isWriting) {\n      const isTaken = isHeld(scope ?? (yield* LionEnvironmentService));",
+    find: "if (yield* isWriting) {\n    const isTaken = isHeld((scope ?? (yield* LionEnvironmentService)));",
     replace:
       "    if (false) {\n      const isTaken = isHeld(scope ?? (yield* LionEnvironmentService));",
     tests: ["src/logic/tests/why-composable.test.ts"],
@@ -5450,7 +5451,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "string/lessThan reverses comparison order",
     file: core("modules/string.ts"),
-    find: "  lessThan: onTwo((a, b) => a < b),",
+    find: '"lessThan": onTwo(((a, b) => a < b)),',
     replace: "  lessThan: onTwo((a, b) => a > b),",
     tests: ["src/modules/tests/order-and-equality.test.ts"],
   },
@@ -5502,7 +5503,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "time/fromParts ignores timezone offset sign",
     file: core("modules/time.ts"),
-    find: "        BigInt(ms) -\n        BigInt(offsetMinutes) * MS_PER_MINUTE",
+    find: "BigInt(ms)) - (BigInt(offsetMinutes) * MS_PER_MINUTE",
     replace:
       "        BigInt(ms) +\n        BigInt(offsetMinutes) * MS_PER_MINUTE",
     tests: ["src/modules/tests/time.test.ts"],
@@ -5524,7 +5525,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "string/matches? allows unsafe regex flags",
     file: core("modules/string.ts"),
-    find: "  if (!SAFE_FLAGS.test(flags)) {",
+    find: "if (!(SAFE_FLAGS.test(flags))) {",
     replace: "  if (false && !SAFE_FLAGS.test(flags)) {",
     tests: ["src/modules/tests/string-patterns.test.ts"],
   },
@@ -5538,7 +5539,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "graph/lca returns dominated non-lowest common ancestors",
     file: core("modules/graph.ts"),
-    find: "    const dominated = commonKeys.some(\n      (other) => other !== candidate && reach.get(other)?.has(candidate)\n    );",
+    find: "const dominated = commonKeys.some(((other) => (other !== candidate) && (reach.get(other))?.has(candidate)));",
     replace: "    const dominated = false;",
     tests: ["src/logic/tests/graph.test.ts"],
   },
@@ -5553,7 +5554,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "graph/dominators skips iterative refinement after first pass",
     file: core("modules/graph.ts"),
-    find: "      if (nextIdom !== -1 && idom[at] !== nextIdom) {\n        idom[at] = nextIdom;\n        changed = true;\n      }",
+    find: "if ((nextIdom !== -1) && (idom[at] !== nextIdom)) {\n        idom[at] = nextIdom;\n        changed = true;\n      }",
     replace:
       "      if (nextIdom !== -1 && idom[at] !== nextIdom) {\n        idom[at] = nextIdom;\n      }",
     tests: ["src/logic/tests/graph.test.ts"],
@@ -5612,7 +5613,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "dinkelbachEnd returns initial feasible ratio without optimizing",
     file: core("logic/solver.ts"),
-    find: "    if (compare(res.high.value, ZERO) <= 0) {\n      return { strict: false, value: lambda, witness };\n    }",
+    find: 'if (compare(res.high.value, ZERO) <= 0) {\n      return { "strict": false, "value": lambda, witness };\n    }',
     replace:
       "    if (true) {\n      return { strict: false, value: lambda, witness };\n    }",
     tests: ["src/logic/tests/proof-building-v2.test.ts"],
@@ -5620,7 +5621,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "bilinearBounds2d skips edge stationary point check on slanted boundary",
     file: core("logic/solver.ts"),
-    find: "    if (!(isZero(a1) || isZero(b1))) {\n      const denom = multiply(ratio(2n), multiply(k, a1));",
+    find: "if (!((isZero(a1) || isZero(b1)))) {\n      const denom = multiply(ratio(2n), multiply(k, a1));",
     replace:
       "    if (false && !(isZero(a1) || isZero(b1))) {\n      const denom = multiply(ratio(2n), multiply(k, a1));",
     tests: ["src/logic/tests/proof-building-v2.test.ts"],

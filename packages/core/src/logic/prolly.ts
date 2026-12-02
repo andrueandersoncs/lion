@@ -86,7 +86,10 @@ export interface BlockCacheStats {
   readonly hits: number;
   readonly maxBlocks: number;
   readonly misses: number;
+  readonly pinned: number;
+  readonly policy: BlockCachePolicy;
   readonly size: number;
+  readonly tenantCounts?: Readonly<Record<string, number>>;
 }
 
 export interface ProllyRangeOptions {
@@ -117,11 +120,27 @@ export interface ExtractedProllyFacts {
   readonly skippedRelations: readonly string[];
 }
 
+export interface CachedBlockStoreOptions {
+  /** Eviction policy: `"s3-fifo"` (default, scan-resistant), `"sieve"`, or `"lru"`. */
+  readonly policy?: BlockCachePolicy;
+  /** Optional per-tenant relative cache share weights for fair multi-tenant eviction. */
+  readonly tenantWeights?: Readonly<Record<string, number>>;
+}
+
+interface CacheEntry {
+  freq: number;
+  readonly node: ProllyNode;
+  queue: "main" | "small";
+  readonly tenant: string;
+}
+
 export type ProllyNode = ProllyLeafNode | ProllyInternalNode;
 
 export type ProllyBlockFetcher = (
   hashes: readonly string[]
 ) => Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError>;
+
+export type BlockCachePolicy = "lru" | "s3-fifo" | "sieve";
 
 /** Pure in-memory `BlockStore` for embedded hosts, browsers, and tests. */
 export class MemoryBlockStore implements BlockStore {
@@ -148,13 +167,29 @@ export class MemoryBlockStore implements BlockStore {
   }
 }
 
-/** Bounded LRU `BlockStore` cache wrapper so out-of-core spines and Prolly readers keep resident heap memory strictly capped at `maxBlocks`. */
+/** Scan-resistant bounded `BlockStore` cache (`s3-fifo` default, `sieve`, or `lru`) with active-read pinning and per-tenant fair weighted eviction. */
 export class CachedBlockStore implements BlockStore {
-  private readonly cache = new Map<string, ProllyNode>();
+  private readonly cache = new Map<string, CacheEntry>();
+
+  private readonly smallQueue: string[] = [];
+
+  private readonly mainQueue: string[] = [];
+
+  private readonly ghost = new Set<string>();
+
+  private readonly pinned = new Map<string, number>();
+
+  private readonly tenantCounts = new Map<string, number>();
+
+  private readonly tenantWeights: Readonly<Record<string, number>>;
+
+  private readonly policy: BlockCachePolicy;
 
   private readonly maxBlocks: number;
 
   private readonly backing: BlockStore;
+
+  private hand = 0;
 
   private _hits = 0;
 
@@ -162,44 +197,210 @@ export class CachedBlockStore implements BlockStore {
 
   private _evictions = 0;
 
-  constructor(backing: BlockStore, maxBlocks = 256) {
+  constructor(backing: BlockStore, maxBlocks = 256, options: CachedBlockStoreOptions = {  }) {
     this.backing = backing;
     this.maxBlocks = Math.max(1, maxBlocks);
+    this.policy = options.policy ?? "s3-fifo";
+    this.tenantWeights = options.tenantWeights ?? {  };
   }
 
   stats(): BlockCacheStats {
-    return { "evictions": this._evictions, "hits": this._hits, "maxBlocks": this.maxBlocks, "misses": this._misses, "size": this.cache.size };
+    return { "evictions": this._evictions, "hits": this._hits, "maxBlocks": this.maxBlocks, "misses": this._misses, "pinned": this.pinned.size, "policy": this.policy, "size": this.cache.size, "tenantCounts": Object.fromEntries(this.tenantCounts) };
   }
 
   clear(): void {
     this.cache.clear();
+    this.smallQueue.length = 0;
+    this.mainQueue.length = 0;
+    this.ghost.clear();
+    this.tenantCounts.clear();
+    this.hand = 0;
   }
 
-  private remember(hash: string, node: ProllyNode): void {
-    if (this.cache.has(hash)) {
-      this.cache.delete(hash);
-    } else if (this.cache.size >= this.maxBlocks) {
-      const oldest = ((this.cache.keys()).next()).value;
-      if (oldest !== undefined) {
-        this.cache.delete(oldest);
-        this._evictions += 1;
+  /** Pins `hashes` against cache eviction while an active query reads them. */
+  pin(hashes: readonly string[]): void {
+    for (const h of hashes) {
+      this.pinned.set(h, ((this.pinned.get(h) ?? 0) + 1));
+    }
+  }
+
+  /** Releases a prior `pin` reference for `hashes`. */
+  unpin(hashes: readonly string[]): void {
+    for (const h of hashes) {
+      const cur = this.pinned.get(h) ?? 0;
+      cur <= 1 ? this.pinned.delete(h) : this.pinned.set(h, (cur - 1));
+    }
+  }
+
+  private isPinned(hash: string): boolean {
+    return (this.pinned.get(hash) ?? 0) > 0;
+  }
+
+  private dropKey(hash: string, recordGhost: boolean): void {
+    const entry = this.cache.get(hash);
+    if (entry === undefined) {
+      return;
+    }
+    this.cache.delete(hash);
+    const tc = (this.tenantCounts.get(entry.tenant) ?? 1) - 1;
+    tc <= 0 ? this.tenantCounts.delete(entry.tenant) : this.tenantCounts.set(entry.tenant, tc);
+    this._evictions = this._evictions + 1;
+    if (recordGhost) {
+      this.ghost.add(hash);
+      if (this.ghost.size > this.maxBlocks) {
+        const firstGhost = ((this.ghost.values()).next()).value;
+        if (firstGhost !== undefined) {
+          this.ghost.delete(firstGhost);
+        }
       }
     }
-    this.cache.set(hash, node);
   }
 
-  get(hash: string): Effect.Effect<ProllyNode | undefined, LogicError> {
+  private pickOverShareTenant(): string | undefined {
+    if (this.tenantCounts.size <= 1) {
+      return undefined;
+    }
+    let victim = undefined as string | undefined;
+    let worstRatio = -1;
+    for (const [tenant, count] of this.tenantCounts) {
+      const w = Math.max(0.001, (this.tenantWeights[tenant] ?? 1));
+      const ratio = count / w;
+      if (ratio > worstRatio) {
+        worstRatio = ratio;
+        victim = tenant;
+      }
+    }
+    return victim;
+  }
+
+  private evictFromTenant(tenant: string): boolean {
+    for (const [k, e] of this.cache) {
+      if ((e.tenant === tenant) && !(this.isPinned(k))) {
+        this.dropKey(k, true);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private evictLru(): boolean {
+    for (const k of this.cache.keys()) {
+      if (!(this.isPinned(k))) {
+        this.dropKey(k, false);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private evictSieve(): boolean {
+    let budget = (this.mainQueue.length + 1) * 3;
+    while ((this.mainQueue.length > 0) && (budget > 0)) {
+      budget -= 1;
+      if (this.hand >= this.mainQueue.length) {
+        this.hand = 0;
+      }
+      const k = this.mainQueue[this.hand] as string;
+      const entry = this.cache.get(k);
+      if (entry === undefined) {
+        this.mainQueue.splice(this.hand, 1);
+        continue;
+      }
+      if (this.isPinned(k) || (entry.freq > 0)) {
+        if (entry.freq > 0) {
+          entry.freq = entry.freq - 1;
+        }
+        this.hand = this.hand + 1;
+        continue;
+      }
+      this.mainQueue.splice(this.hand, 1);
+      this.dropKey(k, false);
+      return true;
+    }
+    return false;
+  }
+
+  private evictQueue(queue: string[], minLen: number, promote: boolean, recordGhost: boolean): boolean {
+    let budget = (queue.length + 1) * 4;
+    while ((queue.length >= minLen) && (budget > 0)) {
+      budget -= 1;
+      const k = queue.shift();
+      const entry = k === undefined ? undefined : this.cache.get(k);
+      if ((k === undefined) || (entry === undefined)) {
+        continue;
+      }
+      if (this.isPinned(k)) {
+        queue.push(k);
+        continue;
+      }
+      if (entry.freq > 0) {
+        entry.freq = entry.freq - 1;
+        entry.queue = "main";
+        ((promote ? this.mainQueue : queue)).push(k);
+        continue;
+      }
+      this.dropKey(k, recordGhost);
+      return true;
+    }
+    return false;
+  }
+
+  private evictOne(): void {
+    const overTenant = this.pickOverShareTenant();
+    if ((overTenant !== undefined) && this.evictFromTenant(overTenant)) {
+      return;
+    }
+    if (this.policy === "lru") {
+      this.evictLru();
+      return;
+    }
+    if (this.policy === "sieve") {
+      this.evictSieve();
+      return;
+    }
+    const smallCap = Math.max(1, Math.floor((this.maxBlocks / 8)));
+    if (this.evictQueue(this.smallQueue, smallCap, true, true)) {
+      return;
+    }
+    if (this.evictQueue(this.mainQueue, 1, false, false)) {
+      return;
+    }
+    this.evictQueue(this.smallQueue, 1, false, true);
+  }
+
+  private remember(hash: string, node: ProllyNode, tenant = "_default"): void {
+    const existing = this.cache.get(hash);
+    if (existing !== undefined) {
+      existing.freq = Math.min(3, (existing.freq + 1));
+      if (this.policy === "lru") {
+        this.cache.delete(hash);
+        this.cache.set(hash, existing);
+      }
+      return;
+    }
+    if (this.cache.size >= this.maxBlocks) {
+      this.evictOne();
+    }
+    const inGhost = this.ghost.delete(hash);
+    const toMain = (this.policy !== "s3-fifo") || inGhost;
+    const entry = { "freq": 0, node, "queue": toMain ? "main" : "small", tenant } as CacheEntry;
+    this.cache.set(hash, entry);
+    this.tenantCounts.set(tenant, ((this.tenantCounts.get(tenant) ?? 0) + 1));
+    toMain ? this.mainQueue.push(hash) : this.smallQueue.push(hash);
+  }
+
+  get(hash: string, tenant = "_default"): Effect.Effect<ProllyNode | undefined, LogicError> {
     return Effect.gen({ self: this }, function* () {
   const cached = this.cache.get(hash);
   if (cached !== undefined) {
-    this._hits += 1;
-    this.remember(hash, cached);
-    return cached;
+    this._hits = this._hits + 1;
+    this.remember(hash, cached.node, cached.tenant);
+    return cached.node;
   }
-  this._misses += 1;
+  this._misses = this._misses + 1;
   const loaded = yield* this.backing.get(hash);
   if (loaded !== undefined) {
-    this.remember(hash, loaded);
+    this.remember(hash, loaded, tenant);
   }
   return loaded;
 });
@@ -212,9 +413,9 @@ export class CachedBlockStore implements BlockStore {
     return this.backing.has(hash);
   }
 
-  put(hash: string, node: ProllyNode): Effect.Effect<void, LogicError> {
+  put(hash: string, node: ProllyNode, tenant = "_default"): Effect.Effect<void, LogicError> {
     return Effect.map(this.backing.put(hash, node), (() => {
-  this.remember(hash, node);
+  return this.remember(hash, node, tenant);
 }));
   }
 }

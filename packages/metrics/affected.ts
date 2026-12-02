@@ -92,7 +92,7 @@ const git = (...words: string[]) =>
     .filter((line) => line !== "");
 
 /** Maps any changed `specs/*.lion.json` file to its declared generated target `.ts` path. */
-const expandSpecTargets = (files: readonly string[]): string[] => {
+export const expandSpecTargets = (files: readonly string[]): string[] => {
   const expanded = new Set(files);
   for (const file of files) {
     if (!(file.startsWith("specs/") && file.endsWith(".lion.json"))) {
@@ -302,7 +302,7 @@ const check = async ({ ask, checked }: Context) => {
   process.exitCode = unsound === 0 ? 0 : 1;
 };
 
-const mapPackagesOf = (map: ReachMap): string[] => [
+export const mapPackagesOf = (map: ReachMap): string[] => [
   ...new Set([
     ...map.tests.map((t) => t.package),
     ...map.tests.flatMap((t) => t.packages),
@@ -829,4 +829,6 @@ const main = async () => {
   }
 };
 
-await main();
+if (import.meta.main) {
+  await main();
+}

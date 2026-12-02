@@ -102,15 +102,18 @@
     "ProllyDiff": "{\n  readonly added: readonly ProllyEntry[];\n  readonly removed: readonly ProllyEntry[];\n  readonly updated: readonly ProllyDiffEntry[];\n}",
     "ProllyOptions": "{\n  /** Minimum entries before a probabilistic chunk split can trigger. */\n  readonly minChunkEntries?: number;\n  /** Target average entries per chunk (default 32). */\n  readonly targetChunkEntries?: number;\n}",
     "BlockStore": "{\n  readonly get: (\n    hash: string\n  ) => Effect.Effect<ProllyNode | undefined, LogicError>;\n  readonly has: (hash: string) => Effect.Effect<boolean, LogicError>;\n  readonly put: (\n    hash: string,\n    node: ProllyNode\n  ) => Effect.Effect<void, LogicError>;\n}",
-    "BlockCacheStats": "{\n  readonly evictions: number;\n  readonly hits: number;\n  readonly maxBlocks: number;\n  readonly misses: number;\n  readonly size: number;\n}",
+    "BlockCacheStats": "{\n  readonly evictions: number;\n  readonly hits: number;\n  readonly maxBlocks: number;\n  readonly misses: number;\n  readonly pinned: number;\n  readonly policy: BlockCachePolicy;\n  readonly size: number;\n  readonly tenantCounts?: Readonly<Record<string, number>>;\n}",
     "ProllyRangeOptions": "{\n  /** Exclusive upper bound on keys. */\n  readonly endKey?: string;\n  /** Maximum number of entries to return. */\n  readonly limit?: number;\n  /** Convenience prefix filter (equivalent to `[prefix, prefix + \"\\uffff\")`). */\n  readonly prefix?: string;\n  /** Inclusive lower bound on keys. */\n  readonly startKey?: string;\n}",
     "private:DiffAcc": "{\n  readonly afterLeaves: ProllyEntry[];\n  readonly beforeLeaves: ProllyEntry[];\n  readonly store: BlockStore;\n}",
     "ProllySyncResult": "{\n  readonly diff: ProllyDiff;\n  readonly fetchedBlocks: number;\n  readonly roundTrips: number;\n}",
-    "ExtractedProllyFacts": "{\n  readonly facts: readonly (readonly unknown[])[];\n  readonly skippedRelations: readonly string[];\n}"
+    "ExtractedProllyFacts": "{\n  readonly facts: readonly (readonly unknown[])[];\n  readonly skippedRelations: readonly string[];\n}",
+    "CachedBlockStoreOptions": "{\n  /** Eviction policy: `\"s3-fifo\"` (default, scan-resistant), `\"sieve\"`, or `\"lru\"`. */\n  readonly policy?: BlockCachePolicy;\n  /** Optional per-tenant relative cache share weights for fair multi-tenant eviction. */\n  readonly tenantWeights?: Readonly<Record<string, number>>;\n}",
+    "private:CacheEntry": "{\n  freq: number;\n  readonly node: ProllyNode;\n  queue: \"main\" | \"small\";\n  readonly tenant: string;\n}"
   },
   "types": {
     "ProllyNode": "ProllyLeafNode | ProllyInternalNode",
-    "ProllyBlockFetcher": "(\n  hashes: readonly string[]\n) => Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError>"
+    "ProllyBlockFetcher": "(\n  hashes: readonly string[]\n) => Effect.Effect<Readonly<Record<string, ProllyNode>>, LogicError>",
+    "BlockCachePolicy": "\"lru\" | \"s3-fifo\" | \"sieve\""
   },
   "classes": [
     {
@@ -285,7 +288,7 @@
     },
     {
       "name": "CachedBlockStore",
-      "doc": "Bounded LRU `BlockStore` cache wrapper so out-of-core spines and Prolly readers keep resident heap memory strictly capped at `maxBlocks`.",
+      "doc": "Scan-resistant bounded `BlockStore` cache (`s3-fifo` default, `sieve`, or `lru`) with active-read pinning and per-tenant fair weighted eviction.",
       "implements": "BlockStore",
       "fields": [
         {
@@ -293,8 +296,58 @@
           "modifiers": "private readonly",
           "init": [
             "new",
-            "Map<string, ProllyNode>"
+            "Map<string, CacheEntry>"
           ]
+        },
+        {
+          "name": "smallQueue",
+          "modifiers": "private readonly",
+          "type": "string[]",
+          "init": [
+            "array/make"
+          ]
+        },
+        {
+          "name": "mainQueue",
+          "modifiers": "private readonly",
+          "type": "string[]",
+          "init": [
+            "array/make"
+          ]
+        },
+        {
+          "name": "ghost",
+          "modifiers": "private readonly",
+          "init": [
+            "new",
+            "Set<string>"
+          ]
+        },
+        {
+          "name": "pinned",
+          "modifiers": "private readonly",
+          "init": [
+            "new",
+            "Map<string, number>"
+          ]
+        },
+        {
+          "name": "tenantCounts",
+          "modifiers": "private readonly",
+          "init": [
+            "new",
+            "Map<string, number>"
+          ]
+        },
+        {
+          "name": "tenantWeights",
+          "modifiers": "private readonly",
+          "type": "Readonly<Record<string, number>>"
+        },
+        {
+          "name": "policy",
+          "modifiers": "private readonly",
+          "type": "BlockCachePolicy"
         },
         {
           "name": "maxBlocks",
@@ -305,6 +358,11 @@
           "name": "backing",
           "modifiers": "private readonly",
           "type": "BlockStore"
+        },
+        {
+          "name": "hand",
+          "modifiers": "private",
+          "init": 0
         },
         {
           "name": "_hits",
@@ -333,8 +391,15 @@
             ],
             [
               "maxBlocks",
-              "",
+              "number",
               256
+            ],
+            [
+              "options",
+              "CachedBlockStoreOptions",
+              [
+                "object/spread"
+              ]
             ]
           ],
           "body": [
@@ -358,6 +423,36 @@
                 "max",
                 1,
                 "maxBlocks"
+              ]
+            ],
+            [
+              "set-prop!",
+              "this",
+              "policy",
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "policy"
+                ],
+                "s3-fifo"
+              ]
+            ],
+            [
+              "set-prop!",
+              "this",
+              "tenantWeights",
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "tenantWeights"
+                ],
+                [
+                  "object/spread"
+                ]
               ]
             ]
           ]
@@ -410,6 +505,28 @@
                 ],
                 [
                   "kv",
+                  "pinned",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "pinned"
+                    ],
+                    "size"
+                  ]
+                ],
+                [
+                  "kv",
+                  "policy",
+                  [
+                    ".",
+                    "this",
+                    "policy"
+                  ]
+                ],
+                [
+                  "kv",
                   "size",
                   [
                     ".",
@@ -419,6 +536,23 @@
                       "cache"
                     ],
                     "size"
+                  ]
+                ],
+                [
+                  "kv",
+                  "tenantCounts",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "fromEntries",
+                    [
+                      ".",
+                      "this",
+                      "tenantCounts"
+                    ]
                   ]
                 ]
               ]
@@ -432,37 +566,236 @@
           "body": [
             "begin",
             [
-              "stmt",
+              ".call",
               [
-                ".call",
-                [
-                  ".",
-                  "this",
-                  "cache"
-                ],
-                "clear"
-              ]
+                ".",
+                "this",
+                "cache"
+              ],
+              "clear"
+            ],
+            [
+              "set-prop!",
+              [
+                ".",
+                "this",
+                "smallQueue"
+              ],
+              "length",
+              0
+            ],
+            [
+              "set-prop!",
+              [
+                ".",
+                "this",
+                "mainQueue"
+              ],
+              "length",
+              0
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "ghost"
+              ],
+              "clear"
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "tenantCounts"
+              ],
+              "clear"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "hand",
+              0
             ]
           ]
         },
         {
-          "modifiers": "private",
-          "name": "remember",
+          "doc": "Pins `hashes` against cache eviction while an active query reads them.",
+          "name": "pin",
           "params": [
             [
-              "hash",
-              "string"
-            ],
-            [
-              "node",
-              "ProllyNode"
+              "hashes",
+              "readonly string[]"
             ]
           ],
           "returns": "void",
           "body": [
             "begin",
             [
-              "if",
+              "for-of",
+              "h",
+              "hashes",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "pinned"
+                ],
+                "set",
+                "h",
+                [
+                  "number/add",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "pinned"
+                      ],
+                      "get",
+                      "h"
+                    ],
+                    0
+                  ],
+                  1
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Releases a prior `pin` reference for `hashes`.",
+          "name": "unpin",
+          "params": [
+            [
+              "hashes",
+              "readonly string[]"
+            ]
+          ],
+          "returns": "void",
+          "body": [
+            "begin",
+            [
+              "for-of",
+              "h",
+              "hashes",
+              [
+                "define",
+                "cur",
+                [
+                  "??",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "pinned"
+                    ],
+                    "get",
+                    "h"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "number/lessThanOrEqualTo",
+                    "cur",
+                    1
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "pinned"
+                    ],
+                    "delete",
+                    "h"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "pinned"
+                    ],
+                    "set",
+                    "h",
+                    [
+                      "number/subtract",
+                      "cur",
+                      1
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "isPinned",
+          "modifiers": "private",
+          "params": [
+            [
+              "hash",
+              "string"
+            ]
+          ],
+          "returns": "boolean",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "number/greaterThan",
+                [
+                  "??",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "pinned"
+                    ],
+                    "get",
+                    "hash"
+                  ],
+                  0
+                ],
+                0
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "dropKey",
+          "modifiers": "private",
+          "params": [
+            [
+              "hash",
+              "string"
+            ],
+            [
+              "recordGhost",
+              "boolean"
+            ]
+          ],
+          "returns": "void",
+          "body": [
+            "begin",
+            [
+              "define",
+              "entry",
               [
                 ".call",
                 [
@@ -470,9 +803,121 @@
                   "this",
                   "cache"
                 ],
-                "has",
+                "get",
                 "hash"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "entry",
+                [
+                  "undefined"
+                ]
               ],
+              [
+                "begin",
+                [
+                  "return"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "cache"
+              ],
+              "delete",
+              "hash"
+            ],
+            [
+              "define",
+              "tc",
+              [
+                "number/subtract",
+                [
+                  "??",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "tenantCounts"
+                    ],
+                    "get",
+                    [
+                      ".",
+                      "entry",
+                      "tenant"
+                    ]
+                  ],
+                  1
+                ],
+                1
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/lessThanOrEqualTo",
+                  "tc",
+                  0
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "tenantCounts"
+                  ],
+                  "delete",
+                  [
+                    ".",
+                    "entry",
+                    "tenant"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "tenantCounts"
+                  ],
+                  "set",
+                  [
+                    ".",
+                    "entry",
+                    "tenant"
+                  ],
+                  "tc"
+                ]
+              ]
+            ],
+            [
+              "set-prop!",
+              "this",
+              "_evictions",
+              [
+                "number/add",
+                [
+                  ".",
+                  "this",
+                  "_evictions"
+                ],
+                1
+              ]
+            ],
+            [
+              "if",
+              "recordGhost",
               [
                 "begin",
                 [
@@ -480,10 +925,385 @@
                   [
                     ".",
                     "this",
-                    "cache"
+                    "ghost"
                   ],
-                  "delete",
+                  "add",
                   "hash"
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "ghost"
+                      ],
+                      "size"
+                    ],
+                    [
+                      ".",
+                      "this",
+                      "maxBlocks"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "firstGhost",
+                      [
+                        ".",
+                        [
+                          ".call",
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "this",
+                              "ghost"
+                            ],
+                            "values"
+                          ],
+                          "next"
+                        ],
+                        "value"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "not",
+                        [
+                          "=",
+                          "firstGhost",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "begin",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "this",
+                            "ghost"
+                          ],
+                          "delete",
+                          "firstGhost"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "pickOverShareTenant",
+          "modifiers": "private",
+          "params": [],
+          "returns": "string | undefined",
+          "body": [
+            "begin",
+            [
+              "if",
+              [
+                "number/lessThanOrEqualTo",
+                [
+                  ".",
+                  [
+                    ".",
+                    "this",
+                    "tenantCounts"
+                  ],
+                  "size"
+                ],
+                1
+              ],
+              [
+                "begin",
+                [
+                  "return",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "let",
+              "victim",
+              [
+                "as",
+                [
+                  "undefined"
+                ],
+                "string | undefined"
+              ]
+            ],
+            [
+              "let",
+              "worstRatio",
+              -1
+            ],
+            [
+              "for-of",
+              [
+                "tenant",
+                "count"
+              ],
+              [
+                ".",
+                "this",
+                "tenantCounts"
+              ],
+              [
+                "define",
+                "w",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "max",
+                  0.001,
+                  [
+                    "??",
+                    [
+                      "index",
+                      [
+                        ".",
+                        "this",
+                        "tenantWeights"
+                      ],
+                      "tenant"
+                    ],
+                    1
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "ratio",
+                [
+                  "number/divide",
+                  "count",
+                  "w"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  "ratio",
+                  "worstRatio"
+                ],
+                [
+                  "begin",
+                  [
+                    "set!",
+                    "worstRatio",
+                    "ratio"
+                  ],
+                  [
+                    "set!",
+                    "victim",
+                    "tenant"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              "victim"
+            ]
+          ]
+        },
+        {
+          "name": "evictFromTenant",
+          "modifiers": "private",
+          "params": [
+            [
+              "tenant",
+              "string"
+            ]
+          ],
+          "returns": "boolean",
+          "body": [
+            "begin",
+            [
+              "for-of",
+              [
+                "k",
+                "e"
+              ],
+              [
+                ".",
+                "this",
+                "cache"
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "e",
+                      "tenant"
+                    ],
+                    "tenant"
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "this",
+                      "isPinned",
+                      "k"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "this",
+                    "dropKey",
+                    "k",
+                    true
+                  ],
+                  [
+                    "return",
+                    true
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              false
+            ]
+          ]
+        },
+        {
+          "name": "evictLru",
+          "modifiers": "private",
+          "params": [],
+          "returns": "boolean",
+          "body": [
+            "begin",
+            [
+              "for-of",
+              "k",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "cache"
+                ],
+                "keys"
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "this",
+                    "isPinned",
+                    "k"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "this",
+                    "dropKey",
+                    "k",
+                    false
+                  ],
+                  [
+                    "return",
+                    true
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              false
+            ]
+          ]
+        },
+        {
+          "name": "evictSieve",
+          "modifiers": "private",
+          "params": [],
+          "returns": "boolean",
+          "body": [
+            "begin",
+            [
+              "let",
+              "budget",
+              [
+                "number/multiply",
+                [
+                  "number/add",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "mainQueue"
+                    ],
+                    "length"
+                  ],
+                  1
+                ],
+                3
+              ]
+            ],
+            [
+              "while",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "mainQueue"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "budget",
+                  0
+                ]
+              ],
+              [
+                "set!",
+                "budget",
+                [
+                  "number/subtract",
+                  "budget",
+                  1
                 ]
               ],
               [
@@ -492,83 +1312,634 @@
                   "number/greaterThanOrEqualTo",
                   [
                     ".",
-                    [
-                      ".",
-                      "this",
-                      "cache"
-                    ],
-                    "size"
+                    "this",
+                    "hand"
                   ],
                   [
                     ".",
-                    "this",
-                    "maxBlocks"
+                    [
+                      ".",
+                      "this",
+                      "mainQueue"
+                    ],
+                    "length"
                   ]
                 ],
                 [
                   "begin",
                   [
-                    "define",
-                    "oldest",
+                    "set-prop!",
+                    "this",
+                    "hand",
+                    0
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "k",
+                [
+                  "as",
+                  [
+                    "index",
                     [
                       ".",
-                      [
-                        ".call",
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "this",
-                            "cache"
-                          ],
-                          "keys"
-                        ],
-                        "next"
-                      ],
-                      "value"
+                      "this",
+                      "mainQueue"
+                    ],
+                    [
+                      ".",
+                      "this",
+                      "hand"
                     ]
                   ],
+                  "string"
+                ]
+              ],
+              [
+                "define",
+                "entry",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "cache"
+                  ],
+                  "get",
+                  "k"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "entry",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "mainQueue"
+                    ],
+                    "splice",
+                    [
+                      ".",
+                      "this",
+                      "hand"
+                    ],
+                    1
+                  ],
+                  [
+                    "continue"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    ".call",
+                    "this",
+                    "isPinned",
+                    "k"
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "entry",
+                      "freq"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "begin",
                   [
                     "if",
                     [
-                      "not",
+                      "number/greaterThan",
                       [
-                        "=",
-                        "oldest",
-                        [
-                          "undefined"
-                        ]
-                      ]
+                        ".",
+                        "entry",
+                        "freq"
+                      ],
+                      0
                     ],
                     [
                       "begin",
                       [
-                        ".call",
+                        "set-prop!",
+                        "entry",
+                        "freq",
                         [
-                          ".",
-                          "this",
-                          "cache"
-                        ],
-                        "delete",
-                        "oldest"
-                      ],
-                      [
-                        "assign",
-                        [
-                          ".",
-                          "this",
-                          "_evictions"
-                        ],
-                        "+=",
-                        1
+                          "number/subtract",
+                          [
+                            ".",
+                            "entry",
+                            "freq"
+                          ],
+                          1
+                        ]
                       ]
                     ]
+                  ],
+                  [
+                    "set-prop!",
+                    "this",
+                    "hand",
+                    [
+                      "number/add",
+                      [
+                        ".",
+                        "this",
+                        "hand"
+                      ],
+                      1
+                    ]
+                  ],
+                  [
+                    "continue"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "mainQueue"
+                ],
+                "splice",
+                [
+                  ".",
+                  "this",
+                  "hand"
+                ],
+                1
+              ],
+              [
+                ".call",
+                "this",
+                "dropKey",
+                "k",
+                false
+              ],
+              [
+                "return",
+                true
+              ]
+            ],
+            [
+              "return",
+              false
+            ]
+          ]
+        },
+        {
+          "name": "evictQueue",
+          "modifiers": "private",
+          "params": [
+            [
+              "queue",
+              "string[]"
+            ],
+            [
+              "minLen",
+              "number"
+            ],
+            [
+              "promote",
+              "boolean"
+            ],
+            [
+              "recordGhost",
+              "boolean"
+            ]
+          ],
+          "returns": "boolean",
+          "body": [
+            "begin",
+            [
+              "let",
+              "budget",
+              [
+                "number/multiply",
+                [
+                  "number/add",
+                  [
+                    ".",
+                    "queue",
+                    "length"
+                  ],
+                  1
+                ],
+                4
+              ]
+            ],
+            [
+              "while",
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "queue",
+                    "length"
+                  ],
+                  "minLen"
+                ],
+                [
+                  "number/greaterThan",
+                  "budget",
+                  0
+                ]
+              ],
+              [
+                "set!",
+                "budget",
+                [
+                  "number/subtract",
+                  "budget",
+                  1
+                ]
+              ],
+              [
+                "define",
+                "k",
+                [
+                  ".call",
+                  "queue",
+                  "shift"
+                ]
+              ],
+              [
+                "define",
+                "entry",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      "k",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "cache"
+                      ],
+                      "get",
+                      "k"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "=",
+                    "k",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "entry",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "continue"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".call",
+                  "this",
+                  "isPinned",
+                  "k"
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "queue",
+                    "push",
+                    "k"
+                  ],
+                  [
+                    "continue"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "entry",
+                    "freq"
+                  ],
+                  0
+                ],
+                [
+                  "begin",
+                  [
+                    "set-prop!",
+                    "entry",
+                    "freq",
+                    [
+                      "number/subtract",
+                      [
+                        ".",
+                        "entry",
+                        "freq"
+                      ],
+                      1
+                    ]
+                  ],
+                  [
+                    "set-prop!",
+                    "entry",
+                    "queue",
+                    "main"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "cond",
+                      [
+                        "promote",
+                        [
+                          ".",
+                          "this",
+                          "mainQueue"
+                        ]
+                      ],
+                      [
+                        "else",
+                        "queue"
+                      ]
+                    ],
+                    "push",
+                    "k"
+                  ],
+                  [
+                    "continue"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "this",
+                "dropKey",
+                "k",
+                "recordGhost"
+              ],
+              [
+                "return",
+                true
+              ]
+            ],
+            [
+              "return",
+              false
+            ]
+          ]
+        },
+        {
+          "name": "evictOne",
+          "modifiers": "private",
+          "params": [],
+          "returns": "void",
+          "body": [
+            "begin",
+            [
+              "define",
+              "overTenant",
+              [
+                ".call",
+                "this",
+                "pickOverShareTenant"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "overTenant",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "this",
+                  "evictFromTenant",
+                  "overTenant"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "return"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "this",
+                  "policy"
+                ],
+                "lru"
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "this",
+                  "evictLru"
+                ],
+                [
+                  "return"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "this",
+                  "policy"
+                ],
+                "sieve"
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "this",
+                  "evictSieve"
+                ],
+                [
+                  "return"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "smallCap",
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                1,
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "floor",
+                  [
+                    "number/divide",
+                    [
+                      ".",
+                      "this",
+                      "maxBlocks"
+                    ],
+                    8
                   ]
                 ]
               ]
             ],
             [
-              "stmt",
+              "if",
+              [
+                ".call",
+                "this",
+                "evictQueue",
+                [
+                  ".",
+                  "this",
+                  "smallQueue"
+                ],
+                "smallCap",
+                true,
+                true
+              ],
+              [
+                "begin",
+                [
+                  "return"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "this",
+                "evictQueue",
+                [
+                  ".",
+                  "this",
+                  "mainQueue"
+                ],
+                1,
+                false,
+                false
+              ],
+              [
+                "begin",
+                [
+                  "return"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "this",
+              "evictQueue",
+              [
+                ".",
+                "this",
+                "smallQueue"
+              ],
+              1,
+              false,
+              true
+            ]
+          ]
+        },
+        {
+          "name": "remember",
+          "modifiers": "private",
+          "params": [
+            [
+              "hash",
+              "string"
+            ],
+            [
+              "node",
+              "ProllyNode"
+            ],
+            [
+              "tenant",
+              "string",
+              "_default"
+            ]
+          ],
+          "returns": "void",
+          "body": [
+            "begin",
+            [
+              "define",
+              "existing",
               [
                 ".call",
                 [
@@ -576,9 +1947,257 @@
                   "this",
                   "cache"
                 ],
-                "set",
-                "hash",
-                "node"
+                "get",
+                "hash"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  "existing",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "set-prop!",
+                  "existing",
+                  "freq",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "min",
+                    3,
+                    [
+                      "number/add",
+                      [
+                        ".",
+                        "existing",
+                        "freq"
+                      ],
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "this",
+                      "policy"
+                    ],
+                    "lru"
+                  ],
+                  [
+                    "begin",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "cache"
+                      ],
+                      "delete",
+                      "hash"
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "cache"
+                      ],
+                      "set",
+                      "hash",
+                      "existing"
+                    ]
+                  ]
+                ],
+                [
+                  "return"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  [
+                    ".",
+                    "this",
+                    "cache"
+                  ],
+                  "size"
+                ],
+                [
+                  ".",
+                  "this",
+                  "maxBlocks"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "this",
+                  "evictOne"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "inGhost",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "ghost"
+                ],
+                "delete",
+                "hash"
+              ]
+            ],
+            [
+              "define",
+              "toMain",
+              [
+                "or",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "this",
+                      "policy"
+                    ],
+                    "s3-fifo"
+                  ]
+                ],
+                "inGhost"
+              ]
+            ],
+            [
+              "define",
+              "entry",
+              [
+                "as",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "freq",
+                    0
+                  ],
+                  [
+                    "kv",
+                    "node",
+                    "node"
+                  ],
+                  [
+                    "kv",
+                    "queue",
+                    [
+                      "cond",
+                      [
+                        "toMain",
+                        "main"
+                      ],
+                      [
+                        "else",
+                        "small"
+                      ]
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "tenant",
+                    "tenant"
+                  ]
+                ],
+                "CacheEntry"
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "cache"
+              ],
+              "set",
+              "hash",
+              "entry"
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "tenantCounts"
+              ],
+              "set",
+              "tenant",
+              [
+                "number/add",
+                [
+                  "??",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "tenantCounts"
+                    ],
+                    "get",
+                    "tenant"
+                  ],
+                  0
+                ],
+                1
+              ]
+            ],
+            [
+              "cond",
+              [
+                "toMain",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "mainQueue"
+                  ],
+                  "push",
+                  "hash"
+                ]
+              ],
+              [
+                "else",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "smallQueue"
+                  ],
+                  "push",
+                  "hash"
+                ]
               ]
             ]
           ]
@@ -589,6 +2208,11 @@
             [
               "hash",
               "string"
+            ],
+            [
+              "tenant",
+              "string",
+              "_default"
             ]
           ],
           "returns": "Effect.Effect<ProllyNode | undefined, LogicError>",
@@ -628,37 +2252,58 @@
                   [
                     "begin",
                     [
-                      "assign",
+                      "set-prop!",
+                      "this",
+                      "_hits",
                       [
-                        ".",
-                        "this",
-                        "_hits"
-                      ],
-                      "+=",
-                      1
+                        "number/add",
+                        [
+                          ".",
+                          "this",
+                          "_hits"
+                        ],
+                        1
+                      ]
                     ],
                     [
                       ".call",
                       "this",
                       "remember",
                       "hash",
-                      "cached"
+                      [
+                        ".",
+                        "cached",
+                        "node"
+                      ],
+                      [
+                        ".",
+                        "cached",
+                        "tenant"
+                      ]
                     ],
                     [
                       "return",
-                      "cached"
+                      [
+                        ".",
+                        "cached",
+                        "node"
+                      ]
                     ]
                   ]
                 ],
                 [
-                  "assign",
+                  "set-prop!",
+                  "this",
+                  "_misses",
                   [
-                    ".",
-                    "this",
-                    "_misses"
-                  ],
-                  "+=",
-                  1
+                    "number/add",
+                    [
+                      ".",
+                      "this",
+                      "_misses"
+                    ],
+                    1
+                  ]
                 ],
                 [
                   "define",
@@ -696,7 +2341,8 @@
                       "this",
                       "remember",
                       "hash",
-                      "loaded"
+                      "loaded",
+                      "tenant"
                     ]
                   ]
                 ],
@@ -769,6 +2415,11 @@
             [
               "node",
               "ProllyNode"
+            ],
+            [
+              "tenant",
+              "string",
+              "_default"
             ]
           ],
           "returns": "Effect.Effect<void, LogicError>",
@@ -797,14 +2448,12 @@
                   [
                     "begin",
                     [
-                      "stmt",
-                      [
-                        ".call",
-                        "this",
-                        "remember",
-                        "hash",
-                        "node"
-                      ]
+                      ".call",
+                      "this",
+                      "remember",
+                      "hash",
+                      "node",
+                      "tenant"
                     ]
                   ]
                 ]

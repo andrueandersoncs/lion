@@ -390,6 +390,46 @@
   ],
   [
     "relation",
+    "code_guarantee_limit",
+    ["name", "value"],
+    {
+      "certified": true,
+      "description": "Runtime numeric limit default extracted from CLI admission and core object-store code",
+      "key": ["name"]
+    }
+  ],
+  [
+    "relation",
+    "guarantee_limit",
+    ["name", "value"],
+    {
+      "certified": true,
+      "description": "Documented numeric limit default in docs-model/pages/reference/guarantees.json",
+      "key": ["name"]
+    }
+  ],
+  [
+    "relation",
+    "code_guarantee_error",
+    ["code", "status", "retryable"],
+    {
+      "certified": true,
+      "description": "HTTP error code contract entry extracted from packages/cli/src/admission.ts",
+      "key": ["code"]
+    }
+  ],
+  [
+    "relation",
+    "guarantee_error",
+    ["code", "status", "retryable"],
+    {
+      "certified": true,
+      "description": "Documented HTTP error code contract entry in docs-model/pages/reference/guarantees.json",
+      "key": ["code"]
+    }
+  ],
+  [
+    "relation",
     "mutation_catalog",
     ["total", "stale"],
     {
@@ -473,6 +513,7 @@
     ["pure_kernel_file", "packages/core/src/logic/pdr-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/prolly-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/query-options-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/search-index-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/spine-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/logic/weights-kernel.ts"],
     ["pure_kernel_file", "packages/core/src/modules/graph-kernel.ts"],
@@ -481,7 +522,7 @@
     ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
     ["complexity_ceiling", 14],
     ["spec_coverage_floor", 37, 379, 110],
-    ["mutation_stale_ceiling", 353]
+    ["mutation_stale_ceiling", 185]
   ],
   ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
   [
@@ -805,6 +846,50 @@
         ["number/toString", "?min_ut"]
       ]
     ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "guarantee-limit-drift",
+      "?name",
+      "docs-model/pages/reference/guarantees.json"
+    ],
+    ["code_guarantee_limit", "?name", "?val"],
+    ["not", ["guarantee_limit", "?name", "?val"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "stale-guarantee-limit",
+      "?name",
+      "docs-model/pages/reference/guarantees.json"
+    ],
+    ["guarantee_limit", "?name", "?val"],
+    ["not", ["code_guarantee_limit", "?name", "?val"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "guarantee-error-drift",
+      "?code",
+      "docs-model/pages/reference/guarantees.json"
+    ],
+    ["code_guarantee_error", "?code", "?status", "?retry"],
+    ["not", ["guarantee_error", "?code", "?status", "?retry"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "stale-guarantee-error",
+      "?code",
+      "docs-model/pages/reference/guarantees.json"
+    ],
+    ["guarantee_error", "?code", "?status", "?retry"],
+    ["not", ["code_guarantee_error", "?code", "?status", "?retry"]]
   ],
   [
     "rule",
