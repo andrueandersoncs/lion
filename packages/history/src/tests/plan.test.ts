@@ -22,6 +22,8 @@ import {
   formatNotesSchemaError,
   formatPlanReport,
   formatSaysSchemaHint,
+  PROBE_ALIAS_SUGGESTIONS,
+  PROBE_BUILTIN_CHEATSHEET,
   parseNewNoteArgs,
   probeFailureHint,
   probePathsOf,
@@ -594,6 +596,7 @@ describe("plan evaluation in Lion", () => {
         try {
           const first = writePlanScaffold(dir, { area, topic });
           expect(first.ok).toBe(true);
+          expect(first.text).toContain(PROBE_BUILTIN_CHEATSHEET);
           expect(
             existsSync(join(dir, "history", "notes", `${topic}.json`))
           ).toBe(true);
@@ -617,6 +620,59 @@ describe("plan evaluation in Lion", () => {
         }
       }),
     { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "probeFailureHint maps every PROBE_ALIAS_SUGGESTIONS mistake to its canonical stdlib builtin, hints variadic and/or on binary arity errors, and appends PROBE_BUILTIN_CHEATSHEET on generic unbound names",
+    {
+      aliasKey: Arbitrary.schema(
+        Schema.Literals(
+          Object.keys(PROBE_ALIAS_SUGGESTIONS) as [string, ...string[]]
+        )
+      ),
+      boolOp: Arbitrary.schema(Schema.Literals(["boolean/and", "boolean/or"])),
+    },
+    ({ aliasKey, boolOp }) => {
+      const replacement = PROBE_ALIAS_SUGGESTIONS[aliasKey];
+      const aliasProbe: Probe = {
+        area: "record",
+        case: "alias-case",
+        program: ["begin", [aliasKey, 1, 2]],
+      };
+      const aliasHint = probeFailureHint(
+        aliasProbe,
+        "error",
+        `error: Nothing is bound to "${aliasKey}".`
+      );
+      expect(aliasHint).toContain(replacement);
+      expect(aliasHint).toContain(aliasKey);
+
+      const quotedProbe: Probe = {
+        area: "record",
+        case: "quoted-case",
+        program: ["begin", ["quote", [aliasKey, 1, 2]], ["foo/missing", 1]],
+      };
+      const genericHint = probeFailureHint(
+        quotedProbe,
+        "error",
+        'error: Nothing is bound to "foo/missing".'
+      );
+      expect(genericHint).toContain(PROBE_BUILTIN_CHEATSHEET);
+
+      const arityProbe: Probe = {
+        area: "record",
+        case: "arity-case",
+        program: [boolOp, true, true, true],
+      };
+      const arityHint = probeFailureHint(
+        arityProbe,
+        "error",
+        `error: "${boolOp}" takes 2 arguments but got 3.`
+      );
+      expect(arityHint).toContain('["and", ...]');
+      expect(arityHint).toContain('["or", ...]');
+    },
+    { arbitrary: { runs: 28 } }
   );
 
   it.prop(

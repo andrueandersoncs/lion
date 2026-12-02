@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 410 questions have been decided, 210 records explain them, and of what the records assert, 1105 hold when Lion is run, 0 are broken, 581 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 411 questions have been decided, 211 records explain them, and of what the records assert, 1107 hold when Lion is run, 0 are broken, 582 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -409,6 +409,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`precommit-runs-ultracite-before-affected-tests`](#precommit-runs-ultracite-before-affected-tests) | `fail-fast-ultracite-before-typecheck-and-affected` | [Fail-fast pre-commit Ultracite lint, merge-main lockfile install sync, keyword-safe mutation.test.ts generator, and shared cleanGitEnv test reuse](#precommit-failfast-lint-lockfile-install-and-test-hygiene) |
 | 2026-12-02 | [`merge-resilience-anti-recurrence`](#merge-resilience-anti-recurrence) | `mechanical-merge-main-install-reanchor-conflict-target-and-message-rules-union-merge` | [Eliminate four recurring merge-resilience friction classes: automatic lockfile install and mutation re-anchoring in merge-main, conflict-resilient spec target discovery in regen, and 3-way semantic union merge for message-rules.json](#merge-resilience-anti-recurrence) |
 | 2026-12-02 | [`precommit-worktree-manifest-dups-and-weights-timeout`](#precommit-worktree-manifest-dups-and-weights-timeout) | `worktree-safe-precommit-manifest-dup-policy-and-load-scaled-weights` | [Harden pre-commit staging against transient core.bare flips, enforce duplicate-key policy across workspace package.json manifests, and load-scale weights.test.ts timeout](#precommit-worktree-manifest-dups-and-weights-timeout) |
+| 2026-12-02 | [`probe-stdlib-hints-and-cheatsheet`](#probe-stdlib-hints-and-cheatsheet) | `targeted-probe-alias-hints-and-scaffold-cheatsheet` | [Probe stdlib rewrite hints and cheatsheet in history plan/new-note, plus responsibility-split merge-main test suites](#probe-stdlib-hints-and-split-merge-main-tests) |
 | 2026-12-02 | [`unified-semantic-union-merge-registry`](#unified-semantic-union-merge-registry) | `single-declarative-semantic-union-registry-with-research-readme-table-merger-and-policy-parity-gate` | [Unify all semantic-union merge drivers into a single declarative registry, add semantic 3-way table merging for research/README.md, and enforce .gitattributes parity via Lion policy](#unified-semantic-union-merge-registry) |
 | 2026-12-02 | [`affected-bunlock-transitive-dependency-scoping`](#affected-bunlock-transitive-dependency-scoping) | `reverse-reachability-over-bunlock-graph` | [Eliminate commit-reference parser drift, missing merge-main docs regeneration, over-broad bun.lock test blast radius, and stale-SDK research recommendations](#anti-recurrence-commit-refs-docs-regen-and-lock-graph) |
 | 2026-12-02 | [`merge-main-source-driven-docs-regen-and-staging`](#merge-main-source-driven-docs-regen-and-staging) | `detect-doc-sources-and-stage-generated-doc-outputs` | [Eliminate commit-reference parser drift, missing merge-main docs regeneration, over-broad bun.lock test blast radius, and stale-SDK research recommendations](#anti-recurrence-commit-refs-docs-regen-and-lock-graph) |
@@ -9420,6 +9421,32 @@ Recorded 2026-12-02 in `history/notes/precommit-worktree-manifest-dups-and-weigh
 - Holds when Lion is run: `precommit-stages-with-worktree-and-retry` is `resilient`. "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit."
 - Holds when Lion is run: `policy-enforces-workspace-manifest-unique-keys` is `enforced`. "Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`."
 - Holds when Lion is run: `weights-test-uses-load-scaled-timeout` is `scaled`. "Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing)."
+
+<a id="probe-stdlib-hints-and-cheatsheet"></a>
+
+## probe-stdlib-hints-and-cheatsheet
+
+Now: `targeted-probe-alias-hints-and-scaffold-cheatsheet`.
+
+- 2026-12-02 `probe-stdlib-hints-and-cheatsheet`: `targeted-probe-alias-hints-and-scaffold-cheatsheet` over `bare-runtime-error-lines-without-stdlib-guidance`: "Export PROBE_BUILTIN_CHEATSHEET and PROBE_ALIAS_SUGGESTIONS in packages/history/src/plan.ts, enrich probeFailureHint to suggest exact Lion stdlib replacements for common operator/arity mistakes (and append the cheatsheet on unbound-name errors), and print PROBE_BUILTIN_CHEATSHEET from writePlanScaffold (bun run history new-note)." (`probe-stdlib-hints-and-split-merge-main-tests.json`)
+
+<a id="probe-stdlib-hints-and-split-merge-main-tests"></a>
+
+### Probe stdlib rewrite hints and cheatsheet in history plan/new-note, plus responsibility-split merge-main test suites
+
+Recorded 2026-12-02 in `history/notes/probe-stdlib-hints-and-split-merge-main-tests.json`.
+
+**Context.** Authoring Lion probes and landing concurrent worktree changes surfaced two recurring DX bottlenecks. First, agents writing history/research/probes/*.json occasionally guess Scheme-like or kebab-case operator names (such as ">", "number/>", "array/get", or 3-argument "boolean/and") and hit generic evaluation errors before recalling canonical Lion stdlib names (number/greaterThan, array/at, variadic ["and", ...]). Second, packages/metrics/src/tests/merge-main.test.ts grew into an 830-line catch-all file mixing worktree readiness checks, merge-main CLI/retry/regen planning, shared Vitest timeout config, research/README.md coverage, and .husky/pre-commit hook checks, causing repeated merge conflicts at the trailing lines whenever concurrent worktrees append tests.
+
+**Decision.** Export PROBE_BUILTIN_CHEATSHEET and PROBE_ALIAS_SUGGESTIONS in packages/history/src/plan.ts, enrich probeFailureHint to suggest exact Lion stdlib replacements for common operator/arity mistakes (and append the cheatsheet on unbound-name errors), and print PROBE_BUILTIN_CHEATSHEET from writePlanScaffold (bun run history new-note). Split packages/metrics/src/tests/merge-main.test.ts by responsibility into three focused test files: merge-main.test.ts (worktree inspection and readiness guards), merge-main-plan.test.ts (CLI arg parsing, fast-forward retries, post-merge dirty classification, and pre-commit regen planning), and repo-devex-guards.test.ts (shared Vitest load-scaled config, research/README.md coverage, and .husky/pre-commit ordering). Record both lessons in policy/friction/probe-stdlib-hints-and-split-merge-main-tests.json backed by verified probes.
+
+**Consequences.** History plan and new-note immediately guide probe authors to canonical Lion stdlib builtins without trial-and-error, and concurrent worktrees adding readiness, regen-planning, or repo DevEx tests edit separate focused files instead of colliding on one giant catch-all test file.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `probe-stdlib-hints-and-cheatsheet`: `targeted-probe-alias-hints-and-scaffold-cheatsheet`. "Export PROBE_BUILTIN_CHEATSHEET and PROBE_ALIAS_SUGGESTIONS in packages/history/src/plan.ts, enrich probeFailureHint to suggest exact Lion stdlib replacements for common operator/arity mistakes (and append the cheatsheet on unbound-name errors), and print PROBE_BUILTIN_CHEATSHEET from writePlanScaffold (bun run history new-note)."
+- Holds when Lion is run: rule `history-plan-surfaces-probe-stdlib-hints` holds. "Export PROBE_BUILTIN_CHEATSHEET and PROBE_ALIAS_SUGGESTIONS in packages/history/src/plan.ts, enrich probeFailureHint to suggest exact Lion stdlib replacements for common operator/arity mistakes (and append the cheatsheet on unbound-name errors), and print PROBE_BUILTIN_CHEATSHEET from writePlanScaffold (bun run history new-note)."
+- Holds when Lion is run: rule `merge-main-tests-split-by-responsibility` holds. "Split packages/metrics/src/tests/merge-main.test.ts by responsibility into three focused test files: merge-main.test.ts (worktree inspection and readiness guards), merge-main-plan.test.ts (CLI arg parsing, fast-forward retries, post-merge dirty classification, and pre-commit regen planning), and repo-devex-guards.test.ts (shared Vitest load-scaled config, research/README.md coverage, and .husky/pre-commit ordering)."
 
 <a id="unified-semantic-union-merge-registry"></a>
 
