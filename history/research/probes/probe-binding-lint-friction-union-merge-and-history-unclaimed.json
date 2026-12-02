@@ -1,0 +1,92 @@
+[
+  {
+    "case": "probe-unquoted-binding-lint",
+    "area": "record",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/history/src/plan.ts"]],
+      [
+        "cond",
+        [
+          [
+            "repo/includes-tokens?",
+            "src",
+            [
+              "quote",
+              [
+                "export const findUnquotedProbeBindingErrors",
+                "findUnquotedProbeBindingErrors(neededProbes"
+              ]
+            ]
+          ],
+          ["quote", "linted"]
+        ],
+        ["else", ["quote", "unlinted"]]
+      ]
+    ]
+  },
+  {
+    "case": "friction-json-union-merge-driver",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "drv", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/merge-generated.ts"]],
+      ["define", "attrs", ["repo/read", ".gitattributes"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "repo/includes-tokens?",
+              "drv",
+              [
+                "quote",
+                [
+                  "export const mergeFrictionJsonTexts",
+                  "policy/friction.json"
+                ]
+              ]
+            ],
+            ["repo/includes-normalized?", "cli", "basePath"],
+            ["repo/includes-normalized?", "attrs", "policy/friction.json merge=lion-generated"]
+          ],
+          ["quote", "union-merged"]
+        ],
+        ["else", ["quote", "conflict-prone"]]
+      ]
+    ]
+  },
+  {
+    "case": "history-unclaimed-commit-check",
+    "area": "record",
+    "program": [
+      "begin",
+      ["define", "plan", ["repo/read", "packages/history/src/plan.ts"]],
+      ["define", "cli", ["repo/read", "packages/history/history.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "repo/includes-tokens?",
+              "plan",
+              [
+                "quote",
+                [
+                  "export const findUnclaimedCommits",
+                  "export const formatClaimScaffold"
+                ]
+              ]
+            ],
+            ["repo/includes-normalized?", "cli", "unclaimed:"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
