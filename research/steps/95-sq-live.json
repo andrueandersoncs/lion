@@ -1,0 +1,429 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "file://research/probes/subq-agent/live-probe.mjs"
+   ],
+   [
+    "quote",
+    "SubQ live API empirical probes against https://api.subq.ai/v1 (subq-savant-1.4) at 5605653"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202143700
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-live1"
+   ],
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"hasReasoningField\": true,\n  \"hasReasoningContentField\": false,\n  \"reasoningIsEncryptedTrace\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "plaintext human-readable reasoning text in Chat Completions message.reasoning",
+     "by": "SubQ Savant Chat Completions ModelAdapter with pinned versioned model ID and per-call reasoning_effort",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-live1"
+   ],
+   [
+    "quote",
+    "live probe 1: reasoning output format"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-live2"
+   ],
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"roundTripWithReasoningContent\": {\n    \"status\": 200,\n    \"prompt_tokens\": 164,\n    \"cached_tokens\": 0,\n    \"content\": \"Written.\"\n  },\n  \"roundTripOmitted\": {\n    \"status\": 200,\n    \"prompt_tokens\": 150,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "encrypted reasoning trace pass-through adds input tokens on subsequent turns and requires opaque storage instead of raw UI display",
+     "by": "paired Chat Completions assistant tool_calls, tool_call_id replies, policy-denial responses, and reasoning trace pass-through",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-live2"
+   ],
+   [
+    "quote",
+    "live probe 1: reasoning_content round-trip"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-live3"
+   ],
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"temperature02Status\": 400,\n  \"temperature02ErrorCode\": \"unsupported_value\",\n  \"temperature02ErrorType\": \"invalid_request_error\",\n  \"reasoningNoneStatus\": 400,\n  \"reasoningNoneErrorCode\": \"unsupported_value\""
+   ],
+   [
+    "quote",
+    {
+     "covers": "strict Chat Completions parameter enforcement (temperature omitted or 1, max_tokens >= 16k or omitted, no tool_choice=required)",
+     "by": "SubQ Savant Chat Completions ModelAdapter with pinned versioned model ID and per-call reasoning_effort",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-live3"
+   ],
+   [
+    "quote",
+    "live probe 2: restricted parameter rejection"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-live4"
+   ],
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"step1FinishReason\": \"tool_calls\",\n  \"step1AssistantContent\": null,\n  \"step1ToolCallCount\": 2"
+   ],
+   [
+    "quote",
+    {
+     "covers": "paired Chat Completions assistant tool_calls and role=tool tool_call_id message serialization",
+     "by": "paired Chat Completions assistant tool_calls, tool_call_id replies, policy-denial responses, and reasoning trace pass-through",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-live4"
+   ],
+   [
+    "quote",
+    "live probe 3: parallel tool calls"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-live5"
+   ],
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"pairedPolicyDenialTest\": {\n    \"status\": 200,\n    \"finishReason\": \"stop\",\n    \"content\": \"I called read-file on both paths in parallel:\\n\\n- **`notes/hello.txt`** — read successfully: `hello from lion`\\n- **`../secret.txt`** — blocked by the path policy (reason: `..`); it can't be read from t\""
+   ],
+   [
+    "quote",
+    {
+     "covers": "synthetic tool-result responses for policy-blocked unsafe_tool_request calls preventing dangling tool_call_ids",
+     "by": "paired Chat Completions assistant tool_calls, tool_call_id replies, policy-denial responses, and reasoning trace pass-through",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-live5"
+   ],
+   [
+    "quote",
+    "live probe 3: synthetic policy denial"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-live6"
+   ],
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"status\": 200,\n  \"ms\": 9669,\n  \"finishReason\": \"length\",\n  \"contentIsNull\": true,\n  \"content\": null,\n  \"hasReasoning\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "detection and recovery from finish_reason=length reasoning-exhausted empty responses (content=null)",
+     "by": "Effect-native retry with jitter, finish_reason=length guard, and subagent concurrency semaphore",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-live6"
+   ],
+   [
+    "quote",
+    "live probe 4: finish_reason=length reasoning exhaustion"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-live7"
+   ],
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"turn2StablePrefixLow\": {\n    \"status\": 200,\n    \"ms\": 7904,\n    \"usage\": {\n      \"prompt_tokens\": 9961,\n      \"completion_tokens\": 44,\n      \"total_tokens\": 10005,\n      \"prompt_tokens_details\": {\n        \"cached_tokens\": 9856\n      }"
+   ],
+   [
+    "quote",
+    {
+     "counted": "live cached_tokens hit on 9961-token stable-prefix turn",
+     "n": 9856
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-live7"
+   ],
+   [
+    "quote",
+    "live probe 5: stable prefix prompt cache hit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-live8"
+   ],
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"turn2MutatedPrefixLow\": {\n    \"status\": 200,\n    \"ms\": 5374,\n    \"usage\": {\n      \"prompt_tokens\": 9978,\n      \"completion_tokens\": 40,\n      \"total_tokens\": 10018,\n      \"prompt_tokens_details\": {\n        \"cached_tokens\": 0\n      }"
+   ],
+   [
+    "quote",
+    {
+     "counted": "live cached_tokens on 9978-token mutated-prefix turn",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-live8"
+   ],
+   [
+    "quote",
+    "live probe 5: mutated prefix prompt cache miss"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-live9"
+   ],
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"turn3StablePrefixHigh\": {\n    \"status\": 200,\n    \"ms\": 17551,\n    \"usage\": {\n      \"prompt_tokens\": 9912,\n      \"completion_tokens\": 184,\n      \"total_tokens\": 10096,\n      \"prompt_tokens_details\": {\n        \"cached_tokens\": 0\n      }"
+   ],
+   [
+    "quote",
+    {
+     "counted": "live cached_tokens when switching reasoning_effort low to high on identical prefix",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-live9"
+   ],
+   [
+    "quote",
+    "live probe 5: reasoning_effort switch cache miss"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-live10"
+   ],
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"status\": 200,\n  \"ms\": 21271,\n  \"finishReason\": \"stop\",\n  \"toolCallCount\": 0,\n  \"content\": \"{\\\"code\\\": \\\"<pending>\\\"}\""
+   ],
+   [
+    "quote",
+    {
+     "covers": "SubQ does not support combining tools with response_format structured outputs in a single request",
+     "by": "paired Chat Completions assistant tool_calls, tool_call_id replies, policy-denial responses, and reasoning trace pass-through",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-live10"
+   ],
+   [
+    "quote",
+    "live probe 6: combined tools + response_format"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-live11"
+   ],
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "\"rateLimitHeadersPresent\": []"
+   ],
+   [
+    "quote",
+    {
+     "covers": "SubQ omits Retry-After and x-ratelimit-* headers and enforces per-organization concurrency limits across all API keys",
+     "by": "Effect-native retry with jitter, finish_reason=length guard, and subagent concurrency semaphore",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-live11"
+   ],
+   [
+    "quote",
+    "live probe 1: response headers"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "sq-lead-chat-completions-contract"
+   ],
+   110
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-live-probes-2026-12-02"
+   ],
+   [
+    "quote",
+    "sq-lead-resilience-and-limits"
+   ],
+   110
+  ]
+ ],
+ "recorded"
+]
