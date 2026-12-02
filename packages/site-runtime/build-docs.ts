@@ -31,7 +31,7 @@ import { evaluateSource } from "./src/evaluate.ts";
 import {
   effectiveExampleMs,
   HARD_WALL_EXAMPLE_MS,
-  SLOW_EXAMPLE_MS,
+  slowExampleBudgetMs,
 } from "./src/example-speed.ts";
 import {
   type LlmsDoc,
@@ -160,6 +160,7 @@ const runExampleBlock = async (pageId: string, block: DocBlock) => {
   if (expectMode !== "error" && !response.ok) {
     return fail(`${where} failed: ${response.error}`);
   }
+  const SLOW_EXAMPLE_MS = slowExampleBudgetMs();
   for (
     let attempt = 0;
     best.effectiveMs > SLOW_EXAMPLE_MS &&
@@ -176,7 +177,7 @@ const runExampleBlock = async (pageId: string, block: DocBlock) => {
   const ms = best.effectiveMs;
   if (ms > SLOW_EXAMPLE_MS) {
     return fail(
-      `${where} took ${Math.round(ms)} ms, too slow for the browser.`
+      `${where} took ${Math.round(ms)} ms (budget ${SLOW_EXAMPLE_MS} ms), too slow for the browser.`
     );
   }
   return { name, response, source };

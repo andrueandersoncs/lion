@@ -1,0 +1,27 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "multi-owner-docs-dir-cross-triggers-build-docs",
+      "agent",
+      "metrics",
+      "promoted",
+      "policy/repo-invariants.json",
+      "policy:scope-owner-overlap"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "unscaled-latency-budgets-flake-under-host-load",
+      "agent",
+      "tests",
+      "promoted",
+      "policy/repo-invariants.json",
+      "policy:unscaled-wall-clock-assertion"
+    ]
+  ]
+]
