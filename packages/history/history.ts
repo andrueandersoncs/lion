@@ -83,6 +83,10 @@ export const EVALUATOR_COMMANDS: ReadonlySet<string> = new Set([
 
 export const REEXEC_ENV_VAR = "LION_HISTORY_REEXECED";
 
+/** True when a `history` CLI subcommand evaluates Lion probes/models against built `dist/`. */
+export const needsFreshDistForCommand = (command: string): boolean =>
+  EVALUATOR_COMMANDS.has(command);
+
 /**
  * Returns `true` when an evaluator command just rebuilt one or more stale
  * workspace packages and must re-exec in a fresh process so Bun loads the
@@ -95,7 +99,8 @@ export const shouldReexecAfterAutoBuild = (
 ): boolean =>
   EVALUATOR_COMMANDS.has(command) &&
   rebuilt.length > 0 &&
-  env[REEXEC_ENV_VAR] !== "1";
+  env[REEXEC_ENV_VAR] !== "1" &&
+  env.LION_DIST_REFRESHED !== "1";
 
 const cachedCheckOutcome = (
   fingerprint: string | undefined
@@ -143,7 +148,9 @@ export const ensureBuiltPackagesFresh = (
 ): { readonly ok: boolean; readonly rebuilt: readonly string[] } => {
   if (
     process.env.LION_SKIP_AUTO_BUILD === "1" ||
-    process.env[REEXEC_ENV_VAR] === "1"
+    process.env.LION_AUTO_BUILD_DIST === "0" ||
+    process.env[REEXEC_ENV_VAR] === "1" ||
+    process.env.LION_DIST_REFRESHED === "1"
   ) {
     return { ok: true, rebuilt: [] };
   }
@@ -324,7 +331,7 @@ const runCli = async (): Promise<void> => {
     process.exitCode = 1;
     return;
   }
-  if (EVALUATOR_COMMANDS.has(command)) {
+  if (needsFreshDistForCommand(command)) {
     const fresh = ensureBuiltPackagesFresh(REPOSITORY);
     if (!fresh.ok) {
       console.error(
@@ -339,7 +346,11 @@ const runCli = async (): Promise<void> => {
         ["run", import.meta.filename, ...process.argv.slice(2)],
         {
           cwd: process.cwd(),
-          env: { ...process.env, [REEXEC_ENV_VAR]: "1" },
+          env: {
+            ...process.env,
+            LION_DIST_REFRESHED: "1",
+            [REEXEC_ENV_VAR]: "1",
+          },
           stdio: "inherit",
         }
       );
