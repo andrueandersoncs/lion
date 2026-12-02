@@ -1399,6 +1399,49 @@ describe("non-runtime root files", () => {
           )
         ).toEqual({ scoped: false });
 
+        const knownWithMetrics = [...packages, "packages/metrics"];
+        const afterTestExclusionTurbo = JSON.stringify({
+          tasks: {
+            [`@lionlang/${pkgName}#build`]: { outputs: ["dist/**"] },
+            build: {
+              dependsOn: ["^build"],
+              inputs: [
+                "$TURBO_DEFAULT$",
+                "!src/**/*.test.ts",
+                "!src/**/*.test.tsx",
+                "!src/**/tests/**",
+              ],
+            },
+            dev: { persistent: true },
+          },
+        });
+        const afterSourceExclusionTurbo = JSON.stringify({
+          tasks: {
+            [`@lionlang/${pkgName}#build`]: { outputs: ["dist/**"] },
+            build: {
+              dependsOn: ["^build"],
+              inputs: ["$TURBO_DEFAULT$", "!src/index.ts"],
+            },
+            dev: { persistent: true },
+          },
+        });
+        expect(
+          classifyScopedRootChange(
+            "turbo.json",
+            beforeTurbo,
+            afterTestExclusionTurbo,
+            knownWithMetrics
+          )
+        ).toEqual({ packages: ["packages/metrics"], scoped: true });
+        expect(
+          classifyScopedRootChange(
+            "turbo.json",
+            beforeTurbo,
+            afterSourceExclusionTurbo,
+            knownWithMetrics
+          )
+        ).toEqual({ scoped: false });
+
         const unmappedMap: ReachMap = {
           ...m,
           tests: m.tests.map((t) => ({
