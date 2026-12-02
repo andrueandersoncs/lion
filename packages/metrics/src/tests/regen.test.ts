@@ -13,24 +13,26 @@ import { Arbitrary, Schema } from "effect";
 import {
   cleanGitEnv as cleanSharedGitEnv,
   consumeMergedGeneratedPaths,
+  FRICTION_LEDGER_PATH,
   gitEnvForCwd,
   installMergeDriver,
   isFrictionLedgerPath,
+  mergeFrictionJson,
   mergeFrictionJsonTexts,
   mergeFrictionLessonsJson,
   parseHeadParentCount,
   regenActionsFor,
+  resolveGeneratedMerge,
   resolveGitDir,
   shouldRegenerateAfterMerge,
 } from "../merge-driver.ts";
 import {
   classifyConflicts,
-  FRICTION_LEDGER_FILE,
   GENERATED_PREFIXES,
   HISTORY_OUTPUT_FILES,
   isGeneratedPath,
-  mergeFrictionJson,
   resolveFrictionConflictInRepo,
+  resolveFrictionConflictsInRepo,
   STATIC_GENERATED_FILES,
 } from "../regen.ts";
 import { REPOSITORY } from "../sources.ts";
@@ -580,11 +582,11 @@ describe("policy/friction.json 3-way union merge", () => {
         git("config", "user.name", "Test");
         git("config", "commit.gpgsign", "false");
 
-        const fullPath = join(root, FRICTION_LEDGER_FILE);
+        const fullPath = join(root, FRICTION_LEDGER_PATH);
         spawnSync("mkdir", ["-p", join(root, "policy")]);
         const baseRow = row("base-id", "AGENTS.md", "probe:base");
         writeFileSync(fullPath, doc([baseRow]));
-        git("add", FRICTION_LEDGER_FILE);
+        git("add", FRICTION_LEDGER_PATH);
         expect(git("commit", "-q", "-m", "base").status).toBe(0);
 
         expect(git("checkout", "-q", "-b", "feature").status).toBe(0);
@@ -592,7 +594,7 @@ describe("policy/friction.json 3-way union merge", () => {
           fullPath,
           doc([baseRow, row(`feat-${oursId}`, "feat.ts", `probe:f-${oursId}`)])
         );
-        git("add", FRICTION_LEDGER_FILE);
+        git("add", FRICTION_LEDGER_PATH);
         expect(git("commit", "-q", "-m", "feature").status).toBe(0);
 
         expect(git("checkout", "-q", "main").status).toBe(0);
@@ -603,7 +605,7 @@ describe("policy/friction.json 3-way union merge", () => {
             row(`main-${theirsId}`, "main.ts", `probe:m-${theirsId}`),
           ])
         );
-        git("add", FRICTION_LEDGER_FILE);
+        git("add", FRICTION_LEDGER_PATH);
         expect(git("commit", "-q", "-m", "main").status).toBe(0);
 
         expect(git("checkout", "-q", "feature").status).toBe(0);
@@ -654,5 +656,119 @@ describe("policy/friction.json 3-way union merge", () => {
       expect(cleaned.GIT_DIR).toBeUndefined();
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "resolveGeneratedMerge and resolveFrictionConflictsInRepo handle both root and per-topic friction ledgers through the canonical mergeFrictionJson",
+    {
+      oursId: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      theirsId: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      topic: Arbitrary.schema(Schema.Literals(["alpha", "beta", "gamma"])),
+    },
+    ({ oursId, theirsId, topic }) => {
+      const topicLedger = `policy/friction/${topic}.json`;
+      const root = mkdtempSync(join(tmpdir(), "lion-multi-friction-"));
+      const env = cleanGitEnv();
+      const git = (...args: string[]) =>
+        spawnSync("git", args, { cwd: root, encoding: "utf8", env });
+      try {
+        const basePath = join(root, "base.json");
+        const curPath = join(root, "current.json");
+        const othPath = join(root, "other.json");
+        const baseRow = row("base-id", "AGENTS.md", "probe:base");
+        writeFileSync(basePath, doc([baseRow]));
+        writeFileSync(
+          curPath,
+          doc([baseRow, row(`cur-${oursId}`, "cur.ts", `probe:c-${oursId}`)])
+        );
+        writeFileSync(
+          othPath,
+          doc([
+            baseRow,
+            row(`oth-${theirsId}`, "oth.ts", `probe:o-${theirsId}`),
+          ])
+        );
+        resolveGeneratedMerge({
+          basePath,
+          currentPath: curPath,
+          otherPath: othPath,
+          repoPath: topicLedger,
+        });
+        const mergedDriverText = readFileSync(curPath, "utf8");
+        expect(mergedDriverText).toContain(`"cur-${oursId}"`);
+        expect(mergedDriverText).toContain(`"oth-${theirsId}"`);
+
+        expect(git("init", "-q", "-b", "main").status).toBe(0);
+        git("config", "user.email", "test@example.com");
+        git("config", "user.name", "Test");
+        git("config", "commit.gpgsign", "false");
+
+        mkdirSync(join(root, "policy/friction"), { recursive: true });
+        writeFileSync(join(root, FRICTION_LEDGER_PATH), doc([baseRow]));
+        writeFileSync(join(root, topicLedger), doc([baseRow]));
+        writeFileSync(join(root, "handwritten.txt"), "base\n");
+        git("add", "-A");
+        expect(git("commit", "-q", "-m", "base").status).toBe(0);
+
+        expect(git("checkout", "-q", "-b", "feature").status).toBe(0);
+        writeFileSync(
+          join(root, FRICTION_LEDGER_PATH),
+          doc([baseRow, row(`root-f-${oursId}`, "rf.ts", `probe:rf-${oursId}`)])
+        );
+        writeFileSync(
+          join(root, topicLedger),
+          doc([
+            baseRow,
+            row(`topic-f-${oursId}`, "tf.ts", `probe:tf-${oursId}`),
+          ])
+        );
+        writeFileSync(join(root, "handwritten.txt"), "feature\n");
+        git("add", "-A");
+        expect(git("commit", "-q", "-m", "feature").status).toBe(0);
+
+        expect(git("checkout", "-q", "main").status).toBe(0);
+        writeFileSync(
+          join(root, FRICTION_LEDGER_PATH),
+          doc([
+            baseRow,
+            row(`root-m-${theirsId}`, "rm.ts", `probe:rm-${theirsId}`),
+          ])
+        );
+        writeFileSync(
+          join(root, topicLedger),
+          doc([
+            baseRow,
+            row(`topic-m-${theirsId}`, "tm.ts", `probe:tm-${theirsId}`),
+          ])
+        );
+        writeFileSync(join(root, "handwritten.txt"), "main\n");
+        git("add", "-A");
+        expect(git("commit", "-q", "-m", "main").status).toBe(0);
+
+        expect(git("checkout", "-q", "feature").status).toBe(0);
+        const mergeRes = git("merge", "--no-commit", "--no-ff", "main");
+        expect(mergeRes.status).not.toBe(0);
+
+        const outcome = resolveFrictionConflictsInRepo(
+          root,
+          [FRICTION_LEDGER_PATH, topicLedger, "handwritten.txt"],
+          mergeFrictionJson,
+          env
+        );
+        expect(outcome.failed).toEqual([]);
+        expect(outcome.resolved).toEqual([FRICTION_LEDGER_PATH, topicLedger]);
+        expect(outcome.remaining).toEqual(["handwritten.txt"]);
+        expect(readFileSync(join(root, topicLedger), "utf8")).toContain(
+          `"topic-m-${theirsId}"`
+        );
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 4 } }
   );
 });
