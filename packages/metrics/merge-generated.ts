@@ -140,8 +140,10 @@ if (mode === "--install") {
     }
   } else {
     resolveGeneratedMerge({
+      basePath,
       currentPath,
       gitDir: resolveGitDir(activeRoot()),
+      otherPath,
       repoPath,
     });
   }
