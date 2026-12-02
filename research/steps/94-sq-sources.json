@@ -1,0 +1,1525 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "subq-chat-completions"
+   ],
+   [
+    "quote",
+    "https://docs.subq.ai/endpoints/chat-completions-api/"
+   ],
+   [
+    "quote",
+    "SubQ Chat Completions API Reference"
+   ],
+   [
+    "quote",
+    "SubQ"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "subq-coding-agents"
+   ],
+   [
+    "quote",
+    "https://docs.subq.ai/cookbook/coding-agents/"
+   ],
+   [
+    "quote",
+    "Use Savant in a coding agent"
+   ],
+   [
+    "quote",
+    "SubQ"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "subq-function-calling"
+   ],
+   [
+    "quote",
+    "https://docs.subq.ai/using-the-api/function-calling/"
+   ],
+   [
+    "quote",
+    "SubQ Function Calling Guide"
+   ],
+   [
+    "quote",
+    "SubQ"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "subq-models"
+   ],
+   [
+    "quote",
+    "https://docs.subq.ai/using-the-api/models/"
+   ],
+   [
+    "quote",
+    "SubQ Models and Pricing"
+   ],
+   [
+    "quote",
+    "SubQ"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "subq-rate-limits"
+   ],
+   [
+    "quote",
+    "https://docs.subq.ai/using-the-api/rate-limits/"
+   ],
+   [
+    "quote",
+    "SubQ Rate Limits and Limit Pools"
+   ],
+   [
+    "quote",
+    "SubQ"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "subq-data-retention"
+   ],
+   [
+    "quote",
+    "https://docs.subq.ai/using-the-api/data-retention/"
+   ],
+   [
+    "quote",
+    "SubQ Data Retention and Zero Data Retention"
+   ],
+   [
+    "quote",
+    "SubQ"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "subq-responses-api"
+   ],
+   [
+    "quote",
+    "https://docs.subq.ai/endpoints/responses-api/"
+   ],
+   [
+    "quote",
+    "SubQ Responses API Reference"
+   ],
+   [
+    "quote",
+    "SubQ"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "subq-savant-faq"
+   ],
+   [
+    "quote",
+    "https://docs.subq.ai/using-the-api/savant-faq/"
+   ],
+   [
+    "quote",
+    "SubQ Savant FAQ"
+   ],
+   [
+    "quote",
+    "SubQ"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "subq-release-notes"
+   ],
+   [
+    "quote",
+    "https://docs.subq.ai/using-the-api/release-notes/"
+   ],
+   [
+    "quote",
+    "SubQ API Release Notes"
+   ],
+   [
+    "quote",
+    "SubQ"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261111
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "aisdk-subquadratic"
+   ],
+   [
+    "quote",
+    "https://ai-sdk.dev/providers/ai-sdk-providers/subquadratic"
+   ],
+   [
+    "quote",
+    "Vercel AI SDK SubQ Provider Documentation (@ai-sdk/subquadratic)"
+   ],
+   [
+    "quote",
+    "Vercel"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "aisdk-subq-chat-model"
+   ],
+   [
+    "quote",
+    "https://github.com/vercel/ai/blob/main/packages/subquadratic/src/subquadratic-chat-language-model.ts"
+   ],
+   [
+    "quote",
+    "Vercel AI SDK SubquadraticChatLanguageModel Source"
+   ],
+   [
+    "quote",
+    "Vercel"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "aisdk-prompts"
+   ],
+   [
+    "quote",
+    "https://ai-sdk.dev/docs/foundations/prompts"
+   ],
+   [
+    "quote",
+    "Vercel AI SDK Prompts and Tool Message Protocol"
+   ],
+   [
+    "quote",
+    "Vercel"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261202
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s1"
+   ],
+   [
+    "quote",
+    "subq-chat-completions"
+   ],
+   [
+    "quote",
+    "Use the Chat Completions API to generate a response from [SubQ Savant](/using-the-api/models/#subq-savant-14) (`subq-savant-1.4`) for a list of conversation messages."
+   ],
+   [
+    "quote",
+    {
+     "covers": "configurable SubQ Savant Chat Completions ModelAdapter with pinned model ID and per-call reasoning_effort",
+     "by": "SubQ Savant Chat Completions ModelAdapter with pinned versioned model ID and per-call reasoning_effort",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s1"
+   ],
+   [
+    "quote",
+    "Chat Completions API overview"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s2"
+   ],
+   [
+    "quote",
+    "subq-coding-agents"
+   ],
+   [
+    "quote",
+    "Any coding agent with an OpenAI-compatible (Chat Completions) provider setting\ncan run on SubQ Savant (Preview) using these three\nvalues:"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "SubQ Savant Chat Completions ModelAdapter with pinned versioned model ID and per-call reasoning_effort",
+     "in": "OpenCode and VS Code BYOK"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s2"
+   ],
+   [
+    "quote",
+    "Use Savant in a coding agent"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s3"
+   ],
+   [
+    "quote",
+    "aisdk-subquadratic"
+   ],
+   [
+    "quote",
+    "The SubQ provider supports SubQ Savant language models through\nthe Chat Completions API\nand SubQ Snap decision models through the\nDecisions API ."
+   ],
+   [
+    "quote",
+    {
+     "covers": "configurable SubQ Savant Chat Completions ModelAdapter with pinned model ID and per-call reasoning_effort",
+     "by": "SubQ Savant Chat Completions ModelAdapter with pinned versioned model ID and per-call reasoning_effort",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s3"
+   ],
+   [
+    "quote",
+    "SubQ AI SDK Provider overview"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s4"
+   ],
+   [
+    "quote",
+    "aisdk-subquadratic"
+   ],
+   [
+    "quote",
+    "The SubQ provider is available in the @ai-sdk/subquadratic module."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "SubQ Savant Chat Completions ModelAdapter with pinned versioned model ID and per-call reasoning_effort",
+     "in": "Vercel AI SDK (@ai-sdk/subquadratic)"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s4"
+   ],
+   [
+    "quote",
+    "Setup"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s5"
+   ],
+   [
+    "quote",
+    "subq-chat-completions"
+   ],
+   [
+    "quote",
+    "| `temperature`                | Fixed at `1`. Omit it or send `1`.                                                                                                                                       | `unsupported_value`     |"
+   ],
+   [
+    "quote",
+    {
+     "covers": "strict Chat Completions parameter enforcement (temperature omitted or 1, max_tokens >= 16k or omitted, no tool_choice=required)",
+     "by": "SubQ Savant Chat Completions ModelAdapter with pinned versioned model ID and per-call reasoning_effort",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s5"
+   ],
+   [
+    "quote",
+    "Restricted parameters"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s6"
+   ],
+   [
+    "quote",
+    "aisdk-subq-chat-model"
+   ],
+   [
+    "quote",
+    "SubQ rejects any `temperature` other than 1, and forced tool choice\n * returns tool calls as text instead of `tool_calls`."
+   ],
+   [
+    "quote",
+    {
+     "covers": "strict Chat Completions parameter enforcement (temperature omitted or 1, max_tokens >= 16k or omitted, no tool_choice=required)",
+     "by": "SubQ Savant Chat Completions ModelAdapter with pinned versioned model ID and per-call reasoning_effort",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s6"
+   ],
+   [
+    "quote",
+    "transformSubquadraticRequestBody"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s7"
+   ],
+   [
+    "quote",
+    "subq-rate-limits"
+   ],
+   [
+    "quote",
+    "An alias such as `subq-savant-latest` does not\n  use the separate limits of the model it points to. It counts in the shared\n  pool unless the alias has limits of its own."
+   ],
+   [
+    "quote",
+    {
+     "covers": "separate-pool versioned model ID pinning (subq-savant-1.4) avoiding shared-pool alias throttling",
+     "by": "SubQ Savant Chat Completions ModelAdapter with pinned versioned model ID and per-call reasoning_effort",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s7"
+   ],
+   [
+    "quote",
+    "Limit pools"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s8"
+   ],
+   [
+    "quote",
+    "subq-models"
+   ],
+   [
+    "quote",
+    "Savant always reasons before it answers and always samples at temperature `1`."
+   ],
+   [
+    "quote",
+    {
+     "covers": "SubQ Savant preview status, fixed temperature=1, and mandatory always-on reasoning billed as output tokens",
+     "by": "SubQ Savant Chat Completions ModelAdapter with pinned versioned model ID and per-call reasoning_effort",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s8"
+   ],
+   [
+    "quote",
+    "Defaults and restrictions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s9"
+   ],
+   [
+    "quote",
+    "subq-function-calling"
+   ],
+   [
+    "quote",
+    "Accumulate streamed `delta.tool_calls` into one assistant message, execute\neach call, append `role: \"tool\"` results, then call the model again:"
+   ],
+   [
+    "quote",
+    {
+     "covers": "paired Chat Completions assistant tool_calls and role=tool tool_call_id message serialization",
+     "by": "paired Chat Completions assistant tool_calls, tool_call_id replies, policy-denial responses, and reasoning trace pass-through",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s9"
+   ],
+   [
+    "quote",
+    "Chat Completions function calling flow"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s10"
+   ],
+   [
+    "quote",
+    "aisdk-prompts"
+   ],
+   [
+    "quote",
+    "For models that support tool calls, assistant messages can contain tool call parts, and tool messages can contain tool output parts."
+   ],
+   [
+    "quote",
+    {
+     "covers": "paired Chat Completions assistant tool_calls and role=tool tool_call_id message serialization",
+     "by": "paired Chat Completions assistant tool_calls, tool_call_id replies, policy-denial responses, and reasoning trace pass-through",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s10"
+   ],
+   [
+    "quote",
+    "Tool Messages"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s11"
+   ],
+   [
+    "quote",
+    "subq-function-calling"
+   ],
+   [
+    "quote",
+    "Strict schemas require:\n\n1. `additionalProperties` set to `false` on every object in `parameters`\n2. Every key in `properties` listed in `required`\n\nMark a field optional by allowing `null` in its type (for example\n`\"type\": [\"string\", \"null\"]`) while still listing it in `required`."
+   ],
+   [
+    "quote",
+    {
+     "covers": "strict-mode JSON Schema tool definitions (all properties required with nullable optionals and additionalProperties=false)",
+     "by": "paired Chat Completions assistant tool_calls, tool_call_id replies, policy-denial responses, and reasoning trace pass-through",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s11"
+   ],
+   [
+    "quote",
+    "Strict mode"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s12"
+   ],
+   [
+    "quote",
+    "aisdk-subquadratic"
+   ],
+   [
+    "quote",
+    "SubQ does not support tool calls together with structured output. When a\nrequest sets a response format, such as Output.object() or Output.json() ,\nSubQ does not call tools. It answers in the requested format and can invent the\nvalues a tool would have returned, in both generateText and streamText ."
+   ],
+   [
+    "quote",
+    {
+     "covers": "SubQ does not support combining tools with response_format structured outputs in a single request",
+     "by": "paired Chat Completions assistant tool_calls, tool_call_id replies, policy-denial responses, and reasoning trace pass-through",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s12"
+   ],
+   [
+    "quote",
+    "Restrictions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s13"
+   ],
+   [
+    "quote",
+    "aisdk-subq-chat-model"
+   ],
+   [
+    "quote",
+    "// SubQ returns reasoning only as an encrypted trace in `reasoning`. The trace\n// is exposed as empty reasoning text with `encryptedContent` in provider\n// metadata, and sent back as `reasoning_content`, which SubQ decrypts into the\n// prompt."
+   ],
+   [
+    "quote",
+    {
+     "covers": "plaintext human-readable reasoning text in Chat Completions message.reasoning",
+     "by": "SubQ Savant Chat Completions ModelAdapter with pinned versioned model ID and per-call reasoning_effort",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s13"
+   ],
+   [
+    "quote",
+    "encryptedReasoning handling"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s14"
+   ],
+   [
+    "quote",
+    "subq-chat-completions"
+   ],
+   [
+    "quote",
+    "| `choices[0].message.reasoning`                     | The reasoning text. `null` if the response has no reasoning text.                   |"
+   ],
+   [
+    "quote",
+    {
+     "covers": "plaintext human-readable reasoning text in Chat Completions message.reasoning",
+     "by": "SubQ Savant Chat Completions ModelAdapter with pinned versioned model ID and per-call reasoning_effort",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s14"
+   ],
+   [
+    "quote",
+    "Reasoning output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s15"
+   ],
+   [
+    "quote",
+    "aisdk-subquadratic"
+   ],
+   [
+    "quote",
+    "When the response messages ( responseMessages ) are sent back on a later turn,\nthe provider returns each trace to SubQ, which decrypts it into the prompt so the\nmodel keeps its earlier reasoning."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "paired Chat Completions assistant tool_calls, tool_call_id replies, policy-denial responses, and reasoning trace pass-through",
+     "in": "Vercel AI SDK (@ai-sdk/subquadratic)"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s15"
+   ],
+   [
+    "quote",
+    "Reasoning"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s16"
+   ],
+   [
+    "quote",
+    "subq-chat-completions"
+   ],
+   [
+    "quote",
+    "For Savant, we recommend setting `max_tokens` above 16,000 or omitting it.\n\n- **Budget for the reasoning and the answer together.** The model [reasons before answering](#reasoning-effort) from the same allowance, so a request can return `200` with `content` set to `null` and `finish_reason` of `\"length\"`: billed, with nothing visible."
+   ],
+   [
+    "quote",
+    {
+     "covers": "detection and recovery from finish_reason=length reasoning-exhausted empty responses (content=null)",
+     "by": "Effect-native retry with jitter, finish_reason=length guard, and subagent concurrency semaphore",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s16"
+   ],
+   [
+    "quote",
+    "Token limits"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s17"
+   ],
+   [
+    "quote",
+    "subq-rate-limits"
+   ],
+   [
+    "quote",
+    "| `subq-savant-1.4` | 250 | 5,500,000 | 5,000,000 | 500,000 | 10 | 5,000,000 | Separate |"
+   ],
+   [
+    "quote",
+    {
+     "covers": "bounded concurrency semaphore respecting Savant's 10 concurrent requests and 5M concurrent input token limits across forked subagents",
+     "by": "Effect-native retry with jitter, finish_reason=length guard, and subagent concurrency semaphore",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s17"
+   ],
+   [
+    "quote",
+    "Default rate limits table"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s18"
+   ],
+   [
+    "quote",
+    "subq-rate-limits"
+   ],
+   [
+    "quote",
+    "Model requests do not return `Retry-After` or\n`x-ratelimit-*` headers, so time retries in your client.\n\nA `429` means either your organization exceeded a limit or the model is\ntemporarily busy. Retry both with exponential backoff and jitter."
+   ],
+   [
+    "quote",
+    {
+     "covers": "SubQ omits Retry-After and x-ratelimit-* headers and enforces per-organization concurrency limits across all API keys",
+     "by": "Effect-native retry with jitter, finish_reason=length guard, and subagent concurrency semaphore",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s18"
+   ],
+   [
+    "quote",
+    "When you hit a limit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s19"
+   ],
+   [
+    "quote",
+    "subq-savant-faq"
+   ],
+   [
+    "quote",
+    "Limits are counted per organization. Keep the number of in-flight requests under\nyour concurrent request limit. A request that fails with `429` isn't charged."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "Effect-native retry with jitter, finish_reason=length guard, and subagent concurrency semaphore",
+     "in": "SubQ multi-agent production guidance"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s19"
+   ],
+   [
+    "quote",
+    "How do I avoid 429 errors when running several agents at once?"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s20"
+   ],
+   [
+    "quote",
+    "subq-models"
+   ],
+   [
+    "quote",
+    "- Context window: 4M tokens\n- Features: [Reasoning](/endpoints/chat-completions-api/#reasoning-effort), [Files](/using-the-api/file-inputs/), [Images](/endpoints/chat-completions-api/#images), [Function calling](/using-the-api/function-calling/), [Structured outputs](/using-the-api/structured-outputs/)\n- Pricing: Input ($0.10 / 1M tokens), Cached input ($0.01 / 1M tokens), Output ($0.50 / 1M tokens)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "model-calibrated compaction threshold avoiding 4,000-token compaction thrash on 4M-context models",
+     "by": "prefix-stable long-context message layout, calibrated compaction threshold, and API token-usage telemetry",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s20"
+   ],
+   [
+    "quote",
+    "SubQ Savant 1.4"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s21"
+   ],
+   [
+    "quote",
+    "subq-chat-completions"
+   ],
+   [
+    "quote",
+    "| `prompt_tokens_details.cached_tokens`        | integer | How many of `prompt_tokens` were served from cache. Billed at the cached input rate.         |\n| `completion_tokens`                          | integer | Tokens generated in the response, including any reasoning tokens. Billed at the output rate. |\n| `completion_tokens_details.reasoning_tokens` | integer | How many of `completion_tokens` were reasoning.                                              |"
+   ],
+   [
+    "quote",
+    {
+     "covers": "durable API usage telemetry recording prompt_tokens, cached_tokens, completion_tokens, and reasoning_tokens",
+     "by": "prefix-stable long-context message layout, calibrated compaction threshold, and API token-usage telemetry",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s21"
+   ],
+   [
+    "quote",
+    "Usage fields"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s22"
+   ],
+   [
+    "quote",
+    "subq-coding-agents"
+   ],
+   [
+    "quote",
+    "// OpenCode assumes 200K tokens for models it doesn't know.\n             \"limit\": { \"context\": 4000000 },"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "prefix-stable long-context message layout, calibrated compaction threshold, and API token-usage telemetry",
+     "in": "OpenCode and VS Code BYOK"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s22"
+   ],
+   [
+    "quote",
+    "OpenCode configuration"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s23"
+   ],
+   [
+    "quote",
+    "subq-responses-api"
+   ],
+   [
+    "quote",
+    "Use the Responses API for stateful inference with [SubQ Savant](/using-the-api/models/#subq-savant-14) (`subq-savant-1.4`). SubQ stores each turn server-side and links them by ID, so multi-turn workflows — long document review, case research, and agent loops — need no client-side history management."
+   ],
+   [
+    "quote",
+    {
+     "covers": "server-managed multi-turn conversation state and built-in web_search_preview tool",
+     "by": "server-managed Responses API conversation history (previous_response_id and Conversations API)",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s23"
+   ],
+   [
+    "quote",
+    "Responses API overview"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s24"
+   ],
+   [
+    "quote",
+    "subq-data-retention"
+   ],
+   [
+    "quote",
+    "| [Responses](/endpoints/responses-api/)               | Works, but turns aren't saved. Send the full context in `input` on every request instead of `previous_response_id`. |\n| [Conversations](/endpoints/conversations-api/)       | Unavailable (`403` `zero_data_retention`).                                                                          |"
+   ],
+   [
+    "quote",
+    {
+     "covers": "server-managed Responses API state breaks local CoW forkSubagent, assuming previews, excise, ZDR, and image inputs",
+     "by": "server-managed Responses API conversation history (previous_response_id and Conversations API)",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s24"
+   ],
+   [
+    "quote",
+    "Zero data retention"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s25"
+   ],
+   [
+    "quote",
+    "subq-chat-completions"
+   ],
+   [
+    "quote",
+    "The Responses API ignores image parts, so send images through Chat Completions."
+   ],
+   [
+    "quote",
+    {
+     "disables": "image inputs and ZDR-compatible CoW branching",
+     "by": "server-managed Responses API conversation history (previous_response_id and Conversations API)",
+     "scope": "always_on"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s25"
+   ],
+   [
+    "quote",
+    "Images"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s26"
+   ],
+   [
+    "quote",
+    "subq-savant-faq"
+   ],
+   [
+    "quote",
+    "Snap is the Decision model: it\nanswers yes/no, choice and score questions with typed answers and\nprobabilities. One API key works for both."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fast calibrated probabilistic routing and scoring via SubQ Snap sharing one SubQ API key",
+     "by": "hybrid SubQ Snap Decisions API for fast probabilistic routing alongside SubQ Savant reasoning",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s26"
+   ],
+   [
+    "quote",
+    "What's the difference between Savant and Snap?"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s27"
+   ],
+   [
+    "quote",
+    "aisdk-subquadratic"
+   ],
+   [
+    "quote",
+    "Use subquadratic.decisionModel() with\nexperimental_decide to call SubQ Snap."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fast calibrated probabilistic routing and scoring via SubQ Snap sharing one SubQ API key",
+     "by": "hybrid SubQ Snap Decisions API for fast probabilistic routing alongside SubQ Savant reasoning",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s27"
+   ],
+   [
+    "quote",
+    "Decision Models"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s28"
+   ],
+   [
+    "quote",
+    "subq-rate-limits"
+   ],
+   [
+    "quote",
+    "| `subq-snap-1.2`   | 1,200   | 6,000,000   | 6,000,000   | 6,000,000   | 100   | 6,000,000   | Separate   |"
+   ],
+   [
+    "quote",
+    {
+     "covers": "offloading high-frequency classification from Savant's 10-concurrency pool to Snap's 100-concurrency pool",
+     "by": "hybrid SubQ Snap Decisions API for fast probabilistic routing alongside SubQ Savant reasoning",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s28"
+   ],
+   [
+    "quote",
+    "Default rate limits table"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s29"
+   ],
+   [
+    "quote",
+    "subq-release-notes"
+   ],
+   [
+    "quote",
+    "Update your requests\n  to `subq-snap-1.2` or `subq-snap-latest`, and test any thresholds you rely\n  on, as decisions and probabilities may differ."
+   ],
+   [
+    "quote",
+    {
+     "covers": "additional Decisions API surface and probability-threshold recalibration across Snap model versions",
+     "by": "hybrid SubQ Snap Decisions API for fast probabilistic routing alongside SubQ Savant reasoning",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s29"
+   ],
+   [
+    "quote",
+    "SubQ Snap 1.2 release notes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "sq-s30"
+   ],
+   [
+    "quote",
+    "aisdk-subquadratic"
+   ],
+   [
+    "quote",
+    "The provider maps SDK boolean questions to SubQ's native noul type and returns\nChoice and Score probability distributions without rounding."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "hybrid SubQ Snap Decisions API for fast probabilistic routing alongside SubQ Savant reasoning",
+     "in": "Vercel AI SDK (@ai-sdk/subquadratic)"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "sq-s30"
+   ],
+   [
+    "quote",
+    "Decision Models"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-chat-completions"
+   ],
+   [
+    "quote",
+    "sq-lead-chat-completions-contract"
+   ],
+   98
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-chat-completions"
+   ],
+   [
+    "quote",
+    "sq-lead-resilience-and-limits"
+   ],
+   98
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-chat-completions"
+   ],
+   [
+    "quote",
+    "sq-lead-responses-vs-chat"
+   ],
+   98
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-coding-agents"
+   ],
+   [
+    "quote",
+    "sq-lead-chat-completions-contract"
+   ],
+   99
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-function-calling"
+   ],
+   [
+    "quote",
+    "sq-lead-chat-completions-contract"
+   ],
+   100
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-models"
+   ],
+   [
+    "quote",
+    "sq-lead-chat-completions-contract"
+   ],
+   101
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-rate-limits"
+   ],
+   [
+    "quote",
+    "sq-lead-resilience-and-limits"
+   ],
+   102
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-data-retention"
+   ],
+   [
+    "quote",
+    "sq-lead-responses-vs-chat"
+   ],
+   103
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-responses-api"
+   ],
+   [
+    "quote",
+    "sq-lead-responses-vs-chat"
+   ],
+   104
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-savant-faq"
+   ],
+   [
+    "quote",
+    "sq-lead-chat-completions-contract"
+   ],
+   105
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-savant-faq"
+   ],
+   [
+    "quote",
+    "sq-lead-resilience-and-limits"
+   ],
+   105
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "subq-release-notes"
+   ],
+   [
+    "quote",
+    "sq-lead-chat-completions-contract"
+   ],
+   106
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "aisdk-subquadratic"
+   ],
+   [
+    "quote",
+    "sq-lead-chat-completions-contract"
+   ],
+   107
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "aisdk-subq-chat-model"
+   ],
+   [
+    "quote",
+    "sq-lead-chat-completions-contract"
+   ],
+   108
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "aisdk-prompts"
+   ],
+   [
+    "quote",
+    "sq-lead-chat-completions-contract"
+   ],
+   109
+  ]
+ ],
+ "recorded"
+]
