@@ -1,0 +1,57 @@
+{
+  "title": "Skip post-merge generated regeneration on fast-forward pulls and clear stale sentinels before merge-main",
+  "context": "When running `git merge --ff-only main` (or `git pull --ff-only`), git invokes `.husky/post-merge` (`merge-generated.ts --post-merge`). If a stale `<gitDir>/lion-generated-merged` sentinel remained from an earlier aborted or pre-commit-regenerated merge, `merge-generated.ts --post-merge` needlessly re-ran `bun run history write` and/or `bun run docs` on a fast-forward pull whose tree already matched `main`. Similarly, `bun run merge-main` could inherit a stale sentinel from an earlier aborted merge if it did not clear `<gitDir>/lion-generated-merged` before running `git merge --no-commit --no-ff`.",
+  "decision": "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`; and promote the lesson in `policy/friction.json`.",
+  "consequences": "Fast-forward pulls (`git merge --ff-only`) never trigger redundant `history write`/`docs` runs even if a stale sentinel exists, stale sentinels are always swept cleanly, and `bun run merge-main` only regenerates files touched by the active merge.",
+  "alternatives": [
+    {
+      "option": "Disable `.husky/post-merge` completely",
+      "rejected": "Direct `git merge` users outside `bun run merge-main` still rely on `.husky/post-merge` to regenerate `lion-generated` outputs after real 2-parent merge commits."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`; and promote the lesson in `policy/friction.json`.",
+      "says": {
+        "area": "process",
+        "because": "checking HEAD parent count distinguishes fast-forward pulls from real merge commits while still sweeping stale sentinels cleanly",
+        "chose": "parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep",
+        "decision": "post-merge-ff-sentinel-guard",
+        "over": [
+          "disable-post-merge-hook"
+        ]
+      }
+    },
+    {
+      "quote": "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "post-merge-ff-sentinel-guard",
+            "is": "supported"
+          }
+        ],
+        "rule": "post-merge-skips-fast-forward-and-clears-stale-sentinels",
+        "statement": "merge-generated.ts --post-merge always clears any lion-generated sentinel and skips regenerating docs/history when HEAD has fewer than 2 parents, and merge-main.ts clears stale sentinels before starting git merge --no-commit --no-ff."
+      }
+    },
+    {
+      "quote": "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`",
+      "says": {
+        "area": "process",
+        "behavior": "post-merge-ff-sentinel-guard",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts`",
+      "says": {
+        "feature": "post-merge-ff-sentinel-guard",
+        "kind": "capability",
+        "present": true
+      }
+    }
+  ]
+}

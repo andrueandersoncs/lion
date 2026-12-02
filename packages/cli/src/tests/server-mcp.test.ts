@@ -11,6 +11,8 @@ import { LionClient } from "../client.ts";
 import { handleMcpRequest, LionRuntimeSession } from "../mcp.ts";
 import { startLionServer } from "../server.ts";
 
+const MCP_KEYWORD_RE = /^[a-z]{4,10}$/;
+
 const smallInt = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: -50, maximum: 50 }))
 );
@@ -419,5 +421,131 @@ describe("HTTP + SSE Lion server", () => {
         }
       }),
     { arbitrary: { runs: 3 } }
+  );
+
+  it.effect.prop(
+    "exposes lion_describe introspection and lion_search scope=content/all over MCP",
+    {
+      keyword: Arbitrary.schema(
+        Schema.String.check(
+          Schema.isPattern(MCP_KEYWORD_RE),
+          Schema.isMinLength(4),
+          Schema.isMaxLength(10)
+        )
+      ),
+      n: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 2, maximum: 6 }))
+      ),
+    },
+    ({ keyword, n }) =>
+      Effect.gen(function* () {
+        const session = yield* LionRuntimeSession.create();
+        const facts = Array.from({ length: n }, (_, i) => [
+          "event_log",
+          i + 1,
+          i === 0 ? `primary ${keyword} entry` : `routine step ${i + 1}`,
+          { step: i + 1, tag: i === 0 ? keyword : "other" },
+        ]);
+        yield* handleMcpRequest(session, {
+          id: 1,
+          jsonrpc: "2.0",
+          method: "tools/call",
+          params: {
+            arguments: {
+              program: [
+                "begin",
+                [
+                  "relation",
+                  "event_log",
+                  ["seq", "body", "meta"],
+                  {
+                    description: "Event stream with payload metadata",
+                    fulltext: ["body"],
+                    key: ["seq"],
+                  },
+                ],
+                ["fact", ...facts],
+              ],
+            },
+            name: "lion_commit",
+          },
+        });
+
+        // lion_describe returns bounded payload schema without leaking samples by default.
+        const descResp = yield* handleMcpRequest(session, {
+          id: 2,
+          jsonrpc: "2.0",
+          method: "tools/call",
+          params: {
+            arguments: { limit: 1, relation: "event_log" },
+            name: "lion_describe",
+          },
+        });
+        const desc = (
+          descResp?.result as {
+            readonly structuredContent: {
+              readonly payloadFields: Record<string, Record<string, string[]>>;
+              readonly sampledRows: number;
+              readonly samples?: unknown;
+              readonly totalRows: number;
+              readonly truncated: boolean;
+            };
+          }
+        ).structuredContent;
+        expect(desc.totalRows).toBe(n);
+        expect(desc.sampledRows).toBe(1);
+        expect(desc.truncated).toBe(true);
+        expect(desc.samples).toBeUndefined();
+        expect(desc.payloadFields.meta?.step).toEqual(["number"]);
+
+        // lion_search with scope="content" finds the keyword inside fact content.
+        const searchResp = yield* handleMcpRequest(session, {
+          id: 3,
+          jsonrpc: "2.0",
+          method: "tools/call",
+          params: {
+            arguments: { query: keyword, scope: "content" },
+            name: "lion_search",
+          },
+        });
+        const contentHits = (
+          searchResp?.result as {
+            readonly structuredContent: {
+              readonly contentHits: readonly {
+                readonly relation: string;
+                readonly row: { readonly seq: number };
+                readonly snippet: string;
+              }[];
+            };
+          }
+        ).structuredContent.contentHits;
+        expect(contentHits.length).toBe(1);
+        expect(contentHits[0]?.relation).toBe("event_log");
+        expect(contentHits[0]?.row.seq).toBe(1);
+        expect(contentHits[0]?.snippet).toContain(`[[${keyword}]]`);
+
+        // lion_search with scope="all" returns both ontology hits and contentHits.
+        const allResp = yield* handleMcpRequest(session, {
+          id: 4,
+          jsonrpc: "2.0",
+          method: "tools/call",
+          params: {
+            arguments: { query: "event", scope: "all" },
+            name: "lion_search",
+          },
+        });
+        const allPayload = (
+          allResp?.result as {
+            readonly structuredContent: {
+              readonly contentHits: readonly unknown[];
+              readonly hits: readonly unknown[];
+              readonly scope: string;
+            };
+          }
+        ).structuredContent;
+        expect(allPayload.scope).toBe("all");
+        expect(allPayload.hits.length).toBeGreaterThan(0);
+      }),
+    { arbitrary: { runs: 15 } }
   );
 });

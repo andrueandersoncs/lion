@@ -14,6 +14,9 @@ import {
   type ModelAdapter,
 } from "../runtime.ts";
 
+const KEYWORD_RE = /^[a-z]{5,10}$/;
+const SESSION_ID_RE = /^sess-[a-z0-9]{3,6}$/;
+
 const word = Arbitrary.schema(
   Schema.String.check(Schema.isMinLength(4), Schema.isMaxLength(32))
 );
@@ -339,6 +342,324 @@ describe("@lionlang/agent declarative reactive harness", () => {
         expect(replayed.events.length).toBe(report.events.length);
       }),
     { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
+    "sandboxes queryMemory against WAL-bypassing writes and exposes byte-capped closed-loop log/session retrieval tools",
+    {
+      keyword: Arbitrary.schema(
+        Schema.String.check(
+          Schema.isPattern(KEYWORD_RE),
+          Schema.isMinLength(5),
+          Schema.isMaxLength(10)
+        )
+      ),
+      sessionId: Arbitrary.schema(
+        Schema.String.check(
+          Schema.isPattern(SESSION_ID_RE),
+          Schema.isMinLength(8),
+          Schema.isMaxLength(11)
+        )
+      ),
+    },
+    ({ keyword, sessionId }) =>
+      Effect.promise(async () => {
+        const observedToolOutputs: string[] = [];
+        let callCount = 0;
+        const model: ModelAdapter = {
+          generate: (req) =>
+            Effect.sync(() => {
+              callCount += 1;
+              if (callCount === 1) {
+                return {
+                  toolCalls: [
+                    {
+                      args: { query: keyword },
+                      id: "call-search",
+                      tool: "log-search",
+                    },
+                    {
+                      args: { fromSeq: 1, toSeq: 2 },
+                      id: "call-read",
+                      tool: "log-read",
+                    },
+                    {
+                      args: { relation: "message" },
+                      id: "call-desc",
+                      tool: "log-describe",
+                    },
+                    {
+                      args: { query: keyword },
+                      id: "call-sess-search",
+                      tool: "sessions-search",
+                    },
+                    {
+                      args: { fromSeq: 1, sessionId, toSeq: 2 },
+                      id: "call-sess-read",
+                      tool: "sessions-read",
+                    },
+                  ],
+                };
+              }
+              for (const m of req.messages) {
+                if (m.role === "tool") {
+                  observedToolOutputs.push(m.content);
+                }
+              }
+              return { text: "retrieved-ok" };
+            }),
+          summarize: () => Effect.succeed("summary"),
+        };
+
+        const host = await Effect.runPromise(
+          createAgentHost({
+            maxToolOutputChars: 1200,
+            model,
+            workspace: createMemoryWorkspace(),
+          })
+        );
+
+        // Seed archived prior session + messages.
+        const seeded = host.commitMemory([
+          "begin",
+          [
+            "fact",
+            ["session", quoteData(sessionId), 100, 200, 1, "prior session"],
+            [
+              "session_message",
+              quoteData(sessionId),
+              1,
+              "user",
+              quoteData(`archived ${keyword} note`),
+              4,
+            ],
+          ],
+        ]);
+        expect(seeded.ok).toBe(true);
+
+        // Sandboxed queryMemory MUST reject WAL-bypassing writes and leave DB unchanged.
+        const revBefore = host.journal.revision;
+        const attempt = host.queryMemory([
+          "fact",
+          ["agent_note", "evil", "bypass", "should-fail"],
+        ]);
+        expect(attempt.ok).toBe(false);
+        expect(host.journal.revision).toBe(revBefore);
+        const notesAfter = host.queryMemory([
+          "query",
+          ["agent_note", "?id", "?t", "?c"],
+        ]);
+        expect(notesAfter.ok).toBe(true);
+        expect(notesAfter.value).toEqual([]);
+
+        // Execute a user turn that invokes closed-loop retrieval tools.
+        const turn = await host.submitUserMessage(
+          `Remember ${keyword} preference`
+        );
+        expect(turn.phase).toBe("idle");
+        expect(turn.assistantMessages[0]?.content).toBe("retrieved-ok");
+        expect(
+          observedToolOutputs.some((o) => o.includes(`[[${keyword}]]`))
+        ).toBe(true);
+        expect(observedToolOutputs.some((o) => o.includes(sessionId))).toBe(
+          true
+        );
+        // Every tool output respected the exact configured byte/char cap.
+        for (const out of observedToolOutputs) {
+          expect(out.length).toBeLessThanOrEqual(1200);
+        }
+      }),
+    { arbitrary: { runs: 15 } }
+  );
+
+  it.effect.prop(
+    "enforces budgeted L0 working-memory caps, declarative TTL/superseding invalidation, and stable ascending-ID ordering",
+    {
+      aUsage: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 50 }))
+      ),
+      bUsage: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 50 }))
+      ),
+    },
+    ({ aUsage, bUsage }) =>
+      Effect.promise(async () => {
+        const seenL0Ids: string[][] = [];
+        const model: ModelAdapter = {
+          generate: (req) =>
+            Effect.sync(() => {
+              seenL0Ids.push((req.l0Entries ?? []).map((e) => e.id));
+              return { text: "ok" };
+            }),
+          summarize: () => Effect.succeed("sum"),
+        };
+
+        const host = await Effect.runPromise(
+          createAgentHost({
+            l0MaxEntries: 2,
+            model,
+            workspace: createMemoryWorkspace(),
+          })
+        );
+
+        // Insert 5 L0 entries: x-exp (expires at seq 0), b-old (superseded), plus 3 active entries competing for 2 slots.
+        const seededL0 = host.commitMemory([
+          "begin",
+          [
+            "fact",
+            [
+              "l0_entry",
+              "z-top",
+              "coffee",
+              "Blue Bottle",
+              ["array/make", 1],
+              100 + aUsage,
+              1,
+              null,
+            ],
+            [
+              "l0_entry",
+              "a-mid",
+              "city",
+              "Lisbon",
+              ["array/make", 2],
+              50 + bUsage,
+              1,
+              null,
+            ],
+            [
+              "l0_entry",
+              "m-low",
+              "misc",
+              "Low priority",
+              ["array/make", 3],
+              1,
+              1,
+              null,
+            ],
+            [
+              "l0_entry",
+              "x-exp",
+              "temp",
+              "Expires after 0",
+              ["array/make", 1],
+              999,
+              1,
+              0,
+            ],
+            [
+              "l0_entry",
+              "b-old",
+              "old",
+              "Superseded",
+              ["array/make", 1],
+              999,
+              1,
+              null,
+            ],
+            ["supersedes_l0", "z-top", "b-old"],
+          ],
+        ]);
+        expect(seededL0.ok).toBe(true);
+
+        // Submit a user message (seq 1 > 0 so x-exp expires declaratively).
+        await host.submitUserMessage("Hello world");
+
+        const l0 = host.getL0Context();
+        // Top-2 by usage are `z-top` and `a-mid`, evicted 1 (`m-low`); `x-exp` and `b-old` are inactive.
+        expect(l0.evictedCount).toBe(1);
+        // Selected entries MUST be in stable ascending `id` order for prompt-cache prefix stability!
+        expect(l0.entries.map((e) => e.id)).toEqual(["a-mid", "z-top"]);
+        expect(seenL0Ids[0]).toEqual(["a-mid", "z-top"]);
+      }),
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
+    "consolidateMemory uses CoW forks to reject held-out regressions and promote strictly improving variants",
+    {
+      goodFact: word,
+      badFact: word,
+    },
+    ({ goodFact, badFact }) =>
+      Effect.promise(async () => {
+        const host = await Effect.runPromise(
+          createAgentHost({
+            workspace: createMemoryWorkspace(),
+          })
+        );
+
+        // Baseline has one established active decision (`d-base`).
+        host.commitMemory([
+          "fact",
+          ["agent_decision", "d-base", "auth", "oauth2"],
+        ]);
+
+        const trainCheckpoints = [
+          {
+            goal: ["find", "?c", ["agent_note", "n-train", "summary", "?c"]],
+            id: "train-note-present",
+          },
+        ];
+        const heldOutCheckpoints = [
+          {
+            expected: ["oauth2"],
+            goal: ["find", "?c", ["active_decision", "d-base", "auth", "?c"]],
+            id: "heldout-base-decision-preserved",
+          },
+        ];
+
+        // Variant 1 ("overfit") passes train but breaks held-out by superseding d-base!
+        // Variant 2 ("clean") passes train AND preserves held-out!
+        const result = await host.consolidateMemory({
+          heldOutCheckpoints,
+          promote: true,
+          trainCheckpoints,
+          variants: [
+            {
+              id: "overfit",
+              program: [
+                "begin",
+                [
+                  "fact",
+                  ["agent_note", "n-train", "summary", quoteData(badFact)],
+                ],
+                ["fact", ["agent_decision", "d-bad", "auth", "none"]],
+                ["fact", ["supersedes", "d-bad", "d-base"]],
+              ],
+            },
+            {
+              id: "clean",
+              program: [
+                "fact",
+                ["agent_note", "n-train", "summary", quoteData(goodFact)],
+              ],
+            },
+          ],
+        });
+
+        const overfitScore = result.scores.find((s) => s.id === "overfit");
+        const cleanScore = result.scores.find((s) => s.id === "clean");
+        expect(overfitScore?.rejectedRegression).toBe(true);
+        expect(cleanScore?.rejectedRegression).toBe(false);
+        expect(result.winnerId).toBe("clean");
+        expect(result.promoted).toBe(true);
+
+        // Main journal now has the clean note and still preserves d-base.
+        const noteVal = host.queryMemory([
+          "find",
+          "?c",
+          ["agent_note", "n-train", "summary", "?c"],
+        ]);
+        expect(noteVal.value).toEqual([goodFact]);
+        const decisionVal = host.queryMemory([
+          "find",
+          "?c",
+          ["active_decision", "d-base", "auth", "?c"],
+        ]);
+        expect(decisionVal.value).toEqual(["oauth2"]);
+      }),
+    { arbitrary: { runs: 15 } }
   );
 
   it.effect.prop(

@@ -14,7 +14,14 @@
       "from": "@/errors/evaluation",
       "names": [
         "logicError",
-        "takes"
+        "takes",
+        "WaitingError"
+      ]
+    },
+    {
+      "from": "@/evaluation/asking",
+      "names": [
+        "isWriting"
       ]
     },
     {
@@ -51,6 +58,26 @@
       ]
     },
     {
+      "from": "@/logic/fts",
+      "names": [
+        "describeRelation",
+        "searchFulltext"
+      ],
+      "typeNames": [
+        "DescribeRelationOptions",
+        "SearchRelationOptions"
+      ]
+    },
+    {
+      "from": "@/logic/search-index",
+      "names": [
+        "searchRelation"
+      ],
+      "typeNames": [
+        "SearchOptions"
+      ]
+    },
+    {
       "from": "@/logic/terms",
       "names": [
         "relationOf",
@@ -70,15 +97,6 @@
       "from": "@/services/database",
       "names": [
         "LionDatabaseService"
-      ]
-    },
-    {
-      "from": "@/logic/search-index",
-      "names": [
-        "searchRelation"
-      ],
-      "typeNames": [
-        "SearchOptions"
       ]
     }
   ],
@@ -296,6 +314,51 @@
             ]
           ],
           "a transaction id and a zero-argument lambda"
+        ],
+        "describe": [
+          "takes",
+          [
+            "array/make",
+            0,
+            2
+          ],
+          [
+            "lambda",
+            [
+              ["relationOrOpts?", "unknown"],
+              ["maybeOpts?", "unknown"]
+            ],
+            [
+              "effect/gen",
+              ["let", "relName", ["undefined"], "string | undefined"],
+              ["let", "rawOpts", ["undefined"], "unknown"],
+              [
+                "if",
+                ["not", ["=", "relationOrOpts", ["undefined"]]],
+                [
+                  "if",
+                  ["and", ["=", ["typeof", "relationOrOpts"], "object"], ["not", ["=", "relationOrOpts", null]], ["=", ["resolveRelationName", "relationOrOpts"], ["undefined"]]],
+                  ["set!", "rawOpts", "relationOrOpts"],
+                  [
+                    "block",
+                    ["define", "resolved", ["resolveRelationName", "relationOrOpts"]],
+                    [
+                      "if",
+                      ["=", "resolved", ["undefined"]],
+                      ["return", ["yield*", ["logicError", ["template", "db/describe expects a relation name or options record, but found ", ["show", "relationOrOpts"], "."]]]]
+                    ],
+                    ["set!", "relName", "resolved"],
+                    ["set!", "rawOpts", "maybeOpts"]
+                  ]
+                ]
+              ],
+              ["define", "opts", ["cond", [["and", ["=", ["typeof", "rawOpts"], "object"], ["not", ["=", "rawOpts", null]]], ["as", "rawOpts", "DescribeRelationOptions"]], ["else", {}]]],
+              ["if", ["yield*", "isWriting"], ["return", ["yield*", ["new", "WaitingError", { "value": null }]]]],
+              ["define", "db", ["yield*", "LionDatabaseService"]],
+              ["return", ["yield*", ["describeRelation", "db", "relName", "opts"]]]
+            ]
+          ],
+          "optional relation name and describe options"
         ],
         "excisions": [
           "takes",
@@ -658,6 +721,56 @@
           ],
           "a relation name, a key value, and a pull pattern"
         ],
+        "search": [
+          "takes",
+          [
+            "array/make",
+            2,
+            4
+          ],
+          [
+            "lambda",
+            [
+              ["relationName", "unknown"],
+              ["fieldOrQuery", "unknown"],
+              ["queryOrOpts?", "unknown"],
+              ["fieldOpts?", "unknown"]
+            ],
+            [
+              "effect/gen",
+              ["define", "resolved", ["resolveRelationName", "relationName"]],
+              [
+                "if",
+                ["=", "resolved", ["undefined"]],
+                ["return", ["yield*", ["logicError", ["template", "db/search expects a relation or relation name, but found ", ["show", "relationName"], "."]]]]
+              ],
+              ["if", ["yield*", "isWriting"], ["return", ["yield*", ["new", "WaitingError", { "value": null }]]]],
+              ["define", "db", ["yield*", "LionDatabaseService"]],
+              [
+                "if",
+                ["=", ["typeof", "queryOrOpts"], "string"],
+                [
+                  "block",
+                  [
+                    "if",
+                    ["not", ["=", ["typeof", "fieldOrQuery"], "string"]],
+                    ["return", ["yield*", ["logicError", ["template", "db/search expects a string field name, but found ", ["show", "fieldOrQuery"]]]]]
+                  ],
+                  ["define", "sOpts", ["cond", [["and", ["=", ["typeof", "fieldOpts"], "object"], ["not", ["=", "fieldOpts", null]]], ["as", "fieldOpts", "SearchOptions"]], ["else", {}]]],
+                  ["return", ["yield*", ["searchRelation", "db", "resolved", "fieldOrQuery", "queryOrOpts", "sOpts"]]]
+                ]
+              ],
+              [
+                "if",
+                ["not", ["=", ["typeof", "fieldOrQuery"], "string"]],
+                ["return", ["yield*", ["logicError", ["template", "db/search expects a string query, but found ", ["show", "fieldOrQuery"], "."]]]]
+              ],
+              ["define", "fOpts", ["cond", [["and", ["=", ["typeof", "queryOrOpts"], "object"], ["not", ["=", "queryOrOpts", null]]], ["as", "queryOrOpts", "SearchRelationOptions"]], ["else", {}]]],
+              ["return", ["yield*", ["searchFulltext", "db", "resolved", "fieldOrQuery", "fOpts"]]]
+            ]
+          ],
+          "a relation name, a search query string, and optional search options"
+        ],
         "since": [
           "takes",
           2,
@@ -982,208 +1095,6 @@
             ]
           ],
           "optional start and end transaction ids"
-        ],
-        "search": [
-          "takes",
-          [
-            "array/make",
-            3,
-            4
-          ],
-          [
-            "lambda",
-            [
-              [
-                "relation",
-                "unknown"
-              ],
-              [
-                "field",
-                "unknown"
-              ],
-              [
-                "queryText",
-                "unknown"
-              ],
-              [
-                "options?",
-                "unknown"
-              ]
-            ],
-            [
-              "effect/gen",
-              [
-                "define",
-                "relName",
-                [
-                  "resolveRelationName",
-                  "relation"
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "relName",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "return",
-                    [
-                      "yield*",
-                      [
-                        "logicError",
-                        [
-                          "template",
-                          "db/search expects a relation name or binding, but found ",
-                          [
-                            "show",
-                            "relation"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "not",
-                  [
-                    "=",
-                    [
-                      "typeof",
-                      "field"
-                    ],
-                    "string"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "return",
-                    [
-                      "yield*",
-                      [
-                        "logicError",
-                        [
-                          "template",
-                          "db/search expects a string field name, but found ",
-                          [
-                            "show",
-                            "field"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "not",
-                  [
-                    "=",
-                    [
-                      "typeof",
-                      "queryText"
-                    ],
-                    "string"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "return",
-                    [
-                      "yield*",
-                      [
-                        "logicError",
-                        [
-                          "template",
-                          "db/search expects a string query, but found ",
-                          [
-                            "show",
-                            "queryText"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "db",
-                [
-                  "yield*",
-                  "LionDatabaseService"
-                ]
-              ],
-              [
-                "define",
-                "opts",
-                [
-                  "as",
-                  [
-                    "cond",
-                    [
-                      [
-                        "and",
-                        [
-                          "=",
-                          [
-                            "typeof",
-                            "options"
-                          ],
-                          "object"
-                        ],
-                        [
-                          "not",
-                          [
-                            "=",
-                            "options",
-                            [
-                              "null"
-                            ]
-                          ]
-                        ]
-                      ],
-                      "options"
-                    ],
-                    [
-                      "else",
-                      [
-                        "object/spread"
-                      ]
-                    ]
-                  ],
-                  "SearchOptions"
-                ]
-              ],
-              [
-                "return",
-                [
-                  "yield*",
-                  [
-                    "searchRelation",
-                    "db",
-                    "relName",
-                    "field",
-                    "queryText",
-                    "opts"
-                  ]
-                ]
-              ]
-            ]
-          ],
-          "a relation, a field name, a query string, and optional search options"
         ]
       }
     }

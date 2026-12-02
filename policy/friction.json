@@ -163,6 +163,60 @@
       "promoted",
       "packages/metrics/src/timeout.ts",
       "probe:timeout-leaf-decouples-grid-from-reach"
+    ],
+    [
+      "friction_lesson",
+      "history-plan-missing-notes-file-schema-check",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/plan.ts",
+      "probe:history-plan-validates-notes-schema"
+    ],
+    [
+      "friction_lesson",
+      "friction-ledger-concurrent-merge-conflicts",
+      "agent",
+      "merge",
+      "promoted",
+      "policy/friction.json",
+      "probe:friction-ledger-semantic-union-merge"
+    ],
+    [
+      "friction_lesson",
+      "post-merge-stale-sentinel-on-fast-forward",
+      "agent",
+      "merge",
+      "promoted",
+      "packages/metrics/merge-generated.ts",
+      "probe:post-merge-ff-sentinel-guard"
+    ],
+    [
+      "friction_lesson",
+      "formatting-brittle-repo-probes",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/repo.ts",
+      "probe:repo-normalized-probe-matching"
+    ],
+    [
+      "friction_lesson",
+      "concurrent-main-ff-merge-race",
+      "agent",
+      "process",
+      "promoted",
+      "packages/metrics/src/merge-main.ts",
+      "probe:merge-main-bounded-retry"
+    ],
+    [
+      "friction_lesson",
+      "silent-buffered-parallel-affected-runs",
+      "human",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/affected-cli.ts",
+      "probe:affected-parallel-progress-streaming"
     ]
   ]
 ]
