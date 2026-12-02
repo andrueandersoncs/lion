@@ -2,9 +2,11 @@
  * Worktree-safe helper for syncing a feature branch with `main` and
  * fast-forwarding `main` without clobbering concurrent sessions.
  *
- *   bun run merge-main --check     Inspect readiness of current + main worktrees
- *   bun run merge-main             Sync with main, resolve generated conflicts,
- *                                  commit with full hooks, and ff-only main
+ *   bun run merge-main --check       Inspect readiness of current + main worktrees
+ *   bun run merge-main               Sync with main, resolve generated conflicts,
+ *                                    commit with full hooks, and ff-only main
+ *   bun run merge-main --wait [sec]  Wait up to `sec` (default 120) if `main` has
+ *                                    a transient MERGE_HEAD / index.lock blocker
  */
 import { spawnSync } from "node:child_process";
 import { installMergeDriver } from "./src/merge-driver.ts";
@@ -12,15 +14,22 @@ import {
   evaluateMergeReadiness,
   findMainWorktree,
   inspectWorktreeGitState,
+  isTransientMainBlocker,
+  type MergeBlocker,
+  parseMergeMainArgs,
   parseWorktreeList,
 } from "./src/merge-main.ts";
 import { classifyConflicts, generatedPathsOf } from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
-const args = new Set(process.argv.slice(2));
-const checkOnly = args.has("--check") || args.has("--dry-run");
 const mainBranch = "main";
 const LINE_SPLIT_RE = /\r?\n/;
+const POLL_INTERVAL_MS = 2000;
+const SLEEP_BUFFER = new Int32Array(new SharedArrayBuffer(4));
+
+const sleepMs = (ms: number): void => {
+  Atomics.wait(SLEEP_BUFFER, 0, 0, ms);
+};
 
 const gitOut = (cwd: string, gitArgs: readonly string[]): string =>
   spawnSync("git", gitArgs, { cwd, encoding: "utf8" }).stdout.trim();
@@ -34,11 +43,14 @@ const runChecked = (
   return res.status === 0;
 };
 
-const checkReadiness = (): {
+interface ReadinessCheck {
+  readonly blockers: readonly MergeBlocker[];
   readonly branch: string;
   readonly mainPath: string;
   readonly ok: boolean;
-} => {
+}
+
+const probeReadiness = (): ReadinessCheck => {
   const porcelain = gitOut(REPOSITORY, ["worktree", "list", "--porcelain"]);
   const entries = parseWorktreeList(porcelain);
   const mainEntry = findMainWorktree(entries, mainBranch);
@@ -52,23 +64,34 @@ const checkReadiness = (): {
     main: mainState,
     mainBranch,
   });
-
-  if (!readiness.ready) {
-    console.error("merge-main BLOCKED:");
-    for (const blocker of readiness.blockers) {
-      console.error(`  - [${blocker.code}] ${blocker.detail}`);
-    }
-    return {
-      branch: currentState.branch ?? "",
-      mainPath: mainEntry?.path ?? "",
-      ok: false,
-    };
-  }
   return {
+    blockers: readiness.blockers,
     branch: currentState.branch ?? "",
     mainPath: mainEntry?.path ?? "",
-    ok: true,
+    ok: readiness.ready,
   };
+};
+
+const waitForReadiness = (waitSeconds: number): ReadinessCheck => {
+  const deadline = Date.now() + waitSeconds * 1000;
+  let state = probeReadiness();
+  let logged = false;
+  while (
+    !state.ok &&
+    waitSeconds > 0 &&
+    Date.now() < deadline &&
+    state.blockers.every(isTransientMainBlocker)
+  ) {
+    if (!logged) {
+      console.log(
+        `merge-main: waiting up to ${waitSeconds}s for transient lock on '${mainBranch}' to clear...`
+      );
+      logged = true;
+    }
+    sleepMs(Math.min(POLL_INTERVAL_MS, Math.max(100, deadline - Date.now())));
+    state = probeReadiness();
+  }
+  return state;
 };
 
 const resolveMergeConflictsOrAbort = (): boolean => {
@@ -110,9 +133,16 @@ const resolveMergeConflictsOrAbort = (): boolean => {
   return runChecked(REPOSITORY, "git", ["commit", "--no-edit"]);
 };
 
-const runMergeMain = (): void => {
-  const initial = checkReadiness();
+export const runMergeMain = (
+  argv: readonly string[] = process.argv.slice(2)
+): void => {
+  const { checkOnly, waitSeconds } = parseMergeMainArgs(argv);
+  const initial = waitForReadiness(waitSeconds);
   if (!initial.ok) {
+    console.error("merge-main BLOCKED:");
+    for (const blocker of initial.blockers) {
+      console.error(`  - [${blocker.code}] ${blocker.detail}`);
+    }
     process.exitCode = 1;
     return;
   }
@@ -134,14 +164,9 @@ const runMergeMain = (): void => {
     return;
   }
 
-  // Re-verify main worktree is still clean before fast-forwarding.
-  const mainStateAfter = inspectWorktreeGitState(initial.mainPath);
-  const afterCheck = evaluateMergeReadiness({
-    current: inspectWorktreeGitState(REPOSITORY),
-    main: mainStateAfter,
-    mainBranch,
-  });
-  if (!afterCheck.ready) {
+  // Re-verify main worktree is still clean before fast-forwarding (waiting if --wait set).
+  const afterCheck = waitForReadiness(waitSeconds);
+  if (!afterCheck.ok) {
     console.error(
       "merge-main synced your branch, but main became busy before fast-forward:"
     );
@@ -167,4 +192,6 @@ const runMergeMain = (): void => {
   );
 };
 
-runMergeMain();
+if (import.meta.main) {
+  runMergeMain();
+}

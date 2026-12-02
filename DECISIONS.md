@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 347 questions have been decided, 175 records explain them, and of what the records assert, 919 hold when Lion is run, 0 are broken, 518 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 348 questions have been decided, 176 records explain them, and of what the records assert, 923 hold when Lion is run, 0 are broken, 519 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -353,6 +353,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`load-aware-affected-concurrency`](#load-aware-affected-concurrency) | `drop-affected-concurrency-to-one-when-host-load-reaches-cpu-count` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`staged-tree-telemetry-check-cache`](#staged-tree-telemetry-check-cache) | `reuse-latest-passing-telemetry-checks-for-identical-clean-git-tree` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`utf8-byte-equivalence-in-probe-fingerprint-test`](#utf8-byte-equivalence-in-probe-fingerprint-test) | `compare-utf8-buffers-for-written-probe-files` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
+| 2026-12-02 | [`tuple-reanchor-and-merge-main-wait`](#tuple-reanchor-and-merge-main-wait) | `tuple-aware-reanchor-ratchet-172-and-merge-main-wait-flag` | [Support tuple/value-matched mutation re-anchoring, ratchet stale ceiling to 172, add merge-main --wait for transient main locks, and harden test-time-limit probe](#tuple-reanchor-and-merge-main-wait) |
 
 <a id="program-representation"></a>
 
@@ -8091,3 +8092,36 @@ Now: `reuse-latest-passing-telemetry-checks-for-identical-clean-git-tree`.
 Now: `compare-utf8-buffers-for-written-probe-files`.
 
 - 2026-12-02 `utf8-byte-equivalence-in-probe-fingerprint-test`: `compare-utf8-buffers-for-written-probe-files` over `compare-utf16-js-strings-with-lone-surrogates`: "Compare UTF-8 encoded byte equality (`Buffer.from(a1, "utf8").equals(Buffer.from(a2, "utf8"))`) in `packages/history/src/tests/model.test.ts` so `probeFingerprint` property checks match on-disk UTF-8 semantics even for lone UTF-16 surrogates." (`load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test.json`)
+
+<a id="tuple-reanchor-and-merge-main-wait"></a>
+
+## tuple-reanchor-and-merge-main-wait
+
+Now: `tuple-aware-reanchor-ratchet-172-and-merge-main-wait-flag`.
+
+- 2026-12-02 `tuple-reanchor-and-merge-main-wait`: `tuple-aware-reanchor-ratchet-172-and-merge-main-wait-flag` over `manual-one-off-tuple-edits`, `wait-on-permanent-dirty-blockers`: "Resolve all three cleanly. First, extend applyReanchorsToSource() in packages/metrics/src/mutation.ts to rewrite find literals in array-tuple declarations and arbitrary-position helper calls by matching previousFind alongside mutation name, run bun run mutate --reanchor --write to recover all 10 remaining auto-recoverable guard/shared anchors (leaving 0 auto-recoverable and 172 manual), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 185 down to 172. Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both. Third, update the test-time-limit probe in history/research/probes/tests.json to recognize BASE_VITEST_TIMEOUT_MS = 120_000 in vitest.shared.ts." (`tuple-reanchor-and-merge-main-wait.json`)
+
+<a id="tuple-reanchor-and-merge-main-wait"></a>
+
+### Support tuple/value-matched mutation re-anchoring, ratchet stale ceiling to 172, add merge-main --wait for transient main locks, and harden test-time-limit probe
+
+Recorded 2026-12-02 in `history/notes/tuple-reanchor-and-merge-main-wait.json`.
+
+**Context.** After syncing with main (8517c4b), three concrete polish gaps remained: (1) bun run mutate --reanchor still reported 10 auto-recoverable formatting-drift anchors in packages/core/src/modules/lib/{guard,shared}.ts because they are declared as 4-element array tuples [name, file, find, replace] in packages/metrics/src/mutations.ts rather than object literals or 3-arg helper calls; (2) packages/metrics/merge-main.ts exited immediately on transient main-in-progress-op or main-index-locked blockers from concurrent worktrees and lacked an import.meta.main guard for direct test reach; and (3) history/research/probes/tests.json's test-time-limit probe did not recognize the BASE_VITEST_TIMEOUT_MS = 120_000 constant now exported by vitest.shared.ts.
+
+**Decision.** Resolve all three cleanly. First, extend applyReanchorsToSource() in packages/metrics/src/mutation.ts to rewrite find literals in array-tuple declarations and arbitrary-position helper calls by matching previousFind alongside mutation name, run bun run mutate --reanchor --write to recover all 10 remaining auto-recoverable guard/shared anchors (leaving 0 auto-recoverable and 172 manual), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 185 down to 172. Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both. Third, update the test-time-limit probe in history/research/probes/tests.json to recognize BASE_VITEST_TIMEOUT_MS = 120_000 in vitest.shared.ts.
+
+**Consequences.** Zero auto-recoverable stale mutations remain in packages/metrics/src/mutations.ts with policy enforcing mutation_stale_ceiling = 172; bun run merge-main --wait <seconds> cleanly waits out concurrent worktree merges without polling by hand and fails fast on permanent blockers; merge-main.ts is directly covered in tests; and test-time-limit stays resilient to vitest.shared.ts parameter naming.
+
+**Alternatives considered.**
+
+- Hand-edit the 10 array-tuple mutation anchors in mutations.ts without upgrading applyReanchorsToSource(). Leaves bun run mutate --reanchor --write incomplete for array-tuple mutation tables whenever future extractions drift formatting.
+- Have merge-main --wait also wait on main-dirty or current-dirty. Dirty uncommitted files are permanent blockers requiring human or agent action, unlike transient MERGE_HEAD or index.lock states.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `tuple-reanchor-and-merge-main-wait`: `tuple-aware-reanchor-ratchet-172-and-merge-main-wait-flag`. "Resolve all three cleanly. First, extend applyReanchorsToSource() in packages/metrics/src/mutation.ts to rewrite find literals in array-tuple declarations and arbitrary-position helper calls by matching previousFind alongside mutation name, run bun run mutate --reanchor --write to recover all 10 remaining auto-recoverable guard/shared anchors (leaving 0 auto-recoverable and 172 manual), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 185 down to 172. Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both. Third, update the test-time-limit probe in history/research/probes/tests.json to recognize BASE_VITEST_TIMEOUT_MS = 120_000 in vitest.shared.ts."
+- Holds when Lion is run: rule `tuple-reanchor-recovers-all-auto-anchors-and-ratchets-to-172` holds. "First, extend applyReanchorsToSource() in packages/metrics/src/mutation.ts to rewrite find literals in array-tuple declarations and arbitrary-position helper calls by matching previousFind alongside mutation name, run bun run mutate --reanchor --write to recover all 10 remaining auto-recoverable guard/shared anchors (leaving 0 auto-recoverable and 172 manual), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 185 down to 172."
+- Holds when Lion is run: `merge-main-wait-option` exists. "Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both."
+- Holds when Lion is run: rule `merge-main-supports-wait-for-transient-blockers` holds. "Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both."
+- Holds when Lion is run: rule `test-time-limit-probe-recognizes-base-timeout-constant` holds. "Third, update the test-time-limit probe in history/research/probes/tests.json to recognize BASE_VITEST_TIMEOUT_MS = 120_000 in vitest.shared.ts."

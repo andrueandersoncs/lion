@@ -329,7 +329,7 @@ const formatAnchorLiteral = (value: string, indent: string): string =>
 const reanchorEditFromObject = (
   node: ts.ObjectLiteralExpression,
   sf: ts.SourceFile,
-  byName: ReadonlyMap<string, string>
+  byName: ReadonlyMap<string, RecoverableMutationAnchor>
 ): SourceEdit | undefined => {
   let nameVal: string | undefined;
   let findInit: ts.Expression | undefined;
@@ -343,48 +343,102 @@ const reanchorEditFromObject = (
       findInit = prop.initializer;
     }
   }
-  const nextFind = nameVal === undefined ? undefined : byName.get(nameVal);
-  if (nextFind === undefined || findInit === undefined) {
+  const anchor = nameVal === undefined ? undefined : byName.get(nameVal);
+  if (anchor === undefined || findInit === undefined) {
     return undefined;
   }
   return {
     end: findInit.getEnd(),
-    replacement: formatAnchorLiteral(nextFind, "      "),
+    replacement: formatAnchorLiteral(anchor.nextFind, "      "),
     start: findInit.getStart(sf),
   };
+};
+
+const findMatchingElement = (
+  elements: readonly ts.Expression[],
+  previousFind: string,
+  fallbackIndex: number
+): ts.Expression | undefined => {
+  for (let i = 1; i < elements.length; i += 1) {
+    const el = elements[i];
+    if (
+      el !== undefined &&
+      ts.isStringLiteralLike(el) &&
+      el.text === previousFind
+    ) {
+      return el;
+    }
+  }
+  return elements[fallbackIndex];
 };
 
 const reanchorEditFromCall = (
   node: ts.CallExpression,
   sf: ts.SourceFile,
-  byName: ReadonlyMap<string, string>
+  byName: ReadonlyMap<string, RecoverableMutationAnchor>
 ): SourceEdit | undefined => {
   if (node.arguments.length < 3) {
     return undefined;
   }
-  const [arg0, arg1] = node.arguments;
-  if (
-    arg0 === undefined ||
-    arg1 === undefined ||
-    !ts.isStringLiteralLike(arg0)
-  ) {
+  const arg0 = node.arguments[0];
+  if (arg0 === undefined || !ts.isStringLiteralLike(arg0)) {
     return undefined;
   }
-  const nextFind = byName.get(arg0.text);
-  if (nextFind === undefined) {
+  const anchor = byName.get(arg0.text);
+  if (anchor === undefined) {
+    return undefined;
+  }
+  const target = findMatchingElement(
+    [...node.arguments],
+    anchor.previousFind,
+    1
+  );
+  if (target === undefined) {
     return undefined;
   }
   return {
-    end: arg1.getEnd(),
-    replacement: formatAnchorLiteral(nextFind, "    "),
-    start: arg1.getStart(sf),
+    end: target.getEnd(),
+    replacement: formatAnchorLiteral(anchor.nextFind, "    "),
+    start: target.getStart(sf),
+  };
+};
+
+const reanchorEditFromArray = (
+  node: ts.ArrayLiteralExpression,
+  sf: ts.SourceFile,
+  byName: ReadonlyMap<string, RecoverableMutationAnchor>
+): SourceEdit | undefined => {
+  if (node.elements.length < 3) {
+    return undefined;
+  }
+  const first = node.elements[0];
+  if (first === undefined || !ts.isStringLiteralLike(first)) {
+    return undefined;
+  }
+  const anchor = byName.get(first.text);
+  if (anchor === undefined) {
+    return undefined;
+  }
+  const target = findMatchingElement(
+    [...node.elements],
+    anchor.previousFind,
+    -1
+  );
+  if (target === undefined) {
+    return undefined;
+  }
+  return {
+    end: target.getEnd(),
+    replacement: formatAnchorLiteral(anchor.nextFind, "      "),
+    start: target.getStart(sf),
   };
 };
 
 /**
  * Rewrites `find` string literals in a `mutations.ts` source string for every
- * recoverable anchor (supporting both `{ name, find, ... }` object literals and
- * helper call expressions `helper(name, find, replace)`).
+ * recoverable anchor (supporting `{ name, find, ... }` object literals,
+ * helper call expressions `helper(name, ..., find, ...)`, and array-tuple
+ * declarations `[name, file, find, replace]`).
  */
 export const applyReanchorsToSource = (
   source: string,
@@ -393,7 +447,7 @@ export const applyReanchorsToSource = (
   if (recoverable.length === 0) {
     return { applied: 0, updated: source };
   }
-  const byName = new Map(recoverable.map((r) => [r.name, r.nextFind]));
+  const byName = new Map(recoverable.map((r) => [r.name, r]));
   const sf = ts.createSourceFile(
     "mutations.ts",
     source,
@@ -408,6 +462,8 @@ export const applyReanchorsToSource = (
       edit = reanchorEditFromObject(node, sf, byName);
     } else if (ts.isCallExpression(node)) {
       edit = reanchorEditFromCall(node, sf, byName);
+    } else if (ts.isArrayLiteralExpression(node)) {
+      edit = reanchorEditFromArray(node, sf, byName);
     }
     if (edit !== undefined) {
       edits.push(edit);
