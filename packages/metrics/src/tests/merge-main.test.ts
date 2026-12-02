@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -15,6 +23,7 @@ import {
   detectInProgressOp,
   evaluateMergeReadiness,
   findMainWorktree,
+  findMissingResearchReadmeRuns,
   type InProgressGitOp,
   isTransientMainBlocker,
   MAX_MERGE_RETRIES,
@@ -22,8 +31,11 @@ import {
   type MergeConflictKind,
   parseMergeMainArgs,
   parseWorktreeList,
+  planPreCommitMergeRegen,
   type WorktreeGitState,
 } from "../merge-main.ts";
+import { STATIC_GENERATED_FILES } from "../regen.ts";
+import { REPOSITORY } from "../sources.ts";
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -312,6 +324,85 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       }
     },
     { arbitrary: { runs: 32 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen separates handwritten conflicts, requests build for core/cli/specs changes, and schedules docs/history regen from conflicts + sentinel",
+    {
+      coreChanged: bool,
+      docsSentinel: bool,
+      handwrittenConflict: bool,
+      historyConflict: bool,
+    },
+    ({ coreChanged, docsSentinel, handwrittenConflict, historyConflict }) => {
+      const conflicted = [
+        ...(historyConflict ? ["CHANGELOG.md"] : []),
+        ...(handwrittenConflict ? ["packages/metrics/src/foo.ts"] : []),
+      ];
+      const sentinelPaths = docsSentinel ? ["AGENTS.md"] : [];
+      const changedFiles = coreChanged
+        ? ["packages/core/src/modules/db.ts"]
+        : ["packages/metrics/src/merge-main.ts"];
+      const plan = planPreCommitMergeRegen({
+        changedFiles,
+        conflicted,
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths,
+      });
+
+      expect(plan.handwrittenConflicts).toEqual(
+        handwrittenConflict ? ["packages/metrics/src/foo.ts"] : []
+      );
+      expect(plan.needsBuild).toBe(coreChanged);
+      expect(plan.needsDocs).toBe(docsSentinel);
+      expect(plan.needsHistory).toBe(historyConflict);
+      if (historyConflict) {
+        expect(plan.generatedPathsToStage).toContain("CHANGELOG.md");
+      }
+      if (docsSentinel) {
+        expect(plan.generatedPathsToStage).toContain("AGENTS.md");
+      }
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.prop(
+    "findMissingResearchReadmeRuns reports exactly the runs absent from the markdown table, and the live repository research/README.md covers every run report",
+    {
+      includeA: bool,
+      includeB: bool,
+      runA: branchName,
+      runB: branchName,
+    },
+    ({ includeA, includeB, runA, runB }) => {
+      const distinctB = runB === runA ? `${runB}-b` : runB;
+      const lines = [
+        "| Run | Steps | Summary |",
+        ...(includeA ? [`| \`${runA}\` (2026-12-02) | 01 | A |`] : []),
+        ...(includeB ? [`| \`${distinctB}\` (2026-12-02) | 02 | B |`] : []),
+      ];
+      const missing = findMissingResearchReadmeRuns(lines.join("\n"), [
+        runA,
+        distinctB,
+      ]);
+      const expected = [
+        ...(includeA ? [] : [runA]),
+        ...(includeB ? [] : [distinctB]),
+      ].sort();
+      expect(missing).toEqual(expected);
+
+      // Live repository invariant: every research/runs/<name>/report.md is listed.
+      const readme = readFileSync(
+        join(REPOSITORY, "research/README.md"),
+        "utf8"
+      );
+      const runsDir = join(REPOSITORY, "research/runs");
+      const liveRuns = readdirSync(runsDir).filter((name) =>
+        existsSync(join(runsDir, name, "report.md"))
+      );
+      expect(findMissingResearchReadmeRuns(readme, liveRuns)).toEqual([]);
+    },
+    { arbitrary: { runs: 40 } }
   );
 
   it.prop(
