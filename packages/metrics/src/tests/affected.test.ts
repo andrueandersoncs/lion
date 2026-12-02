@@ -6,6 +6,8 @@ import { Arbitrary, Effect, Schema } from "effect";
 import {
   type Change,
   type Checked,
+  isRuntimeRootFile,
+  NON_RUNTIME_ROOT_FILES,
   pick,
   type Reached,
   type ReachMap,
@@ -32,7 +34,16 @@ const TESTS = [
   "packages/a/src/tests/two.test.ts",
   "packages/b/src/tests/three.test.ts",
 ];
-/** Files a change can touch: sources, a package's own file, docs, a root file, and the tests. */
+/** Non-runtime root files that should not trigger every test when unmapped. */
+const NON_RUNTIME_ROOT = new Set([
+  "biome.jsonc",
+  ".gitignore",
+  ".mcp.json",
+  "LICENSE",
+  "skills-lock.json",
+]);
+
+/** Files a change can touch: sources, a package's own file, docs, root files, hooks, and the tests. */
 const FILES = [
   "packages/a/src/x.ts",
   "packages/a/src/y.ts",
@@ -41,6 +52,9 @@ const FILES = [
   "packages/c/src/w.ts",
   "docs/page.md",
   "bun.lock",
+  "biome.jsonc",
+  ".gitignore",
+  ".husky/pre-commit",
   "CHANGELOG.md",
   ...TESTS,
 ];
@@ -239,7 +253,7 @@ const model = (
     f === t.test ||
     (unmapped(f) &&
       (inPackage(f).includes(t.package) ||
-        !(f.includes("/") || f.endsWith(".md"))));
+        !(f.includes("/") || f.endsWith(".md") || NON_RUNTIME_ROOT.has(f))));
   const every: Change[] = [
     ...asked,
     ...asMutations.map((x) => ({
@@ -462,7 +476,11 @@ describe("a file the map's commit did not hold", () => {
             expect.arrayContaining([...(before.tests[change.id] ?? [])])
           );
           for (const file of change.files.filter((f) => !held.includes(f))) {
-            const atRoot = !(file.includes("/") || file.endsWith(".md"));
+            const atRoot = !(
+              file.includes("/") ||
+              file.endsWith(".md") ||
+              NON_RUNTIME_ROOT.has(file)
+            );
             const mine = m.tests
               .filter((t) => atRoot || file.startsWith(`${t.package}/`))
               .map((t) => t.test);
@@ -710,5 +728,63 @@ describe("the reach map", () => {
         );
       }
     }
+  );
+});
+
+describe("non-runtime root files", () => {
+  const nonRuntimeFiles = [
+    ...NON_RUNTIME_ROOT_FILES,
+    ".husky/pre-commit",
+    "AGENTS.md",
+  ];
+  const runtimeRootFiles = [
+    "package.json",
+    "bun.lock",
+    "bunfig.toml",
+    "tsconfig.json",
+    "turbo.json",
+    "vitest.shared.ts",
+  ];
+
+  it.effect.prop(
+    "unmapped non-runtime root files pick only repository-reading tests, while runtime root files still pick every test",
+    {
+      m: map,
+      nonRuntime: element(nonRuntimeFiles),
+      runtimeRoot: element(runtimeRootFiles),
+    },
+    ({ m, nonRuntime, runtimeRoot }) =>
+      Effect.gen(function* () {
+        expect(isRuntimeRootFile(nonRuntime)).toBe(false);
+        expect(isRuntimeRootFile(runtimeRoot)).toBe(true);
+        // Strip both target files from `reaches` so they are unmapped.
+        const unmappedMap: ReachMap = {
+          ...m,
+          tests: m.tests.map((t) => ({
+            ...t,
+            reaches: t.reaches.filter(
+              (f) => f !== nonRuntime && f !== runtimeRoot
+            ),
+          })),
+        };
+        const evaluator = yield* Effect.promise(() => lion);
+        const got = yield* pick(
+          evaluator,
+          unmappedMap,
+          [
+            { files: [nonRuntime], id: "non-runtime" },
+            { files: [runtimeRoot], id: "runtime-root" },
+          ],
+          []
+        );
+        const repoOnly = unmappedMap.tests
+          .filter((t) => t.repository)
+          .map((t) => t.test)
+          .sort();
+        const allTests = unmappedMap.tests.map((t) => t.test).sort();
+        expect(got.tests["non-runtime"] ?? []).toEqual(repoOnly);
+        expect(got.tests["runtime-root"] ?? []).toEqual(allTests);
+      }),
+    { arbitrary: { runs: 60 } }
   );
 });

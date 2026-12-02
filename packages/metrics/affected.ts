@@ -35,6 +35,7 @@ import {
   type Change,
   type Checked,
   checkedOf,
+  isRuntimeRootFile,
   type Picked,
   packageFolder,
   pick,
@@ -432,9 +433,9 @@ const now = async ({ ask, byTest, checked, map }: Context) => {
     if ([...packages].some((p) => file.startsWith(`${p}/`))) {
       return "its package's tests run";
     }
-    return file.includes("/") || file.endsWith(".md")
-      ? "only the tests that run git reach it"
-      : "every test runs";
+    return isRuntimeRootFile(file)
+      ? "every test runs"
+      : "only the tests that run git reach it";
   };
   for (const file of picked.unmapped.now ?? []) {
     console.log(`  no test reached ${file}, so ${reachOf(file)}`);

@@ -1,0 +1,319 @@
+{
+  "title": "What Features and Architecture Ideas Can Lion Adopt from everystate?",
+  "summary": [
+    "string/concat",
+    "Weighing ",
+    ["words/count", ["array/length", ["ours"]], "mechanism", "mechanisms"],
+    " from mattzcarey/everystate (commit c4f6d60, v0.4.x) against four Lion probes and an explicit-state BFS benchmark at 3e40cdf (@lionlang/core 0.25.0) under Lion's upgraded shared research ontology (encoding Goal #1 deep-integration composability, Goal #2 dual-path complexity, and typed caveat severity/scope): Lion ALREADY covers WF/SF temporal liveness, general LTL, symmetry soundness, stuttering refinement, unbounded symbolic invariants/BMC, and kernel-checked proof/valid? certificates natively. Of the remaining mechanisms, the model ranks three 3-gain candidates first at Stage 1 — “",
+    ["label", ["quote", "partial-trace-conformance"]],
+    "”, “",
+    ["label", ["quote", "lean-bfs-and-onfly-liveness"]],
+    "”, and “",
+    ["label", ["quote", "model-check-views-constraints"]],
+    "” — followed by five 2-gain candidates (including the unified hash-consing half “",
+    ["label", ["quote", "hash-consed-incremental-fingerprints"]],
+    "” and threshold-gated “",
+    ["label", ["quote", "deterministic-parallel-bfs"]],
+    "”), while automatically deferring “",
+    ["label", ["quote", "dual-path-step-cache"]],
+    "” (unmitigated dual-path complexity), deferring “",
+    ["label", ["quote", "chunked-state-store"]],
+    "” (breaks composability by disabling value IDs, step cache, and parallel workers), and rejecting “",
+    ["label", ["quote", "tla-plus-syntax-frontend"]],
+    "” (conflicts with Lion's JSON-program guarantee)."
+  ],
+  "names": {
+    "partial-trace-conformance": "Frontier-tracking partial-observation trace conformance (hidden steps, strict actions, diagnostics)",
+    "lean-bfs-and-onfly-liveness": "On-the-fly safety/temporal checking, lean state release + trace replay, deterministic periodic liveness",
+    "model-check-views-constraints": "Explicit-state actionProperty + StepMemo, CONSTRAINT/ACTION_CONSTRAINT, VIEW, and ALIAS",
+    "hash-consed-incremental-fingerprints": "Unified epoch-tagged hash-consed value IDs and additive incremental fingerprinting",
+    "dual-path-step-cache": "Dual-path ID action skeleton and bounded dynamic-read step cache (RFD0002)",
+    "seeded-trace-simulation": "Deterministic seeded random trace simulation (splitmix64) with replay self-checking",
+    "differential-verifier-fuzzing": "Differential multi-mode verifier gate (engine-diff) and randomized spec fuzzing",
+    "formal-verification-agent-skill": "Formal verification agent skill (skills/lion-verify), semantic CLI exit codes, and DOT export",
+    "deterministic-parallel-bfs": "Deterministic level-synchronized multi-worker BFS with sequential fallback",
+    "chunked-state-store": "Minimal checksummed chunked SQL/Durable-Object state store for bounded-RAM BFS",
+    "tla-plus-syntax-frontend": "Native TLA+/PlusCal text syntax parser and JVM string-intern order",
+    "explicit-liveness-refinement-and-symbolic": "Lion's existing WF/SF LTL, refinement, symbolic invariant/BMC, and proof/valid? kernel"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "everystate"]]]
+      ]
+    ],
+    "label": [
+      "lambda",
+      ["c"],
+      [
+        "object/get",
+        [
+          "quote",
+          {
+            "partial-trace-conformance": "Frontier-tracking partial-observation trace conformance (hidden steps, strict actions, diagnostics)",
+            "lean-bfs-and-onfly-liveness": "On-the-fly safety/temporal checking, lean state release + trace replay, deterministic periodic liveness",
+            "model-check-views-constraints": "Explicit-state actionProperty + StepMemo, CONSTRAINT/ACTION_CONSTRAINT, VIEW, and ALIAS",
+            "hash-consed-incremental-fingerprints": "Unified epoch-tagged hash-consed value IDs and additive incremental fingerprinting",
+            "dual-path-step-cache": "Dual-path ID action skeleton and bounded dynamic-read step cache (RFD0002)",
+            "seeded-trace-simulation": "Deterministic seeded random trace simulation (splitmix64) with replay self-checking",
+            "differential-verifier-fuzzing": "Differential multi-mode verifier gate (engine-diff) and randomized spec fuzzing",
+            "formal-verification-agent-skill": "Formal verification agent skill (skills/lion-verify), semantic CLI exit codes, and DOT export",
+            "deterministic-parallel-bfs": "Deterministic level-synchronized multi-worker BFS with sequential fallback",
+            "chunked-state-store": "Minimal checksummed chunked SQL/Durable-Object state store for bounded-RAM BFS",
+            "tla-plus-syntax-frontend": "Native TLA+/PlusCal text syntax parser and JVM string-intern order",
+            "explicit-liveness-refinement-and-symbolic": "Lion's existing WF/SF LTL, refinement, symbolic invariant/BMC, and proof/valid? kernel"
+          }
+        ],
+        "c"
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The answer",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Mechanisms weighed",
+              "value": ["words/number", ["array/length", ["ours"]]]
+            },
+            {
+              "label": "Worth adopting",
+              "value": [
+                "words/number",
+                [
+                  "array/length",
+                  [
+                    "find",
+                    "?c",
+                    [
+                      "and",
+                      ["weighed_in", "?c", ["quote", "everystate"]],
+                      ["verdict", "?c", ["quote", "worth adopting"]]
+                    ]
+                  ]
+                ]
+              ],
+              "note": "Zero-regret or cleanly gated Stage-one candidates across @lionlang/core, @lionlang/cli, @lionlang/metrics, and skills/"
+            },
+            {
+              "label": "Deferred (composability / complexity)",
+              "value": [
+                "words/number",
+                [
+                  "array/length",
+                  [
+                    "find",
+                    "?c",
+                    [
+                      "and",
+                      ["weighed_in", "?c", ["quote", "everystate"]],
+                      [
+                        "or",
+                        [
+                          "verdict",
+                          "?c",
+                          ["quote", "defer (breaks composability)"]
+                        ],
+                        ["verdict", "?c", ["quote", "defer (high complexity)"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "note": "Excluded from to_build automatically by deep-integration and reduce-complexity rules"
+            },
+            {
+              "label": "Already native / guarantee conflict",
+              "value": [
+                "words/number",
+                [
+                  "array/length",
+                  [
+                    "find",
+                    "?c",
+                    [
+                      "and",
+                      ["weighed_in", "?c", ["quote", "everystate"]],
+                      [
+                        "or",
+                        ["verdict", "?c", ["quote", "Lion does this already"]],
+                        [
+                          "verdict",
+                          "?c",
+                          ["quote", "conflicts with what Lion guarantees"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "note": "Baseline LTL/SMT proved native; native .tla text syntax conflicts with JSON guarantee"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "everystate candidates weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "everystate"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            {
+              "order": ["verdict", "candidate"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Standing and global ranks of worth-adopting candidates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "everystate"]],
+              ["standing", "?candidate", "?gains", "?publishers"],
+              ["stage", "?candidate", "?stage"],
+              ["rank", "?candidate", "?rank"]
+            ],
+            {
+              "order": ["stage", "rank", "candidate"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tradeoffs, gates, and deferrals",
+      "blocks": [
+        {
+          "type": "table",
+          "heading": "Typed caveats (classified by kind and scope)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "everystate"]],
+              [
+                "typed_caveat",
+                "?candidate",
+                "?concern",
+                "?kind",
+                "?scope",
+                "?technique"
+              ]
+            ],
+            {
+              "order": ["kind", "candidate"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Required threshold / opt-in gates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "everystate"]],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            {
+              "order": "candidate"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Passed over / deferred and why",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "everystate"]],
+              ["passed_over", "?candidate", "?reason", "?detail"]
+            ],
+            {
+              "order": ["candidate", "reason"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Existing Lion alternatives for deferred candidates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "everystate"]],
+              ["alternative_in_lion", "?candidate", "?pillar"]
+            ],
+            {
+              "order": "candidate"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Working system precedents",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "everystate"]],
+              ["precedent", "?candidate", "?technique", "?system"]
+            ],
+            {
+              "order": "candidate"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs tested",
+      "blocks": [
+        {
+          "type": "table",
+          "heading": "Assumptions overturned by Lion probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?witness"],
+              ["string/startsWith", "?assumption", "es-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "heading": "Assumptions confirmed by Lion probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["string/startsWith", "?assumption", "es-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
