@@ -7,9 +7,12 @@ import {
   gitEnvForCwd,
   isFrictionLedgerPath,
   isMessageRulesPath,
+  isPolicyInvariantsPath,
   MESSAGE_RULES_PATH,
   mergeFrictionJson,
   mergeMessageRulesJson,
+  mergePolicyInvariantsJson,
+  POLICY_INVARIANTS_PATH,
 } from "./merge-driver.ts";
 
 /** History-generated pages rewritten by `bun run history write`. */
@@ -169,6 +172,47 @@ const readGitStage = (
   return res.status === 0 ? res.stdout : undefined;
 };
 
+type SemanticMergeFn = (
+  base: string | undefined,
+  ours: string,
+  theirs: string
+) => {
+  readonly merged?: string | undefined;
+  readonly ok: boolean;
+  readonly reason?: string | undefined;
+};
+
+const resolveSemanticConflictInRepo = (
+  repoRoot: string,
+  filePath: string,
+  mergeFn: SemanticMergeFn,
+  env?: NodeJS.ProcessEnv
+): { readonly error?: string; readonly resolved: boolean } => {
+  const effectiveEnv = env === undefined ? gitEnvForCwd(repoRoot) : env;
+  const base = readGitStage(repoRoot, `:1:${filePath}`, effectiveEnv);
+  const ours = readGitStage(repoRoot, `:2:${filePath}`, effectiveEnv);
+  const theirs = readGitStage(repoRoot, `:3:${filePath}`, effectiveEnv);
+  if (ours === undefined || theirs === undefined) {
+    return {
+      error: `Missing :2: or :3: git stage for ${filePath}.`,
+      resolved: false,
+    };
+  }
+  const result = mergeFn(base, ours, theirs);
+  if (!result.ok || result.merged === undefined) {
+    return { error: result.reason ?? "merge conflict", resolved: false };
+  }
+  writeFileSync(join(repoRoot, filePath), result.merged, "utf8");
+  const staged = spawnSync("git", ["add", filePath], {
+    cwd: repoRoot,
+    env: effectiveEnv,
+    stdio: "inherit",
+  });
+  return staged.status === 0
+    ? { resolved: true }
+    : { error: `git add ${filePath} failed.`, resolved: false };
+};
+
 /**
  * Resolves a conflicted friction ledger (`policy/friction.json` or
  * `policy/friction/<topic>.json`) in `repoRoot` by reading git index stages
@@ -180,31 +224,8 @@ export const resolveFrictionConflictInRepo = (
   mergeFn: typeof mergeFrictionJson = mergeFrictionJson,
   env?: NodeJS.ProcessEnv,
   ledgerPath: string = FRICTION_LEDGER_PATH
-): { readonly error?: string; readonly resolved: boolean } => {
-  const effectiveEnv = env === undefined ? gitEnvForCwd(repoRoot) : env;
-  const base = readGitStage(repoRoot, `:1:${ledgerPath}`, effectiveEnv);
-  const ours = readGitStage(repoRoot, `:2:${ledgerPath}`, effectiveEnv);
-  const theirs = readGitStage(repoRoot, `:3:${ledgerPath}`, effectiveEnv);
-  if (ours === undefined || theirs === undefined) {
-    return {
-      error: `Missing :2: or :3: git stage for ${ledgerPath}.`,
-      resolved: false,
-    };
-  }
-  const result = mergeFn(base, ours, theirs);
-  if (!result.ok) {
-    return { error: result.reason, resolved: false };
-  }
-  writeFileSync(join(repoRoot, ledgerPath), result.merged, "utf8");
-  const staged = spawnSync("git", ["add", ledgerPath], {
-    cwd: repoRoot,
-    env: effectiveEnv,
-    stdio: "inherit",
-  });
-  return staged.status === 0
-    ? { resolved: true }
-    : { error: `git add ${ledgerPath} failed.`, resolved: false };
-};
+): { readonly error?: string; readonly resolved: boolean } =>
+  resolveSemanticConflictInRepo(repoRoot, ledgerPath, mergeFn, env);
 
 /**
  * Resolves a conflicted `packages/metrics/src/message-rules.json` in `repoRoot`
@@ -216,36 +237,26 @@ export const resolveMessageRulesConflictInRepo = (
   mergeFn: typeof mergeMessageRulesJson = mergeMessageRulesJson,
   env?: NodeJS.ProcessEnv,
   rulesPath: string = MESSAGE_RULES_PATH
-): { readonly error?: string; readonly resolved: boolean } => {
-  const effectiveEnv = env === undefined ? gitEnvForCwd(repoRoot) : env;
-  const base = readGitStage(repoRoot, `:1:${rulesPath}`, effectiveEnv);
-  const ours = readGitStage(repoRoot, `:2:${rulesPath}`, effectiveEnv);
-  const theirs = readGitStage(repoRoot, `:3:${rulesPath}`, effectiveEnv);
-  if (ours === undefined || theirs === undefined) {
-    return {
-      error: `Missing :2: or :3: git stage for ${rulesPath}.`,
-      resolved: false,
-    };
-  }
-  const result = mergeFn(base, ours, theirs);
-  if (!result.ok || result.merged === undefined) {
-    return { error: result.reason ?? "merge conflict", resolved: false };
-  }
-  writeFileSync(join(repoRoot, rulesPath), result.merged, "utf8");
-  const staged = spawnSync("git", ["add", rulesPath], {
-    cwd: repoRoot,
-    env: effectiveEnv,
-    stdio: "inherit",
-  });
-  return staged.status === 0
-    ? { resolved: true }
-    : { error: `git add ${rulesPath} failed.`, resolved: false };
-};
+): { readonly error?: string; readonly resolved: boolean } =>
+  resolveSemanticConflictInRepo(repoRoot, rulesPath, mergeFn, env);
+
+/**
+ * Resolves a conflicted `policy/repo-invariants.json` or
+ * `policy/invariants/*.json` in `repoRoot` via `mergePolicyInvariantsJson`.
+ */
+export const resolvePolicyInvariantsConflictInRepo = (
+  repoRoot: string,
+  mergeFn: typeof mergePolicyInvariantsJson = mergePolicyInvariantsJson,
+  env?: NodeJS.ProcessEnv,
+  invariantsPath: string = POLICY_INVARIANTS_PATH
+): { readonly error?: string; readonly resolved: boolean } =>
+  resolveSemanticConflictInRepo(repoRoot, invariantsPath, mergeFn, env);
 
 /**
  * Auto-merges every conflicted friction ledger (`policy/friction.json` and
- * `policy/friction/*.json`) and `packages/metrics/src/message-rules.json` in
- * `conflicted`, returning the resolved paths, failures, and remaining conflicts.
+ * `policy/friction/*.json`), `packages/metrics/src/message-rules.json`, and
+ * declarative policy invariant file (`policy/repo-invariants.json` and
+ * `policy/invariants/*.json`) in `conflicted`.
  */
 export const resolveFrictionConflictsInRepo = (
   repoRoot: string,
@@ -268,6 +279,13 @@ export const resolveFrictionConflictsInRepo = (
       outcome = resolveMessageRulesConflictInRepo(
         repoRoot,
         mergeMessageRulesJson,
+        env,
+        file
+      );
+    } else if (isPolicyInvariantsPath(file)) {
+      outcome = resolvePolicyInvariantsConflictInRepo(
+        repoRoot,
+        mergePolicyInvariantsJson,
         env,
         file
       );

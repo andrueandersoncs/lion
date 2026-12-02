@@ -7,8 +7,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { load } from "../lion.ts";
+import { checkCompositeVitestTsconfig } from "../policy/composite-vitest-tsconfig.ts";
 import {
   collectFrictionLedgerFiles,
+  collectPolicyProgramFiles,
   collectRepoFacts,
   diffRepoPolicy,
   evaluateRepoPolicy,
@@ -17,6 +19,7 @@ import {
   formatPolicyHint,
   loadPolicyProgram,
   mergeFrictionLessonSources,
+  mergePolicyPrograms,
   parseJsonWithTrailingCommas,
   type RepoFacts,
   readPolicyThresholds,
@@ -957,6 +960,145 @@ describe("declarative Lion repo policy gate", () => {
           ).toContain("vitest run");
         } else {
           expect(chainedHit).toBeUndefined();
+        }
+      }),
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "collectPolicyProgramFiles and mergePolicyPrograms load policy/repo-invariants.json followed by sorted policy/invariants/*.json only",
+    {
+      hasLegacy: Schema.Boolean,
+      names: Schema.Array(identSchema).check(Schema.isMaxLength(5)),
+    },
+    ({ hasLegacy, names }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-policy-invariants-"));
+      try {
+        mkdirSync(join(root, "policy/invariants/nested"), { recursive: true });
+        if (hasLegacy) {
+          writeFileSync(
+            join(root, "policy/repo-invariants.json"),
+            JSON.stringify(["begin", ["fact", ["legacy_marker"]]])
+          );
+        }
+        const uniqueNames = [...new Set(names)].sort();
+        for (const name of uniqueNames) {
+          writeFileSync(
+            join(root, "policy/invariants", `${name}.json`),
+            JSON.stringify(["begin", ["fact", [`inv_${name}`]]])
+          );
+        }
+        writeFileSync(join(root, "policy/invariants/README.md"), "# ignored\n");
+
+        const collected = collectPolicyProgramFiles(root);
+        const expectedFiles = [
+          ...(hasLegacy ? [join(root, "policy/repo-invariants.json")] : []),
+          ...uniqueNames.map((name) =>
+            join(root, "policy/invariants", `${name}.json`)
+          ),
+        ];
+        expect(collected).toEqual(expectedFiles);
+
+        const merged = loadPolicyProgram(root) as unknown[];
+        expect(merged[0]).toBe("begin");
+        expect(merged.slice(1)).toEqual([
+          ...(hasLegacy ? [["fact", ["legacy_marker"]]] : []),
+          ...uniqueNames.map((name) => ["fact", [`inv_${name}`]]),
+        ]);
+        expect(
+          mergePolicyPrograms([
+            ["begin", ["a"]],
+            ["begin", ["b"]],
+          ])
+        ).toEqual(["begin", ["a"], ["b"]]);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+
+      const liveFiles = collectPolicyProgramFiles(REPOSITORY);
+      expect(liveFiles).toContain(
+        join(REPOSITORY, "policy/repo-invariants.json")
+      );
+      expect(liveFiles).toContain(
+        join(REPOSITORY, "policy/invariants/composite-vitest-tsconfig.json")
+      );
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "detects composite-tsconfig-missing-vitest-shared via modular policy/invariants and PolicyExtension with kernel-verified why proofs",
+    {
+      composite: Schema.Boolean,
+      excludesVitest: Schema.Boolean,
+      importsShared: Schema.Boolean,
+      includesShared: Schema.Boolean,
+      suffix: identArb,
+    },
+    ({ composite, excludesVitest, importsShared, includesShared, suffix }) =>
+      Effect.gen(function* () {
+        const root = mkdtempSync(join(tmpdir(), "lion-composite-vitest-"));
+        let missing = false;
+        try {
+          writeFileSync(
+            join(root, "vitest.config.ts"),
+            importsShared
+              ? 'import { sharedVitestTestConfig } from "../../vitest.shared.ts";\nexport default { test: sharedVitestTestConfig() };\n'
+              : "export default { test: {} };\n"
+          );
+          writeFileSync(
+            join(root, "tsconfig.json"),
+            JSON.stringify({
+              compilerOptions: { composite },
+              ...(excludesVitest ? { exclude: ["vitest.config.ts"] } : {}),
+              include: includesShared
+                ? ["src", "*.config.ts", "../../vitest.shared.ts"]
+                : ["src", "*.config.ts"],
+            })
+          );
+          missing = checkCompositeVitestTsconfig(root);
+        } finally {
+          rmSync(root, { force: true, recursive: true });
+        }
+
+        const expectedMissing =
+          importsShared && composite && !excludesVitest && !includesShared;
+        expect(missing).toBe(expectedMissing);
+
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const pkg = `@lionlang/pkg-${suffix}`;
+        const dir = `packages/${suffix}`;
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          extraAtoms: [
+            [
+              "workspace_vitest_tsconfig",
+              ["quote", pkg],
+              ["quote", dir],
+              missing,
+            ],
+          ],
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const hit = report.violations.find(
+          (v) =>
+            v.kind === "composite-tsconfig-missing-vitest-shared" &&
+            v.subject === pkg
+        );
+        if (expectedMissing) {
+          expect(report.ok).toBe(false);
+          expect(hit).toBeDefined();
+          expect(hit?.proofValid).toBe(true);
+          expect(
+            formatPolicyHint({
+              detail: hit?.detail ?? "",
+              kind: "composite-tsconfig-missing-vitest-shared",
+              subject: pkg,
+            })
+          ).toContain("../../vitest.shared.ts");
+        } else {
+          expect(hit).toBeUndefined();
+          expect(report.ok).toBe(true);
         }
       }),
     { arbitrary: { runs: 25 } }

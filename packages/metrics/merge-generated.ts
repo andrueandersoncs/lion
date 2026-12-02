@@ -14,12 +14,14 @@ import {
   installMergeDriver,
   isFrictionLedgerPath,
   isMessageRulesPath,
+  isPolicyInvariantsPath,
   parseHeadParentCount,
   regenActionsFor,
   resolveFrictionMerge,
   resolveGeneratedMerge,
   resolveGitDir,
   resolveMessageRulesMerge,
+  resolvePolicyInvariantsMerge,
   shouldRegenerateAfterMerge,
 } from "./src/merge-driver.ts";
 import { generatedPathsOf, isGeneratedPath } from "./src/regen.ts";
@@ -146,6 +148,19 @@ if (mode === "--install") {
     otherPath !== undefined
   ) {
     const ok = resolveMessageRulesMerge({ basePath, currentPath, otherPath });
+    if (!ok) {
+      process.exit(1);
+    }
+  } else if (
+    isPolicyInvariantsPath(repoPath) &&
+    basePath !== undefined &&
+    otherPath !== undefined
+  ) {
+    const ok = resolvePolicyInvariantsMerge({
+      basePath,
+      currentPath,
+      otherPath,
+    });
     if (!ok) {
       process.exit(1);
     }

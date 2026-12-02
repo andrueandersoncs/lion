@@ -14,6 +14,7 @@ import { measureSource } from "./code.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
 import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
+import { POLICY_EXTENSIONS } from "./policy/extensions.ts";
 import type { Source } from "./sources.ts";
 import { messagesIn } from "./vocabulary.ts";
 
@@ -134,6 +135,7 @@ export interface RepoFacts {
   readonly docReleaseGuides?: readonly (readonly [string, string])[];
   readonly docStdlibEntries?: readonly string[];
   readonly duplicateFrictionLessons?: readonly string[];
+  readonly extraAtoms?: readonly unknown[];
   readonly fileImports: readonly FileImportFact[];
   readonly frictionLessons?: readonly FrictionLessonFact[];
   readonly httpRoutes?: readonly string[];
@@ -162,6 +164,22 @@ export interface PolicyViolation {
   readonly proofValid: boolean;
   readonly subject: string;
   readonly why: unknown;
+}
+
+/**
+ * Modular collector and remediation hint plugin registered in
+ * `packages/metrics/src/policy/extensions.ts` so new policy invariants live in
+ * standalone files alongside `policy/invariants/<topic>.json`.
+ */
+export interface PolicyExtension {
+  readonly collectAtoms: (
+    repoRoot: string,
+    workspacePkgs: readonly WorkspacePackageFact[]
+  ) => readonly unknown[];
+  readonly formatHint?: (
+    violation: Pick<PolicyViolation, "detail" | "kind" | "subject">
+  ) => string | undefined;
+  readonly name: string;
 }
 
 export interface PolicyReport {
@@ -907,17 +925,55 @@ const collectLockfileSyncData = (repoRoot: string) => {
   return { lockfileWorkspaceDeps, workspaceDeclaredDeps };
 };
 
+/**
+ * Lists all declarative policy program files under `repoRoot`: the legacy
+ * `policy/repo-invariants.json` file (if present) followed by every `*.json`
+ * file in `policy/invariants/` in deterministic lexicographical order.
+ */
+export const collectPolicyProgramFiles = (
+  repoRoot: string
+): readonly string[] => {
+  const files: string[] = [];
+  const legacyPath = join(repoRoot, "policy/repo-invariants.json");
+  if (existsSync(legacyPath)) {
+    files.push(legacyPath);
+  }
+  const dirPath = join(repoRoot, "policy/invariants");
+  if (existsSync(dirPath)) {
+    const entries = readdirSync(dirPath, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
+      .map((entry) => entry.name)
+      .sort();
+    for (const name of entries) {
+      files.push(join(dirPath, name));
+    }
+  }
+  return files;
+};
+
+/**
+ * Merges multiple `["begin", ...forms]` Lion policy programs into a single
+ * unified `["begin", ...allForms]` program preserving deterministic file order.
+ */
+export const mergePolicyPrograms = (
+  programs: readonly unknown[]
+): unknown[] => {
+  const forms: unknown[] = [];
+  for (const program of programs) {
+    if (Array.isArray(program) && program[0] === "begin") {
+      forms.push(...program.slice(1));
+    }
+  }
+  return ["begin", ...forms];
+};
+
 const collectPolicyViolationKinds = (repoRoot: string): Set<string> => {
   const kinds = new Set<string>();
-  const path = join(repoRoot, "policy/repo-invariants.json");
-  if (!existsSync(path)) {
+  const merged = loadPolicyProgram(repoRoot);
+  if (!Array.isArray(merged)) {
     return kinds;
   }
-  const program = readJsonFile<unknown>(path);
-  if (!Array.isArray(program)) {
-    return kinds;
-  }
-  for (const stmt of program.slice(1)) {
+  for (const stmt of merged.slice(1)) {
     if (
       Array.isArray(stmt) &&
       stmt[0] === "rule" &&
@@ -1335,6 +1391,9 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     pkgData.workspacePkgs
   );
   const turboData = collectTurboConfigData(repoRoot);
+  const extraAtoms = POLICY_EXTENSIONS.flatMap((ext) =>
+    ext.collectAtoms(repoRoot, pkgData.workspacePkgs)
+  );
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -1354,6 +1413,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     docReleaseGuides: docsData.docReleaseGuides,
     docStdlibEntries: docsData.docStdlibEntries,
     duplicateFrictionLessons: frictionData.duplicateFrictionLessons,
+    extraAtoms,
     fileImports: srcData.fileImports,
     frictionLessons: frictionData.frictionLessons,
     httpRoutes: docsData.httpRoutes,
@@ -1548,12 +1608,19 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
     }
   }
   pushLockAndFrictionAtoms(atoms, facts);
+  if (facts.extraAtoms !== undefined && facts.extraAtoms.length > 0) {
+    atoms.push(...facts.extraAtoms);
+  }
   return atoms;
 };
 
-/** Loads the declarative Lion policy program from `policy/repo-invariants.json`. */
+/** Loads the declarative Lion policy program from `policy/repo-invariants.json` and `policy/invariants/*.json`. */
 export const loadPolicyProgram = (repoRoot: string): unknown =>
-  readJsonFile<unknown>(join(repoRoot, "policy/repo-invariants.json"));
+  mergePolicyPrograms(
+    collectPolicyProgramFiles(repoRoot).map((filePath) =>
+      readJsonFile<unknown>(filePath)
+    )
+  );
 
 const policyErrorReport = (
   factCount: number,
@@ -1829,10 +1896,16 @@ export const formatPolicyHint = (
     return "run `bun run mutate --reanchor --write` to apply auto-recoverable formatting-drift anchors";
   }
   if (violation.kind === "missing-vitest-project-config") {
-    return `add ${violation.detail} importing sharedVitestTestConfig from ../../vitest.shared.ts`;
+    return `add ${violation.detail} importing sharedVitestTestConfig from ../../vitest.shared.ts (and include "../../vitest.shared.ts" in tsconfig.json if composite: true)`;
   }
   if (violation.kind === "chained-vitest-test-script") {
     return `keep scripts.test ending with "vitest run" (move post-test checks into a separate script) so CLI file filters forward to Vitest`;
+  }
+  for (const ext of POLICY_EXTENSIONS) {
+    const extHint = ext.formatHint?.(violation);
+    if (extHint !== undefined) {
+      return extHint;
+    }
   }
   return undefined;
 };

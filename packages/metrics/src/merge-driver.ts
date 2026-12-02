@@ -33,10 +33,29 @@ export const MERGED_SENTINEL_NAME = "lion-generated-merged";
 export const FRICTION_LEDGER_PATH = "policy/friction.json";
 export const FRICTION_LEDGER_PREFIX = "policy/friction/";
 export const MESSAGE_RULES_PATH = "packages/metrics/src/message-rules.json";
+export const POLICY_INVARIANTS_PATH = "policy/repo-invariants.json";
+export const POLICY_INVARIANTS_PREFIX = "policy/invariants/";
 
 /** True for `packages/metrics/src/message-rules.json`. */
 export const isMessageRulesPath = (repoPath: string): boolean =>
   repoPath === MESSAGE_RULES_PATH;
+
+/** True for `policy/repo-invariants.json` or any top-level `policy/invariants/<topic>.json` file. */
+export const isPolicyInvariantsPath = (repoPath: string): boolean => {
+  if (repoPath === POLICY_INVARIANTS_PATH) {
+    return true;
+  }
+  if (
+    !(
+      repoPath.startsWith(POLICY_INVARIANTS_PREFIX) &&
+      repoPath.endsWith(".json")
+    )
+  ) {
+    return false;
+  }
+  const rest = repoPath.slice(POLICY_INVARIANTS_PREFIX.length);
+  return rest.length > ".json".length && !rest.includes("/");
+};
 
 /** True for `policy/friction.json` or any top-level `policy/friction/<topic>.json` ledger file. */
 export const isFrictionLedgerPath = (repoPath: string): boolean => {
@@ -571,6 +590,148 @@ export const resolveMessageRulesMerge = (options: {
   readonly otherPath: string;
 }): boolean => {
   const result = mergeMessageRulesJson(
+    readFileSync(options.basePath, "utf8"),
+    readFileSync(options.currentPath, "utf8"),
+    readFileSync(options.otherPath, "utf8")
+  );
+  if (!result.ok || result.merged === undefined) {
+    return false;
+  }
+  writeFileSync(options.currentPath, result.merged, "utf8");
+  return true;
+};
+
+export interface PolicyInvariantsMergeResult {
+  readonly conflicts: readonly string[];
+  readonly merged?: string;
+  readonly ok: boolean;
+  readonly reason?: string;
+}
+
+const SINGLETON_RATCHET_RELATIONS = new Set([
+  "complexity_ceiling",
+  "mutation_stale_ceiling",
+  "spec_coverage_floor",
+]);
+
+const policyFormKey = (form: unknown): string => {
+  if (Array.isArray(form)) {
+    if (form[0] === "relation" && typeof form[1] === "string") {
+      return `relation:${form[1]}`;
+    }
+    if (
+      form[0] === "fact" &&
+      form.length === 2 &&
+      Array.isArray(form[1]) &&
+      typeof form[1][0] === "string" &&
+      SINGLETON_RATCHET_RELATIONS.has(form[1][0])
+    ) {
+      return `threshold:${form[1][0]}`;
+    }
+  }
+  return `form:${JSON.stringify(form)}`;
+};
+
+const parsePolicyProgramForms = (
+  text: string
+): readonly { readonly form: unknown; readonly key: string }[] | undefined => {
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (!Array.isArray(parsed) || parsed[0] !== "begin") {
+      return undefined;
+    }
+    const entries: { readonly form: unknown; readonly key: string }[] = [];
+    const seen = new Set<string>();
+    for (const form of parsed.slice(1)) {
+      const key = policyFormKey(form);
+      if (seen.has(key)) {
+        return undefined;
+      }
+      seen.add(key);
+      entries.push({ form, key });
+    }
+    return entries;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Semantic 3-way merger for `policy/repo-invariants.json` and
+ * `policy/invariants/*.json`. Preserves base order and cleanly merges disjoint
+ * concurrent additions/deletions of relations, facts, and rules; fails safely
+ * with conflict keys if both branches modify the same relation or ratchet
+ * threshold differently.
+ */
+export const mergePolicyInvariantsJson = (
+  baseText: string | undefined,
+  oursText: string,
+  theirsText: string
+): PolicyInvariantsMergeResult => {
+  const base = baseText === undefined ? [] : parsePolicyProgramForms(baseText);
+  const ours = parsePolicyProgramForms(oursText);
+  const theirs = parsePolicyProgramForms(theirsText);
+  if (base === undefined || ours === undefined || theirs === undefined) {
+    return {
+      conflicts: [],
+      ok: false,
+      reason: "invalid policy invariants JSON structure",
+    };
+  }
+
+  const baseMap = new Map<string, string>(
+    base.map((entry) => [entry.key, JSON.stringify(entry.form)])
+  );
+  const oursMap = new Map<string, unknown>(
+    ours.map((entry) => [entry.key, entry.form])
+  );
+  const theirsMap = new Map<string, unknown>(
+    theirs.map((entry) => [entry.key, entry.form])
+  );
+  const orderedKeys = [
+    ...new Set([...base, ...ours, ...theirs].map((entry) => entry.key)),
+  ];
+
+  const mergedForms: unknown[] = [];
+  const conflicts: string[] = [];
+  for (const key of orderedKeys) {
+    const resolved = resolveThreeWayItem(
+      baseMap.get(key),
+      oursMap.get(key),
+      theirsMap.get(key)
+    );
+    if (!resolved.ok) {
+      conflicts.push(key);
+    } else if (resolved.item !== undefined) {
+      mergedForms.push(resolved.item);
+    }
+  }
+  if (conflicts.length > 0) {
+    return {
+      conflicts,
+      ok: false,
+      reason: `conflicting edits to policy invariant key(s): ${conflicts.join(", ")}`,
+    };
+  }
+  return {
+    conflicts: [],
+    merged: `${JSON.stringify(["begin", ...mergedForms], null, 2)}\n`,
+    ok: true,
+  };
+};
+
+/**
+ * Resolves a 3-way merge of `policy/repo-invariants.json` or
+ * `policy/invariants/*.json` in place by writing the semantically merged Lion
+ * program to `currentPath`. Returns `false` on a true same-key conflict so git
+ * falls back cleanly.
+ */
+export const resolvePolicyInvariantsMerge = (options: {
+  readonly basePath: string;
+  readonly currentPath: string;
+  readonly otherPath: string;
+}): boolean => {
+  const result = mergePolicyInvariantsJson(
     readFileSync(options.basePath, "utf8"),
     readFileSync(options.currentPath, "utf8"),
     readFileSync(options.otherPath, "utf8")
