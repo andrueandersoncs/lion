@@ -16,9 +16,10 @@ import {
   STATIC_GENERATED_FILES,
 } from "../generated-paths.ts";
 import {
-  cleanGitEnv as cleanSharedGitEnv,
+  cleanGitEnv,
   evaluateWorktreeGitHealth,
   gitEnvForCwd,
+  REPO_GIT_ENV_KEYS,
 } from "../git-env.ts";
 import {
   consumeMergedGeneratedPaths,
@@ -46,20 +47,6 @@ import {
   resolveFrictionConflictsInRepo,
 } from "../regen.ts";
 import { REPOSITORY } from "../sources.ts";
-
-const REPO_GIT_ENV_KEYS = new Set([
-  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-  "GIT_COMMON_DIR",
-  "GIT_DIR",
-  "GIT_INDEX_FILE",
-  "GIT_OBJECT_DIRECTORY",
-  "GIT_WORK_TREE",
-]);
-
-const cleanGitEnv = (): NodeJS.ProcessEnv =>
-  Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !REPO_GIT_ENV_KEYS.has(key))
-  );
 
 describe("regen conflict classification", () => {
   it.prop(
@@ -661,7 +648,7 @@ describe("policy/friction.json 3-way union merge", () => {
           expect(result[key]).toBeUndefined();
         }
       }
-      const cleaned = cleanSharedGitEnv(inputEnv);
+      const cleaned = cleanGitEnv(inputEnv);
       expect(cleaned.CUSTOM_FLAG).toBe(customVal);
       expect(cleaned.GIT_DIR).toBeUndefined();
     },
