@@ -136,6 +136,33 @@
       "promoted",
       "packages/metrics/src/reach.ts",
       "probe:reach-map-known-files-preserves-only-scope"
+    ],
+    [
+      "friction_lesson",
+      "merge-commit-full-spec-reverification",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/extract-ts.ts",
+      "probe:extract-changed-3-way-merge-scoping"
+    ],
+    [
+      "friction_lesson",
+      "friction-json-concurrent-merge-conflict",
+      "agent",
+      "merge",
+      "promoted",
+      "policy/friction.json",
+      "probe:friction-json-3-way-union-merge"
+    ],
+    [
+      "friction_lesson",
+      "reach-timeout-coupling-pulls-grid-shards",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/timeout.ts",
+      "probe:timeout-leaf-decouples-grid-from-reach"
     ]
   ]
 ]
