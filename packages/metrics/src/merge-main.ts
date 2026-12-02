@@ -516,6 +516,24 @@ export const discoverBuiltPackagePrefixes = (
   return prefixes.sort();
 };
 
+const DOC_SOURCE_PREFIXES = [
+  "docs-model/",
+  "history/releases/",
+  "packages/site-runtime/",
+] as const;
+
+const DOC_SOURCE_FILES = new Set([
+  "packages/cli/src/index.ts",
+  "packages/cli/src/mcp.ts",
+  "packages/cli/src/server.ts",
+]);
+
+/** True when `file` is an input read by `bun run docs` (`build-docs.ts` / `docs-model.ts`). */
+export const isDocSourcePath = (file: string): boolean =>
+  DOC_SOURCE_FILES.has(file) ||
+  WORKSPACE_PACKAGE_JSON_RE.test(file) ||
+  DOC_SOURCE_PREFIXES.some((prefix) => file.startsWith(prefix));
+
 const HISTORY_SOURCE_PREFIXES = [
   "history/notes/",
   "history/releases/",
@@ -564,6 +582,7 @@ export const planPreCommitMergeRegen = (input: {
   const needsBuild = input.changedFiles.some((file) =>
     buildPrefixes.some((prefix) => file.startsWith(prefix))
   );
+  const needsDocs = actions.docs || input.changedFiles.some(isDocSourcePath);
   const needsHistory =
     actions.history || input.changedFiles.some(isHistorySourcePath);
   const needsInstall = input.changedFiles.some(isDependencyManifestPath);
@@ -572,11 +591,56 @@ export const planPreCommitMergeRegen = (input: {
     generatedPathsToStage: allGenerated,
     handwrittenConflicts: handwritten,
     needsBuild,
-    needsDocs: actions.docs,
+    needsDocs,
     needsHistory,
     needsInstall,
     needsReanchor,
   };
+};
+
+/**
+ * Formats an ordered post-resolution command checklist when `merge-main` halts
+ * on handwritten conflicts, preserving `planPreCommitMergeRegen` prerequisites
+ * (`bun install --frozen-lockfile`, `bun run build`, `mutate --reanchor`, `docs`,
+ * and `history write`) so manual conflict resolution never runs against stale
+ * `node_modules` or `dist/`.
+ */
+export const formatConflictRecoveryChecklist = (
+  plan: PreCommitMergeRegenPlan
+): readonly string[] => {
+  if (plan.handwrittenConflicts.length === 0) {
+    return [];
+  }
+  const actions: string[] = [
+    `Resolve handwritten conflict(s): ${plan.handwrittenConflicts.join(", ")}`,
+  ];
+  if (plan.needsInstall) {
+    actions.push(
+      "Run `bun install --frozen-lockfile` (merged changes touched bun.lock or package.json)"
+    );
+  }
+  if (plan.needsBuild) {
+    actions.push(
+      "Run `bun run build` (merged changes touched compiled packages or specs)"
+    );
+  }
+  if (plan.needsReanchor) {
+    actions.push(
+      "Run `bun run mutate --reanchor --write` (merged changes touched mutation-anchored sources)"
+    );
+  }
+  if (plan.needsDocs) {
+    actions.push("Run `bun run docs` (doc outputs conflicted or merged)");
+  }
+  if (plan.needsHistory) {
+    actions.push(
+      "Run `bun run history write` (history sources or outputs merged)"
+    );
+  }
+  actions.push(
+    "Stage resolved and regenerated files, run `git commit --no-edit`, then re-run `bun run merge-main`"
+  );
+  return actions.map((step, index) => `${index + 1}. ${step}`);
 };
 
 /**

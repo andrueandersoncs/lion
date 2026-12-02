@@ -20,7 +20,9 @@ import { assertWorktreeGitHealthy } from "./src/git-env.ts";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
+  isDocGeneratedPath,
   resolveGitDir,
+  syncVitestCacheWithLockfile,
 } from "./src/merge-driver.ts";
 import {
   classifyPostMergeDirtyFiles,
@@ -29,6 +31,7 @@ import {
   evaluateMergeReadiness,
   findAccidentalBareMainWorktree,
   findMainWorktree,
+  formatConflictRecoveryChecklist,
   inspectWorktreeGitState,
   isTransientMainBlocker,
   type MergeBlocker,
@@ -227,7 +230,40 @@ const runPreCommitRegenSteps = (
       return false;
     }
   }
+  if (plan.needsInstall) {
+    const cacheSync = syncVitestCacheWithLockfile(
+      REPOSITORY,
+      resolveGitDir(REPOSITORY),
+      true
+    );
+    if (cacheSync.cleared.length > 0) {
+      console.log(
+        `Cleared ${cacheSync.cleared.length} stale Vitest/Vite cache(s) after dependency update.`
+      );
+    }
+  }
   return true;
+};
+
+const collectDocOutputsToStage = (
+  generatedTargets: ReadonlySet<string>
+): readonly string[] => {
+  const out = new Set<string>();
+  for (const file of generatedTargets) {
+    if (isDocGeneratedPath(file) && existsSync(join(REPOSITORY, file))) {
+      out.add(file);
+    }
+  }
+  const dirty = [
+    ...gitLines(REPOSITORY, ["diff", "--name-only"]),
+    ...gitLines(REPOSITORY, ["ls-files", "--others", "--exclude-standard"]),
+  ];
+  for (const file of dirty) {
+    if (isDocGeneratedPath(file)) {
+      out.add(file);
+    }
+  }
+  return [...out];
 };
 
 const finalizeStagedMerge = (): {
@@ -241,17 +277,19 @@ const finalizeStagedMerge = (): {
     gitLines(REPOSITORY, ["diff", "--name-only", "--diff-filter=U"])
   );
   const changedFiles = gitLines(REPOSITORY, ["diff", "--name-only", "HEAD"]);
+  const generatedTargets = generatedPathsOf(REPOSITORY);
   const plan = planPreCommitMergeRegen({
     buildPrefixes: discoverBuiltPackagePrefixes(REPOSITORY),
     changedFiles,
     conflicted,
-    generatedTargets: generatedPathsOf(REPOSITORY),
+    generatedTargets,
     sentinelPaths,
   });
 
   if (plan.handwrittenConflicts.length > 0) {
+    const checklist = formatConflictRecoveryChecklist(plan);
     console.error(
-      `merge-main stopped: ${plan.handwrittenConflicts.length} handwritten conflict(s) require manual resolution:\n  ${plan.handwrittenConflicts.join("\n  ")}`
+      `merge-main stopped: ${plan.handwrittenConflicts.length} handwritten conflict(s) require manual resolution:\n  ${plan.handwrittenConflicts.join("\n  ")}\nNext steps:\n  ${checklist.join("\n  ")}`
     );
     return { conflictKind: "handwritten", ok: false };
   }
@@ -263,6 +301,11 @@ const finalizeStagedMerge = (): {
   const toStage = new Set<string>(plan.generatedPathsToStage);
   if (plan.needsReanchor) {
     toStage.add("packages/metrics/src/mutations.ts");
+  }
+  if (plan.needsDocs) {
+    for (const file of collectDocOutputsToStage(generatedTargets)) {
+      toStage.add(file);
+    }
   }
   if (plan.needsHistory) {
     for (const file of HISTORY_OUTPUT_FILES) {

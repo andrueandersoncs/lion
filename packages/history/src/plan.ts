@@ -29,6 +29,7 @@ import {
   claimsOf,
   formsOf,
   type Notes,
+  noteCommitPrefixes,
   notesText,
   preludeOf,
   stemOf,
@@ -322,9 +323,64 @@ const containsFormHead = (expr: unknown, head: string): boolean => {
   return false;
 };
 
+/** Canonical probe builtins printed by `history new-note` and on unbound-name probe errors. */
+export const PROBE_BUILTIN_CHEATSHEET =
+  'Probe builtins: repo/read, repo/json, repo/files, repo/includes-normalized?, repo/includes-tokens?, string/includes, string/indexOf, string/split, array/at, array/includes?, array/length, number/greaterThan, number/lessThan, value/equals?, variadic ["and", ...] / ["or", ...] (boolean/and & boolean/or are binary), boolean/not';
+
+/** Common Scheme/kebab-case probe operator mistakes mapped to canonical Lion stdlib names. */
+export const PROBE_ALIAS_SUGGESTIONS: Readonly<Record<string, string>> = {
+  "<": "number/lessThan",
+  "<=": "number/lessThanOrEqualTo",
+  ">": "number/greaterThan",
+  ">=": "number/greaterThanOrEqualTo",
+  "array/get": "array/at",
+  "number/<": "number/lessThan",
+  "number/<=": "number/lessThanOrEqualTo",
+  "number/>": "number/greaterThan",
+  "number/>=": "number/greaterThanOrEqualTo",
+  "number/greater-than": "number/greaterThan",
+  "number/less-than": "number/lessThan",
+  "repo/list": "repo/files",
+  "string/index-of": "string/indexOf",
+  "value/equals": "value/equals?",
+};
+
+const firstAliasInValues = (
+  values: readonly unknown[]
+): readonly [mistake: string, replacement: string] | undefined => {
+  for (const value of values) {
+    const nested = findProbeAliasMistake(value);
+    if (nested !== undefined) {
+      return nested;
+    }
+  }
+  return undefined;
+};
+
+const findProbeAliasMistake = (
+  expr: unknown
+): readonly [mistake: string, replacement: string] | undefined => {
+  if (Array.isArray(expr)) {
+    const head = expr[0];
+    if (expr.length === 0 || head === "quote") {
+      return undefined;
+    }
+    const replacement =
+      typeof head === "string" && Object.hasOwn(PROBE_ALIAS_SUGGESTIONS, head)
+        ? PROBE_ALIAS_SUGGESTIONS[head]
+        : undefined;
+    return replacement === undefined
+      ? firstAliasInValues(expr.slice(1))
+      : [head as string, replacement];
+  }
+  return isRecord(expr) ? firstAliasInValues(Object.values(expr)) : undefined;
+};
+
 /**
  * Formats an actionable diagnostic hint for a pending plan probe:
- * - When a probe throws (`actual === "error"`), surfaces the observed error line.
+ * - When a probe throws (`actual === "error"`), surfaces the observed error line
+ *   enriched with concrete Lion stdlib rewrite hints for binary boolean arity,
+ *   common Scheme/kebab-case operator mistakes, or the builtin cheatsheet.
  * - When a failing file-reading probe uses `string/matches?`, reminds the author
  *   to prefer `string/includes` for literal substring checks on files.
  */
@@ -338,6 +394,22 @@ export const probeFailureHint = (
     observedLine !== undefined &&
     observedLine.length > 0
   ) {
+    if (
+      observedLine.includes('"boolean/and" takes 2 arguments') ||
+      observedLine.includes('"boolean/or" takes 2 arguments')
+    ) {
+      return `${observedLine} — boolean/and and boolean/or are binary; use variadic special form ["and", ...] or ["or", ...]`;
+    }
+    const alias = findProbeAliasMistake(probe.program);
+    if (alias !== undefined) {
+      return `${observedLine} — did you mean "${alias[1]}" instead of "${alias[0]}"?`;
+    }
+    if (
+      observedLine.includes("is not a call") ||
+      observedLine.includes("Nothing is bound to")
+    ) {
+      return `${observedLine} — ${PROBE_BUILTIN_CHEATSHEET}`;
+    }
     return observedLine;
   }
   if (
@@ -775,12 +847,8 @@ const collectClaimedCommitPrefixes = (repository: string): Set<string> => {
       const parsed = JSON.parse(
         readFileSync(join(notesDir, file), "utf8")
       ) as Partial<Notes>;
-      for (const claim of parsed.claims ?? []) {
-        for (const prefix of claim.commits ?? []) {
-          if (typeof prefix === "string" && prefix.length > 0) {
-            prefixes.add(prefix);
-          }
-        }
+      for (const prefix of noteCommitPrefixes(parsed)) {
+        prefixes.add(prefix);
       }
     } catch {
       // Ignore malformed draft notes; history check reports them separately.
@@ -1007,30 +1075,45 @@ const FRICTION_STATUSES = new Set(["open", "promoted", "wontfix"]);
 const isSafeRelativePath = (ref: string): boolean =>
   ref.length > 0 && !ref.startsWith("/") && !ref.split("/").includes("..");
 
-const readPolicyViolationKinds = (repository: string): Set<string> => {
-  const kinds = new Set<string>();
-  const policyPath = join(repository, "policy/repo-invariants.json");
-  if (!existsSync(policyPath)) {
-    return kinds;
+const collectPolicyFiles = (repository: string): string[] => {
+  const files: string[] = [];
+  const legacyPath = join(repository, "policy/repo-invariants.json");
+  if (existsSync(legacyPath)) {
+    files.push(legacyPath);
   }
-  try {
-    const program = JSON.parse(readFileSync(policyPath, "utf8")) as unknown;
-    if (!Array.isArray(program)) {
-      return kinds;
-    }
-    for (const stmt of program.slice(1)) {
-      if (
-        Array.isArray(stmt) &&
-        stmt[0] === "rule" &&
-        Array.isArray(stmt[1]) &&
-        stmt[1][0] === "policy_violation" &&
-        typeof stmt[1][1] === "string"
-      ) {
-        kinds.add(stmt[1][1]);
+  const dirPath = join(repository, "policy/invariants");
+  if (existsSync(dirPath)) {
+    for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith(".json")) {
+        files.push(join(dirPath, entry.name));
       }
     }
-  } catch {
-    return kinds;
+  }
+  return files;
+};
+
+const readPolicyViolationKinds = (repository: string): Set<string> => {
+  const kinds = new Set<string>();
+  for (const policyPath of collectPolicyFiles(repository)) {
+    try {
+      const program = JSON.parse(readFileSync(policyPath, "utf8")) as unknown;
+      if (!Array.isArray(program)) {
+        continue;
+      }
+      for (const stmt of program.slice(1)) {
+        if (
+          Array.isArray(stmt) &&
+          stmt[0] === "rule" &&
+          Array.isArray(stmt[1]) &&
+          stmt[1][0] === "policy_violation" &&
+          typeof stmt[1][1] === "string"
+        ) {
+          kinds.add(stmt[1][1]);
+        }
+      }
+    } catch {
+      // Skip malformed or unreadable policy files while scanning kinds.
+    }
   }
   return kinds;
 };
@@ -1494,6 +1577,7 @@ export const writePlanScaffold = (
       `Created history/notes/${topic}.json`,
       `Created history/research/probes/${topic}.json`,
       `Next: bun run history plan ${topic}`,
+      PROBE_BUILTIN_CHEATSHEET,
     ].join("\n"),
   };
 };

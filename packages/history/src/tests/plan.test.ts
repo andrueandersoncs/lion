@@ -27,6 +27,8 @@ import {
   formatNotesSchemaError,
   formatPlanReport,
   formatSaysSchemaHint,
+  PROBE_ALIAS_SUGGESTIONS,
+  PROBE_BUILTIN_CHEATSHEET,
   parseAtRiskArgs,
   parseNewNoteArgs,
   probeFailureHint,
@@ -36,7 +38,13 @@ import {
   writePlanScaffold,
 } from "../plan.ts";
 import type { Probe } from "../probes.ts";
-import type { Notes } from "../record.ts";
+import {
+  claimsOf,
+  type Notes,
+  normalizeCommitReferences,
+  noteCommitPrefixes,
+  type Reference,
+} from "../record.ts";
 import {
   globBaseDir,
   REPO_PATH_OPS,
@@ -599,6 +607,7 @@ describe("plan evaluation in Lion", () => {
         try {
           const first = writePlanScaffold(dir, { area, topic });
           expect(first.ok).toBe(true);
+          expect(first.text).toContain(PROBE_BUILTIN_CHEATSHEET);
           expect(
             existsSync(join(dir, "history", "notes", `${topic}.json`))
           ).toBe(true);
@@ -622,6 +631,59 @@ describe("plan evaluation in Lion", () => {
         }
       }),
     { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "probeFailureHint maps every PROBE_ALIAS_SUGGESTIONS mistake to its canonical stdlib builtin, hints variadic and/or on binary arity errors, and appends PROBE_BUILTIN_CHEATSHEET on generic unbound names",
+    {
+      aliasKey: Arbitrary.schema(
+        Schema.Literals(
+          Object.keys(PROBE_ALIAS_SUGGESTIONS) as [string, ...string[]]
+        )
+      ),
+      boolOp: Arbitrary.schema(Schema.Literals(["boolean/and", "boolean/or"])),
+    },
+    ({ aliasKey, boolOp }) => {
+      const replacement = PROBE_ALIAS_SUGGESTIONS[aliasKey];
+      const aliasProbe: Probe = {
+        area: "record",
+        case: "alias-case",
+        program: ["begin", [aliasKey, 1, 2]],
+      };
+      const aliasHint = probeFailureHint(
+        aliasProbe,
+        "error",
+        `error: Nothing is bound to "${aliasKey}".`
+      );
+      expect(aliasHint).toContain(replacement);
+      expect(aliasHint).toContain(aliasKey);
+
+      const quotedProbe: Probe = {
+        area: "record",
+        case: "quoted-case",
+        program: ["begin", ["quote", [aliasKey, 1, 2]], ["foo/missing", 1]],
+      };
+      const genericHint = probeFailureHint(
+        quotedProbe,
+        "error",
+        'error: Nothing is bound to "foo/missing".'
+      );
+      expect(genericHint).toContain(PROBE_BUILTIN_CHEATSHEET);
+
+      const arityProbe: Probe = {
+        area: "record",
+        case: "arity-case",
+        program: [boolOp, true, true, true],
+      };
+      const arityHint = probeFailureHint(
+        arityProbe,
+        "error",
+        `error: "${boolOp}" takes 2 arguments but got 3.`
+      );
+      expect(arityHint).toContain('["and", ...]');
+      expect(arityHint).toContain('["or", ...]');
+    },
+    { arbitrary: { runs: 28 } }
   );
 
   it.prop(
@@ -990,5 +1052,69 @@ describe("plan evaluation in Lion", () => {
       expect(globBaseDir(`${prefix}packages/${dir}`)).toBe(`packages/${dir}`);
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "noteCommitPrefixes honors top-level notes.commits, per-claim overrides, and both string and { commit, quote } References identically to record.ts claimsOf",
+    {
+      claimHash: Arbitrary.schema(
+        Schema.Literals([
+          "20bcc0f481a3e0ba8eddafa64f6cb6041fe41328",
+          "9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d",
+        ])
+      ),
+      claimOverridesTopLevel: flagArb,
+      claimUsesObjectRef: flagArb,
+      topLevelHash: Arbitrary.schema(
+        Schema.Literals([
+          "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+          "abcdef0123456789abcdef0123456789abcdef01",
+        ])
+      ),
+      topLevelUsesObjectRef: flagArb,
+    },
+    ({
+      claimHash,
+      claimOverridesTopLevel,
+      claimUsesObjectRef,
+      topLevelHash,
+      topLevelUsesObjectRef,
+    }) => {
+      const topPrefix = topLevelHash.slice(0, 7);
+      const claimPrefix = claimHash.slice(0, 7);
+      const topRef: Reference = topLevelUsesObjectRef
+        ? { commit: topPrefix, quote: "quoted subject" }
+        : topPrefix;
+      const claimRef: Reference = claimUsesObjectRef
+        ? { commit: claimPrefix, quote: "claim quote" }
+        : claimPrefix;
+      const notes: Notes = {
+        claims: [
+          {
+            ...(claimOverridesTopLevel ? { commits: [claimRef] } : {}),
+            quote: "Example claim.",
+            says: { area: "record", behavior: "demo", is: "works" },
+          },
+        ],
+        commits: [topRef],
+      };
+
+      const extracted = new Set(noteCommitPrefixes(notes));
+      const fromClaimsOf = new Set(
+        claimsOf("history/notes/demo.json", notes).flatMap((claim) =>
+          normalizeCommitReferences(claim.commits).map((ref) => ref.prefix)
+        )
+      );
+      expect(extracted).toEqual(fromClaimsOf);
+
+      const activeHash = claimOverridesTopLevel ? claimHash : topLevelHash;
+      const unclaimed = findUnclaimedCommits(
+        [{ hash: activeHash, subject: "feat(agent): cited commit" }],
+        extracted,
+        new Set()
+      );
+      expect(unclaimed).toEqual([]);
+    },
+    { arbitrary: { runs: 32 } }
   );
 });

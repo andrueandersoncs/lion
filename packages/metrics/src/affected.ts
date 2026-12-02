@@ -301,6 +301,49 @@ const classifyPackageJsonChange = (
   return { packages: [...packages].sort(), scoped: true };
 };
 
+const isTestExclusionGlob = (entry: unknown): boolean =>
+  typeof entry === "string" &&
+  entry.startsWith("!") &&
+  (entry.includes(".test.") || entry.includes("/tests/"));
+
+const isTestExclusionOnlyBuildChange = (
+  beforeTask: unknown,
+  afterTask: unknown
+): boolean => {
+  if (!(isRecord(beforeTask) && isRecord(afterTask))) {
+    return false;
+  }
+  const taskKeys = changedKeys(beforeTask, afterTask);
+  if (taskKeys.length !== 1 || taskKeys[0] !== "inputs") {
+    return false;
+  }
+  const beforeInputs = beforeTask.inputs;
+  const afterInputs = afterTask.inputs;
+  if (
+    !(Array.isArray(afterInputs) && afterInputs.includes("$TURBO_DEFAULT$"))
+  ) {
+    return false;
+  }
+  if (beforeInputs !== undefined && !Array.isArray(beforeInputs)) {
+    return false;
+  }
+  const beforeSet = new Set(
+    beforeInputs === undefined ? ["$TURBO_DEFAULT$"] : beforeInputs
+  );
+  const afterSet = new Set(afterInputs);
+  for (const item of afterSet) {
+    if (!(beforeSet.has(item) || isTestExclusionGlob(item))) {
+      return false;
+    }
+  }
+  for (const item of beforeSet) {
+    if (!(afterSet.has(item) || isTestExclusionGlob(item))) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const classifyTurboJsonChange = (
   before: Record<string, unknown>,
   after: Record<string, unknown>,
@@ -332,6 +375,14 @@ const classifyTurboJsonChange = (
       packages.add("packages/site-runtime");
       continue;
     }
+    if (
+      key === "build" &&
+      knownPackages.has("packages/metrics") &&
+      isTestExclusionOnlyBuildChange(beforeTasks.build, afterTasks.build)
+    ) {
+      packages.add("packages/metrics");
+      continue;
+    }
     const pkgMatch = TURBO_PKG_TASK_RE.exec(key);
     const pkg = pkgMatch === null ? undefined : `packages/${pkgMatch[1]}`;
     if (pkg === undefined || !knownPackages.has(pkg)) {
@@ -344,9 +395,173 @@ const classifyTurboJsonChange = (
 
 const LION_SCOPE_PREFIX = "@lionlang/";
 const TYPE_ONLY_PACKAGES = new Set(["bun-types", "undici-types"]);
+const LOCK_DEP_FIELDS = [
+  "dependencies",
+  "devDependencies",
+  "optionalDependencies",
+  "peerDependencies",
+] as const;
+const WS_NODE_PREFIX = "ws:";
+const PKG_NODE_PREFIX = "pkg:";
 
 const isTypeOnlyPackageName = (name: string): boolean =>
   name.startsWith("@types/") || TYPE_ONLY_PACKAGES.has(name);
+
+/** Reverse dependency graph built directly from a `bun.lock` document's `workspaces` and `packages`. */
+export interface LockReverseGraph {
+  readonly reverse: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly wsByName: ReadonlyMap<string, string>;
+}
+
+const addReverseEdge = (
+  reverse: Map<string, Set<string>>,
+  from: string,
+  to: string
+): void => {
+  const next = reverse.get(from) ?? new Set<string>();
+  next.add(to);
+  reverse.set(from, next);
+};
+
+const collectLockDepNames = (
+  record: Record<string, unknown>
+): readonly string[] => {
+  const names: string[] = [];
+  for (const field of LOCK_DEP_FIELDS) {
+    const deps = record[field];
+    if (!isRecord(deps)) {
+      continue;
+    }
+    for (const depName of Object.keys(deps)) {
+      names.push(depName);
+    }
+  }
+  return names;
+};
+
+const addLockWorkspaceEdges = (
+  workspaces: Record<string, unknown>,
+  reverse: Map<string, Set<string>>,
+  wsByName: Map<string, string>
+): void => {
+  for (const [wsDir, entry] of Object.entries(workspaces)) {
+    if (!isRecord(entry)) {
+      continue;
+    }
+    const wsNode = `${WS_NODE_PREFIX}${wsDir}`;
+    if (typeof entry.name === "string" && entry.name.length > 0) {
+      wsByName.set(entry.name, wsDir);
+      const nameNode = `${PKG_NODE_PREFIX}${entry.name}`;
+      addReverseEdge(reverse, nameNode, wsNode);
+      addReverseEdge(reverse, wsNode, nameNode);
+    }
+    for (const dep of collectLockDepNames(entry)) {
+      addReverseEdge(reverse, `${PKG_NODE_PREFIX}${dep}`, wsNode);
+    }
+  }
+};
+
+const addLockPackageEdges = (
+  packagesMap: Record<string, unknown>,
+  reverse: Map<string, Set<string>>
+): void => {
+  for (const [key, entry] of Object.entries(packagesMap)) {
+    const segments = lockPackageSegments(key);
+    const base = segments.at(-1);
+    if (base === undefined) {
+      continue;
+    }
+    const baseNode = `${PKG_NODE_PREFIX}${base}`;
+    const meta = Array.isArray(entry) && isRecord(entry[2]) ? entry[2] : null;
+    if (meta !== null) {
+      for (const dep of collectLockDepNames(meta)) {
+        addReverseEdge(reverse, `${PKG_NODE_PREFIX}${dep}`, baseNode);
+      }
+    }
+    const parent = segments.length > 1 ? segments.at(-2) : undefined;
+    if (parent !== undefined) {
+      addReverseEdge(reverse, `key:${key}`, `${PKG_NODE_PREFIX}${parent}`);
+    }
+  }
+};
+
+/**
+ * Builds a reverse dependency graph (`dependency -> dependents`) from `bun.lock`
+ * `workspaces` and `packages` entries so any changed lockfile entry can be
+ * mapped soundly to the exact workspaces that transitively depend on it.
+ */
+export const buildLockReverseGraph = (
+  workspaces: Record<string, unknown>,
+  packagesMap: Record<string, unknown>
+): LockReverseGraph => {
+  const reverse = new Map<string, Set<string>>();
+  const wsByName = new Map<string, string>();
+  addLockWorkspaceEdges(workspaces, reverse, wsByName);
+  addLockPackageEdges(packagesMap, reverse);
+  return { reverse, wsByName };
+};
+
+const seedNodesForLockKey = (
+  key: string,
+  graph: LockReverseGraph
+): string[] => {
+  const segments = lockPackageSegments(key);
+  const base = segments.at(-1);
+  if (base === undefined) {
+    return [];
+  }
+  const seeds: string[] = [];
+  if (segments.length > 1) {
+    seeds.push(`key:${key}`);
+    const parent = segments.at(-2);
+    if (parent !== undefined) {
+      seeds.push(`${PKG_NODE_PREFIX}${parent}`);
+    }
+  } else {
+    seeds.push(`${PKG_NODE_PREFIX}${base}`);
+  }
+  const first = segments[0];
+  if (first !== undefined) {
+    const wsDir = graph.wsByName.get(first);
+    if (wsDir !== undefined) {
+      seeds.push(`${WS_NODE_PREFIX}${wsDir}`);
+    } else if (first.startsWith(LION_SCOPE_PREFIX)) {
+      seeds.push(
+        `${WS_NODE_PREFIX}packages/${first.slice(LION_SCOPE_PREFIX.length)}`
+      );
+    }
+  }
+  return seeds;
+};
+
+/**
+ * Returns every workspace directory (including `""` for the monorepo root) that
+ * transitively depends on `bun.lock` package `key` in `graph`.
+ */
+export const reachableWorkspacesForLockKey = (
+  key: string,
+  graph: LockReverseGraph
+): ReadonlySet<string> => {
+  const queue = seedNodesForLockKey(key, graph);
+  const visited = new Set<string>(queue);
+  const workspaces = new Set<string>();
+  while (queue.length > 0) {
+    const node = queue.shift();
+    if (node === undefined) {
+      continue;
+    }
+    if (node.startsWith(WS_NODE_PREFIX)) {
+      workspaces.add(node.slice(WS_NODE_PREFIX.length));
+    }
+    for (const next of graph.reverse.get(node) ?? []) {
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return workspaces;
+};
 
 /** Splits a `bun.lock` `packages` key into package names (`@scope/pkg` intact). */
 export const lockPackageSegments = (key: string): readonly string[] => {
@@ -397,6 +612,8 @@ const sameStringSet = (
 };
 
 const collectLockPackageScope = (
+  beforeWs: Record<string, unknown>,
+  afterWs: Record<string, unknown>,
   beforePkgs: Record<string, unknown>,
   afterPkgs: Record<string, unknown>,
   knownPackages: ReadonlySet<string>,
@@ -404,10 +621,10 @@ const collectLockPackageScope = (
 ): boolean => {
   const beforeSpecs = resolvedSpecsByBase(beforePkgs);
   const afterSpecs = resolvedSpecsByBase(afterPkgs);
+  const beforeGraph = buildLockReverseGraph(beforeWs, beforePkgs);
+  const afterGraph = buildLockReverseGraph(afterWs, afterPkgs);
   for (const key of changedKeys(beforePkgs, afterPkgs)) {
-    const segments = lockPackageSegments(key);
-    const base = segments.at(-1);
-    const first = segments[0];
+    const base = lockPackageSegments(key).at(-1);
     if (base === undefined) {
       return false;
     }
@@ -417,15 +634,19 @@ const collectLockPackageScope = (
     ) {
       continue;
     }
-    if (first?.startsWith(LION_SCOPE_PREFIX)) {
-      const wsDir = `packages/${first.slice(LION_SCOPE_PREFIX.length)}`;
-      if (!knownPackages.has(wsDir)) {
+    const reached = new Set<string>([
+      ...reachableWorkspacesForLockKey(key, beforeGraph),
+      ...reachableWorkspacesForLockKey(key, afterGraph),
+    ]);
+    if (reached.size === 0) {
+      return false;
+    }
+    for (const wsDir of reached) {
+      if (wsDir === "" || !knownPackages.has(wsDir)) {
         return false;
       }
       affected.add(wsDir);
-      continue;
     }
-    return false;
   }
   return true;
 };
@@ -466,7 +687,14 @@ const classifyBunLockChange = (
       !(
         isRecord(beforePkgs) &&
         isRecord(afterPkgs) &&
-        collectLockPackageScope(beforePkgs, afterPkgs, knownPackages, affected)
+        collectLockPackageScope(
+          beforeWs,
+          afterWs,
+          beforePkgs,
+          afterPkgs,
+          knownPackages,
+          affected
+        )
       )
     ) {
       return { scoped: false };

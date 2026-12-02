@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -22,21 +23,29 @@ import {
   REPO_GIT_ENV_KEYS,
 } from "../git-env.ts";
 import {
+  clearStaleVitestCaches,
   consumeMergedGeneratedPaths,
   FRICTION_LEDGER_PATH,
+  findSemanticMergeRule,
   installMergeDriver,
   isFrictionLedgerPath,
   isMessageRulesPath,
+  isPolicyInvariantsPath,
   MESSAGE_RULES_PATH,
   mergeFrictionJson,
   mergeFrictionJsonTexts,
   mergeFrictionLessonsJson,
+  mergeLionFactDocJson,
   mergeMessageRulesJson,
+  mergePolicyInvariantsJson,
+  POLICY_INVARIANTS_PATH,
   parseHeadParentCount,
   regenActionsFor,
   resolveGeneratedMerge,
   resolveGitDir,
+  SEMANTIC_MERGE_RULES,
   shouldRegenerateAfterMerge,
+  syncVitestCacheWithLockfile,
 } from "../merge-driver.ts";
 import {
   classifyConflicts,
@@ -965,6 +974,276 @@ describe("conflict-resilient spec targets and message-rules.json 3-way union mer
         expect(mergedContent).not.toContain("<<<<<<<");
         expect(mergedContent).toContain(`feat-${oursMsg}`);
         expect(mergedContent).toContain(`main-${theirsMsg}`);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 4 } }
+  );
+
+  it.prop(
+    "mergeLionFactDocJson merges arbitrary Lion fact documents cleanly and every SEMANTIC_MERGE_RULES pattern is registered in .gitattributes",
+    {
+      oursKey: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      sameKeyConflict: Arbitrary.schema(Schema.Boolean),
+      theirsKey: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+    },
+    ({ oursKey, sameKeyConflict, theirsKey }) => {
+      const attrs = readFileSync(join(REPOSITORY, ".gitattributes"), "utf8");
+      for (const rule of SEMANTIC_MERGE_RULES) {
+        for (const pattern of rule.gitattributesPatterns) {
+          expect(attrs).toContain(`${pattern} merge=lion-generated`);
+        }
+      }
+      expect(findSemanticMergeRule(FRICTION_LEDGER_PATH)?.name).toBe(
+        "friction-ledger"
+      );
+      expect(findSemanticMergeRule("policy/friction/demo.json")?.name).toBe(
+        "friction-ledger"
+      );
+      expect(findSemanticMergeRule(MESSAGE_RULES_PATH)?.name).toBe(
+        "message-rules"
+      );
+      expect(
+        findSemanticMergeRule("packages/core/src/index.ts")
+      ).toBeUndefined();
+
+      const makeDoc = (facts: readonly unknown[]) =>
+        `${JSON.stringify(["begin", ["relation", "item", ["id", "v"]], ["fact", ...facts]], null, 2)}\n`;
+      const base = makeDoc([["item", "shared", "v0"]]);
+      const ours = makeDoc([
+        ["item", "shared", sameKeyConflict ? "v-ours" : "v0"],
+        ["item", `o-${oursKey}`, "1"],
+      ]);
+      const theirs = makeDoc([
+        ["item", "shared", sameKeyConflict ? "v-theirs" : "v0"],
+        ["item", `t-${theirsKey}`, "2"],
+      ]);
+      const res = mergeLionFactDocJson(base, ours, theirs, {
+        keyOf: (atom) =>
+          Array.isArray(atom) &&
+          atom[0] === "item" &&
+          typeof atom[1] === "string"
+            ? atom[1]
+            : undefined,
+        label: "item",
+      });
+      if (sameKeyConflict) {
+        expect(res.ok).toBe(false);
+        if (!res.ok) {
+          expect(res.conflicts).toEqual(["shared"]);
+        }
+      } else {
+        expect(res.ok).toBe(true);
+        if (res.ok) {
+          expect(res.merged).toContain(`"o-${oursKey}"`);
+          expect(res.merged).toContain(`"t-${theirsKey}"`);
+        }
+      }
+    },
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "syncVitestCacheWithLockfile clears stale root and package Vitest/Vite caches iff bun.lock changes or force is true, keeping caches warm otherwise",
+    {
+      lockChanged: Arbitrary.schema(Schema.Boolean),
+      pkgName: Arbitrary.schema(Schema.Literals(["agent", "core", "metrics"])),
+      seed: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+    },
+    ({ lockChanged, pkgName, seed }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-vitest-cache-sync-"));
+      const gitDir = join(root, ".git");
+      const rootVitestCache = join(root, "node_modules", ".vitest-cache");
+      const pkgViteCache = join(
+        root,
+        "packages",
+        pkgName,
+        "node_modules",
+        ".vite"
+      );
+      try {
+        mkdirSync(gitDir, { recursive: true });
+        writeFileSync(join(root, "bun.lock"), `lock-v1-${seed}\n`);
+
+        // First call establishes baseline lockfile hash sentinel.
+        syncVitestCacheWithLockfile(root, gitDir);
+
+        // Create caches after baseline is recorded.
+        mkdirSync(rootVitestCache, { recursive: true });
+        mkdirSync(pkgViteCache, { recursive: true });
+        writeFileSync(join(rootVitestCache, "stale.json"), "{}");
+        writeFileSync(join(pkgViteCache, "results.json"), "{}");
+
+        if (lockChanged) {
+          writeFileSync(join(root, "bun.lock"), `lock-v2-${seed}\n`);
+        }
+
+        const synced = syncVitestCacheWithLockfile(root, gitDir);
+        expect(synced.lockChanged).toBe(lockChanged);
+        expect(synced.cleared.length === 2).toBe(lockChanged);
+        expect(existsSync(rootVitestCache)).toBe(!lockChanged);
+        expect(existsSync(pkgViteCache)).toBe(!lockChanged);
+
+        // Direct clearStaleVitestCaches removes any remaining caches cleanly.
+        const remainingCleared = clearStaleVitestCaches(root);
+        expect(remainingCleared.length === 2).toBe(!lockChanged);
+        expect(existsSync(rootVitestCache)).toBe(false);
+        expect(existsSync(pkgViteCache)).toBe(false);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 15 } }
+  );
+});
+
+describe("policy/repo-invariants.json and policy/invariants/*.json 3-way semantic merge", () => {
+  const makePolicyDoc = (forms: readonly unknown[]) =>
+    `${JSON.stringify(["begin", ...forms], null, 2)}\n`;
+
+  it.prop(
+    "isPolicyInvariantsPath matches policy/repo-invariants.json and top-level policy/invariants/*.json only",
+    {
+      stem: Arbitrary.schema(Schema.String.check(Schema.isPattern(SUFFIX_RE))),
+    },
+    ({ stem }) => {
+      expect(isPolicyInvariantsPath(POLICY_INVARIANTS_PATH)).toBe(true);
+      expect(isPolicyInvariantsPath(`policy/invariants/${stem}.json`)).toBe(
+        true
+      );
+      expect(isPolicyInvariantsPath(`policy/invariants/sub/${stem}.json`)).toBe(
+        false
+      );
+      expect(isPolicyInvariantsPath(`policy/invariants/${stem}.md`)).toBe(
+        false
+      );
+      expect(isPolicyInvariantsPath("policy/friction.json")).toBe(false);
+    },
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "semantically 3-way merges disjoint relation/rule additions and fails safely on same-relation or same-threshold conflicts",
+    {
+      oursKey: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SUFFIX_RE))
+      ),
+      sameThresholdConflict: Arbitrary.schema(Schema.Boolean),
+      theirsKey: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SUFFIX_RE))
+      ),
+    },
+    ({ oursKey, sameThresholdConflict, theirsKey }) => {
+      const baseForms = [
+        ["relation", "base_rel", ["x"]],
+        ["fact", ["complexity_ceiling", 100]],
+      ];
+      const oursForms = [
+        ["relation", "base_rel", ["x"]],
+        ["fact", ["complexity_ceiling", sameThresholdConflict ? 95 : 100]],
+        ["relation", `ours_${oursKey}`, ["x"]],
+        [
+          "rule",
+          ["policy_violation", `ours-${oursKey}`, "?x", "d"],
+          [`ours_${oursKey}`, "?x"],
+        ],
+      ];
+      const theirsForms = [
+        ["relation", "base_rel", ["x"]],
+        ["fact", ["complexity_ceiling", sameThresholdConflict ? 90 : 100]],
+        ["relation", `theirs_${theirsKey}`, ["x"]],
+        [
+          "rule",
+          ["policy_violation", `theirs-${theirsKey}`, "?x", "d"],
+          [`theirs_${theirsKey}`, "?x"],
+        ],
+      ];
+      const result = mergePolicyInvariantsJson(
+        makePolicyDoc(baseForms),
+        makePolicyDoc(oursForms),
+        makePolicyDoc(theirsForms)
+      );
+      if (sameThresholdConflict) {
+        expect(result.ok).toBe(false);
+        expect(result.conflicts).toContain("threshold:complexity_ceiling");
+      } else {
+        expect(result.ok).toBe(true);
+        expect(result.merged).toContain(`ours_${oursKey}`);
+        expect(result.merged).toContain(`theirs_${theirsKey}`);
+        expect(result.merged).toContain(`ours-${oursKey}`);
+        expect(result.merged).toContain(`theirs-${theirsKey}`);
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "resolveFrictionConflictsInRepo resolves a live git merge conflict on policy/repo-invariants.json",
+    {
+      oursTag: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SUFFIX_RE))
+      ),
+      theirsTag: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SUFFIX_RE))
+      ),
+    },
+    ({ oursTag, theirsTag }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-policy-merge-"));
+      const env = cleanGitEnv();
+      const git = (...args: string[]) =>
+        spawnSync("git", args, { cwd: root, encoding: "utf8", env });
+      try {
+        expect(git("init", "-q", "-b", "main").status).toBe(0);
+        expect(git("config", "user.email", "test@lion.local").status).toBe(0);
+        expect(git("config", "user.name", "Lion Test").status).toBe(0);
+
+        const fullPath = join(root, POLICY_INVARIANTS_PATH);
+        mkdirSync(join(root, "policy"), { recursive: true });
+        const baseRel = ["relation", "base_rel", ["x"]];
+        writeFileSync(fullPath, makePolicyDoc([baseRel]));
+        git("add", POLICY_INVARIANTS_PATH);
+        expect(git("commit", "-q", "-m", "base").status).toBe(0);
+
+        expect(git("checkout", "-q", "-b", "feature").status).toBe(0);
+        writeFileSync(
+          fullPath,
+          makePolicyDoc([baseRel, ["relation", `feat_${oursTag}`, ["x"]]])
+        );
+        git("add", POLICY_INVARIANTS_PATH);
+        expect(git("commit", "-q", "-m", "feature").status).toBe(0);
+
+        expect(git("checkout", "-q", "main").status).toBe(0);
+        writeFileSync(
+          fullPath,
+          makePolicyDoc([baseRel, ["relation", `main_${theirsTag}`, ["x"]]])
+        );
+        git("add", POLICY_INVARIANTS_PATH);
+        expect(git("commit", "-q", "-m", "main").status).toBe(0);
+
+        expect(git("checkout", "-q", "feature").status).toBe(0);
+        const mergeRes = git("merge", "--no-commit", "--no-ff", "main");
+        expect(mergeRes.status).not.toBe(0);
+
+        const outcome = resolveFrictionConflictsInRepo(
+          root,
+          [POLICY_INVARIANTS_PATH],
+          mergeFrictionJson,
+          env
+        );
+        expect(outcome.failed).toEqual([]);
+        expect(outcome.resolved).toEqual([POLICY_INVARIANTS_PATH]);
+        expect(outcome.remaining).toEqual([]);
+        const mergedContent = readFileSync(fullPath, "utf8");
+        expect(mergedContent).not.toContain("<<<<<<<");
+        expect(mergedContent).toContain(`feat_${oursTag}`);
+        expect(mergedContent).toContain(`main_${theirsTag}`);
       } finally {
         rmSync(root, { force: true, recursive: true });
       }
