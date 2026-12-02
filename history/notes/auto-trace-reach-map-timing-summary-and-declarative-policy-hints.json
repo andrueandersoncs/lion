@@ -15,6 +15,7 @@
   ],
   "claims": [
     {
+      "commits": ["ff4f3b7"],
       "quote": "Eliminate all three classes permanently. First, make reach map writes atomic and concurrent-union-safe in packages/metrics/src/reach.ts, export findUntracedTests() and partitionPickedForAutoTrace(), add bun run affected --map --untraced, and auto-trace picked untraced vitest files during affected --run (merging only passing runs into out/reach/map.json and .git/lion-reach-map.json while preserving rawMap.commit) so newly added tests never accumulate as repository:true across worktrees. Second, export formatAffectedTimingSummary() in packages/metrics/src/affected-cli.ts and print a concise slowest-check summary at the end of affected --run so slow checks are always visible. Third, declare policy_hint and policy_violation_kind relations in policy/repo-invariants.json with declarative policy_hint facts for every policy_violation kind, enforce a self-checking missing-policy-hint invariant with kernel-verified why proofs, and replace the hardcoded formatPolicyHint() if-chain in packages/metrics/src/policy.ts with a pure generic template renderer driven by extractPolicyHints(). Record the three promoted anti-recurrence lessons in policy/friction/reach-auto-trace-and-declarative-hints.json.",
       "says": {
         "decision": "auto-trace-reach-map-timing-summary-and-declarative-policy-hints",
