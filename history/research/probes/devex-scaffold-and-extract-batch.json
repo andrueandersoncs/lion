@@ -1,0 +1,53 @@
+[
+  {
+    "case": "history-new-note-scaffolding",
+    "area": "record",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/history/src/plan.ts"], "buildPlanScaffold"],
+          ["string/includes", ["repo/read", "packages/history/src/plan.ts"], "writePlanScaffold"],
+          ["string/includes", ["repo/read", "packages/history/history.ts"], "\"new-note\""]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "extract-batch-module-split",
+    "area": "build",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["array/includes?", ["repo/files", "packages/metrics/src"], "packages/metrics/src/extract-batch.ts"],
+          ["string/includes", ["repo/read", "packages/metrics/src/extract-batch.ts"], "listChangedSpecFiles"],
+          ["string/includes", ["repo/read", "packages/metrics/src/extract-batch.ts"], "runAllExtractions"],
+          ["string/includes", ["repo/read", "packages/metrics/extract.ts"], "./src/extract-batch.ts"]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "merge-main-bare-config-diagnostic",
+    "area": "process",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/metrics/src/merge-main.ts"], "main-bare-config"],
+          ["string/includes", ["repo/read", "packages/metrics/src/merge-main.ts"], "git config core.bare false"]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  }
+]

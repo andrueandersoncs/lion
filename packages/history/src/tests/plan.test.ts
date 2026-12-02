@@ -1,6 +1,10 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
+  buildPlanScaffold,
   type CommitSummary,
   evaluatePlan,
   findUnclaimedCommits,
@@ -9,7 +13,10 @@ import {
   formatNotesSchemaError,
   formatPlanReport,
   formatSaysSchemaHint,
+  parseNewNoteArgs,
   probeFailureHint,
+  validPlanAreas,
+  writePlanScaffold,
 } from "../plan.ts";
 import type { Probe } from "../probes.ts";
 import type { Notes } from "../record.ts";
@@ -19,6 +26,7 @@ const outcomeArb = Arbitrary.schema(
 );
 const flagArb = Arbitrary.schema(Schema.Boolean);
 const HEX_SUFFIX_RE = /^[0-9a-f]{8}$/;
+const TOPIC_ARBITRARY_RE = /^[a-z][a-z0-9-]{2,12}$/;
 
 describe("plan evaluation in Lion", () => {
   it.effect.prop(
@@ -456,5 +464,85 @@ describe("plan evaluation in Lion", () => {
         }
       }),
     { arbitrary: { runs: 12 } }
+  );
+
+  it.effect.prop(
+    "buildPlanScaffold and writePlanScaffold generate schema-valid [TODO] plans for any valid topic/area and refuse invalid areas or overwrites",
+    {
+      area: Arbitrary.schema(
+        Schema.Literals(["build", "logic", "metrics", "record", "schemas"])
+      ),
+      badArea: Arbitrary.schema(Schema.Literals(["tooling", "unknown-area"])),
+      topic: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(TOPIC_ARBITRARY_RE))
+      ),
+    },
+    ({ area, badArea, topic }) =>
+      Effect.gen(function* () {
+        expect(validPlanAreas()).toContain(area);
+        expect(validPlanAreas()).not.toContain(badArea);
+
+        const rejected = buildPlanScaffold({ area: badArea, topic });
+        expect(rejected.ok).toBe(false);
+        if (!rejected.ok) {
+          expect(rejected.error).toContain("Valid Area values");
+        }
+
+        const parsed = parseNewNoteArgs([
+          topic,
+          "--area",
+          area,
+          "--behavior",
+          `${topic}-ok`,
+        ]);
+        expect(parsed).toEqual({
+          area,
+          behavior: `${topic}-ok`,
+          title: undefined,
+          topic,
+        });
+
+        const built = buildPlanScaffold(parsed ?? { area, topic });
+        expect(built.ok).toBe(true);
+        if (!built.ok) {
+          return;
+        }
+        const report = yield* evaluatePlan(
+          built.scaffold.note,
+          built.scaffold.probes
+        );
+        expect(report.quoteErrors).toEqual([]);
+        expect(report.schemaErrors).toEqual([]);
+        expect(report.unprobed).toEqual([]);
+        expect(report.pending).toHaveLength(1);
+        expect(report.complete).toBe(false);
+
+        const dir = mkdtempSync(join(tmpdir(), "lion-new-note-"));
+        try {
+          const first = writePlanScaffold(dir, { area, topic });
+          expect(first.ok).toBe(true);
+          expect(
+            existsSync(join(dir, "history", "notes", `${topic}.json`))
+          ).toBe(true);
+          expect(
+            existsSync(
+              join(dir, "history", "research", "probes", `${topic}.json`)
+            )
+          ).toBe(true);
+          const writtenText = readFileSync(
+            join(dir, "history", "notes", `${topic}.json`),
+            "utf8"
+          );
+          const second = writePlanScaffold(dir, { area, topic });
+          expect(second.ok).toBe(false);
+          expect(second.text).toContain("Refusing to overwrite");
+          expect(
+            readFileSync(join(dir, "history", "notes", `${topic}.json`), "utf8")
+          ).toBe(writtenText);
+        } finally {
+          rmSync(dir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 10 } }
   );
 });

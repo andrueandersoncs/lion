@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 375 questions have been decided, 190 records explain them, and of what the records assert, 1012 hold when Lion is run, 0 are broken, 546 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 378 questions have been decided, 191 records explain them, and of what the records assert, 1018 hold when Lion is run, 0 are broken, 549 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -381,6 +381,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`probe-unquoted-binding-lint-in-history-plan`](#probe-unquoted-binding-lint-in-history-plan) | `lint-unquoted-non-string-env-bindings-in-evaluate-plan` | [Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check](#probe-binding-lint-friction-union-merge-and-history-unclaimed) |
 | 2026-12-02 | [`semantic-union-merge-driver-for-friction-json`](#semantic-union-merge-driver-for-friction-json) | `three-way-union-merge-by-friction-lesson-id-in-lion-generated-driver` | [Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check](#probe-binding-lint-friction-union-merge-and-history-unclaimed) |
 | 2026-12-02 | [`history-plan-surfaces-probe-errors-and-substring-hints`](#history-plan-surfaces-probe-errors-and-substring-hints) | `surface-probe-error-line-and-includes-hint` | [Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main](#plan-probe-hints-and-merge-main-history-trigger) |
+| 2026-12-02 | [`extract-batch-orchestration-split`](#extract-batch-orchestration-split) | `separate-extract-batch-module-outside-compiler-files` | [DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection](#devex-scaffold-and-extract-batch) |
+| 2026-12-02 | [`history-new-note-scaffold`](#history-new-note-scaffold) | `live-schema-backed-new-note-subcommand` | [DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection](#devex-scaffold-and-extract-batch) |
+| 2026-12-02 | [`merge-main-bare-config-guard`](#merge-main-bare-config-guard) | `explicit-main-bare-config-blocker` | [DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection](#devex-scaffold-and-extract-batch) |
 
 <a id="program-representation"></a>
 
@@ -8753,3 +8756,57 @@ Recorded 2026-12-02 in `history/notes/plan-probe-hints-and-merge-main-history-tr
 - Stated, not checked by running Lion: decided `history-plan-surfaces-probe-errors-and-substring-hints`: `surface-probe-error-line-and-includes-hint`. "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json."
 - Holds when Lion is run: rule `history-plan-surfaces-probe-failure-hints` holds. "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json."
 - Holds when Lion is run: rule `merge-main-triggers-history-and-build-on-source-merges` holds. "Extend planPreCommitMergeRegen in packages/metrics/src/merge-main.ts to trigger needsHistory whenever merged files touch history/notes/, history/releases/, history/research/probes/, history/core.json, or history/outputs.json, and expand BUILD_TRIGGER_PREFIXES to cover packages/ui/ and packages/typesafe-ai/."
+
+<a id="extract-batch-orchestration-split"></a>
+
+## extract-batch-orchestration-split
+
+Now: `separate-extract-batch-module-outside-compiler-files`.
+
+- 2026-12-02 `extract-batch-orchestration-split`: `separate-extract-batch-module-outside-compiler-files` over `drop-extract-ts-from-compiler-files`: "split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts`" (`devex-scaffold-and-extract-batch.json`)
+
+<a id="devex-scaffold-and-extract-batch"></a>
+
+### DevEx improvements: history new-note scaffolding, decoupled extract-batch orchestration, and merge-main accidental bare-config detection
+
+Recorded 2026-12-02 in `history/notes/devex-scaffold-and-extract-batch.json`.
+
+**Context.** During the devex-hardening and merge-main cycle, three concrete workflow friction points surfaced: (1) authoring a new `history/notes/<topic>.json` plan and matching `history/research/probes/<topic>.json` by hand still required copying fields and valid `Area` values from earlier notes before `bun run history plan` could run cleanly; (2) `packages/metrics/src/extract-ts.ts` mixed single-spec compiler/validation logic with multi-spec batch and merge-selection orchestration (`listChangedSpecFiles`, `selectMergeSpecFiles`, `runAllExtractions`, `verifyBootstrapFixedPoint`), so editing orchestration triggered `COMPILER_FILES` and re-verified all 152 specs unnecessarily; and (3) when a concurrent worktree operation accidentally flipped `core.bare = true` in the shared `.git/config`, `bun run merge-main` reported a generic missing main worktree instead of identifying the `core.bare = true` config corruption.
+
+**Decision.** Implement all three targeted DevEx improvements: (1) add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts` (and point `formatNotesSchemaError` to `new-note`), validating topic slugs and `Area` against `history/research/steps/01-frame.src.json` and refusing to overwrite existing files; (2) split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts` (imported directly by `packages/metrics/extract.ts` and batch tests with zero circular barrel re-exports) so orchestration edits no longer invalidate `COMPILER_FILES`; and (3) add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config` and prints the exact `git config core.bare false` recovery command.
+
+**Consequences.** Starting any new Lion Procedure plan takes one sub-second `bun run history new-note <topic>` command with zero schema/quote guesswork, edits to extraction batch orchestration stop forcing 152-spec full re-verification, and accidental `core.bare = true` corruption in shared worktree config fails fast with a one-line fix.
+
+**Alternatives considered.**
+
+- Remove `packages/metrics/src/extract-ts.ts` from `COMPILER_FILES` without splitting out orchestration. Unsound because `extract-ts.ts` owns `validateSpecExpressions`, `validateEmittedTypeScript`, and `verifyAndExtractSpec`; splitting orchestration into `extract-batch.ts` keeps `COMPILER_FILES` sound while isolating orchestration changes.
+- Document a static JSON template in `AGENTS.md` instead of `bun run history new-note`. Static prose drifts from `01-frame.src.json` `Area` and `Notes` schemas, whereas `buildPlanScaffold` reads the live schemas directly and is checked by property tests.
+- Auto-mutate `.git/config` silently inside `merge-main` when `bare` is detected. Mutating shared git config behind the user's back risks racing other git processes; failing fast with a dedicated `main-bare-config` blocker and the exact `git config core.bare false` command is safe and transparent.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `history-new-note-scaffold`: `live-schema-backed-new-note-subcommand`. "add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts`"
+- Stated, not checked by running Lion: decided `extract-batch-orchestration-split`: `separate-extract-batch-module-outside-compiler-files`. "split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts`"
+- Stated, not checked by running Lion: decided `merge-main-bare-config-guard`: `explicit-main-bare-config-blocker`. "add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config`"
+- Holds when Lion is run: rule `history-new-note-scaffolds-valid-plans` holds. "add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts`"
+- Holds when Lion is run: rule `extract-batch-decoupled-from-compiler-files` holds. "split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts`"
+- Holds when Lion is run: rule `merge-main-detects-accidental-bare-main-config` holds. "add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config`"
+- Holds when Lion is run: `history-new-note-scaffolding` is `supported`. "add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts`"
+- Holds when Lion is run: `extract-batch-module-split` is `supported`. "split multi-spec discovery, 3-way merge spec selection, atomic batch execution, and bootstrap orchestration into `packages/metrics/src/extract-batch.ts`"
+- Holds when Lion is run: `merge-main-bare-config-diagnostic` is `supported`. "add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts`"
+
+<a id="history-new-note-scaffold"></a>
+
+## history-new-note-scaffold
+
+Now: `live-schema-backed-new-note-subcommand`.
+
+- 2026-12-02 `history-new-note-scaffold`: `live-schema-backed-new-note-subcommand` over `static-markdown-template`: "add `buildPlanScaffold`, `writePlanScaffold`, and `validPlanAreas` in `packages/history/src/plan.ts` plus the `bun run history new-note <topic>` CLI subcommand in `packages/history/history.ts`" (`devex-scaffold-and-extract-batch.json`)
+
+<a id="merge-main-bare-config-guard"></a>
+
+## merge-main-bare-config-guard
+
+Now: `explicit-main-bare-config-blocker`.
+
+- 2026-12-02 `merge-main-bare-config-guard`: `explicit-main-bare-config-blocker` over `silent-git-config-mutation`, `generic-main-worktree-missing`: "add `main-bare-config` detection in `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` so `merge-main` detects a real checkout mistakenly marked `bare` in `.git/config`" (`devex-scaffold-and-extract-batch.json`)

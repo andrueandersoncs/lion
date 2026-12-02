@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { listSpecFiles } from "../extract-ts.ts";
+import { listSpecFiles } from "../extract-batch.ts";
 import type { LionFunctionSpec, LionModuleSpec } from "../extract-ts-core.ts";
 import { evaluate, type Lion, load, newDatabase } from "../lion.ts";
 import { CORE, REPOSITORY } from "../sources.ts";

@@ -23,6 +23,7 @@ import {
   decideFastForwardRetry,
   detectInProgressOp,
   evaluateMergeReadiness,
+  findAccidentalBareMainWorktree,
   findMainWorktree,
   findMissingResearchReadmeRuns,
   type InProgressGitOp,
@@ -531,6 +532,59 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       );
       if (!withWait) {
         expect(parseMergeMainArgs(["--wait"]).waitSeconds).toBe(120);
+      }
+    }
+  );
+
+  it.prop(
+    "findAccidentalBareMainWorktree and evaluateMergeReadiness report main-bare-config with recovery hint iff main checkout is marked bare",
+    {
+      hasCheckout: bool,
+      mainMarkedBare: bool,
+    },
+    ({ hasCheckout, mainMarkedBare }) => {
+      const entries = parseWorktreeList(
+        [
+          `worktree /tmp/lion-main\n${mainMarkedBare ? "bare" : "HEAD 1111111\nbranch refs/heads/main"}`,
+          "worktree /tmp/lion-wt\nHEAD 2222222\nbranch refs/heads/feat-x",
+        ].join("\n\n")
+      );
+      const bareEntry = findAccidentalBareMainWorktree(
+        entries,
+        (path) => path === "/tmp/lion-main" && hasCheckout
+      );
+      expect(bareEntry?.path).toBe(
+        mainMarkedBare && hasCheckout ? "/tmp/lion-main" : undefined
+      );
+
+      const readiness = evaluateMergeReadiness({
+        ...(bareEntry === undefined ? {} : { bareMainPath: bareEntry.path }),
+        current: {
+          branch: "feat-x",
+          dirtyFiles: [],
+          indexLocked: false,
+          path: "/tmp/lion-wt",
+        },
+        main: mainMarkedBare
+          ? undefined
+          : {
+              branch: "main",
+              dirtyFiles: [],
+              indexLocked: false,
+              path: "/tmp/lion-main",
+            },
+      });
+      if (!mainMarkedBare) {
+        expect(readiness.ready).toBe(true);
+      } else if (hasCheckout) {
+        expect(readiness.ready).toBe(false);
+        expect(readiness.blockers[0]?.code).toBe("main-bare-config");
+        expect(readiness.blockers[0]?.detail).toContain(
+          "git config core.bare false"
+        );
+      } else {
+        expect(readiness.ready).toBe(false);
+        expect(readiness.blockers[0]?.code).toBe("main-worktree-missing");
       }
     }
   );

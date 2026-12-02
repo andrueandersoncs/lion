@@ -12,7 +12,13 @@
  * already serves as the decision record & changelog.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
@@ -117,7 +123,7 @@ export const formatNotesSchemaError = (notes: unknown): string => {
     unexpected.length > 0
       ? `unexpected field(s): ${unexpected.map((k) => JSON.stringify(k)).join(", ")}; `
       : "";
-  return `note does not fit Notes schema in history/core.json (${extraDetail}allowed Notes fields: ${allowed.join(", ")})`;
+  return `note does not fit Notes schema in history/core.json (${extraDetail}allowed Notes fields: ${allowed.join(", ")}; scaffold a valid note with \`bun run history new-note <topic>\`)`;
 };
 
 const quoted = (value: unknown) => ["quote", value];
@@ -838,3 +844,209 @@ export const checkPlan = (
       text: formatPlanReport(topicOrPath, report),
     };
   });
+
+const TOPIC_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
+const WORD_RE = /^[A-Za-z0-9_-]+$/;
+
+/** Valid `Area` enum values read directly from `history/research/steps/01-frame.src.json`. */
+export const validPlanAreas = (): readonly string[] => frameEnumValues("Area");
+
+export interface PlanScaffoldOptions {
+  readonly area?: string | undefined;
+  readonly behavior?: string | undefined;
+  readonly title?: string | undefined;
+  readonly topic: string;
+}
+
+export interface PlanScaffold {
+  readonly area: string;
+  readonly behavior: string;
+  readonly note: Notes;
+  readonly probes: readonly Probe[];
+  readonly topic: string;
+}
+
+const NEW_NOTE_FLAGS = ["area", "behavior", "title"] as const;
+type NewNoteFlag = (typeof NEW_NOTE_FLAGS)[number];
+
+const matchNewNoteFlag = (
+  arg: string,
+  next: string | undefined
+):
+  | {
+      readonly consumedNext: boolean;
+      readonly key: NewNoteFlag;
+      readonly value: string;
+    }
+  | undefined => {
+  for (const key of NEW_NOTE_FLAGS) {
+    if (arg === `--${key}` && next !== undefined) {
+      return { consumedNext: true, key, value: next };
+    }
+    const prefix = `--${key}=`;
+    if (arg.startsWith(prefix)) {
+      return { consumedNext: false, key, value: arg.slice(prefix.length) };
+    }
+  }
+  return undefined;
+};
+
+/** Parses CLI flags for `bun run history new-note <topic> [--area <area>] [--behavior <word>] [--title <title>]`. */
+export const parseNewNoteArgs = (
+  argv: readonly string[]
+): PlanScaffoldOptions | undefined => {
+  let topic: string | undefined;
+  const flags: Partial<Record<NewNoteFlag, string>> = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i] ?? "";
+    const matched = matchNewNoteFlag(arg, argv[i + 1]);
+    if (matched !== undefined) {
+      flags[matched.key] = matched.value;
+      if (matched.consumedNext) {
+        i += 1;
+      }
+    } else if (!arg.startsWith("--") && topic === undefined) {
+      topic = arg;
+    }
+  }
+  return topic === undefined
+    ? undefined
+    : {
+        area: flags.area,
+        behavior: flags.behavior,
+        title: flags.title,
+        topic,
+      };
+};
+
+/**
+ * Builds a schema-valid starter `Notes` document and matching `[TODO]` probe
+ * validated against `history/research/steps/01-frame.src.json`.
+ */
+export const buildPlanScaffold = (
+  options: PlanScaffoldOptions
+):
+  | { readonly ok: true; readonly scaffold: PlanScaffold }
+  | { readonly error: string; readonly ok: false } => {
+  const topic = options.topic.trim();
+  if (!TOPIC_SLUG_RE.test(topic)) {
+    return {
+      error: `Invalid topic ${JSON.stringify(options.topic)}: expected lowercase slug matching ${TOPIC_SLUG_RE.source}`,
+      ok: false,
+    };
+  }
+  const areas = validPlanAreas();
+  const area = (options.area ?? "record").trim();
+  if (!areas.includes(area)) {
+    return {
+      error: `Invalid area ${JSON.stringify(area)}. Valid Area values from 01-frame.src.json: ${areas.join(", ")}`,
+      ok: false,
+    };
+  }
+  const behavior = (options.behavior ?? `${topic}-ready`).trim();
+  if (!WORD_RE.test(behavior)) {
+    return {
+      error: `Invalid behavior ${JSON.stringify(behavior)}: expected a single word without spaces`,
+      ok: false,
+    };
+  }
+  const title = (options.title ?? `Implement ${topic}`).trim();
+  const quoteText = `implement ${behavior} for ${topic}`;
+  const note: Notes = {
+    alternatives: [
+      {
+        option: `Leave ${topic} unchanged`,
+        rejected: `Does not satisfy ${behavior}.`,
+      },
+    ],
+    claims: [
+      {
+        quote: quoteText,
+        says: {
+          area,
+          because: `${topic} requires verified ${behavior} behavior`,
+          chose: behavior,
+          decision: `${topic}-design`,
+          over: [`skip-${topic}`],
+        },
+      },
+      {
+        quote: quoteText,
+        says: {
+          area,
+          holds: true,
+          predicts: [{ behavior, is: "supported" }],
+          rule: `${topic}-invariant`,
+          statement: `The ${topic} change satisfies ${behavior}`,
+        },
+      },
+      {
+        quote: quoteText,
+        says: {
+          area,
+          behavior,
+          is: "supported",
+        },
+      },
+    ],
+    consequences: `Verifies ${behavior} via an executable probe in history/research/probes/${topic}.json.`,
+    context: `Plan for ${topic} (area: ${area}). Replace this context with the concrete problem statement.`,
+    decision: `We will ${quoteText} and verify it with property-based tests and Lion probes.`,
+    title,
+  };
+  const probes: readonly Probe[] = [
+    {
+      area,
+      case: behavior,
+      program: [
+        "cond",
+        [
+          ["=", 1, 2],
+          ["quote", "supported"],
+        ],
+        ["else", ["quote", "missing"]],
+      ],
+    },
+  ];
+  return { ok: true, scaffold: { area, behavior, note, probes, topic } };
+};
+
+/** Writes a new starter plan note + probe pair under `repository` without overwriting existing files. */
+export const writePlanScaffold = (
+  repository: string,
+  options: PlanScaffoldOptions
+): { readonly ok: boolean; readonly text: string } => {
+  const built = buildPlanScaffold(options);
+  if (!built.ok) {
+    return { ok: false, text: built.error };
+  }
+  const { note, probes, topic } = built.scaffold;
+  const notesDir = join(repository, "history", "notes");
+  const probesDir = join(repository, "history", "research", "probes");
+  const notePath = join(notesDir, `${topic}.json`);
+  const probePath = join(probesDir, `${topic}.json`);
+  if (existsSync(notePath)) {
+    return {
+      ok: false,
+      text: `Refusing to overwrite existing plan note: ${notePath}`,
+    };
+  }
+  if (existsSync(probePath)) {
+    return {
+      ok: false,
+      text: `Refusing to overwrite existing probe file: ${probePath}`,
+    };
+  }
+  mkdirSync(notesDir, { recursive: true });
+  mkdirSync(probesDir, { recursive: true });
+  writeFileSync(notePath, `${JSON.stringify(note, null, 2)}\n`, "utf8");
+  writeFileSync(probePath, `${JSON.stringify(probes, null, 2)}\n`, "utf8");
+  return {
+    ok: true,
+    text: [
+      `Created history/notes/${topic}.json`,
+      `Created history/research/probes/${topic}.json`,
+      `Next: bun run history plan ${topic}`,
+    ].join("\n"),
+  };
+};

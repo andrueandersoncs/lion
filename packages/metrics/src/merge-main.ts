@@ -34,6 +34,7 @@ export type MergeBlockerCode =
   | "current-in-progress-op"
   | "current-index-locked"
   | "detached-head"
+  | "main-bare-config"
   | "main-dirty"
   | "main-in-progress-op"
   | "main-index-locked"
@@ -242,6 +243,17 @@ export const findMainWorktree = (
 ): WorktreeEntry | undefined =>
   entries.find((entry) => !entry.bare && entry.branch === mainBranch);
 
+/**
+ * Finds a worktree entry marked `bare` by git even though its directory holds a
+ * real working checkout (a symptom of accidental `core.bare = true` in shared
+ * `.git/config`).
+ */
+export const findAccidentalBareMainWorktree = (
+  entries: readonly WorktreeEntry[],
+  hasWorkingCheckout: (path: string) => boolean
+): WorktreeEntry | undefined =>
+  entries.find((entry) => entry.bare && hasWorkingCheckout(entry.path));
+
 const collectWorktreeBlockers = (
   prefix: "current" | "main",
   state: WorktreeGitState
@@ -278,6 +290,7 @@ const collectWorktreeBlockers = (
  * another concurrent session.
  */
 export const evaluateMergeReadiness = (input: {
+  readonly bareMainPath?: string | undefined;
   readonly current: WorktreeGitState;
   readonly main: WorktreeGitState | undefined;
   readonly mainBranch?: string;
@@ -300,10 +313,17 @@ export const evaluateMergeReadiness = (input: {
   blockers.push(...collectWorktreeBlockers("current", input.current));
 
   if (input.main === undefined) {
-    blockers.push({
-      code: "main-worktree-missing",
-      detail: `No worktree currently has branch '${mainBranch}' checked out.`,
-    });
+    if (input.bareMainPath === undefined) {
+      blockers.push({
+        code: "main-worktree-missing",
+        detail: `No worktree currently has branch '${mainBranch}' checked out.`,
+      });
+    } else {
+      blockers.push({
+        code: "main-bare-config",
+        detail: `Main repository (${input.bareMainPath}) is marked core.bare=true in shared .git/config despite having a working checkout; run \`git config core.bare false\` to restore worktree operations.`,
+      });
+    }
   } else {
     blockers.push(...collectWorktreeBlockers("main", input.main));
   }
