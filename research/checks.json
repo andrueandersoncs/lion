@@ -285,6 +285,27 @@
     "query",
     ["unjudged", "?candidate"]
   ],
+  "Every run: ideas breaking composability (Goal #1)": [
+    "query",
+    ["breaks_composability", "?candidate", "?what", "?scope", "?technique"],
+    {
+      "order": ["candidate", "what"]
+    }
+  ],
+  "Every run: ideas with unmitigated dual-path complexity (Goal #2)": [
+    "query",
+    ["unmitigated_complexity", "?candidate", "?what", "?technique"],
+    {
+      "order": ["candidate", "what"]
+    }
+  ],
+  "Every run: ideas requiring a threshold or opt-in gate": [
+    "query",
+    ["needs_gate", "?candidate", "?feature", "?how"],
+    {
+      "order": ["candidate", "feature"]
+    }
+  ],
   "TufaZip: verdicts": [
     "query",
     [

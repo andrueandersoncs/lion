@@ -176,15 +176,34 @@ export const scaledTraceTimeout = (
   return Math.max(Math.round(safeBase * safeScale), MIN_TRACE_TEST_TIMEOUT_MS);
 };
 
-/** Scales an explicit per-test Vitest timeout only when `LION_TRACE_TIMEOUT_SCALE` is active. */
-export const scaleTestTimeout = (
-  baseMs: number,
+/**
+ * Multiplier read from `LION_TRACE_TIMEOUT_SCALE` when V8 reach tracing is
+ * active; defaults to `1` during normal test runs.
+ */
+export const traceTimeoutScale = (
   env: Readonly<Record<string, string | undefined>> = process.env
 ): number => {
-  const parsed = Number(env.LION_TRACE_TIMEOUT_SCALE ?? 1);
-  const scale = Number.isFinite(parsed) && parsed > 1 ? parsed : 1;
-  return Math.round(Math.max(0, baseMs) * scale);
+  const raw = Number(env.LION_TRACE_TIMEOUT_SCALE ?? 1);
+  return Number.isFinite(raw) && raw > 1 ? raw : 1;
 };
+
+/**
+ * Scales an explicit per-test timeout by `traceTimeoutScale(env)` so slow
+ * property tests stay strict in normal runs and do not time out under V8
+ * reach tracing.
+ */
+export const scaledTestTimeout = (
+  baseTimeoutMs: number,
+  env: Readonly<Record<string, string | undefined>> = process.env
+): number => {
+  const safeBase = Number.isFinite(baseTimeoutMs)
+    ? Math.max(0, baseTimeoutMs)
+    : 0;
+  return Math.round(safeBase * traceTimeoutScale(env));
+};
+
+/** Alias for `scaledTestTimeout`. */
+export const scaleTestTimeout = scaledTestTimeout;
 
 /** A vitest config that is the package's own with the tracer and scaled timeouts added. */
 export const wrapperConfig = (

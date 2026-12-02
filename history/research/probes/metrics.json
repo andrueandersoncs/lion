@@ -1261,7 +1261,7 @@
                 "reach",
                 [
                   "quote",
-                  "scaleTestTimeout"
+                  "scaledTestTimeout"
                 ]
               ],
               [
@@ -1271,7 +1271,7 @@
                   "grid",
                   [
                     "quote",
-                    "scaleTestTimeout"
+                    "scaledTestTimeout"
                   ]
                 ],
                 [
@@ -1281,7 +1281,7 @@
                     "reasoning",
                     [
                       "quote",
-                      "scaleTestTimeout"
+                      "scaledTestTimeout"
                     ]
                   ],
                   [
@@ -1438,6 +1438,166 @@
           [
             "quote",
             "sequential"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "affected-non-runtime-root-files",
+    "area": "metrics",
+    "program": [
+      "begin",
+      [
+        "define",
+        "rulesSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/affected.json"
+        ]
+      ],
+      [
+        "define",
+        "libSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/affected.ts"
+        ]
+      ],
+      [
+        "define",
+        "cliSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "string/includes",
+              "rulesSrc",
+              "\"non_runtime_root\""
+            ],
+            [
+              "boolean/and",
+              [
+                "string/includes",
+                "rulesSrc",
+                "\"biome.jsonc\""
+              ],
+              [
+                "boolean/and",
+                [
+                  "string/includes",
+                  "libSrc",
+                  "isRuntimeRootFile"
+                ],
+                [
+                  "string/includes",
+                  "cliSrc",
+                  "isRuntimeRootFile"
+                ]
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "excluded"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "blast-all"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "grid-sharded-and-slow-tests-scaled",
+    "area": "metrics",
+    "program": [
+      "begin",
+      [
+        "define",
+        "gridSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/grid.ts"
+        ]
+      ],
+      [
+        "define",
+        "gridTestSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/tests/grid.test.ts"
+        ]
+      ],
+      [
+        "define",
+        "reasoningTestSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/tests/reasoning-skill.test.ts"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "string/includes",
+              "gridSrc",
+              "partitionExpressions"
+            ],
+            [
+              "boolean/and",
+              [
+                "string/includes",
+                "gridSrc",
+                "runGridFor"
+              ],
+              [
+                "boolean/and",
+                [
+                  "string/includes",
+                  "gridTestSrc",
+                  "partitionExpressions"
+                ],
+                [
+                  "boolean/and",
+                  [
+                    "string/includes",
+                    "gridTestSrc",
+                    "scaledTestTimeout"
+                  ],
+                  [
+                    "string/includes",
+                    "reasoningTestSrc",
+                    "scaledTestTimeout"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "sharded-and-scaled"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "unsharded"
           ]
         ]
       ]

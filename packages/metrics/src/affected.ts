@@ -109,26 +109,60 @@ export interface Picked {
 
 const RULES = join(import.meta.dirname, "affected.json");
 
-/** Root-level lint, editor, and metadata files that cannot alter runtime Vitest execution. */
-export const NON_RUNTIME_ROOT_FILES: ReadonlySet<string> = new Set([
-  ".editorconfig",
-  ".gitignore",
-  ".npmrc",
-  ".prettierignore",
-  ".vscodeignore",
-  "LICENSE",
-  "LICENSE.md",
-  "biome.jsonc",
-]);
-
-/** True when `file` is a root-level non-runtime file (Markdown or lint/editor config). */
-export const isNonRuntimeRootFile = (file: string): boolean =>
-  !file.includes("/") &&
-  (file.endsWith(".md") || NON_RUNTIME_ROOT_FILES.has(file));
-
 /** The rules, as the forms of their program. */
 const rules = (): readonly unknown[] =>
   (JSON.parse(readFileSync(RULES, "utf8")) as unknown[]).slice(1);
+
+const unquoteString = (form: unknown): string | undefined => {
+  if (typeof form === "string") {
+    return form;
+  }
+  if (
+    Array.isArray(form) &&
+    form.length === 2 &&
+    form[0] === "quote" &&
+    typeof form[1] === "string"
+  ) {
+    return form[1];
+  }
+  return undefined;
+};
+
+/**
+ * Root-level non-runtime metadata/lint/editor files (such as `biome.jsonc`)
+ * declared in `affected.json` via `non_runtime_root` facts. Edits to these
+ * files do not trigger the unmapped root-file blast radius (every test in the
+ * monorepo); tests that explicitly read them or run `git` still run.
+ */
+export const NON_RUNTIME_ROOT_FILES: readonly string[] = rules()
+  .filter(
+    (form): form is unknown[] => Array.isArray(form) && form[0] === "fact"
+  )
+  .flatMap((form) => form.slice(1))
+  .filter(
+    (row): row is [string, unknown] =>
+      Array.isArray(row) && row.length === 2 && row[0] === "non_runtime_root"
+  )
+  .map(([, value]) => unquoteString(value))
+  .filter((value): value is string => value !== undefined);
+
+const NON_RUNTIME_ROOT_SET = new Set(NON_RUNTIME_ROOT_FILES);
+
+/**
+ * True when an unmapped file is a root-level runtime/build/test config file
+ * whose change conservatively affects every test in the monorepo.
+ */
+export const isRuntimeRootFile = (file: string): boolean =>
+  !(
+    file.includes("/") ||
+    file.endsWith(".md") ||
+    NON_RUNTIME_ROOT_SET.has(file)
+  );
+
+/** True when `file` is a root-level non-runtime file (Markdown or lint/editor config like `biome.jsonc`). */
+export const isNonRuntimeRootFile = (file: string): boolean =>
+  !file.includes("/") &&
+  (file.endsWith(".md") || NON_RUNTIME_ROOT_SET.has(file));
 
 /** The folder of a package, from its name in a mutation: `packages/<name>`. */
 export const packageFolder = (name = "core") => `packages/${name}`;

@@ -1,0 +1,2040 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "https://github.com/mattzcarey/everystate/blob/c4f6d607b4d45bc2e7deae64b5d0911162d201ee/README.md"
+   ],
+   [
+    "quote",
+    "everystate README"
+   ],
+   [
+    "quote",
+    "everystate (mattzcarey)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "es-architecture"
+   ],
+   [
+    "quote",
+    "https://github.com/mattzcarey/everystate/blob/c4f6d607b4d45bc2e7deae64b5d0911162d201ee/ARCHITECTURE.md"
+   ],
+   [
+    "quote",
+    "everystate Architecture"
+   ],
+   [
+    "quote",
+    "everystate (mattzcarey)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "es-benchmark"
+   ],
+   [
+    "quote",
+    "https://github.com/mattzcarey/everystate/blob/c4f6d607b4d45bc2e7deae64b5d0911162d201ee/BENCHMARK.md"
+   ],
+   [
+    "quote",
+    "everystate Benchmarks"
+   ],
+   [
+    "quote",
+    "everystate (mattzcarey)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "es-conformance"
+   ],
+   [
+    "quote",
+    "https://github.com/mattzcarey/everystate/blob/c4f6d607b4d45bc2e7deae64b5d0911162d201ee/CONFORMANCE.md"
+   ],
+   [
+    "quote",
+    "everystate Conformance"
+   ],
+   [
+    "quote",
+    "everystate (mattzcarey)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "es-skill"
+   ],
+   [
+    "quote",
+    "https://github.com/mattzcarey/everystate/blob/c4f6d607b4d45bc2e7deae64b5d0911162d201ee/skills/formal-verification/SKILL.md"
+   ],
+   [
+    "quote",
+    "everystate Formal Verification Agent Skill"
+   ],
+   [
+    "quote",
+    "everystate (mattzcarey)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "es-rfd0001"
+   ],
+   [
+    "quote",
+    "https://github.com/mattzcarey/everystate/blob/c4f6d607b4d45bc2e7deae64b5d0911162d201ee/docs/rfds/RFD0001-search-on-value-ids.md"
+   ],
+   [
+    "quote",
+    "RFD0001 - The search on value ids"
+   ],
+   [
+    "quote",
+    "everystate (mattzcarey)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261126
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "es-rfd0002"
+   ],
+   [
+    "quote",
+    "https://github.com/mattzcarey/everystate/blob/c4f6d607b4d45bc2e7deae64b5d0911162d201ee/docs/rfds/RFD0002-id-native-engine.md"
+   ],
+   [
+    "quote",
+    "RFD0002 - An id-native engine core"
+   ],
+   [
+    "quote",
+    "everystate (mattzcarey)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261130
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "es-conform-rs"
+   ],
+   [
+    "quote",
+    "https://github.com/mattzcarey/everystate/blob/c4f6d607b4d45bc2e7deae64b5d0911162d201ee/src/conform.rs"
+   ],
+   [
+    "quote",
+    "everystate src/conform.rs"
+   ],
+   [
+    "quote",
+    "everystate (mattzcarey)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "es-stepmemo-rs"
+   ],
+   [
+    "quote",
+    "https://github.com/mattzcarey/everystate/blob/c4f6d607b4d45bc2e7deae64b5d0911162d201ee/src/stepmemo.rs"
+   ],
+   [
+    "quote",
+    "everystate src/stepmemo.rs"
+   ],
+   [
+    "quote",
+    "everystate (mattzcarey)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "es-simulate-rs"
+   ],
+   [
+    "quote",
+    "https://github.com/mattzcarey/everystate/blob/c4f6d607b4d45bc2e7deae64b5d0911162d201ee/src/simulate.rs"
+   ],
+   [
+    "quote",
+    "everystate src/simulate.rs"
+   ],
+   [
+    "quote",
+    "everystate (mattzcarey)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "es-engine-diff"
+   ],
+   [
+    "quote",
+    "https://github.com/mattzcarey/everystate/blob/c4f6d607b4d45bc2e7deae64b5d0911162d201ee/scripts/gates/engine-diff.mjs"
+   ],
+   [
+    "quote",
+    "everystate scripts/gates/engine-diff.mjs"
+   ],
+   [
+    "quote",
+    "everystate (mattzcarey)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "es-fuzz-specs"
+   ],
+   [
+    "quote",
+    "https://github.com/mattzcarey/everystate/blob/c4f6d607b4d45bc2e7deae64b5d0911162d201ee/scripts/gates/fuzz-specs.mjs"
+   ],
+   [
+    "quote",
+    "everystate scripts/gates/fuzz-specs.mjs"
+   ],
+   [
+    "quote",
+    "everystate (mattzcarey)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s1"
+   ],
+   [
+    "quote",
+    "es-conform-rs"
+   ],
+   [
+    "quote",
+    "tracks the set of all spec states that are consistent with the observations"
+   ],
+   [
+    "quote",
+    {
+     "covers": "frontier-tracking partial-observation trace conformance matching logs with omitted variables and wildcard partial records",
+     "by": "frontier-tracking partial-observation trace conformance",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s1"
+   ],
+   [
+    "quote",
+    "src/conform.rs top doc comment"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s2"
+   ],
+   [
+    "quote",
+    "es-skill"
+   ],
+   [
+    "quote",
+    "a record or function with at least `a |-> 1`: one process logging its own entry"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "frontier-tracking partial-observation trace conformance",
+     "in": "everystate"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s2"
+   ],
+   [
+    "quote",
+    "skills/formal-verification/SKILL.md, Check the real code against the model"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s3"
+   ],
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "A violation is then reported only when the trace leaves no doubt: every\nspec state consistent with a line violates the invariant, every behaviour that matches the trace\nviolates a property. When only some do, the run conforms and a note says which check could not\nbe decided."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bounded hidden-step search, strict action-label enforcement, and three-valued invariant and action-property certainty over ambiguous traces",
+     "by": "frontier-tracking partial-observation trace conformance",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s3"
+   ],
+   [
+    "quote",
+    "README.md, Check the code against the model"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s4"
+   ],
+   [
+    "quote",
+    "es-skill"
+   ],
+   [
+    "quote",
+    "Closest step the spec allows:\n  Handle: charges is 1 in the spec, 2 in the trace\nSteps the spec allows here, and the observed variables after each:"
+   ],
+   [
+    "quote",
+    {
+     "covers": "structured mismatch diagnostics reporting closest allowed steps, enabled actions, and hidden or stutter recovery hints",
+     "by": "frontier-tracking partial-observation trace conformance",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s4"
+   ],
+   [
+    "quote",
+    "skills/formal-verification/SKILL.md, Worked example"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s5"
+   ],
+   [
+    "quote",
+    "es-architecture"
+   ],
+   [
+    "quote",
+    "when the specification puts no `[]<>` or `<>[]` condition on a counterexample (no fairness) and the\nproperty is safety-shaped, as `[](P => []Q)` is, a counterexample is a finite behaviour followed by\nstuttering. The branch's tableau then has the empty particle, and the graph of (state, particle) pairs is\nfollowed during the search"
+   ],
+   [
+    "quote",
+    {
+     "covers": "on-the-fly invariant, deadlock, and safety-shaped temporal checking stopping immediately on the shallowest violation",
+     "by": "on-the-fly lean BFS safety checking and deterministic periodic liveness",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s5"
+   ],
+   [
+    "quote",
+    "ARCHITECTURE.md, Liveness checking"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s6"
+   ],
+   [
+    "quote",
+    "es-architecture"
+   ],
+   [
+    "quote",
+    "A safety check reads a state it has already expanded for one thing only: to print a counterexample.\nSo unless something else will read the states, the search does not keep them (`Checker::lean`)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "lean safety exploration releasing expanded states and full edge lists while reconstructing counterexamples by replay",
+     "by": "on-the-fly lean BFS safety checking and deterministic periodic liveness",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s6"
+   ],
+   [
+    "quote",
+    "ARCHITECTURE.md, Which states are kept"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s7"
+   ],
+   [
+    "quote",
+    "es-architecture"
+   ],
+   [
+    "quote",
+    "everystate counts\nstates instead: the first check runs when `LNCHECK_FIRST` = 65536 states have been expanded (TLC has\nbetween 700 and 320,000 after its 3 s, depending on the model), the following ones at every growth by\n`LNCHECK_GROWTH` = 4. The check runs between\ntwo expansions, at exactly that count, so the result is the same on every machine and with any number of\nworkers"
+   ],
+   [
+    "quote",
+    {
+     "covers": "deterministic state-count periodic liveness checking with geometric growth checkpoints independent of wall clock",
+     "by": "on-the-fly lean BFS safety checking and deterministic periodic liveness",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s7"
+   ],
+   [
+    "quote",
+    "ARCHITECTURE.md, Liveness checking"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s8"
+   ],
+   [
+    "quote",
+    "es-architecture"
+   ],
+   [
+    "quote",
+    "With the recorded graph (temporal properties, `-dump`), with a state\nstore, and when the initial predicate, an action, a constraint or the VIEW may have an effect"
+   ],
+   [
+    "quote",
+    {
+     "covers": "full state graph memory retention for general temporal liveness or state-graph export",
+     "by": "on-the-fly lean BFS safety checking and deterministic periodic liveness",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s8"
+   ],
+   [
+    "quote",
+    "ARCHITECTURE.md, Which states are kept"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s9"
+   ],
+   [
+    "quote",
+    "es-benchmark"
+   ],
+   [
+    "quote",
+    "| MCLamportMutex | 724,274 | 1 | 13.67 | 605 | 13.82 | 121 |"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "on-the-fly lean BFS safety checking and deterministic periodic liveness",
+     "in": "everystate"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s9"
+   ],
+   [
+    "quote",
+    "BENCHMARK.md, Memory of a safety check (605 MB -> 121 MB)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s10"
+   ],
+   [
+    "quote",
+    "es-benchmark"
+   ],
+   [
+    "quote",
+    "| Detlefs (PlusCal test model) | 952,912 | 1 | 48.68 | 1004 | 46.20 | 142 |"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "on-the-fly lean BFS safety checking and deterministic periodic liveness",
+     "in": "TLC"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s10"
+   ],
+   [
+    "quote",
+    "BENCHMARK.md, Memory of a safety check"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s11"
+   ],
+   [
+    "quote",
+    "es-stepmemo-rs"
+   ],
+   [
+    "quote",
+    "//! few variables only and so see the same values again and again. `StepMemo` remembers, by the ids of\n//! the values a property reads (`hashcons`), the combinations for which it was found to hold; a step\n//! with such a combination is not evaluated. What a property reads is told from its text (`Reads`)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "two-state action properties enforced on every explicit-state transition with variable-read memoization",
+     "by": "explicit-state views, search constraints, and read-memoized action properties",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s11"
+   ],
+   [
+    "quote",
+    "src/stepmemo.rs header"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s12"
+   ],
+   [
+    "quote",
+    "es-benchmark"
+   ],
+   [
+    "quote",
+    "| `[][\\A p \\in DOMAIN meals : meals[p]' >= meals[p]]_vars` | 1 | 21.7 | 8.9 |"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "explicit-state views, search constraints, and read-memoized action properties",
+     "in": "everystate"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s12"
+   ],
+   [
+    "quote",
+    "BENCHMARK.md, Action properties (21.7 s -> 8.9 s on 6.6M steps)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s13"
+   ],
+   [
+    "quote",
+    "es-benchmark"
+   ],
+   [
+    "quote",
+    "A property the analysis cannot follow (ENABLED, the parameter of a LAMBDA or of a LET operator under\na prime) is evaluated on every step as before, and so is one that reads most of the state, whose\ncombinations do not repeat."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fallback to per-step action-property evaluation when read analysis cannot trace opaque or high-cardinality predicates",
+     "by": "explicit-state views, search constraints, and read-memoized action properties",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s13"
+   ],
+   [
+    "quote",
+    "BENCHMARK.md, Action properties"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s14"
+   ],
+   [
+    "quote",
+    "es-architecture"
+   ],
+   [
+    "quote",
+    "Model: variables, initial predicates, actions (Next split up), invariants, constraints,\n       properties, symmetry, view, alias"
+   ],
+   [
+    "quote",
+    {
+     "covers": "state and action search constraints bounding explicit BFS without false boundary deadlocks",
+     "by": "explicit-state views, search constraints, and read-memoized action properties",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s14"
+   ],
+   [
+    "quote",
+    "ARCHITECTURE.md, The pipeline"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s15"
+   ],
+   [
+    "quote",
+    "es-architecture"
+   ],
+   [
+    "quote",
+    "With\nSYMMETRY or VIEW the input is the canonical state or the view's value (`fingerprint_input`)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "state-projection views collapsing irrelevant variables during deduplication and alias enrichment on traces",
+     "by": "explicit-state views, search constraints, and read-memoized action properties",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s15"
+   ],
+   [
+    "quote",
+    "ARCHITECTURE.md, Fingerprints"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s16"
+   ],
+   [
+    "quote",
+    "es-rfd0001"
+   ],
+   [
+    "quote",
+    "Every distinct value the search keeps is stored once, in a per-thread table, and has a small\nnumber: its **id**. Booleans and integers within ±2^28 have **immediate** ids, which hold the value\nitself."
+   ],
+   [
+    "quote",
+    {
+     "covers": "epoch-tagged hash-consed value IDs with immediate scalar IDs enabling O(1) structural equality and compact state rows",
+     "by": "epoch-tagged hash-consed value IDs and additive incremental fingerprinting",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s16"
+   ],
+   [
+    "quote",
+    "RFD0001 Summary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s17"
+   ],
+   [
+    "quote",
+    "es-rfd0002"
+   ],
+   [
+    "quote",
+    "a successor's fingerprint is computed from the cache entry before its row is built, and a\nsuccessor that is a known state (about 85 %) is counted and dropped there;"
+   ],
+   [
+    "quote",
+    {
+     "covers": "additive incremental composite fingerprinting probing known successors before allocating successor states",
+     "by": "epoch-tagged hash-consed value IDs and additive incremental fingerprinting",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s17"
+   ],
+   [
+    "quote",
+    "RFD0002 Summary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s17b"
+   ],
+   [
+    "quote",
+    "es-rfd0001"
+   ],
+   [
+    "quote",
+    "Every distinct value the search keeps is stored once, in a per-thread table, and has a small\nnumber: its **id**."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "epoch-tagged hash-consed value IDs and additive incremental fingerprinting",
+     "in": "everystate"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s17b"
+   ],
+   [
+    "quote",
+    "RFD0001 Summary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s18"
+   ],
+   [
+    "quote",
+    "es-architecture"
+   ],
+   [
+    "quote",
+    "The unit keeps the cache when the mean with it is lower by 2.5 standard errors, or by one after\n4096 states per side; otherwise it runs without for a while and is tried again later."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bounded dynamic-read step cache with delta writes and statistical A/B self-tuning disabling unprofitable units automatically",
+     "by": "dual-path ID skeleton and bounded dynamic-read step cache",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s18"
+   ],
+   [
+    "quote",
+    "ARCHITECTURE.md, The step cache"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s19"
+   ],
+   [
+    "quote",
+    "es-rfd0002"
+   ],
+   [
+    "quote",
+    "the five larger actor models\ntake 1.35 s CPU on one worker instead of 5.27 s (3.9×; RFD0001 alone gives 2.3×)"
+   ],
+   [
+    "quote",
+    {
+     "result": "dual-path ID skeleton and bounded dynamic-read step cache",
+     "measure": "single-worker CPU speedup on five actor models",
+     "bound": "exact",
+     "times": 3.9
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s19"
+   ],
+   [
+    "quote",
+    "RFD0002 Summary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s20"
+   ],
+   [
+    "quote",
+    "es-rfd0002"
+   ],
+   [
+    "quote",
+    "everystate's step cache is LTSmin's `--cache` layer with dynamic read dependencies."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "dual-path ID skeleton and bounded dynamic-read step cache",
+     "in": "everystate"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s20"
+   ],
+   [
+    "quote",
+    "RFD0002, What other checkers say"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s21"
+   ],
+   [
+    "quote",
+    "es-rfd0002"
+   ],
+   [
+    "quote",
+    "What it costs: models where the step cache does not pay are up to 4 % slower on one\nworker (MCLamportMutex)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "dual-path action skeletons, successor loops, and minor slowdown on non-repeating models",
+     "by": "dual-path ID skeleton and bounded dynamic-read step cache",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s21"
+   ],
+   [
+    "quote",
+    "RFD0002 Summary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s21b"
+   ],
+   [
+    "quote",
+    "es-rfd0002"
+   ],
+   [
+    "quote",
+    "Two ways to run an action's top (the skeleton on ids, the closures on values),\n  two ways to find successors on one worker (`successors_ids`, `successors_flat`) and two ways to\n  run a parallel level (`level_ids`, `level`)."
+   ],
+   [
+    "quote",
+    {
+     "duplicates": "action evaluators, successor loops, and parallel level loops",
+     "by": "dual-path ID skeleton and bounded dynamic-read step cache"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s21b"
+   ],
+   [
+    "quote",
+    "RFD0002 Drawbacks"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s22"
+   ],
+   [
+    "quote",
+    "es-simulate-rs"
+   ],
+   [
+    "quote",
+    "//! The random choices come from a small seeded generator (no operating-system randomness, so the\n//! WebAssembly build behaves the same): a run is reproduced by passing the seed it printed."
+   ],
+   [
+    "quote",
+    {
+     "covers": "portable seeded random trace simulation exploring bounded behaviors on state spaces exceeding exhaustive BFS limits",
+     "by": "deterministic seeded random trace simulation with replay verification",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s22"
+   ],
+   [
+    "quote",
+    "src/simulate.rs header"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s23"
+   ],
+   [
+    "quote",
+    "es-simulate-rs"
+   ],
+   [
+    "quote",
+    "//! makes it report deadlocks on models that exhaustive checking passes. Here a deadlock is a state\n//! without any successor, as in exhaustive checking; a behaviour that runs into the constraints just ends."
+   ],
+   [
+    "quote",
+    {
+     "covers": "simulation-mode checking of invariants, action properties, true deadlocks excluding constraint cuts, and replay self-checking",
+     "by": "deterministic seeded random trace simulation with replay verification",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s23"
+   ],
+   [
+    "quote",
+    "src/simulate.rs header"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s24"
+   ],
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "A pass means only that no\ngenerated behaviour violates a property."
+   ],
+   [
+    "quote",
+    {
+     "covers": "simulation pass covers only generated behaviors and is not an exhaustive proof",
+     "by": "deterministic seeded random trace simulation with replay verification",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s24"
+   ],
+   [
+    "quote",
+    "README.md, Simulation"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s25"
+   ],
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "When a model is too large to enumerate, `everystate -simulate num=10000 Spec.tla` generates random\nbehaviours of up to `-depth` steps (default 100) and checks invariants, action properties, deadlock\nand temporal properties on each"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "deterministic seeded random trace simulation with replay verification",
+     "in": "everystate"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s25"
+   ],
+   [
+    "quote",
+    "README.md, Simulation"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s26"
+   ],
+   [
+    "quote",
+    "es-engine-diff"
+   ],
+   [
+    "quote",
+    "// Differential test of two everystate builds (or two settings of one build): every model\n// is run by both sides, as `-json` (status, counts, the full trace) and as plain text; the outputs must be\n// identical apart from timestamps and durations. Zero differences are allowed."
+   ],
+   [
+    "quote",
+    {
+     "covers": "automated differential testing requiring identical verdicts, counts, and counterexamples across verifier modes and optimizations",
+     "by": "differential multi-mode engine testing and randomized specification fuzzing",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s26"
+   ],
+   [
+    "quote",
+    "scripts/gates/engine-diff.mjs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s27"
+   ],
+   [
+    "quote",
+    "es-fuzz-specs"
+   ],
+   [
+    "quote",
+    "// Differential fuzzing: random small specifications (actor-style ones with a message bag or set, and\n// plain ones with counters, sequences, sets and records) are checked by two everystate builds or\n// settings; `-json` output (status, counts, full trace) and text output must be identical."
+   ],
+   [
+    "quote",
+    {
+     "covers": "randomized concurrent-specification fuzzing and opt-in runtime delta and simulation replay self-verification hooks",
+     "by": "differential multi-mode engine testing and randomized specification fuzzing",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s27"
+   ],
+   [
+    "quote",
+    "scripts/gates/fuzz-specs.mjs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s28"
+   ],
+   [
+    "quote",
+    "es-conformance"
+   ],
+   [
+    "quote",
+    "Models whose upstream runtime is 5 seconds or less: **122 of 122** match on result kind and exact\ngenerated and distinct state counts."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "differential multi-mode engine testing and randomized specification fuzzing",
+     "in": "everystate"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s28"
+   ],
+   [
+    "quote",
+    "CONFORMANCE.md, tlaplus/Examples manifest"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s29"
+   ],
+   [
+    "quote",
+    "es-skill"
+   ],
+   [
+    "quote",
+    "**See it fail.** A check that has never failed proves nothing. Break the model the way the code\ncould be broken (remove the guard, reorder two steps) and confirm the checker reports it."
+   ],
+   [
+    "quote",
+    {
+     "covers": "formal-verification agent skill teaching promise modeling, mutation sanity checks, and runtime log conformance workflows",
+     "by": "agent-oriented formal verification skill with structured CLI exit codes and DOT graph export",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s29"
+   ],
+   [
+    "quote",
+    "skills/formal-verification/SKILL.md, How to do it"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s30"
+   ],
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "Exit status: 0 success, 10 assumption, 11 deadlock, 12 safety, 13 liveness, 150 parse error,\n151 config error."
+   ],
+   [
+    "quote",
+    {
+     "covers": "dedicated verify and conform CLI modes with semantic exit codes and Graphviz DOT state-graph export",
+     "by": "agent-oriented formal verification skill with structured CLI exit codes and DOT graph export",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s30"
+   ],
+   [
+    "quote",
+    "README.md, Options"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s31"
+   ],
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "-dump dot,actionlabels FILE   write the state graph"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "agent-oriented formal verification skill with structured CLI exit codes and DOT graph export",
+     "in": "everystate"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s31"
+   ],
+   [
+    "quote",
+    "README.md, Options"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s32"
+   ],
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "`-workers N` (or `-workers auto`, one per core) searches on N threads in the native binary. State\ncounts, depth, verdict and the counterexample are the same as with one worker."
+   ],
+   [
+    "quote",
+    {
+     "covers": "level-synchronized multi-worker BFS producing identical state counts, depth, and shortest counterexamples as single-threaded search",
+     "by": "deterministic level-synchronized parallel BFS with sequential fallback",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s32"
+   ],
+   [
+    "quote",
+    "README.md, Multiple workers"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s33"
+   ],
+   [
+    "quote",
+    "es-architecture"
+   ],
+   [
+    "quote",
+    "Anything that is not the plain path (a violation, an error, a\ndeadlock, an operator whose effect depends on exploration order) is not handled by workers: the state is\nhanded back and the sequential loop re-expands it."
+   ],
+   [
+    "quote",
+    {
+     "covers": "pure fast-path parallel expansion with deterministic sequential fallback for violations, deadlocks, and order-dependent operators",
+     "by": "deterministic level-synchronized parallel BFS with sequential fallback",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s33"
+   ],
+   [
+    "quote",
+    "ARCHITECTURE.md, Parallel search"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s34"
+   ],
+   [
+    "quote",
+    "es-rfd0002"
+   ],
+   [
+    "quote",
+    "with `-workers 8` a model of under about 25,000 states runs no faster than\non one worker, with 4× its CPU and 70 MB more memory."
+   ],
+   [
+    "quote",
+    {
+     "covers": "per-worker cold-start CPU and memory overhead on small models under 25,000 states",
+     "by": "deterministic level-synchronized parallel BFS with sequential fallback",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s34"
+   ],
+   [
+    "quote",
+    "RFD0002 Summary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s35"
+   ],
+   [
+    "quote",
+    "es-benchmark"
+   ],
+   [
+    "quote",
+    "| MCLamportMutex | 724274 | 3.66 | 25.15 | 10.70 | unsupported | 6.9x | 2.9x | n/a | 222 / 356 / 1359 / - | yes |"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "deterministic level-synchronized parallel BFS with sequential fallback",
+     "in": "everystate"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s35"
+   ],
+   [
+    "quote",
+    "BENCHMARK.md, Four workers"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s36"
+   ],
+   [
+    "quote",
+    "es-architecture"
+   ],
+   [
+    "quote",
+    "`store::sql::SqlStore` implements it with one table and three statements (`store::sql`),\nrestricted to what a Durable Object's SQLite storage accepts"
+   ],
+   [
+    "quote",
+    {
+     "covers": "minimal two-method chunked checksummed state-store interface spilling explicit-state BFS queues to SQLite or Durable Object SQL",
+     "by": "checksummed chunked SQL state store for bounded-RAM model checking",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s36"
+   ],
+   [
+    "quote",
+    "ARCHITECTURE.md, The state store"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s37"
+   ],
+   [
+    "quote",
+    "es-architecture"
+   ],
+   [
+    "quote",
+    "A\nchunk ends with the offsets of its records and a checksum, so a provider that returns other bytes\nis an error, not a wrong result."
+   ],
+   [
+    "quote",
+    {
+     "covers": "bounded-RAM model checking keeping 40 to 65 bytes per state in memory with corruption-detecting chunk checksums",
+     "by": "checksummed chunked SQL state store for bounded-RAM model checking",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s37"
+   ],
+   [
+    "quote",
+    "ARCHITECTURE.md, The state store"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s38"
+   ],
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "with a store\nthe search cannot use value ids or the step cache."
+   ],
+   [
+    "quote",
+    {
+     "covers": "state store disables in-memory value-ID step cache and parallel workers while fingerprint set stays in memory",
+     "by": "checksummed chunked SQL state store for bounded-RAM model checking",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s38"
+   ],
+   [
+    "quote",
+    "README.md, Keeping the states in SQLite"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s38b"
+   ],
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "with a store\nthe search cannot use value ids or the step cache."
+   ],
+   [
+    "quote",
+    {
+     "disables": "value-ID interning and step cache",
+     "by": "checksummed chunked SQL state store for bounded-RAM model checking",
+     "scope": "opt_in_mode"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s38b"
+   ],
+   [
+    "quote",
+    "README.md, Keeping the states in SQLite"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s38c"
+   ],
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "One worker (`-workers` is noted and not used)."
+   ],
+   [
+    "quote",
+    {
+     "disables": "parallel multi-worker BFS",
+     "by": "checksummed chunked SQL state store for bounded-RAM model checking",
+     "scope": "opt_in_mode"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s38c"
+   ],
+   [
+    "quote",
+    "README.md, Keeping the states in SQLite"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s39"
+   ],
+   [
+    "quote",
+    "es-benchmark"
+   ],
+   [
+    "quote",
+    "| MCNanoMedium | 530,587 | 21.01 | 215 | 23.09 | 66 | 197 |"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "checksummed chunked SQL state store for bounded-RAM model checking",
+     "in": "everystate"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s39"
+   ],
+   [
+    "quote",
+    "BENCHMARK.md, The state store (215 MB -> 66 MB)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s40"
+   ],
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "A lightning-fast TLA+ model checker. It reads `.tla` specs and TLC `.cfg` files, checks every\nreachable state, and reports results in TLC's format."
+   ],
+   [
+    "quote",
+    {
+     "covers": "native TLA+ and PlusCal text specifications evaluated directly by the core engine",
+     "by": "native TLA+ and PlusCal text parser with TLC JVM string-interning order",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s40"
+   ],
+   [
+    "quote",
+    "README.md opening"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s41"
+   ],
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "It reads `.tla` specs and TLC `.cfg` files"
+   ],
+   [
+    "quote",
+    {
+     "covers": "every program is valid JSON",
+     "by": "native TLA+ and PlusCal text parser with TLC JVM string-interning order",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s41"
+   ],
+   [
+    "quote",
+    "README.md opening: .tla/.cfg text syntax is not JSON"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "es-s42"
+   ],
+   [
+    "quote",
+    "es-architecture"
+   ],
+   [
+    "quote",
+    "TLC orders strings and model values by the order in which its JVM first interned them, not\nalphabetically, and that order is visible: it decides the order of set elements, hence CHOOSE"
+   ],
+   [
+    "quote",
+    {
+     "covers": "process-wide string interning order affecting CHOOSE and trace determinism across checks",
+     "by": "native TLA+ and PlusCal text parser with TLC JVM string-interning order",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "es-s42"
+   ],
+   [
+    "quote",
+    "ARCHITECTURE.md, String order"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "es-lead-conformance-and-sim"
+   ],
+   78
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "es-readme"
+   ],
+   [
+    "quote",
+    "es-lead-engine-performance"
+   ],
+   78
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "es-architecture"
+   ],
+   [
+    "quote",
+    "es-lead-engine-performance"
+   ],
+   79
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "es-benchmark"
+   ],
+   [
+    "quote",
+    "es-lead-engine-performance"
+   ],
+   80
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "es-conformance"
+   ],
+   [
+    "quote",
+    "es-lead-testing-and-gates"
+   ],
+   81
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "es-skill"
+   ],
+   [
+    "quote",
+    "es-lead-conformance-and-sim"
+   ],
+   82
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "es-rfd0001"
+   ],
+   [
+    "quote",
+    "es-lead-engine-performance"
+   ],
+   83
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "es-rfd0002"
+   ],
+   [
+    "quote",
+    "es-lead-engine-performance"
+   ],
+   84
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "es-conform-rs"
+   ],
+   [
+    "quote",
+    "es-lead-conformance-and-sim"
+   ],
+   85
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "es-stepmemo-rs"
+   ],
+   [
+    "quote",
+    "es-lead-engine-performance"
+   ],
+   86
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "es-simulate-rs"
+   ],
+   [
+    "quote",
+    "es-lead-conformance-and-sim"
+   ],
+   87
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "es-engine-diff"
+   ],
+   [
+    "quote",
+    "es-lead-testing-and-gates"
+   ],
+   88
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "es-fuzz-specs"
+   ],
+   [
+    "quote",
+    "es-lead-testing-and-gates"
+   ],
+   89
+  ]
+ ],
+ "recorded"
+]

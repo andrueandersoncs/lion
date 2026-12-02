@@ -5155,9 +5155,9 @@ export const MUTATIONS: readonly Mutation[] = [
     tests: ["src/tests/affected.test.ts"],
   },
   {
-    name: "a non-runtime root file (Markdown or lint/editor config) that no test reached picks every test",
+    name: "a non-runtime root file that no test reached picks every test",
     file: "packages/metrics/src/affected.json",
-    find: '    ["not", ["non_runtime_root_file", "?f"]],\n',
+    find: '    ["not", ["non_runtime_root", "?f"]],\n',
     replace: "",
     package: "metrics",
     tests: ["src/tests/affected.test.ts"],

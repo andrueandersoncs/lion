@@ -1899,5 +1899,74 @@
         ]
       ]
     ]
+  },
+  {
+    "case": "biome-json-excluded",
+    "area": "build",
+    "program": [
+      "begin",
+      [
+        "define",
+        "cfg",
+        [
+          "repo/read",
+          "biome.jsonc"
+        ]
+      ],
+      [
+        "define",
+        "hook",
+        [
+          "repo/read",
+          ".husky/pre-commit"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "string/includes",
+              "cfg",
+              "\"!!**/*.json\""
+            ],
+            [
+              "boolean/and",
+              [
+                "boolean/not",
+                [
+                  "string/matches?",
+                  "cfg",
+                  [
+                    "quote",
+                    "\"[^!.\\n][^\"]*\\.json\""
+                  ]
+                ]
+              ],
+              [
+                "string/matches?",
+                "hook",
+                [
+                  "quote",
+                  "\\\\\\.json\\$"
+                ]
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "excluded"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "included"
+          ]
+        ]
+      ]
+    ]
   }
 ]

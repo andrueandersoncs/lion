@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 316 questions have been decided, 159 records explain them, and of what the records assert, 816 hold when Lion is run, 0 are broken, 487 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 320 questions have been decided, 162 records explain them, and of what the records assert, 825 hold when Lion is run, 0 are broken, 491 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -313,11 +313,15 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`ui-universal-overflow-containment-and-oracle-gate`](#ui-universal-overflow-containment-and-oracle-gate) | `universal-css-containment-plus-datalog-stylesheet-proof-glyph-oracle-and-all-apps-gate` | [Eliminate all UI text and container overflows permanently with universal CSS containment, static Datalog stylesheet proofs, universal text-glyph browser oracle, and an all-apps CI browser gate](#ui-universal-overflow-containment-and-oracle-gate) |
 | 2026-12-02 | [`reach-trace-timeout-scaling`](#reach-trace-timeout-scaling) | `scale-timeouts-only-under-v8-reach-tracing` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
 | 2026-12-02 | [`regen-history-convergence-pass`](#regen-history-convergence-pass) | `conditional-single-convergence-retry-when-history-outputs-changed` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
+| 2026-12-02 | [`biome-exclude-json-files`](#biome-exclude-json-files) | `exclude-all-json-files-from-biome-and-pre-commit-ultracite` | [Exclude .json files from Ultracite and Biome analysis](#biome-exclude-json-files) |
 | 2026-12-02 | [`biome-declare-bun-global`](#biome-declare-bun-global) | `add-bun-to-biome-javascript-globals` | [Lazy LsmSpine indexing, reach-map checkpoints, Biome Bun global, and testable affected-cli with trace-scaled timeouts](#lazy-spine-trace-checkpoints-bun-global-and-affected-cli) |
 | 2026-12-02 | [`lazy-fingerprint-validated-spine-index`](#lazy-fingerprint-validated-spine-index) | `rebuild-spine-lazily-on-spine-query-when-fingerprint-stale` | [Lazy LsmSpine indexing, reach-map checkpoints, Biome Bun global, and testable affected-cli with trace-scaled timeouts](#lazy-spine-trace-checkpoints-bun-global-and-affected-cli) |
 | 2026-12-02 | [`reach-map-fail-fast-commands-and-checkpoints`](#reach-map-fail-fast-commands-and-checkpoints) | `run-commands-first-and-persist-per-package-trace-checkpoints` | [Lazy LsmSpine indexing, reach-map checkpoints, Biome Bun global, and testable affected-cli with trace-scaled timeouts](#lazy-spine-trace-checkpoints-bun-global-and-affected-cli) |
 | 2026-12-02 | [`trace-scaled-test-timeouts-and-affected-cli-module`](#trace-scaled-test-timeouts-and-affected-cli-module) | `scale-explicit-test-timeouts-and-extract-testable-affected-cli` | [Lazy LsmSpine indexing, reach-map checkpoints, Biome Bun global, and testable affected-cli with trace-scaled timeouts](#lazy-spine-trace-checkpoints-bun-global-and-affected-cli) |
 | 2026-12-02 | [`history-plan-schema-validation`](#history-plan-schema-validation) | `validate-plan-claims-against-frame-schema` | [Validate plan claims and probes against 01-frame.src.json in history plan and drop stale docs/lion-ui.js from regen](#history-plan-schema-validation) |
+| 2026-12-02 | [`affected-non-runtime-root-files`](#affected-non-runtime-root-files) | `exclude-declared-non-runtime-root-files-in-affected-rules` | [Exclude non-runtime root files from affected blast radius and shard interop grid tests](#affected-root-and-grid-sharding) |
+| 2026-12-02 | [`grid-sharding-and-slow-test-headroom`](#grid-sharding-and-slow-test-headroom) | `shard-grid-property-and-use-trace-scaled-timeouts` | [Exclude non-runtime root files from affected blast radius and shard interop grid tests](#affected-root-and-grid-sharding) |
+| 2026-12-02 | [`research-single-process-replay-and-ontology`](#research-single-process-replay-and-ontology) | `single-cli-batch-replay-and-decision-coupled-ontology` | [Single-process batch replay in lion-research and decision-coupled research ontology](#research-single-process-replay-and-ontology) |
 | 2026-12-02 | [`automatic-probe-merge-from-ref-and-regen`](#automatic-probe-merge-from-ref-and-regen) | `pure-merge-probe-sets-with-cli-subcommand-and-regen-integration` | [Non-runtime root config reach classification, automatic probe merging, strict-boolean-guard lint, and parallel affected runs](#root-config-reach-merge-probes-strict-lint-and-parallel-affected) |
 | 2026-12-02 | [`non-runtime-root-config-reach-classification`](#non-runtime-root-config-reach-classification) | `classify-non-runtime-root-configs-via-non-runtime-root-file-relation` | [Non-runtime root config reach classification, automatic probe merging, strict-boolean-guard lint, and parallel affected runs](#root-config-reach-merge-probes-strict-lint-and-parallel-affected) |
 | 2026-12-02 | [`parallel-package-execution-in-affected-run`](#parallel-package-execution-in-affected-run) | `bounded-concurrency-package-runs-in-run-picked` | [Non-runtime root config reach classification, automatic probe merging, strict-boolean-guard lint, and parallel affected runs](#root-config-reach-merge-probes-strict-lint-and-parallel-affected) |
@@ -7202,6 +7206,36 @@ Now: `conditional-single-convergence-retry-when-history-outputs-changed`.
 
 - 2026-12-02 `regen-history-convergence-pass`: `conditional-single-convergence-retry-when-history-outputs-changed` over `unconditional-double-history-write`: "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`." (`trace-timeout-scaling-and-regen-convergence.json`)
 
+<a id="biome-exclude-json-files"></a>
+
+## biome-exclude-json-files
+
+Now: `exclude-all-json-files-from-biome-and-pre-commit-ultracite`.
+
+- 2026-12-02 `biome-exclude-json-files`: `exclude-all-json-files-from-biome-and-pre-commit-ultracite` over `raise-biome-max-size-for-json`: "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`." (`biome-exclude-json-files.json`)
+
+<a id="biome-exclude-json-files"></a>
+
+### Exclude .json files from Ultracite and Biome analysis
+
+Recorded 2026-12-02 in `history/notes/biome-exclude-json-files.json`.
+
+**Context.** Lion programs, specs (`specs/*.lion.json`), docs models (`docs-model/**`), research models (`research/**`), and the project record (`history/research/probes.json`, now >1 MiB) are all `.json` files. Running Ultracite/Biome over `.json` files added unnecessary lint/formatting noise (including Biome's `1.0 MiB` `files.maxSize` warnings on `probes.json`) and slowed staged formatting without catching TypeScript issues.
+
+**Decision.** Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`.
+
+**Consequences.** `bun run check`, `bun run fix`, and `.husky/pre-commit` skip all `.json` files cleanly with zero `files.maxSize` warnings and faster formatting, while keeping TypeScript, TSX, CSS, HTML, JS, and Markdown checks intact.
+
+**Alternatives considered.**
+
+- Raise `files.maxSize` in `biome.jsonc` to keep linting `.json` files. Lion's `.json` files are declarative Lion programs, specs, and project-record data validated by Lion's own tooling rather than Biome; excluding `.json` cleanly avoids both size limits and unwanted JSON reformatting.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `biome-exclude-json-files`: `exclude-all-json-files-from-biome-and-pre-commit-ultracite`. "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`."
+- Holds when Lion is run: rule `json-files-not-analyzed-by-biome` holds. "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`."
+- Holds when Lion is run: `biome-json-excluded` is `excluded`. "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`."
+
 <a id="biome-declare-bun-global"></a>
 
 ## biome-declare-bun-global
@@ -7296,6 +7330,79 @@ Recorded 2026-12-02 in `history/notes/history-plan-schema-validation.json`.
 - Holds when Lion is run: `history-plan-schema-validation` exists. "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second"
 - Holds when Lion is run: rule `history-plan-validates-says-and-area` holds. "Upgrade packages/history/src/plan.ts to load the Says, Area, and FeatureKind schemas directly from history/research/steps/01-frame.src.json and validate every plan claim and referenced probe up front, reporting [SCHEMA] errors and blocking plan_complete in under a second"
 - Holds when Lion is run: rule `regen-lists-only-live-generated-files` holds. "and remove the stale docs/lion-ui.js entry from packages/metrics/src/regen.ts."
+
+<a id="affected-non-runtime-root-files"></a>
+
+## affected-non-runtime-root-files
+
+Now: `exclude-declared-non-runtime-root-files-in-affected-rules`.
+
+- 2026-12-02 `affected-non-runtime-root-files`: `exclude-declared-non-runtime-root-files-in-affected-rules` over `allowlist-only-known-runtime-root-files`: "Declare a `non_runtime_root` relation in `packages/metrics/src/affected.json` (`biome.jsonc`, `.gitignore`, `.mcp.json`, `LICENSE`, `skills-lock.json`) guarded by `["not", ["non_runtime_root", "?f"]]` in the root fallback rule, and expose a single-source-of-truth `NON_RUNTIME_ROOT_FILES` / `isRuntimeRootFile` helper in `packages/metrics/src/affected.ts` used by `packages/metrics/affected.ts` so unmapped non-runtime root files only trigger `reads_repository` checks and tests that explicitly reach them while unmapped runtime root configs (`package.json`, `bun.lock`, `tsconfig.json`, `turbo.json`, `vitest.shared.ts`, etc.) still run every test." (`affected-root-and-grid-sharding.json`)
+
+<a id="affected-root-and-grid-sharding"></a>
+
+### Exclude non-runtime root files from affected blast radius and shard interop grid tests
+
+Recorded 2026-12-02 in `history/notes/affected-root-and-grid-sharding.json`.
+
+**Context.** Two CI/pre-commit test-execution bottlenecks surfaced during multi-worktree development: (1) `packages/metrics/src/affected.json` treated every unmapped non-Markdown root file (including lint/editor/ignore/license configs like `biome.jsonc`, `.gitignore`, `.mcp.json`, `LICENSE`, and `skills-lock.json`) as affecting every test in the monorepo, causing a Biome config edit to trigger a ~20-minute full-repo test run even though no runtime code changed; and (2) as Lion's interop grid grew to 131 expressions across 18 positions (2,358 cells), the single 100-run `grid.test.ts` property reached ~295 s (98.5% of its 300 s timeout), while `reasoning-skill.test.ts` overrode `vitest.shared.ts`'s 120 s timeout downward to 60 s without scaling under `LION_TRACE_TIMEOUT_SCALE`, causing timeout flakes under concurrent worktree load.
+
+**Decision.** Declare a `non_runtime_root` relation in `packages/metrics/src/affected.json` (`biome.jsonc`, `.gitignore`, `.mcp.json`, `LICENSE`, `skills-lock.json`) guarded by `["not", ["non_runtime_root", "?f"]]` in the root fallback rule, and expose a single-source-of-truth `NON_RUNTIME_ROOT_FILES` / `isRuntimeRootFile` helper in `packages/metrics/src/affected.ts` used by `packages/metrics/affected.ts` so unmapped non-runtime root files only trigger `reads_repository` checks and tests that explicitly reach them while unmapped runtime root configs (`package.json`, `bun.lock`, `tsconfig.json`, `turbo.json`, `vitest.shared.ts`, etc.) still run every test. Add `partitionExpressions` and `runGridFor` in `packages/metrics/src/grid.ts` to shard the 131-expression interop grid property in `packages/metrics/src/tests/grid.test.ts` across 4 balanced expression slices (preserving all 100 runs per slice across every expression and position), add `traceTimeoutScale` / `scaledTestTimeout` in `packages/metrics/src/reach.ts`, and give both `grid.test.ts` and `reasoning-skill.test.ts` load-safe, trace-scaled per-test timeouts.
+
+**Consequences.** Editing `biome.jsonc` or other non-runtime root metadata files no longer forces a full-monorepo test sweep in `bun run affected --run` while preserving sound test selection for runtime root configs and directly reaching tests/probes. Each sharded interop grid test finishes in a quarter of the single-test duration with generous timeout headroom, and `reasoning-skill.test.ts` matches `vitest.shared.ts`'s 120 s baseline while scaling cleanly under V8 reach tracing, eliminating concurrent-load timeout flakes without reducing property coverage.
+
+**Alternatives considered.**
+
+- Allowlist only specific runtime root files in `affected.json` instead of excluding known non-runtime root files. An allowlist would silently miss a newly added runtime/build/test root config file; excluding known non-runtime metadata files via `non_runtime_root` stays fail-safe for any future unknown root config.
+- Reduce `arbitrary.runs` in `grid.test.ts` and `reasoning-skill.test.ts` to fit inside old timeouts. Cutting property runs weakens test thoroughness; sharding `grid.test.ts` by expression slices via `partitionExpressions` and restoring `120_000 ms` trace-scaled headroom in `reasoning-skill.test.ts` preserves 100% of property runs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `affected-non-runtime-root-files`: `exclude-declared-non-runtime-root-files-in-affected-rules`. "Declare a `non_runtime_root` relation in `packages/metrics/src/affected.json` (`biome.jsonc`, `.gitignore`, `.mcp.json`, `LICENSE`, `skills-lock.json`) guarded by `["not", ["non_runtime_root", "?f"]]` in the root fallback rule, and expose a single-source-of-truth `NON_RUNTIME_ROOT_FILES` / `isRuntimeRootFile` helper in `packages/metrics/src/affected.ts` used by `packages/metrics/affected.ts` so unmapped non-runtime root files only trigger `reads_repository` checks and tests that explicitly reach them while unmapped runtime root configs (`package.json`, `bun.lock`, `tsconfig.json`, `turbo.json`, `vitest.shared.ts`, etc.) still run every test."
+- Stated, not checked by running Lion: decided `grid-sharding-and-slow-test-headroom`: `shard-grid-property-and-use-trace-scaled-timeouts`. "Add `partitionExpressions` and `runGridFor` in `packages/metrics/src/grid.ts` to shard the 131-expression interop grid property in `packages/metrics/src/tests/grid.test.ts` across 4 balanced expression slices (preserving all 100 runs per slice across every expression and position), add `traceTimeoutScale` / `scaledTestTimeout` in `packages/metrics/src/reach.ts`, and give both `grid.test.ts` and `reasoning-skill.test.ts` load-safe, trace-scaled per-test timeouts."
+- Holds when Lion is run: rule `affected-excludes-non-runtime-root-blast-radius` holds. "Declare a `non_runtime_root` relation in `packages/metrics/src/affected.json` (`biome.jsonc`, `.gitignore`, `.mcp.json`, `LICENSE`, `skills-lock.json`) guarded by `["not", ["non_runtime_root", "?f"]]` in the root fallback rule, and expose a single-source-of-truth `NON_RUNTIME_ROOT_FILES` / `isRuntimeRootFile` helper in `packages/metrics/src/affected.ts` used by `packages/metrics/affected.ts` so unmapped non-runtime root files only trigger `reads_repository` checks and tests that explicitly reach them while unmapped runtime root configs (`package.json`, `bun.lock`, `tsconfig.json`, `turbo.json`, `vitest.shared.ts`, etc.) still run every test."
+- Holds when Lion is run: rule `grid-sharded-and-slow-property-tests-scaled` holds. "Add `partitionExpressions` and `runGridFor` in `packages/metrics/src/grid.ts` to shard the 131-expression interop grid property in `packages/metrics/src/tests/grid.test.ts` across 4 balanced expression slices (preserving all 100 runs per slice across every expression and position), add `traceTimeoutScale` / `scaledTestTimeout` in `packages/metrics/src/reach.ts`, and give both `grid.test.ts` and `reasoning-skill.test.ts` load-safe, trace-scaled per-test timeouts."
+- Holds when Lion is run: `affected-non-runtime-root-files` is `excluded`. "Declare a `non_runtime_root` relation in `packages/metrics/src/affected.json` (`biome.jsonc`, `.gitignore`, `.mcp.json`, `LICENSE`, `skills-lock.json`) guarded by `["not", ["non_runtime_root", "?f"]]` in the root fallback rule, and expose a single-source-of-truth `NON_RUNTIME_ROOT_FILES` / `isRuntimeRootFile` helper in `packages/metrics/src/affected.ts` used by `packages/metrics/affected.ts` so unmapped non-runtime root files only trigger `reads_repository` checks and tests that explicitly reach them while unmapped runtime root configs (`package.json`, `bun.lock`, `tsconfig.json`, `turbo.json`, `vitest.shared.ts`, etc.) still run every test."
+- Holds when Lion is run: `grid-sharded-and-slow-tests-scaled` is `sharded-and-scaled`. "Add `partitionExpressions` and `runGridFor` in `packages/metrics/src/grid.ts` to shard the 131-expression interop grid property in `packages/metrics/src/tests/grid.test.ts` across 4 balanced expression slices (preserving all 100 runs per slice across every expression and position), add `traceTimeoutScale` / `scaledTestTimeout` in `packages/metrics/src/reach.ts`, and give both `grid.test.ts` and `reasoning-skill.test.ts` load-safe, trace-scaled per-test timeouts."
+
+<a id="grid-sharding-and-slow-test-headroom"></a>
+
+## grid-sharding-and-slow-test-headroom
+
+Now: `shard-grid-property-and-use-trace-scaled-timeouts`.
+
+- 2026-12-02 `grid-sharding-and-slow-test-headroom`: `shard-grid-property-and-use-trace-scaled-timeouts` over `reduce-property-runs-to-fit-old-timeouts`: "Add `partitionExpressions` and `runGridFor` in `packages/metrics/src/grid.ts` to shard the 131-expression interop grid property in `packages/metrics/src/tests/grid.test.ts` across 4 balanced expression slices (preserving all 100 runs per slice across every expression and position), add `traceTimeoutScale` / `scaledTestTimeout` in `packages/metrics/src/reach.ts`, and give both `grid.test.ts` and `reasoning-skill.test.ts` load-safe, trace-scaled per-test timeouts." (`affected-root-and-grid-sharding.json`)
+
+<a id="research-single-process-replay-and-ontology"></a>
+
+## research-single-process-replay-and-ontology
+
+Now: `single-cli-batch-replay-and-decision-coupled-ontology`.
+
+- 2026-12-02 `research-single-process-replay-and-ontology`: `single-cli-batch-replay-and-decision-coupled-ontology` over `direct-core-import-in-replay-script`: "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`." (`research-single-process-replay-and-ontology.json`)
+
+<a id="research-single-process-replay-and-ontology"></a>
+
+### Single-process batch replay in lion-research and decision-coupled research ontology
+
+Recorded 2026-12-02 in `history/notes/research-single-process-replay-and-ontology.json`.
+
+**Context.** Replaying the 105-step `research/` model spawned 105 separate Lion CLI processes and serialized `model.json` 105 times (~4 minutes), even though `@lionlang/cli` already evaluates multiple positional program files in order against one in-memory `LogicDatabase`. In parallel, the shared research ontology (`research/steps/01-frame.src.json`) treated `caveat` as purely decorative, never coupling Lion's Goal #1 (deep-integration composability) or Goal #2 (avoiding dual-path complexity) into `verdict`, `to_build`, or `passed_over`.
+
+**Decision.** Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`.
+
+**Consequences.** Full 105-step `research/` replay drops from ~245 s to 4.42 s under Bun (~55x faster) with byte-identical `model.json` output, and future research runs automatically separate inherent limits, threshold-gated tradeoffs, dual-path complexity deferrals, and composability breaks.
+
+**Alternatives considered.**
+
+- Import `@lionlang/core` directly inside `skills/lion-research/scripts/replay.mjs`. Violates the recorded decision that skill scripts always invoke `LION_CLI` or published `@lionlang/cli` rather than coupling to a local copy of `@lionlang/core`.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-single-process-replay-and-ontology`: `single-cli-batch-replay-and-decision-coupled-ontology`. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
+- Holds when Lion is run: rule `research-replay-single-invocation-and-typed-ontology` holds. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
+- Holds when Lion is run: `research-replay-batch-mode` is `single-invocation`. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
+- Holds when Lion is run: `research-ontology-composability-complexity` is `decision-coupled`. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
 
 <a id="automatic-probe-merge-from-ref-and-regen"></a>
 
