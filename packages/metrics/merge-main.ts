@@ -31,6 +31,7 @@ import {
   type MergeBlocker,
   type MergeConflictKind,
   parseMergeMainArgs,
+  parseUnclaimedCommitsOutput,
   parseWorktreeList,
   planPreCommitMergeRegen,
 } from "./src/merge-main.ts";
@@ -87,7 +88,22 @@ interface ReadinessCheck {
   readonly ok: boolean;
 }
 
-const probeReadiness = (): ReadinessCheck => {
+const probeUnclaimedCommits = (): readonly string[] => {
+  const res = spawnSync(
+    "bun",
+    ["run", "--cwd", "packages/history", "history.ts", "unclaimed", mainBranch],
+    { cwd: REPOSITORY, encoding: "utf8" }
+  );
+  if (res.status === 0) {
+    return [];
+  }
+  const parsed = parseUnclaimedCommitsOutput(`${res.stderr}\n${res.stdout}`);
+  return parsed.length > 0 ? parsed : ["unclaimed"];
+};
+
+const probeReadiness = (
+  unclaimedCommits?: readonly string[]
+): ReadinessCheck => {
   const porcelain = gitOut(REPOSITORY, ["worktree", "list", "--porcelain"]);
   const entries = parseWorktreeList(porcelain);
   const mainEntry = findMainWorktree(entries, mainBranch);
@@ -109,6 +125,7 @@ const probeReadiness = (): ReadinessCheck => {
     current: currentState,
     main: mainState,
     mainBranch,
+    unclaimedCommits,
   });
   return {
     blockers: readiness.blockers,
@@ -118,9 +135,13 @@ const probeReadiness = (): ReadinessCheck => {
   };
 };
 
-const waitForReadiness = (waitSeconds: number): ReadinessCheck => {
+const waitForReadiness = (
+  waitSeconds: number,
+  checkUnclaimed = false
+): ReadinessCheck => {
+  const unclaimedCommits = checkUnclaimed ? probeUnclaimedCommits() : undefined;
   const deadline = Date.now() + waitSeconds * 1000;
-  let state = probeReadiness();
+  let state = probeReadiness(unclaimedCommits);
   let logged = false;
   while (
     !state.ok &&
@@ -135,7 +156,7 @@ const waitForReadiness = (waitSeconds: number): ReadinessCheck => {
       logged = true;
     }
     sleepMs(Math.min(POLL_INTERVAL_MS, Math.max(100, deadline - Date.now())));
-    state = probeReadiness();
+    state = probeReadiness(unclaimedCommits);
   }
   return state;
 };
@@ -328,7 +349,7 @@ export const runMergeMain = (
   argv: readonly string[] = process.argv.slice(2)
 ): void => {
   const { checkOnly, maxRetries, waitSeconds } = parseMergeMainArgs(argv);
-  const initial = waitForReadiness(waitSeconds);
+  const initial = waitForReadiness(waitSeconds, true);
   if (!initial.ok) {
     console.error("merge-main BLOCKED:");
     for (const blocker of initial.blockers) {

@@ -33,6 +33,7 @@ import {
   type MergeConflictKind,
   parseMergeMainArgs,
   parsePorcelainPath,
+  parseUnclaimedCommitsOutput,
   parseWorktreeList,
   planPreCommitMergeRegen,
   type WorktreeGitState,
@@ -491,6 +492,7 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
           "main-index-locked",
           "main-worktree-missing",
           "on-main-branch",
+          "unclaimed-commits",
         ])
       ),
     },
@@ -587,5 +589,52 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
         expect(readiness.blockers[0]?.code).toBe("main-worktree-missing");
       }
     }
+  );
+
+  it.prop(
+    "evaluateMergeReadiness blocks with unclaimed-commits iff unclaimedCommits is non-empty, and parseUnclaimedCommitsOutput extracts commit hashes",
+    {
+      hashes: Arbitrary.schema(
+        Schema.Array(
+          Schema.Literals(["a1b2c3d", "98c5267", "f7a9847", "1234567"])
+        )
+      ),
+    },
+    ({ hashes }) => {
+      const unique = [...new Set(hashes)];
+      const output = [
+        `Found ${unique.length} unclaimed feat/fix commit(s) in main..HEAD:`,
+        "",
+        ...unique.map(
+          (h) => `${h} fix(metrics): sample commit\n{\n  "commits": ["${h}"]\n}`
+        ),
+      ].join("\n");
+      expect(parseUnclaimedCommitsOutput(output)).toEqual(unique);
+
+      const cleanState: WorktreeGitState = {
+        branch: "feature-work",
+        dirtyFiles: [],
+        indexLocked: false,
+        path: "/tmp/wt-feature",
+      };
+      const mainState: WorktreeGitState = {
+        branch: "main",
+        dirtyFiles: [],
+        indexLocked: false,
+        path: "/tmp/wt-main",
+      };
+      const res = evaluateMergeReadiness({
+        current: cleanState,
+        main: mainState,
+        unclaimedCommits: unique,
+      });
+      expect(res.ready).toBe(unique.length === 0);
+      if (unique.length > 0) {
+        expect(res.blockers.some((b) => b.code === "unclaimed-commits")).toBe(
+          true
+        );
+      }
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

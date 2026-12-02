@@ -352,6 +352,15 @@
       "promoted",
       "packages/metrics/src/merge-main.ts",
       "probe:merge-main-bare-config-diagnostic"
+    ],
+    [
+      "friction_lesson",
+      "merge-main-preflight-unclaimed-commits",
+      "agent",
+      "process",
+      "promoted",
+      "packages/metrics/merge-main.ts",
+      "probe:merge-main-unclaimed-preflight"
     ]
   ]
 ]
