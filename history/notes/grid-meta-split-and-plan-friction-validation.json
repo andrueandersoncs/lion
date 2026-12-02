@@ -1,0 +1,97 @@
+{
+  "title": "Parallelize grid-meta test workers and validate topic friction ledgers in history plan",
+  "context": "Running @lionlang/metrics tests takes ~151s largely because packages/metrics/src/tests/grid-meta.test.ts executes two independent full-grid property tests serially in one Vitest worker (99s + 52s), exceeding even the 100-run shard files (~127s). Separately, authoring a per-topic friction ledger under policy/friction/<topic>.json currently gives no feedback during bun run history plan <topic>, forcing authors to wait for a full bun run policy scan to catch invalid JSON, invalid source/status fields, duplicate IDs, or unbacked promoted gates.",
+  "decision": "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact. In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>.",
+  "consequences": "The two full-grid meta properties now execute concurrently across Vitest workers instead of serially inside grid-meta.test.ts, reducing the meta critical path without dropping any property runs, and bun run history plan <topic> catches malformed or unbacked policy/friction/<topic>.json entries immediately before a full bun run policy scan.",
+  "alternatives": [
+    {
+      "option": "Reduce FULL_OPTIONS runs in grid-meta.test.ts",
+      "rejected": "Would weaken property-based test coverage instead of eliminating serial execution."
+    },
+    {
+      "option": "Leave policy/friction/<topic>.json validation solely to bun run policy",
+      "rejected": "Delays feedback on typos, duplicate IDs, and unbacked gate references until after a full 4,874-fact monorepo policy run."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact.",
+      "says": {
+        "area": "tests",
+        "because": "Vitest parallelizes across files but runs tests serially within a file; splitting the two independent full-grid meta properties removes the 151s serial bottleneck without reducing property coverage or breaking standing grid-meta.test.ts probes.",
+        "chose": "split-grid-known-worker-file",
+        "decision": "grid-meta-parallel-split",
+        "over": [
+          "serial-grid-meta-file",
+          "reducing-meta-property-runs"
+        ]
+      }
+    },
+    {
+      "quote": "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>.",
+      "says": {
+        "area": "process",
+        "because": "Validating the plan's matching policy/friction/<topic>.json inside checkPlan gives sub-second feedback on syntax, duplicate IDs, and gate backing before running the full monorepo policy gate.",
+        "chose": "validate-topic-friction-in-plan",
+        "decision": "plan-topic-friction-validation",
+        "over": [
+          "defer-all-friction-checks-to-policy"
+        ]
+      }
+    },
+    {
+      "quote": "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact.",
+      "says": {
+        "area": "tests",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "grid-meta-parallel-split-workers",
+            "is": "split"
+          }
+        ],
+        "rule": "grid-meta-properties-run-in-parallel-worker-files",
+        "statement": "The skipped-position and known-exception full-grid meta properties live in separate Vitest worker files (grid-meta.test.ts and grid-known.test.ts) so they execute concurrently."
+      }
+    },
+    {
+      "quote": "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>.",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "plan-topic-friction-ledger-validation",
+            "is": "validated"
+          }
+        ],
+        "rule": "history-plan-validates-matching-topic-friction-ledger",
+        "statement": "checkPlan validates policy/friction/<topic>.json via validateTopicFrictionLedger whenever the file exists."
+      }
+    },
+    {
+      "quote": "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact.",
+      "says": {
+        "area": "tests",
+        "behavior": "grid-meta-parallel-split-workers",
+        "is": "split"
+      }
+    },
+    {
+      "quote": "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>.",
+      "says": {
+        "area": "process",
+        "behavior": "plan-topic-friction-ledger-validation",
+        "is": "validated"
+      }
+    },
+    {
+      "quote": "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>.",
+      "says": {
+        "feature": "plan-topic-friction-validation",
+        "kind": "capability",
+        "present": true
+      }
+    }
+  ]
+}
