@@ -1,0 +1,68 @@
+[
+  {
+    "case": "precommit-stages-with-worktree-and-retry",
+    "area": "process",
+    "program": [
+      "begin",
+      ["define", "hook", ["repo/read", ".husky/pre-commit"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "hook", ["quote", "stage_with_retry"]],
+            ["string/includes", "hook", ["quote", "GIT_CONFIG_KEY_0=core.bare"]],
+            ["string/includes", "hook", ["quote", "GIT_WORK_TREE="]],
+            ["string/includes", "hook", ["quote", "git add"]]
+          ],
+          ["quote", "resilient"]
+        ],
+        ["else", ["quote", "fragile"]]
+      ]
+    ]
+  },
+  {
+    "case": "policy-enforces-workspace-manifest-unique-keys",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "invariants", ["repo/read", "policy/repo-invariants.json"]],
+      ["define", "policyTs", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "policyTest", ["repo/read", "packages/metrics/src/tests/policy.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "invariants", ["quote", "manifest_duplicate_key"]],
+            ["string/includes", "invariants", ["quote", "manifest-duplicate-key"]],
+            ["string/includes", "policyTs", ["quote", "manifest_duplicate_key"]],
+            ["string/includes", "policyTest", ["quote", "manifest-duplicate-key"]]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "weights-test-uses-load-scaled-timeout",
+    "area": "tests",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/core/src/logic/tests/weights.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "src", ["quote", "computeSharedVitestConfig"]],
+            ["string/includes", "src", ["quote", "vitest.shared"]]
+          ],
+          ["quote", "scaled"]
+        ],
+        ["else", ["quote", "hardcoded"]]
+      ]
+    ]
+  }
+]

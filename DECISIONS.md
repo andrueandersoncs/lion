@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 398 questions have been decided, 204 records explain them, and of what the records assert, 1078 hold when Lion is run, 0 are broken, 569 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 407 questions have been decided, 208 records explain them, and of what the records assert, 1100 hold when Lion is run, 0 are broken, 578 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -400,10 +400,19 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`univalent-proof-transport`](#univalent-proof-transport) | `zero-solver-kernel-checked-proof-transport` | [Adopt all five type-theoretic mechanisms from Shulman's From Set Theory to Type Theory](#set-theory-type-theory-adoptions) |
 | 2026-12-02 | [`systemic-renderer-copyof-and-vitest-policy`](#systemic-renderer-copyof-and-vitest-policy) | `systemic-class-elimination-with-policy-gates` | [Systemically eliminate optional-field renderer crashes, repeated static LogicDatabase rebuilds, and Vitest test-script drift](#systemic-outputs-null-safety-copyof-and-vitest-policy) |
 | 2026-12-02 | [`structural-anti-recurrence-history-speed-dynamic-build-and-zero-auto-stale`](#structural-anti-recurrence-history-speed-dynamic-build-and-zero-auto-stale) | `indexed-datalog-static-gate-manifest-driven-build-triggers-and-zero-auto-stale-policy` | [Eliminate O(N^2) history Datalog scans with a static anti-recurrence gate, derive merge-main build triggers from package manifests, and enforce zero auto-recoverable stale mutations in policy](#structural-anti-recurrence-history-speed-dynamic-build-and-zero-auto-stale) |
+| 2026-12-02 | [`grid-meta-single-pass-consolidation`](#grid-meta-single-pass-consolidation) | `single-pass-grid-meta-plus-shard-skip-assertions` | [Structural anti-recurrence guards: policy module-cycle gate, shared worktree git-health check, history at-risk probe preflight, and single-pass grid-meta](#structural-anti-recurrence-guards) |
+| 2026-12-02 | [`history-at-risk-probe-preflight`](#history-at-risk-probe-preflight) | `canonical-repo-read-ops-and-history-at-risk-subcommand` | [Structural anti-recurrence guards: policy module-cycle gate, shared worktree git-health check, history at-risk probe preflight, and single-pass grid-meta](#structural-anti-recurrence-guards) |
+| 2026-12-02 | [`policy-module-import-cycle-gate`](#policy-module-import-cycle-gate) | `leaf-git-env-and-datalog-module-cycle-policy` | [Structural anti-recurrence guards: policy module-cycle gate, shared worktree git-health check, history at-risk probe preflight, and single-pass grid-meta](#structural-anti-recurrence-guards) |
+| 2026-12-02 | [`shared-worktree-git-health-guard`](#shared-worktree-git-health-guard) | `centralized-worktree-git-health-guard-across-hooks-and-clis` | [Structural anti-recurrence guards: policy module-cycle gate, shared worktree git-health check, history at-risk probe preflight, and single-pass grid-meta](#structural-anti-recurrence-guards) |
 | 2026-12-02 | [`history-plan-runs-core-record-rules-directly`](#history-plan-runs-core-record-rules-directly) | `evaluate-history-core-rules-in-plan` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
 | 2026-12-02 | [`single-canonical-friction-merger-across-metrics`](#single-canonical-friction-merger-across-metrics) | `one-mergeFrictionJson-and-shared-conflict-resolver` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
+| 2026-12-02 | [`precommit-runs-ultracite-before-affected-tests`](#precommit-runs-ultracite-before-affected-tests) | `fail-fast-ultracite-before-typecheck-and-affected` | [Fail-fast pre-commit Ultracite lint, merge-main lockfile install sync, keyword-safe mutation.test.ts generator, and shared cleanGitEnv test reuse](#precommit-failfast-lint-lockfile-install-and-test-hygiene) |
 | 2026-12-02 | [`merge-resilience-anti-recurrence`](#merge-resilience-anti-recurrence) | `mechanical-merge-main-install-reanchor-conflict-target-and-message-rules-union-merge` | [Eliminate four recurring merge-resilience friction classes: automatic lockfile install and mutation re-anchoring in merge-main, conflict-resilient spec target discovery in regen, and 3-way semantic union merge for message-rules.json](#merge-resilience-anti-recurrence) |
+| 2026-12-02 | [`precommit-worktree-manifest-dups-and-weights-timeout`](#precommit-worktree-manifest-dups-and-weights-timeout) | `worktree-safe-precommit-manifest-dup-policy-and-load-scaled-weights` | [Harden pre-commit staging against transient core.bare flips, enforce duplicate-key policy across workspace package.json manifests, and load-scale weights.test.ts timeout](#precommit-worktree-manifest-dups-and-weights-timeout) |
 | 2026-12-02 | [`unified-semantic-union-merge-registry`](#unified-semantic-union-merge-registry) | `single-declarative-semantic-union-registry-with-research-readme-table-merger-and-policy-parity-gate` | [Unify all semantic-union merge drivers into a single declarative registry, add semantic 3-way table merging for research/README.md, and enforce .gitattributes parity via Lion policy](#unified-semantic-union-merge-registry) |
+| 2026-12-02 | [`affected-bunlock-transitive-dependency-scoping`](#affected-bunlock-transitive-dependency-scoping) | `reverse-reachability-over-bunlock-graph` | [Eliminate commit-reference parser drift, missing merge-main docs regeneration, over-broad bun.lock test blast radius, and stale-SDK research recommendations](#anti-recurrence-commit-refs-docs-regen-and-lock-graph) |
+| 2026-12-02 | [`merge-main-source-driven-docs-regen-and-staging`](#merge-main-source-driven-docs-regen-and-staging) | `detect-doc-sources-and-stage-generated-doc-outputs` | [Eliminate commit-reference parser drift, missing merge-main docs regeneration, over-broad bun.lock test blast radius, and stale-SDK research recommendations](#anti-recurrence-commit-refs-docs-regen-and-lock-graph) |
+| 2026-12-02 | [`single-canonical-commit-reference-parser`](#single-canonical-commit-reference-parser) | `share-noteCommitPrefixes-from-record-ts` | [Eliminate commit-reference parser drift, missing merge-main docs regeneration, over-broad bun.lock test blast radius, and stale-SDK research recommendations](#anti-recurrence-commit-refs-docs-regen-and-lock-graph) |
 
 <a id="program-representation"></a>
 
@@ -9215,6 +9224,71 @@ Recorded 2026-12-02 in `history/notes/structural-anti-recurrence-history-speed-d
 - Holds when Lion is run: rule `merge-main-derives-build-triggers-from-package-manifests` holds. "Second, export discoverBuiltPackagePrefixes(repoRoot) in packages/metrics/src/merge-main.ts to derive build-trigger prefixes dynamically from every packages/*/package.json with scripts.build (plus specs/) and wire it into planPreCommitMergeRegen() and merge-main.ts so no compiled workspace package can ever be omitted."
 - Holds when Lion is run: rule `policy-enforces-zero-auto-recoverable-stale-mutations` holds. "Third, emit auto_recoverable_mutations facts in packages/metrics/src/policy.ts and enforce a zero-auto-recoverable policy rule (auto-recoverable-mutations) in policy/repo-invariants.json, normalize optional-chaining QuestionDotToken in packages/metrics/src/mutation.ts tokenizeAst(), apply the 4 newly recovered anchors with bun run mutate --reanchor --write, and ratchet mutation_stale_ceiling from 98 to 94."
 
+<a id="grid-meta-single-pass-consolidation"></a>
+
+## grid-meta-single-pass-consolidation
+
+Now: `single-pass-grid-meta-plus-shard-skip-assertions`.
+
+- 2026-12-02 `grid-meta-single-pass-consolidation`: `single-pass-grid-meta-plus-shard-skip-assertions` over `reduce-grid-meta-run-count`: "enforce cell-level `skipped` exactness inside `assertGridShard` across all four parallel shards (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) while consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness" (`structural-anti-recurrence-guards.json`)
+
+<a id="structural-anti-recurrence-guards"></a>
+
+### Structural anti-recurrence guards: policy module-cycle gate, shared worktree git-health check, history at-risk probe preflight, and single-pass grid-meta
+
+Recorded 2026-12-02 in `history/notes/structural-anti-recurrence-guards.json`.
+
+**Context.** Four recurring classes of workflow failures surfaced across recent sessions: (1) circular runtime imports (`regen.ts` <-> `merge-driver.ts`) caused top-level TDZ crashes depending on import order, with no automated policy gate catching cycles outside workspace-package edges; (2) accidental `core.bare = true` in shared `.git/config` broke git commands across linked worktrees, yet only `merge-main` had a guard; (3) refactoring or splitting source files silently broke existing `history/research/probes/*.json` probes because `at-risk.ts` missed `repo/includes-normalized?` / `repo/includes-tokens?` and `bun run history` lacked a sub-second `at-risk` probe check; and (4) `grid-meta.test.ts` evaluated the full 2,182-cell interop grid in two separate sequential loops inside one Vitest worker (202-463s), dominating `packages/metrics` pre-commit latency.
+
+**Decision.** Eliminate each failure class structurally rather than patching symptoms: (1) extract leaf `packages/metrics/src/git-env.ts` to break the `regen.ts` <-> `merge-driver.ts` cycle, collect `runtime_import` facts for non-test `.ts` modules in `packages/metrics/src`, `packages/history/src`, and `packages/cli/src` in `packages/metrics/src/policy.ts`, and add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`; (2) centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` and invoke them in `.husky/pre-commit`, `merge-main.ts`, `affected-cli.ts`, and `extract.ts`; (3) export canonical `REPO_READ_OPS` from `packages/history/src/repo.ts`, sync `packages/metrics/src/at-risk.ts` with all six `repo/*` read helpers, add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`, and surface regressed at-risk probes directly in `checkPlan`; and (4) enforce cell-level `skipped` exactness inside `assertGridShard` across all four parallel shards (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) while consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness.
+
+**Consequences.** Runtime circular-import TDZ bugs in tooling packages fail `bun run policy` in under a second with a kernel-checked `why` proof; accidental `core.bare = true` fails fast in 5ms across hooks and CLIs with the exact recovery command; refactoring any file immediately catches broken `repo/*` probes via `bun run history at-risk` and `history plan`; and `grid-meta.test.ts` halves its single-worker CPU/wall time while increasing total `skipped`-cell property coverage.
+
+**Alternatives considered.**
+
+- Fix only the `HISTORY_OUTPUT_SET` TDZ line without banning runtime import cycles in policy. Leaves the `regen.ts` <-> `merge-driver.ts` cycle intact and allows future circular-import TDZ crashes to slip into `metrics`, `history`, or `cli`.
+- Keep `core.bare` detection only inside `merge-main`. Other repo tools (`affected`, `extract`, `.husky/pre-commit`) still fail with cryptic git errors when `core.bare = true` corrupts shared worktree config.
+- Reduce `grid-meta.test.ts` property run count instead of eliminating redundant full-grid evaluation. Weakens test coverage instead of eliminating the duplicate `gridOf` loop and leveraging the four parallel shard workers.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `policy-module-import-cycle-gate`: `leaf-git-env-and-datalog-module-cycle-policy`. "extract leaf `packages/metrics/src/git-env.ts` to break the `regen.ts` <-> `merge-driver.ts` cycle, collect `runtime_import` facts for non-test `.ts` modules in `packages/metrics/src`, `packages/history/src`, and `packages/cli/src` in `packages/metrics/src/policy.ts`, and add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`"
+- Holds when Lion is run: `shared-worktree-git-health-guard` is `supported`. "centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts`"
+- Holds when Lion is run: `history-at-risk-probe-preflight` is `supported`. "add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`"
+- Holds when Lion is run: `grid-meta-single-pass-and-shard-skips` is `supported`. "consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness"
+- Stated, not checked by running Lion: decided `shared-worktree-git-health-guard`: `centralized-worktree-git-health-guard-across-hooks-and-clis`. "centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` and invoke them in `.husky/pre-commit`, `merge-main.ts`, `affected-cli.ts`, and `extract.ts`"
+- Stated, not checked by running Lion: decided `history-at-risk-probe-preflight`: `canonical-repo-read-ops-and-history-at-risk-subcommand`. "export canonical `REPO_READ_OPS` from `packages/history/src/repo.ts`, sync `packages/metrics/src/at-risk.ts` with all six `repo/*` read helpers, add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`"
+- Stated, not checked by running Lion: decided `grid-meta-single-pass-consolidation`: `single-pass-grid-meta-plus-shard-skip-assertions`. "enforce cell-level `skipped` exactness inside `assertGridShard` across all four parallel shards (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) while consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness"
+- Holds when Lion is run: rule `policy-bans-tooling-runtime-import-cycles` holds. "extract leaf `packages/metrics/src/git-env.ts` to break the `regen.ts` <-> `merge-driver.ts` cycle, collect `runtime_import` facts for non-test `.ts` modules in `packages/metrics/src`, `packages/history/src`, and `packages/cli/src` in `packages/metrics/src/policy.ts`, and add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`"
+- Holds when Lion is run: rule `all-repo-tools-guard-accidental-bare-worktree` holds. "centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` and invoke them in `.husky/pre-commit`, `merge-main.ts`, `affected-cli.ts`, and `extract.ts`"
+- Holds when Lion is run: rule `history-at-risk-preflight-tracks-all-repo-read-ops` holds. "export canonical `REPO_READ_OPS` from `packages/history/src/repo.ts`, sync `packages/metrics/src/at-risk.ts` with all six `repo/*` read helpers, add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`"
+- Holds when Lion is run: rule `grid-meta-avoids-duplicate-full-grid-pass` holds. "enforce cell-level `skipped` exactness inside `assertGridShard` across all four parallel shards (`grid.test.ts` and `grid-shard-{2,3,4}.test.ts`) while consolidating `grid-meta.test.ts` into a single `gridOf` pass per run verifying both `skipped` and `KNOWN` exception exactness"
+- Holds when Lion is run: `policy-runtime-module-import-cycle-guard` is `supported`. "add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`"
+
+<a id="history-at-risk-probe-preflight"></a>
+
+## history-at-risk-probe-preflight
+
+Now: `canonical-repo-read-ops-and-history-at-risk-subcommand`.
+
+- 2026-12-02 `history-at-risk-probe-preflight`: `canonical-repo-read-ops-and-history-at-risk-subcommand` over `manual-probe-grep-after-history-write`: "export canonical `REPO_READ_OPS` from `packages/history/src/repo.ts`, sync `packages/metrics/src/at-risk.ts` with all six `repo/*` read helpers, add `findAtRiskProbes` / `checkAtRiskProbes` in `packages/history/src/plan.ts` plus `bun run history at-risk [ref]` in `packages/history/history.ts`" (`structural-anti-recurrence-guards.json`)
+
+<a id="policy-module-import-cycle-gate"></a>
+
+## policy-module-import-cycle-gate
+
+Now: `leaf-git-env-and-datalog-module-cycle-policy`.
+
+- 2026-12-02 `policy-module-import-cycle-gate`: `leaf-git-env-and-datalog-module-cycle-policy` over `tdz-workaround-only`: "extract leaf `packages/metrics/src/git-env.ts` to break the `regen.ts` <-> `merge-driver.ts` cycle, collect `runtime_import` facts for non-test `.ts` modules in `packages/metrics/src`, `packages/history/src`, and `packages/cli/src` in `packages/metrics/src/policy.ts`, and add a transitive `module-import-cycle` Datalog rule in `policy/repo-invariants.json`" (`structural-anti-recurrence-guards.json`)
+
+<a id="shared-worktree-git-health-guard"></a>
+
+## shared-worktree-git-health-guard
+
+Now: `centralized-worktree-git-health-guard-across-hooks-and-clis`.
+
+- 2026-12-02 `shared-worktree-git-health-guard`: `centralized-worktree-git-health-guard-across-hooks-and-clis` over `merge-main-only-bare-check`: "centralize `checkWorktreeGitHealth` and `assertWorktreeGitHealthy` in `packages/metrics/src/git-env.ts` and invoke them in `.husky/pre-commit`, `merge-main.ts`, `affected-cli.ts`, and `extract.ts`" (`structural-anti-recurrence-guards.json`)
+
 <a id="history-plan-runs-core-record-rules-directly"></a>
 
 ## history-plan-runs-core-record-rules-directly
@@ -9250,6 +9324,34 @@ Now: `one-mergeFrictionJson-and-shared-conflict-resolver`.
 
 - 2026-12-02 `single-canonical-friction-merger-across-metrics`: `one-mergeFrictionJson-and-shared-conflict-resolver` over `parallel-implementations-in-regen-and-merge-driver`: "Collapse all duplicate friction_lesson 3-way merge logic into one canonical mergeFrictionJson in packages/metrics/src/merge-driver.ts, import it from packages/metrics/src/regen.ts (deleting the duplicated parser/merger), use isFrictionLedgerPath inside resolveGeneratedMerge, and share resolveFrictionConflictsInRepo across both packages/metrics/merge-main.ts and packages/metrics/regen.ts." (`unify-plan-core-rules-and-friction-merger.json`)
 
+<a id="precommit-runs-ultracite-before-affected-tests"></a>
+
+## precommit-runs-ultracite-before-affected-tests
+
+Now: `fail-fast-ultracite-before-typecheck-and-affected`.
+
+- 2026-12-02 `precommit-runs-ultracite-before-affected-tests`: `fail-fast-ultracite-before-typecheck-and-affected` over `late-ultracite-after-affected-tests`: "Move staged-file bunx ultracite fix and git add in .husky/pre-commit to run before typecheck, policy, docs --check, and affected --run so lint errors fail fast and tests run against the exact formatted tree." (`precommit-failfast-lint-lockfile-install-and-test-hygiene.json`)
+
+<a id="precommit-failfast-lint-lockfile-install-and-test-hygiene"></a>
+
+### Fail-fast pre-commit Ultracite lint, merge-main lockfile install sync, keyword-safe mutation.test.ts generator, and shared cleanGitEnv test reuse
+
+Recorded 2026-12-02 in `history/notes/precommit-failfast-lint-lockfile-install-and-test-hygiene.json`.
+
+**Context.** Merging and committing across concurrent worktrees surfaced four recurring DX and CI-turnaround traps. First, .husky/pre-commit ran bunx ultracite fix only after multi-minute turbo build and bun run affected --run suites, so unfixable Biome lint errors (such as lint/performance/noDelete) failed at the very end instead of failing fast in under a second. Second, bun run merge-main rebuilt packages when merging changes from main without running bun install --frozen-lockfile when bun.lock or a workspace package.json changed, causing builds to fail on newly added dependencies (such as @ai-sdk/subquadratic). Third, packages/metrics/src/tests/mutation.test.ts generated random 2..6-letter identifiers via text(/^[a-z]{2,6}$/) without filtering JS/TS reserved keywords, causing property-test flakes on inputs like { obj: "if" }. Fourth, packages/metrics/src/tests/regen.test.ts and merge-main.test.ts duplicated GIT_* environment scrubbing instead of reusing cleanGitEnv from packages/metrics/src/merge-driver.ts.
+
+**Decision.** Move staged-file bunx ultracite fix and git add in .husky/pre-commit to run before typecheck, policy, docs --check, and affected --run so lint errors fail fast and tests run against the exact formatted tree. Add needsInstall to PreCommitMergeRegenPlan in packages/metrics/src/merge-main.ts for bun.lock and package.json changes and run bun install --frozen-lockfile in packages/metrics/merge-main.ts before build/docs/history/commit. Filter JS/TS reserved keywords out of ident in packages/metrics/src/tests/mutation.test.ts using Arbitrary.filter. Reuse shared cleanGitEnv from packages/metrics/src/merge-driver.ts in packages/metrics/src/tests/regen.test.ts and packages/metrics/src/tests/merge-main.test.ts, removing duplicated GIT_* stripping helpers. Record all four lessons in policy/friction/precommit-failfast-lint-lockfile-install-and-test-hygiene.json backed by verified probes.
+
+**Consequences.** Pre-commit catches unfixable lint errors in under a second before running tests, bun run merge-main seamlessly syncs workspace node_modules when main updates bun.lock or package.json, mutation.test.ts never flakes on JS reserved keywords, and metrics tests share one canonical cleanGitEnv helper from merge-driver.ts.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `precommit-runs-ultracite-before-affected-tests`: `fail-fast-ultracite-before-typecheck-and-affected`. "Move staged-file bunx ultracite fix and git add in .husky/pre-commit to run before typecheck, policy, docs --check, and affected --run so lint errors fail fast and tests run against the exact formatted tree."
+- Holds when Lion is run: rule `precommit-runs-ultracite-before-affected` holds. "Move staged-file bunx ultracite fix and git add in .husky/pre-commit to run before typecheck, policy, docs --check, and affected --run so lint errors fail fast and tests run against the exact formatted tree."
+- Holds when Lion is run: rule `merge-main-syncs-frozen-lockfile-on-manifest-change` holds. "Add needsInstall to PreCommitMergeRegenPlan in packages/metrics/src/merge-main.ts for bun.lock and package.json changes and run bun install --frozen-lockfile in packages/metrics/merge-main.ts before build/docs/history/commit."
+- Holds when Lion is run: rule `mutation-test-excludes-js-reserved-keywords` holds. "Filter JS/TS reserved keywords out of ident in packages/metrics/src/tests/mutation.test.ts using Arbitrary.filter."
+- Holds when Lion is run: rule `metrics-git-tests-reuse-shared-clean-git-env` holds. "Reuse shared cleanGitEnv from packages/metrics/src/merge-driver.ts in packages/metrics/src/tests/regen.test.ts and packages/metrics/src/tests/merge-main.test.ts, removing duplicated GIT_* stripping helpers."
+
 <a id="merge-resilience-anti-recurrence"></a>
 
 ## merge-resilience-anti-recurrence
@@ -9282,6 +9384,40 @@ Recorded 2026-12-02 in `history/notes/merge-resilience-anti-recurrence.json`.
 - Holds when Lion is run: rule `merge-main-auto-reanchors-mutations-before-commit` holds. "Third, export isMutationAnchorSourcePath() and add needsReanchor to planPreCommitMergeRegen() in packages/metrics/src/merge-main.ts, running bun run mutate --reanchor --write and staging packages/metrics/src/mutations.ts in packages/metrics/merge-main.ts before commit whenever needsReanchor is true."
 - Holds when Lion is run: rule `message-rules-json-uses-semantic-union-merge-driver` holds. "Fourth, export MESSAGE_RULES_PATH, isMessageRulesPath(), mergeMessageRulesJson(), and resolveMessageRulesMerge() in packages/metrics/src/merge-driver.ts, wire message-rules.json semantic 3-way union merging into packages/metrics/merge-generated.ts and packages/metrics/src/regen.ts (and merge-main auto-conflict resolution), and register packages/metrics/src/message-rules.json merge=lion-generated in .gitattributes."
 
+<a id="precommit-worktree-manifest-dups-and-weights-timeout"></a>
+
+## precommit-worktree-manifest-dups-and-weights-timeout
+
+Now: `worktree-safe-precommit-manifest-dup-policy-and-load-scaled-weights`.
+
+- 2026-12-02 `precommit-worktree-manifest-dups-and-weights-timeout`: `worktree-safe-precommit-manifest-dup-policy-and-load-scaled-weights` over `fixed-300s-timeout-without-policy-or-precommit-guard`: "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit. Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`. Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing). Promote all three lessons in `policy/friction/precommit-worktree-manifest-dups-and-weights-timeout.json`." (`precommit-worktree-manifest-dups-and-weights-timeout.json`)
+
+<a id="precommit-worktree-manifest-dups-and-weights-timeout"></a>
+
+### Harden pre-commit staging against transient core.bare flips, enforce duplicate-key policy across workspace package.json manifests, and load-scale weights.test.ts timeout
+
+Recorded 2026-12-02 in `history/notes/precommit-worktree-manifest-dups-and-weights-timeout.json`.
+
+**Context.** Three concrete friction failures occurred during recent multi-worktree sessions: (1) a concurrent worktree operation transiently flipped `core.bare=true` in shared `.git/config`, causing `.husky/pre-commit`'s final `git add` after `ultracite fix` to fail with `fatal: this operation must be run in a work tree` after all tests had already passed; (2) `policy/repo-invariants.json` enforced `turbo-duplicate-key` only on `turbo.json`, leaving root `package.json` and `packages/*/package.json` unprotected against merge-shadowed duplicate JSON keys; and (3) `packages/core/src/logic/tests/weights.test.ts` hardcoded `timeout: 100 * RUNS` (100s), bypassing `vitest.shared.ts`'s load-scaled timeout and flaking at 100.0s under host load 37-47 while all 138 core test files otherwise passed.
+
+**Decision.** Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit. Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`. Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing). Promote all three lessons in `policy/friction/precommit-worktree-manifest-dups-and-weights-timeout.json`.
+
+**Consequences.** Passing pre-commit runs survive transient worktree config flips and index locks, duplicate JSON keys in any workspace `package.json` fail `bun run policy` with kernel-verified `why` proofs, and `weights.test.ts` stops timing out on saturated multi-worktree hosts without relaxing idle-host failure bounds.
+
+**Alternatives considered.**
+
+- Remove `timeout` from `weights.test.ts` completely or raise it to a fixed 300s constant. Removing `timeout` breaks `LION_RUNS=5000` (which needs more than the default 120s base timeout), while a fixed 300s slows down hang detection on idle hosts; routing `100 * RUNS` through `computeSharedVitestConfig` preserves 100s on idle hosts and scales cleanly with both `LION_RUNS` and CPU load.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `precommit-worktree-manifest-dups-and-weights-timeout`: `worktree-safe-precommit-manifest-dup-policy-and-load-scaled-weights`. "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit. Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`. Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing). Promote all three lessons in `policy/friction/precommit-worktree-manifest-dups-and-weights-timeout.json`."
+- Holds when Lion is run: rule `precommit-worktree-safe-staging` holds. "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit."
+- Holds when Lion is run: rule `policy-enforces-workspace-manifest-unique-keys` holds. "Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`."
+- Holds when Lion is run: rule `weights-test-load-scaled-timeout` holds. "Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing)."
+- Holds when Lion is run: `precommit-stages-with-worktree-and-retry` is `resilient`. "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit."
+- Holds when Lion is run: `policy-enforces-workspace-manifest-unique-keys` is `enforced`. "Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`."
+- Holds when Lion is run: `weights-test-uses-load-scaled-timeout` is `scaled`. "Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing)."
+
 <a id="unified-semantic-union-merge-registry"></a>
 
 ## unified-semantic-union-merge-registry
@@ -9312,3 +9448,54 @@ Recorded 2026-12-02 in `history/notes/unified-semantic-union-merge-registry.json
 - Holds when Lion is run: rule `semantic-union-mergers-dispatch-through-single-registry` holds. "Consolidate all semantic-union merge handlers into one declarative registry SEMANTIC_UNION_MERGERS (with findSemanticUnionMerger(), isSemanticUnionPath(), and resolveSemanticUnionMerge()) in packages/metrics/src/merge-driver.ts, consumed uniformly by resolveGeneratedMerge(), packages/metrics/merge-generated.ts, and generic resolveSemanticUnionConflictInRepo()/resolveSemanticUnionConflictsInRepo() in packages/metrics/src/regen.ts."
 - Holds when Lion is run: rule `research-readme-uses-keyed-semantic-table-union-merge` holds. "Add mergeResearchReadmeMarkdown() keyed by Markdown run id in the ## Runs table for research/README.md, register it in SEMANTIC_UNION_MERGERS, and switch research/README.md in .gitattributes from merge=union to merge=lion-generated."
 - Holds when Lion is run: rule `policy-enforces-semantic-union-gitattributes-parity-and-forbids-raw-union` holds. "Enforce parity mechanically in policy/repo-invariants.json and packages/metrics/src/policy.ts with two Lion rules: unregistered-semantic-union-driver (every SEMANTIC_UNION_MERGERS pattern must map to merge=lion-generated in .gitattributes) and raw-git-union-merge (forbidding raw merge=union in .gitattributes)."
+
+<a id="affected-bunlock-transitive-dependency-scoping"></a>
+
+## affected-bunlock-transitive-dependency-scoping
+
+Now: `reverse-reachability-over-bunlock-graph`.
+
+- 2026-12-02 `affected-bunlock-transitive-dependency-scoping`: `reverse-reachability-over-bunlock-graph` over `ad-hoc-lion-prefix-allowlist`: "replace the ad-hoc `@lionlang/`-only check in `packages/metrics/src/affected.ts` with exact transitive reverse-reachability traversal over `bun.lock`'s `workspaces` and `packages` dependency graphs (falling back conservatively to `{ scoped: false }` whenever root `""`, an unknown workspace, or an unreachable package key is affected)" (`anti-recurrence-commit-refs-docs-regen-and-lock-graph.json`)
+
+<a id="anti-recurrence-commit-refs-docs-regen-and-lock-graph"></a>
+
+### Eliminate commit-reference parser drift, missing merge-main docs regeneration, over-broad bun.lock test blast radius, and stale-SDK research recommendations
+
+Recorded 2026-12-02 in `history/notes/anti-recurrence-commit-refs-docs-regen-and-lock-graph.json`.
+
+**Context.** During the SubQ Savant integration and merge cycle, four recurring workflow friction classes surfaced. First, `packages/history/src/plan.ts` (`collectClaimedCommitPrefixes`) reimplemented commit-reference extraction as a string-only scan of per-claim `claim.commits`, ignoring top-level `notes.commits` and `{ commit, quote }` `Reference` objects that `packages/history/src/record.ts` accepts — causing `bun run history check` to pass while `bun run history unclaimed` and `bun run merge-main` rejected valid notes. Second, `planPreCommitMergeRegen` in `packages/metrics/src/merge-main.ts` checked source inputs for `needsInstall`, `needsBuild`, `needsReanchor`, and `needsHistory`, but checked only conflicted/sentinel outputs for `needsDocs`, and `finalizeStagedMerge` never staged regenerated doc outputs when `needsDocs` ran from clean source merges — causing `bun run history write` to fail with `docs-build-current: stale`. Third, `classifyBunLockChange` in `packages/metrics/src/affected.ts` fell back to `{ scoped: false }` (full monorepo including all 138 `@lionlang/core` tests) whenever a single workspace added or upgraded a hoisted third-party package in `bun.lock`'s `packages` table, ignoring `bun.lock`'s own complete workspace-to-package dependency graph. Fourth, `skills/lion-research/SKILL.md` did not require checking latest registry/SDK major versions before recommending raw-client workarounds over upgrading pinned older dependencies.
+
+**Decision.** Apply four structural anti-recurrence fixes outside `@lionlang/core`: (1) export canonical `normalizeCommitReferences` and `noteCommitPrefixes` from `packages/history/src/record.ts` and delegate `collectClaimedCommitPrefixes` in `packages/history/src/plan.ts` to it so `history check` and `history unclaimed` share one parser over top-level and per-claim string/object `Reference` entries; (2) export `isDocGeneratedPath` from `packages/metrics/src/merge-driver.ts`, add `isDocSourcePath` to `packages/metrics/src/merge-main.ts` so `planPreCommitMergeRegen` sets `needsDocs` whenever doc sources change cleanly, and stage existing doc generated targets dynamically in `packages/metrics/merge-main.ts` when `plan.needsDocs` is true; (3) replace the ad-hoc `@lionlang/`-only check in `packages/metrics/src/affected.ts` with exact transitive reverse-reachability traversal over `bun.lock`'s `workspaces` and `packages` dependency graphs (falling back conservatively to `{ scoped: false }` whenever root `""`, an unknown workspace, or an unreachable package key is affected); and (4) add an explicit latest-SDK/registry version check requirement to `skills/lion-research/SKILL.md` and record all four promoted gates in `policy/friction/subq-workflow-anti-recurrence.json`.
+
+**Consequences.** Commit-reference extraction in `packages/history` has a single canonical source of truth across all `Reference` forms; `bun run merge-main` automatically rebuilds and stages docs whenever doc sources merge cleanly before running `history write`; workspace-local dependency upgrades in `bun.lock` scope cleanly to their transitively affected workspaces without triggering unrelated `@lionlang/core` tests while remaining 100% sound for shared/root dependencies; and external SDK research runs inspect latest package versions upfront.
+
+**Alternatives considered.**
+
+- Patch `collectClaimedCommitPrefixes` in `plan.ts` inline without sharing `record.ts`'s parser. Keeps two separate commit-reference parsers that can diverge again whenever `Reference` or `Notes` evolves.
+- Allowlist specific third-party package prefixes in `classifyBunLockChange`. Whack-a-mole per dependency name that breaks on the next third-party SDK upgrade; reverse-reachability over `bun.lock`'s own dependency graph handles every package generically and soundly.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `single-canonical-commit-reference-parser`: `share-noteCommitPrefixes-from-record-ts`. "export canonical `normalizeCommitReferences` and `noteCommitPrefixes` from `packages/history/src/record.ts` and delegate `collectClaimedCommitPrefixes` in `packages/history/src/plan.ts` to it so `history check` and `history unclaimed` share one parser over top-level and per-claim string/object `Reference` entries"
+- Holds when Lion is run: rule `history-unclaimed-uses-canonical-commit-references` holds. "export canonical `normalizeCommitReferences` and `noteCommitPrefixes` from `packages/history/src/record.ts` and delegate `collectClaimedCommitPrefixes` in `packages/history/src/plan.ts` to it so `history check` and `history unclaimed` share one parser over top-level and per-claim string/object `Reference` entries"
+- Stated, not checked by running Lion: decided `merge-main-source-driven-docs-regen-and-staging`: `detect-doc-sources-and-stage-generated-doc-outputs`. "export `isDocGeneratedPath` from `packages/metrics/src/merge-driver.ts`, add `isDocSourcePath` to `packages/metrics/src/merge-main.ts` so `planPreCommitMergeRegen` sets `needsDocs` whenever doc sources change cleanly, and stage existing doc generated targets dynamically in `packages/metrics/merge-main.ts` when `plan.needsDocs` is true"
+- Holds when Lion is run: rule `merge-main-regenerates-and-stages-docs-on-source-changes` holds. "export `isDocGeneratedPath` from `packages/metrics/src/merge-driver.ts`, add `isDocSourcePath` to `packages/metrics/src/merge-main.ts` so `planPreCommitMergeRegen` sets `needsDocs` whenever doc sources change cleanly, and stage existing doc generated targets dynamically in `packages/metrics/merge-main.ts` when `plan.needsDocs` is true"
+- Stated, not checked by running Lion: decided `affected-bunlock-transitive-dependency-scoping`: `reverse-reachability-over-bunlock-graph`. "replace the ad-hoc `@lionlang/`-only check in `packages/metrics/src/affected.ts` with exact transitive reverse-reachability traversal over `bun.lock`'s `workspaces` and `packages` dependency graphs (falling back conservatively to `{ scoped: false }` whenever root `""`, an unknown workspace, or an unreachable package key is affected)"
+- Holds when Lion is run: rule `affected-scopes-bunlock-via-reverse-reachability` holds. "replace the ad-hoc `@lionlang/`-only check in `packages/metrics/src/affected.ts` with exact transitive reverse-reachability traversal over `bun.lock`'s `workspaces` and `packages` dependency graphs (falling back conservatively to `{ scoped: false }` whenever root `""`, an unknown workspace, or an unreachable package key is affected)"
+- Holds when Lion is run: rule `lion-research-checks-latest-sdk-versions-upfront` holds. "add an explicit latest-SDK/registry version check requirement to `skills/lion-research/SKILL.md` and record all four promoted gates in `policy/friction/subq-workflow-anti-recurrence.json`"
+
+<a id="merge-main-source-driven-docs-regen-and-staging"></a>
+
+## merge-main-source-driven-docs-regen-and-staging
+
+Now: `detect-doc-sources-and-stage-generated-doc-outputs`.
+
+- 2026-12-02 `merge-main-source-driven-docs-regen-and-staging`: `detect-doc-sources-and-stage-generated-doc-outputs` over `conflict-only-docs-regen-without-staging`: "export `isDocGeneratedPath` from `packages/metrics/src/merge-driver.ts`, add `isDocSourcePath` to `packages/metrics/src/merge-main.ts` so `planPreCommitMergeRegen` sets `needsDocs` whenever doc sources change cleanly, and stage existing doc generated targets dynamically in `packages/metrics/merge-main.ts` when `plan.needsDocs` is true" (`anti-recurrence-commit-refs-docs-regen-and-lock-graph.json`)
+
+<a id="single-canonical-commit-reference-parser"></a>
+
+## single-canonical-commit-reference-parser
+
+Now: `share-noteCommitPrefixes-from-record-ts`.
+
+- 2026-12-02 `single-canonical-commit-reference-parser`: `share-noteCommitPrefixes-from-record-ts` over `duplicate-string-only-claim-commit-scanner-in-plan-ts`: "export canonical `normalizeCommitReferences` and `noteCommitPrefixes` from `packages/history/src/record.ts` and delegate `collectClaimedCommitPrefixes` in `packages/history/src/plan.ts` to it so `history check` and `history unclaimed` share one parser over top-level and per-claim string/object `Reference` entries" (`anti-recurrence-commit-refs-docs-regen-and-lock-graph.json`)
