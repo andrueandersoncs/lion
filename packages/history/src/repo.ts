@@ -77,6 +77,25 @@ const SPACE_BEFORE_PUNCT_RE = /\s+([()[\]{},;:.])/g;
 const SPACE_AFTER_PUNCT_RE = /([()[\]{},;:.])\s+/g;
 
 /**
+ * Strips any glob suffix from a `repo/files` pattern, returning its static base
+ * directory (or `"."` when the first segment is a wildcard).
+ */
+export const globBaseDir = (pattern: string): string => {
+  const cleaned = pattern.replace(LEADING_DOT_SLASH, "");
+  if (!HAS_GLOB.test(cleaned)) {
+    return cleaned.length === 0 ? "." : cleaned;
+  }
+  const base: string[] = [];
+  for (const part of cleaned.split("/")) {
+    if (HAS_GLOB.test(part)) {
+      break;
+    }
+    base.push(part);
+  }
+  return base.length === 0 ? "." : base.join("/");
+};
+
+/**
  * Normalizes whitespace in source text so repository probes stay resilient
  * across formatter line wraps and indentation changes while preserving
  * identifier boundaries.
@@ -134,19 +153,6 @@ const globToRegex = (pattern: string): RegExp => {
     }
   }
   return new RegExp(`${out}$`);
-};
-
-/** Non-glob directory prefix of a glob pattern (or `"."` when the first segment has a glob). */
-const globBaseDir = (pattern: string): string => {
-  const parts = pattern.split("/");
-  const base: string[] = [];
-  for (const part of parts) {
-    if (HAS_GLOB.test(part)) {
-      break;
-    }
-    base.push(part);
-  }
-  return base.length === 0 ? "." : base.join("/");
 };
 
 /**

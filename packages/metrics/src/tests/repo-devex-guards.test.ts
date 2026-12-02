@@ -22,7 +22,7 @@ import {
 } from "../policy.ts";
 import { REPOSITORY } from "../sources.ts";
 
-const DOCS_CHECK_GREP_RE = /grep -qE '([^']+)'/;
+const DOCS_CHECK_GREP_RE = /grep -qE '([^']+)'; then\r?\n\s*DOCS_TREE=/;
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
