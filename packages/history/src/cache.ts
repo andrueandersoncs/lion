@@ -135,11 +135,16 @@ export const findStaleBuiltPackages = (
     if (srcInfo.count === 0) {
       continue;
     }
+    const pkgJsonPath = join(repository, "packages", pkg, "package.json");
+    const pkgMtime = existsSync(pkgJsonPath)
+      ? statSync(pkgJsonPath).mtimeMs
+      : 0;
+    const latestInputMtime = Math.max(srcInfo.maxMtimeMs, pkgMtime);
     const distInfo = treeFreshness(
       join(repository, "packages", pkg, "dist"),
       false
     );
-    if (distInfo.count === 0 || srcInfo.maxMtimeMs > distInfo.maxMtimeMs) {
+    if (distInfo.count === 0 || latestInputMtime > distInfo.maxMtimeMs) {
       stale.push(pkg);
     }
   }

@@ -10,6 +10,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
+import ts from "typescript";
 import { measureSource } from "./code.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
 import { SEMANTIC_UNION_MERGERS } from "./merge-driver.ts";
@@ -219,10 +220,90 @@ export interface PolicyDiffReport {
   readonly resolvedViolations: readonly PolicyViolation[];
 }
 
-const IMPORT_RE =
-  /^\s*(?:import|export)\s+(?:type\s+)?[\s\S]*?\bfrom\s+["']([^"']+)["']/gm;
-const VALUE_RELATIVE_IMPORT_RE =
-  /^\s*(?:import|export)\s+(?!type\b)[\s\S]*?\bfrom\s+["'](\.[^"']+)["']/gm;
+export interface ModuleImport {
+  readonly isTypeOnly: boolean;
+  readonly specifier: string;
+}
+
+const isImportClauseTypeOnly = (
+  clause: ts.ImportClause | undefined
+): boolean => {
+  if (clause === undefined) {
+    return false;
+  }
+  if (clause.isTypeOnly) {
+    return true;
+  }
+  if (
+    clause.name === undefined &&
+    clause.namedBindings !== undefined &&
+    ts.isNamedImports(clause.namedBindings) &&
+    clause.namedBindings.elements.length > 0
+  ) {
+    return clause.namedBindings.elements.every((el) => el.isTypeOnly);
+  }
+  return false;
+};
+
+const isExportDeclTypeOnly = (stmt: ts.ExportDeclaration): boolean => {
+  if (stmt.isTypeOnly) {
+    return true;
+  }
+  if (
+    stmt.exportClause !== undefined &&
+    ts.isNamedExports(stmt.exportClause) &&
+    stmt.exportClause.elements.length > 0
+  ) {
+    return stmt.exportClause.elements.every((el) => el.isTypeOnly);
+  }
+  return false;
+};
+
+/**
+ * Extracts all static `import` and re-exporting `export ... from` module
+ * specifiers from TypeScript/TSX source using TypeScript's AST parser,
+ * classifying type-only declarations (`import type`, `export type`, and
+ * all-`type` named bindings) accurately without regex cross-line bleed or
+ * comment/string false positives.
+ */
+export const extractModuleImports = (
+  source: string,
+  fileName = "module.ts"
+): readonly ModuleImport[] => {
+  const scriptKind = fileName.endsWith(".tsx")
+    ? ts.ScriptKind.TSX
+    : ts.ScriptKind.TS;
+  const sf = ts.createSourceFile(
+    fileName,
+    source,
+    ts.ScriptTarget.Latest,
+    false,
+    scriptKind
+  );
+  const imports: ModuleImport[] = [];
+  for (const stmt of sf.statements) {
+    if (
+      ts.isImportDeclaration(stmt) &&
+      ts.isStringLiteral(stmt.moduleSpecifier)
+    ) {
+      imports.push({
+        isTypeOnly: isImportClauseTypeOnly(stmt.importClause),
+        specifier: stmt.moduleSpecifier.text,
+      });
+    } else if (
+      ts.isExportDeclaration(stmt) &&
+      stmt.moduleSpecifier !== undefined &&
+      ts.isStringLiteral(stmt.moduleSpecifier)
+    ) {
+      imports.push({
+        isTypeOnly: isExportDeclTypeOnly(stmt),
+        specifier: stmt.moduleSpecifier.text,
+      });
+    }
+  }
+  return imports;
+};
+
 const TOOLING_SRC_DIRS = [
   "packages/metrics/src",
   "packages/history/src",
@@ -404,6 +485,31 @@ const collectReadMessages = (repoRoot: string): string[] => {
   return [...readSet];
 };
 
+const collectFileRuntimeImports = (
+  repoRoot: string,
+  absPath: string,
+  rel: string
+): RuntimeImportFact[] => {
+  const text = readFileSync(absPath, "utf8");
+  const seen = new Set<string>();
+  const edges: RuntimeImportFact[] = [];
+  for (const imp of extractModuleImports(text, rel)) {
+    if (imp.isTypeOnly || !imp.specifier.startsWith(".")) {
+      continue;
+    }
+    const resolved = resolve(dirname(absPath), imp.specifier);
+    const targetRel = relative(repoRoot, resolved).replaceAll("\\", "/");
+    if (
+      (targetRel.endsWith(".ts") || targetRel.endsWith(".tsx")) &&
+      !seen.has(targetRel)
+    ) {
+      seen.add(targetRel);
+      edges.push({ from: rel, to: targetRel });
+    }
+  }
+  return edges;
+};
+
 const collectToolingRuntimeImports = (
   repoRoot: string
 ): RuntimeImportFact[] => {
@@ -415,20 +521,7 @@ const collectToolingRuntimeImports = (
       if (rel.includes("/tests/") || rel.endsWith(".test.ts")) {
         continue;
       }
-      const text = readFileSync(absPath, "utf8");
-      const seen = new Set<string>();
-      for (const match of text.matchAll(VALUE_RELATIVE_IMPORT_RE)) {
-        const spec = match[1];
-        if (!spec) {
-          continue;
-        }
-        const resolved = resolve(dirname(absPath), spec);
-        const targetRel = relative(repoRoot, resolved).replaceAll("\\", "/");
-        if (targetRel.endsWith(".ts") && !seen.has(targetRel)) {
-          seen.add(targetRel);
-          edges.push({ from: rel, to: targetRel });
-        }
-      }
+      edges.push(...collectFileRuntimeImports(repoRoot, absPath, rel));
     }
   }
   return edges;
@@ -463,8 +556,8 @@ const collectCoreSourceData = (repoRoot: string) => {
       }
     }
     const seen = new Set<string>();
-    for (const match of text.matchAll(IMPORT_RE)) {
-      const target = match[1];
+    for (const imp of extractModuleImports(text, rel)) {
+      const target = imp.specifier;
       if (!target || seen.has(target)) {
         continue;
       }

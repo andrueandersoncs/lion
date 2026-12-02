@@ -51,18 +51,45 @@ const expressionOf = (argument: string): unknown =>
     existsSync(argument) ? readFileSync(argument, "utf8") : argument
   ) as unknown;
 
+export const EVALUATOR_COMMANDS: ReadonlySet<string> = new Set([
+  "ask",
+  "at-risk",
+  "check",
+  "plan",
+  "write",
+]);
+
+export const REEXEC_ENV_VAR = "LION_HISTORY_REEXECED";
+
+/**
+ * Returns `true` when an evaluator command just rebuilt one or more stale
+ * workspace packages and must re-exec in a fresh process so Bun loads the
+ * newly compiled `@lionlang/core/dist` instead of stale in-memory ESM exports.
+ */
+export const shouldReexecAfterAutoBuild = (
+  command: string,
+  rebuilt: readonly string[],
+  env: NodeJS.ProcessEnv = process.env
+): boolean =>
+  EVALUATOR_COMMANDS.has(command) &&
+  rebuilt.length > 0 &&
+  env[REEXEC_ENV_VAR] !== "1";
+
 /**
  * Automatically runs `bun run build` whenever any `dist/`-producing workspace
- * package is missing `dist/` or older than its non-test `src/` files so
- * `history write` and `history check` never emit false findings from stale
- * compiled outputs. Set `LION_SKIP_AUTO_BUILD=1` to bypass.
+ * package is missing `dist/` or older than its non-test `src/` or `package.json`
+ * files so history commands never evaluate stale compiled outputs. Set
+ * `LION_SKIP_AUTO_BUILD=1` to bypass.
  */
 export const ensureBuiltPackagesFresh = (
   repository: string,
   runBuild: (cwd: string) => boolean = (cwd) =>
     spawnSync("bun", ["run", "build"], { cwd, stdio: "inherit" }).status === 0
 ): { readonly ok: boolean; readonly rebuilt: readonly string[] } => {
-  if (process.env.LION_SKIP_AUTO_BUILD === "1") {
+  if (
+    process.env.LION_SKIP_AUTO_BUILD === "1" ||
+    process.env[REEXEC_ENV_VAR] === "1"
+  ) {
     return { ok: true, rebuilt: [] };
   }
   const stale = findStaleBuiltPackages(repository);
@@ -241,20 +268,44 @@ export const unexpectedNoArgCommandError = (
   return undefined;
 };
 
-if (import.meta.main) {
+const runCli = async (): Promise<void> => {
   const [command = "", ...args] = process.argv.slice(2);
   const extraError = unexpectedNoArgCommandError(command, args);
   const chosen = COMMANDS[command];
-  let effect: Effect.Effect<Outcome, unknown>;
   if (extraError !== undefined) {
-    effect = Effect.succeed({ ok: false, text: extraError });
-  } else if (chosen === undefined) {
-    effect = Effect.succeed({ ok: false, text: USAGE });
-  } else {
-    effect = chosen(args);
+    console.error(extraError);
+    process.exitCode = 1;
+    return;
   }
-  const exit = await Effect.runPromiseExit(effect);
-
+  if (chosen === undefined) {
+    console.error(USAGE);
+    process.exitCode = 1;
+    return;
+  }
+  if (EVALUATOR_COMMANDS.has(command)) {
+    const fresh = ensureBuiltPackagesFresh(REPOSITORY);
+    if (!fresh.ok) {
+      console.error(
+        `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`
+      );
+      process.exitCode = 1;
+      return;
+    }
+    if (shouldReexecAfterAutoBuild(command, fresh.rebuilt)) {
+      const reexec = spawnSync(
+        "bun",
+        ["run", import.meta.filename, ...process.argv.slice(2)],
+        {
+          cwd: process.cwd(),
+          env: { ...process.env, [REEXEC_ENV_VAR]: "1" },
+          stdio: "inherit",
+        }
+      );
+      process.exitCode = reexec.status ?? 1;
+      return;
+    }
+  }
+  const exit = await Effect.runPromiseExit(chosen(args));
   if (Exit.isSuccess(exit)) {
     (exit.value.ok ? console.log : console.error)(exit.value.text);
     process.exitCode = exit.value.ok ? 0 : 1;
@@ -263,4 +314,8 @@ if (import.meta.main) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
   }
+};
+
+if (import.meta.main) {
+  await runCli();
 }

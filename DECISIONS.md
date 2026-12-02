@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 415 questions have been decided, 214 records explain them, and of what the records assert, 1124 hold when Lion is run, 0 are broken, 586 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 416 questions have been decided, 215 records explain them, and of what the records assert, 1129 hold when Lion is run, 0 are broken, 587 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -421,6 +421,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`merge-checklist-token-probe-turbo-scoping-and-core-timeouts`](#merge-checklist-token-probe-turbo-scoping-and-core-timeouts) | `conflict-checklist-token-probe-turbo-inputs-scoping-and-scaled-core-timeouts` | [Print actionable conflict recovery checklist in merge-main, upgrade pre-commit probe to token matching, scope turbo.json test-exclusion edits in affected, and load-scale heavy core logic test timeouts](#merge-checklist-token-probe-turbo-scoping-and-core-timeouts) |
 | 2026-12-02 | [`history-auto-fresh-dist-and-dynamic-dist-cache`](#history-auto-fresh-dist-and-dynamic-dist-cache) | `dynamic-dist-staleness-auto-build-and-fingerprint` | [Eliminate stale-dist history failures via dynamic built-package freshness checks and catch direct at-risk probe regressions automatically inside history plan](#history-auto-fresh-dist-and-plan-at-risk-preflight) |
 | 2026-12-02 | [`history-plan-checks-direct-at-risk-probes-automatically`](#history-plan-checks-direct-at-risk-probes-automatically) | `inline-direct-at-risk-regression-check-in-checkPlan` | [Eliminate stale-dist history failures via dynamic built-package freshness checks and catch direct at-risk probe regressions automatically inside history plan](#history-auto-fresh-dist-and-plan-at-risk-preflight) |
+| 2026-12-02 | [`ast-import-scanner-and-history-reexec`](#ast-import-scanner-and-history-reexec) | `ts-ast-imports-and-post-build-reexec` | [Replace regex import scanners with TypeScript AST parsing and re-exec history CLI after stale dist rebuilds](#ast-import-scanner-and-history-reexec-fresh-dist) |
 
 <a id="program-representation"></a>
 
@@ -9715,3 +9716,37 @@ Recorded 2026-12-02 in `history/notes/history-auto-fresh-dist-and-plan-at-risk-p
 Now: `inline-direct-at-risk-regression-check-in-checkPlan`.
 
 - 2026-12-02 `history-plan-checks-direct-at-risk-probes-automatically`: `inline-direct-at-risk-regression-check-in-checkPlan` over `separate-optional-history-at-risk-command-only`: "Simultaneously export findDirectAtRiskProbes() and wire automatic sub-second direct file-reading at-risk probe regression checking (excluding repo/run commands and the current plan's own assertions) into checkPlan() in packages/history/src/plan.ts so history plan fails immediately with [AT-RISK] diagnostics whenever a working-tree edit breaks an existing repo probe." (`history-auto-fresh-dist-and-plan-at-risk-preflight.json`)
+
+<a id="ast-import-scanner-and-history-reexec"></a>
+
+## ast-import-scanner-and-history-reexec
+
+Now: `ts-ast-imports-and-post-build-reexec`.
+
+- 2026-12-02 `ast-import-scanner-and-history-reexec`: `ts-ast-imports-and-post-build-reexec` over `tighten-multiline-import-regex`, `dynamic-import-rewrite-across-history`: "Eliminate both failure classes at the root: (1) replace IMPORT_RE and VALUE_RELATIVE_IMPORT_RE in packages/metrics/src/policy.ts with a single TypeScript AST-based extractModuleImports helper built on ts.createSourceFile that classifies every import/export declaration with exact TypeScript type-only vs runtime semantics (including import type, export type, inline import { type A }, side-effect imports, and ignoring comments/strings); and (2) in packages/history/history.ts and packages/history/src/cache.ts, include package.json mtime in findStaleBuiltPackages, run ensureBuiltPackagesFresh before all evaluator commands (ask, at-risk, check, plan, write), and re-exec history.ts once with LION_HISTORY_REEXECED=1 whenever stale packages are rebuilt so the child process loads the newly compiled dist fresh." (`ast-import-scanner-and-history-reexec-fresh-dist.json`)
+
+<a id="ast-import-scanner-and-history-reexec-fresh-dist"></a>
+
+### Replace regex import scanners with TypeScript AST parsing and re-exec history CLI after stale dist rebuilds
+
+Recorded 2026-12-02 in `history/notes/ast-import-scanner-and-history-reexec-fresh-dist.json`.
+
+**Context.** Two root-level tooling bugs persisted beneath prior patches: (1) packages/metrics/src/policy.ts used multiline regexes (IMPORT_RE and VALUE_RELATIVE_IMPORT_RE) whose [\s\S]*? pattern bled across non-relative imports into subsequent import type statements, falsely flagging erased type-only imports as circular runtime imports (module-import-cycle) while also misclassifying inline import { type X }, comments, and template strings; and (2) packages/history/history.ts statically imports @lionlang/core/dist at module load time before ensureBuiltPackagesFresh runs, so rebuilding stale dist in-process still executes against stale in-memory ESM exports (and plan, at-risk, and ask skipped auto-refresh altogether).
+
+**Decision.** Eliminate both failure classes at the root: (1) replace IMPORT_RE and VALUE_RELATIVE_IMPORT_RE in packages/metrics/src/policy.ts with a single TypeScript AST-based extractModuleImports helper built on ts.createSourceFile that classifies every import/export declaration with exact TypeScript type-only vs runtime semantics (including import type, export type, inline import { type A }, side-effect imports, and ignoring comments/strings); and (2) in packages/history/history.ts and packages/history/src/cache.ts, include package.json mtime in findStaleBuiltPackages, run ensureBuiltPackagesFresh before all evaluator commands (ask, at-risk, check, plan, write), and re-exec history.ts once with LION_HISTORY_REEXECED=1 whenever stale packages are rebuilt so the child process loads the newly compiled dist fresh.
+
+**Consequences.** module-import-cycle and file_import in policy.ts never suffer regex cross-line bleed, comment/template false positives, or type-only misclassification across any TypeScript syntax; and every history CLI command that evaluates Lion (write, check, plan, at-risk, ask) runs against fresh compiled packages/core/dist on the very first invocation after a git pull or fast-forward merge.
+
+**Alternatives considered.**
+
+- Patch VALUE_RELATIVE_IMPORT_RE with a stricter character class instead of using TypeScript's parser. Regexes still fail on inline import { type A, type B }, block comments, template literals, and multiline destructured clauses; TypeScript is already a direct dependency of @lionlang/metrics.
+- Convert all top-level imports in packages/history/history.ts to dynamic import(). Requires restructuring transitive module imports across model.ts, pages.ts, plan.ts, and probes.ts; a guarded single re-exec (LION_HISTORY_REEXECED=1) guarantees a completely clean ESM module graph with minimal complexity.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ast-import-scanner-and-history-reexec`: `ts-ast-imports-and-post-build-reexec`. "Eliminate both failure classes at the root: (1) replace IMPORT_RE and VALUE_RELATIVE_IMPORT_RE in packages/metrics/src/policy.ts with a single TypeScript AST-based extractModuleImports helper built on ts.createSourceFile that classifies every import/export declaration with exact TypeScript type-only vs runtime semantics (including import type, export type, inline import { type A }, side-effect imports, and ignoring comments/strings); and (2) in packages/history/history.ts and packages/history/src/cache.ts, include package.json mtime in findStaleBuiltPackages, run ensureBuiltPackagesFresh before all evaluator commands (ask, at-risk, check, plan, write), and re-exec history.ts once with LION_HISTORY_REEXECED=1 whenever stale packages are rebuilt so the child process loads the newly compiled dist fresh."
+- Holds when Lion is run: rule `policy-uses-typescript-ast-for-import-scanning` holds. "(1) replace IMPORT_RE and VALUE_RELATIVE_IMPORT_RE in packages/metrics/src/policy.ts with a single TypeScript AST-based extractModuleImports helper built on ts.createSourceFile that classifies every import/export declaration with exact TypeScript type-only vs runtime semantics"
+- Holds when Lion is run: rule `history-cli-reexecs-fresh-process-after-auto-build` holds. "(2) in packages/history/history.ts and packages/history/src/cache.ts, include package.json mtime in findStaleBuiltPackages, run ensureBuiltPackagesFresh before all evaluator commands (ask, at-risk, check, plan, write), and re-exec history.ts once with LION_HISTORY_REEXECED=1 whenever stale packages are rebuilt so the child process loads the newly compiled dist fresh."
+- Holds when Lion is run: `policy-ast-import-extraction` is `ast-based`. "(1) replace IMPORT_RE and VALUE_RELATIVE_IMPORT_RE in packages/metrics/src/policy.ts with a single TypeScript AST-based extractModuleImports helper built on ts.createSourceFile that classifies every import/export declaration with exact TypeScript type-only vs runtime semantics"
+- Holds when Lion is run: `history-reexec-on-stale-dist-rebuild` is `reexecs`. "(2) in packages/history/history.ts and packages/history/src/cache.ts, include package.json mtime in findStaleBuiltPackages, run ensureBuiltPackagesFresh before all evaluator commands (ask, at-risk, check, plan, write), and re-exec history.ts once with LION_HISTORY_REEXECED=1 whenever stale packages are rebuilt so the child process loads the newly compiled dist fresh."
+- Holds when Lion is run: `ast-module-import-extractor` exists. "replace IMPORT_RE and VALUE_RELATIVE_IMPORT_RE in packages/metrics/src/policy.ts with a single TypeScript AST-based extractModuleImports helper built on ts.createSourceFile"
