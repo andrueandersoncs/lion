@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 319 questions have been decided, 164 records explain them, and of what the records assert, 831 hold when Lion is run, 0 are broken, 490 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 323 questions have been decided, 165 records explain them, and of what the records assert, 839 hold when Lion is run, 0 are broken, 494 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -318,6 +318,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`affected-non-runtime-root-files`](#affected-non-runtime-root-files) | `exclude-declared-non-runtime-root-files-in-affected-rules` | [Exclude non-runtime root files from affected blast radius and shard interop grid tests](#affected-root-and-grid-sharding) |
 | 2026-12-02 | [`grid-sharding-and-slow-test-headroom`](#grid-sharding-and-slow-test-headroom) | `shard-grid-property-and-use-trace-scaled-timeouts` | [Exclude non-runtime root files from affected blast radius and shard interop grid tests](#affected-root-and-grid-sharding) |
 | 2026-12-02 | [`research-single-process-replay-and-ontology`](#research-single-process-replay-and-ontology) | `single-cli-batch-replay-and-decision-coupled-ontology` | [Single-process batch replay in lion-research and decision-coupled research ontology](#research-single-process-replay-and-ontology) |
+| 2026-12-02 | [`auto-discoverable-lion-skills`](#auto-discoverable-lion-skills) | `relative-symlinks-in-agent-and-claude-skill-dirs` | [Mandatory Lion research persistence, auto-discovered skills, prose line arrays in docs-model, and self-building docs script](#research-and-docs-friction-fixes) |
+| 2026-12-02 | [`docs-model-prose-line-arrays`](#docs-model-prose-line-arrays) | `accept-string-or-line-array-in-render-repo` | [Mandatory Lion research persistence, auto-discovered skills, prose line arrays in docs-model, and self-building docs script](#research-and-docs-friction-fixes) |
+| 2026-12-02 | [`research-persistence-mandate`](#research-persistence-mandate) | `mandate-research-model-persistence-in-agents-and-guidelines` | [Mandatory Lion research persistence, auto-discovered skills, prose line arrays in docs-model, and self-building docs script](#research-and-docs-friction-fixes) |
+| 2026-12-02 | [`self-building-docs-script`](#self-building-docs-script) | `turbo-prebuild-core-and-ui-before-site-runtime-docs` | [Mandatory Lion research persistence, auto-discovered skills, prose line arrays in docs-model, and self-building docs script](#research-and-docs-friction-fixes) |
 | 2026-12-02 | [`why-suspended-lambda-affected-only-and-docs-build`](#why-suspended-lambda-affected-only-and-docs-build) | `treat-suspended-lambdas-like-functions-in-has-unbound-plus-affected-only-and-turbo-docs` | [Fix why with suspended lambdas (db/as-of), add affected --map --only, scale grid.test.ts timeout under load, and auto-build dependencies in bun run docs](#why-suspended-lambda-affected-only-and-docs-build) |
 | 2026-12-02 | [`metrics-git-reach-scoping`](#metrics-git-reach-scoping) | `target-scoped-git-invocations` | [Repository-scoped git reach tracing and preloaded LogicDatabase cloning for skill tests](#metrics-reach-and-skill-preload) |
 | 2026-12-02 | [`metrics-skill-database-preload`](#metrics-skill-database-preload) | `preloaded-core-database-clone` | [Repository-scoped git reach tracing and preloaded LogicDatabase cloning for skill tests](#metrics-reach-and-skill-preload) |
@@ -7338,6 +7342,70 @@ Recorded 2026-12-02 in `history/notes/research-single-process-replay-and-ontolog
 - Holds when Lion is run: rule `research-replay-single-invocation-and-typed-ontology` holds. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
 - Holds when Lion is run: `research-replay-batch-mode` is `single-invocation`. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
 - Holds when Lion is run: `research-ontology-composability-complexity` is `decision-coupled`. "Update `skills/lion-research/scripts/replay.mjs` (`replaySteps`) to pass all step files in a single `lion` CLI invocation against one in-memory database (falling back to step-by-step invocations only if an older CLI rejects multiple file arguments or fails without naming a step), and upgrade `research/steps/01-frame.src.json` with typed caveats (`concern_meta`), `disables` → `breaks_composability` (`defer (breaks composability)`), `duplicates` → `unmitigated_complexity` (`defer (high complexity)`), `needs_gate`/`mitigation`, and `alternative_in_lion`."
+
+<a id="auto-discoverable-lion-skills"></a>
+
+## auto-discoverable-lion-skills
+
+Now: `relative-symlinks-in-agent-and-claude-skill-dirs`.
+
+- 2026-12-02 `auto-discoverable-lion-skills`: `relative-symlinks-in-agent-and-claude-skill-dirs` over `duplicate-skill-directories`: "symlink `lion-research` and `lion-reasoning` from `skills/` into both `.agents/skills/` and `.claude/skills/`" (`research-and-docs-friction-fixes.json`)
+
+<a id="research-and-docs-friction-fixes"></a>
+
+### Mandatory Lion research persistence, auto-discovered skills, prose line arrays in docs-model, and self-building docs script
+
+Recorded 2026-12-02 in `history/notes/research-and-docs-friction-fixes.json`.
+
+**Context.** Evaluating an external article for Lion surfaced four workflow friction points: (1) `AGENTS.md`, `CLAUDE.md`, and `guidelines/researching.md` framed research as opt-in ('before any research run') rather than mandating that all Lion-relevant research be executed via `skills/lion-research/SKILL.md` and stored in `research/`; (2) `skills/lion-research` and `skills/lion-reasoning` lived only under `skills/`, not `.agents/skills/` or `.claude/skills/`, so agents did not auto-discover them at session start; (3) `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` embedded multi-kilobyte Markdown documents as single-line `\n`-escaped JSON strings, making quote escaping error-prone; and (4) `bun run docs` bypassed Turbo (`bun run --cwd packages/site-runtime docs`), failing in fresh worktrees until `@lionlang/core` and `@lionlang/ui` were manually built.
+
+**Decision.** Resolve all four friction areas together: (1) update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md`, `CLAUDE.md`, and `guidelines/researching.md` under the 200-line ceiling) to mandate that all Lion-relevant research be run via `skills/lion-research/SKILL.md` and persisted in `research/`; (2) symlink `lion-research` and `lion-reasoning` from `skills/` into both `.agents/skills/` and `.claude/skills/`; (3) add a `ProseText` schema in `docs-model/schema.json` and a `prose-text` helper in `docs-model/render-repo.json` accepting either a string or an array of lines joined with `\n`, and convert `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` to clean JSON line arrays; and (4) define a `docs` task (`dependsOn: ["^build"]`, `cache: false`) in `turbo.json` and update root `package.json`'s `docs` script to run `turbo build --filter=@lionlang/core --filter=@lionlang/ui && bun run --cwd packages/site-runtime docs` so both `bun run docs` and `bun run docs --check` succeed in fresh worktrees.
+
+**Consequences.** Agents automatically discover `lion-research` and `lion-reasoning` at session start and receive an explicit mandate to persist all Lion-relevant research in `research/`. Editing repository guidelines and agent instructions in `docs-model/repo/` becomes line-diffable without manual `\n` escaping while remaining backward-compatible with string bodies. Running `bun run docs` or `bun run docs --check` in a fresh worktree builds `@lionlang/core` and `@lionlang/ui` automatically via Turbo (replaying from Turbo cache in ~100ms when warm).
+
+**Alternatives considered.**
+
+- Copy `skills/lion-research` and `skills/lion-reasoning` into `.agents/skills/` instead of symlinking. Duplicating the skill directories causes drift between `skills/` and `.agents/skills/`; relative symlinks match `.claude/skills/debug-mode` and keep `skills/` as the single source of truth.
+- Change root `package.json` `docs` script to `turbo docs --filter=@lionlang/site-runtime`. `bun run regen --check` invokes `bun run docs --check`, which passes `--check` directly to the root script; chaining `turbo build --filter=@lionlang/core --filter=@lionlang/ui && bun run --cwd packages/site-runtime docs` preserves flag forwarding while ensuring workspace dependencies are built.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-persistence-mandate`: `mandate-research-model-persistence-in-agents-and-guidelines`. "update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md`, `CLAUDE.md`, and `guidelines/researching.md` under the 200-line ceiling) to mandate that all Lion-relevant research be run via `skills/lion-research/SKILL.md` and persisted in `research/`"
+- Holds when Lion is run: `lion-skills-discoverable-in-agent-roots` is `discoverable`. "symlink `lion-research` and `lion-reasoning` from `skills/` into both `.agents/skills/` and `.claude/skills/`"
+- Holds when Lion is run: `docs-model-prose-line-arrays` is `supported`. "add a `ProseText` schema in `docs-model/schema.json` and a `prose-text` helper in `docs-model/render-repo.json` accepting either a string or an array of lines joined with `\n`, and convert `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` to clean JSON line arrays"
+- Holds when Lion is run: `docs-script-builds-workspace-deps` is `self-building`. "define a `docs` task (`dependsOn: ["^build"]`, `cache: false`) in `turbo.json` and update root `package.json`'s `docs` script to run `turbo build --filter=@lionlang/core --filter=@lionlang/ui && bun run --cwd packages/site-runtime docs` so both `bun run docs` and `bun run docs --check` succeed in fresh worktrees"
+- Stated, not checked by running Lion: decided `auto-discoverable-lion-skills`: `relative-symlinks-in-agent-and-claude-skill-dirs`. "symlink `lion-research` and `lion-reasoning` from `skills/` into both `.agents/skills/` and `.claude/skills/`"
+- Stated, not checked by running Lion: decided `docs-model-prose-line-arrays`: `accept-string-or-line-array-in-render-repo`. "add a `ProseText` schema in `docs-model/schema.json` and a `prose-text` helper in `docs-model/render-repo.json` accepting either a string or an array of lines joined with `\n`, and convert `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` to clean JSON line arrays"
+- Stated, not checked by running Lion: decided `self-building-docs-script`: `turbo-prebuild-core-and-ui-before-site-runtime-docs`. "define a `docs` task (`dependsOn: ["^build"]`, `cache: false`) in `turbo.json` and update root `package.json`'s `docs` script to run `turbo build --filter=@lionlang/core --filter=@lionlang/ui && bun run --cwd packages/site-runtime docs` so both `bun run docs` and `bun run docs --check` succeed in fresh worktrees"
+- Holds when Lion is run: rule `all-lion-research-persisted-in-research-model` holds. "update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md`, `CLAUDE.md`, and `guidelines/researching.md` under the 200-line ceiling) to mandate that all Lion-relevant research be run via `skills/lion-research/SKILL.md` and persisted in `research/`"
+- Holds when Lion is run: rule `lion-skills-linked-in-agent-skill-roots` holds. "symlink `lion-research` and `lion-reasoning` from `skills/` into both `.agents/skills/` and `.claude/skills/`"
+- Holds when Lion is run: rule `docs-model-accepts-prose-line-arrays` holds. "add a `ProseText` schema in `docs-model/schema.json` and a `prose-text` helper in `docs-model/render-repo.json` accepting either a string or an array of lines joined with `\n`, and convert `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` to clean JSON line arrays"
+- Holds when Lion is run: rule `docs-script-builds-workspace-deps` holds. "define a `docs` task (`dependsOn: ["^build"]`, `cache: false`) in `turbo.json` and update root `package.json`'s `docs` script to run `turbo build --filter=@lionlang/core --filter=@lionlang/ui && bun run --cwd packages/site-runtime docs` so both `bun run docs` and `bun run docs --check` succeed in fresh worktrees"
+- Holds when Lion is run: `research-persistence-mandated` is `mandated`. "update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md`, `CLAUDE.md`, and `guidelines/researching.md` under the 200-line ceiling) to mandate that all Lion-relevant research be run via `skills/lion-research/SKILL.md` and persisted in `research/`"
+
+<a id="docs-model-prose-line-arrays"></a>
+
+## docs-model-prose-line-arrays
+
+Now: `accept-string-or-line-array-in-render-repo`.
+
+- 2026-12-02 `docs-model-prose-line-arrays`: `accept-string-or-line-array-in-render-repo` over `single-line-escaped-markdown-strings`: "add a `ProseText` schema in `docs-model/schema.json` and a `prose-text` helper in `docs-model/render-repo.json` accepting either a string or an array of lines joined with `\n`, and convert `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` to clean JSON line arrays" (`research-and-docs-friction-fixes.json`)
+
+<a id="research-persistence-mandate"></a>
+
+## research-persistence-mandate
+
+Now: `mandate-research-model-persistence-in-agents-and-guidelines`.
+
+- 2026-12-02 `research-persistence-mandate`: `mandate-research-model-persistence-in-agents-and-guidelines` over `leave-research-model-opt-in`: "update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md`, `CLAUDE.md`, and `guidelines/researching.md` under the 200-line ceiling) to mandate that all Lion-relevant research be run via `skills/lion-research/SKILL.md` and persisted in `research/`" (`research-and-docs-friction-fixes.json`)
+
+<a id="self-building-docs-script"></a>
+
+## self-building-docs-script
+
+Now: `turbo-prebuild-core-and-ui-before-site-runtime-docs`.
+
+- 2026-12-02 `self-building-docs-script`: `turbo-prebuild-core-and-ui-before-site-runtime-docs` over `bare-cwd-docs-script`, `turbo-docs-losing-check-flag`: "define a `docs` task (`dependsOn: ["^build"]`, `cache: false`) in `turbo.json` and update root `package.json`'s `docs` script to run `turbo build --filter=@lionlang/core --filter=@lionlang/ui && bun run --cwd packages/site-runtime docs` so both `bun run docs` and `bun run docs --check` succeed in fresh worktrees" (`research-and-docs-friction-fixes.json`)
 
 <a id="why-suspended-lambda-affected-only-and-docs-build"></a>
 

@@ -1,0 +1,144 @@
+{
+  "sources": [
+    {
+      "id": "lion-probes-st-2026-12-02",
+      "url": "file://research/probes/run.mjs",
+      "title": "Lion probes for set-theory-to-type-theory analysis (sorted exists binders, schema/allOf order, function and dependent schemas, unchecked symmetry soundness, encoding collisions, and proof transport) at 3e40cdf",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261202083800
+    }
+  ],
+  "claims": [
+    {
+      "id": "st-p1",
+      "source": "lion-probes-st-2026-12-02",
+      "quote": "\"allOf pred-first symbolic find\": [\n    1,\n    2,\n    3\n  ]",
+      "says": {
+        "lion": "order-independent schema/allOf combining a predicate before a carrier type",
+        "has": true
+      },
+      "where": "program st-sorted-exists-allof.json"
+    },
+    {
+      "id": "st-p2",
+      "source": "lion-probes-st-2026-12-02",
+      "quote": "\"exists typed binder\": \"[\\\"exists\\\",[[\\\"?x\\\",\\\"value/integer?\\\"]],[\\\"number/equals?\\\",\\\"?x\\\",5]] is not a well-formed exists form: exists takes a list of variables and a goal, as in [\\\"exists\\\", [\\\"?m\\\"], [\\\"mother\\\", \\\"ben\\\", \\\"?m\\\"]].\"",
+      "says": {
+        "lion": "sorted quantifier binders pairing variables with carrier schemas in exists",
+        "has": false
+      },
+      "where": "program st-sorted-exists-allof.json"
+    },
+    {
+      "id": "st-p3",
+      "source": "lion-probes-st-2026-12-02",
+      "quote": "\"bare predicate alone in symbolic find\": \"?x is a value no goal binds, and its schema cannot stand for it: [\\\"lambda\\\",[\\\"n\\\"],[\\\"number/greaterThan\\\",\\\"n\\\",0]] is a predicate, which says neither which values it accepts nor what kind they are.\"",
+      "says": {
+        "lion": "explicit separation between structural carrier typing and material subset predicates in logic goals",
+        "has": false
+      },
+      "where": "program st-sorted-exists-allof.json"
+    },
+    {
+      "id": "st-p4",
+      "source": "lion-probes-st-2026-12-02",
+      "quote": "\"schema/fn exists\": \"Nothing is bound to \\\"schema/fn\\\". Other names begin with \\\"schema/\\\", so it reads as a misspelled name. To mean the string itself, write [\\\"quote\\\", \\\"schema/fn\\\"].\"",
+      "says": {
+        "lion": "first-class function schema constructor supporting higher-order contracts and function quantification",
+        "has": false
+      },
+      "where": "program st-fn-dependent-schema.json"
+    },
+    {
+      "id": "st-p5",
+      "source": "lion-probes-st-2026-12-02",
+      "quote": "\"dependent return contract referencing parameter\": \"6 does not fit [\\\"lambda\\\",[\\\"out\\\"],[\\\"number/greaterThan\\\",\\\"out\\\",\\\"n\\\"]].\"",
+      "says": {
+        "lion": "dependent return contracts and record schemas whose later constraints reference earlier parameters or fields",
+        "has": false
+      },
+      "where": "program st-fn-dependent-schema.json"
+    },
+    {
+      "id": "st-p6",
+      "source": "lion-probes-st-2026-12-02",
+      "quote": "\"plain record collides with quantity/add\": {\n    \"value\": 200,\n    \"unit\": {\n      \"m\": 1\n    }\n  }",
+      "says": {
+        "lion": "opaque domain types preventing accidental raw-JSON representation collisions",
+        "has": false
+      },
+      "where": "program st-encoding-leaks.json"
+    },
+    {
+      "id": "st-p7",
+      "source": "lion-probes-st-2026-12-02",
+      "quote": "\"liveness without symmetry detects bad state\": false,\n  \"liveness with unchecked symmetry on asymmetric step\": true",
+      "says": {
+        "lion": "type-enforced permutation invariance making symmetry reduction sound by construction",
+        "has": false
+      },
+      "where": "program st-encoding-leaks.json: asymmetric step reaches bad=true (holds=false without symmetry), yet unchecked symmetry canonicalizer silently returns holds=true"
+    },
+    {
+      "id": "st-p8",
+      "source": "lion-probes-st-2026-12-02",
+      "quote": "\"proof/valid? rejects forged plain JSON proof\": false",
+      "says": {
+        "lion": "a proof a small checker can recheck",
+        "has": true
+      },
+      "where": "program st-encoding-leaks.json"
+    },
+    {
+      "id": "st-p9",
+      "source": "lion-probes-st-2026-12-02",
+      "quote": "\"proof/transport exists\": \"Nothing is bound to \\\"proof/transport\\\". Other names begin with \\\"proof/\\\", so it reads as a misspelled name. To mean the string itself, write [\\\"quote\\\", \\\"proof/transport\\\"].\"",
+      "says": {
+        "lion": "kernel-checked proof transport across verified refinements or schema equivalences",
+        "has": false
+      },
+      "where": "program st-proof-transport.json"
+    },
+    {
+      "id": "st-p10",
+      "source": "lion-probes-st-2026-12-02",
+      "quote": "\"abstract invariant proved\": true,\n  \"abstract invariant valid\": true,\n  \"refinement holds\": true,\n  \"refinement valid\": true",
+      "says": {
+        "lion": "representation-independent verification decoupling clean abstract specs from optimized concrete implementations",
+        "has": false
+      },
+      "where": "program st-proof-transport.json: abstract invariant and refinement certify separately, but no kernel transport lifts the abstract proof onto the concrete model"
+    },
+    {
+      "id": "st-p11",
+      "source": "lion-probes-st-2026-12-02",
+      "quote": "\"schema/fits? returns plain boolean\": true,\n  \"schema/problems empty on success\": []",
+      "says": {
+        "lion": "automatically derived structural recursors and induction principles from inductive schema declarations",
+        "has": false
+      },
+      "where": "program st-proof-witness-and-hsets.json: schemas are boolean predicates over JSON rather than inductive declarations emitting canonical recursors"
+    },
+    {
+      "id": "st-p12",
+      "source": "lion-probes-st-2026-12-02",
+      "quote": "\"h-set structural equality on JSON\": true,\n  \"no function extensionality on identical lambdas\": false",
+      "says": {
+        "lion": "single algebraic descriptor driving fitting, listing, match exhaustiveness, and SMT ADTs",
+        "has": false
+      },
+      "where": "program st-proof-witness-and-hsets.json: schema semantics remain split across fit, listing, inclusion, symbols, induction, and smt specs"
+    },
+    {
+      "id": "st-p13",
+      "source": "lion-probes-st-2026-12-02",
+      "quote": "\"no function extensionality on identical lambdas\": false",
+      "says": {
+        "lion": "function extensionality",
+        "has": false
+      },
+      "where": "program st-proof-witness-and-hsets.json"
+    }
+  ]
+}

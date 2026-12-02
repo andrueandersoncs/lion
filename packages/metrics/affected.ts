@@ -45,6 +45,7 @@ import {
   pick,
   type Reached,
   type ReachMap,
+  readWorkingTreeEntry,
 } from "./src/affected.ts";
 import { probeReads, rulePredictions } from "./src/at-risk.ts";
 import { copyWorkingTree, removeCheckout } from "./src/checkout.ts";
@@ -132,11 +133,9 @@ const shown = (ref: string, path: string): string | undefined => {
   return ran.status === 0 ? ran.stdout : undefined;
 };
 
-/** A file's text in the working tree, or none where it is gone. */
-const onDisk = (path: string): string | undefined => {
-  const full = join(REPOSITORY, path);
-  return existsSync(full) ? readFileSync(full, "utf8") : undefined;
-};
+/** A file's text in the working tree, or symlink target / none where absent. */
+const onDisk = (path: string): string | undefined =>
+  readWorkingTreeEntry(join(REPOSITORY, path));
 
 /** Classifies root JSON config edits (`package.json`, `turbo.json`) whose diff is scoped to specific packages. */
 const scopedRootsOf = (
