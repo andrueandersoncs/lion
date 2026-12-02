@@ -12,6 +12,7 @@ import { Arbitrary, Effect, Schema } from "effect";
 import {
   type Change,
   type Checked,
+  classifyMergeFiles,
   classifyScopedRootChange,
   isNonRuntimeRootFile,
   isRuntimeRootFile,
@@ -1535,5 +1536,106 @@ describe("scoped reads_repository checks", () => {
         expect(READS_SCOPE_MAP.has(artifactsCheck)).toBe(true);
       }),
     { arbitrary: { runs: 20 } }
+  );
+});
+
+describe("merge-commit diff scoping (merge_change)", () => {
+  it.prop(
+    "classifyMergeFiles keeps conflict = (headToWt intersect mergeHeadToWt) union untracked",
+    {
+      headToWt: someOf(["a.ts", "b.ts", "c.ts", "CHANGELOG.md"]),
+      mergeBaseToHead: someOf(["a.ts", "b.ts", "CHANGELOG.md"]),
+      mergeBaseToMergeHead: someOf(["b.ts", "c.ts", "package.json"]),
+      mergeHeadToWt: someOf(["a.ts", "b.ts", "c.ts", "CHANGELOG.md"]),
+      untracked: someOf(["new.ts", "c.ts"]),
+    },
+    (input) => {
+      const got = classifyMergeFiles(input);
+      const mergeHeadSet = new Set(input.mergeHeadToWt);
+      const expectedConflict = [
+        ...new Set([
+          ...input.headToWt.filter((f) => mergeHeadSet.has(f)),
+          ...input.untracked,
+        ]),
+      ].sort();
+      expect(got.conflict).toEqual(expectedConflict);
+      expect(got.head).toEqual([...new Set(input.mergeBaseToHead)].sort());
+      expect(got.other).toEqual(
+        [...new Set(input.mergeBaseToMergeHead)].sort()
+      );
+    },
+    { arbitrary: { runs: 80 } }
+  );
+
+  it.effect.prop(
+    "derives merge picked tests as picked(conflict) union (picked(head) intersect picked(other)), skipping unrelated core tests when main edits root package.json",
+    {
+      conflictFiles: someOf(["packages/a/src/one.ts", "packages/b/src/two.ts"]),
+      headFiles: someOf(["packages/a/src/one.ts", "packages/b/src/two.ts"]),
+      otherEditsRoot: Arbitrary.schema(Schema.Boolean),
+      otherFiles: someOf(["packages/a/src/one.ts", "packages/b/src/two.ts"]),
+    },
+    ({ conflictFiles, headFiles, otherEditsRoot, otherFiles }) =>
+      Effect.gen(function* () {
+        const m: ReachMap = {
+          commit: "c0",
+          tests: [
+            {
+              package: "packages/a",
+              packages: [],
+              reaches: ["packages/a/src/one.ts"],
+              repository: false,
+              seconds: 5,
+              test: "packages/a/src/tests/one.test.ts",
+            },
+            {
+              package: "packages/b",
+              packages: [],
+              reaches: ["packages/b/src/two.ts"],
+              repository: false,
+              seconds: 5,
+              test: "packages/b/src/tests/two.test.ts",
+            },
+          ],
+        };
+        const mergedOther = otherEditsRoot
+          ? [...otherFiles, "package.json"]
+          : otherFiles;
+        const evaluator = yield* Effect.promise(() => lion);
+        const got = yield* pick(
+          evaluator,
+          m,
+          [
+            { files: conflictFiles, id: "mc" },
+            { files: headFiles, id: "mh" },
+            { files: mergedOther, id: "mo" },
+          ],
+          [],
+          [],
+          undefined,
+          [{ conflict: "mc", head: "mh", id: "now", other: "mo" }]
+        );
+        const pc = new Set(got.tests.mc ?? []);
+        const ph = new Set(got.tests.mh ?? []);
+        const po = new Set(got.tests.mo ?? []);
+        const expected = [
+          ...new Set([...pc, ...[...ph].filter((t) => po.has(t))]),
+        ].sort();
+        expect(got.tests.now ?? []).toEqual(expected);
+
+        // When HEAD only touched package a, MERGE_HEAD touched root package.json,
+        // and there are no conflicts in b, package b's test must NOT be picked.
+        if (
+          otherEditsRoot &&
+          headFiles.length === 1 &&
+          headFiles[0] === "packages/a/src/one.ts" &&
+          conflictFiles.length === 0
+        ) {
+          expect(got.tests.now ?? []).toEqual([
+            "packages/a/src/tests/one.test.ts",
+          ]);
+        }
+      }),
+    { arbitrary: { runs: 60 } }
   );
 });

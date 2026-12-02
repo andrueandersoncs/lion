@@ -12,8 +12,10 @@ import {
   type Change,
   type Checked,
   checkedOf,
+  classifyMergeFiles,
   classifyScopedRootChange,
   isRuntimeRootFile,
+  type MergeSpec,
   type Picked,
   packageFolder,
   pick,
@@ -280,7 +282,8 @@ const median = (values: readonly number[]) => {
 interface Context {
   readonly ask: (
     changes: readonly Change[],
-    asMutations?: boolean
+    asMutations?: boolean,
+    merges?: readonly MergeSpec[]
   ) => Promise<Picked>;
   readonly byFunctions: boolean;
   readonly byTest: ReadonlyMap<string, Reached>;
@@ -576,22 +579,137 @@ const nowSpine = async (options: AffectedCliOptions) => {
   }
 };
 
+/** Detects an active 2-parent merge commit (`MERGE_HEAD` + `merge-base`). */
+const detectLiveMerge = ():
+  | { readonly mergeBase: string; readonly mergeHead: string }
+  | undefined => {
+  const headCheck = spawnSync(
+    "git",
+    ["rev-parse", "--verify", "-q", "MERGE_HEAD"],
+    {
+      cwd: REPOSITORY,
+      encoding: "utf8",
+    }
+  );
+  if (headCheck.status !== 0) {
+    return undefined;
+  }
+  const mergeHead = headCheck.stdout.trim();
+  const baseCheck = spawnSync("git", ["merge-base", "HEAD", mergeHead], {
+    cwd: REPOSITORY,
+    encoding: "utf8",
+  });
+  if (baseCheck.status !== 0) {
+    return undefined;
+  }
+  const mergeBase = baseCheck.stdout.trim();
+  return mergeHead.length > 0 && mergeBase.length > 0
+    ? { mergeBase, mergeHead }
+    : undefined;
+};
+
+/** Builds the 3-way merge changes + `MergeSpec` for an active merge commit. */
+const buildMergeChanges = (
+  map: ReachMap,
+  byFunctions: boolean,
+  mergeBase: string,
+  mergeHead: string
+): {
+  readonly changes: readonly Change[];
+  readonly conflictChange: Change;
+  readonly counts: {
+    readonly conflict: number;
+    readonly head: number;
+    readonly other: number;
+  };
+  readonly spec: MergeSpec;
+} => {
+  const sets = classifyMergeFiles({
+    headToWt: git("diff", "--name-only", "HEAD"),
+    mergeBaseToHead: git("diff", "--name-only", mergeBase, "HEAD"),
+    mergeBaseToMergeHead: git("diff", "--name-only", mergeBase, mergeHead),
+    mergeHeadToWt: git("diff", "--name-only", mergeHead),
+    untracked: git("ls-files", "--others", "--exclude-standard"),
+  });
+  const conflictFiles = expandSpecTargets(sets.conflict);
+  const headFiles = expandSpecTargets(sets.head);
+  const otherFiles = expandSpecTargets(sets.other);
+  const conflictChange = changeOf(
+    "merge_conflict",
+    conflictFiles,
+    "HEAD",
+    map,
+    byFunctions
+  );
+  const headChange = changeOf(
+    "merge_head",
+    headFiles,
+    mergeBase,
+    map,
+    byFunctions,
+    "HEAD"
+  );
+  const otherChange = changeOf(
+    "merge_other",
+    otherFiles,
+    mergeBase,
+    map,
+    byFunctions,
+    mergeHead
+  );
+  return {
+    changes: [conflictChange, headChange, otherChange],
+    conflictChange,
+    counts: {
+      conflict: conflictFiles.length,
+      head: headFiles.length,
+      other: otherFiles.length,
+    },
+    spec: {
+      conflict: "merge_conflict",
+      head: "merge_head",
+      id: "now",
+      other: "merge_other",
+    },
+  };
+};
+
 /** Says what the changes since a commit reach, and runs it when asked. */
 const now = async (
   { ask, byFunctions, byTest, checked, map }: Context,
   options: AffectedCliOptions
 ) => {
-  const ref = options.against ?? "HEAD";
-  const files = changedSince(ref);
-  const change = changeOf("now", files, ref, map, byFunctions);
-  if (change.files.length === 0) {
-    console.log(`Nothing changed since ${ref}.`);
-    return;
+  const explicitAgainst = options.against;
+  const ref = explicitAgainst ?? "HEAD";
+  const liveMerge =
+    explicitAgainst === undefined ? detectLiveMerge() : undefined;
+
+  let picked: Picked;
+  let change: Change;
+  let header: string;
+  if (liveMerge === undefined) {
+    const files = changedSince(ref);
+    change = changeOf("now", files, ref, map, byFunctions);
+    if (change.files.length === 0) {
+      console.log(`Nothing changed since ${ref}.`);
+      return;
+    }
+    picked = await ask([change]);
+    header = `${change.files.length} files changed since ${ref}.`;
+  } else {
+    const merge = buildMergeChanges(
+      map,
+      byFunctions,
+      liveMerge.mergeBase,
+      liveMerge.mergeHead
+    );
+    change = merge.conflictChange;
+    picked = await ask(merge.changes, false, [merge.spec]);
+    header = `Merge commit (HEAD + ${liveMerge.mergeHead.slice(0, 7)}): ${merge.counts.conflict} conflict/edited, ${merge.counts.head} HEAD-branch, ${merge.counts.other} MERGE_HEAD-branch files.`;
   }
-  const picked = await ask([change]);
   const tests = (picked.tests.now ?? []).flatMap((t) => byTest.get(t) ?? []);
   console.log(
-    `${change.files.length} files changed since ${ref}. They reach ${tests.length} of ${map.tests.length} test files and checks, ${Math.round(seconds(tests))} of ${Math.round(seconds(map.tests))} s, and ${(picked.mutations.now ?? []).length} of ${checked.length} mutations.`
+    `${header} They reach ${tests.length} of ${map.tests.length} test files and checks, ${Math.round(seconds(tests))} of ${Math.round(seconds(map.tests))} s, and ${(picked.mutations.now ?? []).length} of ${checked.length} mutations.`
   );
   const risked = picked.atRisk.now ?? [];
   console.log(
@@ -600,9 +718,16 @@ const now = async (
       : `They put ${risked.length} rules of the project record at risk, whose probes read what they changed: ${risked.join(", ")}.`
   );
   const packages = new Set(map.tests.map((t) => t.package));
+  const scopedByFile = new Map(change.scopedRoot ?? []);
   const reachOf = (file: string) => {
     if ([...packages].some((p) => file.startsWith(`${p}/`))) {
       return "its package's tests run";
+    }
+    const scopedPackages = scopedByFile.get(file);
+    if (scopedPackages !== undefined) {
+      return scopedPackages.length === 0
+        ? "only the tests that run git reach it"
+        : `scoped tests in ${scopedPackages.join(", ")} run`;
     }
     return isRuntimeRootFile(file)
       ? "every test runs"
@@ -780,12 +905,20 @@ export const runAffectedCli = async (
       : checkedOf(mutation)
   );
   const context: Context = {
-    ask: (changes, asMutations = false) =>
+    ask: (changes, asMutations = false, merges = []) =>
       Effect.runPromise(
-        pick(lion, map, changes, checked, asMutations ? checked : [], {
-          predicts: rulePredictions(REPOSITORY),
-          reads: probeReads(REPOSITORY),
-        })
+        pick(
+          lion,
+          map,
+          changes,
+          checked,
+          asMutations ? checked : [],
+          {
+            predicts: rulePredictions(REPOSITORY),
+            reads: probeReads(REPOSITORY),
+          },
+          merges
+        )
       ),
     byFunctions,
     byTest: new Map(map.tests.map((t) => [t.test, t])),

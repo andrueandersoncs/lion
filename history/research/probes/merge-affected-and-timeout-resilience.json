@@ -1,0 +1,136 @@
+[
+  {
+    "feature": "affected-merge-commit-scoping",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "rules", ["repo/read", "packages/metrics/src/affected.json"]],
+      ["define", "src", ["repo/read", "packages/metrics/src/affected.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "and",
+        ["string/includes", "rules", "merge_change"],
+        ["string/includes", "src", "classifyMergeFiles"],
+        ["string/includes", "cli", "MERGE_HEAD"]
+      ]
+    ]
+  },
+  {
+    "case": "affected-merge-commit-scoping",
+    "area": "process",
+    "program": [
+      "begin",
+      ["define", "rules", ["repo/read", "packages/metrics/src/affected.json"]],
+      ["define", "src", ["repo/read", "packages/metrics/src/affected.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rules", "merge_change"],
+            ["string/includes", "src", "classifyMergeFiles"],
+            ["string/includes", "cli", "MERGE_HEAD"]
+          ],
+          "supported"
+        ],
+        ["else", "missing"]
+      ]
+    ]
+  },
+  {
+    "feature": "vitest-load-scaled-timeout",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "shared", ["repo/read", "vitest.shared.ts"]],
+      [
+        "and",
+        ["string/includes", "shared", "computeSharedVitestConfig"],
+        ["string/includes", "shared", "timeoutScale"]
+      ]
+    ]
+  },
+  {
+    "case": "vitest-load-scaled-timeout-and-preloaded-research-db",
+    "area": "process",
+    "program": [
+      "begin",
+      ["define", "shared", ["repo/read", "vitest.shared.ts"]],
+      [
+        "define",
+        "researchTest",
+        ["repo/read", "packages/history/src/tests/research.test.ts"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "shared", "computeSharedVitestConfig"],
+            ["string/includes", "shared", "timeoutScale"],
+            ["string/includes", "researchTest", "copyOf(baseDb"]
+          ],
+          "supported"
+        ],
+        ["else", "missing"]
+      ]
+    ]
+  },
+  {
+    "feature": "worktree-safe-merge-main-cli",
+    "kind": "capability",
+    "program": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "begin",
+          ["define", "lib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
+          ["define", "cli", ["repo/read", "packages/metrics/merge-main.ts"]],
+          ["define", "rootPkg", ["repo/read", "package.json"]],
+          [
+            "and",
+            ["string/includes", "lib", "evaluateMergeReadiness"],
+            ["string/includes", "cli", "installMergeDriver"],
+            ["string/includes", "rootPkg", "\"merge-main\""]
+          ]
+        ]
+      ],
+      ["lambda", ["_e"], false]
+    ]
+  },
+  {
+    "case": "worktree-safe-merge-main-helper",
+    "area": "process",
+    "program": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "begin",
+          ["define", "lib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
+          ["define", "cli", ["repo/read", "packages/metrics/merge-main.ts"]],
+          ["define", "rootPkg", ["repo/read", "package.json"]],
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["string/includes", "lib", "parseWorktreeList"],
+                ["string/includes", "lib", "evaluateMergeReadiness"],
+                ["string/includes", "cli", "installMergeDriver"],
+                ["string/includes", "rootPkg", "\"merge-main\""]
+              ],
+              "supported"
+            ],
+            ["else", "missing"]
+          ]
+        ]
+      ],
+      ["lambda", ["_e"], "missing"]
+    ]
+  }
+]

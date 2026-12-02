@@ -1,5 +1,8 @@
 import { cpus, loadavg } from "node:os";
 
+export const BASE_VITEST_TIMEOUT_MS = 120_000;
+export const MAX_LOAD_SCALE = 3;
+
 export interface SharedVitestConfig {
   readonly fsModuleCache: true;
   readonly maxWorkers?: number;
@@ -12,18 +15,20 @@ export interface SharedVitestConfig {
  * - Scales down `maxWorkers` when `loadAvg1m / cpuCount > 1.5` so concurrent
  *   worktrees do not thrash into CPU contention.
  * - Scales `testTimeout` upward monotonically (up to `maxTimeoutScale`x) when
- *   `loadAvg1m > cpuCount` so tests relying on the default timeout do not flake
- *   under multi-worktree saturation.
+ *   `loadAvg1m > cpuCount`, multiplied by `traceScale` (`LION_TRACE_TIMEOUT_SCALE`).
  */
 export const computeSharedVitestConfig = (
   loadAvg1m: number,
   cpuCount: number,
   baseTimeoutMs = 120_000,
-  maxTimeoutScale = 3
+  maxTimeoutScale = 3,
+  traceScale = 1
 ): SharedVitestConfig => {
   const safeCpus = Math.max(1, cpuCount);
   const safeBase = Math.max(0, baseTimeoutMs);
   const safeMaxScale = Math.max(1, maxTimeoutScale);
+  const safeTraceScale =
+    Number.isFinite(traceScale) && traceScale > 1 ? traceScale : 1;
   const loadRatio = Number.isFinite(loadAvg1m)
     ? Math.max(0, loadAvg1m) / safeCpus
     : 0;
@@ -31,7 +36,8 @@ export const computeSharedVitestConfig = (
     loadRatio > 1.5
       ? Math.max(2, Math.floor(safeCpus / Math.min(loadRatio, 4)))
       : undefined;
-  const timeoutScale = loadRatio > 1 ? Math.min(safeMaxScale, loadRatio) : 1;
+  const timeoutScale =
+    (loadRatio > 1 ? Math.min(safeMaxScale, loadRatio) : 1) * safeTraceScale;
   return {
     fsModuleCache: true,
     ...(maxWorkers === undefined ? {} : { maxWorkers }),
@@ -42,5 +48,13 @@ export const computeSharedVitestConfig = (
 /**
  * Shared Vitest test options for all Lion workspaces.
  */
-export const sharedVitestTestConfig = (): SharedVitestConfig =>
-  computeSharedVitestConfig(loadavg()[0] ?? 0, cpus().length);
+export const sharedVitestTestConfig = (): SharedVitestConfig => {
+  const envScale = Number(process.env.LION_TRACE_TIMEOUT_SCALE ?? 1);
+  return computeSharedVitestConfig(
+    loadavg()[0] ?? 0,
+    cpus().length,
+    BASE_VITEST_TIMEOUT_MS,
+    MAX_LOAD_SCALE,
+    Number.isFinite(envScale) && envScale > 1 ? envScale : 1
+  );
+};

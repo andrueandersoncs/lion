@@ -68,6 +68,55 @@ export interface Change {
 }
 
 /**
+ * Declarative 3-way merge specification evaluated directly by `affected.json`:
+ * a test/mutation/rule is picked for `id` iff it is picked by `conflict`
+ * (conflict resolutions, regenerated outputs, or manual merge edits) OR picked
+ * by BOTH `head` and `other` (cross-branch semantic interaction).
+ */
+export interface MergeSpec {
+  readonly conflict: string;
+  readonly head: string;
+  readonly id: string;
+  readonly other: string;
+}
+
+/** File partition for a live 2-parent merge commit. */
+export interface MergeFileSets {
+  readonly conflict: readonly string[];
+  readonly head: readonly string[];
+  readonly other: readonly string[];
+}
+
+/**
+ * Classifies files in a live 2-parent merge commit into:
+ * - `conflict`: files whose working-tree/staged bytes differ from BOTH `HEAD`
+ *   and `MERGE_HEAD` (conflict resolutions, regenerated outputs, manual edits),
+ *   plus any untracked files.
+ * - `head`: files changed on `HEAD` since `merge-base(HEAD, MERGE_HEAD)`.
+ * - `other`: files changed on `MERGE_HEAD` since `merge-base(HEAD, MERGE_HEAD)`.
+ */
+export const classifyMergeFiles = (input: {
+  readonly headToWt: readonly string[];
+  readonly mergeBaseToHead: readonly string[];
+  readonly mergeBaseToMergeHead: readonly string[];
+  readonly mergeHeadToWt: readonly string[];
+  readonly untracked?: readonly string[];
+}): MergeFileSets => {
+  const mergeHeadChanged = new Set(input.mergeHeadToWt);
+  const conflict = new Set<string>(input.untracked ?? []);
+  for (const file of input.headToWt) {
+    if (mergeHeadChanged.has(file)) {
+      conflict.add(file);
+    }
+  }
+  return {
+    conflict: [...conflict].sort(),
+    head: [...new Set(input.mergeBaseToHead)].sort(),
+    other: [...new Set(input.mergeBaseToMergeHead)].sort(),
+  };
+};
+
+/**
  * A mutation as the rules see it: the file it breaks and the tests that
  * should catch it, and, when the file's named functions are known, the
  * ones its text is in, or `"whole"` when it is in none.
@@ -416,7 +465,8 @@ export const programOf = (
   changes: readonly Change[],
   mutations: readonly Checked[],
   asMutations: readonly Checked[] = [],
-  protections: Protections = { predicts: [], reads: [] }
+  protections: Protections = { predicts: [], reads: [] },
+  merges: readonly MergeSpec[] = []
 ): unknown => {
   const packages = [
     ...new Set([
@@ -531,6 +581,10 @@ export const programOf = (
       "mutation_test",
       mutations.flatMap((m) => m.tests.map((t) => [m.name, t]))
     ),
+    ...fact(
+      "merge_change",
+      merges.map((m) => [m.id, m.conflict, m.head, m.other])
+    ),
     {
       atRisk: ["find", ["array/make", "?c", "?r"], ["at_risk", "?c", "?r"]],
       mutations: [
@@ -564,11 +618,12 @@ export const pick = (
   changes: readonly Change[],
   mutations: readonly Checked[],
   asMutations: readonly Checked[] = [],
-  protections?: Protections
+  protections?: Protections,
+  merges: readonly MergeSpec[] = []
 ): Effect.Effect<Picked, string> =>
   evaluate(
     lion,
-    programOf(map, changes, mutations, asMutations, protections)
+    programOf(map, changes, mutations, asMutations, protections, merges)
   ).pipe(
     Effect.flatMap((outcome) => {
       if (!outcome.ok) {
