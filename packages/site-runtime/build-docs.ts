@@ -30,8 +30,11 @@ import {
 import { evaluateSource } from "./src/evaluate.ts";
 import {
   effectiveExampleMs,
+  formatSlowExampleDetail,
   HARD_WALL_EXAMPLE_MS,
+  MAX_SLOW_EXAMPLE_RETRIES,
   SLOW_EXAMPLE_MS,
+  slowExampleRetryDelayMs,
 } from "./src/example-speed.ts";
 import {
   type LlmsDoc,
@@ -56,7 +59,6 @@ import {
 } from "./src/site-catalog.ts";
 
 const REPOSITORY = join(import.meta.dirname, "../..");
-const MAX_SLOW_RETRIES = 2;
 const MAX_AGENT_DOC_LINES = 200;
 
 interface Heading {
@@ -122,9 +124,30 @@ const warmupEvaluator = async () => {
       ["relation", "w", ["x"]],
       ["fact", ["w", 1]],
       ["query", ["w", "?x"]],
+      [
+        "proof/prove",
+        [
+          "not",
+          [
+            "exists",
+            ["?n"],
+            [
+              "and",
+              ["value/integer?", "?n"],
+              ["number/greaterThanOrEqualTo", "?n", 0],
+              ["number/lessThan", ["number/add", "?n", 1], 1],
+            ],
+          ],
+        ],
+      ],
     ]),
   });
 };
+
+const sleepMs = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 const runExampleBlock = async (pageId: string, block: DocBlock) => {
   const name = typeof block.payload.name === "string" ? block.payload.name : "";
@@ -146,11 +169,13 @@ const runExampleBlock = async (pageId: string, block: DocBlock) => {
     const cpuMs = (cpuDelta.user + cpuDelta.system) / 1000;
     const wallMs = res.ms ?? 0;
     return {
+      cpuMs,
       effectiveMs: effectiveExampleMs(wallMs, cpuMs),
       res,
       wallMs,
     };
   };
+  let attempts = 1;
   let best = await runTimed();
   let response = best.res;
   const where = `Example "${name}" in "${pageId}"`;
@@ -164,9 +189,11 @@ const runExampleBlock = async (pageId: string, block: DocBlock) => {
     let attempt = 0;
     best.effectiveMs > SLOW_EXAMPLE_MS &&
     best.wallMs <= HARD_WALL_EXAMPLE_MS &&
-    attempt < MAX_SLOW_RETRIES;
+    attempt < MAX_SLOW_EXAMPLE_RETRIES;
     attempt += 1
   ) {
+    await sleepMs(slowExampleRetryDelayMs(attempt));
+    attempts += 1;
     const retry = await runTimed();
     if (retry.res.ok === response.ok && retry.effectiveMs < best.effectiveMs) {
       best = retry;
@@ -176,7 +203,12 @@ const runExampleBlock = async (pageId: string, block: DocBlock) => {
   const ms = best.effectiveMs;
   if (ms > SLOW_EXAMPLE_MS) {
     return fail(
-      `${where} took ${Math.round(ms)} ms, too slow for the browser.`
+      `${where} took ${formatSlowExampleDetail({
+        attempts,
+        cpuMs: best.cpuMs,
+        effectiveMs: ms,
+        wallMs: best.wallMs,
+      })}, too slow for the browser.`
     );
   }
   return { name, response, source };

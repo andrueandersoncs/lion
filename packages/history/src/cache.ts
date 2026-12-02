@@ -27,10 +27,11 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { ownEnvironment } from "./git.ts";
 import type { Pages } from "./pages.ts";
 import type { Probe, Said } from "./probes.ts";
+import { REPO_FILE_OPS } from "./repo.ts";
 import { RESEARCH } from "./research.ts";
 
 const CACHE_VERSION = 2;
-const READ_OPS = new Set(["repo/read", "repo/json", "repo/files"]);
+const READ_OPS = new Set<string>(REPO_FILE_OPS);
 const SKIPPED_DIRS = new Set([".cache", ".claude", ".git", "node_modules"]);
 const CORE_SRC = "packages/core/src";
 const CORE_DIST = "packages/core/dist";

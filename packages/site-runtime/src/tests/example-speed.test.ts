@@ -2,8 +2,11 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
   effectiveExampleMs,
+  formatSlowExampleDetail,
   HARD_WALL_EXAMPLE_MS,
+  MAX_SLOW_EXAMPLE_RETRIES,
   SLOW_EXAMPLE_MS,
+  slowExampleRetryDelayMs,
 } from "../example-speed.ts";
 
 const int = (minimum: number, maximum: number) =>
@@ -39,6 +42,35 @@ describe("CPU-gated browser example speed budget", () => {
 
       // Non-positive CPU measurement falls back to wall time
       expect(effectiveExampleMs(wallUnderCapMs, 0)).toBe(wallUnderCapMs);
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "staggers slow-example retries monotonically and formats transparent wall/CPU diagnostics without loadavg heuristics",
+    {
+      attempt: int(0, MAX_SLOW_EXAMPLE_RETRIES),
+      cpuMs: int(1, 1000),
+      extraWallMs: int(0, 500),
+    },
+    ({ attempt, cpuMs, extraWallMs }) => {
+      expect(MAX_SLOW_EXAMPLE_RETRIES).toBeGreaterThanOrEqual(3);
+      const d0 = slowExampleRetryDelayMs(attempt);
+      const d1 = slowExampleRetryDelayMs(attempt + 1);
+      expect(d0).toBeGreaterThan(0);
+      expect(d1).toBeGreaterThan(d0);
+
+      const wallMs = cpuMs + extraWallMs;
+      const eff = effectiveExampleMs(wallMs, cpuMs);
+      const detail = formatSlowExampleDetail({
+        attempts: attempt + 1,
+        cpuMs,
+        effectiveMs: eff,
+        wallMs,
+      });
+      expect(detail).toContain(`wall ${wallMs} ms`);
+      expect(detail).toContain(`cpu ${cpuMs} ms`);
+      expect(detail).toContain(`across ${attempt + 1} attempt(s)`);
     },
     { arbitrary: { runs: 40 } }
   );
