@@ -49,6 +49,80 @@ export interface MergeReadiness {
   readonly ready: boolean;
 }
 
+export const DEFAULT_MERGE_RETRIES = 2;
+export const MAX_MERGE_RETRIES = 5;
+
+export interface MergeMainOptions {
+  readonly checkOnly: boolean;
+  readonly maxRetries: number;
+}
+
+export type MergeConflictKind = "generated" | "handwritten" | "none";
+
+export type FastForwardRetryDecision =
+  | "abort-handwritten-conflict"
+  | "abort-main-busy"
+  | "abort-max-retries"
+  | "complete"
+  | "retry";
+
+/** Parses `bun run merge-main` CLI flags (`--check`, `--dry-run`, `--retries N`). */
+export const parseMergeMainArgs = (
+  argv: readonly string[]
+): MergeMainOptions => {
+  let checkOnly = false;
+  let maxRetries = DEFAULT_MERGE_RETRIES;
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--check" || arg === "--dry-run") {
+      checkOnly = true;
+    } else if (arg === "--retries") {
+      const raw = argv[i + 1];
+      if (raw !== undefined) {
+        const parsed = Number(raw);
+        if (Number.isFinite(parsed) && parsed >= 0) {
+          maxRetries = Math.min(MAX_MERGE_RETRIES, Math.floor(parsed));
+        }
+        i += 1;
+      }
+    } else if (arg?.startsWith("--retries=")) {
+      const parsed = Number(arg.slice("--retries=".length));
+      if (Number.isFinite(parsed) && parsed >= 0) {
+        maxRetries = Math.min(MAX_MERGE_RETRIES, Math.floor(parsed));
+      }
+    }
+  }
+  return { checkOnly, maxRetries };
+};
+
+/**
+ * Pure state transition for bounded fast-forward retries in `bun run merge-main`.
+ * Aborts immediately on handwritten conflicts or a busy `main` worktree, and
+ * retries transient fast-forward races only while `attempt < maxRetries`.
+ */
+export const decideFastForwardRetry = (input: {
+  readonly attempt: number;
+  readonly ffSucceeded: boolean;
+  readonly mainReadyAfter: boolean;
+  readonly maxRetries: number;
+  readonly mergeConflictKind: MergeConflictKind;
+}): FastForwardRetryDecision => {
+  if (input.mergeConflictKind === "handwritten") {
+    return "abort-handwritten-conflict";
+  }
+  if (!input.mainReadyAfter) {
+    return "abort-main-busy";
+  }
+  if (input.ffSucceeded) {
+    return "complete";
+  }
+  const boundedMax = Math.max(
+    0,
+    Math.min(MAX_MERGE_RETRIES, Math.floor(input.maxRetries))
+  );
+  return input.attempt < boundedMax ? "retry" : "abort-max-retries";
+};
+
 const BRANCH_REF_PREFIX = "refs/heads/";
 const BLOCK_SPLIT_RE = /\r?\n\r?\n/;
 const LINE_SPLIT_RE = /\r?\n/;

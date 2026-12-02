@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 347 questions have been decided, 175 records explain them, and of what the records assert, 919 hold when Lion is run, 0 are broken, 518 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 350 questions have been decided, 176 records explain them, and of what the records assert, 925 hold when Lion is run, 0 are broken, 521 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -353,6 +353,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`load-aware-affected-concurrency`](#load-aware-affected-concurrency) | `drop-affected-concurrency-to-one-when-host-load-reaches-cpu-count` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`staged-tree-telemetry-check-cache`](#staged-tree-telemetry-check-cache) | `reuse-latest-passing-telemetry-checks-for-identical-clean-git-tree` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`utf8-byte-equivalence-in-probe-fingerprint-test`](#utf8-byte-equivalence-in-probe-fingerprint-test) | `compare-utf8-buffers-for-written-probe-files` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
+| 2026-12-02 | [`bounded-merge-main-fast-forward-retry`](#bounded-merge-main-fast-forward-retry) | `bounded-retry-loop-with-explicit-cap-and-conflict-abort` | [Formatting-resilient repo probes, bounded merge-main fast-forward retries, and live parallel affected progress streaming](#formatting-resilient-probes-merge-retry-and-parallel-progress) |
+| 2026-12-02 | [`formatting-resilient-repo-probe-helpers`](#formatting-resilient-repo-probe-helpers) | `add-normalized-and-token-matchers-in-history-repo-functions` | [Formatting-resilient repo probes, bounded merge-main fast-forward retries, and live parallel affected progress streaming](#formatting-resilient-probes-merge-retry-and-parallel-progress) |
+| 2026-12-02 | [`live-parallel-progress-streaming-in-affected-run`](#live-parallel-progress-streaming-in-affected-run) | `emit-one-line-start-done-progress-while-buffering-full-output` | [Formatting-resilient repo probes, bounded merge-main fast-forward retries, and live parallel affected progress streaming](#formatting-resilient-probes-merge-retry-and-parallel-progress) |
 
 <a id="program-representation"></a>
 
@@ -8091,3 +8094,57 @@ Now: `reuse-latest-passing-telemetry-checks-for-identical-clean-git-tree`.
 Now: `compare-utf8-buffers-for-written-probe-files`.
 
 - 2026-12-02 `utf8-byte-equivalence-in-probe-fingerprint-test`: `compare-utf8-buffers-for-written-probe-files` over `compare-utf16-js-strings-with-lone-surrogates`: "Compare UTF-8 encoded byte equality (`Buffer.from(a1, "utf8").equals(Buffer.from(a2, "utf8"))`) in `packages/history/src/tests/model.test.ts` so `probeFingerprint` property checks match on-disk UTF-8 semantics even for lone UTF-16 surrogates." (`load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test.json`)
+
+<a id="bounded-merge-main-fast-forward-retry"></a>
+
+## bounded-merge-main-fast-forward-retry
+
+Now: `bounded-retry-loop-with-explicit-cap-and-conflict-abort`.
+
+- 2026-12-02 `bounded-merge-main-fast-forward-retry`: `bounded-retry-loop-with-explicit-cap-and-conflict-abort` over `fail-on-first-ff-race-or-retry-unboundedly`: "Add pure `parseMergeMainArgs` (supporting `--retries N`, default `2`, capped at `MAX_MERGE_RETRIES = 5`) and `decideFastForwardRetry` in `packages/metrics/src/merge-main.ts`, and wire a bounded fast-forward retry loop into `packages/metrics/merge-main.ts` that aborts immediately on any handwritten conflict or busy `main` worktree, verified by property tests in `packages/metrics/src/tests/merge-main.test.ts`." (`formatting-resilient-probes-merge-retry-and-parallel-progress.json`)
+
+<a id="formatting-resilient-probes-merge-retry-and-parallel-progress"></a>
+
+### Formatting-resilient repo probes, bounded merge-main fast-forward retries, and live parallel affected progress streaming
+
+Recorded 2026-12-02 in `history/notes/formatting-resilient-probes-merge-retry-and-parallel-progress.json`.
+
+**Context.** Three recurring workflow friction points emerged during multi-worktree development and were recorded in `policy/friction.json`: (1) repository probes using exact `string/includes` on TypeScript source code break when Biome wraps a single-line call across multiple lines during `bun run fix`; (2) `bun run merge-main` aborts immediately on a concurrent fast-forward race against `main` even when the incoming `main` commits merge cleanly with zero handwritten conflicts, forcing repeated manual re-runs; and (3) parallel `bun run affected --run` (`concurrency > 1`) buffers package stdout/stderr until completion with no live `[start]`/`[done]` status lines, making multi-minute runs look hung to both humans and agents.
+
+**Decision.** Add pure `normalizeProbeSource`, `includesNormalized`, and `includesAllTokens` in `packages/history/src/repo.ts` and expose `repo/includes-normalized?` and `repo/includes-tokens?` in `repositoryFunctions` (automatically available in `probeEnvironment`) without changing `@lionlang/core`, verified by property tests in `packages/history/src/tests/probes.test.ts`. Add pure `parseMergeMainArgs` (supporting `--retries N`, default `2`, capped at `MAX_MERGE_RETRIES = 5`) and `decideFastForwardRetry` in `packages/metrics/src/merge-main.ts`, and wire a bounded fast-forward retry loop into `packages/metrics/merge-main.ts` that aborts immediately on any handwritten conflict or busy `main` worktree, verified by property tests in `packages/metrics/src/tests/merge-main.test.ts`. Add pure `formatParallelProgress` in `packages/metrics/src/affected-cli.ts` so parallel `runPicked` emits immediate timestamped `[start]` and `[done]` progress lines while keeping grouped command output intact, verified by property tests in `packages/metrics/src/tests/affected.test.ts`. Record all three lessons and their probe gates in `policy/friction.json`.
+
+**Consequences.** History probes stay resilient across Biome line-wrapping and indentation changes while preserving identifier boundaries and adding zero complexity to `@lionlang/core`; `bun run merge-main` recovers cleanly from brief concurrent `main` races within a strict retry cap without risking infinite loops or overwriting manual conflicts; parallel `affected --run` provides immediate live progress visibility while keeping failure logs grouped per command; and `bun run policy` enforces all three promoted friction gates via `policy/friction.json`.
+
+**Alternatives considered.**
+
+- Add a whitespace-normalized string primitive directly to `@lionlang/core` stdlib. Probe source matching is a repository-inspection concern in `@lionlang/history`. Keeping it in `packages/history/src/repo.ts` alongside `repo/read` adds zero `@lionlang/core` spec, arity, or interop-grid complexity.
+- Retry `git merge --ff-only` indefinitely in `bun run merge-main`. Unbounded retries can spin indefinitely on a busy repository or broken hook. Bounding retries to `--retries N` (default 2, max 5) and aborting immediately on handwritten conflicts or busy `main` worktrees guarantees termination and safety.
+- Unbuffer all parallel package stdout/stderr directly into the terminal. Raw interleaved Vitest ANSI output from multiple packages is unreadable. Emitting concise one-line `[start]`/`[done]` status headers while keeping full package output grouped at command completion gives live visibility without garbling logs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `formatting-resilient-repo-probe-helpers`: `add-normalized-and-token-matchers-in-history-repo-functions`. "Add pure `normalizeProbeSource`, `includesNormalized`, and `includesAllTokens` in `packages/history/src/repo.ts` and expose `repo/includes-normalized?` and `repo/includes-tokens?` in `repositoryFunctions` (automatically available in `probeEnvironment`) without changing `@lionlang/core`, verified by property tests in `packages/history/src/tests/probes.test.ts`."
+- Stated, not checked by running Lion: decided `bounded-merge-main-fast-forward-retry`: `bounded-retry-loop-with-explicit-cap-and-conflict-abort`. "Add pure `parseMergeMainArgs` (supporting `--retries N`, default `2`, capped at `MAX_MERGE_RETRIES = 5`) and `decideFastForwardRetry` in `packages/metrics/src/merge-main.ts`, and wire a bounded fast-forward retry loop into `packages/metrics/merge-main.ts` that aborts immediately on any handwritten conflict or busy `main` worktree, verified by property tests in `packages/metrics/src/tests/merge-main.test.ts`."
+- Stated, not checked by running Lion: decided `live-parallel-progress-streaming-in-affected-run`: `emit-one-line-start-done-progress-while-buffering-full-output`. "Add pure `formatParallelProgress` in `packages/metrics/src/affected-cli.ts` so parallel `runPicked` emits immediate timestamped `[start]` and `[done]` progress lines while keeping grouped command output intact, verified by property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: rule `repo-probes-support-formatting-resilient-matching` holds. "Add pure `normalizeProbeSource`, `includesNormalized`, and `includesAllTokens` in `packages/history/src/repo.ts` and expose `repo/includes-normalized?` and `repo/includes-tokens?` in `repositoryFunctions` (automatically available in `probeEnvironment`) without changing `@lionlang/core`, verified by property tests in `packages/history/src/tests/probes.test.ts`."
+- Holds when Lion is run: rule `merge-main-supports-bounded-fast-forward-retries` holds. "Add pure `parseMergeMainArgs` (supporting `--retries N`, default `2`, capped at `MAX_MERGE_RETRIES = 5`) and `decideFastForwardRetry` in `packages/metrics/src/merge-main.ts`, and wire a bounded fast-forward retry loop into `packages/metrics/merge-main.ts` that aborts immediately on any handwritten conflict or busy `main` worktree, verified by property tests in `packages/metrics/src/tests/merge-main.test.ts`."
+- Holds when Lion is run: rule `affected-parallel-runs-stream-start-and-done-progress` holds. "Add pure `formatParallelProgress` in `packages/metrics/src/affected-cli.ts` so parallel `runPicked` emits immediate timestamped `[start]` and `[done]` progress lines while keeping grouped command output intact, verified by property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: `repo-normalized-probe-matching` is `resilient`. "Add pure `normalizeProbeSource`, `includesNormalized`, and `includesAllTokens` in `packages/history/src/repo.ts` and expose `repo/includes-normalized?` and `repo/includes-tokens?` in `repositoryFunctions` (automatically available in `probeEnvironment`) without changing `@lionlang/core`, verified by property tests in `packages/history/src/tests/probes.test.ts`."
+- Holds when Lion is run: `merge-main-bounded-retry` is `bounded-retry`. "Add pure `parseMergeMainArgs` (supporting `--retries N`, default `2`, capped at `MAX_MERGE_RETRIES = 5`) and `decideFastForwardRetry` in `packages/metrics/src/merge-main.ts`, and wire a bounded fast-forward retry loop into `packages/metrics/merge-main.ts` that aborts immediately on any handwritten conflict or busy `main` worktree, verified by property tests in `packages/metrics/src/tests/merge-main.test.ts`."
+- Holds when Lion is run: `affected-parallel-progress-streaming` is `streamed`. "Add pure `formatParallelProgress` in `packages/metrics/src/affected-cli.ts` so parallel `runPicked` emits immediate timestamped `[start]` and `[done]` progress lines while keeping grouped command output intact, verified by property tests in `packages/metrics/src/tests/affected.test.ts`."
+
+<a id="formatting-resilient-repo-probe-helpers"></a>
+
+## formatting-resilient-repo-probe-helpers
+
+Now: `add-normalized-and-token-matchers-in-history-repo-functions`.
+
+- 2026-12-02 `formatting-resilient-repo-probe-helpers`: `add-normalized-and-token-matchers-in-history-repo-functions` over `add-formatting-helper-to-core-stdlib-or-keep-brittle-exact-substrings`: "Add pure `normalizeProbeSource`, `includesNormalized`, and `includesAllTokens` in `packages/history/src/repo.ts` and expose `repo/includes-normalized?` and `repo/includes-tokens?` in `repositoryFunctions` (automatically available in `probeEnvironment`) without changing `@lionlang/core`, verified by property tests in `packages/history/src/tests/probes.test.ts`." (`formatting-resilient-probes-merge-retry-and-parallel-progress.json`)
+
+<a id="live-parallel-progress-streaming-in-affected-run"></a>
+
+## live-parallel-progress-streaming-in-affected-run
+
+Now: `emit-one-line-start-done-progress-while-buffering-full-output`.
+
+- 2026-12-02 `live-parallel-progress-streaming-in-affected-run`: `emit-one-line-start-done-progress-while-buffering-full-output` over `buffer-silently-until-all-workers-finish-or-interleave-raw-stdout`: "Add pure `formatParallelProgress` in `packages/metrics/src/affected-cli.ts` so parallel `runPicked` emits immediate timestamped `[start]` and `[done]` progress lines while keeping grouped command output intact, verified by property tests in `packages/metrics/src/tests/affected.test.ts`." (`formatting-resilient-probes-merge-retry-and-parallel-progress.json`)

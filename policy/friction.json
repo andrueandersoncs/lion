@@ -64,6 +64,33 @@
       "promoted",
       "bun.lock",
       "probe:affected-bun-lock-scoping"
+    ],
+    [
+      "friction_lesson",
+      "formatting-brittle-repo-probes",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/repo.ts",
+      "probe:repo-normalized-probe-matching"
+    ],
+    [
+      "friction_lesson",
+      "concurrent-main-ff-merge-race",
+      "agent",
+      "process",
+      "promoted",
+      "packages/metrics/src/merge-main.ts",
+      "probe:merge-main-bounded-retry"
+    ],
+    [
+      "friction_lesson",
+      "silent-buffered-parallel-affected-runs",
+      "human",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/affected-cli.ts",
+      "probe:affected-parallel-progress-streaming"
     ]
   ]
 ]

@@ -1,0 +1,69 @@
+[
+  {
+    "case": "repo-normalized-probe-matching",
+    "area": "record",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/history/src/repo.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "src", "export const normalizeProbeSource"],
+            ["string/includes", "src", "export const includesNormalized"],
+            ["string/includes", "src", "export const includesAllTokens"],
+            ["string/includes", "src", ["quote", "repo/includes-normalized?"]],
+            ["string/includes", "src", ["quote", "repo/includes-tokens?"]]
+          ],
+          ["quote", "resilient"]
+        ],
+        ["else", ["quote", "exact-only"]]
+      ]
+    ]
+  },
+  {
+    "case": "merge-main-bounded-retry",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "lib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/merge-main.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "lib", "export const parseMergeMainArgs"],
+            ["string/includes", "lib", "export const decideFastForwardRetry"],
+            ["string/includes", "lib", "MAX_MERGE_RETRIES"],
+            ["string/includes", "cli", "decideFastForwardRetry"]
+          ],
+          ["quote", "bounded-retry"]
+        ],
+        ["else", ["quote", "single-attempt"]]
+      ]
+    ]
+  },
+  {
+    "case": "affected-parallel-progress-streaming",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "cli", "export const formatParallelProgress"],
+            ["string/includes", "cli", "formatParallelProgress(\"start\""],
+            ["string/includes", "cli", "formatParallelProgress(\"done\""]
+          ],
+          ["quote", "streamed"]
+        ],
+        ["else", ["quote", "silent-buffered"]]
+      ]
+    ]
+  }
+]

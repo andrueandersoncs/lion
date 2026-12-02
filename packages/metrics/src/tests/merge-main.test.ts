@@ -6,9 +6,14 @@ import {
   MAX_LOAD_SCALE,
 } from "../../../../vitest.shared.ts";
 import {
+  DEFAULT_MERGE_RETRIES,
+  decideFastForwardRetry,
   evaluateMergeReadiness,
   findMainWorktree,
   type InProgressGitOp,
+  MAX_MERGE_RETRIES,
+  type MergeConflictKind,
+  parseMergeMainArgs,
   parseWorktreeList,
   type WorktreeGitState,
 } from "../merge-main.ts";
@@ -185,6 +190,80 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
         expect(res.blockers.some((b) => b.code === "on-main-branch")).toBe(
           true
         );
+      }
+    },
+    { arbitrary: { runs: 100 } }
+  );
+
+  it.prop(
+    "parseMergeMainArgs parses --check/--dry-run and clamps --retries into [0, MAX_MERGE_RETRIES]",
+    {
+      checkFlag: int(0, 2),
+      inlineFormat: bool,
+      rawRetries: int(-3, 12),
+      specifyRetries: bool,
+    },
+    ({ checkFlag, inlineFormat, rawRetries, specifyRetries }) => {
+      const argv: string[] = [];
+      if (checkFlag === 1) {
+        argv.push("--check");
+      } else if (checkFlag === 2) {
+        argv.push("--dry-run");
+      }
+      if (specifyRetries) {
+        if (inlineFormat) {
+          argv.push(`--retries=${rawRetries}`);
+        } else {
+          argv.push("--retries", String(rawRetries));
+        }
+      }
+      const parsed = parseMergeMainArgs(argv);
+      expect(parsed.checkOnly).toBe(checkFlag > 0);
+      const expectedRetries =
+        specifyRetries && rawRetries >= 0
+          ? Math.min(MAX_MERGE_RETRIES, rawRetries)
+          : DEFAULT_MERGE_RETRIES;
+      expect(parsed.maxRetries).toBe(expectedRetries);
+      expect(parsed.maxRetries).toBeGreaterThanOrEqual(0);
+      expect(parsed.maxRetries).toBeLessThanOrEqual(MAX_MERGE_RETRIES);
+    },
+    { arbitrary: { runs: 80 } }
+  );
+
+  it.prop(
+    "decideFastForwardRetry aborts immediately on handwritten conflicts or busy main and retries ff races only while attempt < maxRetries",
+    {
+      attempt: int(0, 8),
+      conflictIdx: int(0, 2),
+      ffSucceeded: bool,
+      mainReadyAfter: bool,
+      maxRetries: int(0, 8),
+    },
+    ({ attempt, conflictIdx, ffSucceeded, mainReadyAfter, maxRetries }) => {
+      const kinds: readonly MergeConflictKind[] = [
+        "none",
+        "generated",
+        "handwritten",
+      ];
+      const mergeConflictKind = kinds[conflictIdx] ?? "none";
+      const decision = decideFastForwardRetry({
+        attempt,
+        ffSucceeded,
+        mainReadyAfter,
+        maxRetries,
+        mergeConflictKind,
+      });
+      const bounded = Math.min(MAX_MERGE_RETRIES, maxRetries);
+      if (mergeConflictKind === "handwritten") {
+        expect(decision).toBe("abort-handwritten-conflict");
+      } else if (!mainReadyAfter) {
+        expect(decision).toBe("abort-main-busy");
+      } else if (ffSucceeded) {
+        expect(decision).toBe("complete");
+      } else if (attempt < bounded) {
+        expect(decision).toBe("retry");
+      } else {
+        expect(decision).toBe("abort-max-retries");
       }
     },
     { arbitrary: { runs: 100 } }

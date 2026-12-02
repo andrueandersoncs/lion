@@ -527,6 +527,108 @@ const isCleanAgainstIndex = (): boolean =>
   git("diff", "--name-only").length === 0 &&
   git("ls-files", "--others", "--exclude-standard").length === 0;
 
+export interface ParallelProgressDetails {
+  readonly check: string;
+  readonly index: number;
+  readonly passed?: boolean | undefined;
+  readonly seconds?: number | undefined;
+  readonly total: number;
+  readonly tree?: string | undefined;
+}
+
+/** Formats one-line live progress updates for parallel `runPicked` commands. */
+export const formatParallelProgress = (
+  event: "cached" | "done" | "start",
+  details: ParallelProgressDetails
+): string => {
+  const prefix = `[${details.index}/${details.total}`;
+  if (event === "start") {
+    return `${prefix} start] ${details.check}`;
+  }
+  if (event === "cached") {
+    const shortTree = (details.tree ?? "unknown").slice(0, 7);
+    return `${prefix} CACHED ${shortTree}] ${details.check}`;
+  }
+  const verdict = details.passed ? "PASS" : "FAIL";
+  const duration = `${(details.seconds ?? 0).toFixed(1)}s`;
+  return `${prefix} ${verdict} ${duration}] ${details.check}`;
+};
+
+const runPickedCommand = async (input: {
+  readonly buffered: boolean;
+  readonly cachedPasses: ReadonlySet<string>;
+  readonly cmdIndex: number;
+  readonly folder: string;
+  readonly program: string;
+  readonly totalCommands: number;
+  readonly tree: string;
+  readonly words: readonly string[];
+}): Promise<boolean> => {
+  const {
+    buffered,
+    cachedPasses,
+    cmdIndex,
+    folder,
+    program,
+    totalCommands,
+    tree,
+    words,
+  } = input;
+  const check = `${folder}: ${[program, ...words].join(" ")}`;
+  if (cachedPasses.has(check)) {
+    console.log(
+      buffered
+        ? formatParallelProgress("cached", {
+            check,
+            index: cmdIndex,
+            total: totalCommands,
+            tree,
+          })
+        : `CACHED (${tree.slice(0, 7)}): ${check}`
+    );
+    return true;
+  }
+  if (buffered) {
+    console.log(
+      formatParallelProgress("start", {
+        check,
+        index: cmdIndex,
+        total: totalCommands,
+      })
+    );
+  }
+  const started = performance.now();
+  const ran = await spawnAsync(
+    program,
+    words,
+    join(REPOSITORY, folder),
+    buffered
+  );
+  const elapsed = Math.round((performance.now() - started) / 100) / 10;
+  const passed = ran.status === 0;
+  if (buffered) {
+    console.log(
+      formatParallelProgress("done", {
+        check,
+        index: cmdIndex,
+        passed,
+        seconds: elapsed,
+        total: totalCommands,
+      })
+    );
+    if (ran.output.length > 0) {
+      process.stdout.write(`\n--- ${check} ---\n${ran.output}`);
+    }
+  }
+  logCheck({
+    check,
+    passed,
+    seconds: elapsed,
+    tree,
+  });
+  return passed;
+};
+
 /** Runs picked packages concurrently (bounded), reusing clean-tree passing telemetry unless `noCache`. */
 const runPicked = async (tests: readonly Reached[], noCache = false) => {
   const tree = git("write-tree")[0] ?? "unknown";
@@ -535,41 +637,36 @@ const runPicked = async (tests: readonly Reached[], noCache = false) => {
       ? readPassedChecksForTree(tree)
       : new Set<string>();
   const plans = planPackageRuns(tests);
+  const totalCommands = plans.reduce(
+    (sum, plan) => sum + plan.commands.length,
+    0
+  );
   const concurrency = Math.min(defaultAffectedConcurrency(), plans.length || 1);
   const buffered = concurrency > 1;
   if (buffered) {
     console.log(
-      `Running ${plans.length} affected packages with concurrency ${concurrency}...`
+      `Running ${plans.length} affected packages (${totalCommands} commands) with concurrency ${concurrency}...`
     );
   }
+  let commandCursor = 0;
   const failures = await runWithConcurrency(
     plans,
     concurrency,
     async (plan) => {
       let failed = 0;
       for (const [program, ...words] of plan.commands) {
-        const check = `${plan.folder}: ${[program, ...words].join(" ")}`;
-        if (cachedPasses.has(check)) {
-          console.log(`CACHED (${tree.slice(0, 7)}): ${check}`);
-          continue;
-        }
-        const started = performance.now();
-        const ran = await spawnAsync(
+        commandCursor += 1;
+        const passed = await runPickedCommand({
+          buffered,
+          cachedPasses,
+          cmdIndex: commandCursor,
+          folder: plan.folder,
           program,
-          words,
-          join(REPOSITORY, plan.folder),
-          buffered
-        );
-        if (buffered && ran.output.length > 0) {
-          process.stdout.write(`\n--- ${check} ---\n${ran.output}`);
-        }
-        failed += ran.status === 0 ? 0 : 1;
-        logCheck({
-          check,
-          passed: ran.status === 0,
-          seconds: Math.round((performance.now() - started) / 100) / 10,
+          totalCommands,
           tree,
+          words,
         });
+        failed += passed ? 0 : 1;
       }
       return failed;
     }
