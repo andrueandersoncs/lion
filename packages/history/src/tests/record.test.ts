@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from "@effect/vitest";
 import { run } from "@lionlang/core/evaluation/evaluate";
-import { LogicDatabase } from "@lionlang/core/logic/database";
+import { copyOf, LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import { parseChangelog } from "../changelog.ts";
@@ -25,9 +25,11 @@ import {
   QUESTIONS,
   type ReleaseFile,
   SECTIONS,
+  staticModelSteps,
   verdictOf,
   type World,
   world,
+  worldFactStepsOf,
 } from "./worlds.ts";
 
 /**
@@ -39,8 +41,30 @@ const OPTIONS = { arbitrary: { runs: 100 } };
 const PAGE_OPTIONS = { arbitrary: { runs: 50 } };
 const TIMELINE_OPTIONS = { arbitrary: { runs: 100 } };
 
-/** Evaluates `expression` against the model of the world's development. */
+/** Preloaded base database holding all static research + record rules once per worker. */
+const baseModelDbPromise: Promise<LogicDatabase> = Effect.runPromise(
+  Effect.gen(function* () {
+    const database = new LogicDatabase();
+    for (const step of staticModelSteps()) {
+      yield* run(step as never, stdlib, { database });
+    }
+    return database;
+  })
+);
+
+/** Evaluates `expression` against the model of the world's development via `copyOf(baseDb, [], true)`. */
 const fromModel = (w: World, expression: unknown) =>
+  Effect.gen(function* () {
+    const baseDb = yield* Effect.promise(() => baseModelDbPromise);
+    const database = copyOf(baseDb, [], true);
+    for (const step of worldFactStepsOf(w)) {
+      yield* run(step as never, stdlib, { database });
+    }
+    return yield* run(expression as never, stdlib, { database });
+  }) as Effect.Effect<unknown, unknown>;
+
+/** Fresh-database evaluator used to prove `copyOf(baseDb, [], true)` equivalence. */
+const fromFreshModel = (w: World, expression: unknown) =>
   Effect.gen(function* () {
     const database = new LogicDatabase();
     let value: unknown;
@@ -504,5 +528,102 @@ describe("the timeline's inline Markdown", () => {
         });
       }),
     { arbitrary: { runs: 60 } }
+  );
+});
+
+describe("schema-to-renderer parity and preloaded baseDb equivalence", () => {
+  it.effect.prop(
+    "renders every subset of optional Notes fields (context, decision, consequences, alternatives) cleanly without LogicError",
+    {
+      hasAlternatives: Schema.Boolean,
+      hasConsequences: Schema.Boolean,
+      hasContext: Schema.Boolean,
+      hasDecision: Schema.Boolean,
+    },
+    ({ hasAlternatives, hasConsequences, hasContext, hasDecision }) =>
+      Effect.gen(function* () {
+        const quote = "Optional note field rendering parity check.";
+        const noteData = {
+          ...(hasAlternatives
+            ? {
+                alternatives: [
+                  { option: "Option A", rejected: "Too fragile." },
+                ],
+              }
+            : {}),
+          claims: [
+            {
+              quote,
+              says: {
+                area: "record",
+                because: "All optional Notes fields must render safely.",
+                chose: "guard-optional-fields",
+                decision: "optional-notes-parity",
+                over: ["unguarded-concat"],
+              },
+            },
+          ],
+          ...(hasConsequences ? { consequences: "Renders safely." } : {}),
+          ...(hasContext ? { context: "Context text." } : {}),
+          ...(hasDecision ? { decision: "Decision text." } : {}),
+          title: "Optional fields decision",
+        };
+        const w: World = {
+          added: { "history/notes/optional-parity.json": 0 },
+          commits: [
+            {
+              date: "2026-01-01",
+              hash: "1111111111111111111111111111111111111111",
+              message: `feat: add note\n\n${quote}`,
+              parents: [],
+              time: 1000,
+            },
+          ],
+          notes: {
+            "history/notes/optional-parity.json": noteData,
+          },
+          releases: {},
+          tags: [],
+        };
+        const pages = (yield* fromModel(w, OUTPUTS)) as Record<string, string>;
+        const decisions = pages["DECISIONS.md"] ?? "";
+        expect(decisions).toContain("### Optional fields decision");
+        expect(decisions.includes("**Context.** Context text.")).toBe(
+          hasContext
+        );
+        expect(decisions.includes("**Decision.** Decision text.")).toBe(
+          hasDecision
+        );
+        expect(decisions.includes("**Consequences.** Renders safely.")).toBe(
+          hasConsequences
+        );
+        expect(decisions.includes("**Alternatives considered.**")).toBe(
+          hasAlternatives
+        );
+        expect(pages["CHANGELOG.md"]).toBeDefined();
+        expect(pages["docs/changelog.html"]).toBeDefined();
+      }),
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "fromModel with preloaded copyOf(baseDb, [], true) matches fresh LogicDatabase evaluation",
+    { w: world() },
+    ({ w }) =>
+      Effect.gen(function* () {
+        const cloned = (yield* fromModel(w, QUESTIONS)) as Record<
+          string,
+          unknown
+        >;
+        const fresh = (yield* fromFreshModel(w, QUESTIONS)) as Record<
+          string,
+          unknown
+        >;
+        expect(Object.keys(cloned).sort()).toEqual(Object.keys(fresh).sort());
+        for (const key of Object.keys(fresh)) {
+          expect(setOf(cloned[key]), key).toEqual(setOf(fresh[key]));
+        }
+      }),
+    { arbitrary: { runs: 10 } }
   );
 });

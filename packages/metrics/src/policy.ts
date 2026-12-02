@@ -105,6 +105,14 @@ export interface FrictionLessonFact {
   readonly surface: string;
 }
 
+export interface WorkspaceTestConfigFact {
+  readonly dir: string;
+  readonly hasTests: boolean;
+  readonly hasVitestConfig: boolean;
+  readonly pkg: string;
+  readonly testScript: string;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -137,6 +145,7 @@ export interface RepoFacts {
   readonly workspaceDeclaredDeps?: readonly WorkspaceDepRangeFact[];
   readonly workspaceDeps: readonly (readonly [string, string])[];
   readonly workspacePkgs: readonly WorkspacePackageFact[];
+  readonly workspaceTestConfigs?: readonly WorkspaceTestConfigFact[];
 }
 
 export interface PolicyViolation {
@@ -1094,6 +1103,50 @@ const collectFrictionLedgerData = (repoRoot: string) => {
   };
 };
 
+const hasTestFilesUnder = (dir: string): boolean => {
+  if (!existsSync(dir)) {
+    return false;
+  }
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (hasTestFilesUnder(full)) {
+        return true;
+      }
+    } else if (
+      entry.isFile() &&
+      (entry.name.endsWith(".test.ts") || entry.name.endsWith(".test.tsx"))
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
+
+/**
+ * Collects per-workspace Vitest configuration and `scripts.test` metadata so
+ * Lion's repo policy can verify uniform `vitest.config.ts` coverage and forbid
+ * post-`vitest run &&` test scripts that break CLI argument forwarding.
+ */
+export const collectWorkspaceTestConfigs = (
+  repoRoot: string,
+  workspacePkgs: readonly WorkspacePackageFact[]
+): WorkspaceTestConfigFact[] =>
+  workspacePkgs.map((pkg) => {
+    const pkgDir = join(repoRoot, pkg.dir);
+    const manifestPath = join(pkgDir, "package.json");
+    const manifest = existsSync(manifestPath)
+      ? readJsonFile<{ scripts?: Record<string, string> }>(manifestPath)
+      : {};
+    return {
+      dir: pkg.dir,
+      hasTests: hasTestFilesUnder(join(pkgDir, "src")),
+      hasVitestConfig: existsSync(join(pkgDir, "vitest.config.ts")),
+      pkg: pkg.name,
+      testScript: manifest.scripts?.test ?? "",
+    };
+  });
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
@@ -1104,6 +1157,10 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const mutationCatalog = collectMutationCatalog(repoRoot);
   const lockData = collectLockfileSyncData(repoRoot);
   const frictionData = collectFrictionLedgerData(repoRoot);
+  const workspaceTestConfigs = collectWorkspaceTestConfigs(
+    repoRoot,
+    pkgData.workspacePkgs
+  );
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -1145,6 +1202,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     workspaceDeclaredDeps: lockData.workspaceDeclaredDeps,
     workspaceDeps: pkgData.workspaceDeps,
     workspacePkgs: pkgData.workspacePkgs,
+    workspaceTestConfigs,
   };
 };
 
@@ -1192,6 +1250,16 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   }
   pushUnary(atoms, "verified_gate", facts.verifiedGates);
   pushUnary(atoms, "duplicate_friction_lesson", facts.duplicateFrictionLessons);
+  for (const tc of facts.workspaceTestConfigs ?? []) {
+    atoms.push([
+      "workspace_test_config",
+      q(tc.pkg),
+      q(tc.dir),
+      tc.hasTests,
+      tc.hasVitestConfig,
+      q(tc.testScript),
+    ]);
+  }
 };
 
 const pushGuaranteeAtoms = (atoms: unknown[], facts: RepoFacts): void => {
@@ -1570,6 +1638,12 @@ export const formatPolicyHint = (
   }
   if (violation.kind === "guarantee-limit-drift") {
     return "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`";
+  }
+  if (violation.kind === "missing-vitest-project-config") {
+    return `add ${violation.detail} importing sharedVitestTestConfig from ../../vitest.shared.ts`;
+  }
+  if (violation.kind === "chained-vitest-test-script") {
+    return `keep scripts.test ending with "vitest run" (move post-test checks into a separate script) so CLI file filters forward to Vitest`;
   }
   return undefined;
 };

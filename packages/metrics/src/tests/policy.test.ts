@@ -799,4 +799,68 @@ describe("declarative Lion repo policy gate", () => {
       }),
     { arbitrary: { runs: 20 } }
   );
+
+  it.effect.prop(
+    "enforces missing-vitest-project-config and chained-vitest-test-script across all workspace packages with kernel-verified why proofs",
+    {
+      allowlisted: Schema.Boolean,
+      chainedPostVitest: Schema.Boolean,
+      hasTests: Schema.Boolean,
+      hasVitestConfig: Schema.Boolean,
+      suffix: identArb,
+    },
+    ({ allowlisted, chainedPostVitest, hasTests, hasVitestConfig, suffix }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const pkg = allowlisted
+          ? "@lionlang/history"
+          : `@lionlang/pkg-${suffix}`;
+        const dir = allowlisted ? "packages/history" : `packages/${suffix}`;
+        const testScript = chainedPostVitest
+          ? "vitest run && bun run extra-check.ts"
+          : "vitest run";
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          workspaceTestConfigs: [
+            { dir, hasTests, hasVitestConfig, pkg, testScript },
+          ],
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const missingHit = report.violations.find(
+          (v) => v.kind === "missing-vitest-project-config" && v.subject === pkg
+        );
+        const chainedHit = report.violations.find(
+          (v) => v.kind === "chained-vitest-test-script" && v.subject === pkg
+        );
+
+        if (hasTests && !hasVitestConfig) {
+          expect(missingHit).toBeDefined();
+          expect(missingHit?.proofValid).toBe(true);
+          expect(
+            formatPolicyHint({
+              detail: missingHit?.detail ?? "",
+              kind: "missing-vitest-project-config",
+              subject: pkg,
+            })
+          ).toContain("vitest.config.ts");
+        } else {
+          expect(missingHit).toBeUndefined();
+        }
+
+        if (chainedPostVitest && !allowlisted) {
+          expect(chainedHit).toBeDefined();
+          expect(chainedHit?.proofValid).toBe(true);
+          expect(
+            formatPolicyHint({
+              detail: chainedHit?.detail ?? "",
+              kind: "chained-vitest-test-script",
+              subject: pkg,
+            })
+          ).toContain("vitest run");
+        } else {
+          expect(chainedHit).toBeUndefined();
+        }
+      }),
+    { arbitrary: { runs: 25 } }
+  );
 });
