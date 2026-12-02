@@ -10,6 +10,27 @@ export interface SharedVitestConfig {
 }
 
 /**
+ * Scales a wall-clock timeout or latency budget upward when host 1-minute CPU
+ * load exceeds the logical core count, preventing flakes under concurrent
+ * multi-worktree contention while staying exact (`baseMs`) on an idle host.
+ */
+export const loadScaledBudgetMs = (
+  baseMs: number,
+  loadAvg1m: number = loadavg()[0] ?? 0,
+  cpuCount: number = Math.max(1, cpus().length),
+  maxScale: number = MAX_LOAD_SCALE
+): number => {
+  const safeBase = Number.isFinite(baseMs) ? Math.max(0, baseMs) : 0;
+  const safeCpus = Math.max(1, cpuCount);
+  const safeMax = Math.max(1, maxScale);
+  const loadRatio = Number.isFinite(loadAvg1m)
+    ? Math.max(0, loadAvg1m) / safeCpus
+    : 0;
+  const timeoutScale = loadRatio > 1 ? Math.min(safeMax, loadRatio) : 1;
+  return Math.ceil(safeBase * timeoutScale);
+};
+
+/**
  * Computes shared Vitest test options from host CPU load and logical core count:
  * - Persists transformed modules on disk across runs (`fsModuleCache: true`).
  * - Scales down `maxWorkers` when `loadAvg1m / cpuCount > 1.5` so concurrent
@@ -25,8 +46,6 @@ export const computeSharedVitestConfig = (
   traceScale = 1
 ): SharedVitestConfig => {
   const safeCpus = Math.max(1, cpuCount);
-  const safeBase = Math.max(0, baseTimeoutMs);
-  const safeMaxScale = Math.max(1, maxTimeoutScale);
   const safeTraceScale =
     Number.isFinite(traceScale) && traceScale > 1 ? traceScale : 1;
   const loadRatio = Number.isFinite(loadAvg1m)
@@ -36,12 +55,16 @@ export const computeSharedVitestConfig = (
     loadRatio > 1.5
       ? Math.max(2, Math.floor(safeCpus / Math.min(loadRatio, 4)))
       : undefined;
-  const timeoutScale =
-    (loadRatio > 1 ? Math.min(safeMaxScale, loadRatio) : 1) * safeTraceScale;
+  const scaledBase = loadScaledBudgetMs(
+    baseTimeoutMs,
+    loadAvg1m,
+    safeCpus,
+    maxTimeoutScale
+  );
   return {
     fsModuleCache: true,
     ...(maxWorkers === undefined ? {} : { maxWorkers }),
-    testTimeout: Math.ceil(safeBase * timeoutScale),
+    testTimeout: Math.ceil(scaledBase * safeTraceScale),
   };
 };
 

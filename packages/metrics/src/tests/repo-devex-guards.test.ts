@@ -5,10 +5,24 @@ import { Arbitrary, Schema } from "effect";
 import {
   BASE_VITEST_TIMEOUT_MS,
   computeSharedVitestConfig,
+  loadScaledBudgetMs,
   MAX_LOAD_SCALE,
 } from "../../../../vitest.shared.ts";
+import {
+  ARTIFACT_OUTPUT_FILES,
+  ARTIFACT_OUTPUT_PREFIXES,
+  DOCS_OUTPUT_FILES,
+  DOCS_OUTPUT_PREFIXES,
+  HISTORY_OUTPUT_FILES,
+} from "../generated-paths.ts";
 import { findMissingResearchReadmeRuns } from "../merge-main.ts";
+import {
+  findAffectedScopeOverlaps,
+  findRawWallClockAssertions,
+} from "../policy.ts";
 import { REPOSITORY } from "../sources.ts";
+
+const DOCS_CHECK_GREP_RE = /grep -qE '([^']+)'; then\r?\n\s*DOCS_TREE=/;
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -147,5 +161,75 @@ describe("repository DevEx guards (Vitest scaling, research index, pre-commit fa
       expect(hook).toContain(`--${hookName}`);
     },
     { arbitrary: { runs: 12 } }
+  );
+
+  it.prop(
+    ".husky/pre-commit docs-check trigger matches every docs-owned output and excludes every history/artifact-owned output",
+    {
+      docOutput: Arbitrary.schema(
+        Schema.Literals<readonly string[]>([
+          ...DOCS_OUTPUT_FILES,
+          ...DOCS_OUTPUT_PREFIXES.map((prefix) => `${prefix}testing.md`),
+        ])
+      ),
+      foreignOutput: Arbitrary.schema(
+        Schema.Literals<readonly string[]>([
+          ...HISTORY_OUTPUT_FILES,
+          ...ARTIFACT_OUTPUT_FILES,
+          ...ARTIFACT_OUTPUT_PREFIXES.map((prefix) => `${prefix}demo.html`),
+        ])
+      ),
+    },
+    ({ docOutput, foreignOutput }) => {
+      const hook = readFileSync(join(REPOSITORY, ".husky/pre-commit"), "utf8");
+      const match = DOCS_CHECK_GREP_RE.exec(hook);
+      expect(match?.[1]).toBeDefined();
+      const pattern = new RegExp(match?.[1] ?? "$^");
+      expect(pattern.test(docOutput)).toBe(true);
+      expect(pattern.test(foreignOutput)).toBe(false);
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "findAffectedScopeOverlaps catches coarse/foreign generator scopes and findRawWallClockAssertions flags raw unscaled latency literals while allowing loadScaledBudgetMs",
+    {
+      budgetMs: int(50, 10_000),
+      clock: Arbitrary.schema(Schema.Literals(["performance", "Date"])),
+      foreignScope: Arbitrary.schema(
+        Schema.Literals(["docs", "docs/changelog.html", "docs/artifacts"])
+      ),
+      ownScope: Arbitrary.schema(
+        Schema.Literals([
+          "docs/index.html",
+          "docs/docs.html",
+          "docs/llms.txt",
+          "docs-model",
+        ])
+      ),
+    },
+    ({ budgetMs, clock, foreignScope, ownScope }) => {
+      const check = "packages/site-runtime: bun run build-docs.ts --check";
+      const badProgram = [
+        "begin",
+        ["fact", ["reads_scope", ["quote", check], ["quote", foreignScope]]],
+      ];
+      const goodProgram = [
+        "begin",
+        ["fact", ["reads_scope", ["quote", check], ["quote", ownScope]]],
+      ];
+      expect(findAffectedScopeOverlaps(badProgram).length).toBeGreaterThan(0);
+      expect(findAffectedScopeOverlaps(goodProgram)).toEqual([]);
+
+      const rawSnippet = `expect(${clock}.now() - started).toBeLessThan(${budgetMs});`;
+      const scaledSnippet = `expect(${clock}.now() - started).toBeLessThan(loadScaledBudgetMs(${budgetMs}));`;
+      expect(findRawWallClockAssertions(rawSnippet)).toHaveLength(1);
+      expect(findRawWallClockAssertions(scaledSnippet)).toEqual([]);
+      expect(loadScaledBudgetMs(budgetMs, 0, 8)).toBe(budgetMs);
+      expect(loadScaledBudgetMs(budgetMs, 16, 8)).toBeGreaterThanOrEqual(
+        budgetMs * 2
+      );
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

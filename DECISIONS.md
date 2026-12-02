@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 421 questions have been decided, 217 records explain them, and of what the records assert, 1135 hold when Lion is run, 0 are broken, 593 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 422 questions have been decided, 218 records explain them, and of what the records assert, 1137 hold when Lion is run, 0 are broken, 594 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -425,6 +425,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`stale-dist-failfast-and-early-precommit-build`](#stale-dist-failfast-and-early-precommit-build) | `freshness-guard-in-history-plus-early-precommit-build` | [Monorepo-wide cycle detection, stale dist fail-fast guard, pre-commit at-risk probe gate, and single-source repo path ops](#monorepo-cycle-dist-freshness-and-precommit-at-risk) |
 | 2026-12-02 | [`history-auto-fresh-dist-and-dynamic-dist-cache`](#history-auto-fresh-dist-and-dynamic-dist-cache) | `dynamic-dist-staleness-auto-build-and-fingerprint` | [Eliminate stale-dist history failures via dynamic built-package freshness checks and catch direct at-risk probe regressions automatically inside history plan](#history-auto-fresh-dist-and-plan-at-risk-preflight) |
 | 2026-12-02 | [`history-plan-checks-direct-at-risk-probes-automatically`](#history-plan-checks-direct-at-risk-probes-automatically) | `inline-direct-at-risk-regression-check-in-checkPlan` | [Eliminate stale-dist history failures via dynamic built-package freshness checks and catch direct at-risk probe regressions automatically inside history plan](#history-auto-fresh-dist-and-plan-at-risk-preflight) |
+| 2026-12-02 | [`owner-partitioned-docs-triggers-and-policy-gate`](#owner-partitioned-docs-triggers-and-policy-gate) | `owner-partitioned-catalog-with-datalog-scope-overlap-policy` | [Owner-partitioned generated scopes and unified load-scaled latency budgets with Lion policy anti-recurrence gates](#owner-scoped-docs-triggers-and-load-scaled-latency-policy) |
 | 2026-12-02 | [`automatic-dist-freshness-across-hooks-and-history-cli`](#automatic-dist-freshness-across-hooks-and-history-cli) | `shared-dist-freshness-detector-with-filtered-turbo-build-and-reexec` | [Eliminate stale built dist/ false negatives across git hooks and history CLI, and split monolithic plan.test.ts by responsibility](#dist-freshness-hooks-and-split-plan-tests) |
 | 2026-12-02 | [`split-history-plan-tests-by-responsibility`](#split-history-plan-tests-by-responsibility) | `focused-plan-plan-probes-and-plan-cli-test-modules` | [Eliminate stale built dist/ false negatives across git hooks and history CLI, and split monolithic plan.test.ts by responsibility](#dist-freshness-hooks-and-split-plan-tests) |
 
@@ -9811,6 +9812,32 @@ Recorded 2026-12-02 in `history/notes/history-auto-fresh-dist-and-plan-at-risk-p
 Now: `inline-direct-at-risk-regression-check-in-checkPlan`.
 
 - 2026-12-02 `history-plan-checks-direct-at-risk-probes-automatically`: `inline-direct-at-risk-regression-check-in-checkPlan` over `separate-optional-history-at-risk-command-only`: "Simultaneously export findDirectAtRiskProbes() and wire automatic sub-second direct file-reading at-risk probe regression checking (excluding repo/run commands and the current plan's own assertions) into checkPlan() in packages/history/src/plan.ts so history plan fails immediately with [AT-RISK] diagnostics whenever a working-tree edit breaks an existing repo probe." (`history-auto-fresh-dist-and-plan-at-risk-preflight.json`)
+
+<a id="owner-partitioned-docs-triggers-and-policy-gate"></a>
+
+## owner-partitioned-docs-triggers-and-policy-gate
+
+Now: `owner-partitioned-catalog-with-datalog-scope-overlap-policy`.
+
+- 2026-12-02 `owner-partitioned-docs-triggers-and-policy-gate`: `owner-partitioned-catalog-with-datalog-scope-overlap-policy` over `ad-hoc-shell-regex-exclusion-for-changelog-html-only`: "Partition packages/metrics/src/generated-paths.ts by generator owner (HISTORY_OUTPUT_FILES, DOCS_OUTPUT_FILES, ARTIFACT_OUTPUT_FILES, SITE_BUNDLE_OUTPUT_FILES), replace coarse docs/ triggers in packages/metrics/src/affected.json and .husky/pre-commit with exact docs-owned outputs, and add a structural Lion Datalog policy invariant scope-owner-overlap in policy/repo-invariants.json so no generator check scope can ever shadow another generator's outputs again." (`owner-scoped-docs-triggers-and-load-scaled-latency-policy.json`)
+
+<a id="owner-scoped-docs-triggers-and-load-scaled-latency-policy"></a>
+
+### Owner-partitioned generated scopes and unified load-scaled latency budgets with Lion policy anti-recurrence gates
+
+Recorded 2026-12-02 in `history/notes/owner-scoped-docs-triggers-and-load-scaled-latency-policy.json`.
+
+**Context.** Two classes of CI/commit friction recurred across different files in the repository. First, multi-owner directory triggers caused cross-generator false runs: both .husky/pre-commit (regex matching docs/) and packages/metrics/src/affected.json (reads_scope "docs" on build-docs.ts --check) treated the entire docs/ directory as build-docs.ts-owned even though docs/changelog.html is owned by history write and docs/artifacts/ + docs/playground.html are owned by build-artifacts.ts. Second, raw unscaled latency thresholds flaked under concurrent multi-worktree CPU load: build-docs.ts enforced a fixed 400ms ceiling on effectiveExampleMs even when host loadavg exceeded core count (thermal/cache/JIT-thread slowdown), and a repo-wide audit uncovered a second latent unscaled wall-clock assertion in packages/core/src/logic/tests/goal-directed.test.ts (expect(performance.now() - started).toBeLessThan(2000)).
+
+**Decision.** Partition packages/metrics/src/generated-paths.ts by generator owner (HISTORY_OUTPUT_FILES, DOCS_OUTPUT_FILES, ARTIFACT_OUTPUT_FILES, SITE_BUNDLE_OUTPUT_FILES), replace coarse docs/ triggers in packages/metrics/src/affected.json and .husky/pre-commit with exact docs-owned outputs, and add a structural Lion Datalog policy invariant scope-owner-overlap in policy/repo-invariants.json so no generator check scope can ever shadow another generator's outputs again. Export one canonical loadScaledBudgetMs helper in vitest.shared.ts, use it in computeSharedVitestConfig, packages/site-runtime/src/example-speed.ts (slowExampleBudgetMs for build-docs.ts), and packages/core/src/logic/tests/goal-directed.test.ts, and add a structural Lion Datalog policy invariant unscaled-wall-clock-assertion in policy/repo-invariants.json that rejects raw expect(performance.now() - ...).toBeLessThan(<literal>) assertions across the monorepo. Record both structural lessons in policy/friction/owner-scoped-docs-triggers-and-load-scaled-latency-policy.json backed by policy invariants and probes.
+
+**Consequences.** History-only commits touching docs/changelog.html no longer falsely trigger build-docs.ts --check in pre-commit or affected --run, browser example speed and test latency assertions remain strict on idle hosts while tolerating saturated multi-worktree contention, and bun run policy permanently prevents either class of regression from reappearing anywhere in the repository.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `owner-partitioned-docs-triggers-and-policy-gate`: `owner-partitioned-catalog-with-datalog-scope-overlap-policy`. "Partition packages/metrics/src/generated-paths.ts by generator owner (HISTORY_OUTPUT_FILES, DOCS_OUTPUT_FILES, ARTIFACT_OUTPUT_FILES, SITE_BUNDLE_OUTPUT_FILES), replace coarse docs/ triggers in packages/metrics/src/affected.json and .husky/pre-commit with exact docs-owned outputs, and add a structural Lion Datalog policy invariant scope-owner-overlap in policy/repo-invariants.json so no generator check scope can ever shadow another generator's outputs again."
+- Holds when Lion is run: rule `generator-scopes-disjoint-across-owners` holds. "Partition packages/metrics/src/generated-paths.ts by generator owner (HISTORY_OUTPUT_FILES, DOCS_OUTPUT_FILES, ARTIFACT_OUTPUT_FILES, SITE_BUNDLE_OUTPUT_FILES), replace coarse docs/ triggers in packages/metrics/src/affected.json and .husky/pre-commit with exact docs-owned outputs, and add a structural Lion Datalog policy invariant scope-owner-overlap in policy/repo-invariants.json so no generator check scope can ever shadow another generator's outputs again."
+- Holds when Lion is run: rule `latency-budgets-use-shared-load-scaling-and-policy-bans-raw-wall-clock-literals` holds. "Export one canonical loadScaledBudgetMs helper in vitest.shared.ts, use it in computeSharedVitestConfig, packages/site-runtime/src/example-speed.ts (slowExampleBudgetMs for build-docs.ts), and packages/core/src/logic/tests/goal-directed.test.ts, and add a structural Lion Datalog policy invariant unscaled-wall-clock-assertion in policy/repo-invariants.json that rejects raw expect(performance.now() - ...).toBeLessThan(<literal>) assertions across the monorepo."
 
 <a id="automatic-dist-freshness-across-hooks-and-history-cli"></a>
 
