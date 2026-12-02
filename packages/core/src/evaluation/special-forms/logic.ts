@@ -392,23 +392,46 @@ export const evaluateAssuming = ([_, ...parts]: typeof AssumingFormSchema.Type, 
   return yield* emitQuestion(new LogicForm("assuming", [...(made), value]));
 });
 
+const combineExistsBody = (guards: readonly LogicForm[], value: LogicValue): LogicValue => {
+  if (guards.length === 0) {
+    return value;
+  }
+  if (isForm(value, "and")) {
+    return new LogicForm("and", [...(guards), ...(value.parts)]);
+  }
+  return new LogicForm("and", [...(guards), value]);
+};
+
+const evaluateExistsGuards = (binders: readonly (string | readonly [string, LionExpressionType])[], part: Part) =>
+  Effect.forEach((binders.filter(((entry) => Array.isArray(entry))) as readonly (readonly [string, LionExpressionType])[]), ((entry) => Effect.map(part(entry[1]), ((schemaVal) => new LogicForm("schema/fits?", [new LogicVariable(entry[0].slice(1)), schemaVal])))));
+
+const existsBinderName = (entry: string | readonly [string, LionExpressionType]): string =>
+  (typeof entry) === "string" ? entry : entry[0];
+
 /** ["exists", ["?m"], goal] holds when the goal holds for some value of each variable it lists, which are its own. In a rule's head it says the head holds for values nobody has given, which the rule invents. In a fact it states the rows of the goal with those values unknown. */
 export const evaluateExists = ([_, names, goal]: typeof ExistsFormSchema.Type, part: Part = evaluate) =>
   Effect.gen(function* () {
-  const wrong = names.find(((name) => !(isLogicVariableName(name)) || name.startsWith("?_")));
-  if ((wrong !== undefined) || ((new Set(names)).size !== names.length)) {
+  const varNames = names.map(existsBinderName);
+  const wrong = varNames.find(((name) => !(isLogicVariableName(name)) || name.startsWith("?_")));
+  if ((wrong !== undefined) || ((new Set(varNames)).size !== varNames.length)) {
     return yield* logicError(`exists lists named logic variables, each once, such as ["?m"], but found ${JSON.stringify(names)}.`);
   }
+  const guards = yield* evaluateExistsGuards(names, part);
   const value = yield* goalOrBoolean("exists", goal, part);
+  const own = varNames.map(((name) => name.slice(1)));
   if ((typeof value) === "boolean") {
-    return value;
+    if (!(value) || (guards.length === 0)) {
+      return value;
+    }
+    const guardGoal = guards.length === 1 ? guards[0] : new LogicForm("and", guards);
+    return new LogicForm("exists", [own, guardGoal]);
   }
-  const own = names.map(((name) => name.slice(1)));
-  const missing = own.find(((name) => !(value.variables.includes(name))));
+  const combined = combineExistsBody(guards, value);
+  const missing = own.find(((name) => !(combined.variables.includes(name))));
   if (missing !== undefined) {
     return yield* notMentioned("exists", `?${missing}`, value);
   }
-  return new LogicForm("exists", [own, value]);
+  return new LogicForm("exists", [own, combined]);
 });
 
 /** ["some", "?m", goal] is the unknown value that ?m stands for in what the goal describes: the value a rule invents for ?m when its head says ["exists", ["?m"], goal]. Every other variable of the goal that a rule or query around it does not bind is its own too. */

@@ -8,7 +8,7 @@
 import { Array as Arr, Effect, Schema } from "effect";
 import { atLeast, logicError } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
-import { compareValues, listMaker, sameValue, show } from "@/logic/terms";
+import { compareValues, containsScalarset, listMaker, sameValue, show } from "@/logic/terms";
 import { combining, over, overEffect, slicing } from "@/modules/lib/shared";
 import { IndexOutOfBoundsError } from "@/modules/object";
 
@@ -92,7 +92,15 @@ export const module = { "symbol": Symbol("array"), "make": listMaker(((...args: 
     }
   }
   return kept;
-}))), "reverse": over([List], ((list): unknown[] => ([...(list)]).reverse())), "sort": overEffect([List, Schema.Any], ((list, before) => before === undefined ? Effect.succeed(([...(list)]).sort(compareValues)) : mergeSort(list, before)), 1), "range": overEffect([Schema.Int, Schema.Int], ((start, end) => (end - start) > MAX_RANGE ? logicError(`array/range can make at most ${MAX_RANGE} numbers, but was asked for ${end - start}.`) : Effect.succeed(Array.from({ "length": Math.max(0, (end - start)) }, ((_, index) => start + index))))), "group-by": overEffect([List, Schema.Any], ((list, fn) => Effect.gen(function* () {
+}))), "reverse": over([List], ((list): unknown[] => ([...(list)]).reverse())), "sort": overEffect([List, Schema.Any], ((list, before) => {
+  if (before === undefined) {
+    if (list.some(containsScalarset)) {
+      return logicError("Scalarset values support equality (=) only, not ordering.");
+    }
+    return Effect.succeed(([...(list)]).sort(compareValues));
+  }
+  return mergeSort(list, before);
+}), 1), "range": overEffect([Schema.Int, Schema.Int], ((start, end) => (end - start) > MAX_RANGE ? logicError(`array/range can make at most ${MAX_RANGE} numbers, but was asked for ${end - start}.`) : Effect.succeed(Array.from({ "length": Math.max(0, (end - start)) }, ((_, index) => start + index))))), "group-by": overEffect([List, Schema.Any], ((list, fn) => Effect.gen(function* () {
   const out: Record<string, unknown[]> = {  };
   for (const item of list) {
     const key = yield* keyResult(show(item), (yield* call(fn, item)));

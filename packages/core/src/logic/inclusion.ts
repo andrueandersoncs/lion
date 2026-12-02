@@ -8,7 +8,7 @@
 
 import { Effect } from "effect";
 import { asLogicFailure, LogicError } from "@/errors/evaluation";
-import { fits } from "@/logic/fit";
+import { fits, isDependentReturnLambda } from "@/logic/fit";
 import { candidatesOf, unlisted } from "@/logic/listing";
 import { satisfiable, type Sort, sortsFor as sortsOf } from "@/logic/solver";
 import { type Context, EMPTY_SCHEMA, fitsOf, noEvalContext, shapeFor, withDefinitions } from "@/logic/symbolic";
@@ -63,10 +63,40 @@ const schemaKey = (schema: unknown, ids: Map<unknown, number>): string => {
   return text === undefined ? `o:${assignId(ids, schema)}` : `w:${text}`;
 };
 
+const fnIncluded = (inner: unknown, outer: unknown, assumed: ReadonlyMap<string, number>, baseDepth: number, ids: Map<unknown, number>): Effect.Effect<boolean, LogicError> | undefined => {
+  const ib = buildOf(throughNames(inner));
+  const ob = buildOf(throughNames(outer));
+  if ((ib === undefined) || (ob === undefined) || (nameOf(ib.by) !== "schema/fn") || (nameOf(ob.by) !== "schema/fn")) {
+    return undefined;
+  }
+  const ip = ib.args[0] as readonly unknown[];
+  const op = ob.args[0] as readonly unknown[];
+  if (ip.length !== op.length) {
+    return Effect.succeed(false);
+  }
+  const ir = ib.args[1];
+  const orRet = ob.args[1];
+  if (isDependentReturnLambda(ir, ip.length) || isDependentReturnLambda(orRet, op.length)) {
+    return undefined;
+  }
+  return Effect.gen(function* () {
+  for (const [i, oParam] of op.entries()) {
+    if (!((yield* includesAt(oParam, ip[i], assumed, baseDepth, ids)))) {
+      return false;
+    }
+  }
+  return yield* includesAt(ir, orRet, assumed, baseDepth, ids);
+});
+};
+
 /** Whether every value `inner` allows fits `outer` under strong-induction hypotheses. */
 const includesAt = (inner: unknown, outer: unknown, assumed: ReadonlyMap<string, number>, baseDepth: number, ids: Map<unknown, number>): Effect.Effect<boolean, LogicError> => {
   if ((inner === EMPTY_SCHEMA) || (outer === ANY_REST_SCHEMA) || sameSchema(inner, outer)) {
     return Effect.succeed(true);
+  }
+  const fnCheck = fnIncluded(inner, outer, assumed, baseDepth, ids);
+  if (fnCheck !== undefined) {
+    return fnCheck;
   }
   const key = `${schemaKey(inner, ids)}<=${schemaKey(outer, ids)}`;
   const addedAt = (assumed).get(key);

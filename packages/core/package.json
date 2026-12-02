@@ -127,6 +127,8 @@
     "./logic/terms": "./dist/logic/terms.mjs",
     "./logic/trace": "./dist/logic/trace.mjs",
     "./logic/trace-kernel": "./dist/logic/trace-kernel.mjs",
+    "./logic/transport": "./dist/logic/transport.mjs",
+    "./logic/transport-kernel": "./dist/logic/transport-kernel.mjs",
     "./logic/watch": "./dist/logic/watch.mjs",
     "./logic/weights": "./dist/logic/weights.mjs",
     "./logic/weights-kernel": "./dist/logic/weights-kernel.mjs",

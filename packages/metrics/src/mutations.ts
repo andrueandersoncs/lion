@@ -139,8 +139,8 @@ const SCHEME_CASE_MUTATIONS: readonly Mutation[] = [
   {
     name: "a lambda with one name for its parameters gets its first argument",
     file: core("evaluation/special-forms/lambda.ts"),
-    find: "runBody(lambda, [list], now)",
-    replace: "runBody(lambda, [args[0]], now)",
+    find: "runBody(lambda, [list], now, meter)",
+    replace: "runBody(lambda, [args[0]], now, meter)",
     tests: ["src/evaluation/tests/rest-parameter.test.ts"],
   },
   {
@@ -2480,9 +2480,9 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "schema/assert returns a value that does not fit",
     file: core("modules/schema.ts"),
-    find: "message === undefined ? Effect.succeed(value) : logicError(message)",
+    find: "message === undefined ? Effect.succeed(wrapFnContract(value, schema, assertValue)) : logicError(message)",
     replace:
-      "      message === undefined || true ? Effect.succeed(value) : logicError(message)",
+      "message === undefined || true ? Effect.succeed(wrapFnContract(value, schema, assertValue)) : logicError(message)",
     tests: ["src/logic/tests/schemas.test.ts"],
   },
   {
@@ -5014,8 +5014,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a contract does not check its argument",
     file: core("evaluation/special-forms/lambda.ts"),
-    find: "if (schema !== undefined) {\n      const result = applyIn(",
-    replace: "      if (false) {\n        const result = applyIn(",
+    find: "const result = checkParamSlot(lambda, contract, values, at, now);",
+    replace: "const result = values[at];",
     tests: ["src/evaluation/tests/contracts.test.ts"],
   },
   {
@@ -5718,5 +5718,41 @@ export const MUTATIONS: readonly Mutation[] = [
     find: '      if (predicate({ "relation": datom.relation, "tuple": datom.tuple, "tx": datom.tx })) {',
     replace: "      if (false) {",
     tests: ["src/logic/tests/datomic.test.ts"],
+  },
+  {
+    name: "type-theory: value/compare allows ordering scalarset atoms",
+    file: core("modules/value.ts"),
+    find: 'containsScalarset(a) || containsScalarset(b) ? logicError("Scalarset values support equality (=) only, not ordering.")',
+    replace:
+      'false ? logicError("Scalarset values support equality (=) only, not ordering.")',
+    tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
+  },
+  {
+    name: "type-theory: sorted exists skips evaluating schema binder guards",
+    file: core("evaluation/special-forms/logic.ts"),
+    find: "const guards = yield* evaluateExistsGuards(names, part);",
+    replace: "const guards: readonly LogicForm[] = [];",
+    tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
+  },
+  {
+    name: "type-theory: transport-kernel accepts non-invariant source kinds in refinement transport",
+    file: core("logic/transport-kernel.ts"),
+    find: '(kind === "inductive-invariant") || (kind === "k-induction")',
+    replace: "true",
+    tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
+  },
+  {
+    name: "type-theory: schema/fn inclusion skips contravariant/covariant check",
+    file: core("logic/inclusion.ts"),
+    find: "const fnCheck = fnIncluded(inner, outer, assumed, baseDepth, ids);",
+    replace: "const fnCheck = undefined;",
+    tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
+  },
+  {
+    name: "type-theory: schema/inductive skips strict positivity violation",
+    file: core("logic/fit.ts"),
+    find: "    if (hasNegativeOccurrence(fields, name)) {",
+    replace: "    if (false) {",
+    tests: ["src/logic/tests/type-theory-adoptions.test.ts"],
   },
 ];

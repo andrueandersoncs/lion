@@ -1459,16 +1459,13 @@
             ]
           ],
           [
-            "begin",
-            [
-              "return",
-              "names"
-            ]
+            "return",
+            "names"
           ]
         ],
         [
           "for-of",
-          "item",
+          "raw",
           [
             "array/make",
             "node",
@@ -1497,6 +1494,65 @@
             ]
           ],
           [
+            "define",
+            "item",
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "raw",
+                      "kind"
+                    ],
+                    [
+                      "quote",
+                      "array"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        "index",
+                        [
+                          ".",
+                          "raw",
+                          "children"
+                        ],
+                        0
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "raw",
+                      "children"
+                    ],
+                    0
+                  ],
+                  "node"
+                ]
+              ],
+              [
+                "else",
+                "raw"
+              ]
+            ]
+          ],
+          [
             "if",
             [
               "and",
@@ -1520,25 +1576,25 @@
                   "value"
                 ],
                 "startsWith",
-                "?"
+                [
+                  "quote",
+                  "?"
+                ]
               ]
             ],
             [
-              "begin",
+              ".call",
+              "names",
+              "add",
               [
                 ".call",
-                "names",
-                "add",
                 [
-                  ".call",
-                  [
-                    ".",
-                    "item",
-                    "value"
-                  ],
-                  "slice",
-                  1
-                ]
+                  ".",
+                  "item",
+                  "value"
+                ],
+                "slice",
+                1
               ]
             ]
           ]

@@ -38,33 +38,145 @@
         {
           "name": "number",
           "program": {
-            "add": ["number/add", 7, 3],
-            "add-three": ["number/add", 7, 3, 1],
-            "add-none": ["number/add"],
-            "subtract": ["number/subtract", 7, 3],
-            "multiply": ["number/multiply", 7, 3],
-            "divide": ["number/divide", 7, 2],
-            "a third, as text": ["number/toString", ["number/divide", 1, 3]],
-            "exact decimals": ["number/add", 0.1, 0.2],
-            "past 2^53": ["number/add", 9007199254740991, 2],
-            "remainder": ["number/remainder", 7, 3],
-            "power": ["number/power", 2, 10],
-            "min": ["number/min", 7, 3],
-            "max": ["number/max", 7, 3],
-            "absolute": ["number/absolute", -7],
-            "floor": ["number/floor", 2.7],
-            "ceiling": ["number/ceiling", 2.1],
-            "round": ["number/round", 2.5],
-            "round to places": ["number/round", ["number/divide", 2, 3], 2],
-            "toString": ["string/concat", "order ", ["number/toString", 42]],
-            "grouped": ["number/toString", 1234567.5, ","],
-            "fromString": ["number/fromString", "1,234,567.5", ","],
-            "not a number": ["number/fromString", "12 apples"],
-            "equals?": ["number/equals?", 7, 7],
-            "lessThan": ["number/lessThan", 7, 3],
-            "greaterThan": ["number/greaterThan", 7, 3],
-            "lessThanOrEqualTo": ["number/lessThanOrEqualTo", 3, 3],
-            "greaterThanOrEqualTo": ["number/greaterThanOrEqualTo", 2, 3]
+            "add": [
+              "number/add",
+              7,
+              3
+            ],
+            "add-three": [
+              "number/add",
+              7,
+              3,
+              1
+            ],
+            "add-none": [
+              "number/add"
+            ],
+            "subtract": [
+              "number/subtract",
+              7,
+              3
+            ],
+            "multiply": [
+              "number/multiply",
+              7,
+              3
+            ],
+            "divide": [
+              "number/divide",
+              7,
+              2
+            ],
+            "a third, as text": [
+              "number/toString",
+              [
+                "number/divide",
+                1,
+                3
+              ]
+            ],
+            "exact decimals": [
+              "number/add",
+              0.1,
+              0.2
+            ],
+            "past 2^53": [
+              "number/add",
+              9007199254740991,
+              2
+            ],
+            "remainder": [
+              "number/remainder",
+              7,
+              3
+            ],
+            "power": [
+              "number/power",
+              2,
+              10
+            ],
+            "min": [
+              "number/min",
+              7,
+              3
+            ],
+            "max": [
+              "number/max",
+              7,
+              3
+            ],
+            "absolute": [
+              "number/absolute",
+              -7
+            ],
+            "floor": [
+              "number/floor",
+              2.7
+            ],
+            "ceiling": [
+              "number/ceiling",
+              2.1
+            ],
+            "round": [
+              "number/round",
+              2.5
+            ],
+            "round to places": [
+              "number/round",
+              [
+                "number/divide",
+                2,
+                3
+              ],
+              2
+            ],
+            "toString": [
+              "string/concat",
+              "order ",
+              [
+                "number/toString",
+                42
+              ]
+            ],
+            "grouped": [
+              "number/toString",
+              1234567.5,
+              ","
+            ],
+            "fromString": [
+              "number/fromString",
+              "1,234,567.5",
+              ","
+            ],
+            "not a number": [
+              "number/fromString",
+              "12 apples"
+            ],
+            "equals?": [
+              "number/equals?",
+              7,
+              7
+            ],
+            "lessThan": [
+              "number/lessThan",
+              7,
+              3
+            ],
+            "greaterThan": [
+              "number/greaterThan",
+              7,
+              3
+            ],
+            "lessThanOrEqualTo": [
+              "number/lessThanOrEqualTo",
+              3,
+              3
+            ],
+            "greaterThanOrEqualTo": [
+              "number/greaterThanOrEqualTo",
+              2,
+              3
+            ]
           },
           "source": "{\"add\": [\"number/add\", 7, 3],\n \"add-three\": [\"number/add\", 7, 3, 1],\n \"add-none\": [\"number/add\"],\n \"subtract\": [\"number/subtract\", 7, 3],\n \"multiply\": [\"number/multiply\", 7, 3],\n \"divide\": [\"number/divide\", 7, 2],\n \"a third, as text\": [\"number/toString\", [\"number/divide\", 1, 3]],\n \"exact decimals\": [\"number/add\", 0.1, 0.2],\n \"past 2^53\": [\"number/add\", 9007199254740991, 2],\n \"remainder\": [\"number/remainder\", 7, 3],\n \"power\": [\"number/power\", 2, 10],\n \"min\": [\"number/min\", 7, 3],\n \"max\": [\"number/max\", 7, 3],\n \"absolute\": [\"number/absolute\", -7],\n \"floor\": [\"number/floor\", 2.7],\n \"ceiling\": [\"number/ceiling\", 2.1],\n \"round\": [\"number/round\", 2.5],\n \"round to places\": [\"number/round\", [\"number/divide\", 2, 3], 2],\n \"toString\": [\"string/concat\", \"order \", [\"number/toString\", 42]],\n \"grouped\": [\"number/toString\", 1234567.5, \",\"],\n \"fromString\": [\"number/fromString\", \"1,234,567.5\", \",\"],\n \"not a number\": [\"number/fromString\", \"12 apples\"],\n \"equals?\": [\"number/equals?\", 7, 7],\n \"lessThan\": [\"number/lessThan\", 7, 3],\n \"greaterThan\": [\"number/greaterThan\", 7, 3],\n \"lessThanOrEqualTo\": [\"number/lessThanOrEqualTo\", 3, 3],\n \"greaterThanOrEqualTo\": [\"number/greaterThanOrEqualTo\", 2, 3]}"
         }
@@ -83,7 +195,11 @@
         {
           "name": "Division by zero",
           "expect": "error",
-          "program": ["number/divide", 1, 0],
+          "program": [
+            "number/divide",
+            1,
+            0
+          ],
           "source": "[\"number/divide\", 1, 0]"
         }
       ]
@@ -116,13 +232,40 @@
         {
           "name": "boolean",
           "program": {
-            "not": ["boolean/not", true],
-            "and": ["boolean/and", true, false],
-            "or": ["boolean/or", true, false],
-            "xor": ["boolean/xor", true, false],
-            "nand": ["boolean/nand", true, true],
-            "nor": ["boolean/nor", false, false],
-            "equals?": ["boolean/equals?", true, true]
+            "not": [
+              "boolean/not",
+              true
+            ],
+            "and": [
+              "boolean/and",
+              true,
+              false
+            ],
+            "or": [
+              "boolean/or",
+              true,
+              false
+            ],
+            "xor": [
+              "boolean/xor",
+              true,
+              false
+            ],
+            "nand": [
+              "boolean/nand",
+              true,
+              true
+            ],
+            "nor": [
+              "boolean/nor",
+              false,
+              false
+            ],
+            "equals?": [
+              "boolean/equals?",
+              true,
+              true
+            ]
           },
           "source": "{\"not\": [\"boolean/not\", true],\n \"and\": [\"boolean/and\", true, false],\n \"or\": [\"boolean/or\", true, false],\n \"xor\": [\"boolean/xor\", true, false],\n \"nand\": [\"boolean/nand\", true, true],\n \"nor\": [\"boolean/nor\", false, false],\n \"equals?\": [\"boolean/equals?\", true, true]}"
         }
@@ -156,30 +299,111 @@
         {
           "name": "string",
           "program": {
-            "length": ["string/length", "lion"],
-            "concat": ["string/concat", "lion", "ized"],
-            "startsWith": ["string/startsWith", "lion", "li"],
-            "endsWith": ["string/endsWith", "lion", "on"],
-            "includes": ["string/includes", "lion", "io"],
-            "indexOf": ["string/indexOf", "lion", "o"],
-            "missing": ["string/indexOf", "lion", "z"],
-            "join": ["string/join", ["array/make", "a", "b", "c"], ", "],
+            "length": [
+              "string/length",
+              "lion"
+            ],
+            "concat": [
+              "string/concat",
+              "lion",
+              "ized"
+            ],
+            "startsWith": [
+              "string/startsWith",
+              "lion",
+              "li"
+            ],
+            "endsWith": [
+              "string/endsWith",
+              "lion",
+              "on"
+            ],
+            "includes": [
+              "string/includes",
+              "lion",
+              "io"
+            ],
+            "indexOf": [
+              "string/indexOf",
+              "lion",
+              "o"
+            ],
+            "missing": [
+              "string/indexOf",
+              "lion",
+              "z"
+            ],
+            "join": [
+              "string/join",
+              [
+                "array/make",
+                "a",
+                "b",
+                "c"
+              ],
+              ", "
+            ],
             "listed": [
               "string/join",
-              ["array/make", "a", "b", "c"],
+              [
+                "array/make",
+                "a",
+                "b",
+                "c"
+              ],
               ", ",
               " and "
             ],
-            "split": ["string/split", "2026-11-13", "-"],
-            "chars": ["string/chars", "a𝄞b"],
-            "slice": ["string/slice", "2026-11-13", 0, 7],
-            "last": ["string/slice", "lionlang", -4],
-            "padStart": ["string/padStart", "7", 2, "0"],
-            "padEnd": ["string/padEnd", "7", 3, "."],
-            "trim": ["string/trim", "  lion  "],
-            "toLowerCase": ["string/toLowerCase", "Lion"],
-            "toUpperCase": ["string/toUpperCase", "Lion"],
-            "replaceAll": ["string/replaceAll", "a-b-c", "-", "_"],
+            "split": [
+              "string/split",
+              "2026-11-13",
+              "-"
+            ],
+            "chars": [
+              "string/chars",
+              "a𝄞b"
+            ],
+            "slice": [
+              "string/slice",
+              "2026-11-13",
+              0,
+              7
+            ],
+            "last": [
+              "string/slice",
+              "lionlang",
+              -4
+            ],
+            "padStart": [
+              "string/padStart",
+              "7",
+              2,
+              "0"
+            ],
+            "padEnd": [
+              "string/padEnd",
+              "7",
+              3,
+              "."
+            ],
+            "trim": [
+              "string/trim",
+              "  lion  "
+            ],
+            "toLowerCase": [
+              "string/toLowerCase",
+              "Lion"
+            ],
+            "toUpperCase": [
+              "string/toUpperCase",
+              "Lion"
+            ],
+            "replaceAll": [
+              "string/replaceAll",
+              "a-b-c",
+              "-",
+              "_"
+            ],
             "matches?": [
               "string/matches?",
               "CVE-2026-0091",
@@ -190,7 +414,9 @@
               "CVE-2026-0091",
               "^CVE-\\d{4}-\\d{4}$",
               "",
-              { "maxLength": 32 }
+              {
+                "maxLength": 32
+              }
             ],
             "match": [
               "string/match",
@@ -199,25 +425,68 @@
             ],
             "matchAll": [
               "array/map",
-              ["string/matchAll", "See [1] and [2].", "\\[(\\d+)\\]"],
-              ["lambda", ["m"], ["object/get", "m", "match"]]
+              [
+                "string/matchAll",
+                "See [1] and [2].",
+                "\\[(\\d+)\\]"
+              ],
+              [
+                "lambda",
+                [
+                  "m"
+                ],
+                [
+                  "object/get",
+                  "m",
+                  "match"
+                ]
+              ]
             ],
-            "normalize": ["string/normalize", " “Acme’s FY25”\n— up 12%… "],
+            "normalize": [
+              "string/normalize",
+              " “Acme’s FY25”\n— up 12%… "
+            ],
             "numbers": [
               "string/numbers",
               "$1,250.5M in fiscal 2023-24, down -3%",
               ","
             ],
-            "sha256": ["string/sha256", "lion"],
+            "sha256": [
+              "string/sha256",
+              "lion"
+            ],
             "base64": [
               "string/base64-decode",
-              ["string/base64-encode", "lion"]
+              [
+                "string/base64-encode",
+                "lion"
+              ]
             ],
-            "equals?": ["string/equals?", "lion", "lion"],
-            "lessThan": ["string/lessThan", "2025-02-01", "2026-03-03"],
-            "greaterThan": ["string/greaterThan", "b", "a"],
-            "lessThanOrEqualTo": ["string/lessThanOrEqualTo", "a", "a"],
-            "greaterThanOrEqualTo": ["string/greaterThanOrEqualTo", "b", "b"]
+            "equals?": [
+              "string/equals?",
+              "lion",
+              "lion"
+            ],
+            "lessThan": [
+              "string/lessThan",
+              "2025-02-01",
+              "2026-03-03"
+            ],
+            "greaterThan": [
+              "string/greaterThan",
+              "b",
+              "a"
+            ],
+            "lessThanOrEqualTo": [
+              "string/lessThanOrEqualTo",
+              "a",
+              "a"
+            ],
+            "greaterThanOrEqualTo": [
+              "string/greaterThanOrEqualTo",
+              "b",
+              "b"
+            ]
           },
           "source": "{\"length\": [\"string/length\", \"lion\"],\n \"concat\": [\"string/concat\", \"lion\", \"ized\"],\n \"startsWith\": [\"string/startsWith\", \"lion\", \"li\"],\n \"endsWith\": [\"string/endsWith\", \"lion\", \"on\"],\n \"includes\": [\"string/includes\", \"lion\", \"io\"],\n \"indexOf\": [\"string/indexOf\", \"lion\", \"o\"],\n \"missing\": [\"string/indexOf\", \"lion\", \"z\"],\n \"join\": [\"string/join\", [\"array/make\", \"a\", \"b\", \"c\"], \", \"],\n \"listed\": [\"string/join\", [\"array/make\", \"a\", \"b\", \"c\"], \", \", \" and \"],\n \"split\": [\"string/split\", \"2026-11-13\", \"-\"],\n \"chars\": [\"string/chars\", \"a𝄞b\"],\n \"slice\": [\"string/slice\", \"2026-11-13\", 0, 7],\n \"last\": [\"string/slice\", \"lionlang\", -4],\n \"padStart\": [\"string/padStart\", \"7\", 2, \"0\"],\n \"padEnd\": [\"string/padEnd\", \"7\", 3, \".\"],\n \"trim\": [\"string/trim\", \"  lion  \"],\n \"toLowerCase\": [\"string/toLowerCase\", \"Lion\"],\n \"toUpperCase\": [\"string/toUpperCase\", \"Lion\"],\n \"replaceAll\": [\"string/replaceAll\", \"a-b-c\", \"-\", \"_\"],\n \"matches?\": [\"string/matches?\", \"CVE-2026-0091\", \"^CVE-\\\\d{4}-\\\\d{4}$\"],\n \"boundedMatch\": [\"string/matches?\", \"CVE-2026-0091\", \"^CVE-\\\\d{4}-\\\\d{4}$\", \"\", {\"maxLength\": 32}],\n \"match\": [\"string/match\", \"feat(core): add time\", \"^(?<type>[a-z]+)\\\\((?<scope>[a-z]+)\\\\):\"],\n \"matchAll\": [\"array/map\", [\"string/matchAll\", \"See [1] and [2].\", \"\\\\[(\\\\d+)\\\\]\"], [\"lambda\", [\"m\"], [\"object/get\", \"m\", \"match\"]]],\n \"normalize\": [\"string/normalize\", \" “Acme’s FY25”\\n— up 12%… \"],\n \"numbers\": [\"string/numbers\", \"$1,250.5M in fiscal 2023-24, down -3%\", \",\"],\n \"sha256\": [\"string/sha256\", \"lion\"],\n \"base64\": [\"string/base64-decode\", [\"string/base64-encode\", \"lion\"]],\n \"equals?\": [\"string/equals?\", \"lion\", \"lion\"],\n \"lessThan\": [\"string/lessThan\", \"2025-02-01\", \"2026-03-03\"],\n \"greaterThan\": [\"string/greaterThan\", \"b\", \"a\"],\n \"lessThanOrEqualTo\": [\"string/lessThanOrEqualTo\", \"a\", \"a\"],\n \"greaterThanOrEqualTo\": [\"string/greaterThanOrEqualTo\", \"b\", \"b\"]}"
         }
@@ -251,29 +520,141 @@
         {
           "name": "array",
           "program": {
-            "make": ["array/make", 1, 2, 3],
-            "range": ["array/range", 0, 4],
-            "length": ["array/length", ["array/make", 1, 2, 3]],
-            "head": ["array/head", ["array/make", 1, 2, 3]],
-            "tail": ["array/tail", ["array/make", 1, 2, 3]],
-            "at": ["array/at", ["array/make", 10, 20, 30], -1],
-            "at fallback": ["array/at", ["array/make", 10, 20, 30], 9, null],
-            "slice": ["array/slice", ["array/make", 1, 2, 3, 4], 1, 3],
-            "lastTwo": ["array/slice", ["array/make", 1, 2, 3, 4], -2],
-            "concat": ["array/concat", ["array/make", 1], ["array/make", 2, 3]],
+            "make": [
+              "array/make",
+              1,
+              2,
+              3
+            ],
+            "range": [
+              "array/range",
+              0,
+              4
+            ],
+            "length": [
+              "array/length",
+              [
+                "array/make",
+                1,
+                2,
+                3
+              ]
+            ],
+            "head": [
+              "array/head",
+              [
+                "array/make",
+                1,
+                2,
+                3
+              ]
+            ],
+            "tail": [
+              "array/tail",
+              [
+                "array/make",
+                1,
+                2,
+                3
+              ]
+            ],
+            "at": [
+              "array/at",
+              [
+                "array/make",
+                10,
+                20,
+                30
+              ],
+              -1
+            ],
+            "at fallback": [
+              "array/at",
+              [
+                "array/make",
+                10,
+                20,
+                30
+              ],
+              9,
+              null
+            ],
+            "slice": [
+              "array/slice",
+              [
+                "array/make",
+                1,
+                2,
+                3,
+                4
+              ],
+              1,
+              3
+            ],
+            "lastTwo": [
+              "array/slice",
+              [
+                "array/make",
+                1,
+                2,
+                3,
+                4
+              ],
+              -2
+            ],
+            "concat": [
+              "array/concat",
+              [
+                "array/make",
+                1
+              ],
+              [
+                "array/make",
+                2,
+                3
+              ]
+            ],
             "zip": [
               "array/zip",
-              ["array/make", 1, 2, 3],
-              ["array/make", "a", "b"]
+              [
+                "array/make",
+                1,
+                2,
+                3
+              ],
+              [
+                "array/make",
+                "a",
+                "b"
+              ]
             ],
             "sums of pairs": [
               "array/map",
               [
                 "array/zip",
-                ["array/make", 1, 2, 3],
-                ["array/make", 10, 20, 30]
+                [
+                  "array/make",
+                  1,
+                  2,
+                  3
+                ],
+                [
+                  "array/make",
+                  10,
+                  20,
+                  30
+                ]
               ],
-              ["lambda", ["pair"], ["aggregate/sum", "pair"]]
+              [
+                "lambda",
+                [
+                  "pair"
+                ],
+                [
+                  "aggregate/sum",
+                  "pair"
+                ]
+              ]
             ],
             "includes?": [
               "array/includes?",
@@ -308,71 +689,250 @@
             ],
             "find": [
               "array/find",
-              ["array/make", 1, 5, 2, 4],
-              ["lambda", ["x"], ["number/greaterThan", "x", 3]]
+              [
+                "array/make",
+                1,
+                5,
+                2,
+                4
+              ],
+              [
+                "lambda",
+                [
+                  "x"
+                ],
+                [
+                  "number/greaterThan",
+                  "x",
+                  3
+                ]
+              ]
             ],
             "find fallback": [
               "array/find",
-              ["array/make", 1, 2],
-              ["lambda", ["x"], ["number/greaterThan", "x", 3]],
+              [
+                "array/make",
+                1,
+                2
+              ],
+              [
+                "lambda",
+                [
+                  "x"
+                ],
+                [
+                  "number/greaterThan",
+                  "x",
+                  3
+                ]
+              ],
               null
             ],
             "map": [
               "array/map",
-              ["array/make", 1, 2],
-              ["lambda", ["x"], ["number/add", "x", 1]]
-            ],
-            "filter": [
-              "array/filter",
-              ["array/make", 1, 5, 2, 4],
-              ["lambda", ["x"], ["number/greaterThan", "x", 2]]
-            ],
-            "flat-map": [
-              "array/flat-map",
-              ["array/make", 1, 2],
-              ["lambda", ["x"], ["array/make", "x", "x"]]
-            ],
-            "group-by": [
-              "array/group-by",
-              ["array/make", 1, 2, 3, 4],
+              [
+                "array/make",
+                1,
+                2
+              ],
               [
                 "lambda",
-                ["x"],
                 [
-                  "cond",
-                  [["number/equals?", ["number/remainder", "x", 2], 0], "even"],
-                  ["else", "odd"]
+                  "x"
+                ],
+                [
+                  "number/add",
+                  "x",
+                  1
                 ]
               ]
             ],
-            "reverse": ["array/reverse", ["array/make", 1, 2, 3]],
-            "sort": ["array/sort", ["array/make", 3, 1, 2]],
+            "filter": [
+              "array/filter",
+              [
+                "array/make",
+                1,
+                5,
+                2,
+                4
+              ],
+              [
+                "lambda",
+                [
+                  "x"
+                ],
+                [
+                  "number/greaterThan",
+                  "x",
+                  2
+                ]
+              ]
+            ],
+            "flat-map": [
+              "array/flat-map",
+              [
+                "array/make",
+                1,
+                2
+              ],
+              [
+                "lambda",
+                [
+                  "x"
+                ],
+                [
+                  "array/make",
+                  "x",
+                  "x"
+                ]
+              ]
+            ],
+            "group-by": [
+              "array/group-by",
+              [
+                "array/make",
+                1,
+                2,
+                3,
+                4
+              ],
+              [
+                "lambda",
+                [
+                  "x"
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "number/equals?",
+                      [
+                        "number/remainder",
+                        "x",
+                        2
+                      ],
+                      0
+                    ],
+                    "even"
+                  ],
+                  [
+                    "else",
+                    "odd"
+                  ]
+                ]
+              ]
+            ],
+            "reverse": [
+              "array/reverse",
+              [
+                "array/make",
+                1,
+                2,
+                3
+              ]
+            ],
+            "sort": [
+              "array/sort",
+              [
+                "array/make",
+                3,
+                1,
+                2
+              ]
+            ],
             "sort descending": [
               "array/sort",
-              ["array/make", 3, 1, 2],
+              [
+                "array/make",
+                3,
+                1,
+                2
+              ],
               "number/greaterThan"
             ],
             "reduce": [
               "array/reduce",
-              ["array/make", 1, 2, 3],
+              [
+                "array/make",
+                1,
+                2,
+                3
+              ],
               0,
-              ["lambda", ["acc", "x"], ["number/add", "acc", "x"]]
+              [
+                "lambda",
+                [
+                  "acc",
+                  "x"
+                ],
+                [
+                  "number/add",
+                  "acc",
+                  "x"
+                ]
+              ]
             ],
             "reductions": [
               "array/reductions",
-              ["array/make", 1, 2, 3],
+              [
+                "array/make",
+                1,
+                2,
+                3
+              ],
               0,
-              ["lambda", ["acc", "x"], ["number/add", "acc", "x"]]
+              [
+                "lambda",
+                [
+                  "acc",
+                  "x"
+                ],
+                [
+                  "number/add",
+                  "acc",
+                  "x"
+                ]
+              ]
             ],
             "some?": [
               "array/some?",
-              ["array/make", 1, 5, 2],
-              ["lambda", ["x"], ["number/greaterThan", "x", 4]]
+              [
+                "array/make",
+                1,
+                5,
+                2
+              ],
+              [
+                "lambda",
+                [
+                  "x"
+                ],
+                [
+                  "number/greaterThan",
+                  "x",
+                  4
+                ]
+              ]
             ],
             "every?": [
               "array/every?",
-              ["array/make", 1, 5, 2],
-              ["lambda", ["x"], ["number/greaterThan", "x", 0]]
+              [
+                "array/make",
+                1,
+                5,
+                2
+              ],
+              [
+                "lambda",
+                [
+                  "x"
+                ],
+                [
+                  "number/greaterThan",
+                  "x",
+                  0
+                ]
+              ]
             ]
           },
           "source": "{\"make\": [\"array/make\", 1, 2, 3],\n \"range\": [\"array/range\", 0, 4],\n \"length\": [\"array/length\", [\"array/make\", 1, 2, 3]],\n \"head\": [\"array/head\", [\"array/make\", 1, 2, 3]],\n \"tail\": [\"array/tail\", [\"array/make\", 1, 2, 3]],\n \"at\": [\"array/at\", [\"array/make\", 10, 20, 30], -1],\n \"at fallback\": [\"array/at\", [\"array/make\", 10, 20, 30], 9, null],\n \"slice\": [\"array/slice\", [\"array/make\", 1, 2, 3, 4], 1, 3],\n \"lastTwo\": [\"array/slice\", [\"array/make\", 1, 2, 3, 4], -2],\n \"concat\": [\"array/concat\", [\"array/make\", 1], [\"array/make\", 2, 3]],\n \"zip\": [\"array/zip\", [\"array/make\", 1, 2, 3], [\"array/make\", \"a\", \"b\"]],\n \"sums of pairs\": [\"array/map\", [\"array/zip\", [\"array/make\", 1, 2, 3], [\"array/make\", 10, 20, 30]], [\"lambda\", [\"pair\"], [\"aggregate/sum\", \"pair\"]]],\n \"includes?\": [\"array/includes?\", [\"quote\", [1, {\"a\": 2}]], {\"a\": 2}],\n \"indexOf\": [\"array/indexOf\", [\"quote\", [1, {\"a\": 2}, 3]], {\"a\": 2}],\n \"find\": [\"array/find\", [\"array/make\", 1, 5, 2, 4], [\"lambda\", [\"x\"], [\"number/greaterThan\", \"x\", 3]]],\n \"find fallback\": [\"array/find\", [\"array/make\", 1, 2], [\"lambda\", [\"x\"], [\"number/greaterThan\", \"x\", 3]], null],\n \"map\": [\"array/map\", [\"array/make\", 1, 2], [\"lambda\", [\"x\"], [\"number/add\", \"x\", 1]]],\n \"filter\": [\"array/filter\", [\"array/make\", 1, 5, 2, 4], [\"lambda\", [\"x\"], [\"number/greaterThan\", \"x\", 2]]],\n \"flat-map\": [\"array/flat-map\", [\"array/make\", 1, 2], [\"lambda\", [\"x\"], [\"array/make\", \"x\", \"x\"]]],\n \"group-by\": [\"array/group-by\", [\"array/make\", 1, 2, 3, 4], [\"lambda\", [\"x\"], [\"cond\", [[\"number/equals?\", [\"number/remainder\", \"x\", 2], 0], \"even\"], [\"else\", \"odd\"]]]],\n \"reverse\": [\"array/reverse\", [\"array/make\", 1, 2, 3]],\n \"sort\": [\"array/sort\", [\"array/make\", 3, 1, 2]],\n \"sort descending\": [\"array/sort\", [\"array/make\", 3, 1, 2], \"number/greaterThan\"],\n \"reduce\": [\"array/reduce\", [\"array/make\", 1, 2, 3], 0, [\"lambda\", [\"acc\", \"x\"], [\"number/add\", \"acc\", \"x\"]]],\n \"reductions\": [\"array/reductions\", [\"array/make\", 1, 2, 3], 0, [\"lambda\", [\"acc\", \"x\"], [\"number/add\", \"acc\", \"x\"]]],\n \"some?\": [\"array/some?\", [\"array/make\", 1, 5, 2], [\"lambda\", [\"x\"], [\"number/greaterThan\", \"x\", 4]]],\n \"every?\": [\"array/every?\", [\"array/make\", 1, 5, 2], [\"lambda\", [\"x\"], [\"number/greaterThan\", \"x\", 0]]]}"
@@ -407,22 +967,65 @@
         {
           "name": "value",
           "program": {
-            "number?": ["value/number?", 1],
-            "integer?": ["value/integer?", 1.5],
-            "string?": ["value/string?", "a"],
-            "boolean?": ["value/boolean?", false],
-            "null?": ["value/null?", null],
-            "array?": ["value/array?", ["array/make"]],
-            "object? of a record": ["value/object?", {}],
-            "object? of a list": ["value/object?", ["array/make"]],
-            "function?": ["value/function?", "number/add"],
-            "undefined?": ["value/undefined?", null],
+            "number?": [
+              "value/number?",
+              1
+            ],
+            "integer?": [
+              "value/integer?",
+              1.5
+            ],
+            "string?": [
+              "value/string?",
+              "a"
+            ],
+            "boolean?": [
+              "value/boolean?",
+              false
+            ],
+            "null?": [
+              "value/null?",
+              null
+            ],
+            "array?": [
+              "value/array?",
+              [
+                "array/make"
+              ]
+            ],
+            "object? of a record": [
+              "value/object?",
+              {}
+            ],
+            "object? of a list": [
+              "value/object?",
+              [
+                "array/make"
+              ]
+            ],
+            "function?": [
+              "value/function?",
+              "number/add"
+            ],
+            "undefined?": [
+              "value/undefined?",
+              null
+            ],
             "symbol? of a module's own symbol": [
               "value/symbol?",
               "number/symbol"
             ],
-            "symbol? of text": ["value/symbol?", ["quote", "number/symbol"]],
-            "any?": ["value/any?", null],
+            "symbol? of text": [
+              "value/symbol?",
+              [
+                "quote",
+                "number/symbol"
+              ]
+            ],
+            "any?": [
+              "value/any?",
+              null
+            ],
             "equals?": [
               "value/equals?",
               {
@@ -441,10 +1044,32 @@
                 "a": 2
               }
             ],
-            "identity": ["value/identity", 42],
-            "promise?": ["value/promise?", ["delay", 1]],
-            "force": ["value/force", ["delay", ["number/add", 1, 2]]],
-            "force of a plain value": ["value/force", 3]
+            "identity": [
+              "value/identity",
+              42
+            ],
+            "promise?": [
+              "value/promise?",
+              [
+                "delay",
+                1
+              ]
+            ],
+            "force": [
+              "value/force",
+              [
+                "delay",
+                [
+                  "number/add",
+                  1,
+                  2
+                ]
+              ]
+            ],
+            "force of a plain value": [
+              "value/force",
+              3
+            ]
           },
           "source": "{\"number?\": [\"value/number?\", 1],\n \"integer?\": [\"value/integer?\", 1.5],\n \"string?\": [\"value/string?\", \"a\"],\n \"boolean?\": [\"value/boolean?\", false],\n \"null?\": [\"value/null?\", null],\n \"array?\": [\"value/array?\", [\"array/make\"]],\n \"object? of a record\": [\"value/object?\", {}],\n \"object? of a list\": [\"value/object?\", [\"array/make\"]],\n \"function?\": [\"value/function?\", \"number/add\"],\n \"undefined?\": [\"value/undefined?\", null],\n \"symbol? of a module's own symbol\": [\"value/symbol?\", \"number/symbol\"],\n \"symbol? of text\": [\"value/symbol?\", [\"quote\", \"number/symbol\"]],\n \"any?\": [\"value/any?\", null],\n \"equals?\": [\"value/equals?\", {\"a\": 1}, {\"a\": 1}],\n \"compare\": [\"value/compare\", {\"a\": 1}, {\"a\": 2}],\n \"identity\": [\"value/identity\", 42],\n \"promise?\": [\"value/promise?\", [\"delay\", 1]],\n \"force\": [\"value/force\", [\"delay\", [\"number/add\", 1, 2]]],\n \"force of a plain value\": [\"value/force\", 3]}"
         }
@@ -479,24 +1104,103 @@
           "name": "value/unknown?",
           "program": [
             "begin",
-            ["relation", "team", ["name"]],
-            ["relation", "lead", ["team", "person"]],
-            ["fact", ["team", "web"], ["team", "data"], ["lead", "web", "ana"]],
-            ["rule", ["exists", ["?p"], ["lead", "?t", "?p"]], ["team", "?t"]],
+            [
+              "relation",
+              "team",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "lead",
+              [
+                "team",
+                "person"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "team",
+                "web"
+              ],
+              [
+                "team",
+                "data"
+              ],
+              [
+                "lead",
+                "web",
+                "ana"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "exists",
+                [
+                  "?p"
+                ],
+                [
+                  "lead",
+                  "?t",
+                  "?p"
+                ]
+              ],
+              [
+                "team",
+                "?t"
+              ]
+            ],
             {
               "leads": [
                 "find",
-                ["array/make", "?t", "?p", ["value/unknown?", "?p"]],
-                ["lead", "?t", "?p"]
+                [
+                  "array/make",
+                  "?t",
+                  "?p",
+                  [
+                    "value/unknown?",
+                    "?p"
+                  ]
+                ],
+                [
+                  "lead",
+                  "?t",
+                  "?p"
+                ]
               ],
               "known leads": [
                 "find",
                 "?p",
-                ["and", ["lead", "?_", "?p"], ["not", ["value/unknown?", "?p"]]]
+                [
+                  "and",
+                  [
+                    "lead",
+                    "?_",
+                    "?p"
+                  ],
+                  [
+                    "not",
+                    [
+                      "value/unknown?",
+                      "?p"
+                    ]
+                  ]
+                ]
               ],
               "object? of an unknown": [
                 "value/object?",
-                ["some", "?p", ["lead", "data", "?p"]]
+                [
+                  "some",
+                  "?p",
+                  [
+                    "lead",
+                    "data",
+                    "?p"
+                  ]
+                ]
               ]
             }
           ],
@@ -515,7 +1219,7 @@
       [
         "quote",
         {
-          "html": "<h2 id=\"module-schema\">schema</h2>\n<p>Checks values against schemas, and builds schemas out of others. Anything is a schema; see <a href=\"#schema-fitting\">What fits a schema</a>. The functions that check take the value first, then the schema. <a href=\"#form-schema\"><code>schema</code></a> gives a schema a name.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"schema/fits?\"><td><code>[\"schema/fits?\", value, schema]</code></td><td>Whether the value fits the schema. With a logic variable in it, it is a goal that also binds the variables of the schema, and binds the value to each value the schema allows when the schema can list them; see <a href=\"#logic-patterns\">Patterns</a>.</td></tr>\n    <tr data-entry=\"schema/problems\"><td><code>[\"schema/problems\", value, schema]</code></td><td>Every place where the value does not fit, in the order of their paths; an empty list when it fits. A problem is a record with a <code>path</code>, the keys and positions that lead to the part. A part with the wrong value has what was <code>expected</code>, a schema written as the expression that makes it, and what was <code>found</code>. A part that is missing has only <code>expected</code>, and a key the schema does not name has only <code>found</code>.</td></tr>\n    <tr data-entry=\"schema/includes?\"><td><code>[\"schema/includes?\", a, b]</code></td><td>Whether every value <code>a</code> allows fits <code>b</code>: decided exactly, by listing <code>a</code>'s values when it can list them and by the <a href=\"#logic-solving\">solver</a> otherwise. Fails, and says why, when neither can decide it.</td></tr>\n    <tr data-entry=\"schema/assert\"><td><code>[\"schema/assert\", value, schema]</code></td><td>The value, when it fits. When it does not, fails with a message that says where. As a value in a rule or <code>find</code>, it fails the query that runs it.</td></tr>\n    <tr data-entry=\"schema/anyOf\"><td><code>[\"schema/anyOf\", schema, ...]</code></td><td>A schema that fits a value which fits at least one of the schemas. Of plain values it is a list of choices. It reports one problem, at the value that fits none.</td></tr>\n    <tr data-entry=\"schema/allOf\"><td><code>[\"schema/allOf\", schema, ...]</code></td><td>A schema that fits a value which fits every one of the schemas. It reports the problems of each schema the value does not fit.</td></tr>\n    <tr data-entry=\"schema/arrayOf\"><td><code>[\"schema/arrayOf\", schema]</code><br><code>[\"schema/arrayOf\", schema, most]</code></td><td>A schema that fits a list whose every item fits the schema. With <code>most</code>, a whole number, the list has at most that many items, so a schema whose items can be listed lists every such list.</td></tr>\n    <tr data-entry=\"schema/recordOf\"><td><code>[\"schema/recordOf\", schema]</code></td><td>A schema that fits a record whose every value fits the schema</td></tr>\n    <tr data-entry=\"schema/optional\"><td><code>[\"schema/optional\", schema]</code></td><td>As the schema of a record's key, lets the key be left out; a key that is there must fit. Anywhere else it is the schema itself.</td></tr>\n    <tr data-entry=\"schema/open\"><td><code>[\"schema/open\", record]</code><br><code>[\"schema/open\", record, rest]</code></td><td>A schema that fits a record which fits the record of schemas, or the named schema of one, whatever other keys it has. With <code>rest</code>, the record of its other keys must fit <code>rest</code>. A list of schemas works the same way, with the items after the ones it names as the rest. A record or list of schemas on its own leaves nothing for its rest.</td></tr>\n  </tbody>\n</table>\n<p>What the building functions return is a function: called with a value, it says whether the value fits. A snapshot writes it as the call that built it.</p>"
+          "html": "<h2 id=\"module-schema\">schema</h2>\n<p>Checks values against schemas, and builds schemas out of others. Anything is a schema; see <a href=\"#schema-fitting\">What fits a schema</a>. The functions that check take the value first, then the schema. <a href=\"#form-schema\"><code>schema</code></a> gives a schema a name.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"schema/fits?\"><td><code>[\"schema/fits?\", value, schema]</code></td><td>Whether the value fits the schema. With a logic variable in it, it is a goal that also binds the variables of the schema, and binds the value to each value the schema allows when the schema can list them; see <a href=\"#logic-patterns\">Patterns</a>.</td></tr>\n    <tr data-entry=\"schema/problems\"><td><code>[\"schema/problems\", value, schema]</code></td><td>Every place where the value does not fit, in the order of their paths; an empty list when it fits. A problem is a record with a <code>path</code>, the keys and positions that lead to the part. A part with the wrong value has what was <code>expected</code>, a schema written as the expression that makes it, and what was <code>found</code>. A part that is missing has only <code>expected</code>, and a key the schema does not name has only <code>found</code>.</td></tr>\n    <tr data-entry=\"schema/includes?\"><td><code>[\"schema/includes?\", a, b]</code></td><td>Whether every value <code>a</code> allows fits <code>b</code>: decided exactly, by listing <code>a</code>'s values when it can list them and by the <a href=\"#logic-solving\">solver</a> otherwise. Fails, and says why, when neither can decide it.</td></tr>\n    <tr data-entry=\"schema/assert\"><td><code>[\"schema/assert\", value, schema]</code></td><td>The value, when it fits. When it does not, fails with a message that says where. As a value in a rule or <code>find</code>, it fails the query that runs it.</td></tr>\n    <tr data-entry=\"schema/anyOf\"><td><code>[\"schema/anyOf\", schema, ...]</code></td><td>A schema that fits a value which fits at least one of the schemas. Of plain values it is a list of choices. It reports one problem, at the value that fits none.</td></tr>\n    <tr data-entry=\"schema/allOf\"><td><code>[\"schema/allOf\", schema, ...]</code></td><td>A schema that fits a value which fits every one of the schemas. It reports the problems of each schema the value does not fit.</td></tr>\n    <tr data-entry=\"schema/arrayOf\"><td><code>[\"schema/arrayOf\", schema]</code><br><code>[\"schema/arrayOf\", schema, most]</code></td><td>A schema that fits a list whose every item fits the schema. With <code>most</code>, a whole number, the list has at most that many items, so a schema whose items can be listed lists every such list.</td></tr>\n    <tr data-entry=\"schema/recordOf\"><td><code>[\"schema/recordOf\", schema]</code></td><td>A schema that fits a record whose every value fits the schema</td></tr>\n    <tr data-entry=\"schema/optional\"><td><code>[\"schema/optional\", schema]</code></td><td>As the schema of a record's key, lets the key be left out; a key that is there must fit. Anywhere else it is the schema itself.</td></tr>\n    <tr data-entry=\"schema/open\"><td><code>[\"schema/open\", record]</code><br><code>[\"schema/open\", record, rest]</code></td><td>A schema that fits a record which fits the record of schemas, or the named schema of one, whatever other keys it has. With <code>rest</code>, the record of its other keys must fit <code>rest</code>. A list of schemas works the same way, with the items after the ones it names as the rest. A record or list of schemas on its own leaves nothing for its rest.</td></tr>\n    <tr data-entry=\"schema/scalarset\"><td><code>[\"schema/scalarset\", size]</code><br><code>[\"schema/scalarset\", domain, size]</code></td><td>A finite opaque symmetry domain of <code>size</code> indistinguishable atoms (supporting equality <code>=</code> only, not ordering). Round-trips through wire/snapshots and enables sound automatic state canonicalization under <code>symmetry: \"scalarset\"</code> in <code>proof/liveness</code> and <code>proof/refines</code>.</td></tr>\n    <tr data-entry=\"schema/fn\"><td><code>[\"schema/fn\", [paramSchema, ...], returnSchema]</code></td><td>A higher-order function schema (dependent when <code>returnSchema</code> is a lambda over the parameters). <code>schema/assert</code> wraps matching functions in a dynamic chaperone enforcing arguments and return values; <code>schema/includes?</code> decides contravariant-domain / covariant-codomain function subtyping.</td></tr>\n    <tr data-entry=\"schema/dependent\"><td><code>[\"schema/dependent\", field, fieldSchema, restFn]</code></td><td>A dependent record schema (Σ-type) where the schema for the remaining fields is computed by calling <code>restFn</code> with the concrete value of <code>field</code>.</td></tr>\n    <tr data-entry=\"schema/inductive\"><td><code>[\"schema/inductive\", name, constructors]</code></td><td>A strictly-positive inductive algebraic data type descriptor mapping constructor tags to field-schema records, requiring at least one non-recursive base constructor and rejecting negative self-references.</td></tr>\n    <tr data-entry=\"schema/elim\"><td><code>[\"schema/elim\", inductiveSchema, handlers]</code></td><td>Constructs a total structural recursor (catamorphism with ι-reduction) over a <code>schema/inductive</code> descriptor, verifying handler exhaustiveness at construction time and recursively transforming self-typed fields before invoking each constructor handler.</td></tr>\n  </tbody>\n</table>\n<p>What the building functions return is a function: called with a value, it says whether the value fits. A snapshot writes it as the call that built it.</p>"
         }
       ]
     ]
@@ -532,7 +1236,11 @@
         {
           "name": "schema",
           "program": {
-            "fits?": ["schema/fits?", 3, "value/number?"],
+            "fits?": [
+              "schema/fits?",
+              3,
+              "value/number?"
+            ],
             "problems": [
               "schema/problems",
               {
@@ -543,7 +1251,11 @@
                 "name": "value/string?"
               }
             ],
-            "assert": ["schema/assert", 3, "value/number?"],
+            "assert": [
+              "schema/assert",
+              3,
+              "value/number?"
+            ],
             "includes?": [
               "schema/includes?",
               "value/integer?",
@@ -562,7 +1274,11 @@
             "anyOf": [
               "schema/fits?",
               null,
-              ["schema/anyOf", "value/string?", null]
+              [
+                "schema/anyOf",
+                "value/string?",
+                null
+              ]
             ],
             "allOf": [
               "schema/fits?",
@@ -570,18 +1286,44 @@
               [
                 "schema/allOf",
                 "value/integer?",
-                ["lambda", ["n"], ["number/lessThan", "n", 3]]
+                [
+                  "lambda",
+                  [
+                    "n"
+                  ],
+                  [
+                    "number/lessThan",
+                    "n",
+                    3
+                  ]
+                ]
               ]
             ],
             "arrayOf": [
               "schema/fits?",
-              ["array/make", 1, 2],
-              ["schema/arrayOf", "value/number?"]
+              [
+                "array/make",
+                1,
+                2
+              ],
+              [
+                "schema/arrayOf",
+                "value/number?"
+              ]
             ],
             "at most two": [
               "schema/fits?",
-              ["array/make", 1, 2, 3],
-              ["schema/arrayOf", "value/number?", 2]
+              [
+                "array/make",
+                1,
+                2,
+                3
+              ],
+              [
+                "schema/arrayOf",
+                "value/number?",
+                2
+              ]
             ],
             "every value": [
               "find",
@@ -591,7 +1333,11 @@
                 "?x",
                 {
                   "on": "value/boolean?",
-                  "size": ["schema/anyOf", "s", "m"]
+                  "size": [
+                    "schema/anyOf",
+                    "s",
+                    "m"
+                  ]
                 }
               ]
             ],
@@ -601,13 +1347,19 @@
                 "a": 1,
                 "b": "x"
               },
-              ["schema/recordOf", "value/number?"]
+              [
+                "schema/recordOf",
+                "value/number?"
+              ]
             ],
             "optional": [
               "schema/fits?",
               {},
               {
-                "note": ["schema/optional", "value/string?"]
+                "note": [
+                  "schema/optional",
+                  "value/string?"
+                ]
               }
             ],
             "extra key": [
@@ -645,12 +1397,22 @@
                 {
                   "id": "value/integer?"
                 },
-                ["schema/recordOf", "value/string?"]
+                [
+                  "schema/recordOf",
+                  "value/string?"
+                ]
               ]
             ],
             "called": [
-              ["schema/arrayOf", "value/number?"],
-              ["array/make", 1, "two"]
+              [
+                "schema/arrayOf",
+                "value/number?"
+              ],
+              [
+                "array/make",
+                1,
+                "two"
+              ]
             ]
           },
           "source": "{\"fits?\": [\"schema/fits?\", 3, \"value/number?\"],\n \"problems\": [\"schema/problems\",\n   {\"id\": \"x\"},\n   {\"id\": \"value/integer?\", \"name\": \"value/string?\"}],\n \"assert\": [\"schema/assert\", 3, \"value/number?\"],\n \"includes?\": [\"schema/includes?\", \"value/integer?\", \"value/number?\"],\n \"numbers not all whole\": [\"schema/includes?\", \"value/number?\", \"value/integer?\"],\n \"strings not numbers\": [\"schema/includes?\", \"value/string?\", \"value/number?\"],\n \"anyOf\": [\"schema/fits?\", null, [\"schema/anyOf\", \"value/string?\", null]],\n \"allOf\": [\"schema/fits?\", 5,\n   [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/lessThan\", \"n\", 3]]]],\n \"arrayOf\": [\"schema/fits?\", [\"array/make\", 1, 2], [\"schema/arrayOf\", \"value/number?\"]],\n \"at most two\": [\"schema/fits?\", [\"array/make\", 1, 2, 3], [\"schema/arrayOf\", \"value/number?\", 2]],\n \"every value\": [\"find\", \"?x\", [\"schema/fits?\", \"?x\", {\"on\": \"value/boolean?\", \"size\": [\"schema/anyOf\", \"s\", \"m\"]}]],\n \"recordOf\": [\"schema/fits?\", {\"a\": 1, \"b\": \"x\"}, [\"schema/recordOf\", \"value/number?\"]],\n \"optional\": [\"schema/fits?\", {}, {\"note\": [\"schema/optional\", \"value/string?\"]}],\n \"extra key\": [\"schema/problems\", {\"id\": 1, \"extra\": true}, {\"id\": \"value/integer?\"}],\n \"open\": [\"schema/fits?\", {\"id\": 1, \"extra\": true}, [\"schema/open\", {\"id\": \"value/integer?\"}]],\n \"open with a rest\": [\"schema/problems\", {\"id\": 1, \"size\": \"m\", \"count\": 2},\n   [\"schema/open\", {\"id\": \"value/integer?\"}, [\"schema/recordOf\", \"value/string?\"]]],\n \"called\": [[\"schema/arrayOf\", \"value/number?\"], [\"array/make\", 1, \"two\"]]}"
@@ -674,11 +1436,18 @@
             "schema/assert",
             {
               "id": 7,
-              "tags": ["array/make", "new", 3]
+              "tags": [
+                "array/make",
+                "new",
+                3
+              ]
             },
             {
               "id": "value/integer?",
-              "tags": ["schema/arrayOf", "value/string?"]
+              "tags": [
+                "schema/arrayOf",
+                "value/string?"
+              ]
             }
           ],
           "source": "[\"schema/assert\",\n  {\"id\": 7, \"tags\": [\"array/make\", \"new\", 3]},\n  {\"id\": \"value/integer?\", \"tags\": [\"schema/arrayOf\", \"value/string?\"]}]"
@@ -692,6 +1461,225 @@
       "doc_block",
       "standard-library",
       17,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Type-theoretic schemas",
+          "program": [
+            "begin",
+            [
+              "define",
+              "Proc",
+              [
+                "schema/scalarset",
+                [
+                  "quote",
+                  "Proc"
+                ],
+                3
+              ]
+            ],
+            [
+              "define",
+              "Inc",
+              [
+                "schema/fn",
+                [
+                  "array/make",
+                  "value/integer?"
+                ],
+                [
+                  "lambda",
+                  [
+                    "x"
+                  ],
+                  [
+                    "schema/allOf",
+                    "value/integer?",
+                    [
+                      "lambda",
+                      [
+                        "r"
+                      ],
+                      [
+                        "number/greaterThan",
+                        "r",
+                        "x"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "inc",
+              [
+                "schema/assert",
+                [
+                  "lambda",
+                  [
+                    "x"
+                  ],
+                  [
+                    "number/add",
+                    "x",
+                    1
+                  ]
+                ],
+                "Inc"
+              ]
+            ],
+            [
+              "define",
+              "Packet",
+              [
+                "schema/dependent",
+                "kind",
+                [
+                  "schema/anyOf",
+                  [
+                    "quote",
+                    "num"
+                  ],
+                  [
+                    "quote",
+                    "str"
+                  ]
+                ],
+                [
+                  "lambda",
+                  [
+                    "k"
+                  ],
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "k",
+                        [
+                          "quote",
+                          "num"
+                        ]
+                      ],
+                      {
+                        "payload": "value/integer?"
+                      }
+                    ],
+                    [
+                      "else",
+                      {
+                        "payload": "value/string?"
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "Nat",
+              [
+                "schema/inductive",
+                [
+                  "quote",
+                  "Nat"
+                ],
+                {
+                  "S": {
+                    "pred": [
+                      "quote",
+                      "Nat"
+                    ]
+                  },
+                  "Z": {}
+                }
+              ]
+            ],
+            [
+              "define",
+              "toInt",
+              [
+                "schema/elim",
+                "Nat",
+                {
+                  "S": [
+                    "lambda",
+                    [
+                      "r"
+                    ],
+                    [
+                      "number/add",
+                      1,
+                      [
+                        "object/get",
+                        "r",
+                        "pred"
+                      ]
+                    ]
+                  ],
+                  "Z": [
+                    "lambda",
+                    [
+                      "_r"
+                    ],
+                    0
+                  ]
+                }
+              ]
+            ],
+            {
+              "scalarsetCount": [
+                "array/length",
+                [
+                  "find",
+                  "?p",
+                  [
+                    "schema/fits?",
+                    "?p",
+                    "Proc"
+                  ]
+                ]
+              ],
+              "fnChaperone": [
+                "inc",
+                4
+              ],
+              "dependentFits": [
+                "schema/fits?",
+                {
+                  "kind": "num",
+                  "payload": 42
+                },
+                "Packet"
+              ],
+              "inductiveElim": [
+                "toInt",
+                {
+                  "pred": {
+                    "pred": {
+                      "tag": "Z"
+                    },
+                    "tag": "S"
+                  },
+                  "tag": "S"
+                }
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"Proc\", [\"schema/scalarset\", [\"quote\", \"Proc\"], 3]],\n  [\"define\", \"Inc\", [\"schema/fn\", [\"array/make\", \"value/integer?\"],\n    [\"lambda\", [\"x\"], [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"r\"], [\"number/greaterThan\", \"r\", \"x\"]]]]]],\n  [\"define\", \"inc\", [\"schema/assert\", [\"lambda\", [\"x\"], [\"number/add\", \"x\", 1]], \"Inc\"]],\n  [\"define\", \"Packet\", [\"schema/dependent\", \"kind\", [\"schema/anyOf\", [\"quote\", \"num\"], [\"quote\", \"str\"]],\n    [\"lambda\", [\"k\"], [\"cond\", [[\"=\", \"k\", [\"quote\", \"num\"]], {\"payload\": \"value/integer?\"}], [\"else\", {\"payload\": \"value/string?\"}]]]]],\n  [\"define\", \"Nat\", [\"schema/inductive\", [\"quote\", \"Nat\"], {\"Z\": {}, \"S\": {\"pred\": [\"quote\", \"Nat\"]}}]],\n  [\"define\", \"toInt\", [\"schema/elim\", \"Nat\", {\"Z\": [\"lambda\", [\"_r\"], 0], \"S\": [\"lambda\", [\"r\"], [\"number/add\", 1, [\"object/get\", \"r\", \"pred\"]]]}]],\n  {\"scalarsetCount\": [\"array/length\", [\"find\", \"?p\", [\"schema/fits?\", \"?p\", \"Proc\"]]],\n   \"fnChaperone\": [\"inc\", 4],\n   \"dependentFits\": [\"schema/fits?\", {\"kind\": \"num\", \"payload\": 42}, \"Packet\"],\n   \"inductiveElim\": [\"toInt\", {\"tag\": \"S\", \"pred\": {\"tag\": \"S\", \"pred\": {\"tag\": \"Z\"}}}]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "standard-library",
+      18,
       "html",
       [
         "quote",
@@ -706,7 +1694,7 @@
     [
       "doc_block",
       "standard-library",
-      18,
+      19,
       "example",
       [
         "quote",
@@ -733,9 +1721,20 @@
               ]
             ],
             {
-              "get": ["object/get", "data", "port"],
-              "get-path": ["object/get-path", "data", "users.1.name"],
-              "keys": ["object/keys", "data"],
+              "get": [
+                "object/get",
+                "data",
+                "port"
+              ],
+              "get-path": [
+                "object/get-path",
+                "data",
+                "users.1.name"
+              ],
+              "keys": [
+                "object/keys",
+                "data"
+              ],
               "values": [
                 "object/values",
                 [
@@ -758,7 +1757,19 @@
               ],
               "fromEntries": [
                 "object/fromEntries",
-                ["quote", [["a", 1], ["b", 2]]]
+                [
+                  "quote",
+                  [
+                    [
+                      "a",
+                      1
+                    ],
+                    [
+                      "b",
+                      2
+                    ]
+                  ]
+                ]
               ],
               "set": [
                 "object/set",
@@ -801,14 +1812,21 @@
               ],
               "keys without port": [
                 "object/keys",
-                ["object/remove", "data", "port"]
+                [
+                  "object/remove",
+                  "data",
+                  "port"
+                ]
               ],
               "json-stringify": [
                 "object/json-stringify",
                 [
                   "quote",
                   {
-                    "a": [1, 2]
+                    "a": [
+                      1,
+                      2
+                    ]
                   }
                 ],
                 null,
@@ -816,7 +1834,14 @@
               ],
               "json-parse exact": [
                 "number/add",
-                ["object/get", ["object/json-parse", "{\"x\": 0.1}"], "x"],
+                [
+                  "object/get",
+                  [
+                    "object/json-parse",
+                    "{\"x\": 0.1}"
+                  ],
+                  "x"
+                ],
                 0.2
               ],
               "missing, with a value to use": [
@@ -825,7 +1850,11 @@
                 "host",
                 "localhost"
               ],
-              "has?": ["object/has?", "data", "port"],
+              "has?": [
+                "object/has?",
+                "data",
+                "port"
+              ],
               "has? a key that holds null": [
                 "object/has?",
                 [
@@ -836,18 +1865,34 @@
                 ],
                 "host"
               ],
-              "call-method": ["object/call-method", "lion", "toUpperCase"],
+              "call-method": [
+                "object/call-method",
+                "lion",
+                "toUpperCase"
+              ],
               "call-method-path": [
                 "object/call-method-path",
                 "data",
                 "users.0.name.toUpperCase"
               ],
               "get-method": [
-                ["object/get-method", ["array/make", 1, 2], "join"],
+                [
+                  "object/get-method",
+                  [
+                    "array/make",
+                    1,
+                    2
+                  ],
+                  "join"
+                ],
                 "+"
               ],
               "get-method-path": [
-                ["object/get-method-path", "data", "users.1.name.padStart"],
+                [
+                  "object/get-method-path",
+                  "data",
+                  "users.1.name.padStart"
+                ],
                 4,
                 "."
               ]
@@ -863,7 +1908,7 @@
     [
       "doc_block",
       "standard-library",
-      19,
+      20,
       "html",
       [
         "quote",
@@ -878,14 +1923,17 @@
     [
       "doc_block",
       "standard-library",
-      20,
+      21,
       "example",
       [
         "quote",
         {
           "name": "object/new without a class",
           "expect": "error",
-          "program": ["object/new", 42],
+          "program": [
+            "object/new",
+            42
+          ],
           "source": "[\"object/new\", 42]"
         }
       ]
@@ -896,7 +1944,7 @@
     [
       "doc_block",
       "standard-library",
-      21,
+      22,
       "html",
       [
         "quote",
@@ -911,7 +1959,7 @@
     [
       "doc_block",
       "standard-library",
-      22,
+      23,
       "example",
       [
         "quote",
@@ -960,8 +2008,16 @@
               ]
             ],
             {
-              "speed": ["quantity/divide", "distance", "duration"],
-              "twice as far": ["quantity/add", "distance", "distance"],
+              "speed": [
+                "quantity/divide",
+                "distance",
+                "duration"
+              ],
+              "twice as far": [
+                "quantity/add",
+                "distance",
+                "distance"
+              ],
               "a little less": [
                 "quantity/subtract",
                 "distance",
@@ -977,14 +2033,30 @@
               ],
               "back to a distance": [
                 "quantity/multiply",
-                ["quantity/divide", "distance", "duration"],
+                [
+                  "quantity/divide",
+                  "distance",
+                  "duration"
+                ],
                 "duration"
               ],
-              "no unit left": ["quantity/divide", "distance", "distance"],
-              "area": ["quantity/power", "distance", 2],
+              "no unit left": [
+                "quantity/divide",
+                "distance",
+                "distance"
+              ],
+              "area": [
+                "quantity/power",
+                "distance",
+                2
+              ],
               "in km": [
                 "quantity/in",
-                ["quantity/divide", "distance", "metres per km"],
+                [
+                  "quantity/divide",
+                  "distance",
+                  "metres per km"
+                ],
                 {
                   "km": 1
                 }
@@ -1012,7 +2084,7 @@
     [
       "doc_block",
       "standard-library",
-      23,
+      24,
       "html",
       [
         "quote",
@@ -1027,7 +2099,7 @@
     [
       "doc_block",
       "standard-library",
-      24,
+      25,
       "example",
       [
         "quote",
@@ -1065,7 +2137,7 @@
     [
       "doc_block",
       "standard-library",
-      25,
+      26,
       "html",
       [
         "quote",
@@ -1080,29 +2152,58 @@
     [
       "doc_block",
       "standard-library",
-      26,
+      27,
       "example",
       [
         "quote",
         {
           "name": "func",
           "program": {
-            "partial": [["func/partial", "number/add", 10], 5],
+            "partial": [
+              [
+                "func/partial",
+                "number/add",
+                10
+              ],
+              5
+            ],
             "apply": [
               "func/apply",
               "number/subtract",
               null,
-              ["array/make", 10, 4]
+              [
+                "array/make",
+                10,
+                4
+              ]
             ],
             "apply after one": [
               "func/apply",
               "number/add",
               null,
               1,
-              ["array/make", 2, 3]
+              [
+                "array/make",
+                2,
+                3
+              ]
             ],
-            "bind": [["func/bind", "number/multiply", null, 3], 7],
-            "callback": ["value/function?", ["func/callback", "number/add"]]
+            "bind": [
+              [
+                "func/bind",
+                "number/multiply",
+                null,
+                3
+              ],
+              7
+            ],
+            "callback": [
+              "value/function?",
+              [
+                "func/callback",
+                "number/add"
+              ]
+            ]
           },
           "source": "{\"partial\": [[\"func/partial\", \"number/add\", 10], 5],\n \"apply\": [\"func/apply\", \"number/subtract\", null, [\"array/make\", 10, 4]],\n \"apply after one\": [\"func/apply\", \"number/add\", null, 1, [\"array/make\", 2, 3]],\n \"bind\": [[\"func/bind\", \"number/multiply\", null, 3], 7],\n \"callback\": [\"value/function?\", [\"func/callback\", \"number/add\"]]}"
         }
@@ -1114,7 +2215,7 @@
     [
       "doc_block",
       "standard-library",
-      27,
+      28,
       "html",
       [
         "quote",
@@ -1129,7 +2230,7 @@
     [
       "doc_block",
       "standard-library",
-      28,
+      29,
       "example",
       [
         "quote",
@@ -1142,7 +2243,9 @@
               "generator",
               [
                 "lambda",
-                ["items"],
+                [
+                  "items"
+                ],
                 [
                   "func/reset",
                   [
@@ -1155,12 +2258,16 @@
                         "items",
                         [
                           "lambda",
-                          ["item"],
+                          [
+                            "item"
+                          ],
                           [
                             "func/shift",
                             [
                               "lambda",
-                              ["k"],
+                              [
+                                "k"
+                              ],
                               {
                                 "value": "item",
                                 "rest": "k"
@@ -1178,15 +2285,50 @@
                 ]
               ]
             ],
-            ["define", "first", ["generator", ["array/make", "a", "b"]]],
-            ["define", "second", [["object/get", "first", "rest"], null]],
+            [
+              "define",
+              "first",
+              [
+                "generator",
+                [
+                  "array/make",
+                  "a",
+                  "b"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "second",
+              [
+                [
+                  "object/get",
+                  "first",
+                  "rest"
+                ],
+                null
+              ]
+            ],
             {
               "early exit": [
                 "func/reset",
                 [
                   "lambda",
                   [],
-                  ["number/add", 1, ["func/shift", ["lambda", ["k"], 42]]]
+                  [
+                    "number/add",
+                    1,
+                    [
+                      "func/shift",
+                      [
+                        "lambda",
+                        [
+                          "k"
+                        ],
+                        42
+                      ]
+                    ]
+                  ]
                 ]
               ],
               "resumed": [
@@ -1199,15 +2341,36 @@
                     1,
                     [
                       "func/shift",
-                      ["lambda", ["k"], ["number/multiply", 10, ["k", 5]]]
+                      [
+                        "lambda",
+                        [
+                          "k"
+                        ],
+                        [
+                          "number/multiply",
+                          10,
+                          [
+                            "k",
+                            5
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ]
               ],
               "yielded": [
                 "array/make",
-                ["object/get", "first", "value"],
-                ["object/get", "second", "value"]
+                [
+                  "object/get",
+                  "first",
+                  "value"
+                ],
+                [
+                  "object/get",
+                  "second",
+                  "value"
+                ]
               ]
             }
           ],
@@ -1221,7 +2384,7 @@
     [
       "doc_block",
       "standard-library",
-      29,
+      30,
       "html",
       [
         "quote",
@@ -1236,7 +2399,7 @@
     [
       "doc_block",
       "standard-library",
-      30,
+      31,
       "example",
       [
         "quote",
@@ -1249,15 +2412,32 @@
               "safe divide",
               [
                 "lambda",
-                ["a", "b"],
+                [
+                  "a",
+                  "b"
+                ],
                 [
                   "func/catch",
-                  ["lambda", [], ["number/divide", "a", "b"]],
                   [
                     "lambda",
-                    ["failure"],
+                    [],
+                    [
+                      "number/divide",
+                      "a",
+                      "b"
+                    ]
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "failure"
+                    ],
                     {
-                      "failed": ["object/get", "failure", "message"]
+                      "failed": [
+                        "object/get",
+                        "failure",
+                        "message"
+                      ]
                     }
                   ]
                 ]
@@ -1268,11 +2448,17 @@
               "checked",
               [
                 "lambda",
-                ["n"],
+                [
+                  "n"
+                ],
                 [
                   "cond",
                   [
-                    ["number/lessThan", "n", 0],
+                    [
+                      "number/lessThan",
+                      "n",
+                      0
+                    ],
                     [
                       "func/raise",
                       {
@@ -1281,17 +2467,41 @@
                       }
                     ]
                   ],
-                  ["else", "n"]
+                  [
+                    "else",
+                    "n"
+                  ]
                 ]
               ]
             ],
             {
-              "divided": ["safe divide", 6, 3],
-              "by zero": ["safe divide", 1, 0],
+              "divided": [
+                "safe divide",
+                6,
+                3
+              ],
+              "by zero": [
+                "safe divide",
+                1,
+                0
+              ],
               "raised": [
                 "func/catch",
-                ["lambda", [], ["checked", -2]],
-                ["lambda", ["failure"], "failure"]
+                [
+                  "lambda",
+                  [],
+                  [
+                    "checked",
+                    -2
+                  ]
+                ],
+                [
+                  "lambda",
+                  [
+                    "failure"
+                  ],
+                  "failure"
+                ]
               ]
             }
           ],
@@ -1305,7 +2515,7 @@
     [
       "doc_block",
       "standard-library",
-      31,
+      32,
       "html",
       [
         "quote",
@@ -1320,7 +2530,7 @@
     [
       "doc_block",
       "standard-library",
-      32,
+      33,
       "example",
       [
         "quote",
@@ -1328,7 +2538,10 @@
           "name": "console",
           "program": [
             "begin",
-            ["console/log", "starting"],
+            [
+              "console/log",
+              "starting"
+            ],
             [
               "console/log-json",
               {
@@ -1347,7 +2560,7 @@
     [
       "doc_block",
       "standard-library",
-      33,
+      34,
       "html",
       [
         "quote",
@@ -1362,7 +2575,7 @@
     [
       "doc_block",
       "standard-library",
-      34,
+      35,
       "example",
       [
         "quote",
@@ -1371,11 +2584,23 @@
           "program": {
             "forward": [
               "aggregate/sum",
-              ["array/make", 10000000000000000, 0.1, -10000000000000000, 0.2]
+              [
+                "array/make",
+                10000000000000000,
+                0.1,
+                -10000000000000000,
+                0.2
+              ]
             ],
             "backward": [
               "aggregate/sum",
-              ["array/make", 0.2, -10000000000000000, 0.1, 10000000000000000]
+              [
+                "array/make",
+                0.2,
+                -10000000000000000,
+                0.1,
+                10000000000000000
+              ]
             ]
           },
           "source": "{\"forward\": [\"aggregate/sum\", [\"array/make\", 1e16, 0.1, -1e16, 0.2]],\n \"backward\": [\"aggregate/sum\", [\"array/make\", 0.2, -1e16, 0.1, 1e16]]}"
@@ -1388,7 +2613,7 @@
     [
       "doc_block",
       "standard-library",
-      35,
+      36,
       "html",
       [
         "quote",
@@ -1403,7 +2628,7 @@
     [
       "doc_block",
       "standard-library",
-      36,
+      37,
       "example",
       [
         "quote",
@@ -1411,30 +2636,118 @@
           "name": "aggregate",
           "program": [
             "begin",
-            ["define", "values", ["array/make", 3, 1, 3, 2]],
+            [
+              "define",
+              "values",
+              [
+                "array/make",
+                3,
+                1,
+                3,
+                2
+              ]
+            ],
             {
-              "count": ["aggregate/count", "values"],
-              "countUnique": ["aggregate/countUnique", "values"],
-              "sum": ["aggregate/sum", "values"],
-              "mean": ["aggregate/mean", "values"],
-              "median": ["aggregate/median", "values"],
+              "count": [
+                "aggregate/count",
+                "values"
+              ],
+              "countUnique": [
+                "aggregate/countUnique",
+                "values"
+              ],
+              "sum": [
+                "aggregate/sum",
+                "values"
+              ],
+              "mean": [
+                "aggregate/mean",
+                "values"
+              ],
+              "median": [
+                "aggregate/median",
+                "values"
+              ],
               "argMin": [
                 "aggregate/argMin",
-                ["quote", [[2024, "draft"], [2025, "final"]]]
+                [
+                  "quote",
+                  [
+                    [
+                      2024,
+                      "draft"
+                    ],
+                    [
+                      2025,
+                      "final"
+                    ]
+                  ]
+                ]
               ],
               "argMax": [
                 "aggregate/argMax",
-                ["quote", [[2024, "draft"], [2025, "final"]]]
+                [
+                  "quote",
+                  [
+                    [
+                      2024,
+                      "draft"
+                    ],
+                    [
+                      2025,
+                      "final"
+                    ]
+                  ]
+                ]
               ],
-              "min": ["aggregate/min", "values"],
-              "max": ["aggregate/max", "values"],
+              "min": [
+                "aggregate/min",
+                "values"
+              ],
+              "max": [
+                "aggregate/max",
+                "values"
+              ],
               "shortest": [
                 "aggregate/shortest",
-                ["quote", [[1, 2], [3], "ab"]]
+                [
+                  "quote",
+                  [
+                    [
+                      1,
+                      2
+                    ],
+                    [
+                      3
+                    ],
+                    "ab"
+                  ]
+                ]
               ],
-              "union": ["aggregate/union", ["quote", [[2, 1], [3, 1]]]],
-              "collect": ["aggregate/collect", "values"],
-              "unique": ["aggregate/unique", "values"]
+              "union": [
+                "aggregate/union",
+                [
+                  "quote",
+                  [
+                    [
+                      2,
+                      1
+                    ],
+                    [
+                      3,
+                      1
+                    ]
+                  ]
+                ]
+              ],
+              "collect": [
+                "aggregate/collect",
+                "values"
+              ],
+              "unique": [
+                "aggregate/unique",
+                "values"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"values\", [\"array/make\", 3, 1, 3, 2]],\n  {\"count\": [\"aggregate/count\", \"values\"],\n   \"countUnique\": [\"aggregate/countUnique\", \"values\"],\n   \"sum\": [\"aggregate/sum\", \"values\"],\n   \"mean\": [\"aggregate/mean\", \"values\"],\n   \"median\": [\"aggregate/median\", \"values\"],\n   \"argMin\": [\"aggregate/argMin\", [\"quote\", [[2024, \"draft\"], [2025, \"final\"]]]],\n   \"argMax\": [\"aggregate/argMax\", [\"quote\", [[2024, \"draft\"], [2025, \"final\"]]]],\n   \"min\": [\"aggregate/min\", \"values\"],\n   \"max\": [\"aggregate/max\", \"values\"],\n   \"shortest\": [\"aggregate/shortest\", [\"quote\", [[1, 2], [3], \"ab\"]]],\n   \"union\": [\"aggregate/union\", [\"quote\", [[2, 1], [3, 1]]]],\n   \"collect\": [\"aggregate/collect\", \"values\"],\n   \"unique\": [\"aggregate/unique\", \"values\"]}]"
@@ -1447,7 +2760,7 @@
     [
       "doc_block",
       "standard-library",
-      37,
+      38,
       "html",
       [
         "quote",
@@ -1462,7 +2775,7 @@
     [
       "doc_block",
       "standard-library",
-      38,
+      39,
       "example",
       [
         "quote",
@@ -1470,47 +2783,113 @@
           "name": "graph",
           "program": [
             "begin",
-            ["relation", "edge", ["from", "to"]],
+            [
+              "relation",
+              "edge",
+              [
+                "from",
+                "to"
+              ]
+            ],
             [
               "fact",
-              ["edge", "a", "b"],
-              ["edge", "b", "c"],
-              ["edge", "c", "d"],
-              ["edge", "a", "c"]
+              [
+                "edge",
+                "a",
+                "b"
+              ],
+              [
+                "edge",
+                "b",
+                "c"
+              ],
+              [
+                "edge",
+                "c",
+                "d"
+              ],
+              [
+                "edge",
+                "a",
+                "c"
+              ]
             ],
             {
               "shortestPath": [
                 "query",
-                ["graph/shortestPath", "edge", "a", "d", "?cost", "?path"]
+                [
+                  "graph/shortestPath",
+                  "edge",
+                  "a",
+                  "d",
+                  "?cost",
+                  "?path"
+                ]
               ],
               "simplePaths": [
                 "query",
-                ["graph/simplePaths", "edge", "a", "d", 3, "?cost", "?path"],
+                [
+                  "graph/simplePaths",
+                  "edge",
+                  "a",
+                  "d",
+                  3,
+                  "?cost",
+                  "?path"
+                ],
                 {
-                  "order": ["cost", "path"]
+                  "order": [
+                    "cost",
+                    "path"
+                  ]
                 }
               ],
               "lca": [
                 "query",
-                ["graph/lca", "edge", "a", "b", "?lca", "?da", "?db"]
+                [
+                  "graph/lca",
+                  "edge",
+                  "a",
+                  "b",
+                  "?lca",
+                  "?da",
+                  "?db"
+                ]
               ],
               "dominators": [
                 "query",
-                ["graph/dominators", "edge", "a", "?node", "?dom"],
+                [
+                  "graph/dominators",
+                  "edge",
+                  "a",
+                  "?node",
+                  "?dom"
+                ],
                 {
                   "order": "node"
                 }
               ],
               "influence": [
                 "query",
-                ["graph/influence", "edge", "a", "?node", "?weight"],
+                [
+                  "graph/influence",
+                  "edge",
+                  "a",
+                  "?node",
+                  "?weight"
+                ],
                 {
                   "order": "node"
                 }
               ],
               "pageRank": [
                 "query",
-                ["graph/pageRank", "edge", "?node", "?rank"],
+                [
+                  "graph/pageRank",
+                  "edge",
+                  "?node",
+                  "?rank"
+                ],
                 {
                   "order": "-rank",
                   "limit": 1
@@ -1518,7 +2897,12 @@
               ],
               "betweenness": [
                 "query",
-                ["graph/betweenness", "edge", "?node", "?score"],
+                [
+                  "graph/betweenness",
+                  "edge",
+                  "?node",
+                  "?score"
+                ],
                 {
                   "order": "-score",
                   "limit": 1
@@ -1526,29 +2910,57 @@
               ],
               "components": [
                 "query",
-                ["graph/components", "edge", "?node", "?c"],
+                [
+                  "graph/components",
+                  "edge",
+                  "?node",
+                  "?c"
+                ],
                 {
                   "limit": 1
                 }
               ],
               "stronglyConnected": [
                 "query",
-                ["graph/stronglyConnected", "edge", "c", "?c"]
+                [
+                  "graph/stronglyConnected",
+                  "edge",
+                  "c",
+                  "?c"
+                ]
               ],
               "cycles": [
                 "query",
-                ["graph/cycles", "edge", "?component", "?cycle"]
+                [
+                  "graph/cycles",
+                  "edge",
+                  "?component",
+                  "?cycle"
+                ]
               ],
               "transitiveReduction": [
                 "query",
-                ["graph/transitiveReduction", "edge", "?from", "?to"],
+                [
+                  "graph/transitiveReduction",
+                  "edge",
+                  "?from",
+                  "?to"
+                ],
                 {
-                  "order": ["from", "to"]
+                  "order": [
+                    "from",
+                    "to"
+                  ]
                 }
               ],
               "topologicalOrder": [
                 "query",
-                ["graph/topologicalOrder", "edge", "?node", "?position"],
+                [
+                  "graph/topologicalOrder",
+                  "edge",
+                  "?node",
+                  "?position"
+                ],
                 {
                   "order": "position"
                 }
@@ -1565,12 +2977,12 @@
     [
       "doc_block",
       "standard-library",
-      39,
+      40,
       "html",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-proof\"><code>proof</code></h2>\n<p>Checks proof values with a small trusted kernel (without invoking the solver), proves universal or empirical goals, computes exact tight symbolic and relational bounds, and proves universal properties of rule-defined relations by rule induction. See <a href=\"#prove-commands\">Prove that every command keeps a rule</a>.</p>\n<dl class=\"ref\">\n  <dt><code>proof/valid?</code></dt>\n  <dd>Whether a proof value (linear refutation certificate, Omega integer split tree, case split, induction proof, lemma composition, <code>proof/prove</code>, <code>proof/bounds</code>, or <code>proof/optimize</code> result, or <code>why</code> derivation) checks out under the trusted kernel. With a second <code>claim</code> argument (such as <code>{\"atLeast\": 0.28}</code>, a relation name, or a ground fact), also checks that the proof establishes that exact claim.</dd>\n  <dt><code>proof/prove</code></dt>\n  <dd>Proves a universal (<code>[\"not\", [\"exists\", ...]]</code>) or empirical goal, returning a kernel-verifiable proof (with <code>facts</code> and <code>assumptions</code> for database derivations) or a concrete <code>counterexample</code> witness when a universal claim fails.</dd>\n  <dt><code>proof/bounds</code></dt>\n  <dd>Computes exact tight <code>min</code> and <code>max</code> bounds of an expression subject to a goal across continuous linear, mixed-integer linear, integer &amp; continuous linear-fractional ratios (Charnes-Cooper &amp; Dinkelbach), bilinear/quadratic products, and relational database constraints, returning endpoint witnesses and kernel-checkable <code>minProof</code> / <code>maxProof</code> certificates.</dd>\n  <dt><code>proof/optimize</code></dt>\n  <dd>Computes the exact minimum (<code>\"min\"</code>) or maximum (<code>\"max\"</code>) of a numeric objective over every match/solution of a goal, returning <code>{kind: \"optimize\", direction, status, optimal, inclusive, witness, proof}</code> where <code>proof/valid?</code> independently verifies both the duality certificate and exact bound binding (rejecting any tampered <code>optimal</code> value).</dd>\n  <dt><code>proof/sensitivity</code></dt>\n  <dd>All-derivations epistemic fragility analysis for a closed goal: identifies single-point-of-failure <code>critical</code> facts, <code>redundant</code> facts backed by alternative derivations, <code>resilient</code> status, and minimal size-1/size-2 retraction cut-sets (<code>minimalCuts</code>).</dd>\n  <dt><code>proof/rules</code></dt>\n  <dd>Takes a relation and a target schema, or a record mapping mutually recursive relation names to schemas, and proves by rule induction that every derived row fits its schema across all databases whose base relations fit their declared schemas (including single-column schema invariants, nested pattern destructuring, and aggregate output domains).</dd>\n  <dt><code>proof/facts</code></dt>\n  <dd>Returns the sorted, deduplicated list of recorded (<code>given: true</code>) base facts that a <code>why</code> explanation rests on.</dd>\n  <dt><code>proof/assumptions</code></dt>\n  <dd>Returns the sorted, deduplicated list of leaf absent goals (closed-world negative premises or missing facts) that a <code>why</code> explanation rests on.</dd>\n  <dt><code>proof/liveness</code></dt>\n  <dd>Checks TLA+-style temporal liveness over finite or unbounded state systems: <code>p ~&gt; q</code> under weak (<code>wf</code>) and strong (<code>sf</code>) fairness, general LTL formulas (<code>always</code>, <code>eventually</code>, <code>until</code>, <code>weak-until</code>, <code>leads-to</code>, <code>next</code>), <code>deadlockFree</code> checks, safety-only <code>symmetry</code> reduction, and unbounded symbolic <code>variant</code> ranking proofs.</dd>\n  <dt><code>proof/refines</code></dt>\n  <dd>Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT refinement (<code>concrete.vars</code>).</dd>\n  <dt><code>proof/invariant</code></dt>\n  <dd>Proves TLAPS-style inductive invariants (initiation, consecution, optional safety, two-state <code>actionProperty</code>, and <code>enabled</code> deadlock freedom) over unbounded symbolic state spaces, with named <code>actions</code>/<code>invariant</code> attribution, automated <code>k</code>-induction, and frame-based IC3/PDR + Farkas interpolation (<code>strengthen: true</code>).</dd>\n  <dt><code>proof/bmc</code></dt>\n  <dd>Apalache-style symbolic bounded model checking up to <code>depth</code>, checking <code>property</code>, two-state <code>actionProperty</code>, <code>traceInvariant</code>, and <code>enabled</code> deadlock freedom, returning a kernel-verifiable <code>bmc</code> certificate or a minimal symbolic counterexample trace.</dd>\n  <dt><code>proof/simp</code></dt>\n  <dd>Normalizes terms or proves equivalence under directed, conditional (<code>[lhs, rhs, when]</code>), or certified (<code>using</code>) rewrite rules with a kernel-replayable <code>rewrite</code> / <code>rewrite-eq</code> certificate.</dd>\n  <dt><code>proof/sat</code></dt>\n  <dd>CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP clause learning over DIMACS CNF or propositional formulas, returning a satisfying model, a kernel-verifiable RUP/LRAT UNSAT proof, or <code>unknown</code> on decision limit.</dd>\n  <dt><code>proof/smt</code></dt>\n  <dd>Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, minimal-core EUF congruence closure with uninterpreted predicates and bounded equality saturation (UEQ), McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR (certifying <code>satisfiable: true</code> predicate models on EPR non-theorems), and multi-trigger E-graph <code>forall</code> E-matching with claim- and axiom-bound <code>dpll-t</code> certificates (returning sound <code>unknown</code> whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open).</dd>\n  <dt><code>proof/calc</code></dt>\n  <dd>Lean-style structured equational and inequality reasoning chains (<code>=</code>, <code>&lt;=</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&gt;</code>), verifying every step via SMT or <code>proof/simp</code> and emitting a kernel-verifiable <code>calc</code> certificate.</dd>\n  <dt><code>proof/trace</code></dt>\n  <dd>Validates concrete execution or WAL traces against a TLA+-style transition spec (<code>init</code>, <code>next</code> or named <code>actions</code>, optional <code>invariant</code>, <code>actionProperty</code>, and abstraction <code>map</code>), reconstructing firing actions and emitting a kernel-checked <code>trace</code> certificate.</dd>\n</dl>"
+          "html": "<h2 id=\"module-proof\"><code>proof</code></h2>\n<p>Checks proof values with a small trusted kernel (without invoking the solver), proves universal or empirical goals, computes exact tight symbolic and relational bounds, and proves universal properties of rule-defined relations by rule induction. See <a href=\"#prove-commands\">Prove that every command keeps a rule</a>.</p>\n<dl class=\"ref\">\n  <dt><code>proof/valid?</code></dt>\n  <dd>Whether a proof value (linear refutation certificate, Omega integer split tree, case split, induction proof, lemma composition, <code>proof/prove</code>, <code>proof/bounds</code>, or <code>proof/optimize</code> result, or <code>why</code> derivation) checks out under the trusted kernel. With a second <code>claim</code> argument (such as <code>{\"atLeast\": 0.28}</code>, a relation name, or a ground fact), also checks that the proof establishes that exact claim.</dd>\n  <dt><code>proof/prove</code></dt>\n  <dd>Proves a universal (<code>[\"not\", [\"exists\", ...]]</code>) or empirical goal, returning a kernel-verifiable proof (with <code>facts</code> and <code>assumptions</code> for database derivations) or a concrete <code>counterexample</code> witness when a universal claim fails.</dd>\n  <dt><code>proof/bounds</code></dt>\n  <dd>Computes exact tight <code>min</code> and <code>max</code> bounds of an expression subject to a goal across continuous linear, mixed-integer linear, integer &amp; continuous linear-fractional ratios (Charnes-Cooper &amp; Dinkelbach), bilinear/quadratic products, and relational database constraints, returning endpoint witnesses and kernel-checkable <code>minProof</code> / <code>maxProof</code> certificates.</dd>\n  <dt><code>proof/optimize</code></dt>\n  <dd>Computes the exact minimum (<code>\"min\"</code>) or maximum (<code>\"max\"</code>) of a numeric objective over every match/solution of a goal, returning <code>{kind: \"optimize\", direction, status, optimal, inclusive, witness, proof}</code> where <code>proof/valid?</code> independently verifies both the duality certificate and exact bound binding (rejecting any tampered <code>optimal</code> value).</dd>\n  <dt><code>proof/sensitivity</code></dt>\n  <dd>All-derivations epistemic fragility analysis for a closed goal: identifies single-point-of-failure <code>critical</code> facts, <code>redundant</code> facts backed by alternative derivations, <code>resilient</code> status, and minimal size-1/size-2 retraction cut-sets (<code>minimalCuts</code>).</dd>\n  <dt><code>proof/rules</code></dt>\n  <dd>Takes a relation and a target schema, or a record mapping mutually recursive relation names to schemas, and proves by rule induction that every derived row fits its schema across all databases whose base relations fit their declared schemas (including single-column schema invariants, nested pattern destructuring, and aggregate output domains).</dd>\n  <dt><code>proof/facts</code></dt>\n  <dd>Returns the sorted, deduplicated list of recorded (<code>given: true</code>) base facts that a <code>why</code> explanation rests on.</dd>\n  <dt><code>proof/assumptions</code></dt>\n  <dd>Returns the sorted, deduplicated list of leaf absent goals (closed-world negative premises or missing facts) that a <code>why</code> explanation rests on.</dd>\n  <dt><code>proof/liveness</code></dt>\n  <dd>Checks TLA+-style temporal liveness over finite or unbounded state systems: <code>p ~&gt; q</code> under weak (<code>wf</code>) and strong (<code>sf</code>) fairness, general LTL formulas (<code>always</code>, <code>eventually</code>, <code>until</code>, <code>weak-until</code>, <code>leads-to</code>, <code>next</code>), <code>deadlockFree</code> checks, safety-only <code>symmetry</code> reduction, and unbounded symbolic <code>variant</code> ranking proofs.</dd>\n  <dt><code>proof/refines</code></dt>\n  <dd>Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT refinement (<code>concrete.vars</code>).</dd>\n  <dt><code>proof/invariant</code></dt>\n  <dd>Proves TLAPS-style inductive invariants (initiation, consecution, optional safety, two-state <code>actionProperty</code>, and <code>enabled</code> deadlock freedom) over unbounded symbolic state spaces, with named <code>actions</code>/<code>invariant</code> attribution, automated <code>k</code>-induction, and frame-based IC3/PDR + Farkas interpolation (<code>strengthen: true</code>).</dd>\n  <dt><code>proof/bmc</code></dt>\n  <dd>Apalache-style symbolic bounded model checking up to <code>depth</code>, checking <code>property</code>, two-state <code>actionProperty</code>, <code>traceInvariant</code>, and <code>enabled</code> deadlock freedom, returning a kernel-verifiable <code>bmc</code> certificate or a minimal symbolic counterexample trace.</dd>\n  <dt><code>proof/simp</code></dt>\n  <dd>Normalizes terms or proves equivalence under directed, conditional (<code>[lhs, rhs, when]</code>), or certified (<code>using</code>) rewrite rules with a kernel-replayable <code>rewrite</code> / <code>rewrite-eq</code> certificate.</dd>\n  <dt><code>proof/sat</code></dt>\n  <dd>CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP clause learning over DIMACS CNF or propositional formulas, returning a satisfying model, a kernel-verifiable RUP/LRAT UNSAT proof, or <code>unknown</code> on decision limit.</dd>\n  <dt><code>proof/smt</code></dt>\n  <dd>Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, minimal-core EUF congruence closure with uninterpreted predicates and bounded equality saturation (UEQ), McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR (certifying <code>satisfiable: true</code> predicate models on EPR non-theorems), and multi-trigger E-graph <code>forall</code> E-matching with claim- and axiom-bound <code>dpll-t</code> certificates (returning sound <code>unknown</code> whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open).</dd>\n  <dt><code>proof/calc</code></dt>\n  <dd>Lean-style structured equational and inequality reasoning chains (<code>=</code>, <code>&lt;=</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&gt;</code>), verifying every step via SMT or <code>proof/simp</code> and emitting a kernel-verifiable <code>calc</code> certificate.</dd>\n  <dt><code>proof/trace</code></dt>\n  <dd>Validates concrete execution or WAL traces against a TLA+-style transition spec (<code>init</code>, <code>next</code> or named <code>actions</code>, optional <code>invariant</code>, <code>actionProperty</code>, and abstraction <code>map</code>), reconstructing firing actions and emitting a kernel-checked <code>trace</code> certificate.</dd>\n  <dt><code>proof/transport</code></dt>\n  <dd>Transports a verified proof certificate across a verified structure-preserving equivalence: either backwards across a replayable or symbolic <code>proof/refines</code> certificate (lifting an <code>inductive-invariant</code> or <code>k-induction</code> proof), or across a proved bijection (<code>domain</code>, <code>codomain</code>, <code>to</code>, <code>from</code>, discharging or verifying <code>leftInverse</code> and <code>rightInverse</code>), emitting a zero-solver kernel-checked <code>transport</code> certificate.</dd>\n</dl>"
         }
       ]
     ]
@@ -1580,7 +2992,7 @@
     [
       "doc_block",
       "standard-library",
-      40,
+      41,
       "example",
       [
         "quote",
@@ -1596,48 +3008,164 @@
                 "score": [
                   "schema/allOf",
                   "value/integer?",
-                  ["lambda", ["n"], ["number/greaterThanOrEqualTo", "n", 1]]
+                  [
+                    "lambda",
+                    [
+                      "n"
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      "n",
+                      1
+                    ]
+                  ]
                 ]
               }
             ],
             [
               "relation",
               "base",
-              ["id", "score"],
+              [
+                "id",
+                "score"
+              ],
               {
                 "schema": "PosRow"
               }
             ],
-            ["relation", "blocked", ["id"]],
-            ["relation", "reach", ["id", "score"]],
-            ["fact", ["base", "a", 2]],
             [
-              "rule",
-              ["reach", "?x", ["aggregate/min", "?s"]],
-              ["base", "?x", "?s"],
-              ["not", ["blocked", "?x"]]
+              "relation",
+              "blocked",
+              [
+                "id"
+              ]
+            ],
+            [
+              "relation",
+              "reach",
+              [
+                "id",
+                "score"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "base",
+                "a",
+                2
+              ]
             ],
             [
               "rule",
-              ["reach", "?x", ["aggregate/min", ["number/add", "?s", 1]]],
-              ["reach", "?x", "?s"]
+              [
+                "reach",
+                "?x",
+                [
+                  "aggregate/min",
+                  "?s"
+                ]
+              ],
+              [
+                "base",
+                "?x",
+                "?s"
+              ],
+              [
+                "not",
+                [
+                  "blocked",
+                  "?x"
+                ]
+              ]
             ],
-            ["define", "p", ["proof/rules", "reach", "PosRow"]],
-            ["define", "w", ["why", ["reach", "a", 2]]],
+            [
+              "rule",
+              [
+                "reach",
+                "?x",
+                [
+                  "aggregate/min",
+                  [
+                    "number/add",
+                    "?s",
+                    1
+                  ]
+                ]
+              ],
+              [
+                "reach",
+                "?x",
+                "?s"
+              ]
+            ],
+            [
+              "define",
+              "p",
+              [
+                "proof/rules",
+                "reach",
+                "PosRow"
+              ]
+            ],
+            [
+              "define",
+              "w",
+              [
+                "why",
+                [
+                  "reach",
+                  "a",
+                  2
+                ]
+              ]
+            ],
             [
               "define",
               "b",
               [
                 "proof/bounds",
-                ["number/divide", ["number/subtract", "?r", "?c"], "?r"],
+                [
+                  "number/divide",
+                  [
+                    "number/subtract",
+                    "?r",
+                    "?c"
+                  ],
+                  "?r"
+                ],
                 [
                   "and",
-                  ["schema/fits?", "?r", "value/number?"],
-                  ["schema/fits?", "?c", "value/number?"],
-                  ["number/greaterThanOrEqualTo", "?r", 238],
-                  ["number/lessThanOrEqualTo", "?r", 242],
-                  ["number/greaterThanOrEqualTo", "?c", 161],
-                  ["number/lessThanOrEqualTo", "?c", 165]
+                  [
+                    "schema/fits?",
+                    "?r",
+                    "value/number?"
+                  ],
+                  [
+                    "schema/fits?",
+                    "?c",
+                    "value/number?"
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?r",
+                    238
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?r",
+                    242
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?c",
+                    161
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?c",
+                    165
+                  ]
                 ]
               ]
             ],
@@ -1650,20 +3178,51 @@
                   "not",
                   [
                     "exists",
-                    ["?r", "?c"],
+                    [
+                      "?r",
+                      "?c"
+                    ],
                     [
                       "and",
-                      ["schema/fits?", "?r", "value/number?"],
-                      ["schema/fits?", "?c", "value/number?"],
-                      ["number/greaterThanOrEqualTo", "?r", 238],
-                      ["number/lessThanOrEqualTo", "?r", 242],
-                      ["number/greaterThanOrEqualTo", "?c", 161],
-                      ["number/lessThanOrEqualTo", "?c", 165],
+                      [
+                        "schema/fits?",
+                        "?r",
+                        "value/number?"
+                      ],
+                      [
+                        "schema/fits?",
+                        "?c",
+                        "value/number?"
+                      ],
+                      [
+                        "number/greaterThanOrEqualTo",
+                        "?r",
+                        238
+                      ],
+                      [
+                        "number/lessThanOrEqualTo",
+                        "?r",
+                        242
+                      ],
+                      [
+                        "number/greaterThanOrEqualTo",
+                        "?c",
+                        161
+                      ],
+                      [
+                        "number/lessThanOrEqualTo",
+                        "?c",
+                        165
+                      ],
                       [
                         "number/lessThan",
                         [
                           "number/divide",
-                          ["number/subtract", "?r", "?c"],
+                          [
+                            "number/subtract",
+                            "?r",
+                            "?c"
+                          ],
                           "?r"
                         ],
                         0.32
@@ -1674,19 +3233,45 @@
               ]
             ],
             {
-              "rulesProved": ["object/get", "p", "proved"],
-              "rulesValid": ["proof/valid?", "p"],
+              "rulesProved": [
+                "object/get",
+                "p",
+                "proved"
+              ],
+              "rulesValid": [
+                "proof/valid?",
+                "p"
+              ],
               "minPct": [
                 "number/round",
-                ["number/multiply", 100, ["object/get", "b", "min"]],
+                [
+                  "number/multiply",
+                  100,
+                  [
+                    "object/get",
+                    "b",
+                    "min"
+                  ]
+                ],
                 2
               ],
               "maxPct": [
                 "number/round",
-                ["number/multiply", 100, ["object/get", "b", "max"]],
+                [
+                  "number/multiply",
+                  100,
+                  [
+                    "object/get",
+                    "b",
+                    "max"
+                  ]
+                ],
                 2
               ],
-              "boundsValid": ["proof/valid?", "b"],
+              "boundsValid": [
+                "proof/valid?",
+                "b"
+              ],
               "boundsClear30": [
                 "proof/valid?",
                 "b",
@@ -1694,29 +3279,35 @@
                   "atLeast": 0.3
                 }
               ],
-              "sensitivity": ["proof/sensitivity", ["reach", "a", 2]],
-              "covenantProved": ["object/get", "cov", "proved"],
-              "counterexample": ["object/get", "cov", "counterexample"],
-              "facts": ["proof/facts", "w"],
-              "assumptions": ["proof/assumptions", "w"]
+              "sensitivity": [
+                "proof/sensitivity",
+                [
+                  "reach",
+                  "a",
+                  2
+                ]
+              ],
+              "covenantProved": [
+                "object/get",
+                "cov",
+                "proved"
+              ],
+              "counterexample": [
+                "object/get",
+                "cov",
+                "counterexample"
+              ],
+              "facts": [
+                "proof/facts",
+                "w"
+              ],
+              "assumptions": [
+                "proof/assumptions",
+                "w"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"schema\", \"PosRow\", {\"id\": \"value/string?\", \"score\": [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThanOrEqualTo\", \"n\", 1]]]}],\n  [\"relation\", \"base\", [\"id\", \"score\"], {\"schema\": \"PosRow\"}],\n  [\"relation\", \"blocked\", [\"id\"]],\n  [\"relation\", \"reach\", [\"id\", \"score\"]],\n  [\"fact\", [\"base\", \"a\", 2]],\n  [\"rule\", [\"reach\", \"?x\", [\"aggregate/min\", \"?s\"]], [\"base\", \"?x\", \"?s\"], [\"not\", [\"blocked\", \"?x\"]]],\n  [\"rule\", [\"reach\", \"?x\", [\"aggregate/min\", [\"number/add\", \"?s\", 1]]], [\"reach\", \"?x\", \"?s\"]],\n  [\"define\", \"p\", [\"proof/rules\", \"reach\", \"PosRow\"]],\n  [\"define\", \"w\", [\"why\", [\"reach\", \"a\", 2]]],\n  [\"define\", \"b\", [\"proof/bounds\",\n    [\"number/divide\", [\"number/subtract\", \"?r\", \"?c\"], \"?r\"],\n    [\"and\",\n      [\"schema/fits?\", \"?r\", \"value/number?\"], [\"schema/fits?\", \"?c\", \"value/number?\"],\n      [\"number/greaterThanOrEqualTo\", \"?r\", 238], [\"number/lessThanOrEqualTo\", \"?r\", 242],\n      [\"number/greaterThanOrEqualTo\", \"?c\", 161], [\"number/lessThanOrEqualTo\", \"?c\", 165]]]],\n  [\"define\", \"cov\", [\"proof/prove\", [\"not\", [\"exists\", [\"?r\", \"?c\"],\n    [\"and\",\n      [\"schema/fits?\", \"?r\", \"value/number?\"], [\"schema/fits?\", \"?c\", \"value/number?\"],\n      [\"number/greaterThanOrEqualTo\", \"?r\", 238], [\"number/lessThanOrEqualTo\", \"?r\", 242],\n      [\"number/greaterThanOrEqualTo\", \"?c\", 161], [\"number/lessThanOrEqualTo\", \"?c\", 165],\n      [\"number/lessThan\", [\"number/divide\", [\"number/subtract\", \"?r\", \"?c\"], \"?r\"], 0.32]]]]]],\n  {\"rulesProved\": [\"object/get\", \"p\", \"proved\"],\n   \"rulesValid\": [\"proof/valid?\", \"p\"],\n   \"minPct\": [\"number/round\", [\"number/multiply\", 100, [\"object/get\", \"b\", \"min\"]], 2],\n   \"maxPct\": [\"number/round\", [\"number/multiply\", 100, [\"object/get\", \"b\", \"max\"]], 2],\n   \"boundsValid\": [\"proof/valid?\", \"b\"],\n   \"boundsClear30\": [\"proof/valid?\", \"b\", {\"atLeast\": 0.30}],\n   \"sensitivity\": [\"proof/sensitivity\", [\"reach\", \"a\", 2]],\n   \"covenantProved\": [\"object/get\", \"cov\", \"proved\"],\n   \"counterexample\": [\"object/get\", \"cov\", \"counterexample\"],\n   \"facts\": [\"proof/facts\", \"w\"],\n   \"assumptions\": [\"proof/assumptions\", \"w\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "standard-library",
-      41,
-      "html",
-      [
-        "quote",
-        {
-          "html": "<h2 id=\"module-time\"><code>time</code></h2>\n<p>Deterministic proleptic Gregorian UTC calendar and timestamp functions, with zero dependence on the host's local time zone. Instants are exact integer UTC milliseconds since <code>1970-01-01T00:00:00.000Z</code>.</p>\n<table>\n  <thead><tr><th>Call</th><th>Gives</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"time/parse\"><td><code>[\"time/parse\", text]</code></td><td>Exact integer UTC epoch milliseconds for an ISO-8601 date (<code>\"2026-03-03\"</code>) or timestamp with explicit zone (<code>\"2026-03-03T11:40:00-05:00\"</code>, <code>\"2026-03-03 16:40 UTC\"</code>), or <code>null</code> when invalid</td></tr>\n    <tr data-entry=\"time/fromParts\"><td><code>[\"time/fromParts\", year, month, day, hour?, minute?, second?, offsetMinutes?]</code></td><td>Exact integer UTC epoch milliseconds from Gregorian calendar parts, failing on impossible dates</td></tr>\n    <tr data-entry=\"time/format\"><td><code>[\"time/format\", epochMs]</code><br><code>[\"time/format\", epochMs, precision]</code></td><td>ISO-8601 UTC string at <code>\"date\"</code>, <code>\"minute\"</code>, <code>\"second\"</code> (default), or <code>\"ms\"</code></td></tr>\n    <tr data-entry=\"time/parts\"><td><code>[\"time/parts\", epochMs]</code></td><td>Record <code>{\"year\", \"month\", \"day\", \"hour\", \"minute\", \"second\", \"ms\", \"dayOfWeek\"}</code> in UTC (<code>dayOfWeek</code> 0=Sunday..6=Saturday)</td></tr>\n    <tr data-entry=\"time/diff\"><td><code>[\"time/diff\", endMs, startMs]</code><br><code>[\"time/diff\", endMs, startMs, unit]</code></td><td>Exact elapsed duration <code>endMs - startMs</code> in <code>\"ms\"</code> (default), <code>\"seconds\"</code>, <code>\"minutes\"</code>, <code>\"hours\"</code>, or <code>\"days\"</code></td></tr>\n    <tr data-entry=\"time/add\"><td><code>[\"time/add\", epochMs, amount, unit]</code></td><td>Shifts <code>epochMs</code> by an exact <code>amount</code> in <code>\"ms\"</code>, <code>\"seconds\"</code>, <code>\"minutes\"</code>, <code>\"hours\"</code>, or <code>\"days\"</code></td></tr>\n  </tbody>\n</table>"
         }
       ]
     ]
@@ -1731,36 +3322,89 @@
       [
         "quote",
         {
-          "name": "time",
+          "name": "Proof transport",
           "program": [
             "begin",
-            ["define", "detected", ["time/parse", "2026-03-03T14:05:00Z"]],
             [
               "define",
-              "mitigated",
-              ["time/parse", "2026-03-03T11:40:00-05:00"]
+              "src",
+              [
+                "proof/prove",
+                [
+                  "not",
+                  [
+                    "exists",
+                    [
+                      [
+                        "?x",
+                        "value/integer?"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "number/add",
+                          "?x",
+                          0
+                        ],
+                        "?x"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "tr",
+              [
+                "proof/transport",
+                {
+                  "equivalence": {
+                    "codomain": "value/integer?",
+                    "domain": "value/integer?",
+                    "from": [
+                      "lambda",
+                      [
+                        "y"
+                      ],
+                      [
+                        "number/subtract",
+                        "y",
+                        5
+                      ]
+                    ],
+                    "to": [
+                      "lambda",
+                      [
+                        "x"
+                      ],
+                      [
+                        "number/add",
+                        "x",
+                        5
+                      ]
+                    ]
+                  },
+                  "source": "src"
+                }
+              ]
             ],
             {
-              "sameAsFromParts": [
-                "=",
-                "mitigated",
-                ["time/fromParts", 2026, 3, 3, 11, 40, 0, -300]
+              "proved": [
+                "object/get",
+                "tr",
+                "proved"
               ],
-              "elapsedMinutes": [
-                "time/diff",
-                "mitigated",
-                "detected",
-                "minutes"
-              ],
-              "nextDay": [
-                "time/format",
-                ["time/add", "mitigated", 1, "days"],
-                "minute"
-              ],
-              "parts": ["time/parts", "mitigated"]
+              "valid": [
+                "proof/valid?",
+                "tr"
+              ]
             }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"detected\", [\"time/parse\", \"2026-03-03T14:05:00Z\"]],\n  [\"define\", \"mitigated\", [\"time/parse\", \"2026-03-03T11:40:00-05:00\"]],\n  {\"sameAsFromParts\": [\"=\", \"mitigated\", [\"time/fromParts\", 2026, 3, 3, 11, 40, 0, -300]],\n   \"elapsedMinutes\": [\"time/diff\", \"mitigated\", \"detected\", \"minutes\"],\n   \"nextDay\": [\"time/format\", [\"time/add\", \"mitigated\", 1, \"days\"], \"minute\"],\n   \"parts\": [\"time/parts\", \"mitigated\"]}]"
+          "source": "[\"begin\",\n  [\"define\", \"src\", [\"proof/prove\", [\"not\", [\"exists\", [[\"?x\", \"value/integer?\"]], [\"not\", [\"=\", [\"number/add\", \"?x\", 0], \"?x\"]]]]]],\n  [\"define\", \"tr\", [\"proof/transport\", {\n    \"source\": \"src\",\n    \"equivalence\": {\n      \"domain\": \"value/integer?\",\n      \"codomain\": \"value/integer?\",\n      \"to\": [\"lambda\", [\"x\"], [\"number/add\", \"x\", 5]],\n      \"from\": [\"lambda\", [\"y\"], [\"number/subtract\", \"y\", 5]]\n    }\n  }]],\n  {\"proved\": [\"object/get\", \"tr\", \"proved\"], \"valid\": [\"proof/valid?\", \"tr\"]}]"
         }
       ]
     ]
@@ -1775,7 +3419,7 @@
       [
         "quote",
         {
-          "html": "<h2 id=\"module-db\"><code>db</code></h2>\n<p>Declarative hierarchical projection, reified transaction history, composable temporal and predicate-filtered database views, and excision audit records. All <code>db/*</code> functions are read-only and included in <code>safeStdlib</code>.</p>\n<table>\n  <thead><tr><th>Call</th><th>Gives</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"db/pull\"><td><code>[\"db/pull\", relation, key, pattern]</code></td><td>Projects a nested JSON document starting from the row matching <code>key</code> using an explicit-stack state machine. Pattern items may be <code>\"*\"</code>, column names, <code>{\"attr\", \"as\"?, \"default\"?}</code>, or reference hops <code>{\"ref\", \"pattern\"?, \"attr\"?, \"as\"?, \"default\"?, \"limit\"?, \"depth\"?}</code> (prefix <code>_</code> for reverse foreign-key hops; <code>\"depth\": \"...\"</code> for cycle-safe recursion). Returns <code>null</code> when no row matches.</td></tr>\n    <tr data-entry=\"db/search\"><td><code>[\"db/search\", relation, field, query]</code><br><code>[\"db/search\", relation, field, query, options]</code></td><td>Scores rows of <code>relation</code> on string column <code>field</code> using block-max WAND BM25, optional Optimal String Alignment fuzzy matching (<code>\"fuzziness\": 1 | 2</code>), versioned analyzers (<code>\"standard\"</code>, <code>\"lowercase\"</code>, <code>\"whitespace\"</code>), and optional global-statistics Reciprocal Rank Fusion (<code>\"rrfLists\"</code>, <code>\"rrfK\"</code>, <code>\"rrfWeights\"</code>). Returns hits <code>{\"id\", \"score\", \"row\", \"matchedTerms\"?}</code> sorted by descending score.</td></tr>\n    <tr data-entry=\"db/tx-log\"><td><code>[\"db/tx-log\"]</code></td><td>Chronological list of committed transaction records <code>{\"tx\", \"timestampMs\", \"txData\", \"meta\"?}</code>.</td></tr>\n    <tr data-entry=\"db/tx-range\"><td><code>[\"db/tx-range\"]</code><br><code>[\"db/tx-range\", startTx]</code><br><code>[\"db/tx-range\", startTx, endTx]</code></td><td>Committed transaction records whose <code>tx</code> lies in <code>[startTx, endTx]</code>.</td></tr>\n    <tr data-entry=\"db/tx-data\"><td><code>[\"db/tx-data\", tx]</code></td><td>List of datoms <code>{\"relation\", \"tuple\", \"added\", \"tx\"}</code> recorded for transaction <code>tx</code>.</td></tr>\n    <tr data-entry=\"db/history\"><td><code>[\"db/history\"]</code><br><code>[\"db/history\", relation]</code></td><td>Full chronological sequence of asserted and retracted datoms across all transactions (optionally restricted to one relation). Relations declared with <code>{\"history\": false}</code> are omitted.</td></tr>\n    <tr data-entry=\"db/as-of\"><td><code>[\"db/as-of\", tx, thunk]</code></td><td>Evaluates a zero-argument lambda <code>thunk</code> against an isolated read-only database view containing all facts present as of transaction <code>tx</code> (inclusive).</td></tr>\n    <tr data-entry=\"db/since\"><td><code>[\"db/since\", tx, thunk]</code></td><td>Evaluates a zero-argument lambda <code>thunk</code> against an isolated read-only database view containing only facts asserted strictly after transaction <code>tx</code>.</td></tr>\n    <tr data-entry=\"db/filter\"><td><code>[\"db/filter\", predicate, thunk]</code></td><td>Evaluates <code>thunk</code> against a composable read-only view retaining only base facts (and history datoms) for which <code>predicate({relation, tuple, tx?, meta?})</code> returns <code>true</code>.</td></tr>\n    <tr data-entry=\"db/excisions\"><td><code>[\"db/excisions\"]</code></td><td>Permanent audit log of physical excision records <code>{\"id\", \"excisedCount\", \"relations\", \"timestampMs\", \"reason\"?}</code>.</td></tr>\n  </tbody>\n</table>"
+          "html": "<h2 id=\"module-time\"><code>time</code></h2>\n<p>Deterministic proleptic Gregorian UTC calendar and timestamp functions, with zero dependence on the host's local time zone. Instants are exact integer UTC milliseconds since <code>1970-01-01T00:00:00.000Z</code>.</p>\n<table>\n  <thead><tr><th>Call</th><th>Gives</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"time/parse\"><td><code>[\"time/parse\", text]</code></td><td>Exact integer UTC epoch milliseconds for an ISO-8601 date (<code>\"2026-03-03\"</code>) or timestamp with explicit zone (<code>\"2026-03-03T11:40:00-05:00\"</code>, <code>\"2026-03-03 16:40 UTC\"</code>), or <code>null</code> when invalid</td></tr>\n    <tr data-entry=\"time/fromParts\"><td><code>[\"time/fromParts\", year, month, day, hour?, minute?, second?, offsetMinutes?]</code></td><td>Exact integer UTC epoch milliseconds from Gregorian calendar parts, failing on impossible dates</td></tr>\n    <tr data-entry=\"time/format\"><td><code>[\"time/format\", epochMs]</code><br><code>[\"time/format\", epochMs, precision]</code></td><td>ISO-8601 UTC string at <code>\"date\"</code>, <code>\"minute\"</code>, <code>\"second\"</code> (default), or <code>\"ms\"</code></td></tr>\n    <tr data-entry=\"time/parts\"><td><code>[\"time/parts\", epochMs]</code></td><td>Record <code>{\"year\", \"month\", \"day\", \"hour\", \"minute\", \"second\", \"ms\", \"dayOfWeek\"}</code> in UTC (<code>dayOfWeek</code> 0=Sunday..6=Saturday)</td></tr>\n    <tr data-entry=\"time/diff\"><td><code>[\"time/diff\", endMs, startMs]</code><br><code>[\"time/diff\", endMs, startMs, unit]</code></td><td>Exact elapsed duration <code>endMs - startMs</code> in <code>\"ms\"</code> (default), <code>\"seconds\"</code>, <code>\"minutes\"</code>, <code>\"hours\"</code>, or <code>\"days\"</code></td></tr>\n    <tr data-entry=\"time/add\"><td><code>[\"time/add\", epochMs, amount, unit]</code></td><td>Shifts <code>epochMs</code> by an exact <code>amount</code> in <code>\"ms\"</code>, <code>\"seconds\"</code>, <code>\"minutes\"</code>, <code>\"hours\"</code>, or <code>\"days\"</code></td></tr>\n  </tbody>\n</table>"
         }
       ]
     ]
@@ -1790,26 +3434,179 @@
       [
         "quote",
         {
+          "name": "time",
+          "program": [
+            "begin",
+            [
+              "define",
+              "detected",
+              [
+                "time/parse",
+                "2026-03-03T14:05:00Z"
+              ]
+            ],
+            [
+              "define",
+              "mitigated",
+              [
+                "time/parse",
+                "2026-03-03T11:40:00-05:00"
+              ]
+            ],
+            {
+              "sameAsFromParts": [
+                "=",
+                "mitigated",
+                [
+                  "time/fromParts",
+                  2026,
+                  3,
+                  3,
+                  11,
+                  40,
+                  0,
+                  -300
+                ]
+              ],
+              "elapsedMinutes": [
+                "time/diff",
+                "mitigated",
+                "detected",
+                "minutes"
+              ],
+              "nextDay": [
+                "time/format",
+                [
+                  "time/add",
+                  "mitigated",
+                  1,
+                  "days"
+                ],
+                "minute"
+              ],
+              "parts": [
+                "time/parts",
+                "mitigated"
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"detected\", [\"time/parse\", \"2026-03-03T14:05:00Z\"]],\n  [\"define\", \"mitigated\", [\"time/parse\", \"2026-03-03T11:40:00-05:00\"]],\n  {\"sameAsFromParts\": [\"=\", \"mitigated\", [\"time/fromParts\", 2026, 3, 3, 11, 40, 0, -300]],\n   \"elapsedMinutes\": [\"time/diff\", \"mitigated\", \"detected\", \"minutes\"],\n   \"nextDay\": [\"time/format\", [\"time/add\", \"mitigated\", 1, \"days\"], \"minute\"],\n   \"parts\": [\"time/parts\", \"mitigated\"]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "standard-library",
+      45,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2 id=\"module-db\"><code>db</code></h2>\n<p>Declarative hierarchical projection, reified transaction history, composable temporal and predicate-filtered database views, and excision audit records. All <code>db/*</code> functions are read-only and included in <code>safeStdlib</code>.</p>\n<table>\n  <thead><tr><th>Call</th><th>Gives</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"db/pull\"><td><code>[\"db/pull\", relation, key, pattern]</code></td><td>Projects a nested JSON document starting from the row matching <code>key</code> using an explicit-stack state machine. Pattern items may be <code>\"*\"</code>, column names, <code>{\"attr\", \"as\"?, \"default\"?}</code>, or reference hops <code>{\"ref\", \"pattern\"?, \"attr\"?, \"as\"?, \"default\"?, \"limit\"?, \"depth\"?}</code> (prefix <code>_</code> for reverse foreign-key hops; <code>\"depth\": \"...\"</code> for cycle-safe recursion). Returns <code>null</code> when no row matches.</td></tr>\n    <tr data-entry=\"db/search\"><td><code>[\"db/search\", relation, field, query]</code><br><code>[\"db/search\", relation, field, query, options]</code></td><td>Scores rows of <code>relation</code> on string column <code>field</code> using block-max WAND BM25, optional Optimal String Alignment fuzzy matching (<code>\"fuzziness\": 1 | 2</code>), versioned analyzers (<code>\"standard\"</code>, <code>\"lowercase\"</code>, <code>\"whitespace\"</code>), and optional global-statistics Reciprocal Rank Fusion (<code>\"rrfLists\"</code>, <code>\"rrfK\"</code>, <code>\"rrfWeights\"</code>). Returns hits <code>{\"id\", \"score\", \"row\", \"matchedTerms\"?}</code> sorted by descending score.</td></tr>\n    <tr data-entry=\"db/tx-log\"><td><code>[\"db/tx-log\"]</code></td><td>Chronological list of committed transaction records <code>{\"tx\", \"timestampMs\", \"txData\", \"meta\"?}</code>.</td></tr>\n    <tr data-entry=\"db/tx-range\"><td><code>[\"db/tx-range\"]</code><br><code>[\"db/tx-range\", startTx]</code><br><code>[\"db/tx-range\", startTx, endTx]</code></td><td>Committed transaction records whose <code>tx</code> lies in <code>[startTx, endTx]</code>.</td></tr>\n    <tr data-entry=\"db/tx-data\"><td><code>[\"db/tx-data\", tx]</code></td><td>List of datoms <code>{\"relation\", \"tuple\", \"added\", \"tx\"}</code> recorded for transaction <code>tx</code>.</td></tr>\n    <tr data-entry=\"db/history\"><td><code>[\"db/history\"]</code><br><code>[\"db/history\", relation]</code></td><td>Full chronological sequence of asserted and retracted datoms across all transactions (optionally restricted to one relation). Relations declared with <code>{\"history\": false}</code> are omitted.</td></tr>\n    <tr data-entry=\"db/as-of\"><td><code>[\"db/as-of\", tx, thunk]</code></td><td>Evaluates a zero-argument lambda <code>thunk</code> against an isolated read-only database view containing all facts present as of transaction <code>tx</code> (inclusive).</td></tr>\n    <tr data-entry=\"db/since\"><td><code>[\"db/since\", tx, thunk]</code></td><td>Evaluates a zero-argument lambda <code>thunk</code> against an isolated read-only database view containing only facts asserted strictly after transaction <code>tx</code>.</td></tr>\n    <tr data-entry=\"db/filter\"><td><code>[\"db/filter\", predicate, thunk]</code></td><td>Evaluates <code>thunk</code> against a composable read-only view retaining only base facts (and history datoms) for which <code>predicate({relation, tuple, tx?, meta?})</code> returns <code>true</code>.</td></tr>\n    <tr data-entry=\"db/excisions\"><td><code>[\"db/excisions\"]</code></td><td>Permanent audit log of physical excision records <code>{\"id\", \"excisedCount\", \"relations\", \"timestampMs\", \"reason\"?}</code>.</td></tr>\n  </tbody>\n</table>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "standard-library",
+      46,
+      "example",
+      [
+        "quote",
+        {
           "name": "db",
           "program": [
             "begin",
-            ["relation", "item", ["id", "name"], { "key": "id" }],
+            [
+              "relation",
+              "item",
+              [
+                "id",
+                "name"
+              ],
+              {
+                "key": "id"
+              }
+            ],
             [
               "relation",
               "price",
-              ["item_id", "amount"],
-              { "key": "item_id", "references": { "item_id": ["item", "id"] } }
+              [
+                "item_id",
+                "amount"
+              ],
+              {
+                "key": "item_id",
+                "references": {
+                  "item_id": [
+                    "item",
+                    "id"
+                  ]
+                }
+              }
             ],
-            ["relation", "scratch", ["k", "v"], { "history": false }],
+            [
+              "relation",
+              "scratch",
+              [
+                "k",
+                "v"
+              ],
+              {
+                "history": false
+              }
+            ],
             [
               "fact",
-              ["item", "i1", "Widget"],
-              ["price", "i1", 10],
-              ["scratch", "s", 1]
+              [
+                "item",
+                "i1",
+                "Widget"
+              ],
+              [
+                "price",
+                "i1",
+                10
+              ],
+              [
+                "scratch",
+                "s",
+                1
+              ]
             ],
-            ["fact", ["price", "i1", 15]],
-            ["define", "log", ["db/tx-log"]],
-            ["define", "t1", ["object/get", ["array/head", "log"], "tx"]],
+            [
+              "fact",
+              [
+                "price",
+                "i1",
+                15
+              ]
+            ],
+            [
+              "define",
+              "log",
+              [
+                "db/tx-log"
+              ]
+            ],
+            [
+              "define",
+              "t1",
+              [
+                "object/get",
+                [
+                  "array/head",
+                  "log"
+                ],
+                "tx"
+              ]
+            ],
             {
               "pulled": [
                 "db/pull",
@@ -1818,38 +3615,131 @@
                 [
                   "quote",
                   [
-                    { "attr": "name", "as": "title" },
-                    { "ref": "_price", "attr": "amount", "as": "prices" }
+                    {
+                      "attr": "name",
+                      "as": "title"
+                    },
+                    {
+                      "ref": "_price",
+                      "attr": "amount",
+                      "as": "prices"
+                    }
                   ]
                 ]
               ],
               "then": [
                 "db/as-of",
                 "t1",
-                ["lambda", [], ["find", "?a", ["price", "i1", "?a"]]]
+                [
+                  "lambda",
+                  [],
+                  [
+                    "find",
+                    "?a",
+                    [
+                      "price",
+                      "i1",
+                      "?a"
+                    ]
+                  ]
+                ]
               ],
               "after": [
                 "db/since",
                 "t1",
-                ["lambda", [], ["find", "?a", ["price", "i1", "?a"]]]
+                [
+                  "lambda",
+                  [],
+                  [
+                    "find",
+                    "?a",
+                    [
+                      "price",
+                      "i1",
+                      "?a"
+                    ]
+                  ]
+                ]
               ],
               "filtered": [
                 "db/filter",
                 [
                   "lambda",
-                  ["d"],
-                  ["=", ["object/get", "d", "relation"], ["quote", "item"]]
+                  [
+                    "d"
+                  ],
+                  [
+                    "=",
+                    [
+                      "object/get",
+                      "d",
+                      "relation"
+                    ],
+                    [
+                      "quote",
+                      "item"
+                    ]
+                  ]
                 ],
-                ["lambda", [], ["find", "?n", ["item", "i1", "?n"]]]
+                [
+                  "lambda",
+                  [],
+                  [
+                    "find",
+                    "?n",
+                    [
+                      "item",
+                      "i1",
+                      "?n"
+                    ]
+                  ]
+                ]
               ],
-              "txCount": ["array/length", ["db/tx-range", "t1"]],
-              "t1Datoms": ["array/length", ["db/tx-data", "t1"]],
-              "historyCount": ["array/length", ["db/history", "price"]],
-              "scratchHistory": ["array/length", ["db/history", "scratch"]],
-              "excisions": ["array/length", ["db/excisions"]],
+              "txCount": [
+                "array/length",
+                [
+                  "db/tx-range",
+                  "t1"
+                ]
+              ],
+              "t1Datoms": [
+                "array/length",
+                [
+                  "db/tx-data",
+                  "t1"
+                ]
+              ],
+              "historyCount": [
+                "array/length",
+                [
+                  "db/history",
+                  "price"
+                ]
+              ],
+              "scratchHistory": [
+                "array/length",
+                [
+                  "db/history",
+                  "scratch"
+                ]
+              ],
+              "excisions": [
+                "array/length",
+                [
+                  "db/excisions"
+                ]
+              ],
               "searchTop": [
                 "object/get",
-                ["array/head", ["db/search", "item", "name", "widget"]],
+                [
+                  "array/head",
+                  [
+                    "db/search",
+                    "item",
+                    "name",
+                    "widget"
+                  ]
+                ],
                 "id"
               ]
             }
@@ -1864,7 +3754,7 @@
     [
       "doc_block",
       "standard-library",
-      45,
+      47,
       "html",
       [
         "quote",

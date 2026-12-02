@@ -4725,6 +4725,359 @@
         "array/group-by needs its function to give a record key, but for … it gives …."
       ],
       "group-by-function-key"
+    ],
+    [
+      "reads",
+      ["quote", "a domain size, or a domain name and size"],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      ["quote", "a field name, its schema, and a function for the rest"],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      ["quote", "a list of parameter schemas and a return schema"],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      ["quote", "a proof transport specification object"],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      ["quote", "a type name and a record of constructors"],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      ["quote", "a value fitting the inductive schema"],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      ["quote", "an inductive schema and a record of constructor handlers"],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      ["quote", "Wire scalarset expects a [domain, index, size] triple."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire scalarset index is out of bounds for its domain size."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… symmetry canonicalizer does not preserve the checked property for state … and canonical …."
+      ],
+      "proof-temporal-spec"
+    ],
+    [
+      "reads",
+      ["quote", "… symmetry canonicalizer is not idempotent on …."],
+      "proof-temporal-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… symmetry canonicalizer is not step-equivariant for state … and canonical …."
+      ],
+      "proof-temporal-spec"
+    ],
+    [
+      "stated",
+      "scalarset-equality-only",
+      "data",
+      [
+        "quote",
+        "Scalarset atoms are opaque symmetry values that support equality (=) only, not ordering"
+      ]
+    ],
+    [
+      "reads",
+      ["quote", "Scalarset values support equality (=) only, not ordering."],
+      "scalarset-equality-only"
+    ],
+    [
+      "stated",
+      "proof-transport-spec",
+      "proof",
+      [
+        "quote",
+        "proof/transport requires valid source certificates and a valid refinement or bijection equivalence"
+      ]
+    ],
+    [
+      "kept",
+      "proof-transport-spec",
+      [
+        "quote",
+        "each names a distinct certificate, refinement-mapping, or bijection-equivalence validation error"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/transport equivalence expects domain, codomain, to, and from functions."
+      ],
+      "proof-transport-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/transport equivalence option must be a specification object."
+      ],
+      "proof-transport-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/transport expects either a \"refinement\" or an \"equivalence\" option."
+      ],
+      "proof-transport-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/transport pre-proved equivalence requires valid leftInverse and rightInverse certificates."
+      ],
+      "proof-transport-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/transport refinement mapped abstract states do not match the source invariant variables."
+      ],
+      "proof-transport-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/transport refinement mode requires an inductive-invariant or k-induction source certificate."
+      ],
+      "proof-transport-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/transport requires a valid replayable or symbolic proof/refines certificate."
+      ],
+      "proof-transport-spec"
+    ],
+    [
+      "reads",
+      ["quote", "proof/transport requires a valid source proof certificate."],
+      "proof-transport-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/transport source invariant certificate must declare non-empty claim.vars."
+      ],
+      "proof-transport-spec"
+    ],
+    [
+      "stated",
+      "schema-builder-spec",
+      "schemas",
+      [
+        "quote",
+        "Type-theoretic schema builders and eliminators validate argument shapes, strict positivity, and handler exhaustiveness"
+      ]
+    ],
+    [
+      "kept",
+      "schema-builder-spec",
+      [
+        "quote",
+        "each names a distinct scalarset, function, dependent, inductive, or eliminator validation violation"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "\"…\" must define at least one non-recursive base constructor"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      ["quote", "constructor \"…\" must map field names to schemas"],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      ["quote", "constructor \"…\" violates strict positivity for \"…\""],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "expects a function computing the dependent rest schema as its third argument, but found …"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "expects a list of parameter schemas as its first argument, but found …"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "expects a non-empty domain name string, but found …"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "expects a non-empty field name string as its first argument, but found …"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "expects a non-empty record of constructors as its second argument, but found …"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "expects a non-empty type name string as its first argument, but found …"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "expects a whole number size between 0 and 100000, but found …"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "schema/elim encountered unknown constructor tag \"…\" for \"…\"."
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "schema/elim expects a record of constructor handlers, but found …."
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "schema/elim expects a schema/inductive schema as its first argument, but found …."
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      ["quote", "schema/elim handler for \"…\" must be a function."],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "schema/elim is missing handler for constructor \"…\" of \"…\"."
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "schema/elim received unknown constructor handler \"…\" for \"…\"."
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "stated",
+      "schema-not-enumerable",
+      "standing",
+      [
+        "quote",
+        "Function, dependent, and recursive inductive schemas cannot be enumerated as a finite value list"
+      ]
+    ],
+    [
+      "kept",
+      "schema-not-enumerable",
+      [
+        "quote",
+        "each states why a distinct schema family (function, dependent, or recursive inductive) cannot be enumerated or shaped"
+      ]
+    ],
+    [
+      "reads",
+      ["quote", "\"…\" is a recursive inductive schema"],
+      "schema-not-enumerable"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "schema/dependent requires a concrete field value to determine the rest schema"
+      ],
+      "schema-not-enumerable"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "schema/fn does not say which function values it accepts"
+      ],
+      "schema-not-enumerable"
+    ],
+    [
+      "reads",
+      ["quote", "… allows functions, which cannot be listed"],
+      "schema-not-enumerable"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… has a dependent schema that cannot be listed directly"
+      ],
+      "schema-not-enumerable"
     ]
   ]
 ]

@@ -1263,6 +1263,100 @@
       "doc": "Raised by a writer for a value with no Lion form.",
       "afterFunctions": true,
       "extends": "Error"
+    },
+    {
+      "name": "ScalarsetAtom",
+      "doc": "An opaque element of a finite `schema/scalarset` domain. Supports equality (`=`) only; ordering and representation inspection are forbidden so symmetry reduction over scalarset domains is sound by construction.",
+      "afterFunctions": true,
+      "fields": [
+        {
+          "name": "domain",
+          "modifiers": "readonly",
+          "type": "string"
+        },
+        {
+          "name": "index",
+          "modifiers": "readonly",
+          "type": "number"
+        },
+        {
+          "name": "size",
+          "modifiers": "readonly",
+          "type": "number"
+        }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [
+            [
+              "domain",
+              "string"
+            ],
+            [
+              "index",
+              "number"
+            ],
+            [
+              "size",
+              "number"
+            ]
+          ],
+          "body": [
+            "begin",
+            [
+              "set-prop!",
+              "this",
+              "domain",
+              "domain"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "index",
+              "index"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "size",
+              "size"
+            ]
+          ]
+        },
+        {
+          "kind": "method",
+          "name": "toJSON",
+          "params": [],
+          "returns": "unknown",
+          "body": [
+            "object/spread",
+            [
+              "kv",
+              "$lion/scalarset",
+              [
+                "array/make",
+                [
+                  ".",
+                  "this",
+                  "domain"
+                ],
+                [
+                  ".",
+                  "this",
+                  "index"
+                ],
+                [
+                  ".",
+                  "this",
+                  "size"
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
     }
   ],
   "functions": [
@@ -3015,25 +3109,58 @@
       "localNames": [
         "body",
         "parameters",
+        "returns",
         "written"
       ],
       "runtimeOnly": true,
       "params": [
         [
-          "{ body, parameters, written }",
+          "{ body, parameters, returns, written }",
           "LambdaInfo"
         ]
       ],
       "returns": "",
       "body": [
-        "array/make",
-        "lambda",
+        "cond",
         [
-          "??",
-          "written",
-          "parameters"
+          [
+            "=",
+            "returns",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "lambda"
+            ],
+            [
+              "??",
+              "written",
+              "parameters"
+            ],
+            "body"
+          ]
         ],
-        "body"
+        [
+          "else",
+          [
+            "array/make",
+            [
+              "quote",
+              "lambda"
+            ],
+            [
+              "??",
+              "written",
+              "parameters"
+            ],
+            "body",
+            "returns"
+          ]
+        ]
       ]
     },
     {
@@ -4708,6 +4835,68 @@
         [
           "if",
           [
+            "instanceof",
+            "item",
+            "ScalarsetAtom"
+          ],
+          [
+            "return",
+            [
+              "array/make",
+              [
+                "quote",
+                "array/at"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "find"
+                ],
+                [
+                  "quote",
+                  "?s"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "schema/fits?"
+                  ],
+                  [
+                    "quote",
+                    "?s"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "schema/scalarset"
+                    ],
+                    [
+                      ".",
+                      "item",
+                      "domain"
+                    ],
+                    [
+                      ".",
+                      "item",
+                      "size"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".",
+                "item",
+                "index"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
             "=",
             [
               "typeof",
@@ -5446,6 +5635,18 @@
               ]
             ],
             [
+              "if",
+              [
+                "instanceof",
+                "value",
+                "ScalarsetAtom"
+              ],
+              [
+                "return",
+                "fractions"
+              ]
+            ],
+            [
               "return",
               [
                 "and",
@@ -5760,6 +5961,38 @@
                   "value",
                   "key"
                 ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "instanceof",
+            "value",
+            "ScalarsetAtom"
+          ],
+          [
+            "return",
+            [
+              "template",
+              [
+                "quote",
+                "\u0000S"
+              ],
+              [
+                ".",
+                "value",
+                "domain"
+              ],
+              [
+                "quote",
+                "\u0000"
+              ],
+              [
+                ".",
+                "value",
+                "index"
               ]
             ]
           ]
@@ -6269,8 +6502,16 @@
               6
             ],
             [
-              "else",
+              [
+                "instanceof",
+                "value",
+                "ScalarsetAtom"
+              ],
               7
+            ],
+            [
+              "else",
+              8
             ]
           ]
         ]
@@ -6707,39 +6948,9 @@
         [
           "return",
           [
-            "cond",
-            [
-              [
-                "and",
-                [
-                  "instanceof",
-                  "a",
-                  "Unknown"
-                ],
-                [
-                  "instanceof",
-                  "b",
-                  "Unknown"
-                ]
-              ],
-              [
-                "compareValues",
-                [
-                  ".",
-                  "a",
-                  "form"
-                ],
-                [
-                  ".",
-                  "b",
-                  "form"
-                ]
-              ]
-            ],
-            [
-              "else",
-              0
-            ]
+            "compareOpaque",
+            "a",
+            "b"
           ]
         ]
       ]
@@ -6824,6 +7035,555 @@
           ]
         ],
         false
+      ]
+    },
+    {
+      "name": "scalarsetAtoms",
+      "doc": "Returns the finite ordered array of opaque `ScalarsetAtom` elements for a scalarset domain and size.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "domain",
+          "string"
+        ],
+        [
+          "size",
+          "number"
+        ]
+      ],
+      "returns": "readonly ScalarsetAtom[]",
+      "body": [
+        ".call",
+        [
+          "global",
+          "Array"
+        ],
+        "from",
+        [
+          "object/spread",
+          [
+            "kv",
+            "length",
+            "size"
+          ]
+        ],
+        [
+          "lambda",
+          [
+            "_",
+            "i"
+          ],
+          [
+            "new",
+            "ScalarsetAtom",
+            "domain",
+            "i",
+            "size"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "containsScalarset",
+      "doc": "True when `value` is or recursively contains a `ScalarsetAtom`.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "instanceof",
+            "value",
+            "ScalarsetAtom"
+          ],
+          [
+            "return",
+            true
+          ]
+        ],
+        [
+          "define",
+          "children",
+          [
+            "valueChildren",
+            "value"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "children",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "children",
+            "some",
+            "containsScalarset"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canonicalizeScalarsetRec",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "maps",
+          "Map<string, Map<number, number>>"
+        ]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "instanceof",
+            "value",
+            "ScalarsetAtom"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "table",
+              [
+                "getOrSet",
+                "maps",
+                [
+                  ".",
+                  "value",
+                  "domain"
+                ],
+                [
+                  "lambda",
+                  [],
+                  [
+                    "new",
+                    "Map"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "let",
+              "mapped",
+              [
+                ".call",
+                "table",
+                "get",
+                [
+                  ".",
+                  "value",
+                  "index"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "mapped",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "set!",
+                  "mapped",
+                  [
+                    ".",
+                    "table",
+                    "size"
+                  ]
+                ],
+                [
+                  ".call",
+                  "table",
+                  "set",
+                  [
+                    ".",
+                    "value",
+                    "index"
+                  ],
+                  "mapped"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "new",
+                "ScalarsetAtom",
+                [
+                  ".",
+                  "value",
+                  "domain"
+                ],
+                "mapped",
+                [
+                  ".",
+                  "value",
+                  "size"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "value"
+          ],
+          [
+            "return",
+            [
+              ".call",
+              "value",
+              "map",
+              [
+                "lambda",
+                [
+                  "item"
+                ],
+                [
+                  "canonicalizeScalarsetRec",
+                  "item",
+                  "maps"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "isPlainObject",
+            "value"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "keys",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Object"
+                  ],
+                  "keys",
+                  "value"
+                ],
+                "sort"
+              ]
+            ],
+            [
+              "define",
+              "out",
+              [
+                "object/spread"
+              ],
+              "Record<string, unknown>"
+            ],
+            [
+              "for-of",
+              "k",
+              "keys",
+              [
+                "set-index!",
+                "out",
+                "k",
+                [
+                  "canonicalizeScalarsetRec",
+                  [
+                    "index",
+                    "value",
+                    "k"
+                  ],
+                  "maps"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "out"
+            ]
+          ]
+        ],
+        [
+          "return",
+          "value"
+        ]
+      ]
+    },
+    {
+      "name": "canonicalizeScalarsets",
+      "doc": "Canonicalizes every `ScalarsetAtom` in `value` by renaming each domain's atoms in deterministic order of first appearance.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "unknown",
+      "body": [
+        "canonicalizeScalarsetRec",
+        "value",
+        [
+          "new",
+          "Map"
+        ]
+      ]
+    },
+    {
+      "name": "compareOpaque",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "a",
+          "unknown"
+        ],
+        [
+          "b",
+          "unknown"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "instanceof",
+              "a",
+              "ScalarsetAtom"
+            ],
+            [
+              "instanceof",
+              "b",
+              "ScalarsetAtom"
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "a",
+                      "domain"
+                    ],
+                    [
+                      ".",
+                      "b",
+                      "domain"
+                    ]
+                  ]
+                ],
+                [
+                  "compareOrderable",
+                  [
+                    ".",
+                    "a",
+                    "domain"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "domain"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "sign",
+                  [
+                    "number/subtract",
+                    [
+                      ".",
+                      "a",
+                      "index"
+                    ],
+                    [
+                      ".",
+                      "b",
+                      "index"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "instanceof",
+                  "a",
+                  "Unknown"
+                ],
+                [
+                  "instanceof",
+                  "b",
+                  "Unknown"
+                ]
+              ],
+              [
+                "compareValues",
+                [
+                  ".",
+                  "a",
+                  "form"
+                ],
+                [
+                  ".",
+                  "b",
+                  "form"
+                ]
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "scalarsetSpec",
+      "doc": "Extracts `{ domain, size }` from `schema/scalarset` arguments `[size]` or `[domain, size]`.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "args",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "{ readonly domain: string; readonly size: number }",
+      "body": [
+        "cond",
+        [
+          [
+            "=",
+            [
+              ".",
+              "args",
+              "length"
+            ],
+            1
+          ],
+          [
+            "object/spread",
+            [
+              "kv",
+              "domain",
+              [
+                "quote",
+                "scalar"
+              ]
+            ],
+            [
+              "kv",
+              "size",
+              [
+                "as",
+                [
+                  "index",
+                  "args",
+                  0
+                ],
+                "number"
+              ]
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "object/spread",
+            [
+              "kv",
+              "domain",
+              [
+                "as",
+                [
+                  "index",
+                  "args",
+                  0
+                ],
+                "string"
+              ]
+            ],
+            [
+              "kv",
+              "size",
+              [
+                "as",
+                [
+                  "index",
+                  "args",
+                  1
+                ],
+                "number"
+              ]
+            ]
+          ]
+        ]
       ]
     }
   ],

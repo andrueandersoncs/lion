@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 348 questions have been decided, 176 records explain them, and of what the records assert, 923 hold when Lion is run, 0 are broken, 519 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 353 questions have been decided, 177 records explain them, and of what the records assert, 939 hold when Lion is run, 0 are broken, 524 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -354,6 +354,11 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`staged-tree-telemetry-check-cache`](#staged-tree-telemetry-check-cache) | `reuse-latest-passing-telemetry-checks-for-identical-clean-git-tree` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`utf8-byte-equivalence-in-probe-fingerprint-test`](#utf8-byte-equivalence-in-probe-fingerprint-test) | `compare-utf8-buffers-for-written-probe-files` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`tuple-reanchor-and-merge-main-wait`](#tuple-reanchor-and-merge-main-wait) | `tuple-aware-reanchor-ratchet-172-and-merge-main-wait-flag` | [Support tuple/value-matched mutation re-anchoring, ratchet stale ceiling to 172, add merge-main --wait for transient main locks, and harden test-time-limit probe](#tuple-reanchor-and-merge-main-wait) |
+| 2026-12-02 | [`fn-and-dependent-schemas`](#fn-and-dependent-schemas) | `dynamic-dependent-contracts-and-pi-sigma-schemas` | [Adopt all five type-theoretic mechanisms from Shulman's From Set Theory to Type Theory](#set-theory-type-theory-adoptions) |
+| 2026-12-02 | [`inductive-schema-descriptors`](#inductive-schema-descriptors) | `strictly-positive-inductive-schemas-with-total-elim` | [Adopt all five type-theoretic mechanisms from Shulman's From Set Theory to Type Theory](#set-theory-type-theory-adoptions) |
+| 2026-12-02 | [`scalarset-opaque-types-and-symmetry-soundness`](#scalarset-opaque-types-and-symmetry-soundness) | `opaque-scalarset-atoms-and-runtime-equivariance-check` | [Adopt all five type-theoretic mechanisms from Shulman's From Set Theory to Type Theory](#set-theory-type-theory-adoptions) |
+| 2026-12-02 | [`sorted-exists-binders`](#sorted-exists-binders) | `desugar-sorted-exists-binders-to-schema-fits` | [Adopt all five type-theoretic mechanisms from Shulman's From Set Theory to Type Theory](#set-theory-type-theory-adoptions) |
+| 2026-12-02 | [`univalent-proof-transport`](#univalent-proof-transport) | `zero-solver-kernel-checked-proof-transport` | [Adopt all five type-theoretic mechanisms from Shulman's From Set Theory to Type Theory](#set-theory-type-theory-adoptions) |
 
 <a id="program-representation"></a>
 
@@ -8125,3 +8130,84 @@ Recorded 2026-12-02 in `history/notes/tuple-reanchor-and-merge-main-wait.json`.
 - Holds when Lion is run: `merge-main-wait-option` exists. "Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both."
 - Holds when Lion is run: rule `merge-main-supports-wait-for-transient-blockers` holds. "Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both."
 - Holds when Lion is run: rule `test-time-limit-probe-recognizes-base-timeout-constant` holds. "Third, update the test-time-limit probe in history/research/probes/tests.json to recognize BASE_VITEST_TIMEOUT_MS = 120_000 in vitest.shared.ts."
+
+<a id="fn-and-dependent-schemas"></a>
+
+## fn-and-dependent-schemas
+
+Now: `dynamic-dependent-contracts-and-pi-sigma-schemas`.
+
+- 2026-12-02 `fn-and-dependent-schemas`: `dynamic-dependent-contracts-and-pi-sigma-schemas` over `static-dependent-type-checker`: "support dependent `lambda` parameter and return contracts in `specs/sf-lambda.lion.json` and `specs/symbolic.lion.json`, add `schema/fn` (with contravariant/covariant subtyping and contract-wrapping `schema/assert`) and `schema/dependent` (`Σ` records) across all schema dispatch sites" (`set-theory-type-theory-adoptions.json`)
+
+<a id="set-theory-type-theory-adoptions"></a>
+
+### Adopt all five type-theoretic mechanisms from Shulman's From Set Theory to Type Theory
+
+Recorded 2026-12-02 in `history/notes/set-theory-type-theory-adoptions.json`.
+
+**Context.** The `set-theory-type-theory` research run (steps `89-st-frame` through `91-st-sources`) weighed six mechanisms from Mike Shulman's essay against live Lion probes at `3e40cdf` and five external precedents (Racket `->i`, Murphi scalarsets, Lean 4 recursors, Cubical Agda computational univalence, and nLab SIP). Five mechanisms ranked worth adopting: (1) Murphi-style equality-only `schema/scalarset` opaque carriers plus soundness verification of `symmetry` in `proof/liveness` and `proof/refines` (closing the empirically reproduced `st-p7` soundness hole where an unchecked canonicalizer hides an asymmetric invariant violation); (2) sorted `[var, schema]` binders on `exists` matching `lambda`; (3) kernel-checked `proof/transport` lifting invariant certificates across `proof/refines` and proven bijections; (4) first-class `schema/fn` function schemas, dependent `lambda` parameter/return contracts, and `schema/dependent` (`Σ`) record schemas; and (5) unified `schema/inductive` Formation/Introduction/Elimination/Computation descriptors with total structural recursor `schema/elim`.
+
+**Decision.** Implement all five adoptions deeply across `@lionlang/core` specs (`specs/*.lion.json`, extracted via `bun run extract`): (1) add `ScalarsetAtom` in `specs/terms.lion.json`, `schema/scalarset` across fit/listing/symbols/symbolic/inclusion/json-schema, reject ordering scalarset values in `value/compare` and `array/sort`, auto-canonicalize scalarset states in `proof/liveness` and `proof/refines`, and verify idempotence, property preservation, and step equivariance for custom `symmetry` functions in `specs/temporal.lion.json`; (2) support `[var, schema]` binders in `exists` across `schemas/evaluation.ts`, `specs/sf-logic.lion.json`, `specs/analysis-analyze.lion.json`, `specs/analysis-checks.lion.json`, `specs/analysis-lint.lion.json`, and `specs/json-schema.lion.json`; (3) add a `verified-kernel` `specs/transport-kernel.lion.json` (with grounded theorems and `pure_kernel_file` compliance), `specs/transport.lion.json`, `"transport"` dispatch in `specs/proof.lion.json`, and `proof/transport` in `specs/mod-proof.lion.json`; (4) support dependent `lambda` parameter and return contracts in `specs/sf-lambda.lion.json` and `specs/symbolic.lion.json`, add `schema/fn` (with contravariant/covariant subtyping and contract-wrapping `schema/assert`) and `schema/dependent` (`Σ` records) across all schema dispatch sites; and (5) add strictly-positive `schema/inductive` descriptors and total structural recursor `schema/elim` (with runtime and symbolic ι-reduction and `induction.ts` integration).
+
+**Consequences.** Lion closes the unchecked-symmetry soundness hole in `proof/liveness` and `proof/refines`, aligns `exists` binders with `lambda`, enables zero-solver kernel-checked proof transport across verified refinements and bijections, brings Racket-style dependent contracts and function/dependent-record schemas into dynamic Lion without a static type checker, and unifies inductive data fitting, listing, symbolic unfolding, induction, and total recursion under `schema/inductive` and `schema/elim`. Every new capability integrates into `arity.test.ts`, `message-rules.json`, `grid-cases.ts`, `policy/repo-invariants.json`, `docs-model/`, and property-based tests.
+
+**Alternatives considered.**
+
+- Adopt full ahead-of-time static dependent type checking (MLTT / HoTT). Passed over by the `set-theory-type-theory` research model (`has nothing in Lion to work on`): conflicts with Lion's dynamic in-memory JSON-Lisp evaluation and adds heavy authoring overhead.
+- Represent `schema/scalarset` values as plain strings without opaque runtime branding. Plain strings allow `string/equals?` and `value/compare` to peek at raw representations, re-opening the exact encoding-leak and symmetry-soundness bug demonstrated by `st-p7`.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `scalarset-opaque-types-and-symmetry-soundness`: `opaque-scalarset-atoms-and-runtime-equivariance-check`. "add `ScalarsetAtom` in `specs/terms.lion.json`, `schema/scalarset` across fit/listing/symbols/symbolic/inclusion/json-schema, reject ordering scalarset values in `value/compare` and `array/sort`, auto-canonicalize scalarset states in `proof/liveness` and `proof/refines`, and verify idempotence, property preservation, and step equivariance for custom `symmetry` functions in `specs/temporal.lion.json`"
+- Holds when Lion is run: rule `inductive-schemas-and-total-elim` holds. "add strictly-positive `schema/inductive` descriptors and total structural recursor `schema/elim` (with runtime and symbolic ι-reduction and `induction.ts` integration)"
+- Holds when Lion is run: `schema/scalarset` exists. "add `ScalarsetAtom` in `specs/terms.lion.json`, `schema/scalarset` across fit/listing/symbols/symbolic/inclusion/json-schema, reject ordering scalarset values in `value/compare` and `array/sort`, auto-canonicalize scalarset states in `proof/liveness` and `proof/refines`, and verify idempotence, property preservation, and step equivariance for custom `symmetry` functions in `specs/temporal.lion.json`"
+- Holds when Lion is run: `proof/transport` exists. "add a `verified-kernel` `specs/transport-kernel.lion.json` (with grounded theorems and `pure_kernel_file` compliance), `specs/transport.lion.json`, `"transport"` dispatch in `specs/proof.lion.json`, and `proof/transport` in `specs/mod-proof.lion.json`"
+- Holds when Lion is run: `schema/fn` exists. "support dependent `lambda` parameter and return contracts in `specs/sf-lambda.lion.json` and `specs/symbolic.lion.json`, add `schema/fn` (with contravariant/covariant subtyping and contract-wrapping `schema/assert`) and `schema/dependent` (`Σ` records) across all schema dispatch sites"
+- Holds when Lion is run: `schema/dependent` exists. "support dependent `lambda` parameter and return contracts in `specs/sf-lambda.lion.json` and `specs/symbolic.lion.json`, add `schema/fn` (with contravariant/covariant subtyping and contract-wrapping `schema/assert`) and `schema/dependent` (`Σ` records) across all schema dispatch sites"
+- Holds when Lion is run: `schema/inductive` exists. "add strictly-positive `schema/inductive` descriptors and total structural recursor `schema/elim` (with runtime and symbolic ι-reduction and `induction.ts` integration)"
+- Holds when Lion is run: `schema/elim` exists. "add strictly-positive `schema/inductive` descriptors and total structural recursor `schema/elim` (with runtime and symbolic ι-reduction and `induction.ts` integration)"
+- Holds when Lion is run: `scalarset-equality-only-and-symmetry-soundness` is `sound`. "add `ScalarsetAtom` in `specs/terms.lion.json`, `schema/scalarset` across fit/listing/symbols/symbolic/inclusion/json-schema, reject ordering scalarset values in `value/compare` and `array/sort`, auto-canonicalize scalarset states in `proof/liveness` and `proof/refines`, and verify idempotence, property preservation, and step equivariance for custom `symmetry` functions in `specs/temporal.lion.json`"
+- Holds when Lion is run: `sorted-exists-binders-work` is `supported`. "support `[var, schema]` binders in `exists` across `schemas/evaluation.ts`, `specs/sf-logic.lion.json`, `specs/analysis-analyze.lion.json`, `specs/analysis-checks.lion.json`, `specs/analysis-lint.lion.json`, and `specs/json-schema.lion.json`"
+- Holds when Lion is run: `proof-transport-refinement-and-equivalence` is `verified`. "add a `verified-kernel` `specs/transport-kernel.lion.json` (with grounded theorems and `pure_kernel_file` compliance), `specs/transport.lion.json`, `"transport"` dispatch in `specs/proof.lion.json`, and `proof/transport` in `specs/mod-proof.lion.json`"
+- Stated, not checked by running Lion: decided `sorted-exists-binders`: `desugar-sorted-exists-binders-to-schema-fits`. "support `[var, schema]` binders in `exists` across `schemas/evaluation.ts`, `specs/sf-logic.lion.json`, `specs/analysis-analyze.lion.json`, `specs/analysis-checks.lion.json`, `specs/analysis-lint.lion.json`, and `specs/json-schema.lion.json`"
+- Holds when Lion is run: `fn-and-dependent-schemas-work` is `supported`. "support dependent `lambda` parameter and return contracts in `specs/sf-lambda.lion.json` and `specs/symbolic.lion.json`, add `schema/fn` (with contravariant/covariant subtyping and contract-wrapping `schema/assert`) and `schema/dependent` (`Σ` records) across all schema dispatch sites"
+- Holds when Lion is run: `inductive-schema-and-elim-work` is `supported`. "add strictly-positive `schema/inductive` descriptors and total structural recursor `schema/elim` (with runtime and symbolic ι-reduction and `induction.ts` integration)"
+- Stated, not checked by running Lion: decided `univalent-proof-transport`: `zero-solver-kernel-checked-proof-transport`. "add a `verified-kernel` `specs/transport-kernel.lion.json` (with grounded theorems and `pure_kernel_file` compliance), `specs/transport.lion.json`, `"transport"` dispatch in `specs/proof.lion.json`, and `proof/transport` in `specs/mod-proof.lion.json`"
+- Stated, not checked by running Lion: decided `fn-and-dependent-schemas`: `dynamic-dependent-contracts-and-pi-sigma-schemas`. "support dependent `lambda` parameter and return contracts in `specs/sf-lambda.lion.json` and `specs/symbolic.lion.json`, add `schema/fn` (with contravariant/covariant subtyping and contract-wrapping `schema/assert`) and `schema/dependent` (`Σ` records) across all schema dispatch sites"
+- Stated, not checked by running Lion: decided `inductive-schema-descriptors`: `strictly-positive-inductive-schemas-with-total-elim`. "add strictly-positive `schema/inductive` descriptors and total structural recursor `schema/elim` (with runtime and symbolic ι-reduction and `induction.ts` integration)"
+- Holds when Lion is run: rule `scalarset-equality-only-and-sound-symmetry` holds. "add `ScalarsetAtom` in `specs/terms.lion.json`, `schema/scalarset` across fit/listing/symbols/symbolic/inclusion/json-schema, reject ordering scalarset values in `value/compare` and `array/sort`, auto-canonicalize scalarset states in `proof/liveness` and `proof/refines`, and verify idempotence, property preservation, and step equivariance for custom `symmetry` functions in `specs/temporal.lion.json`"
+- Holds when Lion is run: rule `exists-accepts-sorted-schema-binders` holds. "support `[var, schema]` binders in `exists` across `schemas/evaluation.ts`, `specs/sf-logic.lion.json`, `specs/analysis-analyze.lion.json`, `specs/analysis-checks.lion.json`, `specs/analysis-lint.lion.json`, and `specs/json-schema.lion.json`"
+- Holds when Lion is run: rule `proof-transport-kernel-checked` holds. "add a `verified-kernel` `specs/transport-kernel.lion.json` (with grounded theorems and `pure_kernel_file` compliance), `specs/transport.lion.json`, `"transport"` dispatch in `specs/proof.lion.json`, and `proof/transport` in `specs/mod-proof.lion.json`"
+- Holds when Lion is run: rule `dependent-lambda-fn-and-dependent-record-schemas` holds. "support dependent `lambda` parameter and return contracts in `specs/sf-lambda.lion.json` and `specs/symbolic.lion.json`, add `schema/fn` (with contravariant/covariant subtyping and contract-wrapping `schema/assert`) and `schema/dependent` (`Σ` records) across all schema dispatch sites"
+
+<a id="inductive-schema-descriptors"></a>
+
+## inductive-schema-descriptors
+
+Now: `strictly-positive-inductive-schemas-with-total-elim`.
+
+- 2026-12-02 `inductive-schema-descriptors`: `strictly-positive-inductive-schemas-with-total-elim` over `ad-hoc-recursive-predicates-only`: "add strictly-positive `schema/inductive` descriptors and total structural recursor `schema/elim` (with runtime and symbolic ι-reduction and `induction.ts` integration)" (`set-theory-type-theory-adoptions.json`)
+
+<a id="scalarset-opaque-types-and-symmetry-soundness"></a>
+
+## scalarset-opaque-types-and-symmetry-soundness
+
+Now: `opaque-scalarset-atoms-and-runtime-equivariance-check`.
+
+- 2026-12-02 `scalarset-opaque-types-and-symmetry-soundness`: `opaque-scalarset-atoms-and-runtime-equivariance-check` over `unchecked-symmetry-and-plain-string-atoms`: "add `ScalarsetAtom` in `specs/terms.lion.json`, `schema/scalarset` across fit/listing/symbols/symbolic/inclusion/json-schema, reject ordering scalarset values in `value/compare` and `array/sort`, auto-canonicalize scalarset states in `proof/liveness` and `proof/refines`, and verify idempotence, property preservation, and step equivariance for custom `symmetry` functions in `specs/temporal.lion.json`" (`set-theory-type-theory-adoptions.json`)
+
+<a id="sorted-exists-binders"></a>
+
+## sorted-exists-binders
+
+Now: `desugar-sorted-exists-binders-to-schema-fits`.
+
+- 2026-12-02 `sorted-exists-binders`: `desugar-sorted-exists-binders-to-schema-fits` over `zfc-conjunct-only-exists`: "support `[var, schema]` binders in `exists` across `schemas/evaluation.ts`, `specs/sf-logic.lion.json`, `specs/analysis-analyze.lion.json`, `specs/analysis-checks.lion.json`, `specs/analysis-lint.lion.json`, and `specs/json-schema.lion.json`" (`set-theory-type-theory-adoptions.json`)
+
+<a id="univalent-proof-transport"></a>
+
+## univalent-proof-transport
+
+Now: `zero-solver-kernel-checked-proof-transport`.
+
+- 2026-12-02 `univalent-proof-transport`: `zero-solver-kernel-checked-proof-transport` over `reprove-every-concrete-model-from-scratch`: "add a `verified-kernel` `specs/transport-kernel.lion.json` (with grounded theorems and `pure_kernel_file` compliance), `specs/transport.lion.json`, `"transport"` dispatch in `specs/proof.lion.json`, and `proof/transport` in `specs/mod-proof.lion.json`" (`set-theory-type-theory-adoptions.json`)

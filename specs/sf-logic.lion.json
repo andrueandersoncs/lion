@@ -145,8 +145,11 @@
       "from": "@/logic/terms",
       "names": [
         "Atom",
-        "callsOf",
         "DeferredCall",
+        "LogicForm",
+        "LogicValue",
+        "LogicVariable",
+        "callsOf",
         "invoke",
         "isForm",
         "isGoal",
@@ -154,9 +157,6 @@
         "isPlainObject",
         "isQuestion",
         "isWaitingForm",
-        "LogicForm",
-        "LogicValue",
-        "LogicVariable",
         "lambdaInfo",
         "render",
         "replaceVariables",
@@ -4917,6 +4917,215 @@
       ]
     },
     {
+      "name": "combineExistsBody",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "guards",
+          "readonly LogicForm[]"
+        ],
+        [
+          "value",
+          "LogicValue"
+        ]
+      ],
+      "returns": "LogicValue",
+      "body": [
+        "cond",
+        [
+          [
+            "=",
+            [
+              ".",
+              "guards",
+              "length"
+            ],
+            0
+          ],
+          "value"
+        ],
+        [
+          [
+            "isForm",
+            "value",
+            [
+              "quote",
+              "and"
+            ]
+          ],
+          [
+            "new",
+            "LogicForm",
+            [
+              "quote",
+              "and"
+            ],
+            [
+              "array/make",
+              [
+                "spread",
+                "guards"
+              ],
+              [
+                "spread",
+                [
+                  ".",
+                  "value",
+                  "parts"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "new",
+            "LogicForm",
+            [
+              "quote",
+              "and"
+            ],
+            [
+              "array/make",
+              [
+                "spread",
+                "guards"
+              ],
+              "value"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateExistsGuards",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "binders",
+          "readonly (string | readonly [string, LionExpressionType])[]"
+        ],
+        [
+          "part",
+          "Part"
+        ]
+      ],
+      "body": [
+        "effect/forEach",
+        [
+          "as",
+          [
+            ".call",
+            "binders",
+            "filter",
+            [
+              "lambda",
+              [
+                "entry"
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "entry"
+              ]
+            ]
+          ],
+          "readonly (readonly [string, LionExpressionType])[]"
+        ],
+        [
+          "lambda",
+          [
+            "entry"
+          ],
+          [
+            "effect/map",
+            [
+              "part",
+              [
+                "index",
+                "entry",
+                1
+              ]
+            ],
+            [
+              "lambda",
+              [
+                "schemaVal"
+              ],
+              [
+                "new",
+                "LogicForm",
+                [
+                  "quote",
+                  "schema/fits?"
+                ],
+                [
+                  "array/make",
+                  [
+                    "new",
+                    "LogicVariable",
+                    [
+                      ".call",
+                      [
+                        "index",
+                        "entry",
+                        0
+                      ],
+                      "slice",
+                      1
+                    ]
+                  ],
+                  "schemaVal"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "returns": ""
+    },
+    {
+      "name": "existsBinderName",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "entry",
+          "string | readonly [string, LionExpressionType]"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "=",
+            [
+              "typeof",
+              "entry"
+            ],
+            "string"
+          ],
+          "entry"
+        ],
+        [
+          "else",
+          [
+            "index",
+            "entry",
+            0
+          ]
+        ]
+      ]
+    },
+    {
       "name": "evaluateExists",
       "doc": "[\"exists\", [\"?m\"], goal] holds when the goal holds for some value of each variable it lists, which are its own. In a rule's head it says the head holds for values nobody has given, which the rule invents. In a fact it states the rows of the goal with those values unknown.",
       "localNames": [
@@ -4942,10 +5151,20 @@
         "effect/gen",
         [
           "define",
-          "wrong",
+          "varNames",
           [
             ".call",
             "names",
+            "map",
+            "existsBinderName"
+          ]
+        ],
+        [
+          "define",
+          "wrong",
+          [
+            ".call",
+            "varNames",
             "find",
             [
               "lambda",
@@ -4965,7 +5184,10 @@
                   ".call",
                   "name",
                   "startsWith",
-                  "?_"
+                  [
+                    "quote",
+                    "?_"
+                  ]
                 ]
               ]
             ]
@@ -4994,48 +5216,57 @@
                   [
                     "new",
                     "Set",
-                    "names"
+                    "varNames"
                   ],
                   "size"
                 ],
                 [
                   ".",
-                  "names",
+                  "varNames",
                   "length"
                 ]
               ]
             ]
           ],
           [
-            "begin",
+            "return",
             [
-              "return",
+              "yield*",
               [
-                "yield*",
+                "logicError",
                 [
-                  "logicError",
+                  "template",
                   [
-                    "template",
+                    "quote",
+                    "exists lists named logic variables, each once, such as [\"?m\"], but found "
+                  ],
+                  [
+                    ".call",
                     [
-                      "quote",
-                      "exists lists named logic variables, each once, such as [\"?m\"], but found "
+                      "global",
+                      "JSON"
                     ],
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "JSON"
-                      ],
-                      "stringify",
-                      "names"
-                    ],
-                    [
-                      "quote",
-                      "."
-                    ]
+                    "stringify",
+                    "names"
+                  ],
+                  [
+                    "quote",
+                    "."
                   ]
                 ]
               ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "guards",
+          [
+            "yield*",
+            [
+              "evaluateExistsGuards",
+              "names",
+              "part"
             ]
           ]
         ],
@@ -5056,29 +5287,11 @@
           ]
         ],
         [
-          "if",
-          [
-            "=",
-            [
-              "typeof",
-              "value"
-            ],
-            "boolean"
-          ],
-          [
-            "begin",
-            [
-              "return",
-              "value"
-            ]
-          ]
-        ],
-        [
           "define",
           "own",
           [
             ".call",
-            "names",
+            "varNames",
             "map",
             [
               "lambda",
@@ -5092,6 +5305,103 @@
                 1
               ]
             ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            "boolean"
+          ],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "or",
+                [
+                  "not",
+                  "value"
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "guards",
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "return",
+                "value"
+              ]
+            ],
+            [
+              "define",
+              "guardGoal",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "guards",
+                      "length"
+                    ],
+                    1
+                  ],
+                  [
+                    "index",
+                    "guards",
+                    0
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "new",
+                    "LogicForm",
+                    [
+                      "quote",
+                      "and"
+                    ],
+                    "guards"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "new",
+                "LogicForm",
+                [
+                  "quote",
+                  "exists"
+                ],
+                [
+                  "array/make",
+                  "own",
+                  "guardGoal"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "combined",
+          [
+            "combineExistsBody",
+            "guards",
+            "value"
           ]
         ],
         [
@@ -5112,7 +5422,7 @@
                   ".call",
                   [
                     ".",
-                    "value",
+                    "combined",
                     "variables"
                   ],
                   "includes",
@@ -5135,27 +5445,24 @@
             ]
           ],
           [
-            "begin",
+            "return",
             [
-              "return",
+              "yield*",
               [
-                "yield*",
+                "notMentioned",
                 [
-                  "notMentioned",
+                  "quote",
+                  "exists"
+                ],
+                [
+                  "template",
                   [
                     "quote",
-                    "exists"
+                    "?"
                   ],
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "?"
-                    ],
-                    "missing"
-                  ],
-                  "value"
-                ]
+                  "missing"
+                ],
+                "value"
               ]
             ]
           ]
@@ -5172,7 +5479,7 @@
             [
               "array/make",
               "own",
-              "value"
+              "combined"
             ]
           ]
         ]

@@ -245,10 +245,14 @@ export const AssumingFormSchema = Schema.TupleWithRest(
   Schema.Tuple([Schema.Literal("assuming"), Change, Expression]),
   [Expression]
 );
-// ["exists", [<variable>, ...], <goal>]
+// ["exists", [<variable> | [<variable>, <schema>], ...], <goal>]
+export const ExistsBinderSchema = Schema.Union([
+  Schema.String,
+  Schema.Tuple([Schema.String, Expression]),
+]);
 export const ExistsFormSchema = form(
   "exists",
-  Schema.Array(Schema.String),
+  Schema.Array(ExistsBinderSchema),
   Expression
 );
 // ["some", <variable>, <goal>]

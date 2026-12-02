@@ -159,7 +159,7 @@ These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are fou
 
 - **Explanation**: 6 (Understanding-oriented)
 
-- **Live examples**: 319 (Verified on every build)
+- **Live examples**: 321 (Verified on every build)
 
 > **Self-hosted in Lion**: Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build.
 
@@ -7532,6 +7532,7 @@ Result:
 
 ```json
 ["lambda", [parameter, ...], body]
+["lambda", [parameter, ...], body, returnSchema]
 ["lambda", name, body]
 ```
 
@@ -7540,7 +7541,7 @@ Result:
 - A call gives a lambda with a list of parameters one argument for each. Called with any other number, it fails as every function does: `["lambda",["a","b"],"a"] takes 2 arguments but got 1.`, or, when a `define` bound it, with the name it was bound to. Host code that passes more, as `Array.prototype.map` does, calls it through [`func/callback`](https://lionlang.dev/docs.html#module-func), which gives it as many as it takes.
 - The body is one expression; use `begin` for several. It is in [tail position](https://lionlang.dev/docs.html#rule-calls), so a lambda that calls itself last loops in constant memory.
 - Parameters can be any non-empty strings but `__proto__`; one that takes a form's name makes the form a call in the body: see [Names of forms](https://lionlang.dev/docs.html#rule-reserved). Listing a parameter name more than once is warned of by `lion check` and the graph editor.
-- A parameter written `[name, schema]` is a contract: a call checks the argument as `schema/assert` does, before the body runs, so a misfit fails there and the functions the failure left start with the caller. The schema is made where the lambda is. Where the call waits for a logic variable, the check waits too. A [match](https://lionlang.dev/docs.html#form-match) with no fallback on such a parameter is checked to cover every value the contract allows.
+- A parameter written `[name, schema]` is a contract: a call checks the argument as `schema/assert` does, before the body runs, so a misfit fails there and the functions the failure left start with the caller. Parameter schemas may reference earlier parameters in the list (dependent contracts), and an optional fourth element `returnSchema` checks the result after the body runs (and may also reference any parameter), blaming the lambda on failure. Where the call waits for a logic variable, the check waits too. A [match](https://lionlang.dev/docs.html#form-match) with no fallback on such a parameter is checked to cover every value the contract allows.
 
 **Example: lambda**
 
@@ -8777,9 +8778,11 @@ true
 
 ```json
 ["exists", [variable, ...], goal]
+["exists", [[variable, schema], ...], goal]
 ```
 
-- Holds when `goal` holds for some value of each listed variable. The variables must be named logic variables, each listed once, and the goal must mention each.
+- Holds when `goal` holds for some value of each listed variable. The variables must be named logic variables, each listed once, and the goal must mention each (or bind it through a sorted binder).
+- A binder may be written `[variable, schema]` (sorted quantification, matching `lambda` parameter contracts), which desugars to conjoining `["schema/fits?", variable, schema]` with `goal` everywhere—in plain code, queries, rules, `find`, `why`, `assuming`, and `proof/prove`.
 - The listed variables are its own wherever it stands, as a [question's](https://lionlang.dev/docs.html#logic-asking) own variables are: they never bind or meet a variable of the same name outside it, and they never appear in an answer.
 - It is a question, also when its goal has no relation in it. As a value it is `true` or `false`, and it works in a query, a rule body, under `not`, in a `find`, as a value, and in an invariant.
 - As a [rule](https://lionlang.dev/docs.html#form-rule) head, over a relation call or an `and` of them, it says the head holds for values nobody has given. For each answer of the body whose head does not hold already, the rule invents an [unknown](https://lionlang.dev/docs.html#form-some) for each listed variable. It cannot list a variable the body binds, and a rule that invents cannot aggregate. A listed variable can stand as an argument of the head, or inside a record or list there, but nothing can compute with it.
@@ -9659,6 +9662,11 @@ Checks values against schemas, and builds schemas out of others. Anything is a s
 | `["schema/recordOf", schema]` | A schema that fits a record whose every value fits the schema |
 | `["schema/optional", schema]` | As the schema of a record's key, lets the key be left out; a key that is there must fit. Anywhere else it is the schema itself. |
 | `["schema/open", record]` `["schema/open", record, rest]` | A schema that fits a record which fits the record of schemas, or the named schema of one, whatever other keys it has. With `rest`, the record of its other keys must fit `rest`. A list of schemas works the same way, with the items after the ones it names as the rest. A record or list of schemas on its own leaves nothing for its rest. |
+| `["schema/scalarset", size]` `["schema/scalarset", domain, size]` | A finite opaque symmetry domain of `size` indistinguishable atoms (supporting equality `=` only, not ordering). Round-trips through wire/snapshots and enables sound automatic state canonicalization under `symmetry: "scalarset"` in `proof/liveness` and `proof/refines`. |
+| `["schema/fn", [paramSchema, ...], returnSchema]` | A higher-order function schema (dependent when `returnSchema` is a lambda over the parameters). `schema/assert` wraps matching functions in a dynamic chaperone enforcing arguments and return values; `schema/includes?` decides contravariant-domain / covariant-codomain function subtyping. |
+| `["schema/dependent", field, fieldSchema, restFn]` | A dependent record schema (Σ-type) where the schema for the remaining fields is computed by calling `restFn` with the concrete value of `field`. |
+| `["schema/inductive", name, constructors]` | A strictly-positive inductive algebraic data type descriptor mapping constructor tags to field-schema records, requiring at least one non-recursive base constructor and rejecting negative self-references. |
+| `["schema/elim", inductiveSchema, handlers]` | Constructs a total structural recursor (catamorphism with ι-reduction) over a `schema/inductive` descriptor, verifying handler exhaustiveness at construction time and recursively transforming self-typed fields before invoking each constructor handler. |
 
 What the building functions return is a function: called with a value, it says whether the value fits. A snapshot writes it as the call that built it.
 
@@ -9732,6 +9740,35 @@ Error:
 
 ```text
 LogicError: {"id":7,"tags":["new",3]} does not fit {"id":"value/integer?","tags":["schema/arrayOf","value/string?"]}: "tags.1" must fit "value/string?" but is 3.
+```
+
+**Example: Type-theoretic schemas**
+
+```json
+["begin",
+  ["define", "Proc", ["schema/scalarset", ["quote", "Proc"], 3]],
+  ["define", "Inc", ["schema/fn", ["array/make", "value/integer?"],
+    ["lambda", ["x"], ["schema/allOf", "value/integer?", ["lambda", ["r"], ["number/greaterThan", "r", "x"]]]]]],
+  ["define", "inc", ["schema/assert", ["lambda", ["x"], ["number/add", "x", 1]], "Inc"]],
+  ["define", "Packet", ["schema/dependent", "kind", ["schema/anyOf", ["quote", "num"], ["quote", "str"]],
+    ["lambda", ["k"], ["cond", [["=", "k", ["quote", "num"]], {"payload": "value/integer?"}], ["else", {"payload": "value/string?"}]]]]],
+  ["define", "Nat", ["schema/inductive", ["quote", "Nat"], {"Z": {}, "S": {"pred": ["quote", "Nat"]}}]],
+  ["define", "toInt", ["schema/elim", "Nat", {"Z": ["lambda", ["_r"], 0], "S": ["lambda", ["r"], ["number/add", 1, ["object/get", "r", "pred"]]]}]],
+  {"scalarsetCount": ["array/length", ["find", "?p", ["schema/fits?", "?p", "Proc"]]],
+   "fnChaperone": ["inc", 4],
+   "dependentFits": ["schema/fits?", {"kind": "num", "payload": 42}, "Packet"],
+   "inductiveElim": ["toInt", {"tag": "S", "pred": {"tag": "S", "pred": {"tag": "Z"}}}]}]
+```
+
+Result:
+
+```json
+{
+  "scalarsetCount": 3,
+  "fnChaperone": 5,
+  "dependentFits": true,
+  "inductiveElim": 2
+}
 ```
 
 ### object
@@ -10225,6 +10262,10 @@ Lean-style structured equational and inequality reasoning chains (=, =, >), veri
 
 Validates concrete execution or WAL traces against a TLA+-style transition spec (init, next or named actions, optional invariant, actionProperty, and abstraction map), reconstructing firing actions and emitting a kernel-checked trace certificate.
 
+#### `proof/transport`
+
+Transports a verified proof certificate across a verified structure-preserving equivalence: either backwards across a replayable or symbolic proof/refines certificate (lifting an inductive-invariant or k-induction proof), or across a proved bijection (domain, codomain, to, from, discharging or verifying leftInverse and rightInverse), emitting a zero-solver kernel-checked transport certificate.
+
 **Example: proof**
 
 ```json
@@ -10286,6 +10327,29 @@ Result:
   "facts": [["base","a",2]],
   "assumptions": [["blocked","a"]]
 }
+```
+
+**Example: Proof transport**
+
+```json
+["begin",
+  ["define", "src", ["proof/prove", ["not", ["exists", [["?x", "value/integer?"]], ["not", ["=", ["number/add", "?x", 0], "?x"]]]]]],
+  ["define", "tr", ["proof/transport", {
+    "source": "src",
+    "equivalence": {
+      "domain": "value/integer?",
+      "codomain": "value/integer?",
+      "to": ["lambda", ["x"], ["number/add", "x", 5]],
+      "from": ["lambda", ["y"], ["number/subtract", "y", 5]]
+    }
+  }]],
+  {"proved": ["object/get", "tr", "proved"], "valid": ["proof/valid?", "tr"]}]
+```
+
+Result:
+
+```json
+{"proved":true,"valid":true}
 ```
 
 ### `time`
