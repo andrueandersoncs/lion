@@ -1,6 +1,16 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { evaluatePlan, formatSaysSchemaHint } from "../plan.ts";
+import {
+  type CommitSummary,
+  evaluatePlan,
+  findUnclaimedCommits,
+  findUnquotedProbeBindingErrors,
+  formatClaimScaffold,
+  formatNotesSchemaError,
+  formatPlanReport,
+  formatSaysSchemaHint,
+  probeFailureHint,
+} from "../plan.ts";
 import type { Probe } from "../probes.ts";
 import type { Notes } from "../record.ts";
 
@@ -8,6 +18,7 @@ const outcomeArb = Arbitrary.schema(
   Schema.Literals(["enabled", "disabled", "fast", "strict"])
 );
 const flagArb = Arbitrary.schema(Schema.Boolean);
+const HEX_SUFFIX_RE = /^[0-9a-f]{8}$/;
 
 describe("plan evaluation in Lion", () => {
   it.effect.prop(
@@ -246,5 +257,204 @@ describe("plan evaluation in Lion", () => {
       }
     },
     { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "findUnquotedProbeBindingErrors flags unquoted non-string env bindings inside string ops while allowing quoted literals and shadowed locals",
+    {
+      envSymbol: Arbitrary.schema(
+        Schema.Literals([
+          "repo/includes-normalized?",
+          "repo/includes-tokens?",
+          "string/includes",
+          "number/add",
+        ])
+      ),
+      op: Arbitrary.schema(
+        Schema.Literals([
+          "string/includes",
+          "repo/includes-normalized?",
+          "string/startsWith",
+        ])
+      ),
+      quoted: flagArb,
+      shadowed: flagArb,
+    },
+    ({ envSymbol, op, quoted, shadowed }) => {
+      const env: Record<string, unknown> = {
+        [envSymbol]: () => true,
+        plainText: "ok",
+      };
+      const arg = quoted ? ["quote", envSymbol] : envSymbol;
+      const program = shadowed
+        ? ["begin", ["define", envSymbol, ["quote", "local"]], [op, "src", arg]]
+        : ["begin", ["define", "src", ["quote", "hello"]], [op, "src", arg]];
+      const probe: Probe = {
+        area: "record",
+        case: "lint-binding-case",
+        program,
+      };
+      const errors = findUnquotedProbeBindingErrors([probe], env);
+      const shouldFlag = !(quoted || shadowed);
+      expect(errors.length === 1).toBe(shouldFlag);
+      if (shouldFlag) {
+        expect(errors[0]).toContain(`["quote", "${envSymbol}"]`);
+      }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "findUnclaimedCommits selects only feat/fix commits not covered by explicit prefixes or note-touching commits, and formatClaimScaffold includes short hash",
+    {
+      claimedByNote: flagArb,
+      claimedByPrefix: flagArb,
+      commitType: Arbitrary.schema(
+        Schema.Literals(["feat", "fix", "chore", "docs", "refactor", "perf"])
+      ),
+      hexSuffix: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(HEX_SUFFIX_RE))
+      ),
+      scoped: flagArb,
+    },
+    ({ claimedByNote, claimedByPrefix, commitType, hexSuffix, scoped }) => {
+      const hash = `abc${hexSuffix}0123456789`;
+      const subject = `${commitType}${scoped ? "(metrics)" : ""}: sample change`;
+      const commits: CommitSummary[] = [{ hash, subject }];
+      const prefixes = new Set<string>(
+        claimedByPrefix ? [hash.slice(0, 7)] : []
+      );
+      const noteTouched = new Set<string>(claimedByNote ? [hash] : []);
+      const unclaimed = findUnclaimedCommits(commits, prefixes, noteTouched);
+      const isFeatOrFix = commitType === "feat" || commitType === "fix";
+      const expectedUnclaimed =
+        isFeatOrFix && !claimedByPrefix && !claimedByNote;
+      expect(unclaimed.length === 1).toBe(expectedUnclaimed);
+      const scaffold = formatClaimScaffold(commits[0] as CommitSummary);
+      expect(scaffold).toContain(hash.slice(0, 7));
+      expect(scaffold).toContain('"commits"');
+      expect(scaffold).toContain("<copy exact sentence from note prose>");
+    },
+    { arbitrary: { runs: 50 } }
+  );
+
+  it.effect.prop(
+    "rejects plan notes with disallowed top-level fields against history/core.json Notes schema and names the unexpected key",
+    {
+      badKey: Arbitrary.schema(
+        Schema.Literals(["date", "author", "status", "summary"])
+      ),
+    },
+    ({ badKey }) =>
+      Effect.gen(function* () {
+        const prose = "The plan checks the outer Notes schema.";
+        const baseNotes: Notes = {
+          claims: [
+            {
+              quote: prose,
+              says: {
+                area: "record",
+                behavior: "outer-notes-case",
+                is: "ok",
+              },
+            },
+          ],
+          context: prose,
+          decision: prose,
+          title: "Outer Notes schema test",
+        };
+        const badNotes = {
+          ...baseNotes,
+          [badKey]: "2026-12-02",
+        } as unknown as Notes;
+        const probes: Probe[] = [
+          {
+            area: "record",
+            case: "outer-notes-case",
+            program: ["quote", "ok"],
+          },
+        ];
+
+        const okReport = yield* evaluatePlan(baseNotes, probes);
+        expect(okReport.schemaErrors).toEqual([]);
+        expect(okReport.complete).toBe(true);
+
+        const badReport = yield* evaluatePlan(badNotes, probes);
+        expect(badReport.complete).toBe(false);
+        expect(
+          badReport.schemaErrors.some(
+            (e) =>
+              e.includes(`unexpected field(s): ${JSON.stringify(badKey)}`) &&
+              e.includes("allowed Notes fields:")
+          )
+        ).toBe(true);
+        expect(formatNotesSchemaError(badNotes)).toContain(
+          JSON.stringify(badKey)
+        );
+      }),
+    { arbitrary: { runs: 12 } }
+  );
+
+  it.effect.prop(
+    "surfaces runtime probe error lines and literal-substring string/includes hints on failing probes in evaluatePlan and formatPlanReport",
+    {
+      badFn: Arbitrary.schema(
+        Schema.Literals(["missing-fn-a", "missing-fn-b", "nope/op"])
+      ),
+      usesRegex: flagArb,
+    },
+    ({ badFn, usesRegex }) =>
+      Effect.gen(function* () {
+        const prose = "The plan surfaces probe error lines and regex hints.";
+        const notes: Notes = {
+          claims: [
+            {
+              quote: prose,
+              says: {
+                area: "record",
+                behavior: "err-probe-case",
+                is: "works",
+              },
+            },
+          ],
+          context: prose,
+          decision: prose,
+          title: "Probe hint test",
+        };
+        const errProbe: Probe = {
+          area: "record",
+          case: "err-probe-case",
+          program: [badFn, 1],
+        };
+        const report = yield* evaluatePlan(notes, [errProbe]);
+        expect(report.complete).toBe(false);
+        expect(report.pending).toHaveLength(1);
+        expect(report.pending[0]?.actual).toBe("error");
+        expect(report.pending[0]?.hint).toContain("error:");
+        expect(formatPlanReport("probe-hint-test", report)).toContain(
+          "hint: error:"
+        );
+
+        const fileProbe: Probe = {
+          area: "record",
+          case: "file-probe-case",
+          program: [
+            "begin",
+            ["define", "txt", ["repo/read", ".gitattributes"]],
+            [
+              usesRegex ? "string/matches?" : "string/includes",
+              "txt",
+              ["quote", "policy/friction.json"],
+            ],
+          ],
+        };
+        const hint = probeFailureHint(fileProbe, "missing");
+        if (usesRegex) {
+          expect(hint).toContain("string/includes");
+        } else {
+          expect(hint).toBeUndefined();
+        }
+      }),
+    { arbitrary: { runs: 12 } }
   );
 });

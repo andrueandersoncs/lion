@@ -27,8 +27,8 @@ import {
   load,
   preloadDatabase,
 } from "../lion.ts";
-import { loadScaledTimeout, scaledTestTimeout } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import { loadScaledTimeout, scaledTestTimeout } from "../timeout.ts";
 import { between, element, oneOf, text, word } from "./generators.ts";
 
 const SKILL = join(REPOSITORY, "skills/lion-reasoning");

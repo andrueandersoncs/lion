@@ -4,6 +4,7 @@
  *   bun run history write          build the model and write every page history/outputs.json names
  *   bun run history check          build the model, and fail when a check finds something or a page is out of date
  *   bun run history plan <topic>        evaluate a plan note's Lion assertions and probes to check completion
+ *   bun run history unclaimed [ref]     list feat/fix commits in <ref>..HEAD (default main) lacking a history claim
  *   bun run history merge-probes <ref>  fold legacy probes.json from <ref> into probes/*.json
  *   bun run history ask <lion>          evaluate a Lion expression, or a file holding one, against the model
  */
@@ -21,13 +22,13 @@ import {
 } from "./src/cache.ts";
 import { buildModel, savedModel } from "./src/model.ts";
 import { checkModel, pagesOf, reportTextsOf, writePages } from "./src/pages.ts";
-import { checkPlan } from "./src/plan.ts";
+import { checkPlan, checkUnclaimedCommits } from "./src/plan.ts";
 import { mergeProbesFromRef } from "./src/probes.ts";
 import { REPOSITORY } from "./src/record.ts";
 import { RESEARCH } from "./src/research.ts";
 
 const USAGE =
-  "Usage: bun run history write | check | plan <topic or file> | merge-probes <ref> | ask <expression or file>";
+  "Usage: bun run history write | check | plan <topic or file> | unclaimed [ref] | merge-probes <ref> | ask <expression or file>";
 
 /** What a command printed, and whether it succeeded. */
 interface Outcome {
@@ -113,6 +114,8 @@ const COMMANDS: Record<
     argument === undefined
       ? Effect.succeed({ ok: false, text: USAGE })
       : checkPlan(REPOSITORY, argument),
+  unclaimed: (argument) =>
+    Effect.sync(() => checkUnclaimedCommits(REPOSITORY, argument ?? "main")),
   write: () =>
     Effect.gen(function* () {
       const useCache = !isHistoryCacheDisabled();

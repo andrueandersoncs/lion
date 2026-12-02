@@ -441,6 +441,41 @@ export const runWithConcurrency = async <T, R>(
   return results;
 };
 
+const ANSI_ESCAPE_RE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+const FAIL_LINE_RE = /^\s*FAIL\s+(.+)$/;
+const REPLAY_LINE_RE = /^\s*Replay:\s*(\[[^\n]+\])\s*$/;
+const LINE_SPLIT_RE = /\r?\n/;
+
+/**
+ * Extracts unique Vitest `FAIL` test headers and fast-check `Replay:` tokens
+ * from command output (stripping ANSI escapes) so `affected --run` can surface
+ * reproducible failure seeds in its final summary.
+ */
+export const extractFailureHighlights = (
+  output: string
+): {
+  readonly failedTests: readonly string[];
+  readonly replays: readonly string[];
+} => {
+  const failedTests = new Set<string>();
+  const replays = new Set<string>();
+  const clean = output.replace(ANSI_ESCAPE_RE, "");
+  for (const line of clean.split(LINE_SPLIT_RE)) {
+    const failMatch = FAIL_LINE_RE.exec(line);
+    if (failMatch?.[1] !== undefined) {
+      failedTests.add(failMatch[1].trim());
+    }
+    const replayMatch = REPLAY_LINE_RE.exec(line);
+    if (replayMatch?.[1] !== undefined) {
+      replays.add(replayMatch[1].trim());
+    }
+  }
+  return {
+    failedTests: [...failedTests],
+    replays: [...replays],
+  };
+};
+
 const spawnAsync = (
   program: string,
   words: readonly string[],
@@ -450,22 +485,33 @@ const spawnAsync = (
   new Promise((resolve) => {
     const child = spawn(program, [...words], {
       cwd,
-      stdio: buffered ? ["ignore", "pipe", "pipe"] : "inherit",
+      stdio: ["ignore", "pipe", "pipe"],
     });
     let output = "";
-    if (buffered) {
-      child.stdout?.on("data", (chunk: Buffer) => {
-        output += chunk.toString("utf8");
-      });
-      child.stderr?.on("data", (chunk: Buffer) => {
-        output += chunk.toString("utf8");
-      });
-    }
+    child.stdout?.on("data", (chunk: Buffer) => {
+      const text = chunk.toString("utf8");
+      output += text;
+      if (!buffered) {
+        process.stdout.write(text);
+      }
+    });
+    child.stderr?.on("data", (chunk: Buffer) => {
+      const text = chunk.toString("utf8");
+      output += text;
+      if (!buffered) {
+        process.stderr.write(text);
+      }
+    });
     child.on("close", (code) => {
       resolve({ output, status: code ?? 1 });
     });
     child.on("error", (err) => {
-      resolve({ output: `${output}${err.message}\n`, status: 1 });
+      const text = `${err.message}\n`;
+      output += text;
+      if (!buffered) {
+        process.stderr.write(text);
+      }
+      resolve({ output, status: 1 });
     });
   });
 
@@ -527,6 +573,134 @@ const isCleanAgainstIndex = (): boolean =>
   git("diff", "--name-only").length === 0 &&
   git("ls-files", "--others", "--exclude-standard").length === 0;
 
+interface FailedCheckSummary {
+  readonly check: string;
+  readonly failedTests: readonly string[];
+  readonly replays: readonly string[];
+}
+
+const printFailureSummary = (
+  failedChecks: readonly FailedCheckSummary[]
+): void => {
+  if (failedChecks.length === 0) {
+    return;
+  }
+  console.error(`\nFailing checks summary (${failedChecks.length}):`);
+  for (const item of failedChecks) {
+    console.error(`  - ${item.check}`);
+    for (const test of item.failedTests) {
+      console.error(`      FAIL: ${test}`);
+    }
+    for (const replay of item.replays) {
+      console.error(`      Replay: ${replay}`);
+    }
+  }
+};
+
+export interface ParallelProgressDetails {
+  readonly check: string;
+  readonly index: number;
+  readonly passed?: boolean | undefined;
+  readonly seconds?: number | undefined;
+  readonly total: number;
+  readonly tree?: string | undefined;
+}
+
+/** Formats one-line live progress updates for parallel `runPicked` commands. */
+export const formatParallelProgress = (
+  event: "cached" | "done" | "start",
+  details: ParallelProgressDetails
+): string => {
+  const prefix = `[${details.index}/${details.total}`;
+  if (event === "start") {
+    return `${prefix} start] ${details.check}`;
+  }
+  if (event === "cached") {
+    const shortTree = (details.tree ?? "unknown").slice(0, 7);
+    return `${prefix} CACHED ${shortTree}] ${details.check}`;
+  }
+  const verdict = details.passed ? "PASS" : "FAIL";
+  const duration = `${(details.seconds ?? 0).toFixed(1)}s`;
+  return `${prefix} ${verdict} ${duration}] ${details.check}`;
+};
+
+const runPickedCommand = async (input: {
+  readonly buffered: boolean;
+  readonly cachedPasses: ReadonlySet<string>;
+  readonly cmdIndex: number;
+  readonly folder: string;
+  readonly program: string;
+  readonly totalCommands: number;
+  readonly tree: string;
+  readonly words: readonly string[];
+}): Promise<FailedCheckSummary | undefined> => {
+  const {
+    buffered,
+    cachedPasses,
+    cmdIndex,
+    folder,
+    program,
+    totalCommands,
+    tree,
+    words,
+  } = input;
+  const check = `${folder}: ${[program, ...words].join(" ")}`;
+  if (cachedPasses.has(check)) {
+    console.log(
+      buffered
+        ? formatParallelProgress("cached", {
+            check,
+            index: cmdIndex,
+            total: totalCommands,
+            tree,
+          })
+        : `CACHED (${tree.slice(0, 7)}): ${check}`
+    );
+    return undefined;
+  }
+  if (buffered) {
+    console.log(
+      formatParallelProgress("start", {
+        check,
+        index: cmdIndex,
+        total: totalCommands,
+      })
+    );
+  }
+  const started = performance.now();
+  const ran = await spawnAsync(
+    program,
+    words,
+    join(REPOSITORY, folder),
+    buffered
+  );
+  const elapsed = Math.round((performance.now() - started) / 100) / 10;
+  const passed = ran.status === 0;
+  if (buffered) {
+    console.log(
+      formatParallelProgress("done", {
+        check,
+        index: cmdIndex,
+        passed,
+        seconds: elapsed,
+        total: totalCommands,
+      })
+    );
+    if (ran.output.length > 0) {
+      process.stdout.write(`\n--- ${check} ---\n${ran.output}`);
+    }
+  }
+  logCheck({
+    check,
+    passed,
+    seconds: elapsed,
+    tree,
+  });
+  return passed
+    ? undefined
+    : { check, ...extractFailureHighlights(ran.output) };
+};
+
 /** Runs picked packages concurrently (bounded), reusing clean-tree passing telemetry unless `noCache`. */
 const runPicked = async (tests: readonly Reached[], noCache = false) => {
   const tree = git("write-tree")[0] ?? "unknown";
@@ -535,47 +709,45 @@ const runPicked = async (tests: readonly Reached[], noCache = false) => {
       ? readPassedChecksForTree(tree)
       : new Set<string>();
   const plans = planPackageRuns(tests);
+  const totalCommands = plans.reduce(
+    (sum, plan) => sum + plan.commands.length,
+    0
+  );
   const concurrency = Math.min(defaultAffectedConcurrency(), plans.length || 1);
   const buffered = concurrency > 1;
   if (buffered) {
     console.log(
-      `Running ${plans.length} affected packages with concurrency ${concurrency}...`
+      `Running ${plans.length} affected packages (${totalCommands} commands) with concurrency ${concurrency}...`
     );
   }
-  const failures = await runWithConcurrency(
+  let commandCursor = 0;
+  const failedGroups = await runWithConcurrency(
     plans,
     concurrency,
     async (plan) => {
-      let failed = 0;
+      const failedChecks: FailedCheckSummary[] = [];
       for (const [program, ...words] of plan.commands) {
-        const check = `${plan.folder}: ${[program, ...words].join(" ")}`;
-        if (cachedPasses.has(check)) {
-          console.log(`CACHED (${tree.slice(0, 7)}): ${check}`);
-          continue;
-        }
-        const started = performance.now();
-        const ran = await spawnAsync(
+        commandCursor += 1;
+        const failure = await runPickedCommand({
+          buffered,
+          cachedPasses,
+          cmdIndex: commandCursor,
+          folder: plan.folder,
           program,
-          words,
-          join(REPOSITORY, plan.folder),
-          buffered
-        );
-        if (buffered && ran.output.length > 0) {
-          process.stdout.write(`\n--- ${check} ---\n${ran.output}`);
-        }
-        failed += ran.status === 0 ? 0 : 1;
-        logCheck({
-          check,
-          passed: ran.status === 0,
-          seconds: Math.round((performance.now() - started) / 100) / 10,
+          totalCommands,
           tree,
+          words,
         });
+        if (failure !== undefined) {
+          failedChecks.push(failure);
+        }
       }
-      return failed;
+      return failedChecks;
     }
   );
-  const totalFailed = failures.reduce((sum, n) => sum + n, 0);
-  process.exitCode = totalFailed === 0 ? 0 : 1;
+  const allFailed = failedGroups.flat();
+  printFailureSummary(allFailed);
+  process.exitCode = allFailed.length === 0 ? 0 : 1;
 };
 
 /** Queries affected tests via persistent on-disk LsmSpine semi-join pushdown (`--spine`). */

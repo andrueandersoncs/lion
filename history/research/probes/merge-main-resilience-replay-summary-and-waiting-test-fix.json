@@ -1,0 +1,68 @@
+[
+  {
+    "case": "merge-main-documented-and-retry-resilient",
+    "area": "build",
+    "program": [
+      "begin",
+      ["define", "agents", ["repo/read", "AGENTS.md"]],
+      ["define", "lines", ["array/length", ["string/split", "agents", "\n"]]],
+      ["define", "lib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/merge-main.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/lessThanOrEqualTo", "lines", 200],
+            ["string/includes", "agents", "bun run merge-main"],
+            ["string/includes", "lib", "classifyPostMergeDirtyFiles"],
+            ["string/includes", "cli", "decideFastForwardRetry"],
+            ["string/includes", "cli", "classifyPostMergeDirtyFiles"]
+          ],
+          ["quote", "resilient"]
+        ],
+        ["else", ["quote", "incomplete"]]
+      ]
+    ]
+  },
+  {
+    "case": "affected-surfaces-vitest-replay-tokens",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "cli", "export const extractFailureHighlights"],
+            ["string/includes", "cli", "extractFailureHighlights("]
+          ],
+          ["quote", "surfaced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "waiting-test-handles-constant-failing-filters",
+    "area": "tests",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/core/src/logic/tests/waiting.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "src", "if (!setup.ok)"],
+            ["string/includes", "src", "refuses constant-failing filters at declaration time"]
+          ],
+          ["quote", "handled"]
+        ],
+        ["else", ["quote", "unhandled"]]
+      ]
+    ]
+  }
+]

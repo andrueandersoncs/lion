@@ -26,7 +26,9 @@ import {
   readWorkingTreeEntry,
 } from "../affected.ts";
 import {
+  extractFailureHighlights,
   findRuntimeFilesMissingDocs,
+  formatParallelProgress,
   formatReachMapStatus,
   planPackageRuns,
   runWithConcurrency,
@@ -1791,6 +1793,77 @@ describe("load-aware affected concurrency and early pre-commit docs guard", () =
       expect(findRuntimeFilesMissingDocs(staged)).toStrictEqual(
         hasDocs ? [] : runtime
       );
+    }
+  );
+
+  it.prop(
+    "extractFailureHighlights strips ANSI codes and extracts unique FAIL lines and Replay tokens",
+    {
+      seed: between(1, 999_999),
+      suite: word,
+      testName: word,
+      withAnsi: boolean,
+    },
+    ({ seed, suite, testName, withAnsi }) => {
+      const failText = `src/tests/${suite}.test.ts > ${testName}`;
+      const replayToken = `[0,"${seed}",0,0,[0,0],"PropertyError"]`;
+      const failLine = withAnsi
+        ? `\u001b[31m FAIL \u001b[39m ${failText}`
+        : ` FAIL  ${failText}`;
+      const replayLine = withAnsi
+        ? `\u001b[33mReplay: ${replayToken}\u001b[39m`
+        : `Replay: ${replayToken}`;
+      const raw = [
+        "some passing output",
+        failLine,
+        "Error: Property falsified",
+        replayLine,
+        failLine,
+        replayLine,
+      ].join("\n");
+      expect(extractFailureHighlights(raw)).toEqual({
+        failedTests: [failText],
+        replays: [replayToken],
+      });
+    },
+    { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "formatParallelProgress formats start, cached, and pass/fail done lines with command index, verdict, and short tree",
+    {
+      check: word,
+      event: element(["start", "cached", "done"] as const),
+      index: between(1, 20),
+      passed: boolean,
+      tenths: between(0, 999),
+      totalOffset: between(0, 20),
+      tree: element(["abcdef1234567890", "0123456789abcdef"]),
+    },
+    ({ check, event, index, passed, tenths, totalOffset, tree }) => {
+      const total = index + totalOffset;
+      const seconds = tenths / 10;
+      const line = formatParallelProgress(event, {
+        check,
+        index,
+        passed,
+        seconds,
+        total,
+        tree,
+      });
+      expect(line.startsWith(`[${index}/${total} `)).toBe(true);
+      expect(line.endsWith(`] ${check}`)).toBe(true);
+      if (event === "start") {
+        expect(line).toBe(`[${index}/${total} start] ${check}`);
+      } else if (event === "cached") {
+        expect(line).toBe(
+          `[${index}/${total} CACHED ${tree.slice(0, 7)}] ${check}`
+        );
+      } else {
+        expect(line).toBe(
+          `[${index}/${total} ${passed ? "PASS" : "FAIL"} ${seconds.toFixed(1)}s] ${check}`
+        );
+      }
     }
   );
 });

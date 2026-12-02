@@ -28,7 +28,13 @@ import {
   runId,
   writeObservations,
 } from "../probes.ts";
-import { type Command, repositoryFunctions } from "../repo.ts";
+import {
+  type Command,
+  includesAllTokens,
+  includesNormalized,
+  normalizeProbeSource,
+  repositoryFunctions,
+} from "../repo.ts";
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -626,5 +632,69 @@ describe("the observations of a build", () => {
       expect(second.updated).toBe(0);
     },
     { arbitrary: { runs: 30 } }
+  );
+
+  it.effect.prop(
+    "repo/includes-normalized? and repo/includes-tokens? survive arbitrary formatter whitespace wraps while preserving identifier boundaries",
+    {
+      argA: pick(["a1", "left", "input"]),
+      argB: pick(["a2", "right", "other"]),
+      fnName: pick(["equals", "compare", "check"]),
+      indent: pick(["", "  ", "\n    ", "\n\t  "]),
+      missingToken: pick(["nonexistentToken", "missingSymbol"]),
+    },
+    ({ argA, argB, fnName, indent, missingToken }) =>
+      Effect.gen(function* () {
+        const singleLine = `const ok = Buffer.from(${argA}, "utf8").${fnName}(Buffer.from(${argB}, "utf8"));`;
+        const wrapped = `const ok = Buffer.from(${indent}${argA},${indent}"utf8"${indent}).${fnName}(${indent}Buffer.from(${indent}${argB},${indent}"utf8"${indent})${indent});`;
+        expect(normalizeProbeSource(wrapped)).toBe(
+          normalizeProbeSource(singleLine)
+        );
+        expect(normalizeProbeSource(normalizeProbeSource(wrapped))).toBe(
+          normalizeProbeSource(wrapped)
+        );
+        // Preserves identifier boundaries: "const ok" never collapses into "constok".
+        expect(includesNormalized(wrapped, "constok")).toBe(false);
+        expect(includesNormalized(wrapped, singleLine)).toBe(true);
+        expect(
+          includesAllTokens(wrapped, [
+            `Buffer.from(${argA}, "utf8")`,
+            `.${fnName}(`,
+          ])
+        ).toBe(true);
+        expect(includesAllTokens(wrapped, [singleLine, missingToken])).toBe(
+          false
+        );
+
+        const env = probeEnvironment(tmpdir());
+        const hitNorm = yield* observe(
+          probe([
+            "repo/includes-normalized?",
+            ["quote", wrapped],
+            ["quote", singleLine],
+          ]),
+          env
+        );
+        const hitTokens = yield* observe(
+          probe([
+            "repo/includes-tokens?",
+            ["quote", wrapped],
+            ["quote", [`Buffer.from(${argA}, "utf8")`, `.${fnName}(`]],
+          ]),
+          env
+        );
+        const missTokens = yield* observe(
+          probe([
+            "repo/includes-tokens?",
+            ["quote", wrapped],
+            ["quote", [singleLine, missingToken]],
+          ]),
+          env
+        );
+        expect(hitNorm.is).toBe("true");
+        expect(hitTokens.is).toBe("true");
+        expect(missTokens.is).toBe("false");
+      }),
+    { arbitrary: { runs: 40 } }
   );
 });

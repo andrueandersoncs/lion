@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 357 questions have been decided, 182 records explain them, and of what the records assert, 976 hold when Lion is run, 0 are broken, 528 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 372 questions have been decided, 190 records explain them, and of what the records assert, 1008 hold when Lion is run, 0 are broken, 543 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -360,8 +360,23 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`utf8-byte-equivalence-in-probe-fingerprint-test`](#utf8-byte-equivalence-in-probe-fingerprint-test) | `compare-utf8-buffers-for-written-probe-files` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`tuple-reanchor-and-merge-main-wait`](#tuple-reanchor-and-merge-main-wait) | `tuple-aware-reanchor-ratchet-172-and-merge-main-wait-flag` | [Support tuple/value-matched mutation re-anchoring, ratchet stale ceiling to 172, add merge-main --wait for transient main locks, and harden test-time-limit probe](#tuple-reanchor-and-merge-main-wait) |
 | 2026-12-02 | [`probe-cache-merge-regen-and-research-index`](#probe-cache-merge-regen-and-research-index) | `dist-aware-error-free-probe-cache-precommit-merge-regen-and-union-research-readme` | [Dist-aware error-free history probe cache, zero-dirty-tree pre-commit merge regeneration, and union-merged research README index guard](#probe-cache-merge-regen-and-research-index) |
+| 2026-12-02 | [`bounded-merge-main-fast-forward-retry`](#bounded-merge-main-fast-forward-retry) | `bounded-retry-loop-with-explicit-cap-and-conflict-abort` | [Formatting-resilient repo probes, bounded merge-main fast-forward retries, and live parallel affected progress streaming](#formatting-resilient-probes-merge-retry-and-parallel-progress) |
+| 2026-12-02 | [`formatting-resilient-repo-probe-helpers`](#formatting-resilient-repo-probe-helpers) | `add-normalized-and-token-matchers-in-history-repo-functions` | [Formatting-resilient repo probes, bounded merge-main fast-forward retries, and live parallel affected progress streaming](#formatting-resilient-probes-merge-retry-and-parallel-progress) |
+| 2026-12-02 | [`live-parallel-progress-streaming-in-affected-run`](#live-parallel-progress-streaming-in-affected-run) | `emit-one-line-start-done-progress-while-buffering-full-output` | [Formatting-resilient repo probes, bounded merge-main fast-forward retries, and live parallel affected progress streaming](#formatting-resilient-probes-merge-retry-and-parallel-progress) |
+| 2026-12-02 | [`affected-run-failure-replay-summary`](#affected-run-failure-replay-summary) | `capture-and-summarize-fail-lines-and-replay-tokens` | [Resilient merge-main with AGENTS.md docs, affected Replay token summaries, and waiting.test constant-filter fix](#merge-main-resilience-replay-summary-and-waiting-test-fix) |
+| 2026-12-02 | [`merge-main-post-merge-commit-and-retry`](#merge-main-post-merge-commit-and-retry) | `document-merge-main-auto-commit-generated-and-bounded-retry` | [Resilient merge-main with AGENTS.md docs, affected Replay token summaries, and waiting.test constant-filter fix](#merge-main-resilience-replay-summary-and-waiting-test-fix) |
+| 2026-12-02 | [`waiting-test-constant-failing-filter-handling`](#waiting-test-constant-failing-filter-handling) | `verify-model-fails-on-declaration-refusal-in-waiting-test` | [Resilient merge-main with AGENTS.md docs, affected Replay token summaries, and waiting.test constant-filter fix](#merge-main-resilience-replay-summary-and-waiting-test-fix) |
 | 2026-12-02 | [`extract-preemit-spec-lint-and-stage-parity`](#extract-preemit-spec-lint-and-stage-parity) | `fail-fast-spec-lint-and-stage-parity` | [Pre-emit spec lint and Stage-0 parity in extract, Map-cached quote verification, and actionable hints in history plan and policy](#extract-lint-quote-cache-and-diagnostic-hints) |
 | 2026-12-02 | [`ast-reanchor-reach-known-files-and-mutate-ignore-stale`](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) | `known-files-for-map-ast-reanchor-111-and-mutate-ignore-stale` | [Fix affected --map --only fan-out via knownFilesForMap, switch mutation re-anchoring to TypeScript AST tokenization (ratcheting ceiling to 111), and add mutate --ignore-stale](#ast-reanchor-reach-known-files-and-mutate-ignore-stale) |
+| 2026-12-02 | [`post-merge-ff-sentinel-guard`](#post-merge-ff-sentinel-guard) | `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep` | [Skip post-merge generated regeneration on fast-forward pulls and clear stale sentinels before merge-main](#post-merge-ff-sentinel-guard) |
+| 2026-12-02 | [`friction-ledger-semantic-union-merge`](#friction-ledger-semantic-union-merge) | `semantic-id-keyed-union-in-lion-generated` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
+| 2026-12-02 | [`plan-validates-outer-notes-schema`](#plan-validates-outer-notes-schema) | `validate-notes-against-history-core` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
+| 2026-12-02 | [`merge-spec-scoping-friction-union-and-timeout-leaf`](#merge-spec-scoping-friction-union-and-timeout-leaf) | `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf` | [Scope extract --changed during 2-parent merges, auto union-merge policy/friction.json by id, and decouple grid/skill tests from reach.ts via timeout.ts](#merge-spec-scoping-friction-union-and-timeout-leaf) |
+| 2026-12-02 | [`per-file-friction-ledger`](#per-file-friction-ledger) | `additive-per-file-friction-ledger-directory` | [Support conflict-free per-topic policy/friction/*.json files alongside policy/friction.json](#per-file-friction-ledger) |
+| 2026-12-02 | [`fast-history-unclaimed-commit-check`](#fast-history-unclaimed-commit-check) | `add-read-only-history-unclaimed-subcommand-with-grounded-scaffold` | [Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check](#probe-binding-lint-friction-union-merge-and-history-unclaimed) |
+| 2026-12-02 | [`probe-unquoted-binding-lint-in-history-plan`](#probe-unquoted-binding-lint-in-history-plan) | `lint-unquoted-non-string-env-bindings-in-evaluate-plan` | [Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check](#probe-binding-lint-friction-union-merge-and-history-unclaimed) |
+| 2026-12-02 | [`semantic-union-merge-driver-for-friction-json`](#semantic-union-merge-driver-for-friction-json) | `three-way-union-merge-by-friction-lesson-id-in-lion-generated-driver` | [Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check](#probe-binding-lint-friction-union-merge-and-history-unclaimed) |
+| 2026-12-02 | [`history-plan-surfaces-probe-errors-and-substring-hints`](#history-plan-surfaces-probe-errors-and-substring-hints) | `surface-probe-error-line-and-includes-hint` | [Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main](#plan-probe-hints-and-merge-main-history-trigger) |
 | 2026-12-02 | [`extract-rejects-array-spread-and-nested-begin-control-flow`](#extract-rejects-array-spread-and-nested-begin-control-flow) | `static-spec-guards-for-array-spread-and-begin-iife` | [Pre-emit array/spread and nested begin control-flow lints, special-form-safe wordings generator, bounded root test concurrency, and stale REBASE_HEAD fix in merge-main](#spec-begin-lint-wordings-filter-test-concurrency-and-rebase-head) |
 
 <a id="program-representation"></a>
@@ -8293,6 +8308,114 @@ Recorded 2026-12-02 in `history/notes/probe-cache-merge-regen-and-research-index
 - Holds when Lion is run: `history-probe-cache-dist-invalidation` exists. "include `packages/core/dist` and `packages/cli/dist` alongside `packages/core/src` in `probeInputPaths`"
 - Holds when Lion is run: `merge-main-precommit-regen` exists. "upgrade `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` with a pure `planPreCommitMergeRegen` planner and a `--no-commit --no-ff` merge flow"
 
+<a id="bounded-merge-main-fast-forward-retry"></a>
+
+## bounded-merge-main-fast-forward-retry
+
+Now: `bounded-retry-loop-with-explicit-cap-and-conflict-abort`.
+
+- 2026-12-02 `bounded-merge-main-fast-forward-retry`: `bounded-retry-loop-with-explicit-cap-and-conflict-abort` over `fail-on-first-ff-race-or-retry-unboundedly`: "Add pure `parseMergeMainArgs` (supporting `--retries N`, default `2`, capped at `MAX_MERGE_RETRIES = 5`) and `decideFastForwardRetry` in `packages/metrics/src/merge-main.ts`, and wire a bounded fast-forward retry loop into `packages/metrics/merge-main.ts` that aborts immediately on any handwritten conflict or busy `main` worktree, verified by property tests in `packages/metrics/src/tests/merge-main.test.ts`." (`formatting-resilient-probes-merge-retry-and-parallel-progress.json`)
+
+<a id="formatting-resilient-probes-merge-retry-and-parallel-progress"></a>
+
+### Formatting-resilient repo probes, bounded merge-main fast-forward retries, and live parallel affected progress streaming
+
+Recorded 2026-12-02 in `history/notes/formatting-resilient-probes-merge-retry-and-parallel-progress.json`.
+
+**Context.** Three recurring workflow friction points emerged during multi-worktree development and were recorded in `policy/friction.json`: (1) repository probes using exact `string/includes` on TypeScript source code break when Biome wraps a single-line call across multiple lines during `bun run fix`; (2) `bun run merge-main` aborts immediately on a concurrent fast-forward race against `main` even when the incoming `main` commits merge cleanly with zero handwritten conflicts, forcing repeated manual re-runs; and (3) parallel `bun run affected --run` (`concurrency > 1`) buffers package stdout/stderr until completion with no live `[start]`/`[done]` status lines, making multi-minute runs look hung to both humans and agents.
+
+**Decision.** Add pure `normalizeProbeSource`, `includesNormalized`, and `includesAllTokens` in `packages/history/src/repo.ts` and expose `repo/includes-normalized?` and `repo/includes-tokens?` in `repositoryFunctions` (automatically available in `probeEnvironment`) without changing `@lionlang/core`, verified by property tests in `packages/history/src/tests/probes.test.ts`. Add pure `parseMergeMainArgs` (supporting `--retries N`, default `2`, capped at `MAX_MERGE_RETRIES = 5`) and `decideFastForwardRetry` in `packages/metrics/src/merge-main.ts`, and wire a bounded fast-forward retry loop into `packages/metrics/merge-main.ts` that aborts immediately on any handwritten conflict or busy `main` worktree, verified by property tests in `packages/metrics/src/tests/merge-main.test.ts`. Fix `detectInProgressOp` in `packages/metrics/src/merge-main.ts` to check only `rebase-merge` and `rebase-apply` (matching git's `wt-status.c`) so stale `REBASE_HEAD` ref files never falsely block `bun run merge-main`. Add pure `formatParallelProgress` in `packages/metrics/src/affected-cli.ts` so parallel `runPicked` emits immediate timestamped `[start]` and `[done]` progress lines while keeping grouped command output intact, verified by property tests in `packages/metrics/src/tests/affected.test.ts`. Record all three lessons and their probe gates in `policy/friction.json`.
+
+**Consequences.** History probes stay resilient across Biome line-wrapping and indentation changes while preserving identifier boundaries and adding zero complexity to `@lionlang/core`; `bun run merge-main` recovers cleanly from brief concurrent `main` races within a strict retry cap without risking infinite loops or overwriting manual conflicts; parallel `affected --run` provides immediate live progress visibility while keeping failure logs grouped per command; and `bun run policy` enforces all three promoted friction gates via `policy/friction.json`.
+
+**Alternatives considered.**
+
+- Add a whitespace-normalized string primitive directly to `@lionlang/core` stdlib. Probe source matching is a repository-inspection concern in `@lionlang/history`. Keeping it in `packages/history/src/repo.ts` alongside `repo/read` adds zero `@lionlang/core` spec, arity, or interop-grid complexity.
+- Retry `git merge --ff-only` indefinitely in `bun run merge-main`. Unbounded retries can spin indefinitely on a busy repository or broken hook. Bounding retries to `--retries N` (default 2, max 5) and aborting immediately on handwritten conflicts or busy `main` worktrees guarantees termination and safety.
+- Unbuffer all parallel package stdout/stderr directly into the terminal. Raw interleaved Vitest ANSI output from multiple packages is unreadable. Emitting concise one-line `[start]`/`[done]` status headers while keeping full package output grouped at command completion gives live visibility without garbling logs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `formatting-resilient-repo-probe-helpers`: `add-normalized-and-token-matchers-in-history-repo-functions`. "Add pure `normalizeProbeSource`, `includesNormalized`, and `includesAllTokens` in `packages/history/src/repo.ts` and expose `repo/includes-normalized?` and `repo/includes-tokens?` in `repositoryFunctions` (automatically available in `probeEnvironment`) without changing `@lionlang/core`, verified by property tests in `packages/history/src/tests/probes.test.ts`."
+- Holds when Lion is run: `merge-main-ignores-stale-rebase-head` is `fixed`. "Fix `detectInProgressOp` in `packages/metrics/src/merge-main.ts` to check only `rebase-merge` and `rebase-apply` (matching git's `wt-status.c`) so stale `REBASE_HEAD` ref files never falsely block `bun run merge-main`."
+- Stated, not checked by running Lion: decided `bounded-merge-main-fast-forward-retry`: `bounded-retry-loop-with-explicit-cap-and-conflict-abort`. "Add pure `parseMergeMainArgs` (supporting `--retries N`, default `2`, capped at `MAX_MERGE_RETRIES = 5`) and `decideFastForwardRetry` in `packages/metrics/src/merge-main.ts`, and wire a bounded fast-forward retry loop into `packages/metrics/merge-main.ts` that aborts immediately on any handwritten conflict or busy `main` worktree, verified by property tests in `packages/metrics/src/tests/merge-main.test.ts`."
+- Stated, not checked by running Lion: decided `live-parallel-progress-streaming-in-affected-run`: `emit-one-line-start-done-progress-while-buffering-full-output`. "Add pure `formatParallelProgress` in `packages/metrics/src/affected-cli.ts` so parallel `runPicked` emits immediate timestamped `[start]` and `[done]` progress lines while keeping grouped command output intact, verified by property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: rule `repo-probes-support-formatting-resilient-matching` holds. "Add pure `normalizeProbeSource`, `includesNormalized`, and `includesAllTokens` in `packages/history/src/repo.ts` and expose `repo/includes-normalized?` and `repo/includes-tokens?` in `repositoryFunctions` (automatically available in `probeEnvironment`) without changing `@lionlang/core`, verified by property tests in `packages/history/src/tests/probes.test.ts`."
+- Holds when Lion is run: rule `merge-main-supports-bounded-fast-forward-retries` holds. "Add pure `parseMergeMainArgs` (supporting `--retries N`, default `2`, capped at `MAX_MERGE_RETRIES = 5`) and `decideFastForwardRetry` in `packages/metrics/src/merge-main.ts`, and wire a bounded fast-forward retry loop into `packages/metrics/merge-main.ts` that aborts immediately on any handwritten conflict or busy `main` worktree, verified by property tests in `packages/metrics/src/tests/merge-main.test.ts`."
+- Holds when Lion is run: rule `affected-parallel-runs-stream-start-and-done-progress` holds. "Add pure `formatParallelProgress` in `packages/metrics/src/affected-cli.ts` so parallel `runPicked` emits immediate timestamped `[start]` and `[done]` progress lines while keeping grouped command output intact, verified by property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: `repo-normalized-probe-matching` is `resilient`. "Add pure `normalizeProbeSource`, `includesNormalized`, and `includesAllTokens` in `packages/history/src/repo.ts` and expose `repo/includes-normalized?` and `repo/includes-tokens?` in `repositoryFunctions` (automatically available in `probeEnvironment`) without changing `@lionlang/core`, verified by property tests in `packages/history/src/tests/probes.test.ts`."
+- Holds when Lion is run: `merge-main-bounded-retry` is `bounded-retry`. "Add pure `parseMergeMainArgs` (supporting `--retries N`, default `2`, capped at `MAX_MERGE_RETRIES = 5`) and `decideFastForwardRetry` in `packages/metrics/src/merge-main.ts`, and wire a bounded fast-forward retry loop into `packages/metrics/merge-main.ts` that aborts immediately on any handwritten conflict or busy `main` worktree, verified by property tests in `packages/metrics/src/tests/merge-main.test.ts`."
+- Holds when Lion is run: `affected-parallel-progress-streaming` is `streamed`. "Add pure `formatParallelProgress` in `packages/metrics/src/affected-cli.ts` so parallel `runPicked` emits immediate timestamped `[start]` and `[done]` progress lines while keeping grouped command output intact, verified by property tests in `packages/metrics/src/tests/affected.test.ts`."
+
+<a id="formatting-resilient-repo-probe-helpers"></a>
+
+## formatting-resilient-repo-probe-helpers
+
+Now: `add-normalized-and-token-matchers-in-history-repo-functions`.
+
+- 2026-12-02 `formatting-resilient-repo-probe-helpers`: `add-normalized-and-token-matchers-in-history-repo-functions` over `add-formatting-helper-to-core-stdlib-or-keep-brittle-exact-substrings`: "Add pure `normalizeProbeSource`, `includesNormalized`, and `includesAllTokens` in `packages/history/src/repo.ts` and expose `repo/includes-normalized?` and `repo/includes-tokens?` in `repositoryFunctions` (automatically available in `probeEnvironment`) without changing `@lionlang/core`, verified by property tests in `packages/history/src/tests/probes.test.ts`." (`formatting-resilient-probes-merge-retry-and-parallel-progress.json`)
+
+<a id="live-parallel-progress-streaming-in-affected-run"></a>
+
+## live-parallel-progress-streaming-in-affected-run
+
+Now: `emit-one-line-start-done-progress-while-buffering-full-output`.
+
+- 2026-12-02 `live-parallel-progress-streaming-in-affected-run`: `emit-one-line-start-done-progress-while-buffering-full-output` over `buffer-silently-until-all-workers-finish-or-interleave-raw-stdout`: "Add pure `formatParallelProgress` in `packages/metrics/src/affected-cli.ts` so parallel `runPicked` emits immediate timestamped `[start]` and `[done]` progress lines while keeping grouped command output intact, verified by property tests in `packages/metrics/src/tests/affected.test.ts`." (`formatting-resilient-probes-merge-retry-and-parallel-progress.json`)
+
+<a id="affected-run-failure-replay-summary"></a>
+
+## affected-run-failure-replay-summary
+
+Now: `capture-and-summarize-fail-lines-and-replay-tokens`.
+
+- 2026-12-02 `affected-run-failure-replay-summary`: `capture-and-summarize-fail-lines-and-replay-tokens` over `buried-replay-tokens-in-raw-scrollback`: "Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`." (`merge-main-resilience-replay-summary-and-waiting-test-fix.json`)
+
+<a id="merge-main-resilience-replay-summary-and-waiting-test-fix"></a>
+
+### Resilient merge-main with AGENTS.md docs, affected Replay token summaries, and waiting.test constant-filter fix
+
+Recorded 2026-12-02 in `history/notes/merge-main-resilience-replay-summary-and-waiting-test-fix.json`.
+
+**Context.** Two recurring friction points surfaced during multi-worktree development and pre-commit verification: (1) `bun run merge-main` was not documented in `AGENTS.md`, blocked fast-forward whenever `.husky/post-merge` legitimately regenerated generated files (`CHANGELOG.md`, `DECISIONS.md`, `docs/changelog.html`), and exited immediately when a concurrent worktree advanced `main` during the merge pre-commit hook; and (2) `packages/core/src/logic/tests/waiting.test.ts` had a rare non-deterministic fast-check flake in `"rejects exactly the facts its filter is true for"` (and `"explains each answer..."`) because both unconditionally asserted `setup.ok === true` even when `booleanOf(2, ANY)` generated a constant-failing filter independent of `?x` (which the engine intentionally refuses at declaration time, as tested later in the same file), while `packages/metrics/src/affected-cli.ts` did not surface `FAIL` titles or fast-check `Replay:` tokens in a failure summary at the end of `affected --run`.
+
+**Decision.** Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`. Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`. Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`.
+
+**Consequences.** Worktrees merge into `main` cleanly with `bun run merge-main` even when `.husky/post-merge` refreshes generated files or a concurrent session lands on `main`. Any property test failure during `affected --run` ends with its exact `Replay:` token immediately visible, and `waiting.test.ts` no longer flakes on rare constant-failing generated filters.
+
+**Alternatives considered.**
+
+- Filter out constant-failing expressions from `booleanOf` in `expressions.ts`. Keeping constant-failing expressions in `booleanOf` exercises real declaration-time rejection paths in the engine; checking that `substitute(filter, input).ok === false` for every input when `setup.ok === false` tests the true semantic invariant without weakening generator coverage.
+- Leave `bun run merge-main` single-attempt without committing post-merge generated files. Since `.husky/post-merge` automatically regenerates `CHANGELOG.md`, `DECISIONS.md`, and `docs/changelog.html`, refusing on generated-only dirty files forces manual intervention on almost every non-trivial merge.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-main-post-merge-commit-and-retry`: `document-merge-main-auto-commit-generated-and-bounded-retry`. "Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`."
+- Stated, not checked by running Lion: decided `affected-run-failure-replay-summary`: `capture-and-summarize-fail-lines-and-replay-tokens`. "Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`."
+- Stated, not checked by running Lion: decided `waiting-test-constant-failing-filter-handling`: `verify-model-fails-on-declaration-refusal-in-waiting-test`. "Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`."
+- Holds when Lion is run: rule `merge-main-documented-and-resilient` holds. "Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`."
+- Holds when Lion is run: rule `affected-run-surfaces-replay-tokens` holds. "Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`."
+- Holds when Lion is run: rule `waiting-test-verifies-constant-failing-filter-refusal` holds. "Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`."
+- Holds when Lion is run: `merge-main-documented-and-retry-resilient` is `resilient`. "Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`."
+- Holds when Lion is run: `affected-surfaces-vitest-replay-tokens` is `surfaced`. "Add pure `extractFailureHighlights` in `packages/metrics/src/affected-cli.ts` to capture output while streaming and print a concise failing check summary with `FAIL` lines and fast-check `Replay:` tokens at the end of `affected --run`."
+- Holds when Lion is run: `waiting-test-handles-constant-failing-filters` is `handled`. "Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`."
+
+<a id="merge-main-post-merge-commit-and-retry"></a>
+
+## merge-main-post-merge-commit-and-retry
+
+Now: `document-merge-main-auto-commit-generated-and-bounded-retry`.
+
+- 2026-12-02 `merge-main-post-merge-commit-and-retry`: `document-merge-main-auto-commit-generated-and-bounded-retry` over `single-attempt-merge-main-blocking-on-post-merge-generated-files`: "Document `bun run merge-main` in `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines), add pure `classifyPostMergeDirtyFiles` in `packages/metrics/src/merge-main.ts`, and update `packages/metrics/merge-main.ts` to auto-commit generated-only post-merge regenerations and retry fast-forward up to a bounded `MAX_FF_ATTEMPTS` when another worktree advances `main`." (`merge-main-resilience-replay-summary-and-waiting-test-fix.json`)
+
+<a id="waiting-test-constant-failing-filter-handling"></a>
+
+## waiting-test-constant-failing-filter-handling
+
+Now: `verify-model-fails-on-declaration-refusal-in-waiting-test`.
+
+- 2026-12-02 `waiting-test-constant-failing-filter-handling`: `verify-model-fails-on-declaration-refusal-in-waiting-test` over `unconditional-setup-ok-or-weakening-generator`: "Fix `packages/core/src/logic/tests/waiting.test.ts` so both `"explains each answer..."` and `"rejects exactly the facts its filter is true for"` handle constant-failing filters refused at declaration time consistently with `"holds of the same facts..."`, add a dedicated property for constant-failing filters, and promote these lessons in `policy/friction.json`." (`merge-main-resilience-replay-summary-and-waiting-test-fix.json`)
+
 <a id="extract-preemit-spec-lint-and-stage-parity"></a>
 
 ## extract-preemit-spec-lint-and-stage-parity
@@ -8353,6 +8476,215 @@ Recorded 2026-12-02 in `history/notes/ast-reanchor-reach-known-files-and-mutate-
 - Holds when Lion is run: rule `ast-reanchor-recovers-comment-hidden-anchors-and-ratchets-to-111` holds. "Second, replace regex tokenization in packages/metrics/src/mutation.ts with TypeScript AST leaf-token traversal via ts.createSourceFile (skipping comments, handling template literals cleanly, and preserving leading/trailing paren boundaries), run bun run mutate --reanchor --write to recover all 61 newly auto-recoverable anchors, and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 172 down to 111 (using monotonic numeric <= checks in ceiling probes)."
 - Holds when Lion is run: `mutate-ignore-stale-flag` exists. "Third, export summarizeMutationVerdicts() in packages/metrics/src/mutation.ts and parseMutateArgs() plus --ignore-stale in packages/metrics/mutate.ts so targeted mutation runs clearly report caught/missed/stale counts and exit 0 under --ignore-stale iff missed === 0."
 - Holds when Lion is run: rule `mutate-cli-supports-ignore-stale-and-verdict-summary` holds. "Third, export summarizeMutationVerdicts() in packages/metrics/src/mutation.ts and parseMutateArgs() plus --ignore-stale in packages/metrics/mutate.ts so targeted mutation runs clearly report caught/missed/stale counts and exit 0 under --ignore-stale iff missed === 0."
+
+<a id="post-merge-ff-sentinel-guard"></a>
+
+## post-merge-ff-sentinel-guard
+
+Now: `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep`.
+
+- 2026-12-02 `post-merge-ff-sentinel-guard`: `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep` over `disable-post-merge-hook`: "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`; and promote the lesson in `policy/friction.json`." (`post-merge-ff-sentinel-guard.json`)
+
+<a id="post-merge-ff-sentinel-guard"></a>
+
+### Skip post-merge generated regeneration on fast-forward pulls and clear stale sentinels before merge-main
+
+Recorded 2026-12-02 in `history/notes/post-merge-ff-sentinel-guard.json`.
+
+**Context.** When running `git merge --ff-only main` (or `git pull --ff-only`), git invokes `.husky/post-merge` (`merge-generated.ts --post-merge`). If a stale `<gitDir>/lion-generated-merged` sentinel remained from an earlier aborted or pre-commit-regenerated merge, `merge-generated.ts --post-merge` needlessly re-ran `bun run history write` and/or `bun run docs` on a fast-forward pull whose tree already matched `main`. Similarly, `bun run merge-main` could inherit a stale sentinel from an earlier aborted merge if it did not clear `<gitDir>/lion-generated-merged` before running `git merge --no-commit --no-ff`.
+
+**Decision.** Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`; and promote the lesson in `policy/friction.json`.
+
+**Consequences.** Fast-forward pulls (`git merge --ff-only`) never trigger redundant `history write`/`docs` runs even if a stale sentinel exists, stale sentinels are always swept cleanly, and `bun run merge-main` only regenerates files touched by the active merge.
+
+**Alternatives considered.**
+
+- Disable `.husky/post-merge` completely. Direct `git merge` users outside `bun run merge-main` still rely on `.husky/post-merge` to regenerate `lion-generated` outputs after real 2-parent merge commits.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `post-merge-ff-sentinel-guard`: `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep`. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`; and promote the lesson in `policy/friction.json`."
+- Holds when Lion is run: rule `post-merge-skips-fast-forward-and-clears-stale-sentinels` holds. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`"
+- Holds when Lion is run: `post-merge-ff-sentinel-guard` is `supported`. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts` so `packages/metrics/merge-generated.ts --post-merge` always consumes and clears any sentinel file, then skips regenerating `docs`/`history` when `HEAD` has fewer than 2 parents (a fast-forward pull rather than a real merge commit); clear any stale sentinel in `packages/metrics/merge-main.ts` immediately before `git merge --no-commit --no-ff`"
+- Holds when Lion is run: `post-merge-ff-sentinel-guard` exists. "Export `shouldRegenerateAfterMerge` and `parseHeadParentCount` in `packages/metrics/src/merge-driver.ts`"
+
+<a id="friction-ledger-semantic-union-merge"></a>
+
+## friction-ledger-semantic-union-merge
+
+Now: `semantic-id-keyed-union-in-lion-generated`.
+
+- 2026-12-02 `friction-ledger-semantic-union-merge`: `semantic-id-keyed-union-in-lion-generated` over `manual-json-merge-conflicts`: "Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes." (`plan-notes-schema-and-friction-union-merge.json`)
+
+<a id="plan-notes-schema-and-friction-union-merge"></a>
+
+### Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json
+
+Recorded 2026-12-02 in `history/notes/plan-notes-schema-and-friction-union-merge.json`.
+
+**Context.** Two concrete agent-friction gaps surfaced during the previous improvement run. First, bun run history plan validated each claim's says object against Says in 01-frame.src.json, but did not validate the outer note object against the Notes schema in history/core.json; adding an unexpected top-level field such as date passed history plan cleanly and only failed later during bun run history write. Second, concurrent multi-worktree merges into main conflicted on policy/friction.json whenever two branches appended new friction_lesson facts.
+
+**Decision.** Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys. Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes. Record both lessons as promoted gates in policy/friction.json.
+
+**Consequences.** Malformed decision notes fail immediately at step 1 in bun run history plan with exact allowed-key hints, and concurrent worktrees promoting friction lessons merge cleanly without manual conflict resolution while preserving conflict detection on true same-id edits.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `plan-validates-outer-notes-schema`: `validate-notes-against-history-core`. "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys."
+- Holds when Lion is run: rule `history-plan-validates-outer-notes-schema` holds. "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys."
+- Stated, not checked by running Lion: decided `friction-ledger-semantic-union-merge`: `semantic-id-keyed-union-in-lion-generated`. "Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes."
+- Holds when Lion is run: rule `friction-ledger-uses-semantic-union-merge-driver` holds. "Add a pure 3-way semantic union merge helper mergeFrictionLessonsJson in packages/metrics/src/merge-driver.ts (keyed by friction_lesson id, respecting single-side deletions and flagging true same-id conflicts), wire it into packages/metrics/merge-generated.ts, and register policy/friction.json merge=lion-generated in .gitattributes."
+
+<a id="plan-validates-outer-notes-schema"></a>
+
+## plan-validates-outer-notes-schema
+
+Now: `validate-notes-against-history-core`.
+
+- 2026-12-02 `plan-validates-outer-notes-schema`: `validate-notes-against-history-core` over `validate-says-only`: "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys." (`plan-notes-schema-and-friction-union-merge.json`)
+
+<a id="merge-spec-scoping-friction-union-and-timeout-leaf"></a>
+
+## merge-spec-scoping-friction-union-and-timeout-leaf
+
+Now: `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf`.
+
+- 2026-12-02 `merge-spec-scoping-friction-union-and-timeout-leaf`: `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf` over `skip-extract-on-merges`, `ours-or-theirs-friction-overwrite`: "Resolve all three cleanly. First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure. Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated. Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts. Record all three promoted lessons in policy/friction.json." (`merge-spec-scoping-friction-union-and-timeout-leaf.json`)
+
+<a id="merge-spec-scoping-friction-union-and-timeout-leaf"></a>
+
+### Scope extract --changed during 2-parent merges, auto union-merge policy/friction.json by id, and decouple grid/skill tests from reach.ts via timeout.ts
+
+Recorded 2026-12-02 in `history/notes/merge-spec-scoping-friction-union-and-timeout-leaf.json`.
+
+**Context.** Three concrete sources of merge and pre-commit latency appeared while landing 0a13144: (1) listChangedSpecFiles() in packages/metrics/src/extract-ts.ts diffed solely against HEAD without checking MERGE_HEAD, so merging a main commit that touched packages/metrics/src/extract-ts.ts or 14 specs forced pre-commit to re-verify up to all 150 specs and 219 kernel-checked theorems even when our branch touched zero specs and zero compiler files; (2) concurrent branches appending distinct friction_lesson rows to policy/friction.json caused both merge-main and regen --resolve-generated to abort with a manual conflict even though rows are uniquely keyed by id; and (3) heavy tests (grid.test.ts, grid-shard-2/3/4.test.ts via grid-shared.ts, reasoning-skill.test.ts, research-skill.test.ts) imported loadScaledTimeout/scaledTestTimeout/traceTimeoutScale from the 1,145-line packages/metrics/src/reach.ts module, pulling 30-45s grid shards into every reach.ts edit.
+
+**Decision.** Resolve all three cleanly. First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure. Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated. Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts. Record all three promoted lessons in policy/friction.json.
+
+**Consequences.** Non-spec merge commits verify 0 specs instead of 14-150 specs (saving minutes per merge) while remaining 100% sound for conflict resolutions and cross-branch spec/compiler interactions; concurrent policy/friction.json additions auto-merge cleanly inside merge-main and regen --resolve-generated; and reach.ts edits no longer pull 30-45s grid shards or skill suites into pre-commit.
+
+**Alternatives considered.**
+
+- Skip extract --changed --check entirely during merge commits. Unsound when a merge resolves spec conflicts or combines compiler changes on one branch with spec changes on the other.
+- Always accept --theirs or --ours on policy/friction.json conflicts. Silently drops concurrent friction lessons from one branch instead of preserving both branches' distinct id-keyed rows.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-spec-scoping-friction-union-and-timeout-leaf`: `3-way-merge-spec-scoping-friction-union-merge-and-timeout-leaf`. "Resolve all three cleanly. First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure. Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated. Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts. Record all three promoted lessons in policy/friction.json."
+- Holds when Lion is run: rule `extract-changed-uses-3-way-merge-spec-scoping` holds. "First, export selectMergeSpecFiles() in packages/metrics/src/extract-ts.ts and detect live 2-parent merges (MERGE_HEAD + merge-base) in listChangedSpecFiles() using classifyMergeFiles(): verify all specs only if conflict touches a compiler file, otherwise verify conflict specs plus cross-branch compiler/spec interactions (other specs if head touched a compiler file, head specs if other touched a compiler file, and union of both sides' specs only when both sides touched specs) with transitive dependent closure."
+- Holds when Lion is run: rule `merge-main-and-regen-union-merge-friction-json` holds. "Second, export mergeFrictionJson() in packages/metrics/src/regen.ts for 3-way id-keyed union merging of policy/friction.json (failing safely when both sides edit the same id differently) and wire it into both packages/metrics/merge-main.ts and packages/metrics/regen.ts --resolve-generated."
+- Holds when Lion is run: rule `heavy-metrics-tests-import-timeout-leaf-not-reach` holds. "Third, extract loadScaledTimeout, scaledTestTimeout, scaleTestTimeout, and traceTimeoutScale into leaf module packages/metrics/src/timeout.ts, re-export them from packages/metrics/src/reach.ts for compatibility, and update grid.test.ts, grid-shared.ts, reasoning-skill.test.ts, and research-skill.test.ts to import directly from timeout.ts."
+
+<a id="per-file-friction-ledger"></a>
+
+## per-file-friction-ledger
+
+Now: `additive-per-file-friction-ledger-directory`.
+
+- 2026-12-02 `per-file-friction-ledger`: `additive-per-file-friction-ledger-directory` over `union-merge-on-json-array`, `delete-monolithic-policy-friction-json`: "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation, dogfood `policy/friction/per-file-friction-ledger.json` for this lesson, and update `docs-model/repo/agents.json` (rebuilt via `bun run docs`) to guide agents to add new lessons under `policy/friction/<topic>.json` (or `policy/friction.json`)." (`per-file-friction-ledger.json`)
+
+<a id="per-file-friction-ledger"></a>
+
+### Support conflict-free per-topic policy/friction/*.json files alongside policy/friction.json
+
+Recorded 2026-12-02 in `history/notes/per-file-friction-ledger.json`.
+
+**Context.** Concurrent worktree branches recording promoted friction lessons in the single shared JSON array `policy/friction.json` repeatedly collide on the trailing comma at the end of the file (just as monolithic `probes.json` did before being split into `history/research/probes/*.json`). Keeping `policy/friction.json` intact preserves backward compatibility with existing probes and docs while loading all `policy/friction/*.json` files eliminates concurrent append conflicts.
+
+**Decision.** Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation, dogfood `policy/friction/per-file-friction-ledger.json` for this lesson, and update `docs-model/repo/agents.json` (rebuilt via `bun run docs`) to guide agents to add new lessons under `policy/friction/<topic>.json` (or `policy/friction.json`).
+
+**Consequences.** Concurrent branches can each add `policy/friction/<topic>.json` with zero merge conflicts while every lesson continues to be validated by `bun run policy` (`invalid-friction-lesson`, `unbacked-friction-gate`, and key uniqueness on `id`) and existing `policy/friction.json` entries remain untouched.
+
+**Alternatives considered.**
+
+- Apply `merge=union` to `policy/friction.json`. Git line-level union merge produces invalid JSON syntax (missing or trailing commas) when two branches append elements to the end of a JSON array.
+- Delete `policy/friction.json` and migrate every existing entry immediately. Would undo an existing recorded probe constraint (`policy-friction-promotion-ledger`) and create a large merge conflict with concurrent branches still appending to `policy/friction.json`.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `per-file-friction-ledger`: `additive-per-file-friction-ledger-directory`. "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation, dogfood `policy/friction/per-file-friction-ledger.json` for this lesson, and update `docs-model/repo/agents.json` (rebuilt via `bun run docs`) to guide agents to add new lessons under `policy/friction/<topic>.json` (or `policy/friction.json`)."
+- Holds when Lion is run: rule `policy-loads-per-file-friction-lessons` holds. "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation"
+- Holds when Lion is run: `per-file-friction-ledger-support` is `supported`. "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation"
+- Holds when Lion is run: `per-file-friction-ledger` exists. "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers"
+
+<a id="fast-history-unclaimed-commit-check"></a>
+
+## fast-history-unclaimed-commit-check
+
+Now: `add-read-only-history-unclaimed-subcommand-with-grounded-scaffold`.
+
+- 2026-12-02 `fast-history-unclaimed-commit-check`: `add-read-only-history-unclaimed-subcommand-with-grounded-scaffold` over `discover-unclaimed-commits-only-during-full-history-write-or-auto-write-vacuous-claims`: "Add pure `findUnclaimedCommits` and `formatClaimScaffold` in `packages/history/src/plan.ts` and expose `bun run history unclaimed [ref]` in `packages/history/history.ts` (and `docs-model/repo/agents.json`) to detect unclaimed `feat:`/`fix:` commits in milliseconds and print grounded claim templates without auto-writing vacuous claims, verified with property tests in `packages/history/src/tests/plan.test.ts`." (`probe-binding-lint-friction-union-merge-and-history-unclaimed.json`)
+
+<a id="probe-binding-lint-friction-union-merge-and-history-unclaimed"></a>
+
+### Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check
+
+Recorded 2026-12-02 in `history/notes/probe-binding-lint-friction-union-merge-and-history-unclaimed.json`.
+
+**Context.** Three recurring workflow friction points surfaced during recent multi-worktree sessions: (1) writing an unquoted string token inside `string/includes` (or `repo/includes-normalized?` / `repo/includes-tokens?`) in a history probe compiles silently before the symbol exists and then fails at runtime once that symbol is bound as a function in `probeEnvironment`; (2) concurrent worktrees appending lessons to `policy/friction.json` hit unnecessary manual merge conflicts even though each `friction_lesson` fact has a unique id key; and (3) quick follow-up `fix:` or `feat:` commits added after a plan note fail `bun run history write` late during merge because no fast pre-flight command checks for unclaimed conventional commits on the branch.
+
+**Decision.** Add pure `findUnquotedProbeBindingErrors` in `packages/history/src/plan.ts` and wire it into `evaluatePlan` so any unquoted string argument inside string-expecting calls that resolves to a non-string binding in `probeEnvironment` (and is not shadowed by a local `define`, `let`, or `lambda` parameter) is reported immediately as a schema error with a `["quote", ...]` fix hint, verified with property tests in `packages/history/src/tests/plan.test.ts`. Add pure 3-way `mergeFrictionJsonTexts` in `packages/metrics/src/merge-driver.ts`, wire `policy/friction.json` into `resolveGeneratedMerge` and `packages/metrics/merge-generated.ts`, and register `policy/friction.json merge=lion-generated` in `.gitattributes` so concurrent appends union-merge cleanly by `friction_lesson` id without conflict markers or breaking existing probes, verified with property and live git-merge tests in `packages/metrics/src/tests/regen.test.ts`. Add pure `findUnclaimedCommits` and `formatClaimScaffold` in `packages/history/src/plan.ts` and expose `bun run history unclaimed [ref]` in `packages/history/history.ts` (and `docs-model/repo/agents.json`) to detect unclaimed `feat:`/`fix:` commits in milliseconds and print grounded claim templates without auto-writing vacuous claims, verified with property tests in `packages/history/src/tests/plan.test.ts`. Record all three lessons and their probe gates in `policy/friction.json`.
+
+**Consequences.** `bun run history plan` catches unquoted function-name strings in probes statically with exact `["quote", ...]` hints while preserving zero `@lionlang/core` complexity; concurrent sessions appending to `policy/friction.json` merge cleanly without manual conflict resolution while keeping the single-file `policy/friction.json` contract intact for existing probes; `bun run history unclaimed` catches unrecorded `feat:`/`fix:` commits before full history rebuilds; and `bun run policy` enforces all three promoted friction gates.
+
+**Alternatives considered.**
+
+- Split `policy/friction.json` into a `policy/friction/*.json` directory. Splitting the path would break existing probes and docs referencing `policy/friction.json`. A deterministic 3-way semantic union merge driver on `policy/friction.json` eliminates concurrent append conflicts with zero breaking changes.
+- Auto-generate and write placeholder claims during `bun run history unclaimed`. Auto-generating vacuous claims would weaken the history model's grounding invariant. Printing a read-only grounded claim scaffold requiring a real quote and executable probe preserves rigor while cutting diagnosis time.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `probe-unquoted-binding-lint-in-history-plan`: `lint-unquoted-non-string-env-bindings-in-evaluate-plan`. "Add pure `findUnquotedProbeBindingErrors` in `packages/history/src/plan.ts` and wire it into `evaluatePlan` so any unquoted string argument inside string-expecting calls that resolves to a non-string binding in `probeEnvironment` (and is not shadowed by a local `define`, `let`, or `lambda` parameter) is reported immediately as a schema error with a `["quote", ...]` fix hint, verified with property tests in `packages/history/src/tests/plan.test.ts`."
+- Stated, not checked by running Lion: decided `semantic-union-merge-driver-for-friction-json`: `three-way-union-merge-by-friction-lesson-id-in-lion-generated-driver`. "Add pure 3-way `mergeFrictionJsonTexts` in `packages/metrics/src/merge-driver.ts`, wire `policy/friction.json` into `resolveGeneratedMerge` and `packages/metrics/merge-generated.ts`, and register `policy/friction.json merge=lion-generated` in `.gitattributes` so concurrent appends union-merge cleanly by `friction_lesson` id without conflict markers or breaking existing probes, verified with property and live git-merge tests in `packages/metrics/src/tests/regen.test.ts`."
+- Stated, not checked by running Lion: decided `fast-history-unclaimed-commit-check`: `add-read-only-history-unclaimed-subcommand-with-grounded-scaffold`. "Add pure `findUnclaimedCommits` and `formatClaimScaffold` in `packages/history/src/plan.ts` and expose `bun run history unclaimed [ref]` in `packages/history/history.ts` (and `docs-model/repo/agents.json`) to detect unclaimed `feat:`/`fix:` commits in milliseconds and print grounded claim templates without auto-writing vacuous claims, verified with property tests in `packages/history/src/tests/plan.test.ts`."
+- Holds when Lion is run: rule `history-plan-lints-unquoted-probe-env-bindings` holds. "Add pure `findUnquotedProbeBindingErrors` in `packages/history/src/plan.ts` and wire it into `evaluatePlan` so any unquoted string argument inside string-expecting calls that resolves to a non-string binding in `probeEnvironment` (and is not shadowed by a local `define`, `let`, or `lambda` parameter) is reported immediately as a schema error with a `["quote", ...]` fix hint, verified with property tests in `packages/history/src/tests/plan.test.ts`."
+- Holds when Lion is run: rule `friction-json-uses-semantic-union-merge-driver` holds. "Add pure 3-way `mergeFrictionJsonTexts` in `packages/metrics/src/merge-driver.ts`, wire `policy/friction.json` into `resolveGeneratedMerge` and `packages/metrics/merge-generated.ts`, and register `policy/friction.json merge=lion-generated` in `.gitattributes` so concurrent appends union-merge cleanly by `friction_lesson` id without conflict markers or breaking existing probes, verified with property and live git-merge tests in `packages/metrics/src/tests/regen.test.ts`."
+- Holds when Lion is run: rule `history-cli-provides-unclaimed-commit-check` holds. "Add pure `findUnclaimedCommits` and `formatClaimScaffold` in `packages/history/src/plan.ts` and expose `bun run history unclaimed [ref]` in `packages/history/history.ts` (and `docs-model/repo/agents.json`) to detect unclaimed `feat:`/`fix:` commits in milliseconds and print grounded claim templates without auto-writing vacuous claims, verified with property tests in `packages/history/src/tests/plan.test.ts`."
+- Holds when Lion is run: `probe-unquoted-binding-lint` is `linted`. "Add pure `findUnquotedProbeBindingErrors` in `packages/history/src/plan.ts` and wire it into `evaluatePlan` so any unquoted string argument inside string-expecting calls that resolves to a non-string binding in `probeEnvironment` (and is not shadowed by a local `define`, `let`, or `lambda` parameter) is reported immediately as a schema error with a `["quote", ...]` fix hint, verified with property tests in `packages/history/src/tests/plan.test.ts`."
+- Holds when Lion is run: `friction-json-union-merge-driver` is `union-merged`. "Add pure 3-way `mergeFrictionJsonTexts` in `packages/metrics/src/merge-driver.ts`, wire `policy/friction.json` into `resolveGeneratedMerge` and `packages/metrics/merge-generated.ts`, and register `policy/friction.json merge=lion-generated` in `.gitattributes` so concurrent appends union-merge cleanly by `friction_lesson` id without conflict markers or breaking existing probes, verified with property and live git-merge tests in `packages/metrics/src/tests/regen.test.ts`."
+- Holds when Lion is run: `history-unclaimed-commit-check` is `supported`. "Add pure `findUnclaimedCommits` and `formatClaimScaffold` in `packages/history/src/plan.ts` and expose `bun run history unclaimed [ref]` in `packages/history/history.ts` (and `docs-model/repo/agents.json`) to detect unclaimed `feat:`/`fix:` commits in milliseconds and print grounded claim templates without auto-writing vacuous claims, verified with property tests in `packages/history/src/tests/plan.test.ts`."
+
+<a id="probe-unquoted-binding-lint-in-history-plan"></a>
+
+## probe-unquoted-binding-lint-in-history-plan
+
+Now: `lint-unquoted-non-string-env-bindings-in-evaluate-plan`.
+
+- 2026-12-02 `probe-unquoted-binding-lint-in-history-plan`: `lint-unquoted-non-string-env-bindings-in-evaluate-plan` over `wait-for-runtime-type-error-when-probe-runs`: "Add pure `findUnquotedProbeBindingErrors` in `packages/history/src/plan.ts` and wire it into `evaluatePlan` so any unquoted string argument inside string-expecting calls that resolves to a non-string binding in `probeEnvironment` (and is not shadowed by a local `define`, `let`, or `lambda` parameter) is reported immediately as a schema error with a `["quote", ...]` fix hint, verified with property tests in `packages/history/src/tests/plan.test.ts`." (`probe-binding-lint-friction-union-merge-and-history-unclaimed.json`)
+
+<a id="semantic-union-merge-driver-for-friction-json"></a>
+
+## semantic-union-merge-driver-for-friction-json
+
+Now: `three-way-union-merge-by-friction-lesson-id-in-lion-generated-driver`.
+
+- 2026-12-02 `semantic-union-merge-driver-for-friction-json`: `three-way-union-merge-by-friction-lesson-id-in-lion-generated-driver` over `split-friction-json-into-directory-or-resolve-append-conflicts-manually`: "Add pure 3-way `mergeFrictionJsonTexts` in `packages/metrics/src/merge-driver.ts`, wire `policy/friction.json` into `resolveGeneratedMerge` and `packages/metrics/merge-generated.ts`, and register `policy/friction.json merge=lion-generated` in `.gitattributes` so concurrent appends union-merge cleanly by `friction_lesson` id without conflict markers or breaking existing probes, verified with property and live git-merge tests in `packages/metrics/src/tests/regen.test.ts`." (`probe-binding-lint-friction-union-merge-and-history-unclaimed.json`)
+
+<a id="history-plan-surfaces-probe-errors-and-substring-hints"></a>
+
+## history-plan-surfaces-probe-errors-and-substring-hints
+
+Now: `surface-probe-error-line-and-includes-hint`.
+
+- 2026-12-02 `history-plan-surfaces-probe-errors-and-substring-hints`: `surface-probe-error-line-and-includes-hint` over `opaque-got-error-or-missing`: "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json." (`plan-probe-hints-and-merge-main-history-trigger.json`)
+
+<a id="plan-probe-hints-and-merge-main-history-trigger"></a>
+
+### Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main
+
+Recorded 2026-12-02 in `history/notes/plan-probe-hints-and-merge-main-history-trigger.json`.
+
+**Context.** Two friction gaps remained after syncing with main. First, when a probe in bun run history plan evaluates to error or fails while using string/matches? on repo/read, formatPlanReport printed only got error or got missing without showing the probe's error message or suggesting string/includes for literal substring checks. Second, planPreCommitMergeRegen in packages/metrics/src/merge-main.ts only triggered pre-commit history write when CHANGELOG.md/DECISIONS.md/docs/changelog.html conflicted or appeared in the sentinel, missing clean merges that bring in new history/notes/ or history/research/probes/ files, and only rebuilt packages/core, packages/cli, and specs/.
+
+**Decision.** Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json. Extend planPreCommitMergeRegen in packages/metrics/src/merge-main.ts to trigger needsHistory whenever merged files touch history/notes/, history/releases/, history/research/probes/, history/core.json, or history/outputs.json, and expand BUILD_TRIGGER_PREFIXES to cover packages/ui/ and packages/typesafe-ai/. Record both lessons as promoted gates in policy/friction.json.
+
+**Consequences.** Failing plan probes immediately display their runtime error or literal-substring fix hint instead of opaque got error/missing lines, and bun run merge-main rebuilds and regenerates history outputs reliably even on clean merges of history sources or UI/AI packages.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `history-plan-surfaces-probe-errors-and-substring-hints`: `surface-probe-error-line-and-includes-hint`. "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json."
+- Holds when Lion is run: rule `history-plan-surfaces-probe-failure-hints` holds. "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json."
+- Holds when Lion is run: rule `merge-main-triggers-history-and-build-on-source-merges` holds. "Extend planPreCommitMergeRegen in packages/metrics/src/merge-main.ts to trigger needsHistory whenever merged files touch history/notes/, history/releases/, history/research/probes/, history/core.json, or history/outputs.json, and expand BUILD_TRIGGER_PREFIXES to cover packages/ui/ and packages/typesafe-ai/."
 
 <a id="extract-rejects-array-spread-and-nested-begin-control-flow"></a>
 

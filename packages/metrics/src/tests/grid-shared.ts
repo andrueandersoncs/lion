@@ -20,8 +20,8 @@ import {
   type World,
 } from "../grid-cases.ts";
 import { load } from "../lion.ts";
-import { loadScaledTimeout, scaledTestTimeout } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import { loadScaledTimeout, scaledTestTimeout } from "../timeout.ts";
 import { between } from "./generators.ts";
 
 export const GRID_SHARDS = 4;

@@ -326,10 +326,10 @@ describe("a rule that holds waiting forms", () => {
           ],
           database
         );
-        expect(setup.ok).toBe(true);
         if (!model.ok) {
           return;
         }
+        expect(setup.ok).toBe(true);
         for (const [at, input] of inputs.entries()) {
           const relation = (model.value as boolean[])[at] ? "kept" : "dropped";
           const why = yield* attempt([["why", [relation, input]]], database);
@@ -385,7 +385,15 @@ describe("an invariant that holds waiting forms", () => {
           ],
           database
         );
-        expect(setup.ok).toBe(true);
+        if (!setup.ok) {
+          // A filter that fails whatever ?x is (e.g. division by zero or tail
+          // of an empty list) is refused when the invariant is declared, so
+          // the model fails for every input too.
+          for (const input of inputs) {
+            expect((yield* substitute(filter, input)).ok).toBe(false);
+          }
+          return;
+        }
         const held: number[] = [];
         for (const input of inputs) {
           const model = yield* substitute(filter, input);
@@ -449,6 +457,35 @@ describe("an invariant that holds waiting forms", () => {
         expect(yield* declaredAfter(held)).toBe(true);
         for (const input of refused) {
           expect(yield* declaredAfter([...held, input])).toBe(false);
+        }
+      }),
+    OPTIONS
+  );
+
+  it.effect.prop(
+    "refuses constant-failing filters at declaration time consistently with plain evaluation",
+    {
+      failing: element<Expression>([
+        ["number/equals?", ["number/divide", 1, 0], 0],
+        ["number/equals?", ["number/remainder", 5, 0], 0],
+        ["array/empty?", ["array/tail", ["quote", []]]],
+        ["number/greaterThan", ["array/head", ["quote", []]], 0],
+      ]),
+      inputs: values,
+    },
+    ({ failing, inputs }) =>
+      Effect.gen(function* () {
+        const database = new LogicDatabase();
+        const setup = yield* attempt(
+          [
+            ["relation", "n", ["x"]],
+            ["invariant", ["and", ["n", "?x"], failing], { assert: "none" }],
+          ],
+          database
+        );
+        expect(setup.ok).toBe(false);
+        for (const input of inputs) {
+          expect((yield* substitute(failing, input)).ok).toBe(false);
         }
       }),
     OPTIONS

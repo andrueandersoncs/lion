@@ -11,7 +11,8 @@
  * `plan_complete` holds, the work is verified complete and the exact same file
  * already serves as the decision record & changelog.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
@@ -30,6 +31,7 @@ export interface PlanAssertion {
 export interface PendingAssertion {
   readonly actual: string;
   readonly expected: boolean | string;
+  readonly hint?: string | undefined;
   readonly kind: "behavior" | "feature";
   readonly subject: string;
 }
@@ -51,24 +53,71 @@ const FRAME_PATH = join(
   import.meta.dirname,
   "../../../history/research/steps/01-frame.src.json"
 );
+const RECORD_CORE_PATH = join(
+  import.meta.dirname,
+  "../../../history/core.json"
+);
 
 const planRules = (): readonly unknown[] =>
   (JSON.parse(readFileSync(RULES_PATH, "utf8")) as unknown[]).slice(1);
 
 let cachedFrameSchemaForms: readonly unknown[] | undefined;
+let cachedRecordSchemaForms: readonly unknown[] | undefined;
 
-const frameSchemaForms = (): readonly unknown[] => {
-  if (cachedFrameSchemaForms !== undefined) {
-    return cachedFrameSchemaForms;
-  }
-  const forms = (
-    JSON.parse(readFileSync(FRAME_PATH, "utf8")) as unknown[]
-  ).slice(1);
-  cachedFrameSchemaForms = forms.filter(
+const schemaAndDefineFormsFrom = (filePath: string): readonly unknown[] => {
+  const forms = (JSON.parse(readFileSync(filePath, "utf8")) as unknown[]).slice(
+    1
+  );
+  return forms.filter(
     (form) =>
       Array.isArray(form) && (form[0] === "define" || form[0] === "schema")
   );
+};
+
+const frameSchemaForms = (): readonly unknown[] => {
+  if (cachedFrameSchemaForms === undefined) {
+    cachedFrameSchemaForms = schemaAndDefineFormsFrom(FRAME_PATH);
+  }
   return cachedFrameSchemaForms;
+};
+
+const recordSchemaForms = (): readonly unknown[] => {
+  if (cachedRecordSchemaForms === undefined) {
+    cachedRecordSchemaForms = schemaAndDefineFormsFrom(RECORD_CORE_PATH);
+  }
+  return cachedRecordSchemaForms;
+};
+
+const recordNotesKeys = (): readonly string[] => {
+  for (const form of recordSchemaForms()) {
+    if (!Array.isArray(form) || form[0] !== "schema") {
+      continue;
+    }
+    for (let i = 1; i + 1 < form.length; i += 2) {
+      if (form[i] === "Notes" && isRecord(form[i + 1])) {
+        return Object.keys(form[i + 1] as Record<string, unknown>);
+      }
+    }
+  }
+  return [];
+};
+
+/**
+ * Formats an actionable error when a plan note fails the `Notes` schema from
+ * `history/core.json`, highlighting unexpected top-level keys (such as `date`)
+ * and listing the allowed `Notes` fields.
+ */
+export const formatNotesSchemaError = (notes: unknown): string => {
+  const allowed = recordNotesKeys();
+  const allowedSet = new Set(allowed);
+  const unexpected = isRecord(notes)
+    ? Object.keys(notes).filter((key) => !allowedSet.has(key))
+    : [];
+  const extraDetail =
+    unexpected.length > 0
+      ? `unexpected field(s): ${unexpected.map((k) => JSON.stringify(k)).join(", ")}; `
+      : "";
+  return `note does not fit Notes schema in history/core.json (${extraDetail}allowed Notes fields: ${allowed.join(", ")})`;
 };
 
 const quoted = (value: unknown) => ["quote", value];
@@ -217,23 +266,76 @@ const factsForObservation = (
   ];
 };
 
+const containsFormHead = (expr: unknown, head: string): boolean => {
+  if (Array.isArray(expr)) {
+    return (
+      expr[0] === head || expr.some((item) => containsFormHead(item, head))
+    );
+  }
+  if (isRecord(expr)) {
+    return Object.values(expr).some((value) => containsFormHead(value, head));
+  }
+  return false;
+};
+
+/**
+ * Formats an actionable diagnostic hint for a pending plan probe:
+ * - When a probe throws (`actual === "error"`), surfaces the observed error line.
+ * - When a failing file-reading probe uses `string/matches?`, reminds the author
+ *   to prefer `string/includes` for literal substring checks on files.
+ */
+export const probeFailureHint = (
+  probe: Probe,
+  actual: string,
+  observedLine?: string
+): string | undefined => {
+  if (
+    actual === "error" &&
+    observedLine !== undefined &&
+    observedLine.length > 0
+  ) {
+    return observedLine;
+  }
+  if (
+    containsFormHead(probe.program, "repo/read") &&
+    containsFormHead(probe.program, "string/matches?")
+  ) {
+    return 'prefer ["string/includes", text, literal] for literal substring checks on files (string/matches? uses regex syntax)';
+  }
+  return undefined;
+};
+
 const observeNeededProbes = (
   neededKeys: ReadonlySet<string>,
   probeMap: ReadonlyMap<string, Probe>,
   environment: Record<string, unknown>
-): Effect.Effect<readonly unknown[]> =>
+): Effect.Effect<{
+  readonly facts: readonly unknown[];
+  readonly linesByKey: ReadonlyMap<string, string>;
+}> =>
   Effect.gen(function* () {
     const facts: unknown[] = [];
+    const linesByKey = new Map<string, string>();
     for (const key of neededKeys) {
       const probe = probeMap.get(key);
       if (probe === undefined) {
         continue;
       }
       const obs = yield* observe(probe, environment);
+      linesByKey.set(key, obs.line);
       facts.push(...factsForObservation(probe, obs));
     }
-    return facts;
+    return { facts, linesByKey };
   });
+
+const formatProbeSchemaError = (
+  probe: Probe,
+  allowedAreas: readonly string[],
+  allowedKinds: readonly string[]
+): string =>
+  "feature" in probe
+    ? `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (valid FeatureKind: ${allowedKinds.join(", ")})`
+    : `behavior probe "${probe.case}" has invalid area "${probe.area}" (valid Area: ${allowedAreas.join(", ")})`;
 
 const checkClaimsAndProbesSchema = (
   notes: Notes,
@@ -253,8 +355,10 @@ const checkClaimsAndProbesSchema = (
     const program = [
       "begin",
       ...frameSchemaForms(),
+      ...recordSchemaForms(),
       {
         claims: ["array/make", ...claimChecks],
+        note: ["schema/fits?", quoted(notes), "Notes"],
         probes: ["array/make", ...probeChecks],
       },
     ];
@@ -262,10 +366,14 @@ const checkClaimsAndProbesSchema = (
       database: new LogicDatabase(),
     })) as {
       readonly claims: readonly boolean[];
+      readonly note: boolean;
       readonly probes: readonly boolean[];
     };
 
     const errors: string[] = [];
+    if (!checked.note) {
+      errors.push(formatNotesSchemaError(notes));
+    }
     for (const [idx, fits] of checked.claims.entries()) {
       if (!fits) {
         const says = notes.claims[idx]?.says;
@@ -277,21 +385,278 @@ const checkClaimsAndProbesSchema = (
     const allowedKinds = frameEnumValues("FeatureKind");
     const allowedAreas = frameEnumValues("Area");
     for (const [idx, fits] of checked.probes.entries()) {
-      if (!fits) {
-        const probe = probes[idx];
-        if (probe && "feature" in probe) {
-          errors.push(
-            `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (valid FeatureKind: ${allowedKinds.join(", ")})`
-          );
-        } else if (probe) {
-          errors.push(
-            `behavior probe "${probe.case}" has invalid area "${probe.area}" (valid Area: ${allowedAreas.join(", ")})`
-          );
-        }
+      const probe = probes[idx];
+      if (!fits && probe !== undefined) {
+        errors.push(formatProbeSchemaError(probe, allowedAreas, allowedKinds));
       }
     }
     return errors;
   });
+
+const STRING_ARG_OPS = new Set([
+  "repo/includes-normalized?",
+  "repo/includes-tokens?",
+  "string/endsWith",
+  "string/includes",
+  "string/startsWith",
+]);
+
+const probeSubjectLabel = (probe: Probe): string =>
+  "feature" in probe ? `feature:${probe.feature}` : `behavior:${probe.case}`;
+
+const extractParamNames = (params: unknown): readonly string[] =>
+  Array.isArray(params)
+    ? params.filter((item): item is string => typeof item === "string")
+    : [];
+
+const scanBindingList = (
+  bindings: unknown,
+  locals: ReadonlySet<string>,
+  env: Readonly<Record<string, unknown>>,
+  subject: string,
+  errors: string[]
+): Set<string> => {
+  const nextLocals = new Set(locals);
+  if (!Array.isArray(bindings)) {
+    return nextLocals;
+  }
+  for (const pair of bindings) {
+    if (Array.isArray(pair) && typeof pair[0] === "string") {
+      scanUnquotedBindings(pair[1], nextLocals, env, subject, errors);
+      nextLocals.add(pair[0]);
+    }
+  }
+  return nextLocals;
+};
+
+const scanBeginForm = (
+  stmts: readonly unknown[],
+  locals: ReadonlySet<string>,
+  env: Readonly<Record<string, unknown>>,
+  subject: string,
+  errors: string[]
+): void => {
+  const seqLocals = new Set(locals);
+  for (const stmt of stmts) {
+    if (
+      Array.isArray(stmt) &&
+      stmt[0] === "define" &&
+      typeof stmt[1] === "string"
+    ) {
+      scanUnquotedBindings(stmt[2], seqLocals, env, subject, errors);
+      seqLocals.add(stmt[1]);
+    } else {
+      scanUnquotedBindings(stmt, seqLocals, env, subject, errors);
+    }
+  }
+};
+
+const scanCallArgs = (
+  op: unknown,
+  args: readonly unknown[],
+  locals: ReadonlySet<string>,
+  env: Readonly<Record<string, unknown>>,
+  subject: string,
+  errors: string[]
+): void => {
+  const checkArgs = typeof op === "string" && STRING_ARG_OPS.has(op);
+  for (const arg of args) {
+    if (
+      checkArgs &&
+      typeof arg === "string" &&
+      !locals.has(arg) &&
+      Object.hasOwn(env, arg) &&
+      typeof env[arg] !== "string"
+    ) {
+      errors.push(
+        `probe ${subject}: unquoted argument "${arg}" in ${op} resolves to a ${typeof env[arg]} binding in probeEnvironment; wrap it in ["quote", "${arg}"]`
+      );
+    } else {
+      scanUnquotedBindings(arg, locals, env, subject, errors);
+    }
+  }
+};
+
+const scanUnquotedBindings = (
+  expr: unknown,
+  locals: ReadonlySet<string>,
+  env: Readonly<Record<string, unknown>>,
+  subject: string,
+  errors: string[]
+): void => {
+  if (!Array.isArray(expr) || expr.length === 0) {
+    return;
+  }
+  const op = expr[0];
+  if (op === "quote") {
+    return;
+  }
+  if (op === "begin") {
+    scanBeginForm(expr.slice(1), locals, env, subject, errors);
+    return;
+  }
+  if (op === "let") {
+    const bodyLocals = scanBindingList(expr[1], locals, env, subject, errors);
+    for (const form of expr.slice(2)) {
+      scanUnquotedBindings(form, bodyLocals, env, subject, errors);
+    }
+    return;
+  }
+  if (op === "lambda") {
+    const bodyLocals = new Set([...locals, ...extractParamNames(expr[1])]);
+    for (const form of expr.slice(2)) {
+      scanUnquotedBindings(form, bodyLocals, env, subject, errors);
+    }
+    return;
+  }
+  scanCallArgs(op, expr.slice(1), locals, env, subject, errors);
+};
+
+/**
+ * Flags unquoted string arguments inside string-expecting probe calls that
+ * collide with non-string bindings in `env` (such as `repo/includes-normalized?`
+ * or stdlib functions) unless shadowed by a local `define`, `let`, or `lambda`.
+ */
+export const findUnquotedProbeBindingErrors = (
+  probes: readonly Probe[],
+  env: Readonly<Record<string, unknown>>
+): readonly string[] => {
+  const errors: string[] = [];
+  for (const probe of probes) {
+    scanUnquotedBindings(
+      probe.program,
+      new Set(),
+      env,
+      probeSubjectLabel(probe),
+      errors
+    );
+  }
+  return errors;
+};
+
+export interface CommitSummary {
+  readonly hash: string;
+  readonly subject: string;
+}
+
+const CONVENTIONAL_FEAT_FIX_RE = /^(feat|fix)(?:\([^)]+\))?!?:/;
+
+/**
+ * Returns `feat:` and `fix:` commits not covered by any explicit claim `commits`
+ * prefix or by a commit that added/updated a `history/notes/*.json` file.
+ */
+export const findUnclaimedCommits = (
+  commits: readonly CommitSummary[],
+  claimedPrefixes: ReadonlySet<string>,
+  noteTouchedCommits: ReadonlySet<string>
+): readonly CommitSummary[] => {
+  const prefixes = [...claimedPrefixes].filter((p) => p.length > 0);
+  return commits.filter((commit) => {
+    if (!CONVENTIONAL_FEAT_FIX_RE.test(commit.subject)) {
+      return false;
+    }
+    if (noteTouchedCommits.has(commit.hash)) {
+      return false;
+    }
+    return !prefixes.some((prefix) => commit.hash.startsWith(prefix));
+  });
+};
+
+/** Formats a grounded (non-vacuous) claim scaffold for an unclaimed commit. */
+export const formatClaimScaffold = (commit: CommitSummary): string => {
+  const shortHash = commit.hash.slice(0, 7);
+  const template = {
+    commits: [shortHash],
+    quote: "<copy exact sentence from note prose>",
+    says: {
+      area: "<Area>",
+      behavior: `<behavior-case-for-${shortHash}>`,
+      is: "fixed",
+    },
+  };
+  return `${shortHash} ${commit.subject}\n${JSON.stringify(template, null, 2)}`;
+};
+
+const collectClaimedCommitPrefixes = (repository: string): Set<string> => {
+  const notesDir = join(repository, "history", "notes");
+  const prefixes = new Set<string>();
+  if (!existsSync(notesDir)) {
+    return prefixes;
+  }
+  for (const file of readdirSync(notesDir)) {
+    if (!file.endsWith(".json")) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(
+        readFileSync(join(notesDir, file), "utf8")
+      ) as Partial<Notes>;
+      for (const claim of parsed.claims ?? []) {
+        for (const prefix of claim.commits ?? []) {
+          if (typeof prefix === "string" && prefix.length > 0) {
+            prefixes.add(prefix);
+          }
+        }
+      }
+    } catch {
+      // Ignore malformed draft notes; history check reports them separately.
+    }
+  }
+  return prefixes;
+};
+
+/** Fast branch-local check for unclaimed `feat:` / `fix:` commits since `baseRef`. */
+export const checkUnclaimedCommits = (
+  repository: string,
+  baseRef = "main"
+): { readonly ok: boolean; readonly text: string } => {
+  const range = `${baseRef}..HEAD`;
+  const logRes = spawnSync(
+    "git",
+    ["log", "--no-merges", "--format=%H\t%s", range],
+    { cwd: repository, encoding: "utf8" }
+  );
+  if (logRes.status !== 0) {
+    return {
+      ok: false,
+      text: `Could not inspect commits in ${range}: ${logRes.stderr.trim()}`,
+    };
+  }
+  const commits: CommitSummary[] = logRes.stdout
+    .split("\n")
+    .filter((line) => line.length > 0)
+    .map((line) => {
+      const tab = line.indexOf("\t");
+      return {
+        hash: tab === -1 ? line : line.slice(0, tab),
+        subject: tab === -1 ? "" : line.slice(tab + 1),
+      };
+    });
+  const noteLogRes = spawnSync(
+    "git",
+    ["log", "--no-merges", "--format=%H", range, "--", "history/notes/"],
+    { cwd: repository, encoding: "utf8" }
+  );
+  const noteTouched = new Set(
+    noteLogRes.status === 0
+      ? noteLogRes.stdout.split("\n").filter((line) => line.length > 0)
+      : []
+  );
+  const claimedPrefixes = collectClaimedCommitPrefixes(repository);
+  const unclaimed = findUnclaimedCommits(commits, claimedPrefixes, noteTouched);
+  if (unclaimed.length === 0) {
+    return {
+      ok: true,
+      text: `0 unclaimed feat/fix commits in ${range} (${commits.length} non-merge commits checked).`,
+    };
+  }
+  const lines = [
+    `Found ${unclaimed.length} unclaimed feat/fix commit(s) in ${range}. Add a grounded claim (with matching executable probe) to history/notes/:`,
+    "",
+    ...unclaimed.map(formatClaimScaffold),
+  ];
+  return { ok: false, text: lines.join("\n") };
+};
 
 /**
  * Evaluates a plan note against the given probes and Lion environment using
@@ -316,13 +681,16 @@ export const evaluatePlan = (
         neededProbes.push(probe);
       }
     }
-    const schemaErrors = yield* checkClaimsAndProbesSchema(notes, neededProbes);
-    const probeFacts = yield* observeNeededProbes(
+    const schemaErrors = [
+      ...(yield* checkClaimsAndProbesSchema(notes, neededProbes)),
+      ...findUnquotedProbeBindingErrors(neededProbes, environment),
+    ];
+    const observed = yield* observeNeededProbes(
       neededKeys,
       probeMap,
       environment
     );
-    const facts = [...expectedFactsOf(assertions), ...probeFacts];
+    const facts = [...expectedFactsOf(assertions), ...observed.facts];
     const program = [
       "begin",
       ...planRules(),
@@ -356,12 +724,24 @@ export const evaluatePlan = (
       kind: row.kind as "behavior" | "feature",
       subject: String(row.subject),
     }));
-    const pending: PendingAssertion[] = result.pending.map((row) => ({
-      actual: String(row.actual),
-      expected: row.expected as boolean | string,
-      kind: row.kind as "behavior" | "feature",
-      subject: String(row.subject),
-    }));
+    const pending: PendingAssertion[] = result.pending.map((row) => {
+      const kind = row.kind as "behavior" | "feature";
+      const subject = String(row.subject);
+      const actual = String(row.actual);
+      const key = `${kind}:${subject}`;
+      const probe = probeMap.get(key);
+      const hint =
+        probe === undefined
+          ? undefined
+          : probeFailureHint(probe, actual, observed.linesByKey.get(key));
+      return {
+        actual,
+        expected: row.expected as boolean | string,
+        ...(hint === undefined ? {} : { hint }),
+        kind,
+        subject,
+      };
+    });
     const unprobed = result.unprobed.map((row) => ({
       kind: row.kind as "behavior" | "feature",
       subject: String(row.subject),
@@ -410,6 +790,9 @@ export const formatPlanReport = (topic: string, report: PlanReport): string => {
     lines.push(
       `[TODO] ${item.kind} ${item.subject}: expected ${String(item.expected)}, got ${item.actual}`
     );
+    if (item.hint !== undefined) {
+      lines.push(`  hint: ${item.hint}`);
+    }
   }
   for (const item of report.unprobed) {
     lines.push(
