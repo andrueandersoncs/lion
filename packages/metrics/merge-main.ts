@@ -15,10 +15,14 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { HISTORY_OUTPUT_FILES } from "./src/generated-paths.ts";
+import { assertWorktreeGitHealthy } from "./src/git-env.ts";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
+  isDocGeneratedPath,
   resolveGitDir,
+  syncVitestCacheWithLockfile,
 } from "./src/merge-driver.ts";
 import {
   classifyPostMergeDirtyFiles,
@@ -39,7 +43,6 @@ import {
 } from "./src/merge-main.ts";
 import {
   generatedPathsOf,
-  HISTORY_OUTPUT_FILES,
   resolveFrictionConflictsInRepo,
 } from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
@@ -227,7 +230,40 @@ const runPreCommitRegenSteps = (
       return false;
     }
   }
+  if (plan.needsInstall) {
+    const cacheSync = syncVitestCacheWithLockfile(
+      REPOSITORY,
+      resolveGitDir(REPOSITORY),
+      true
+    );
+    if (cacheSync.cleared.length > 0) {
+      console.log(
+        `Cleared ${cacheSync.cleared.length} stale Vitest/Vite cache(s) after dependency update.`
+      );
+    }
+  }
   return true;
+};
+
+const collectDocOutputsToStage = (
+  generatedTargets: ReadonlySet<string>
+): readonly string[] => {
+  const out = new Set<string>();
+  for (const file of generatedTargets) {
+    if (isDocGeneratedPath(file) && existsSync(join(REPOSITORY, file))) {
+      out.add(file);
+    }
+  }
+  const dirty = [
+    ...gitLines(REPOSITORY, ["diff", "--name-only"]),
+    ...gitLines(REPOSITORY, ["ls-files", "--others", "--exclude-standard"]),
+  ];
+  for (const file of dirty) {
+    if (isDocGeneratedPath(file)) {
+      out.add(file);
+    }
+  }
+  return [...out];
 };
 
 const finalizeStagedMerge = (): {
@@ -241,11 +277,12 @@ const finalizeStagedMerge = (): {
     gitLines(REPOSITORY, ["diff", "--name-only", "--diff-filter=U"])
   );
   const changedFiles = gitLines(REPOSITORY, ["diff", "--name-only", "HEAD"]);
+  const generatedTargets = generatedPathsOf(REPOSITORY);
   const plan = planPreCommitMergeRegen({
     buildPrefixes: discoverBuiltPackagePrefixes(REPOSITORY),
     changedFiles,
     conflicted,
-    generatedTargets: generatedPathsOf(REPOSITORY),
+    generatedTargets,
     sentinelPaths,
   });
 
@@ -264,6 +301,11 @@ const finalizeStagedMerge = (): {
   const toStage = new Set<string>(plan.generatedPathsToStage);
   if (plan.needsReanchor) {
     toStage.add("packages/metrics/src/mutations.ts");
+  }
+  if (plan.needsDocs) {
+    for (const file of collectDocOutputsToStage(generatedTargets)) {
+      toStage.add(file);
+    }
   }
   if (plan.needsHistory) {
     for (const file of HISTORY_OUTPUT_FILES) {
@@ -386,6 +428,7 @@ const attemptMergeAndFastForward = (input: {
 export const runMergeMain = (
   argv: readonly string[] = process.argv.slice(2)
 ): void => {
+  assertWorktreeGitHealthy(REPOSITORY);
   const { checkOnly, maxRetries, waitSeconds } = parseMergeMainArgs(argv);
   const initial = waitForReadiness(waitSeconds, true);
   if (!initial.ok) {

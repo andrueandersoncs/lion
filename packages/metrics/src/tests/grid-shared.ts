@@ -71,11 +71,29 @@ export const isKnown = ({ expression, position }: Cell) =>
     (known) => known.expression === expression && known.position === position
   );
 
+const GOAL_EXPRESSIONS = new Set(
+  EXPRESSIONS.filter(({ boolean }) => boolean).map(({ name }) => name)
+);
+const GOAL_ONLY_POSITIONS = new Set(
+  POSITIONS.filter(({ booleanOnly }) => booleanOnly).map(({ name }) => name)
+);
+
+/** Asserts that `verdict === "skipped"` holds iff the position takes only goals and the expression is not one. */
+export const assertSkippedExactness = (cells: readonly Cell[]): void => {
+  for (const cell of cells) {
+    expect(cell.verdict === "skipped").toBe(
+      GOAL_ONLY_POSITIONS.has(cell.position) &&
+        !GOAL_EXPRESSIONS.has(cell.expression)
+    );
+  }
+};
+
 export const assertGridShard = (shardIndex: number, facts: World) =>
   Effect.gen(function* () {
     const slice = EXPRESSION_SHARDS[shardIndex] ?? [];
     const cells = yield* gridSliceOf(slice, facts);
     expect(cells).toHaveLength(slice.length * POSITIONS.length);
+    assertSkippedExactness(cells);
     expect(
       cells.filter(
         (cell) =>

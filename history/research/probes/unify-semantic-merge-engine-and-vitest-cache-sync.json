@@ -1,0 +1,52 @@
+[
+  {
+    "case": "unified-semantic-lion-fact-merge-engine",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "drv", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/merge-generated.ts"]],
+      ["define", "reg", ["repo/read", "packages/metrics/src/regen.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "drv", ["quote", "export const mergeLionFactDocJson"]],
+            ["string/includes", "drv", ["quote", "export const SEMANTIC_MERGE_RULES"]],
+            ["string/includes", "drv", ["quote", "export const findSemanticMergeRule"]],
+            ["string/includes", "cli", ["quote", "resolveSemanticMergeFile"]],
+            ["string/includes", "reg", ["quote", "export const resolveSemanticStageConflictInRepo"]],
+            ["string/includes", "reg", ["quote", "findSemanticMergeRule"]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "lockfile-synced-vitest-cache-clearing",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "drv", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/merge-generated.ts"]],
+      ["define", "mm", ["repo/read", "packages/metrics/merge-main.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "drv", ["quote", "export const clearStaleVitestCaches"]],
+            ["string/includes", "drv", ["quote", "export const syncVitestCacheWithLockfile"]],
+            ["string/includes", "cli", ["quote", "syncVitestCacheWithLockfile"]],
+            ["string/includes", "mm", ["quote", "syncVitestCacheWithLockfile"]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

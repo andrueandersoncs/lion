@@ -14,7 +14,7 @@ import { measureSource } from "./code.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
 import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
-import type { Source } from "./sources.ts";
+import { REPOSITORY, type Source } from "./sources.ts";
 import { messagesIn } from "./vocabulary.ts";
 
 export interface WorkspacePackageFact {
@@ -106,6 +106,11 @@ export interface FrictionLessonFact {
   readonly surface: string;
 }
 
+export interface RuntimeImportFact {
+  readonly from: string;
+  readonly to: string;
+}
+
 export interface WorkspaceTestConfigFact {
   readonly dir: string;
   readonly hasTests: boolean;
@@ -147,6 +152,7 @@ export interface RepoFacts {
   readonly mcpTools?: readonly string[];
   readonly mutationCatalog?: MutationCatalogFact;
   readonly readMessages?: readonly string[];
+  readonly runtimeImports?: readonly RuntimeImportFact[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly specModules?: readonly SpecModuleFact[];
   readonly specTheorems?: readonly SpecTheoremFact[];
@@ -184,6 +190,13 @@ export interface PolicyDiffReport {
 
 const IMPORT_RE =
   /^\s*(?:import|export)\s+(?:type\s+)?[\s\S]*?\bfrom\s+["']([^"']+)["']/gm;
+const VALUE_RELATIVE_IMPORT_RE =
+  /^\s*(?:import|export)\s+(?!type\b)[\s\S]*?\bfrom\s+["'](\.[^"']+)["']/gm;
+const TOOLING_SRC_DIRS = [
+  "packages/metrics/src",
+  "packages/history/src",
+  "packages/cli/src",
+] as const;
 const CLI_VERSION_RE = /export\s+const\s+VERSION\s*=\s*"([^"]+)"/;
 const MCP_VERSION_RE = /version:\s*"([^"]+)"/;
 const TAKES_BLOCK_RE = /const\s+TAKES\b[\s\S]*?=\s*\{([\s\S]*?)\n\};/;
@@ -358,6 +371,36 @@ const collectReadMessages = (repoRoot: string): string[] => {
     }
   }
   return [...readSet];
+};
+
+const collectToolingRuntimeImports = (
+  repoRoot: string
+): RuntimeImportFact[] => {
+  const edges: RuntimeImportFact[] = [];
+  for (const dirRel of TOOLING_SRC_DIRS) {
+    const dirAbs = join(repoRoot, dirRel);
+    for (const absPath of walkTsFiles(dirAbs)) {
+      const rel = relative(repoRoot, absPath).replaceAll("\\", "/");
+      if (rel.includes("/tests/") || rel.endsWith(".test.ts")) {
+        continue;
+      }
+      const text = readFileSync(absPath, "utf8");
+      const seen = new Set<string>();
+      for (const match of text.matchAll(VALUE_RELATIVE_IMPORT_RE)) {
+        const spec = match[1];
+        if (!spec) {
+          continue;
+        }
+        const resolved = resolve(dirname(absPath), spec);
+        const targetRel = relative(repoRoot, resolved).replaceAll("\\", "/");
+        if (targetRel.endsWith(".ts") && !seen.has(targetRel)) {
+          seen.add(targetRel);
+          edges.push({ from: rel, to: targetRel });
+        }
+      }
+    }
+  }
+  return edges;
 };
 
 const collectCoreSourceData = (repoRoot: string) => {
@@ -1401,6 +1444,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     mcpTools: docsData.mcpTools,
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
     readMessages: collectReadMessages(repoRoot),
+    runtimeImports: collectToolingRuntimeImports(repoRoot),
     sourceFiles: srcData.sourceFiles,
     specModules: specData.specModules,
     specTheorems: specData.specTheorems,
@@ -1525,6 +1569,9 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
   }
   for (const imp of facts.fileImports) {
     atoms.push(["file_import", q(imp.path), q(imp.target), q(imp.targetLayer)]);
+  }
+  for (const edge of facts.runtimeImports ?? []) {
+    atoms.push(["runtime_import", q(edge.from), q(edge.to)]);
   }
   for (const vs of facts.versionSources) {
     atoms.push(["pkg_version_source", q(vs.pkg), q(vs.source), q(vs.version)]);
@@ -1654,7 +1701,11 @@ export const evaluateRepoPolicy = (
       );
     }
 
-    const atoms = factsToLionAtoms(facts);
+    const declaredKinds = extractPolicyViolationKinds(policyProgram);
+    const atoms = [
+      ...factsToLionAtoms(facts),
+      ...declaredKinds.map((kind) => ["policy_violation_kind", q(kind)]),
+    ];
     if (atoms.length > 0) {
       const factOutcome = yield* evaluate(lion, ["fact", ...atoms], {
         database: db,
@@ -1718,7 +1769,10 @@ export const diffRepoPolicy = (
       ["relation", "baseline_violation", ["kind", "subject", "detail"]],
       { database: db }
     );
-    const baseAtoms = factsToLionAtoms(baseline);
+    const declaredKindAtoms = extractPolicyViolationKinds(policyProgram).map(
+      (kind) => ["policy_violation_kind", q(kind)]
+    );
+    const baseAtoms = [...factsToLionAtoms(baseline), ...declaredKindAtoms];
     if (baseAtoms.length > 0) {
       yield* evaluate(lion, ["fact", ...baseAtoms], { database: db });
     }
@@ -1741,7 +1795,7 @@ export const diffRepoPolicy = (
       }
     }
 
-    const candAtoms = factsToLionAtoms(candidate);
+    const candAtoms = [...factsToLionAtoms(candidate), ...declaredKindAtoms];
     const changes: unknown[] = [];
     for (const atom of baseAtoms) {
       changes.push(["retract", atom]);
@@ -1850,32 +1904,82 @@ export const readPolicyThresholds = (
 };
 
 /**
- * Returns an actionable copy-paste remediation hint for common policy violations
- * (such as unmapped `@lionlang/core` error messages or unbacked friction gates).
+ * Extracts every declared `policy_violation` kind from `rule` forms in a Lion
+ * policy program so `missing-policy-hint` can verify hint completeness inside Lion.
+ */
+export const extractPolicyViolationKinds = (
+  policyProgram: unknown
+): string[] => {
+  const kinds = new Set<string>();
+  const forms = Array.isArray(policyProgram) ? policyProgram : [];
+  for (const form of forms) {
+    if (
+      Array.isArray(form) &&
+      form[0] === "rule" &&
+      Array.isArray(form[1]) &&
+      form[1][0] === "policy_violation" &&
+      typeof form[1][1] === "string"
+    ) {
+      kinds.add(form[1][1]);
+    }
+  }
+  return [...kinds].sort();
+};
+
+/**
+ * Extracts declarative `["policy_hint", kind, template]` facts from a parsed
+ * Lion policy program so remediation hints live alongside rules instead of an
+ * append-only TypeScript `if`-chain.
+ */
+export const extractPolicyHints = (
+  policyProgram: unknown
+): ReadonlyMap<string, string> => {
+  const hints = new Map<string, string>();
+  const forms = Array.isArray(policyProgram) ? policyProgram : [];
+  for (const form of forms) {
+    if (!Array.isArray(form) || form[0] !== "fact") {
+      continue;
+    }
+    for (const row of form.slice(1)) {
+      if (
+        Array.isArray(row) &&
+        row[0] === "policy_hint" &&
+        typeof row[1] === "string" &&
+        typeof row[2] === "string"
+      ) {
+        hints.set(row[1], row[2]);
+      }
+    }
+  }
+  return hints;
+};
+
+let cachedDefaultPolicyHints: ReadonlyMap<string, string> | undefined;
+
+const getDefaultPolicyHints = (): ReadonlyMap<string, string> => {
+  if (cachedDefaultPolicyHints === undefined) {
+    cachedDefaultPolicyHints = extractPolicyHints(
+      loadPolicyProgram(REPOSITORY)
+    );
+  }
+  return cachedDefaultPolicyHints;
+};
+
+/**
+ * Renders an actionable copy-paste remediation hint for any policy violation
+ * from declarative `policy_hint` facts in `policy/repo-invariants.json`
+ * (supporting `{subject}`, `{detail}`, and `{subject_json}` placeholders).
  */
 export const formatPolicyHint = (
-  violation: Pick<PolicyViolation, "detail" | "kind" | "subject">
+  violation: Pick<PolicyViolation, "detail" | "kind" | "subject">,
+  hints: ReadonlyMap<string, string> = getDefaultPolicyHints()
 ): string | undefined => {
-  if (violation.kind === "unread-message-rule") {
-    return `add ["reads", ["quote", ${JSON.stringify(violation.subject)}], ["quote", "<rule-name>"]] to packages/metrics/src/message-rules.json`;
+  const template = hints.get(violation.kind);
+  if (template === undefined) {
+    return undefined;
   }
-  if (violation.kind === "unbacked-friction-gate") {
-    return `ensure gate "${violation.detail}" exists as a file path, "policy:<kind>" invariant, or "probe:<case>" probe (or set status to "open")`;
-  }
-  if (violation.kind === "duplicate-friction-lesson") {
-    return `deduplicate friction_lesson id "${violation.subject}" across policy/friction.json and policy/friction/*.json`;
-  }
-  if (violation.kind === "guarantee-limit-drift") {
-    return "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`";
-  }
-  if (violation.kind === "auto-recoverable-mutations") {
-    return "run `bun run mutate --reanchor --write` to apply auto-recoverable formatting-drift anchors";
-  }
-  if (violation.kind === "missing-vitest-project-config") {
-    return `add ${violation.detail} importing sharedVitestTestConfig from ../../vitest.shared.ts`;
-  }
-  if (violation.kind === "chained-vitest-test-script") {
-    return `keep scripts.test ending with "vitest run" (move post-test checks into a separate script) so CLI file filters forward to Vitest`;
-  }
-  return undefined;
+  return template
+    .replaceAll("{subject_json}", JSON.stringify(violation.subject))
+    .replaceAll("{subject}", violation.subject)
+    .replaceAll("{detail}", violation.detail);
 };

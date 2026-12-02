@@ -3,45 +3,20 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  GENERATED_PREFIXES,
+  HISTORY_OUTPUT_FILES,
+  STATIC_GENERATED_FILES,
+} from "./generated-paths.ts";
+import { gitEnvForCwd } from "./git-env.ts";
+import {
   FRICTION_LEDGER_PATH,
-  gitEnvForCwd,
+  findSemanticMergeRule,
   isFrictionLedgerPath,
-  isMessageRulesPath,
   MESSAGE_RULES_PATH,
   mergeFrictionJson,
   mergeMessageRulesJson,
+  type SemanticMergeResult,
 } from "./merge-driver.ts";
-
-/** History-generated pages rewritten by `bun run history write`. */
-export const HISTORY_OUTPUT_FILES = [
-  "CHANGELOG.md",
-  "DECISIONS.md",
-  "docs/changelog.html",
-] as const;
-
-/** Generated doc, build, and project-record files rebuilt deterministically by `bun run regen`. */
-export const STATIC_GENERATED_FILES: ReadonlySet<string> = new Set([
-  "AGENTS.md",
-  "CHANGELOG.md",
-  "CLAUDE.md",
-  "DECISIONS.md",
-  "README.md",
-  "docs/changelog.html",
-  "docs/docs.html",
-  "docs/index.html",
-  "docs/lion-artifact-runtime.js",
-  "docs/lion-worker.js",
-  "docs/llms-full.txt",
-  "docs/llms.txt",
-  "docs/playground.html",
-  "packages/core/README.md",
-]);
-
-/** Directory prefixes whose files are fully generated from `docs-model/` or artifacts. */
-export const GENERATED_PREFIXES: readonly string[] = [
-  "docs/artifacts/",
-  "guidelines/",
-];
 
 const SPEC_TARGET_RE = /"target"\s*:\s*"([^"]+)"/;
 
@@ -170,24 +145,27 @@ const readGitStage = (
 };
 
 /**
- * Resolves a conflicted friction ledger (`policy/friction.json` or
- * `policy/friction/<topic>.json`) in `repoRoot` by reading git index stages
- * `:1:`, `:2:`, `:3:`, union-merging via `mergeFrictionJson`, writing the
- * merged ledger, and staging it with `git add`.
+ * Generic git-stage 3-way semantic conflict resolver: reads index stages
+ * `:1:`, `:2:`, `:3:` for `filePath`, runs `mergeFn`, writes the merged file,
+ * and stages it with `git add`.
  */
-export const resolveFrictionConflictInRepo = (
+export const resolveSemanticStageConflictInRepo = (
   repoRoot: string,
-  mergeFn: typeof mergeFrictionJson = mergeFrictionJson,
-  env?: NodeJS.ProcessEnv,
-  ledgerPath: string = FRICTION_LEDGER_PATH
+  filePath: string,
+  mergeFn: (
+    baseText: string | undefined,
+    oursText: string,
+    theirsText: string
+  ) => SemanticMergeResult,
+  env?: NodeJS.ProcessEnv
 ): { readonly error?: string; readonly resolved: boolean } => {
   const effectiveEnv = env === undefined ? gitEnvForCwd(repoRoot) : env;
-  const base = readGitStage(repoRoot, `:1:${ledgerPath}`, effectiveEnv);
-  const ours = readGitStage(repoRoot, `:2:${ledgerPath}`, effectiveEnv);
-  const theirs = readGitStage(repoRoot, `:3:${ledgerPath}`, effectiveEnv);
+  const base = readGitStage(repoRoot, `:1:${filePath}`, effectiveEnv);
+  const ours = readGitStage(repoRoot, `:2:${filePath}`, effectiveEnv);
+  const theirs = readGitStage(repoRoot, `:3:${filePath}`, effectiveEnv);
   if (ours === undefined || theirs === undefined) {
     return {
-      error: `Missing :2: or :3: git stage for ${ledgerPath}.`,
+      error: `Missing :2: or :3: git stage for ${filePath}.`,
       resolved: false,
     };
   }
@@ -195,57 +173,45 @@ export const resolveFrictionConflictInRepo = (
   if (!result.ok) {
     return { error: result.reason, resolved: false };
   }
-  writeFileSync(join(repoRoot, ledgerPath), result.merged, "utf8");
-  const staged = spawnSync("git", ["add", ledgerPath], {
+  writeFileSync(join(repoRoot, filePath), result.merged, "utf8");
+  const staged = spawnSync("git", ["add", filePath], {
     cwd: repoRoot,
     env: effectiveEnv,
     stdio: "inherit",
   });
   return staged.status === 0
     ? { resolved: true }
-    : { error: `git add ${ledgerPath} failed.`, resolved: false };
+    : { error: `git add ${filePath} failed.`, resolved: false };
 };
 
 /**
- * Resolves a conflicted `packages/metrics/src/message-rules.json` in `repoRoot`
- * by reading git index stages `:1:`, `:2:`, `:3:`, semantically union-merging
- * via `mergeMessageRulesJson`, writing the merged catalog, and staging it.
+ * Resolves a conflicted friction ledger (`policy/friction.json` or
+ * `policy/friction/<topic>.json`) in `repoRoot`.
+ */
+export const resolveFrictionConflictInRepo = (
+  repoRoot: string,
+  mergeFn: typeof mergeFrictionJson = mergeFrictionJson,
+  env?: NodeJS.ProcessEnv,
+  ledgerPath: string = FRICTION_LEDGER_PATH
+): { readonly error?: string; readonly resolved: boolean } =>
+  resolveSemanticStageConflictInRepo(repoRoot, ledgerPath, mergeFn, env);
+
+/**
+ * Resolves a conflicted `packages/metrics/src/message-rules.json` in `repoRoot`.
  */
 export const resolveMessageRulesConflictInRepo = (
   repoRoot: string,
   mergeFn: typeof mergeMessageRulesJson = mergeMessageRulesJson,
   env?: NodeJS.ProcessEnv,
   rulesPath: string = MESSAGE_RULES_PATH
-): { readonly error?: string; readonly resolved: boolean } => {
-  const effectiveEnv = env === undefined ? gitEnvForCwd(repoRoot) : env;
-  const base = readGitStage(repoRoot, `:1:${rulesPath}`, effectiveEnv);
-  const ours = readGitStage(repoRoot, `:2:${rulesPath}`, effectiveEnv);
-  const theirs = readGitStage(repoRoot, `:3:${rulesPath}`, effectiveEnv);
-  if (ours === undefined || theirs === undefined) {
-    return {
-      error: `Missing :2: or :3: git stage for ${rulesPath}.`,
-      resolved: false,
-    };
-  }
-  const result = mergeFn(base, ours, theirs);
-  if (!result.ok || result.merged === undefined) {
-    return { error: result.reason ?? "merge conflict", resolved: false };
-  }
-  writeFileSync(join(repoRoot, rulesPath), result.merged, "utf8");
-  const staged = spawnSync("git", ["add", rulesPath], {
-    cwd: repoRoot,
-    env: effectiveEnv,
-    stdio: "inherit",
-  });
-  return staged.status === 0
-    ? { resolved: true }
-    : { error: `git add ${rulesPath} failed.`, resolved: false };
-};
+): { readonly error?: string; readonly resolved: boolean } =>
+  resolveSemanticStageConflictInRepo(repoRoot, rulesPath, mergeFn, env);
 
 /**
- * Auto-merges every conflicted friction ledger (`policy/friction.json` and
- * `policy/friction/*.json`) and `packages/metrics/src/message-rules.json` in
- * `conflicted`, returning the resolved paths, failures, and remaining conflicts.
+ * Auto-merges every conflicted file matched by `SEMANTIC_MERGE_RULES`
+ * (`policy/friction.json`, `policy/friction/*.json`, and
+ * `packages/metrics/src/message-rules.json`), returning the resolved paths,
+ * failures, and remaining conflicts.
  */
 export const resolveFrictionConflictsInRepo = (
   repoRoot: string,
@@ -261,19 +227,17 @@ export const resolveFrictionConflictsInRepo = (
   const failed: { readonly error: string; readonly path: string }[] = [];
   const resolvedSet = new Set<string>();
   for (const file of conflicted) {
-    let outcome: { readonly error?: string; readonly resolved: boolean };
-    if (isFrictionLedgerPath(file)) {
-      outcome = resolveFrictionConflictInRepo(repoRoot, mergeFn, env, file);
-    } else if (isMessageRulesPath(file)) {
-      outcome = resolveMessageRulesConflictInRepo(
-        repoRoot,
-        mergeMessageRulesJson,
-        env,
-        file
-      );
-    } else {
+    const rule = findSemanticMergeRule(file);
+    if (rule === undefined) {
       continue;
     }
+    const effectiveMerge = isFrictionLedgerPath(file) ? mergeFn : rule.merge;
+    const outcome = resolveSemanticStageConflictInRepo(
+      repoRoot,
+      file,
+      effectiveMerge,
+      env
+    );
     if (outcome.resolved) {
       resolved.push(file);
       resolvedSet.add(file);
