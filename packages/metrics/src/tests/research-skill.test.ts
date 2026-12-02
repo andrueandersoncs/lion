@@ -21,7 +21,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { canonical, evaluate, load } from "../lion.ts";
+import {
+  canonical,
+  cloneDatabase,
+  evaluate,
+  load,
+  preloadDatabase,
+} from "../lion.ts";
 import { loadScaledTimeout } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { between, element, oneOf, text } from "./generators.ts";
@@ -45,12 +51,25 @@ const core = asset("core.json");
 const utcMinutes = asset("utc-minutes.json");
 const utcText = asset("utc-text.json");
 const lion = Effect.runPromise(load(join(REPOSITORY, CORE)));
+const baseCore = lion.then((evaluator) =>
+  Effect.runPromise(preloadDatabase(evaluator, core))
+);
 
 const answerOf = (program: unknown) =>
-  Effect.flatMap(
-    Effect.promise(() => lion),
-    (evaluator) => evaluate(evaluator, program)
-  );
+  Effect.gen(function* () {
+    const evaluator = yield* Effect.promise(() => lion);
+    if (
+      Array.isArray(program) &&
+      program[0] === "begin" &&
+      program[1] === core
+    ) {
+      const base = yield* Effect.promise(() => baseCore);
+      return yield* evaluate(evaluator, ["begin", ...program.slice(2)], {
+        database: cloneDatabase(evaluator, base),
+      });
+    }
+    return yield* evaluate(evaluator, program);
+  });
 
 interface Claim {
   readonly id: string;

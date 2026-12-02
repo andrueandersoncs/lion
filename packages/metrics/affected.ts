@@ -38,6 +38,7 @@ import {
   type Change,
   type Checked,
   checkedOf,
+  classifyScopedRootChange,
   isRuntimeRootFile,
   type Picked,
   packageFolder,
@@ -137,6 +138,31 @@ const onDisk = (path: string): string | undefined => {
   return existsSync(full) ? readFileSync(full, "utf8") : undefined;
 };
 
+/** Classifies root JSON config edits (`package.json`, `turbo.json`) whose diff is scoped to specific packages. */
+const scopedRootsOf = (
+  files: readonly string[],
+  packages: readonly string[],
+  before: string,
+  after?: string
+): (readonly [string, readonly string[]])[] => {
+  const out: (readonly [string, readonly string[]])[] = [];
+  for (const file of files) {
+    if (file !== "package.json" && file !== "turbo.json") {
+      continue;
+    }
+    const result = classifyScopedRootChange(
+      file,
+      shown(before, file),
+      after === undefined ? onDisk(file) : shown(after, file),
+      packages
+    );
+    if (result.scoped) {
+      out.push([file, result.packages]);
+    }
+  }
+  return out;
+};
+
 /**
  * A change read by function: the named functions its hunks touch in each
  * file, and the files it changes whole. `after` is the commit it ends at,
@@ -146,7 +172,8 @@ const byFunction = (
   id: string,
   files: readonly string[],
   before: string,
-  after?: string
+  after?: string,
+  packages: readonly string[] = []
 ): Change => {
   const functions: [string, string][] = [];
   const whole: string[] = [];
@@ -175,7 +202,14 @@ const byFunction = (
       functions.push(...touched.map((name): [string, string] => [file, name]));
     }
   }
-  return { files, functions, id, whole };
+  const scopedRoot = scopedRootsOf(files, packages, before, after);
+  return {
+    files,
+    functions,
+    id,
+    ...(scopedRoot.length === 0 ? {} : { scopedRoot }),
+    whole,
+  };
 };
 
 /** The named functions a listed mutation's text is in, at HEAD. */
@@ -266,6 +300,33 @@ const check = async ({ ask, checked }: Context) => {
   process.exitCode = unsound === 0 ? 0 : 1;
 };
 
+const mapPackagesOf = (map: ReachMap): string[] => [
+  ...new Set([
+    ...map.tests.map((t) => t.package),
+    ...map.tests.flatMap((t) => t.packages),
+  ]),
+];
+
+const changeOf = (
+  id: string,
+  files: readonly string[],
+  before: string,
+  map: ReachMap,
+  useFunctions: boolean,
+  after?: string
+): Change => {
+  const packages = mapPackagesOf(map);
+  if (useFunctions) {
+    return byFunction(id, files, before, after, packages);
+  }
+  const scopedRoot = scopedRootsOf(files, packages, before, after);
+  return {
+    files,
+    id,
+    ...(scopedRoot.length === 0 ? {} : { scopedRoot }),
+  };
+};
+
 /** Says what picking would have run for each of the last commits, beside everything. */
 const replay = async (
   { ask, byTest, checked, map }: Context,
@@ -274,9 +335,7 @@ const replay = async (
   const commits = git("log", "--first-parent", "--format=%H", "-n", count);
   const changes = commits.map((commit) => {
     const files = git("diff", "--name-only", `${commit}^`, commit);
-    return byFunctions
-      ? byFunction(commit, files, `${commit}^`, commit)
-      : { files, id: commit };
+    return changeOf(commit, files, `${commit}^`, map, byFunctions, commit);
   });
   const picked = await ask(changes);
   const all = seconds(map.tests);
@@ -417,9 +476,7 @@ const nowSpine = async () => {
 const now = async ({ ask, byTest, checked, map }: Context) => {
   const ref = args.option("against") ?? "HEAD";
   const files = changedSince(ref);
-  const change = byFunctions
-    ? byFunction("now", files, ref)
-    : { files, id: "now" };
+  const change = changeOf("now", files, ref, map, byFunctions);
   if (change.files.length === 0) {
     console.log(`Nothing changed since ${ref}.`);
     return;
@@ -436,10 +493,17 @@ const now = async ({ ask, byTest, checked, map }: Context) => {
       : `They put ${risked.length} rules of the project record at risk, whose probes read what they changed: ${risked.join(", ")}.`
   );
   const packages = new Set(map.tests.map((t) => t.package));
+  const scopedByFile = new Map(change.scopedRoot ?? []);
   /** What a changed file no test reached picks. */
   const reachOf = (file: string) => {
     if ([...packages].some((p) => file.startsWith(`${p}/`))) {
       return "its package's tests run";
+    }
+    const scopedPackages = scopedByFile.get(file);
+    if (scopedPackages !== undefined) {
+      return scopedPackages.length === 0
+        ? "only the tests that run git reach it"
+        : `scoped tests in ${scopedPackages.join(", ")} run`;
     }
     return isRuntimeRootFile(file)
       ? "every test runs"
@@ -499,9 +563,7 @@ const refreshMapChanged = async () => {
   if (changed.length > 0) {
     const fullMap = readMap() ?? raw;
     const useFunctions = fullMap.tests.some((t) => t.functions !== undefined);
-    const change = useFunctions
-      ? byFunction("refresh", changed, baseRef)
-      : { files: changed, id: "refresh" };
+    const change = changeOf("refresh", changed, baseRef, fullMap, useFunctions);
     const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
     const picked = await Effect.runPromise(pick(lion, fullMap, [change], []));
     for (const test of picked.tests.refresh ?? []) {
