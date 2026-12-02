@@ -270,6 +270,33 @@
   ],
   [
     "relation",
+    "runtime_import",
+    ["from_path", "to_path"],
+    {
+      "certified": true,
+      "description": "Non-type relative runtime import edge between non-test tooling source files"
+    }
+  ],
+  [
+    "relation",
+    "runtime_import_reaches",
+    ["from_path", "to_path"],
+    {
+      "certified": true,
+      "description": "Transitive runtime import reachability between non-test tooling source files"
+    }
+  ],
+  [
+    "relation",
+    "module_import_cycle",
+    ["path"],
+    {
+      "certified": true,
+      "description": "Tooling source module participating in a circular runtime import chain"
+    }
+  ],
+  [
+    "relation",
     "forbidden_io_import",
     ["path", "target"],
     {
@@ -566,6 +593,16 @@
   ],
   [
     "relation",
+    "manifest_duplicate_key",
+    ["file", "key"],
+    {
+      "certified": true,
+      "description": "Object key duplicated within the same JSON object in root package.json or a workspace package.json",
+      "key": ["file", "key"]
+    }
+  ],
+  [
+    "relation",
     "turbo_build_task",
     ["task", "excludes_tests"],
     {
@@ -667,6 +704,22 @@
   ],
   [
     "rule",
+    ["runtime_import_reaches", "?a", "?b"],
+    ["runtime_import", "?a", "?b"]
+  ],
+  [
+    "rule",
+    ["runtime_import_reaches", "?a", "?c"],
+    ["runtime_import", "?a", "?b"],
+    ["runtime_import_reaches", "?b", "?c"]
+  ],
+  [
+    "rule",
+    ["module_import_cycle", "?path"],
+    ["runtime_import_reaches", "?path", "?path"]
+  ],
+  [
+    "rule",
     ["forbidden_io_import", "?path", "?target"],
     ["source_file", "@lionlang/core", "?path", "?layer", false],
     ["file_import", "?path", "?target", "?tl"],
@@ -745,6 +798,16 @@
     "rule",
     ["policy_violation", "package-dep-cycle", "?pkg", "?pkg"],
     ["package_dep_cycle", "?pkg"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "module-import-cycle",
+      "?path",
+      "circular runtime import"
+    ],
+    ["module_import_cycle", "?path"]
   ],
   [
     "rule",
@@ -1191,6 +1254,11 @@
   ],
   [
     "rule",
+    ["policy_violation", "manifest-duplicate-key", "?file", "?key"],
+    ["manifest_duplicate_key", "?file", "?key"]
+  ],
+  [
+    "rule",
     [
       "policy_violation",
       "missing-policy-hint",
@@ -1264,6 +1332,11 @@
     ],
     [
       "policy_hint",
+      "manifest-duplicate-key",
+      "remove duplicate JSON key \"{detail}\" from {subject}"
+    ],
+    [
+      "policy_hint",
       "missing-core-export",
       "export {subject} in packages/core/package.json exports map"
     ],
@@ -1281,6 +1354,11 @@
       "policy_hint",
       "missing-vitest-project-config",
       "add {detail} importing sharedVitestTestConfig from ../../vitest.shared.ts"
+    ],
+    [
+      "policy_hint",
+      "module-import-cycle",
+      "break the module import cycle involving {subject} ({detail}) by extracting shared types/helpers into a leaf module"
     ],
     [
       "policy_hint",

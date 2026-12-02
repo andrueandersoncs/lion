@@ -26,6 +26,7 @@ import {
 import { probeReads, rulePredictions } from "./at-risk.ts";
 import { copyWorkingTree, removeCheckout } from "./checkout.ts";
 import { hunksOf, touchedBy } from "./functions.ts";
+import { assertWorktreeGitHealthy } from "./git-env.ts";
 import { load } from "./lion.ts";
 import { checkAll, DEFAULT_TESTS, type Mutation } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
@@ -1333,6 +1334,7 @@ const refreshMapUntraced = async (options: AffectedCliOptions) => {
 export const runAffectedCli = async (
   options: AffectedCliOptions
 ): Promise<void> => {
+  assertWorktreeGitHealthy(REPOSITORY);
   if (options.status) {
     const status = reachMapStatus();
     for (const line of formatReachMapStatus(status)) {

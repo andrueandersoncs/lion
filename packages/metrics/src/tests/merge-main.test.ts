@@ -18,6 +18,8 @@ import {
   MAX_LOAD_SCALE,
 } from "../../../../vitest.shared.ts";
 import { runMergeMain } from "../../merge-main.ts";
+import { STATIC_GENERATED_FILES } from "../generated-paths.ts";
+import { cleanGitEnv } from "../git-env.ts";
 import {
   classifyPostMergeDirtyFiles,
   DEFAULT_MERGE_RETRIES,
@@ -31,6 +33,7 @@ import {
   type InProgressGitOp,
   inspectWorktreeGitState,
   isDependencyManifestPath,
+  isDocSourcePath,
   isMutationAnchorSourcePath,
   isTransientMainBlocker,
   MAX_MERGE_RETRIES,
@@ -43,7 +46,6 @@ import {
   planPreCommitMergeRegen,
   type WorktreeGitState,
 } from "../merge-main.ts";
-import { STATIC_GENERATED_FILES } from "../regen.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const int = (minimum: number, maximum: number) =>
@@ -553,13 +555,10 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
     },
     ({ activeDir, staleRebaseHead }) => {
       const dir = mkdtempSync(join(tmpdir(), "lion-merge-main-"));
-      const cleanEnv = Object.fromEntries(
-        Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))
-      );
       try {
         spawnSync("git", ["init", "-b", "feature-test"], {
           cwd: dir,
-          env: cleanEnv,
+          env: cleanGitEnv(),
         });
         const gitDir = join(dir, ".git");
         if (staleRebaseHead) {
@@ -571,29 +570,50 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
         if (activeDir !== "none") {
           mkdirSync(join(gitDir, activeDir), { recursive: true });
         }
-        const savedGitVars = Object.entries(process.env).filter(([k]) =>
-          k.startsWith("GIT_")
+        const state = inspectWorktreeGitState(dir);
+        expect(state.inProgressOp).toBe(
+          activeDir === "none" ? undefined : "rebase"
         );
-        for (const [k] of savedGitVars) {
-          Reflect.deleteProperty(process.env, k);
-        }
-        try {
-          const state = inspectWorktreeGitState(dir);
-          expect(state.inProgressOp).toBe(
-            activeDir === "none" ? undefined : "rebase"
-          );
-        } finally {
-          for (const [k, v] of savedGitVars) {
-            if (v !== undefined) {
-              process.env[k] = v;
-            }
-          }
-        }
       } finally {
         rmSync(dir, { force: true, recursive: true });
       }
     },
     { arbitrary: { runs: 12 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen sets needsInstall iff changedFiles includes bun.lock or any package.json, and .husky/pre-commit runs ultracite fix before affected --run",
+    {
+      manifestFile: Arbitrary.schema(
+        Schema.Literals([
+          "bun.lock",
+          "package.json",
+          "packages/agent/package.json",
+          "packages/core/src/logic/model.ts",
+          "README.md",
+        ])
+      ),
+    },
+    ({ manifestFile }) => {
+      const plan = planPreCommitMergeRegen({
+        changedFiles: [manifestFile],
+        conflicted: [],
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths: [],
+      });
+      const expectedInstall =
+        manifestFile === "bun.lock" ||
+        manifestFile === "package.json" ||
+        manifestFile.endsWith("/package.json");
+      expect(plan.needsInstall).toBe(expectedInstall);
+
+      const hook = readFileSync(join(REPOSITORY, ".husky/pre-commit"), "utf8");
+      const ultraciteAt = hook.indexOf("bunx ultracite fix");
+      const affectedAt = hook.indexOf("bun run affected --run");
+      expect(ultraciteAt).toBeGreaterThanOrEqual(0);
+      expect(affectedAt).toBeGreaterThan(ultraciteAt);
+    },
+    { arbitrary: { runs: 20 } }
   );
 
   it.prop(
@@ -814,6 +834,45 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       });
       expect(plan.needsInstall).toBe(manifestKind !== "none");
       expect(plan.needsReanchor).toBe(reanchorKind !== "none");
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen sets needsDocs iff a doc source changed cleanly or a doc output conflicted/sentineled",
+    {
+      docKind: Arbitrary.schema(
+        Schema.Literals([
+          "none",
+          "docs-model",
+          "site-runtime",
+          "release",
+          "cli-src",
+          "workspace-pkg",
+        ])
+      ),
+      hasDocSentinel: bool,
+      stem: branchName,
+    },
+    ({ docKind, hasDocSentinel, stem }) => {
+      const paths: Record<typeof docKind, string> = {
+        "cli-src": "packages/cli/src/mcp.ts",
+        "docs-model": `docs-model/pages/reference/${stem}.json`,
+        none: `packages/agent/src/${stem}.ts`,
+        release: `history/releases/2026-12-02-${stem}.json`,
+        "site-runtime": `packages/site-runtime/src/${stem}.ts`,
+        "workspace-pkg": `packages/${stem}/package.json`,
+      };
+      const file = paths[docKind];
+      expect(isDocSourcePath(file)).toBe(docKind !== "none");
+
+      const plan = planPreCommitMergeRegen({
+        changedFiles: [file],
+        conflicted: [],
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths: hasDocSentinel ? ["docs/docs.html"] : [],
+      });
+      expect(plan.needsDocs).toBe(docKind !== "none" || hasDocSentinel);
     },
     { arbitrary: { runs: 40 } }
   );

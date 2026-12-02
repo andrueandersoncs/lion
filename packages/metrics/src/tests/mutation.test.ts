@@ -169,7 +169,53 @@ describe("findStaleMutations", () => {
   );
 });
 
-const ident = text(/^[a-z]{2,6}$/);
+const JS_RESERVED_WORDS: ReadonlySet<string> = new Set([
+  "as",
+  "async",
+  "await",
+  "break",
+  "case",
+  "catch",
+  "class",
+  "const",
+  "delete",
+  "do",
+  "else",
+  "enum",
+  "export",
+  "false",
+  "for",
+  "from",
+  "get",
+  "if",
+  "import",
+  "in",
+  "let",
+  "new",
+  "null",
+  "of",
+  "public",
+  "return",
+  "set",
+  "static",
+  "super",
+  "switch",
+  "this",
+  "throw",
+  "true",
+  "try",
+  "typeof",
+  "var",
+  "void",
+  "while",
+  "with",
+  "yield",
+]);
+
+const ident = Arbitrary.filter(
+  text(/^[a-z]{2,6}$/),
+  (name) => !JS_RESERVED_WORDS.has(name)
+);
 
 describe("reanchorMutation", () => {
   it.prop(

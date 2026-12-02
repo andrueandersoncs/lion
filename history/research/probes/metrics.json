@@ -85,7 +85,7 @@
           "string/matches?",
           [
             "repo/read",
-            "packages/metrics/src/tests/grid.test.ts"
+            "packages/metrics/src/tests/grid-shared.ts"
           ],
           [
             "quote",

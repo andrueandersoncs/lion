@@ -8,10 +8,10 @@
 //                                      files (--ours by default, or --theirs) and regenerate;
 //                                      refuses if handwritten files remain conflicted
 import { spawnSync } from "node:child_process";
+import { HISTORY_OUTPUT_FILES } from "./src/generated-paths.ts";
 import {
   classifyConflicts,
   generatedPathsOf,
-  HISTORY_OUTPUT_FILES,
   resolveFrictionConflictsInRepo,
   shouldRetryHistoryWrite,
   snapshotFileHashes,
