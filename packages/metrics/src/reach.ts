@@ -1106,12 +1106,39 @@ export const readRawMap = (): ReachMap | undefined => {
   return JSON.parse(readFileSync(mapPath, "utf8")) as ReachMap;
 };
 
+/**
+ * Computes the known repository files for a persisted reach map: unions every
+ * file present at `raw.commit` with every file explicitly traced in `raw.tests`
+ * (non-command test paths and their `reaches` lists). Incremental
+ * `bun run affected --map --only <test>` runs preserve an older `commit` without
+ * falsely flagging newly traced files as `new_file`, while genuinely untraced
+ * new files still trigger full-package blast radius.
+ */
+export const knownFilesForMap = (
+  raw: Pick<ReachMap, "tests">,
+  commitFiles: readonly string[] | undefined
+): string[] | undefined => {
+  if (commitFiles === undefined) {
+    return undefined;
+  }
+  const known = new Set<string>(commitFiles);
+  for (const entry of raw.tests) {
+    if (!isCommandTest(entry.test)) {
+      known.add(entry.test);
+    }
+    for (const file of entry.reaches) {
+      known.add(file);
+    }
+  }
+  return [...known].sort();
+};
+
 export const readMap = (): ReachMap | undefined => {
   const raw = readRawMap();
   if (raw === undefined) {
     return;
   }
   const map = withTestFiles(raw, testFiles());
-  const files = filesAt(map.commit);
+  const files = knownFilesForMap(raw, filesAt(map.commit));
   return files === undefined ? map : { ...map, files };
 };

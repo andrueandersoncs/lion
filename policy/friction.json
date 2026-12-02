@@ -145,6 +145,24 @@
       "promoted",
       "policy/friction.json",
       "probe:friction-ledger-semantic-union-merge"
+    ],
+    [
+      "friction_lesson",
+      "post-merge-stale-sentinel-on-fast-forward",
+      "agent",
+      "merge",
+      "promoted",
+      "packages/metrics/merge-generated.ts",
+      "probe:post-merge-ff-sentinel-guard"
+    ],
+    [
+      "friction_lesson",
+      "only-trace-new-file-fanout",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/reach.ts",
+      "probe:reach-map-known-files-preserves-only-scope"
     ]
   ]
 ]

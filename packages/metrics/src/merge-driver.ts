@@ -269,3 +269,28 @@ export const resolveFrictionMerge = (options: {
   writeFileSync(options.currentPath, merged, "utf8");
   return true;
 };
+
+const WHITESPACE_RE = /\s+/;
+
+/**
+ * Parses `git rev-list --parents -n 1 HEAD` output (`<commit> <p1> [<p2> ...]`)
+ * into the number of parent commits (`0` for root, `1` for normal/ff commit,
+ * `>= 2` for merge commits).
+ */
+export const parseHeadParentCount = (revListLine: string): number => {
+  const parts = revListLine
+    .trim()
+    .split(WHITESPACE_RE)
+    .filter((token) => token.length > 0);
+  return Math.max(0, parts.length - 1);
+};
+
+/**
+ * Returns `false` when `--post-merge` fires on a fast-forward pull (`parentCount < 2`),
+ * preventing stale `lion-generated-merged` sentinels from triggering redundant
+ * `docs` / `history write` runs after `git merge --ff-only`.
+ */
+export const shouldRegenerateAfterMerge = (input: {
+  readonly kind: "merge" | "other" | "rebase";
+  readonly parentCount: number;
+}): boolean => input.kind !== "merge" || input.parentCount >= 2;

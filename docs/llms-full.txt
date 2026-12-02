@@ -7835,7 +7835,7 @@ Result:
 ```
 
 - Declares a relation in the current database and binds `name` to it in the global environment. Returns the relation, a function: calling it with one term per column builds a goal. Each term is a schema for its column: a value, a variable, a [pattern](https://lionlang.dev/docs.html#logic-patterns), or a predicate.
-- Column names must be distinct. Options are read as written, not evaluated. They are `"key"`, `"schema"`, `"merge"`, `"backfill"` (for monotonic additive schema evolution), `"history"` (boolean; when `false`, omits the relation's facts from `db/tx-log` and `db/history`), and optional semantic ontology metadata: `"description"` (string), `"synonyms"` (list of non-empty strings), `"certified"` (boolean), and `"references"` (record mapping a column name to `[targetRelation, targetColumn]`).
+- Column names must be distinct. Options are read as written, not evaluated. They are `"key"`, `"schema"`, `"merge"`, `"backfill"` (for monotonic additive schema evolution), `"history"` (boolean; when `false`, omits the relation's facts from `db/tx-log` and `db/history`), and optional semantic ontology metadata: `"description"` (string), `"synonyms"` (list of non-empty strings), `"fulltext"` (list of column names opted into lazy view-aware `db/search` indexing), `"certified"` (boolean), and `"references"` (record mapping a column name to `[targetRelation, targetColumn]`).
 - With a key, the relation holds at most one row per key: adding a fact whose key is present replaces the old row. A key can name one column or several.
 - With a merge, which needs a key, the rows a key gets combine instead: each column the merge names, outside the key, combines the values of every candidate with its aggregate, such as `"aggregate/min"`, `"aggregate/sum"`, or `"aggregate/count"`. Every fact of the relation and every row its rules give is a candidate, counted once, a fact never replaces another, and a column the merge does not name must agree. A rule's head gives a merged column plainly, or with the same aggregate. The relation is aggregated: it is derived in full before the rules that read it, and with a lattice aggregate, `"aggregate/min"`, `"aggregate/max"`, `"aggregate/shortest"`, or `"aggregate/union"`, it can go through recursion.
 - A relation whose rules aggregate merges the same way, with the aggregates of its rules' heads and the other columns of the head as its key: its facts, and the rows of its rules with plain heads, are candidates too, whatever order they come in.
@@ -10356,12 +10356,13 @@ Result:
 
 ### `db`
 
-Declarative hierarchical projection, reified transaction history, composable temporal and predicate-filtered database views, and excision audit records. All `db/*` functions are read-only and included in `safeStdlib`.
+Declarative hierarchical projection, reified transaction history, composable temporal and predicate-filtered database views, opt-in exact-scored full-text search and block-max WAND BM25/fuzzy/RRF field search, bounded schema/payload introspection, and excision audit records. All `db/*` functions are read-only and included in `safeStdlib`.
 
 | Call | Gives |
 | --- | --- |
 | `["db/pull", relation, key, pattern]` | Projects a nested JSON document starting from the row matching `key` using an explicit-stack state machine. Pattern items may be `"*"`, column names, `{"attr", "as"?, "default"?}`, or reference hops `{"ref", "pattern"?, "attr"?, "as"?, "default"?, "limit"?, "depth"?}` (prefix `_` for reverse foreign-key hops; `"depth": "..."` for cycle-safe recursion). Returns `null` when no row matches. |
-| `["db/search", relation, field, query]` `["db/search", relation, field, query, options]` | Scores rows of `relation` on string column `field` using block-max WAND BM25, optional Optimal String Alignment fuzzy matching (`"fuzziness": 1 \| 2`), versioned analyzers (`"standard"`, `"lowercase"`, `"whitespace"`), and optional global-statistics Reciprocal Rank Fusion (`"rrfLists"`, `"rrfK"`, `"rrfWeights"`). Returns hits `{"id", "score", "row", "matchedTerms"?}` sorted by descending score. |
+| `["db/search", relation, query]` `["db/search", relation, query, options]` `["db/search", relation, field, query]` `["db/search", relation, field, query, options]` | Full-text search over a relation. The 2–3 argument form runs exact integer TF-IDF full-text search over declared `fulltext` columns (returning `{"row", "score", "snippet", "matches"}` with `[[term]]` highlights). The 3–4 argument form scores a specific string column `field` using block-max WAND BM25, optional Optimal String Alignment fuzzy matching (`"fuzziness": 1 \| 2`), versioned analyzers (`"standard"`, `"lowercase"`, `"whitespace"`), and optional Reciprocal Rank Fusion (`"rrfLists"`, `"rrfK"`, `"rrfWeights"`), returning `{"id", "score", "row", "matchedTerms"?}`. Both forms compose across `assuming`, `db/as-of`, `db/since`, and `db/filter`. |
+| `["db/describe"]` `["db/describe", relation]` `["db/describe", relation, options]` | Bounded, view-aware introspection of one relation or all declared relations: returns `{"relation", "columns", "totalRows", "sampledRows", "cursor", "nextCursor", "truncated", "observedTypes", "payloadFields", "numericBounds", "samples"?}`. Options: `{"cursor"?, "limit"?, "includeSamples"?}` (`includeSamples` defaults to `false`). |
 | `["db/tx-log"]` | Chronological list of committed transaction records `{"tx", "timestampMs", "txData", "meta"?}`. |
 | `["db/tx-range"]` `["db/tx-range", startTx]` `["db/tx-range", startTx, endTx]` | Committed transaction records whose `tx` lies in `[startTx, endTx]`. |
 | `["db/tx-data", tx]` | List of datoms `{"relation", "tuple", "added", "tx"}` recorded for transaction `tx`. |
@@ -10375,7 +10376,7 @@ Declarative hierarchical projection, reified transaction history, composable tem
 
 ```json
 ["begin",
-  ["relation", "item", ["id", "name"], {"key": "id"}],
+  ["relation", "item", ["id", "name"], {"key": "id", "fulltext": ["name"]}],
   ["relation", "price", ["item_id", "amount"], {"key": "item_id", "references": {"item_id": ["item", "id"]}}],
   ["relation", "scratch", ["k", "v"], {"history": false}],
   ["fact", ["item", "i1", "Widget"], ["price", "i1", 10], ["scratch", "s", 1]],
@@ -10383,6 +10384,8 @@ Declarative hierarchical projection, reified transaction history, composable tem
   ["define", "log", ["db/tx-log"]],
   ["define", "t1", ["object/get", ["array/head", "log"], "tx"]],
   {"pulled": ["db/pull", "item", "i1", ["quote", [{"attr": "name", "as": "title"}, {"ref": "_price", "attr": "amount", "as": "prices"}]]],
+   "searched": ["array/length", ["db/search", "item", "widget"]],
+   "describedRows": ["object/get", ["db/describe", "item"], "totalRows"],
    "then": ["db/as-of", "t1", ["lambda", [], ["find", "?a", ["price", "i1", "?a"]]]],
    "after": ["db/since", "t1", ["lambda", [], ["find", "?a", ["price", "i1", "?a"]]]],
    "filtered": ["db/filter", ["lambda", ["d"], ["=", ["object/get", "d", "relation"], ["quote", "item"]]], ["lambda", [], ["find", "?n", ["item", "i1", "?n"]]]],
@@ -10399,6 +10402,8 @@ Result:
 ```json
 {
   "pulled": {"title":"Widget","prices":[15]},
+  "searched": 1,
+  "describedRows": 1,
   "then": [10],
   "after": [15],
   "filtered": ["Widget"],
@@ -10858,7 +10863,7 @@ Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled L
 lion mcp [--store <spec>] [--replica] [--read-only] [--max-steps <n>] [--max-facts <n>]
 ```
 
-Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), and `lion_compact`.
+Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search` (`scope`: `ontology`, `content`, or `all`), `lion_describe`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), and `lion_compact`.
 
 ### `lion diff `
 

@@ -70,6 +70,8 @@
     "./logic/euf-kernel": "./dist/logic/euf-kernel.mjs",
     "./logic/explain": "./dist/logic/explain.mjs",
     "./logic/fit": "./dist/logic/fit.mjs",
+    "./logic/fts": "./dist/logic/fts.mjs",
+    "./logic/fts-kernel": "./dist/logic/fts-kernel.mjs",
     "./logic/inclusion": "./dist/logic/inclusion.mjs",
     "./logic/induction": "./dist/logic/induction.mjs",
     "./logic/invariant-cert-kernel": "./dist/logic/invariant-cert-kernel.mjs",
