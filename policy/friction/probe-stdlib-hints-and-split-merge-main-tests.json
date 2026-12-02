@@ -1,0 +1,27 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "probe-stdlib-name-and-arity-guesswork",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/plan.ts",
+      "probe:history-plan-probe-stdlib-hints"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "merge-main-test-catchall-trailing-conflicts",
+      "agent",
+      "tests",
+      "promoted",
+      "packages/metrics/src/tests/merge-main-plan.test.ts",
+      "probe:merge-main-tests-split-by-responsibility"
+    ]
+  ]
+]

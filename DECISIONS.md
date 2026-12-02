@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 398 questions have been decided, 204 records explain them, and of what the records assert, 1079 hold when Lion is run, 0 are broken, 569 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 399 questions have been decided, 205 records explain them, and of what the records assert, 1081 hold when Lion is run, 0 are broken, 570 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -404,6 +404,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`single-canonical-friction-merger-across-metrics`](#single-canonical-friction-merger-across-metrics) | `one-mergeFrictionJson-and-shared-conflict-resolver` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
 | 2026-12-02 | [`precommit-runs-ultracite-before-affected-tests`](#precommit-runs-ultracite-before-affected-tests) | `fail-fast-ultracite-before-typecheck-and-affected` | [Fail-fast pre-commit Ultracite lint, merge-main lockfile install sync, keyword-safe mutation.test.ts generator, and shared cleanGitEnv test reuse](#precommit-failfast-lint-lockfile-install-and-test-hygiene) |
 | 2026-12-02 | [`merge-resilience-anti-recurrence`](#merge-resilience-anti-recurrence) | `mechanical-merge-main-install-reanchor-conflict-target-and-message-rules-union-merge` | [Eliminate four recurring merge-resilience friction classes: automatic lockfile install and mutation re-anchoring in merge-main, conflict-resilient spec target discovery in regen, and 3-way semantic union merge for message-rules.json](#merge-resilience-anti-recurrence) |
+| 2026-12-02 | [`probe-stdlib-hints-and-cheatsheet`](#probe-stdlib-hints-and-cheatsheet) | `targeted-probe-alias-hints-and-scaffold-cheatsheet` | [Probe stdlib rewrite hints and cheatsheet in history plan/new-note, plus responsibility-split merge-main test suites](#probe-stdlib-hints-and-split-merge-main-tests) |
 
 <a id="program-representation"></a>
 
@@ -9309,3 +9310,29 @@ Recorded 2026-12-02 in `history/notes/merge-resilience-anti-recurrence.json`.
 - Holds when Lion is run: rule `regen-discovers-spec-targets-despite-conflict-markers` holds. "Second, export extractSpecTarget() in packages/metrics/src/regen.ts with a conflict-resilient regex fallback when JSON.parse fails on merge conflict markers, and use it in generatedPathsOf() so spec-generated .ts targets are never misclassified as handwritten conflicts."
 - Holds when Lion is run: rule `merge-main-auto-reanchors-mutations-before-commit` holds. "Third, export isMutationAnchorSourcePath() and add needsReanchor to planPreCommitMergeRegen() in packages/metrics/src/merge-main.ts, running bun run mutate --reanchor --write and staging packages/metrics/src/mutations.ts in packages/metrics/merge-main.ts before commit whenever needsReanchor is true."
 - Holds when Lion is run: rule `message-rules-json-uses-semantic-union-merge-driver` holds. "Fourth, export MESSAGE_RULES_PATH, isMessageRulesPath(), mergeMessageRulesJson(), and resolveMessageRulesMerge() in packages/metrics/src/merge-driver.ts, wire message-rules.json semantic 3-way union merging into packages/metrics/merge-generated.ts and packages/metrics/src/regen.ts (and merge-main auto-conflict resolution), and register packages/metrics/src/message-rules.json merge=lion-generated in .gitattributes."
+
+<a id="probe-stdlib-hints-and-cheatsheet"></a>
+
+## probe-stdlib-hints-and-cheatsheet
+
+Now: `targeted-probe-alias-hints-and-scaffold-cheatsheet`.
+
+- 2026-12-02 `probe-stdlib-hints-and-cheatsheet`: `targeted-probe-alias-hints-and-scaffold-cheatsheet` over `bare-runtime-error-lines-without-stdlib-guidance`: "Export PROBE_BUILTIN_CHEATSHEET and PROBE_ALIAS_SUGGESTIONS in packages/history/src/plan.ts, enrich probeFailureHint to suggest exact Lion stdlib replacements for common operator/arity mistakes (and append the cheatsheet on unbound-name errors), and print PROBE_BUILTIN_CHEATSHEET from writePlanScaffold (bun run history new-note)." (`probe-stdlib-hints-and-split-merge-main-tests.json`)
+
+<a id="probe-stdlib-hints-and-split-merge-main-tests"></a>
+
+### Probe stdlib rewrite hints and cheatsheet in history plan/new-note, plus responsibility-split merge-main test suites
+
+Recorded 2026-12-02 in `history/notes/probe-stdlib-hints-and-split-merge-main-tests.json`.
+
+**Context.** Authoring Lion probes and landing concurrent worktree changes surfaced two recurring DX bottlenecks. First, agents writing history/research/probes/*.json occasionally guess Scheme-like or kebab-case operator names (such as ">", "number/>", "array/get", or 3-argument "boolean/and") and hit generic evaluation errors before recalling canonical Lion stdlib names (number/greaterThan, array/at, variadic ["and", ...]). Second, packages/metrics/src/tests/merge-main.test.ts grew into an 830-line catch-all file mixing worktree readiness checks, merge-main CLI/retry/regen planning, shared Vitest timeout config, research/README.md coverage, and .husky/pre-commit hook checks, causing repeated merge conflicts at the trailing lines whenever concurrent worktrees append tests.
+
+**Decision.** Export PROBE_BUILTIN_CHEATSHEET and PROBE_ALIAS_SUGGESTIONS in packages/history/src/plan.ts, enrich probeFailureHint to suggest exact Lion stdlib replacements for common operator/arity mistakes (and append the cheatsheet on unbound-name errors), and print PROBE_BUILTIN_CHEATSHEET from writePlanScaffold (bun run history new-note). Split packages/metrics/src/tests/merge-main.test.ts by responsibility into three focused test files: merge-main.test.ts (worktree inspection and readiness guards), merge-main-plan.test.ts (CLI arg parsing, fast-forward retries, post-merge dirty classification, and pre-commit regen planning), and repo-devex-guards.test.ts (shared Vitest load-scaled config, research/README.md coverage, and .husky/pre-commit ordering). Record both lessons in policy/friction/probe-stdlib-hints-and-split-merge-main-tests.json backed by verified probes.
+
+**Consequences.** History plan and new-note immediately guide probe authors to canonical Lion stdlib builtins without trial-and-error, and concurrent worktrees adding readiness, regen-planning, or repo DevEx tests edit separate focused files instead of colliding on one giant catch-all test file.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `probe-stdlib-hints-and-cheatsheet`: `targeted-probe-alias-hints-and-scaffold-cheatsheet`. "Export PROBE_BUILTIN_CHEATSHEET and PROBE_ALIAS_SUGGESTIONS in packages/history/src/plan.ts, enrich probeFailureHint to suggest exact Lion stdlib replacements for common operator/arity mistakes (and append the cheatsheet on unbound-name errors), and print PROBE_BUILTIN_CHEATSHEET from writePlanScaffold (bun run history new-note)."
+- Holds when Lion is run: rule `history-plan-surfaces-probe-stdlib-hints` holds. "Export PROBE_BUILTIN_CHEATSHEET and PROBE_ALIAS_SUGGESTIONS in packages/history/src/plan.ts, enrich probeFailureHint to suggest exact Lion stdlib replacements for common operator/arity mistakes (and append the cheatsheet on unbound-name errors), and print PROBE_BUILTIN_CHEATSHEET from writePlanScaffold (bun run history new-note)."
+- Holds when Lion is run: rule `merge-main-tests-split-by-responsibility` holds. "Split packages/metrics/src/tests/merge-main.test.ts by responsibility into three focused test files: merge-main.test.ts (worktree inspection and readiness guards), merge-main-plan.test.ts (CLI arg parsing, fast-forward retries, post-merge dirty classification, and pre-commit regen planning), and repo-devex-guards.test.ts (shared Vitest load-scaled config, research/README.md coverage, and .husky/pre-commit ordering)."
