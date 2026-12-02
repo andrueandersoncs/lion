@@ -78,6 +78,22 @@ export interface MutationCatalogFact {
   readonly total: number;
 }
 
+export interface WorkspaceDepRangeFact {
+  readonly dir: string;
+  readonly pkg: string;
+  readonly range: string;
+  readonly section: string;
+}
+
+export interface FrictionLessonFact {
+  readonly category: string;
+  readonly gateRef: string;
+  readonly id: string;
+  readonly source: string;
+  readonly status: string;
+  readonly surface: string;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -88,7 +104,9 @@ export interface RepoFacts {
   readonly docCliMentions?: readonly string[];
   readonly docReleaseGuides?: readonly (readonly [string, string])[];
   readonly fileImports: readonly FileImportFact[];
+  readonly frictionLessons?: readonly FrictionLessonFact[];
   readonly httpRoutes?: readonly string[];
+  readonly lockfileWorkspaceDeps?: readonly WorkspaceDepRangeFact[];
   readonly mcpTools?: readonly string[];
   readonly mutationCatalog?: MutationCatalogFact;
   readonly readMessages?: readonly string[];
@@ -97,7 +115,9 @@ export interface RepoFacts {
   readonly specTheorems?: readonly SpecTheoremFact[];
   readonly specTotals?: SpecTotalsFact;
   readonly stdlibFns: readonly string[];
+  readonly verifiedGates?: readonly string[];
   readonly versionSources: readonly VersionSourceFact[];
+  readonly workspaceDeclaredDeps?: readonly WorkspaceDepRangeFact[];
   readonly workspaceDeps: readonly (readonly [string, string])[];
   readonly workspacePkgs: readonly WorkspacePackageFact[];
 }
@@ -614,6 +634,254 @@ const collectMutationCatalog = (
   return { stale, total: MUTATIONS.length };
 };
 
+const WHITESPACE_RE = /\s/;
+
+const DEP_SECTIONS = [
+  "dependencies",
+  "devDependencies",
+  "peerDependencies",
+  "optionalDependencies",
+] as const;
+
+const normalizeWorkspaceDir = (dir: string): string => (dir === "" ? "." : dir);
+
+const isTrailingComma = (text: string, index: number): boolean => {
+  let next = index + 1;
+  while (next < text.length && WHITESPACE_RE.test(text[next] ?? "")) {
+    next += 1;
+  }
+  const lookahead = text[next];
+  return lookahead === "}" || lookahead === "]";
+};
+
+/** Strips trailing commas outside JSON strings so `bun.lock` parses cleanly. */
+export const parseJsonWithTrailingCommas = (text: string): unknown => {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i] ?? "";
+    if (inString) {
+      out += ch;
+      escaped = !escaped && ch === "\\";
+      if (!escaped && ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    }
+    if (ch === "," && isTrailingComma(text, i)) {
+      continue;
+    }
+    out += ch;
+  }
+  return JSON.parse(out) as unknown;
+};
+
+const extractSectionDeps = (
+  dir: string,
+  manifest: Record<string, unknown>
+): WorkspaceDepRangeFact[] => {
+  const out: WorkspaceDepRangeFact[] = [];
+  for (const section of DEP_SECTIONS) {
+    const record = manifest[section];
+    if (
+      typeof record !== "object" ||
+      record === null ||
+      Array.isArray(record)
+    ) {
+      continue;
+    }
+    for (const [pkg, range] of Object.entries(
+      record as Record<string, unknown>
+    )) {
+      if (typeof range === "string") {
+        out.push({ dir, pkg, range, section });
+      }
+    }
+  }
+  return out;
+};
+
+const collectLockfileSyncData = (repoRoot: string) => {
+  const lockPath = join(repoRoot, "bun.lock");
+  if (!existsSync(lockPath)) {
+    return { lockfileWorkspaceDeps: [], workspaceDeclaredDeps: [] };
+  }
+  const workspaceDeclaredDeps: WorkspaceDepRangeFact[] = [];
+  const rootPkgPath = join(repoRoot, "package.json");
+  if (existsSync(rootPkgPath)) {
+    workspaceDeclaredDeps.push(
+      ...extractSectionDeps(
+        ".",
+        readJsonFile<Record<string, unknown>>(rootPkgPath)
+      )
+    );
+  }
+  const packagesDir = join(repoRoot, "packages");
+  if (existsSync(packagesDir)) {
+    for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+      const pkgPath = join(packagesDir, entry.name, "package.json");
+      if (entry.isDirectory() && existsSync(pkgPath)) {
+        workspaceDeclaredDeps.push(
+          ...extractSectionDeps(
+            `packages/${entry.name}`,
+            readJsonFile<Record<string, unknown>>(pkgPath)
+          )
+        );
+      }
+    }
+  }
+  const lockfileWorkspaceDeps: WorkspaceDepRangeFact[] = [];
+  const parsed = parseJsonWithTrailingCommas(
+    readFileSync(lockPath, "utf8")
+  ) as { workspaces?: Record<string, Record<string, unknown>> };
+  for (const [rawDir, ws] of Object.entries(parsed.workspaces ?? {})) {
+    if (typeof ws === "object" && ws !== null) {
+      lockfileWorkspaceDeps.push(
+        ...extractSectionDeps(normalizeWorkspaceDir(rawDir), ws)
+      );
+    }
+  }
+  return { lockfileWorkspaceDeps, workspaceDeclaredDeps };
+};
+
+const collectPolicyViolationKinds = (repoRoot: string): Set<string> => {
+  const kinds = new Set<string>();
+  const path = join(repoRoot, "policy/repo-invariants.json");
+  if (!existsSync(path)) {
+    return kinds;
+  }
+  const program = readJsonFile<unknown>(path);
+  if (!Array.isArray(program)) {
+    return kinds;
+  }
+  for (const stmt of program.slice(1)) {
+    if (
+      Array.isArray(stmt) &&
+      stmt[0] === "rule" &&
+      Array.isArray(stmt[1]) &&
+      stmt[1][0] === "policy_violation" &&
+      typeof stmt[1][1] === "string"
+    ) {
+      kinds.add(stmt[1][1]);
+    }
+  }
+  return kinds;
+};
+
+const collectHistoryProbeIds = (repoRoot: string): Set<string> => {
+  const ids = new Set<string>();
+  const dir = join(repoRoot, "history/research/probes");
+  if (!existsSync(dir)) {
+    return ids;
+  }
+  for (const name of readdirSync(dir)) {
+    if (!name.endsWith(".json")) {
+      continue;
+    }
+    const entries = readJsonFile<unknown>(join(dir, name));
+    if (!Array.isArray(entries)) {
+      continue;
+    }
+    for (const entry of entries) {
+      if (typeof entry !== "object" || entry === null) {
+        continue;
+      }
+      const rec = entry as Record<string, unknown>;
+      if (typeof rec.case === "string") {
+        ids.add(rec.case);
+      }
+      if (typeof rec.feature === "string") {
+        ids.add(rec.feature);
+      }
+    }
+  }
+  return ids;
+};
+
+const isSafeRelativePath = (ref: string): boolean =>
+  ref.length > 0 && !ref.startsWith("/") && !ref.split("/").includes("..");
+
+const parseFrictionLessonAtom = (
+  atom: unknown
+): FrictionLessonFact | undefined => {
+  if (
+    !Array.isArray(atom) ||
+    atom[0] !== "friction_lesson" ||
+    atom.length < 7
+  ) {
+    return undefined;
+  }
+  const [, id, source, category, status, surface, gateRef] = atom;
+  if (
+    typeof id === "string" &&
+    typeof source === "string" &&
+    typeof category === "string" &&
+    typeof status === "string" &&
+    typeof surface === "string" &&
+    typeof gateRef === "string"
+  ) {
+    return { category, gateRef, id, source, status, surface };
+  }
+  return undefined;
+};
+
+const readFrictionLessons = (program: unknown): FrictionLessonFact[] => {
+  if (!Array.isArray(program)) {
+    return [];
+  }
+  const lessons: FrictionLessonFact[] = [];
+  for (const stmt of program.slice(1)) {
+    if (!Array.isArray(stmt) || stmt[0] !== "fact") {
+      continue;
+    }
+    for (const atom of stmt.slice(1)) {
+      const parsed = parseFrictionLessonAtom(atom);
+      if (parsed !== undefined) {
+        lessons.push(parsed);
+      }
+    }
+  }
+  return lessons;
+};
+
+const isGateVerified = (
+  ref: string,
+  repoRoot: string,
+  policyKinds: ReadonlySet<string>,
+  probeIds: ReadonlySet<string>
+): boolean => {
+  if (ref.startsWith("policy:")) {
+    return policyKinds.has(ref.slice("policy:".length));
+  }
+  if (ref.startsWith("probe:")) {
+    return probeIds.has(ref.slice("probe:".length));
+  }
+  return isSafeRelativePath(ref) && existsSync(join(repoRoot, ref));
+};
+
+const collectFrictionLedgerData = (repoRoot: string) => {
+  const ledgerPath = join(repoRoot, "policy/friction.json");
+  if (!existsSync(ledgerPath)) {
+    return { frictionLessons: [], verifiedGates: [] };
+  }
+  const frictionLessons = readFrictionLessons(
+    readJsonFile<unknown>(ledgerPath)
+  );
+  const policyKinds = collectPolicyViolationKinds(repoRoot);
+  const probeIds = collectHistoryProbeIds(repoRoot);
+  const verifiedSet = new Set<string>();
+  for (const lesson of frictionLessons) {
+    if (isGateVerified(lesson.gateRef, repoRoot, policyKinds, probeIds)) {
+      verifiedSet.add(lesson.gateRef);
+    }
+  }
+  return { frictionLessons, verifiedGates: [...verifiedSet].sort() };
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
@@ -621,6 +889,8 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const docsData = collectDocsCoverageData(repoRoot);
   const specData = collectSpecVerificationData(repoRoot);
   const mutationCatalog = collectMutationCatalog(repoRoot);
+  const lockData = collectLockfileSyncData(repoRoot);
+  const frictionData = collectFrictionLedgerData(repoRoot);
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -635,7 +905,9 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     docCliMentions: docsData.docCliMentions,
     docReleaseGuides: docsData.docReleaseGuides,
     fileImports: srcData.fileImports,
+    frictionLessons: frictionData.frictionLessons,
     httpRoutes: docsData.httpRoutes,
+    lockfileWorkspaceDeps: lockData.lockfileWorkspaceDeps,
     mcpTools: docsData.mcpTools,
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
     readMessages: collectReadMessages(repoRoot),
@@ -646,10 +918,12 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
       ? {}
       : { specTotals: specData.specTotals }),
     stdlibFns,
+    verifiedGates: frictionData.verifiedGates,
     versionSources: [
       ...pkgData.versionSources,
       ...collectCliVersionSources(repoRoot),
     ],
+    workspaceDeclaredDeps: lockData.workspaceDeclaredDeps,
     workspaceDeps: pkgData.workspaceDeps,
     workspacePkgs: pkgData.workspacePkgs,
   };
@@ -665,6 +939,39 @@ const pushUnary = (
   for (const v of values ?? []) {
     atoms.push([rel, q(v)]);
   }
+};
+
+const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
+  for (const dep of facts.workspaceDeclaredDeps ?? []) {
+    atoms.push([
+      "workspace_declared_dep",
+      q(dep.dir),
+      q(dep.section),
+      q(dep.pkg),
+      q(dep.range),
+    ]);
+  }
+  for (const dep of facts.lockfileWorkspaceDeps ?? []) {
+    atoms.push([
+      "lockfile_workspace_dep",
+      q(dep.dir),
+      q(dep.section),
+      q(dep.pkg),
+      q(dep.range),
+    ]);
+  }
+  for (const lesson of facts.frictionLessons ?? []) {
+    atoms.push([
+      "friction_lesson",
+      q(lesson.id),
+      q(lesson.source),
+      q(lesson.category),
+      q(lesson.status),
+      q(lesson.surface),
+      q(lesson.gateRef),
+    ]);
+  }
+  pushUnary(atoms, "verified_gate", facts.verifiedGates);
 };
 
 /** Encodes `RepoFacts` as Lion `fact` atoms. */
@@ -744,6 +1051,7 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
       facts.mutationCatalog.stale,
     ]);
   }
+  pushLockAndFrictionAtoms(atoms, facts);
   return atoms;
 };
 

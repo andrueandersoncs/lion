@@ -166,7 +166,8 @@
     ["non_runtime_root", ["quote", ".gitignore"]],
     ["non_runtime_root", ["quote", ".mcp.json"]],
     ["non_runtime_root", ["quote", "LICENSE"]],
-    ["non_runtime_root", ["quote", "skills-lock.json"]]
+    ["non_runtime_root", ["quote", "skills-lock.json"]],
+    ["non_runtime_root", ["quote", "vitest.config.ts"]]
   ],
   [
     "rule",

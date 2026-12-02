@@ -137,7 +137,7 @@ const shown = (ref: string, path: string): string | undefined => {
 const onDisk = (path: string): string | undefined =>
   readWorkingTreeEntry(join(REPOSITORY, path));
 
-/** Classifies root JSON config edits (`package.json`, `turbo.json`) whose diff is scoped to specific packages. */
+/** Classifies root config edits (`package.json`, `turbo.json`, `bun.lock`) whose diff is scoped to specific packages. */
 const scopedRootsOf = (
   files: readonly string[],
   packages: readonly string[],
@@ -146,7 +146,11 @@ const scopedRootsOf = (
 ): (readonly [string, readonly string[]])[] => {
   const out: (readonly [string, readonly string[]])[] = [];
   for (const file of files) {
-    if (file !== "package.json" && file !== "turbo.json") {
+    if (
+      file !== "package.json" &&
+      file !== "turbo.json" &&
+      file !== "bun.lock"
+    ) {
       continue;
     }
     const result = classifyScopedRootChange(

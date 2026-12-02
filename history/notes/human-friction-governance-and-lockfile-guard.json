@@ -1,0 +1,150 @@
+{
+  "title": "Human friction reflection, friction promotion ledger, lockfile drift policy gate, and doc-probe awareness",
+  "context": "Session reflections previously captured only agent-side development friction as ephemeral chat text, omitting friction experienced by the human reviewer (manual review catches, repeated corrections, and missing safeguards). In addition, three concrete ergonomic gaps surfaced while updating `AGENTS.md`: (1) `bun.lock` had drifted from `packages/agent/package.json`, causing `bun install --frozen-lockfile` to fail and bare `bun install` in fresh worktrees to dirty `bun.lock`; (2) `history/research/probes/build.json` checked `AGENTS.md` with a brittle verbatim English sentence and `bun run docs` gave no hint when rewritten doc files were read by history probes; and (3) there was no structured Lion sink promoting recurring human-review and agent friction lessons into verifiable automated gates.",
+  "decision": "Update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to require both Agent friction and Human friction reflections, recommend `bun install --frozen-lockfile` for fresh worktrees, and direct recurring review catches to `policy/friction.json`. Sync `bun.lock` with workspace manifests and enforce `lockfile-workspace-drift` in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` by comparing workspace `package.json` dependencies against `bun.lock`. Add `packages/site-runtime/src/doc-probes.ts` so `packages/site-runtime/build-docs.ts` reports history probes that read any rewritten generated doc file, and replace the verbatim sentence check in `history/research/probes/build.json` (`agents-md-friction-reflection-instruction`) with a resilient `string/matches?` check. Add `policy/friction.json` as a declarative Lion ledger of `friction_lesson` facts validated by `policy/repo-invariants.json` (`invalid-friction-lesson` and `unbacked-friction-gate`) so every promoted lesson must point to a real repository file, policy violation kind, or history probe.",
+  "consequences": "Every agent session surfaces actionable human-review friction alongside agent friction and promotes recurring lessons into `policy/friction.json` where Lion verifies each promoted gate actually exists. Fresh worktrees install cleanly with `bun install --frozen-lockfile` without dirtying `bun.lock`, lockfile drift fails fast in `bun run policy` on the commit that introduces it, and `bun run docs` immediately notifies authors which history probes inspect rewritten generated docs.",
+  "alternatives": [
+    {
+      "option": "Run `bun install --frozen-lockfile --dry-run` as a subprocess inside `bun run policy`",
+      "rejected": "Spawning Bun inside `policy` adds subprocess overhead and depends on external package-manager state; comparing workspace `package.json` dependency maps directly against `bun.lock`'s `workspaces` table in Lion Datalog runs in milliseconds with zero network I/O and yields kernel-verified `why` proofs."
+    },
+    {
+      "option": "Track recurring human-review lessons in an unstructured Markdown checklist",
+      "rejected": "A plain Markdown list can drift silently from the codebase; storing `friction_lesson` facts in `policy/friction.json` lets `policy/repo-invariants.json` prove that every promoted lesson is backed by a real gate that still exists."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to require both Agent friction and Human friction reflections, recommend `bun install --frozen-lockfile` for fresh worktrees, and direct recurring review catches to `policy/friction.json`.",
+      "says": {
+        "decision": "human-friction-reflection-and-frozen-install",
+        "chose": "dual-agent-human-friction-reflection-frozen-install-and-ledger",
+        "over": ["agent-only-reflection-and-unfrozen-install"],
+        "area": "docs",
+        "because": "capturing human manual-review friction alongside agent friction increases autonomy, frozen installs keep fresh worktrees clean, and linking policy/friction.json turns recurring catches into automated gates"
+      }
+    },
+    {
+      "quote": "Sync `bun.lock` with workspace manifests and enforce `lockfile-workspace-drift` in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` by comparing workspace `package.json` dependencies against `bun.lock`.",
+      "says": {
+        "decision": "declarative-lockfile-workspace-drift-policy",
+        "chose": "lion-datalog-lockfile-workspace-comparison",
+        "over": ["subprocess-frozen-install-check-in-policy"],
+        "area": "build",
+        "because": "comparing workspace package.json dependencies against bun.lock in Lion Datalog catches lockfile drift in milliseconds with kernel-verified why proofs and zero network I/O"
+      }
+    },
+    {
+      "quote": "Add `packages/site-runtime/src/doc-probes.ts` so `packages/site-runtime/build-docs.ts` reports history probes that read any rewritten generated doc file, and replace the verbatim sentence check in `history/research/probes/build.json` (`agents-md-friction-reflection-instruction`) with a resilient `string/matches?` check.",
+      "says": {
+        "decision": "doc-probe-awareness-and-resilient-prose-probe",
+        "chose": "surface-affected-probes-in-build-docs-and-regex-probe",
+        "over": ["hidden-verbatim-prose-probes"],
+        "area": "docs",
+        "because": "reporting probes that read rewritten docs prevents blind breakage when editing docs-model and resilient regex matching avoids brittle prose coupling"
+      }
+    },
+    {
+      "quote": "Add `policy/friction.json` as a declarative Lion ledger of `friction_lesson` facts validated by `policy/repo-invariants.json` (`invalid-friction-lesson` and `unbacked-friction-gate`) so every promoted lesson must point to a real repository file, policy violation kind, or history probe.",
+      "says": {
+        "decision": "declarative-friction-promotion-ledger",
+        "chose": "lion-policy-validated-friction-json",
+        "over": ["unstructured-markdown-review-checklist"],
+        "area": "process",
+        "because": "validating promoted friction lessons against real repository files, policy kinds, and history probes ensures lessons stay backed by live automated gates"
+      }
+    },
+    {
+      "quote": "Update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to require both Agent friction and Human friction reflections, recommend `bun install --frozen-lockfile` for fresh worktrees, and direct recurring review catches to `policy/friction.json`.",
+      "says": {
+        "rule": "agents-md-requires-human-friction-and-frozen-install",
+        "holds": true,
+        "statement": "`AGENTS.md` stays under 200 lines, requires both Agent and Human friction reflections, points recurring lessons to `policy/friction.json`, and recommends `bun install --frozen-lockfile`",
+        "area": "docs",
+        "predicts": [
+          {
+            "behavior": "agents-md-human-friction-and-frozen-install",
+            "is": "configured"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Sync `bun.lock` with workspace manifests and enforce `lockfile-workspace-drift` in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` by comparing workspace `package.json` dependencies against `bun.lock`.",
+      "says": {
+        "rule": "policy-enforces-lockfile-workspace-sync",
+        "holds": true,
+        "statement": "`policy/repo-invariants.json` and `packages/metrics/src/policy.ts` derive `lockfile-workspace-drift` whenever workspace `package.json` dependencies diverge from `bun.lock`",
+        "area": "build",
+        "predicts": [
+          {
+            "behavior": "policy-lockfile-workspace-drift-gate",
+            "is": "enforced"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Add `packages/site-runtime/src/doc-probes.ts` so `packages/site-runtime/build-docs.ts` reports history probes that read any rewritten generated doc file, and replace the verbatim sentence check in `history/research/probes/build.json` (`agents-md-friction-reflection-instruction`) with a resilient `string/matches?` check.",
+      "says": {
+        "rule": "docs-build-surfaces-reading-history-probes",
+        "holds": true,
+        "statement": "`packages/site-runtime/build-docs.ts` reports history probes referencing rewritten generated docs via `doc-probes.ts`, and `agents-md-friction-reflection-instruction` uses `string/matches?`",
+        "area": "docs",
+        "predicts": [
+          {
+            "behavior": "docs-build-reports-affected-probes",
+            "is": "reported"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Add `policy/friction.json` as a declarative Lion ledger of `friction_lesson` facts validated by `policy/repo-invariants.json` (`invalid-friction-lesson` and `unbacked-friction-gate`) so every promoted lesson must point to a real repository file, policy violation kind, or history probe.",
+      "says": {
+        "rule": "policy-validates-friction-promotion-ledger",
+        "holds": true,
+        "statement": "`policy/friction.json` records `friction_lesson` facts and `policy/repo-invariants.json` rejects invalid entries or promoted lessons whose backing gate does not exist",
+        "area": "process",
+        "predicts": [
+          {
+            "behavior": "policy-friction-promotion-ledger",
+            "is": "enforced"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to require both Agent friction and Human friction reflections, recommend `bun install --frozen-lockfile` for fresh worktrees, and direct recurring review catches to `policy/friction.json`.",
+      "says": {
+        "behavior": "agents-md-human-friction-and-frozen-install",
+        "is": "configured",
+        "area": "docs"
+      }
+    },
+    {
+      "quote": "Sync `bun.lock` with workspace manifests and enforce `lockfile-workspace-drift` in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` by comparing workspace `package.json` dependencies against `bun.lock`.",
+      "says": {
+        "behavior": "policy-lockfile-workspace-drift-gate",
+        "is": "enforced",
+        "area": "build"
+      }
+    },
+    {
+      "quote": "Add `packages/site-runtime/src/doc-probes.ts` so `packages/site-runtime/build-docs.ts` reports history probes that read any rewritten generated doc file, and replace the verbatim sentence check in `history/research/probes/build.json` (`agents-md-friction-reflection-instruction`) with a resilient `string/matches?` check.",
+      "says": {
+        "behavior": "docs-build-reports-affected-probes",
+        "is": "reported",
+        "area": "docs"
+      }
+    },
+    {
+      "quote": "Add `policy/friction.json` as a declarative Lion ledger of `friction_lesson` facts validated by `policy/repo-invariants.json` (`invalid-friction-lesson` and `unbacked-friction-gate`) so every promoted lesson must point to a real repository file, policy violation kind, or history probe.",
+      "says": {
+        "behavior": "policy-friction-promotion-ledger",
+        "is": "enforced",
+        "area": "process"
+      }
+    }
+  ]
+}

@@ -14,6 +14,7 @@ import {
   type Checked,
   classifyScopedRootChange,
   isRuntimeRootFile,
+  lockPackageSegments,
   matchesRepositoryScope,
   NON_RUNTIME_ROOT_FILES,
   pick,
@@ -1328,5 +1329,101 @@ describe("scoped reads_repository checks", () => {
         expect(READS_SCOPE_MAP.has(artifactsCheck)).toBe(true);
       }),
     { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "lockPackageSegments preserves scoped package names across nested bun.lock keys",
+    {
+      nest: word,
+      pkg: word,
+      scope: word,
+    },
+    ({ nest, pkg, scope }) => {
+      expect(lockPackageSegments(`@${scope}/${pkg}`)).toEqual([
+        `@${scope}/${pkg}`,
+      ]);
+      expect(
+        lockPackageSegments(`@${scope}/${pkg}/${nest}/@types/${pkg}`)
+      ).toEqual([`@${scope}/${pkg}`, nest, `@types/${pkg}`]);
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "classifyScopedRootChange scopes workspace-only, type-only, and hoisting-only bun.lock diffs while falling back on root or runtime version changes",
+    {
+      mode: element([
+        "workspace-dev-and-types-and-hoist",
+        "root-workspace-changed",
+        "shared-runtime-version-changed",
+        "lockfile-version-changed",
+      ]),
+      ws: element(["agent", "cli", "examples", "site-runtime"]),
+    },
+    ({ mode, ws }) => {
+      const known = [
+        "packages/agent",
+        "packages/cli",
+        "packages/core",
+        "packages/examples",
+        "packages/metrics",
+        "packages/site-runtime",
+      ];
+      const before = `{
+        "lockfileVersion": 1,
+        "workspaces": {
+          "": { "dependencies": { "turbo": "^2.8.20", }, },
+          "packages/${ws}": { "devDependencies": { "@types/bun": "latest", }, },
+        },
+        "packages": {
+          "@types/bun": ["@types/bun@1.4.2", "", {}, "sha"],
+          "tinyexec": ["tinyexec@1.3.1", "", {}, "sha"],
+          "vitest/tinyexec": ["tinyexec@1.3.0", "", {}, "sha"],
+          "effect": ["effect@4.1.2", "", {}, "sha"],
+        },
+      }`;
+      const afterByMode: Record<typeof mode, string> = {
+        "lockfile-version-changed": before.replace(
+          '"lockfileVersion": 1',
+          '"lockfileVersion": 2'
+        ),
+        "root-workspace-changed": before.replace(
+          '"turbo": "^2.8.20"',
+          '"turbo": "^2.9.0"'
+        ),
+        "shared-runtime-version-changed": before.replace(
+          '"effect@4.1.2"',
+          '"effect@4.2.0"'
+        ),
+        "workspace-dev-and-types-and-hoist": `{
+          "lockfileVersion": 1,
+          "workspaces": {
+            "": { "dependencies": { "turbo": "^2.8.20", }, },
+            "packages/${ws}": { "devDependencies": { "@types/bun": "latest", "vitest": "^5.0.1", }, },
+          },
+          "packages": {
+            "@types/bun": ["@types/bun@1.4.5", "", {}, "sha"],
+            "tinyexec": ["tinyexec@1.3.0", "", {}, "sha"],
+            "nypm/tinyexec": ["tinyexec@1.3.1", "", {}, "sha"],
+            "effect": ["effect@4.1.2", "", {}, "sha"],
+          },
+        }`,
+      };
+      const result = classifyScopedRootChange(
+        "bun.lock",
+        before,
+        afterByMode[mode],
+        known
+      );
+      if (mode === "workspace-dev-and-types-and-hoist") {
+        expect(result).toEqual({
+          packages: [`packages/${ws}`, "packages/metrics"].sort(),
+          scoped: true,
+        });
+      } else {
+        expect(result).toEqual({ scoped: false });
+      }
+    },
+    { arbitrary: { runs: 40 } }
   );
 });
