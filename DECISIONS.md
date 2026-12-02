@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 365 questions have been decided, 185 records explain them, and of what the records assert, 990 hold when Lion is run, 0 are broken, 536 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 366 questions have been decided, 186 records explain them, and of what the records assert, 994 hold when Lion is run, 0 are broken, 537 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -371,6 +371,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`post-merge-ff-sentinel-guard`](#post-merge-ff-sentinel-guard) | `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep` | [Skip post-merge generated regeneration on fast-forward pulls and clear stale sentinels before merge-main](#post-merge-ff-sentinel-guard) |
 | 2026-12-02 | [`friction-ledger-semantic-union-merge`](#friction-ledger-semantic-union-merge) | `semantic-id-keyed-union-in-lion-generated` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
 | 2026-12-02 | [`plan-validates-outer-notes-schema`](#plan-validates-outer-notes-schema) | `validate-notes-against-history-core` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
+| 2026-12-02 | [`turbo-build-test-exclusions-and-duplicate-key-policy`](#turbo-build-test-exclusions-and-duplicate-key-policy) | `turbo-build-test-exclusions-and-policy-gates` | [Exclude test files from Turbo build inputs and enforce turbo.json duplicate-key and test-exclusion invariants in Lion policy](#turbo-build-test-exclusions-and-duplicate-key-policy) |
 
 <a id="program-representation"></a>
 
@@ -8535,3 +8536,35 @@ Recorded 2026-12-02 in `history/notes/plan-notes-schema-and-friction-union-merge
 Now: `validate-notes-against-history-core`.
 
 - 2026-12-02 `plan-validates-outer-notes-schema`: `validate-notes-against-history-core` over `validate-says-only`: "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys." (`plan-notes-schema-and-friction-union-merge.json`)
+
+<a id="turbo-build-test-exclusions-and-duplicate-key-policy"></a>
+
+## turbo-build-test-exclusions-and-duplicate-key-policy
+
+Now: `turbo-build-test-exclusions-and-policy-gates`.
+
+- 2026-12-02 `turbo-build-test-exclusions-and-duplicate-key-policy`: `turbo-build-test-exclusions-and-policy-gates` over `root-build-only-without-policy`: "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key. Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`." (`turbo-build-test-exclusions-and-duplicate-key-policy.json`)
+
+<a id="turbo-build-test-exclusions-and-duplicate-key-policy"></a>
+
+### Exclude test files from Turbo build inputs and enforce turbo.json duplicate-key and test-exclusion invariants in Lion policy
+
+Recorded 2026-12-02 in `history/notes/turbo-build-test-exclusions-and-duplicate-key-policy.json`.
+
+**Context.** Editing a test-only file such as `packages/core/src/logic/tests/waiting.test.ts` invalidated `@lionlang/core#build` (which hashed 149 test files out of 316 inputs, and 228 test files across all 10 packages) and cascaded unnecessary rebuilds of `@lionlang/ui`, `@lionlang/cli`, and `@lionlang/site-runtime` during every pre-commit `bunx turbo build`. Inspection of `turbo.json` also uncovered a duplicate `"docs"` task key left by concurrent merges that `JSON.parse` silently shadowed.
+
+**Decision.** Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key. Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`.
+
+**Consequences.** Test-only edits keep `@lionlang/core#build` and all downstream package builds at 0 hashed test inputs and Turbo cache hits (removing 228 test files from build hashes across the monorepo), while `bun run policy` permanently prevents duplicate JSON keys or test-hashing regressions in `turbo.json` with kernel-verified `why` proofs.
+
+**Alternatives considered.**
+
+- Exclude test files only in `tasks.build` without `@lionlang/site-runtime#build` or policy enforcement. In Turborepo, package-specific task entries like `@lionlang/site-runtime#build` do not inherit root `tasks.build.inputs`, and without a declarative policy gate future merges could re-introduce duplicate keys or drop test exclusions silently.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `turbo-build-test-exclusions-and-duplicate-key-policy`: `turbo-build-test-exclusions-and-policy-gates`. "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key. Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
+- Holds when Lion is run: rule `turbo-build-excludes-tests-and-no-duplicate-keys` holds. "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key."
+- Holds when Lion is run: rule `policy-enforces-turbo-build-and-duplicate-keys` holds. "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."
+- Holds when Lion is run: `turbo-build-excludes-tests-and-unique-keys` is `clean`. "Exclude test files (`"$TURBO_DEFAULT$"`, `"!src/**/*.test.ts"`, `"!src/**/*.test.tsx"`, `"!src/**/tests/**"`) from `inputs` on both `tasks.build` and `tasks["@lionlang/site-runtime#build"]` in `turbo.json`, and remove the duplicate `"docs"` key."
+- Holds when Lion is run: `policy-enforces-turbo-build-and-duplicate-keys` is `enforced`. "Export `findDuplicateJsonKeys` in `packages/metrics/src/policy.ts`, emit `turbo_duplicate_key` and `turbo_build_task` facts into `policy/repo-invariants.json` with `turbo-duplicate-key` and `turbo-build-hashes-tests` violation rules, add property-based tests in `packages/metrics/src/tests/policy.test.ts`, and promote both lessons in `policy/friction.json`."

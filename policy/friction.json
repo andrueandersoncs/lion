@@ -217,6 +217,24 @@
       "promoted",
       "packages/metrics/src/affected-cli.ts",
       "probe:affected-parallel-progress-streaming"
+    ],
+    [
+      "friction_lesson",
+      "turbo-build-cache-test-invalidation",
+      "agent",
+      "build",
+      "promoted",
+      "turbo.json",
+      "policy:turbo-build-hashes-tests"
+    ],
+    [
+      "friction_lesson",
+      "turbo-json-duplicate-task-keys",
+      "agent",
+      "build",
+      "promoted",
+      "turbo.json",
+      "policy:turbo-duplicate-key"
     ]
   ]
 ]
