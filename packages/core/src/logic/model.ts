@@ -266,7 +266,7 @@ const substitute = (value: unknown, vars: Vars) =>
 
 /** What a `why` gives for an answer: the explanation tree of its ground row. */
 const hasUnbound = (value: unknown, vars: Vars): boolean => {
-  if ((!((value instanceof LogicValue)) || isQuestion(value)) || isForm(value, "some")) {
+  if (((!((value instanceof LogicValue)) || isQuestion(value)) || isForm(value, "some")) || ((value instanceof DeferredCall) && (value.callee === "lambda"))) {
     return false;
   }
   if (value instanceof LogicVariable) {

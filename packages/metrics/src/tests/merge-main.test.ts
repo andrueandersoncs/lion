@@ -1,0 +1,192 @@
+import { describe, expect, it } from "@effect/vitest";
+import { Arbitrary, Schema } from "effect";
+import {
+  BASE_VITEST_TIMEOUT_MS,
+  computeSharedVitestConfig,
+  MAX_LOAD_SCALE,
+} from "../../../../vitest.shared.ts";
+import {
+  evaluateMergeReadiness,
+  findMainWorktree,
+  type InProgressGitOp,
+  parseWorktreeList,
+  type WorktreeGitState,
+} from "../merge-main.ts";
+
+const int = (minimum: number, maximum: number) =>
+  Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
+const bool = Arbitrary.schema(Schema.Boolean);
+const branchName = Arbitrary.schema(
+  Schema.String.check(
+    Schema.isMinLength(3),
+    Schema.isMaxLength(24),
+    Schema.isPattern(/^[a-z][a-z0-9_-]*$/)
+  )
+);
+
+describe("shared Vitest load-scaled timeout configuration", () => {
+  it.prop(
+    "scales testTimeout monotonically with host load ratio and traceScale, and throttles maxWorkers only when load ratio exceeds 1.5",
+    {
+      cpuCount: int(1, 32),
+      deltaLoad: int(1, 32),
+      load1m: int(0, 64),
+      traceScale: int(1, 4),
+    },
+    ({ cpuCount, deltaLoad, load1m, traceScale }) => {
+      const low = computeSharedVitestConfig(
+        load1m,
+        cpuCount,
+        BASE_VITEST_TIMEOUT_MS,
+        MAX_LOAD_SCALE,
+        1
+      );
+      const higherLoad = computeSharedVitestConfig(
+        load1m + deltaLoad,
+        cpuCount,
+        BASE_VITEST_TIMEOUT_MS,
+        MAX_LOAD_SCALE,
+        1
+      );
+      const traced = computeSharedVitestConfig(
+        load1m,
+        cpuCount,
+        BASE_VITEST_TIMEOUT_MS,
+        MAX_LOAD_SCALE,
+        traceScale
+      );
+
+      expect(low.fsModuleCache).toBe(true);
+      expect(low.testTimeout).toBeGreaterThanOrEqual(BASE_VITEST_TIMEOUT_MS);
+      expect(low.testTimeout).toBeLessThanOrEqual(
+        BASE_VITEST_TIMEOUT_MS * MAX_LOAD_SCALE
+      );
+      expect(higherLoad.testTimeout).toBeGreaterThanOrEqual(low.testTimeout);
+      expect(traced.testTimeout).toBeGreaterThanOrEqual(low.testTimeout);
+
+      const loadRatio = load1m / cpuCount;
+      if (loadRatio > 1.5) {
+        expect(low.maxWorkers).toBeDefined();
+        expect(low.maxWorkers).toBeGreaterThanOrEqual(2);
+      } else {
+        expect(low.maxWorkers).toBeUndefined();
+      }
+    },
+    { arbitrary: { runs: 80 } }
+  );
+});
+
+describe("worktree-safe merge-main parser and readiness guard", () => {
+  it.prop(
+    "parses git worktree list --porcelain and finds the non-bare main worktree",
+    {
+      featureBranch: branchName,
+      hasBare: bool,
+      hasDetached: bool,
+    },
+    ({ featureBranch, hasBare, hasDetached }) => {
+      const safeFeature =
+        featureBranch === "main" ? "feature_branch" : featureBranch;
+      const blocks: string[] = [];
+      if (hasBare) {
+        blocks.push("worktree /tmp/repo.git\nbare");
+      }
+      blocks.push(
+        "worktree /tmp/repo-main\nHEAD aaaaaaa\nbranch refs/heads/main"
+      );
+      blocks.push(
+        `worktree /tmp/repo-feat\nHEAD bbbbbbb\nbranch refs/heads/${safeFeature}`
+      );
+      if (hasDetached) {
+        blocks.push("worktree /tmp/repo-det\nHEAD ccccccc\ndetached");
+      }
+
+      const entries = parseWorktreeList(blocks.join("\n\n"));
+      expect(entries.length).toBe(blocks.length);
+      const mainWt = findMainWorktree(entries, "main");
+      expect(mainWt?.path).toBe("/tmp/repo-main");
+      expect(mainWt?.branch).toBe("main");
+      expect(mainWt?.bare).toBe(false);
+    },
+    { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "marks merge-main ready iff both current feature worktree and main worktree are clean, unlocked, and have no active git op",
+    {
+      currentDirty: bool,
+      currentLocked: bool,
+      currentOp: int(0, 3),
+      mainDirty: bool,
+      mainLocked: bool,
+      mainMissing: bool,
+      mainOp: int(0, 3),
+      onMain: bool,
+    },
+    ({
+      currentDirty,
+      currentLocked,
+      currentOp,
+      mainDirty,
+      mainLocked,
+      mainMissing,
+      mainOp,
+      onMain,
+    }) => {
+      const ops: readonly (InProgressGitOp | undefined)[] = [
+        undefined,
+        "merge",
+        "rebase",
+        "cherry-pick",
+      ];
+      const cOp = ops[currentOp];
+      const mOp = ops[mainOp];
+
+      const current: WorktreeGitState = {
+        branch: onMain ? "main" : "feature-work",
+        dirtyFiles: currentDirty ? ["M foo.ts"] : [],
+        inProgressOp: cOp,
+        indexLocked: currentLocked,
+        mergeHead: cOp === "merge" ? "1234567890abcdef" : undefined,
+        path: "/tmp/wt-feature",
+      };
+      const main: WorktreeGitState | undefined = mainMissing
+        ? undefined
+        : {
+            branch: "main",
+            dirtyFiles: mainDirty ? ["M bar.ts"] : [],
+            inProgressOp: mOp,
+            indexLocked: mainLocked,
+            mergeHead: mOp === "merge" ? "abcdef1234567890" : undefined,
+            path: "/tmp/wt-main",
+          };
+
+      const res = evaluateMergeReadiness({ current, main });
+      const expectedReady =
+        !(onMain || currentDirty || currentLocked) &&
+        cOp === undefined &&
+        !mainMissing &&
+        !mainDirty &&
+        !mainLocked &&
+        mOp === undefined;
+
+      expect(res.ready).toBe(expectedReady);
+      if (expectedReady) {
+        expect(res.blockers).toEqual([]);
+      } else {
+        expect(res.blockers.length).toBeGreaterThan(0);
+      }
+      if (!mainMissing && mOp !== undefined) {
+        expect(res.blockers.some((b) => b.code === "main-in-progress-op")).toBe(
+          true
+        );
+      }
+      if (onMain) {
+        expect(res.blockers.some((b) => b.code === "on-main-branch")).toBe(
+          true
+        );
+      }
+    },
+    { arbitrary: { runs: 100 } }
+  );
+});

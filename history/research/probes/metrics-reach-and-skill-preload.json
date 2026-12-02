@@ -1,0 +1,71 @@
+[
+  {
+    "case": "metrics-git-reach-scoping",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "tracer", ["repo/read", "packages/metrics/src/reach-trace.ts"]],
+      ["define", "reach", ["repo/read", "packages/metrics/src/reach.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "tracer", "invocations"],
+            ["string/includes", "reach", "export const touchesRepository"],
+            ["string/includes", "reach", "touchesRepository(root, traced"]
+          ],
+          ["quote", "repository-scoped"]
+        ],
+        ["else", ["quote", "any-git-command"]]
+      ]
+    ]
+  },
+  {
+    "case": "reasoning-skill-core-preload",
+    "area": "tests",
+    "program": [
+      "begin",
+      ["define", "lionHelper", ["repo/read", "packages/metrics/src/lion.ts"]],
+      ["define", "test", ["repo/read", "packages/metrics/src/tests/reasoning-skill.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "lionHelper", "export const preloadDatabase"],
+            ["string/includes", "lionHelper", "export const cloneDatabase"],
+            ["string/includes", "test", "preloadDatabase"],
+            ["string/includes", "test", "cloneDatabase"],
+            ["string/includes", "test", "scaledTestTimeout"]
+          ],
+          ["quote", "preloaded-clone"]
+        ],
+        ["else", ["quote", "fresh-each-run"]]
+      ]
+    ]
+  },
+  {
+    "case": "research-skill-core-preload",
+    "area": "tests",
+    "program": [
+      "begin",
+      ["define", "lionHelper", ["repo/read", "packages/metrics/src/lion.ts"]],
+      ["define", "test", ["repo/read", "packages/metrics/src/tests/research-skill.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "lionHelper", "export const preloadDatabase"],
+            ["string/includes", "lionHelper", "export const cloneDatabase"],
+            ["string/includes", "test", "preloadDatabase"],
+            ["string/includes", "test", "cloneDatabase"]
+          ],
+          ["quote", "preloaded-clone"]
+        ],
+        ["else", ["quote", "fresh-each-run"]]
+      ]
+    ]
+  }
+]

@@ -285,6 +285,38 @@
     "query",
     ["unjudged", "?candidate"]
   ],
+  "Every run: ideas breaking composability (Goal #1)": [
+    "query",
+    ["breaks_composability", "?candidate", "?what", "?scope", "?technique"],
+    {
+      "order": ["candidate", "what"]
+    }
+  ],
+  "Every run: ideas with unmitigated dual-path complexity (Goal #2)": [
+    "query",
+    ["unmitigated_complexity", "?candidate", "?what", "?technique"],
+    {
+      "order": ["candidate", "what"]
+    }
+  ],
+  "Every run: ideas requiring a threshold or opt-in gate": [
+    "query",
+    ["needs_gate", "?candidate", "?feature", "?how"],
+    {
+      "order": ["candidate", "feature"]
+    }
+  ],
+  "Every run: worth-adopting candidates with NO recorded caveats or Lion-impact tradeoffs": [
+    "query",
+    [
+      "and",
+      ["unexamined_adoption", "?candidate"],
+      ["weighed_in", "?candidate", "?run"]
+    ],
+    {
+      "order": ["run", "candidate"]
+    }
+  ],
   "TufaZip: verdicts": [
     "query",
     [

@@ -1,0 +1,22 @@
+[
+  "begin",
+  ["relation", "passage", ["id", "body"], { "key": ["id"] }],
+  [
+    "fact",
+    ["passage", "p1", "breach of contract notice"],
+    ["passage", "p2", "merger antitrust review"],
+    ["passage", "p3", "receive the contract notice today"]
+  ],
+  {
+    "exact_substring_hits": [
+      "find",
+      "?id",
+      ["and", ["passage", "?id", "?b"], ["string/includes", "?b", "breach"]]
+    ],
+    "typo_substring_hits": [
+      "find",
+      "?id",
+      ["and", ["passage", "?id", "?b"], ["string/includes", "?b", "recieve"]]
+    ]
+  }
+]

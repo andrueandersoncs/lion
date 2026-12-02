@@ -143,6 +143,41 @@
       ]
     },
     {
+      "name": "STRICT_BOOLEAN_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        "boolean/and",
+        "boolean/or"
+      ]
+    },
+    {
+      "name": "STRICT_READ_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        "repo/read",
+        "repo/json"
+      ]
+    },
+    {
+      "name": "STRICT_GUARD_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        "repo/files",
+        "array/length",
+        "array/empty?",
+        "array/includes?"
+      ]
+    },
+    {
       "name": "q",
       "export": false,
       "afterFunctions": true,
@@ -2793,6 +2828,100 @@
           ["array/make", "shared_write", "?b", "?i1", "?_"],
           ["array/make", "shared_write", "?b", "?i2", "?wop"],
           ["array/make", ["quote", "number/lessThan"], "?i1", "?i2"]
+        ],
+        [
+          "rel",
+          "strict_boolean_guard",
+          "at",
+          "op"
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "strict_boolean_guard",
+            "?b",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?b",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "in"
+            ],
+            "?op",
+            [
+              "q",
+              "STRICT_BOOLEAN_OPS"
+            ]
+          ],
+          [
+            "notQuoted",
+            "?b"
+          ],
+          [
+            "array/make",
+            "inside",
+            "?rd",
+            "?b"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?rd",
+            "?read_op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "in"
+            ],
+            "?read_op",
+            [
+              "q",
+              "STRICT_READ_OPS"
+            ]
+          ],
+          [
+            "array/make",
+            "inside",
+            "?gd",
+            "?b"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?gd",
+            "?guard_op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "in"
+            ],
+            "?guard_op",
+            [
+              "q",
+              "STRICT_GUARD_OPS"
+            ]
+          ]
         ]
       ]
     }
@@ -3968,6 +4097,26 @@
                   ["array/make", "array/make", "?p", "?op"],
                   ["array/make", "shared_toctou_race", "?p", "?op"]
                 ]
+              ],
+              [
+                "kv",
+                "strictBooleanGuard",
+                [
+                  "array/make",
+                  "find",
+                  [
+                    "array/make",
+                    "array/make",
+                    "?p",
+                    "?op"
+                  ],
+                  [
+                    "array/make",
+                    "strict_boolean_guard",
+                    "?p",
+                    "?op"
+                  ]
+                ]
               ]
             ]
           ]
@@ -4476,7 +4625,7 @@
                 [
                   "as",
                   "raw",
-                  "{\n        readonly bareVarFact: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly listAsCall: [string, string][];\n        readonly mixedAgg: [string, string][];\n        readonly multiGoal: [string, string][];\n        readonly proseClaim: [string, string][];\n        readonly proxyLength: [string, string][];\n        readonly sharedRace: [string, string][];\n        readonly unclosedResource: [string, string][];\n      }"
+                  "{\n        readonly bareVarFact: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly listAsCall: [string, string][];\n        readonly mixedAgg: [string, string][];\n        readonly multiGoal: [string, string][];\n        readonly proseClaim: [string, string][];\n        readonly proxyLength: [string, string][];\n        readonly sharedRace: [string, string][];\n        readonly strictBooleanGuard: [string, string][];\n        readonly unclosedResource: [string, string][];\n      }"
                 ]
               ],
               [
@@ -4812,6 +4961,36 @@
                           "lambda",
                           ["_at", "op"],
                           ["template", ["quote", "shared-toctou-race: shared interface block performs a read-then-write or multiple writes ("], "op", ["quote", "); keep shared mutations to a single atomic step."]]
+                        ]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "pairWarnings",
+                        [
+                          ".",
+                          "found",
+                          "strictBooleanGuard"
+                        ],
+                        [
+                          "lambda",
+                          [
+                            "_at",
+                            "op"
+                          ],
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "strict-boolean-guard: "
+                            ],
+                            "op",
+                            [
+                              "quote",
+                              " evaluates all arguments eagerly alongside a file/collection guard and repo/read; use short-circuiting \"and\"/\"or\" instead."
+                            ]
+                          ]
                         ]
                       ]
                     ]

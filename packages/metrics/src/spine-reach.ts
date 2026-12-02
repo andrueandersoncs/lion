@@ -5,22 +5,33 @@
  * affected tests using Lion's iterative semi-join pushdown without hydrating
  * spilled spines into memory (`hydratedSpines.size === 0`).
  */
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { ObjectStoreBlockStore } from "@lionlang/core/logic/object-store";
-import { type BlockStore, MemoryBlockStore } from "@lionlang/core/logic/prolly";
+import {
+  type BlockStore,
+  MemoryBlockStore,
+  type ProllyOptions,
+} from "@lionlang/core/logic/prolly";
 import {
   type LsmSpine,
   loadSpineFromObjectStore,
   saveSpineToObjectStore,
   spillRelation,
 } from "@lionlang/core/logic/spine";
+import { valueKey } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { FsObjectStore } from "../../cli/src/storage.ts";
-import type { ReachMap } from "./affected.ts";
+import {
+  matchesRepositoryScope,
+  READS_SCOPE_MAP,
+  type ReachMap,
+  RUNS_PROBES_TESTS,
+} from "./affected.ts";
 
 export interface ReachTestMeta {
   readonly package: string;
@@ -32,10 +43,31 @@ export interface SpilledReachIndex {
   readonly blockStore: BlockStore;
   readonly commit?: string;
   readonly db: LogicDatabase;
+  readonly fingerprint?: string;
   readonly repoTests: readonly string[];
   readonly spilledRelations: readonly string[];
   readonly testsMeta?: readonly ReachTestMeta[];
 }
+
+/** Deterministic content fingerprint of a `ReachMap` (commit + sorted test reach entries). */
+export const mapFingerprint = (map: ReachMap): string => {
+  const sorted = [...map.tests].sort(
+    (a, b) => Number(a.test > b.test) - Number(a.test < b.test)
+  );
+  return createHash("sha256")
+    .update(JSON.stringify({ commit: map.commit, tests: sorted }))
+    .digest("hex");
+};
+
+/** Returns true iff a persisted `LsmSpine` index matches `map`'s commit and content fingerprint. */
+export const isSpilledIndexFresh = (
+  index: Pick<SpilledReachIndex, "commit" | "fingerprint"> | undefined,
+  map: ReachMap
+): boolean =>
+  index !== undefined &&
+  index.commit === map.commit &&
+  index.fingerprint !== undefined &&
+  index.fingerprint === mapFingerprint(map);
 
 export interface SpilledReachResult {
   readonly hydratedSpines: number;
@@ -74,24 +106,44 @@ const REACH_SCHEMA: readonly unknown[] = [
   ],
 ];
 
-const collectReachFacts = (map: ReachMap) => {
-  const facts: unknown[] = [];
+/** Default memtable floor for bulk reach-map spilling (avoids tiny-run compactions). */
+export const DEFAULT_REACH_MEMTABLE_LIMIT = 4096;
+
+/** Coarse Prolly chunk bounds for reach-map spines (~100x fewer disk blocks than 32-entry chunks). */
+export const DEFAULT_REACH_PROLLY_OPTIONS: ProllyOptions = {
+  minChunkEntries: 128,
+  targetChunkEntries: 512,
+};
+
+const populateReachFacts = (db: LogicDatabase, map: ReachMap): string[] => {
+  const fileSet = db.facts.get("reached_file");
+  const fnSet = db.facts.get("reached_fn");
+  const pkgSet = db.facts.get("reached_pkg");
   const repoTests: string[] = [];
   for (const entry of map.tests) {
     if (entry.repository) {
       repoTests.push(entry.test);
     }
-    for (const file of entry.reaches) {
-      facts.push(["reached_file", q(file), q(entry.test)]);
+    if (fileSet !== undefined) {
+      for (const file of entry.reaches) {
+        const tuple = [file, entry.test] as const;
+        fileSet.addKeyed(valueKey(tuple), tuple);
+      }
     }
-    for (const pkg of entry.packages) {
-      facts.push(["reached_pkg", q(pkg), q(entry.test)]);
+    if (pkgSet !== undefined) {
+      for (const pkg of entry.packages) {
+        const tuple = [pkg, entry.test] as const;
+        pkgSet.addKeyed(valueKey(tuple), tuple);
+      }
     }
-    for (const [file, fn] of entry.functions ?? []) {
-      facts.push(["reached_fn", q(file), q(fn), q(entry.test)]);
+    if (fnSet !== undefined) {
+      for (const [file, fn] of entry.functions ?? []) {
+        const tuple = [file, fn, entry.test] as const;
+        fnSet.addKeyed(valueKey(tuple), tuple);
+      }
     }
   }
-  return { facts, repoTests: [...new Set(repoTests)].sort() };
+  return [...new Set(repoTests)].sort();
 };
 
 /**
@@ -104,24 +156,27 @@ export const buildSpilledReachIndex = (
   options: {
     readonly blockStore?: BlockStore;
     readonly memtableLimit?: number;
+    readonly prollyOptions?: ProllyOptions;
   } = {}
 ): Effect.Effect<SpilledReachIndex, unknown> =>
   Effect.gen(function* () {
     const blockStore = options.blockStore ?? new MemoryBlockStore();
-    const memtableLimit = options.memtableLimit ?? 32;
+    const prollyOptions = options.prollyOptions ?? DEFAULT_REACH_PROLLY_OPTIONS;
     const db = new LogicDatabase();
-    const { facts, repoTests } = collectReachFacts(map);
-    const setup: unknown[] = [
-      "begin",
-      ...REACH_SCHEMA,
-      ...(facts.length > 0 ? [["fact", ...facts]] : []),
-    ];
-    yield* run(setup, stdlib, { database: db });
+    yield* run(["begin", ...REACH_SCHEMA], stdlib, { database: db });
+    const repoTests = populateReachFacts(db, map);
 
     const spilledRelations: string[] = [];
     for (const rel of ["reached_file", "reached_fn", "reached_pkg"]) {
-      if ((db.facts.get(rel)?.size ?? 0) > 0) {
-        yield* spillRelation(db, rel, blockStore, { memtableLimit });
+      const rowCount = db.facts.get(rel)?.size ?? 0;
+      if (rowCount > 0) {
+        const memtableLimit =
+          options.memtableLimit ??
+          Math.max(DEFAULT_REACH_MEMTABLE_LIMIT, rowCount);
+        yield* spillRelation(db, rel, blockStore, {
+          memtableLimit,
+          prollyOptions,
+        });
         spilledRelations.push(rel);
       }
     }
@@ -130,6 +185,7 @@ export const buildSpilledReachIndex = (
       blockStore,
       commit: map.commit,
       db,
+      fingerprint: mapFingerprint(map),
       repoTests,
       spilledRelations,
       testsMeta: map.tests.map((t) => ({
@@ -144,6 +200,7 @@ const META_FILE = "meta.json";
 
 interface PersistedReachMeta {
   readonly commit: string;
+  readonly fingerprint?: string;
   readonly repoTests: readonly string[];
   readonly spilledRelations: readonly string[];
   readonly testsMeta: readonly ReachTestMeta[];
@@ -156,7 +213,10 @@ interface PersistedReachMeta {
 export const saveSpilledReachIndex = (
   map: ReachMap,
   dir: string,
-  options: { readonly memtableLimit?: number } = {}
+  options: {
+    readonly memtableLimit?: number;
+    readonly prollyOptions?: ProllyOptions;
+  } = {}
 ): Effect.Effect<SpilledReachIndex, unknown> =>
   Effect.gen(function* () {
     mkdirSync(dir, { recursive: true });
@@ -167,6 +227,9 @@ export const saveSpilledReachIndex = (
       ...(options.memtableLimit === undefined
         ? {}
         : { memtableLimit: options.memtableLimit }),
+      ...(options.prollyOptions === undefined
+        ? {}
+        : { prollyOptions: options.prollyOptions }),
     });
     for (const rel of index.spilledRelations) {
       const spine = index.db.spines.get(rel) as LsmSpine | undefined;
@@ -176,6 +239,9 @@ export const saveSpilledReachIndex = (
     }
     const meta: PersistedReachMeta = {
       commit: map.commit,
+      ...(index.fingerprint === undefined
+        ? {}
+        : { fingerprint: index.fingerprint }),
       repoTests: index.repoTests,
       spilledRelations: index.spilledRelations,
       testsMeta: index.testsMeta ?? [],
@@ -216,6 +282,9 @@ export const loadSpilledReachIndex = (
       blockStore,
       commit: meta.commit,
       db,
+      ...(meta.fingerprint === undefined
+        ? {}
+        : { fingerprint: meta.fingerprint }),
       repoTests: meta.repoTests,
       spilledRelations: meta.spilledRelations,
       testsMeta: meta.testsMeta,
@@ -233,6 +302,31 @@ const addHits = (
     }
   });
 
+const repoTestMatches = (
+  test: string,
+  files: readonly string[],
+  probePaths: readonly string[] | undefined
+): boolean => {
+  if (files.length === 0) {
+    return false;
+  }
+  const staticScopes = READS_SCOPE_MAP.get(test);
+  const runsProbes = RUNS_PROBES_TESTS.has(test);
+  if (
+    (staticScopes === undefined && !runsProbes) ||
+    (runsProbes && probePaths === undefined)
+  ) {
+    return true;
+  }
+  const allScopes = [
+    ...(staticScopes ?? []),
+    ...(runsProbes ? (probePaths ?? []) : []),
+  ];
+  return files.some((file) =>
+    allScopes.some((scope) => matchesRepositoryScope(file, scope))
+  );
+};
+
 /**
  * Finds tests reaching any of `changedFiles` (or `changedFunctions` when given)
  * by running a Lion `in` + semi-join query pushed straight into `LsmSpine`
@@ -244,10 +338,21 @@ export const querySpilledAffected = (
     readonly files: readonly string[];
     readonly functions?: readonly (readonly [string, string])[];
     readonly packages?: readonly string[];
+    readonly probePaths?: readonly string[];
   }
 ): Effect.Effect<SpilledReachResult, unknown> =>
   Effect.gen(function* () {
-    const picked = new Set<string>(index.repoTests);
+    const changedFiles = [
+      ...new Set([
+        ...query.files,
+        ...(query.functions ?? []).map(([file]) => file),
+      ]),
+    ];
+    const picked = new Set<string>(
+      index.repoTests.filter((test) =>
+        repoTestMatches(test, changedFiles, query.probePaths)
+      )
+    );
 
     if (query.files.length > 0) {
       yield* addHits(

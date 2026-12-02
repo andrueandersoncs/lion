@@ -20,7 +20,6 @@ export const STATIC_GENERATED_FILES: ReadonlySet<string> = new Set([
   "docs/docs.html",
   "docs/index.html",
   "docs/lion-artifact-runtime.js",
-  "docs/lion-ui.js",
   "docs/lion-worker.js",
   "docs/llms-full.txt",
   "docs/llms.txt",

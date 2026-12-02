@@ -12,11 +12,12 @@
  * would skip a test that catches it.
  */
 
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync, readlinkSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { evaluate, type Lion } from "./lion.ts";
 import { DEFAULT_TESTS, type Mutation } from "./mutation.ts";
+import { parseJsonWithTrailingCommas } from "./policy.ts";
 
 /** What one test file reached when it last ran. */
 export interface Reached {
@@ -33,6 +34,8 @@ export interface Reached {
   readonly reaches: readonly string[];
   /** Whether it ran git, and so may read any file. */
   readonly repository: boolean;
+  /** Optional repository path scopes when a repository-reading test only inspects specific paths. */
+  readonly scopes?: readonly string[];
   /** How long it took, in seconds. */
   readonly seconds: number;
   /** Its path from the repository root. */
@@ -60,8 +63,59 @@ export interface Change {
   readonly files: readonly string[];
   readonly functions?: readonly (readonly [string, string])[];
   readonly id: string;
+  /** Root JSON config files whose diff is scoped to specific workspace packages instead of every test. */
+  readonly scopedRoot?: readonly (readonly [string, readonly string[]])[];
   readonly whole?: readonly string[];
 }
+
+/**
+ * Declarative 3-way merge specification evaluated directly by `affected.json`:
+ * a test/mutation/rule is picked for `id` iff it is picked by `conflict`
+ * (conflict resolutions, regenerated outputs, or manual merge edits) OR picked
+ * by BOTH `head` and `other` (cross-branch semantic interaction).
+ */
+export interface MergeSpec {
+  readonly conflict: string;
+  readonly head: string;
+  readonly id: string;
+  readonly other: string;
+}
+
+/** File partition for a live 2-parent merge commit. */
+export interface MergeFileSets {
+  readonly conflict: readonly string[];
+  readonly head: readonly string[];
+  readonly other: readonly string[];
+}
+
+/**
+ * Classifies files in a live 2-parent merge commit into:
+ * - `conflict`: files whose working-tree/staged bytes differ from BOTH `HEAD`
+ *   and `MERGE_HEAD` (conflict resolutions, regenerated outputs, manual edits),
+ *   plus any untracked files.
+ * - `head`: files changed on `HEAD` since `merge-base(HEAD, MERGE_HEAD)`.
+ * - `other`: files changed on `MERGE_HEAD` since `merge-base(HEAD, MERGE_HEAD)`.
+ */
+export const classifyMergeFiles = (input: {
+  readonly headToWt: readonly string[];
+  readonly mergeBaseToHead: readonly string[];
+  readonly mergeBaseToMergeHead: readonly string[];
+  readonly mergeHeadToWt: readonly string[];
+  readonly untracked?: readonly string[];
+}): MergeFileSets => {
+  const mergeHeadChanged = new Set(input.mergeHeadToWt);
+  const conflict = new Set<string>(input.untracked ?? []);
+  for (const file of input.headToWt) {
+    if (mergeHeadChanged.has(file)) {
+      conflict.add(file);
+    }
+  }
+  return {
+    conflict: [...conflict].sort(),
+    head: [...new Set(input.mergeBaseToHead)].sort(),
+    other: [...new Set(input.mergeBaseToMergeHead)].sort(),
+  };
+};
 
 /**
  * A mutation as the rules see it: the file it breaks and the tests that
@@ -113,8 +167,420 @@ const RULES = join(import.meta.dirname, "affected.json");
 const rules = (): readonly unknown[] =>
   (JSON.parse(readFileSync(RULES, "utf8")) as unknown[]).slice(1);
 
+const unquoteString = (form: unknown): string | undefined => {
+  if (typeof form === "string") {
+    return form;
+  }
+  if (
+    Array.isArray(form) &&
+    form.length === 2 &&
+    form[0] === "quote" &&
+    typeof form[1] === "string"
+  ) {
+    return form[1];
+  }
+  return undefined;
+};
+
+/**
+ * Root-level non-runtime metadata/lint/editor files (such as `biome.jsonc`)
+ * declared in `affected.json` via `non_runtime_root` facts. Edits to these
+ * files do not trigger the unmapped root-file blast radius (every test in the
+ * monorepo); tests that explicitly read them or run `git` still run.
+ */
+export const NON_RUNTIME_ROOT_FILES: readonly string[] = rules()
+  .filter(
+    (form): form is unknown[] => Array.isArray(form) && form[0] === "fact"
+  )
+  .flatMap((form) => form.slice(1))
+  .filter(
+    (row): row is [string, unknown] =>
+      Array.isArray(row) && row.length === 2 && row[0] === "non_runtime_root"
+  )
+  .map(([, value]) => unquoteString(value))
+  .filter((value): value is string => value !== undefined);
+
+const NON_RUNTIME_ROOT_SET = new Set(NON_RUNTIME_ROOT_FILES);
+
+/**
+ * True when an unmapped file is a root-level runtime/build/test config file
+ * whose change conservatively affects every test in the monorepo.
+ */
+export const isRuntimeRootFile = (file: string): boolean =>
+  !(
+    file.includes("/") ||
+    file.endsWith(".md") ||
+    NON_RUNTIME_ROOT_SET.has(file)
+  );
+
+/** True when `file` is a root-level non-runtime file (Markdown or lint/editor config like `biome.jsonc`). */
+export const isNonRuntimeRootFile = (file: string): boolean =>
+  !file.includes("/") &&
+  (file.endsWith(".md") || NON_RUNTIME_ROOT_SET.has(file));
+
+const GLOBAL_ROOT_SCRIPTS = new Set([
+  "build",
+  "check",
+  "fix",
+  "prepare",
+  "test",
+  "typecheck",
+]);
+const PACKAGE_PATH_RE = /packages\/([a-z0-9-]+)/g;
+const FILTER_PKG_RE = /--filter(?:=|\s+)@lionlang\/([a-z0-9-]+)/g;
+const TURBO_PKG_TASK_RE = /^@lionlang\/([a-z0-9-]+)#.+$/;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const changedKeys = (
+  before: Record<string, unknown>,
+  after: Record<string, unknown>
+): string[] => {
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  return [...keys].filter(
+    (key) => JSON.stringify(before[key]) !== JSON.stringify(after[key])
+  );
+};
+
+const extractReferencedPackages = (
+  text: string,
+  knownPackages: ReadonlySet<string>
+): string[] => {
+  const found = new Set<string>();
+  for (const match of text.matchAll(PACKAGE_PATH_RE)) {
+    const pkg = `packages/${match[1]}`;
+    if (knownPackages.has(pkg)) {
+      found.add(pkg);
+    }
+  }
+  for (const match of text.matchAll(FILTER_PKG_RE)) {
+    const pkg = `packages/${match[1]}`;
+    if (knownPackages.has(pkg)) {
+      found.add(pkg);
+    }
+  }
+  return [...found];
+};
+
+const classifyPackageJsonChange = (
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  knownPackages: ReadonlySet<string>
+):
+  | { readonly packages: readonly string[]; readonly scoped: true }
+  | { readonly scoped: false } => {
+  const topKeys = changedKeys(before, after);
+  if (topKeys.length === 0) {
+    return { packages: [], scoped: true };
+  }
+  if (topKeys.some((key) => key !== "scripts")) {
+    return { scoped: false };
+  }
+  const beforeScripts = before.scripts;
+  const afterScripts = after.scripts;
+  if (!(isRecord(beforeScripts) && isRecord(afterScripts))) {
+    return { scoped: false };
+  }
+  const packages = new Set<string>();
+  for (const key of changedKeys(beforeScripts, afterScripts)) {
+    if (GLOBAL_ROOT_SCRIPTS.has(key)) {
+      return { scoped: false };
+    }
+    const refs = extractReferencedPackages(
+      `${String(beforeScripts[key] ?? "")} ${String(afterScripts[key] ?? "")}`,
+      knownPackages
+    );
+    if (refs.length === 0) {
+      return { scoped: false };
+    }
+    for (const pkg of refs) {
+      packages.add(pkg);
+    }
+  }
+  return { packages: [...packages].sort(), scoped: true };
+};
+
+const classifyTurboJsonChange = (
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  knownPackages: ReadonlySet<string>
+):
+  | { readonly packages: readonly string[]; readonly scoped: true }
+  | { readonly scoped: false } => {
+  const topKeys = changedKeys(before, after);
+  if (topKeys.length === 0) {
+    return { packages: [], scoped: true };
+  }
+  if (topKeys.some((key) => key !== "tasks")) {
+    return { scoped: false };
+  }
+  const beforeTasks = before.tasks;
+  const afterTasks = after.tasks;
+  if (!(isRecord(beforeTasks) && isRecord(afterTasks))) {
+    return { scoped: false };
+  }
+  const packages = new Set<string>();
+  for (const key of changedKeys(beforeTasks, afterTasks)) {
+    if (key === "dev") {
+      continue;
+    }
+    if (key === "docs") {
+      if (!knownPackages.has("packages/site-runtime")) {
+        return { scoped: false };
+      }
+      packages.add("packages/site-runtime");
+      continue;
+    }
+    const pkgMatch = TURBO_PKG_TASK_RE.exec(key);
+    const pkg = pkgMatch === null ? undefined : `packages/${pkgMatch[1]}`;
+    if (pkg === undefined || !knownPackages.has(pkg)) {
+      return { scoped: false };
+    }
+    packages.add(pkg);
+  }
+  return { packages: [...packages].sort(), scoped: true };
+};
+
+const LION_SCOPE_PREFIX = "@lionlang/";
+const TYPE_ONLY_PACKAGES = new Set(["bun-types", "undici-types"]);
+
+const isTypeOnlyPackageName = (name: string): boolean =>
+  name.startsWith("@types/") || TYPE_ONLY_PACKAGES.has(name);
+
+/** Splits a `bun.lock` `packages` key into package names (`@scope/pkg` intact). */
+export const lockPackageSegments = (key: string): readonly string[] => {
+  const parts = key.split("/");
+  const out: string[] = [];
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i] ?? "";
+    if (part.startsWith("@") && i + 1 < parts.length) {
+      out.push(`${part}/${parts[i + 1] ?? ""}`);
+      i += 1;
+    } else if (part.length > 0) {
+      out.push(part);
+    }
+  }
+  return out;
+};
+
+const resolvedSpecsByBase = (
+  packagesMap: Record<string, unknown>
+): Map<string, Set<string>> => {
+  const byBase = new Map<string, Set<string>>();
+  for (const [key, entry] of Object.entries(packagesMap)) {
+    const base = lockPackageSegments(key).at(-1);
+    const spec = Array.isArray(entry) ? entry[0] : undefined;
+    if (base === undefined || typeof spec !== "string") {
+      continue;
+    }
+    const specs = byBase.get(base) ?? new Set<string>();
+    specs.add(spec);
+    byBase.set(base, specs);
+  }
+  return byBase;
+};
+
+const sameStringSet = (
+  a: ReadonlySet<string> | undefined,
+  b: ReadonlySet<string> | undefined
+): boolean => {
+  if (a === undefined || b === undefined || a.size !== b.size) {
+    return false;
+  }
+  for (const value of a) {
+    if (!b.has(value)) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const collectLockPackageScope = (
+  beforePkgs: Record<string, unknown>,
+  afterPkgs: Record<string, unknown>,
+  knownPackages: ReadonlySet<string>,
+  affected: Set<string>
+): boolean => {
+  const beforeSpecs = resolvedSpecsByBase(beforePkgs);
+  const afterSpecs = resolvedSpecsByBase(afterPkgs);
+  for (const key of changedKeys(beforePkgs, afterPkgs)) {
+    const segments = lockPackageSegments(key);
+    const base = segments.at(-1);
+    const first = segments[0];
+    if (base === undefined) {
+      return false;
+    }
+    if (
+      isTypeOnlyPackageName(base) ||
+      sameStringSet(beforeSpecs.get(base), afterSpecs.get(base))
+    ) {
+      continue;
+    }
+    if (first?.startsWith(LION_SCOPE_PREFIX)) {
+      const wsDir = `packages/${first.slice(LION_SCOPE_PREFIX.length)}`;
+      if (!knownPackages.has(wsDir)) {
+        return false;
+      }
+      affected.add(wsDir);
+      continue;
+    }
+    return false;
+  }
+  return true;
+};
+
+const classifyBunLockChange = (
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  knownPackages: ReadonlySet<string>
+):
+  | { readonly packages: readonly string[]; readonly scoped: true }
+  | { readonly scoped: false } => {
+  const topKeys = changedKeys(before, after);
+  if (topKeys.length === 0) {
+    return { packages: [], scoped: true };
+  }
+  if (topKeys.some((key) => key !== "workspaces" && key !== "packages")) {
+    return { scoped: false };
+  }
+  const beforeWs = before.workspaces;
+  const afterWs = after.workspaces;
+  if (!(isRecord(beforeWs) && isRecord(afterWs))) {
+    return { scoped: false };
+  }
+  const affected = new Set<string>();
+  for (const dir of changedKeys(beforeWs, afterWs)) {
+    if (dir === "" || !knownPackages.has(dir)) {
+      return { scoped: false };
+    }
+    affected.add(dir);
+  }
+  if (knownPackages.has("packages/metrics")) {
+    affected.add("packages/metrics");
+  }
+  if (topKeys.includes("packages")) {
+    const beforePkgs = before.packages;
+    const afterPkgs = after.packages;
+    if (
+      !(
+        isRecord(beforePkgs) &&
+        isRecord(afterPkgs) &&
+        collectLockPackageScope(beforePkgs, afterPkgs, knownPackages, affected)
+      )
+    ) {
+      return { scoped: false };
+    }
+  }
+  return { packages: [...affected].sort(), scoped: true };
+};
+
+/**
+ * Classifies edits to root `package.json`, `turbo.json`, and `bun.lock` so
+ * workspace-scoped edits only trigger their referenced packages (plus
+ * direct-reading and repository-reading tests), while any root dependency,
+ * global script/task, shared runtime lockfile upgrade, or malformed file
+ * falls back conservatively to the full monorepo test blast radius (`{ scoped: false }`).
+ */
+export const classifyScopedRootChange = (
+  file: string,
+  beforeText: string | undefined,
+  afterText: string | undefined,
+  packages: readonly string[]
+):
+  | { readonly packages: readonly string[]; readonly scoped: true }
+  | { readonly scoped: false } => {
+  if (
+    (file !== "package.json" && file !== "turbo.json" && file !== "bun.lock") ||
+    beforeText === undefined ||
+    afterText === undefined
+  ) {
+    return { scoped: false };
+  }
+  try {
+    const parse =
+      file === "bun.lock" ? parseJsonWithTrailingCommas : JSON.parse;
+    const before = parse(beforeText) as unknown;
+    const after = parse(afterText) as unknown;
+    if (!(isRecord(before) && isRecord(after))) {
+      return { scoped: false };
+    }
+    const knownPackages = new Set(packages);
+    if (file === "package.json") {
+      return classifyPackageJsonChange(before, after, knownPackages);
+    }
+    if (file === "turbo.json") {
+      return classifyTurboJsonChange(before, after, knownPackages);
+    }
+    return classifyBunLockChange(before, after, knownPackages);
+  } catch {
+    return { scoped: false };
+  }
+};
+
+const factRowsOf = (relation: string): readonly (readonly string[])[] =>
+  rules()
+    .filter(
+      (form): form is unknown[] => Array.isArray(form) && form[0] === "fact"
+    )
+    .flatMap((form) => form.slice(1))
+    .filter(
+      (row): row is unknown[] => Array.isArray(row) && row[0] === relation
+    )
+    .map((row) =>
+      row
+        .slice(1)
+        .map(unquoteString)
+        .filter((v): v is string => v !== undefined)
+    );
+
+/**
+ * Declarative repository path scopes for repository-reading tests/checks,
+ * parsed directly from `reads_scope` facts in `affected.json`.
+ */
+export const READS_SCOPE_MAP: ReadonlyMap<string, readonly string[]> = (() => {
+  const out = new Map<string, string[]>();
+  for (const row of factRowsOf("reads_scope")) {
+    const [test, scope] = row;
+    if (test !== undefined && scope !== undefined) {
+      const list = out.get(test) ?? [];
+      list.push(scope);
+      out.set(test, list);
+    }
+  }
+  return out;
+})();
+
+/** Tests/checks declared with `runs_probes` in `affected.json` whose scopes also include `probe_reads`. */
+export const RUNS_PROBES_TESTS: ReadonlySet<string> = new Set(
+  factRowsOf("runs_probes")
+    .map(([test]) => test)
+    .filter((test): test is string => test !== undefined)
+);
+
+/** True when `file` lies at or under `scope` (matching `affected.json`'s `under` relation). */
+export const matchesRepositoryScope = (file: string, scope: string): boolean =>
+  scope === "." || file === scope || file.startsWith(`${scope}/`);
+
 /** The folder of a package, from its name in a mutation: `packages/<name>`. */
 export const packageFolder = (name = "core") => `packages/${name}`;
+
+/**
+ * Reads a working-tree entry as text: symlink target for symlinks (including
+ * symlinks to directories, matching `git show`), UTF-8 contents for regular
+ * files, or `undefined` for directories and missing paths.
+ */
+export const readWorkingTreeEntry = (fullPath: string): string | undefined => {
+  try {
+    const stat = lstatSync(fullPath);
+    if (stat.isSymbolicLink()) {
+      return readlinkSync(fullPath, "utf8");
+    }
+    return stat.isFile() ? readFileSync(fullPath, "utf8") : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 /** A mutation's file and the tests that should catch it, from the repository root. */
 export const checkedOf = (mutation: Mutation): Checked => {
@@ -139,7 +605,8 @@ export const programOf = (
   changes: readonly Change[],
   mutations: readonly Checked[],
   asMutations: readonly Checked[] = [],
-  protections: Protections = { predicts: [], reads: [] }
+  protections: Protections = { predicts: [], reads: [] },
+  merges: readonly MergeSpec[] = []
 ): unknown => {
   const packages = [
     ...new Set([
@@ -163,12 +630,14 @@ export const programOf = (
     c.files.filter((f) => !wholeOf(c).includes(f));
   const touchedFiles = new Set(asked.flatMap(touchedOf));
   const held = map.files === undefined ? undefined : new Set(map.files);
-  const newFiles = [
+  const allFiles = [
     ...new Set([
       ...asked.flatMap((c) => c.files),
       ...mutations.map((m) => m.file),
     ]),
-  ].filter((f) => held !== undefined && !held.has(f));
+  ];
+  const newFiles = allFiles.filter((f) => held !== undefined && !held.has(f));
+  const nonRuntimeRoots = allFiles.filter(isNonRuntimeRootFile);
   return [
     "begin",
     ...rules(),
@@ -191,6 +660,12 @@ export const programOf = (
     ...fact(
       "reads_repository",
       map.tests.filter((t) => t.repository).map((t) => [t.test])
+    ),
+    ...fact(
+      "reads_scope",
+      map.tests.flatMap((t) =>
+        (t.scopes ?? []).map((scope) => [t.test, scope] as const)
+      )
     ),
     ...fact(
       "changed",
@@ -221,6 +696,22 @@ export const programOf = (
       newFiles.map((f) => [f])
     ),
     ...fact(
+      "non_runtime_root_file",
+      nonRuntimeRoots.map((f) => [f])
+    ),
+    ...fact(
+      "scoped_root",
+      asked.flatMap((c) => (c.scopedRoot ?? []).map(([f]) => [c.id, f]))
+    ),
+    ...fact(
+      "scoped_root_package",
+      asked.flatMap((c) =>
+        (c.scopedRoot ?? []).flatMap(([f, pkgs]) =>
+          pkgs.map((p) => [c.id, f, p])
+        )
+      )
+    ),
+    ...fact(
       "mutation",
       mutations.map((m) => [m.name, m.file])
     ),
@@ -229,6 +720,10 @@ export const programOf = (
     ...fact(
       "mutation_test",
       mutations.flatMap((m) => m.tests.map((t) => [m.name, t]))
+    ),
+    ...fact(
+      "merge_change",
+      merges.map((m) => [m.id, m.conflict, m.head, m.other])
     ),
     {
       atRisk: ["find", ["array/make", "?c", "?r"], ["at_risk", "?c", "?r"]],
@@ -263,11 +758,12 @@ export const pick = (
   changes: readonly Change[],
   mutations: readonly Checked[],
   asMutations: readonly Checked[] = [],
-  protections?: Protections
+  protections?: Protections,
+  merges: readonly MergeSpec[] = []
 ): Effect.Effect<Picked, string> =>
   evaluate(
     lion,
-    programOf(map, changes, mutations, asMutations, protections)
+    programOf(map, changes, mutations, asMutations, protections, merges)
   ).pipe(
     Effect.flatMap((outcome) => {
       if (!outcome.ok) {

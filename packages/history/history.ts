@@ -3,20 +3,31 @@
  *
  *   bun run history write          build the model and write every page history/outputs.json names
  *   bun run history check          build the model, and fail when a check finds something or a page is out of date
- *   bun run history plan <topic>   evaluate a plan note's Lion assertions and probes to check completion
- *   bun run history ask <lion>     evaluate a Lion expression, or a file holding one, against the model
+ *   bun run history plan <topic>        evaluate a plan note's Lion assertions and probes to check completion
+ *   bun run history merge-probes <ref>  fold legacy probes.json from <ref> into probes/*.json
+ *   bun run history ask <lion>          evaluate a Lion expression, or a file holding one, against the model
  */
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { stdlib } from "@lionlang/core/modules";
 import { Cause, Effect, Exit } from "effect";
+import {
+  checkCachedPages,
+  historyFingerprint,
+  isHistoryCacheDisabled,
+  readReportCache,
+  writeReportCache,
+} from "./src/cache.ts";
 import { buildModel, savedModel } from "./src/model.ts";
-import { checkModel, pagesOf, writePages } from "./src/pages.ts";
+import { checkModel, pagesOf, reportTextsOf, writePages } from "./src/pages.ts";
 import { checkPlan } from "./src/plan.ts";
+import { mergeProbesFromRef } from "./src/probes.ts";
 import { REPOSITORY } from "./src/record.ts";
+import { RESEARCH } from "./src/research.ts";
 
 const USAGE =
-  "Usage: bun run history write | check | plan <topic or file> | ask <expression or file>";
+  "Usage: bun run history write | check | plan <topic or file> | merge-probes <ref> | ask <expression or file>";
 
 /** What a command printed, and whether it succeeded. */
 interface Outcome {
@@ -45,16 +56,85 @@ const COMMANDS: Record<
         }),
   check: () =>
     Effect.gen(function* () {
+      const useCache = !isHistoryCacheDisabled();
+      const fingerprint = useCache ? historyFingerprint(REPOSITORY) : undefined;
+      const modelExists = existsSync(join(REPOSITORY, RESEARCH, "model.json"));
+      if (fingerprint !== undefined && modelExists) {
+        const cached = readReportCache(REPOSITORY);
+        if (
+          cached !== undefined &&
+          cached.fingerprint === fingerprint &&
+          cached.ok
+        ) {
+          const outOfDate = checkCachedPages(REPOSITORY, cached.pages);
+          if (outOfDate.length === 0) {
+            return { ok: true, text: cached.checkText };
+          }
+          const lines = [
+            ...outOfDate.map(
+              (name) =>
+                `✗ ${name} is not what the model writes. Run: bun run history write`
+            ),
+            "The model does not hold.",
+          ];
+          return { ok: false, text: lines.join("\n") };
+        }
+      }
       const built = yield* buildModel(REPOSITORY);
-      const { ok, text } = yield* checkModel(built, REPOSITORY);
-      return { ok, text };
+      const pages = yield* pagesOf(built.database, REPOSITORY);
+      const report = yield* checkModel(built, REPOSITORY, undefined, pages);
+      if (
+        fingerprint !== undefined &&
+        report.ok &&
+        built.problems.length === 0
+      ) {
+        const { checkText, writeText } = reportTextsOf(report);
+        writeReportCache(REPOSITORY, {
+          checkText,
+          fingerprint,
+          ok: true,
+          pages,
+          writeText,
+        });
+      }
+      return { ok: report.ok, text: report.text };
     }),
+  "merge-probes": (argument) =>
+    argument === undefined
+      ? Effect.succeed({ ok: false, text: USAGE })
+      : Effect.sync(() => {
+          const { added, updated } = mergeProbesFromRef(REPOSITORY, argument);
+          return {
+            ok: true,
+            text: `Merged legacy probes from ${argument}: ${added} added, ${updated} updated into history/research/probes/*.json.`,
+          };
+        }),
   plan: (argument) =>
     argument === undefined
       ? Effect.succeed({ ok: false, text: USAGE })
       : checkPlan(REPOSITORY, argument),
   write: () =>
     Effect.gen(function* () {
+      const useCache = !isHistoryCacheDisabled();
+      const fingerprint = useCache ? historyFingerprint(REPOSITORY) : undefined;
+      const modelExists = existsSync(join(REPOSITORY, RESEARCH, "model.json"));
+      if (fingerprint !== undefined && modelExists) {
+        const cached = readReportCache(REPOSITORY);
+        if (
+          cached !== undefined &&
+          cached.fingerprint === fingerprint &&
+          cached.ok
+        ) {
+          const written = writePages(cached.pages, REPOSITORY);
+          return {
+            ok: true,
+            text: [
+              ...written.map((page) => `wrote ${page}`),
+              cached.writeText,
+            ].join("\n"),
+          };
+        }
+      }
       const built = yield* buildModel(REPOSITORY);
       if (built.problems.length > 0) {
         const { text } = yield* checkModel(built, REPOSITORY, {});
@@ -65,10 +145,22 @@ const COMMANDS: Record<
       }
       const pages = yield* pagesOf(built.database, REPOSITORY);
       const written = writePages(pages, REPOSITORY);
-      const { ok, text } = yield* checkModel(built, REPOSITORY, pages);
+      const report = yield* checkModel(built, REPOSITORY, pages);
+      if (fingerprint !== undefined && report.ok) {
+        const { checkText, writeText } = reportTextsOf(report);
+        writeReportCache(REPOSITORY, {
+          checkText,
+          fingerprint,
+          ok: true,
+          pages,
+          writeText,
+        });
+      }
       return {
-        ok,
-        text: [...written.map((page) => `wrote ${page}`), text].join("\n"),
+        ok: report.ok,
+        text: [...written.map((page) => `wrote ${page}`), report.text].join(
+          "\n"
+        ),
       };
     }),
 };

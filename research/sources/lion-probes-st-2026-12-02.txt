@@ -1,145 +1,312 @@
-Lion programs run for research with @lionlang/cli 0.24.0 built at commit c63bac9 (core 0.25.0), 2026-12-02.
+Lion programs run for research with @lionlang/cli 0.24.0 built at commit 3e40cdf (core 0.25.0), 2026-12-02.
 
-== program st-contracts-blame.json
+== program st-sorted-exists-allof.json
 [
   "begin",
-  ["schema", "Positive", ["schema/allOf", "value/integer?", ["lambda", ["n"], ["number/greaterThan", "n", 0]]]],
-  ["define", "badCallee", ["lambda", [["x", "Positive"]], ["number/subtract", "x", 10], "Positive"]],
-  ["define", "caller", ["lambda", ["v"], ["badCallee", "v"]]],
-  ["define", "callerErr", ["func/catch", ["lambda", [], ["caller", -5]], ["lambda", ["e"], "e"]]],
-  ["define", "calleeErr", ["func/catch", ["lambda", [], ["caller", 3]], ["lambda", ["e"], "e"]]],
-  ["relation", "epoch", ["k", "n"], {"key": "k"}],
-  ["fact", ["epoch", "node-1", 5]],
-  ["invariant", ["and", ["was", ["epoch", "?k", "?old"]], ["epoch", "?k", "?new"], ["number/lessThan", "?new", "?old"]], {"assert": "none"}],
-  ["fact", ["epoch", "node-1", 7]],
-  ["define", "epochErr", ["func/catch", ["lambda", [], ["fact", ["epoch", "node-1", 4]]], ["lambda", ["e"], "e"]]],
-  {"callerErr": "callerErr", "calleeErr": "calleeErr", "epochErr": "epochErr"}
-]
-== gives
-{
-  "callerErr": {
-    "failure": "LogicError",
-    "message": "-5 does not fit \"Positive\": it must fit [\"lambda\",[\"n\"],[\"number/greaterThan\",\"n\",0]] but is -5."
-  },
-  "calleeErr": {
-    "failure": "LogicError",
-    "message": "-7 does not fit \"Positive\": it must fit [\"lambda\",[\"n\"],[\"number/greaterThan\",\"n\",0]] but is -7."
-  },
-  "epochErr": {
-    "failure": "LogicError",
-    "message": "Adding this fact breaks an invariant, so nothing changed. The invariant expected no answers but found 1, such as {\"k\":\"node-1\",\"old\":7,\"new\":4}: [\"and\",[\"was\",[\"epoch\",\"?k\",\"?old\"]],[\"epoch\",\"?k\",\"?new\"],[\"number/lessThan\",\"?new\",\"?old\"]]."
+  ["define", "pos?", ["lambda", ["n"], ["number/greaterThan", "n", 0]]],
+  ["schema", "CarrierFirst", ["schema/allOf", "value/integer?", "pos?"]],
+  ["schema", "PredFirst", ["schema/allOf", "pos?", "value/integer?"]],
+  {
+    "lambda typed param works": [
+      ["lambda", [["n", "CarrierFirst"]], ["number/add", "n", 1]],
+      5
+    ],
+    "exists typed binder": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "query",
+          [
+            "exists",
+            [["?x", "value/integer?"]],
+            ["number/equals?", "?x", 5]
+          ]
+        ]
+      ],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ],
+    "allOf carrier-first symbolic find": [
+      "find",
+      "?x",
+      [
+        "and",
+        ["schema/fits?", "?x", "CarrierFirst"],
+        ["number/lessThan", "?x", 4]
+      ]
+    ],
+    "allOf pred-first symbolic find": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "find",
+          "?x",
+          [
+            "and",
+            ["schema/fits?", "?x", "PredFirst"],
+            ["number/lessThan", "?x", 4]
+          ]
+        ]
+      ],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ],
+    "bare predicate alone in symbolic find": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "find",
+          "?x",
+          [
+            "and",
+            ["schema/fits?", "?x", "pos?"],
+            ["number/lessThan", "?x", 4]
+          ]
+        ]
+      ],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ]
   }
-}
-
-== program st-typed-hole.json
-[
-  "begin",
-  ["schema", "Cents", ["schema/allOf", "value/integer?", ["lambda", ["n"], ["number/greaterThanOrEqualTo", "n", 0]]]],
-  ["define", "refund", ["lambda", [["amount", "Cents"]], ["hole", "refund_policy", "Cents"], "Cents"]],
-  ["refund", 10]
-]
-== gives
-
-ERROR
-  ["hole","refund_policy","Cents"] is not a call: its first element must be a special form or evaluate to a function. (in "refund")
-
-== program st-undecided-no-fuzz.json
-[
-  "begin",
-  ["define", "cubic", ["lambda", ["x"], ["number/add", ["number/multiply", "x", ["number/multiply", "x", "x"]], ["number/multiply", 2, "x"]]]],
-  ["define", "brokenCubicAt2", ["=", ["cubic", 2], 12]],
-  ["define", "solverOnBrokenCubic", ["func/catch",
-    ["lambda", [], ["proof/prove", ["not", ["exists", ["?x"], ["and", ["schema/fits?", "?x", "value/integer?"], ["number/greaterThan", "?x", 0], ["=", ["cubic", "?x"], 12]]]]]],
-    ["lambda", ["e"], "e"]]],
-  {"brokenCubicAt2": "brokenCubicAt2", "solverOnBrokenCubic": "solverOnBrokenCubic"}
 ]
 == gives
 {
-  "brokenCubicAt2": true,
-  "solverOnBrokenCubic": {
-    "failure": "LogicError",
-    "message": "?x stands for infinitely many values that meet [\"and\",[\"schema/fits?\",\"?x\",\"value/integer?\"],[\"number/greaterThan\",\"?x\",0],[\"=\",[\"number/add\",[\"number/multiply\",\"?x\",[\"number/multiply\",\"?x\",\"?x\"]],[\"number/multiply\",2,\"?x\"]],12]], and [\"=\",[\"number/add\",[\"number/multiply\",\"?x\",[\"number/multiply\",\"?x\",\"?x\"]],[\"number/multiply\",2,\"?x\"]],12] waits for its value. The solver cannot reason about number/multiply of two unknowns: it decides sums of numbers times known numbers, comparisons of them, and equality of values. Bound ?x on both sides, or bind it with a relation goal."
+  "lambda typed param works": 6,
+  "exists typed binder": "[\"exists\",[[\"?x\",\"value/integer?\"]],[\"number/equals?\",\"?x\",5]] is not a well-formed exists form: exists takes a list of variables and a goal, as in [\"exists\", [\"?m\"], [\"mother\", \"ben\", \"?m\"]].",
+  "allOf carrier-first symbolic find": [
+    1,
+    2,
+    3
+  ],
+  "allOf pred-first symbolic find": [
+    1,
+    2,
+    3
+  ],
+  "bare predicate alone in symbolic find": "?x is a value no goal binds, and its schema cannot stand for it: [\"lambda\",[\"n\"],[\"number/greaterThan\",\"n\",0]] is a predicate, which says neither which values it accepts nor what kind they are."
+}
+
+== program st-fn-dependent-schema.json
+[
+  "begin",
+  {
+    "schema/fn exists": [
+      "func/catch",
+      ["lambda", [], ["eval", ["quote", "schema/fn"]]],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ],
+    "quantify over value/function?": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          "proof/prove",
+          [
+            "not",
+            [
+              "exists",
+              ["?f", "?x"],
+              [
+                "and",
+                ["schema/fits?", "?f", "value/function?"],
+                ["schema/fits?", "?x", "value/integer?"],
+                ["not", ["=", ["?f", "?x"], ["?f", "?x"]]]
+              ]
+            ]
+          ]
+        ]
+      ],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ],
+    "dependent return contract referencing parameter": [
+      "func/catch",
+      [
+        "lambda",
+        [],
+        [
+          [
+            "lambda",
+            [["n", "value/integer?"]],
+            ["number/add", "n", 1],
+            ["lambda", ["out"], ["number/greaterThan", "out", "n"]]
+          ],
+          5
+        ]
+      ],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ],
+    "schema-valued field in record (universe)": [
+      "schema/fits?",
+      ["quote", {"tag": "int", "val": 7}],
+      {"tag": "value/string?", "val": "value/integer?"}
+    ]
   }
-}
-
-== program st-vacuity-vs-trivial.json
-[
-  "begin",
-  ["schema", "Positive", ["schema/allOf", "value/integer?", ["lambda", ["n"], ["number/greaterThan", "n", 0]]]],
-  ["define", "vacuousRes", ["proof/prove", ["not", ["exists", ["?x"], ["and", ["schema/fits?", "?x", "value/integer?"], ["number/greaterThan", "?x", 5], ["number/lessThan", "?x", 0], ["not", ["number/greaterThan", "?x", -10]]]]]]],
-  ["define", "trivialPost", ["proof/prove", ["not", ["exists", ["?x"], ["and", ["schema/fits?", "?x", "Positive"], ["not", ["number/greaterThanOrEqualTo", "?x", 1]]]]]]],
-  {"vacuousFlag": ["object/get", "vacuousRes", "vacuous"], "vacuousProved": ["object/get", "vacuousRes", "proved"], "trivialProved": ["object/get", "trivialPost", "proved"], "trivialHasTrivialFlag": ["object/has?", "trivialPost", "trivial"], "trivialValid": ["proof/valid?", "trivialPost"]}
 ]
 == gives
 {
-  "vacuousFlag": true,
-  "vacuousProved": true,
-  "trivialProved": true,
-  "trivialHasTrivialFlag": false,
-  "trivialValid": true
+  "schema/fn exists": "Nothing is bound to \"schema/fn\". Other names begin with \"schema/\", so it reads as a misspelled name. To mean the string itself, write [\"quote\", \"schema/fn\"].",
+  "quantify over value/function?": "Unsafe goal [\"schema/fits?\",\"?f\",\"value/function?\"]: ?f must first be bound by a relation, \"=\", \"in\", or \"schema/fits?\", or typed by a schema that says what kind its values are, such as value/integer?. A schema binds the value it checks only when it can stand for each value it allows, and here \"value/function?\" is a predicate, which says neither which values it accepts nor what kind they are.",
+  "dependent return contract referencing parameter": "6 does not fit [\"lambda\",[\"out\"],[\"number/greaterThan\",\"out\",\"n\"]].",
+  "schema-valued field in record (universe)": true
 }
 
-== program st-exact-and-calc.json
+== program st-encoding-leaks.json
 [
   "begin",
-  ["define", "exactSum", ["=", ["number/add", 0.1, 0.2], 0.3]],
-  ["define", "third", ["number/divide", 1, 3]],
-  ["define", "thirdJsonErr", ["func/catch", ["lambda", [], ["object/json-stringify", {"x": "third"}]], ["lambda", ["e"], "e"]]],
-  ["define", "calcRes", ["proof/calc", {
-    "assumptions": ["quote", [[">=", "x", 0]]],
-    "start": "x",
-    "steps": ["array/make",
-      {"op": "<=", "to": ["quote", ["+", "x", 2]]},
-      {"op": "<", "to": ["quote", ["+", ["+", "x", 2], 1]]}]
-  }]],
-  {"exactSum": "exactSum", "thirdJsonErr": "thirdJsonErr", "calcProved": ["object/get", "calcRes", "proved"], "calcValid": ["proof/valid?", "calcRes"]}
-]
-== gives
-{
-  "exactSum": true,
-  "thirdJsonErr": {
-    "failure": "ArithmeticError",
-    "message": "1/3 is a fraction no decimal writes, so JSON cannot hold it: round it with [\"number/round\", value, places], or write it as text with number/toString."
-  },
-  "calcProved": true,
-  "calcValid": true
-}
-
-== program st-laws-and-merge.json
-[
-  "begin",
-  ["define", "capAdd", ["lambda", ["a", "b"], ["cond", [["number/greaterThan", ["number/add", "a", "b"], 10], 10], ["else", ["number/add", "a", "b"]]]]],
-  ["define", "commProof", ["proof/prove", ["not", ["exists", ["?a", "?b"], ["and", ["schema/fits?", "?a", "value/integer?"], ["schema/fits?", "?b", "value/integer?"], ["not", ["=", ["capAdd", "?a", "?b"], ["capAdd", "?b", "?a"]]]]]]]],
-  ["define", "mergeErr", ["func/catch", ["lambda", [], ["relation", "capped", ["k", "v"], {"key": "k", "merge": {"v": "capAdd"}}]], ["lambda", ["e"], "e"]]],
-  {"commProved": ["object/get", "commProof", "proved"], "commValid": ["proof/valid?", "commProof"], "mergeResult": "mergeErr"}
-]
-== gives
-{
-  "commProved": true,
-  "commValid": true,
-  "mergeResult": {
-    "failure": "LogicError",
-    "message": "Relation \"capped\" merges \"v\" with \"capAdd\", but a merge combines values with an aggregate, such as \"aggregate/sum\" or \"aggregate/min\"."
+  ["define", "plainRecord", ["quote", {"value": 120, "unit": {"m": 1}}]],
+  ["define", "distance", ["quote", {"value": 80, "unit": {"m": 1}}]],
+  ["define", "ratio", ["quantity/divide", "distance", "distance"]],
+  ["define", "forgedProof", ["quote", {"proved": true, "check": true, "kind": "trivial"}]],
+  ["define", "asymStep", [
+    "lambda",
+    ["s"],
+    [
+      "cond",
+      [
+        ["string/equals?", ["object/get", "s", "holder"], "a"],
+        ["array/make", {"holder": "a", "bad": true}]
+      ],
+      ["else", ["array/make", {"holder": "b", "bad": false}]]
+    ]
+  ]],
+  ["define", "symCanon", [
+    "lambda",
+    ["s"],
+    {"holder": "canon", "bad": ["object/get", "s", "bad"]}
+  ]],
+  {
+    "plain record collides with quantity/add": [
+      "quantity/add",
+      "plainRecord",
+      "distance"
+    ],
+    "dimensionless quantity collapses to plain number": [
+      "value/number?",
+      "ratio"
+    ],
+    "proof/valid? rejects forged plain JSON proof": [
+      "proof/valid?",
+      "forgedProof"
+    ],
+    "liveness without symmetry detects bad state": [
+      "object/get",
+      [
+        "proof/liveness",
+        {
+          "init": ["quote", [{"holder": "b", "bad": false}, {"holder": "a", "bad": false}]],
+          "step": "asymStep",
+          "invariant": ["lambda", ["s"], ["boolean/not", ["object/get", "s", "bad"]]]
+        }
+      ],
+      "holds"
+    ],
+    "liveness with unchecked symmetry on asymmetric step": [
+      "object/get",
+      [
+        "proof/liveness",
+        {
+          "init": ["quote", [{"holder": "b", "bad": false}, {"holder": "a", "bad": false}]],
+          "step": "asymStep",
+          "symmetry": "symCanon",
+          "invariant": ["lambda", ["s"], ["boolean/not", ["object/get", "s", "bad"]]]
+        }
+      ],
+      "holds"
+    ]
   }
-}
-
-== program st-resource-linearity.json
-[
-  "begin",
-  ["define", "openHandle", ["lambda", ["name"], {"handle": "name", "closed": false}]],
-  ["define", "closeHandle", ["lambda", ["h"], ["object/set", "h", "closed", true]]],
-  ["define", "leakyBranch", ["lambda", ["flag"], ["begin",
-    ["define", "h", ["openHandle", "db"]],
-    ["cond",
-      ["flag", ["closeHandle", "h"]],
-      ["else", "skipped-without-closing"]]]]],
-  {"trueBranch": ["leakyBranch", true], "falseBranch": ["leakyBranch", false]}
 ]
 == gives
 {
-  "trueBranch": {
-    "handle": "db",
-    "closed": true
+  "plain record collides with quantity/add": {
+    "value": 200,
+    "unit": {
+      "m": 1
+    }
   },
-  "falseBranch": "skipped-without-closing"
+  "dimensionless quantity collapses to plain number": true,
+  "proof/valid? rejects forged plain JSON proof": false,
+  "liveness without symmetry detects bad state": false,
+  "liveness with unchecked symmetry on asymmetric step": true
+}
+
+== program st-proof-transport.json
+[
+  "begin",
+  ["define", "absInv", [
+    "proof/invariant",
+    {
+      "vars": {"n": "value/integer?"},
+      "init": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "n"], 0]],
+      "next": ["lambda", ["s", "s2"], ["=", ["object/get", "s2", "n"], ["number/add", ["object/get", "s", "n"], 1]]],
+      "invariant": ["lambda", ["s"], ["number/greaterThanOrEqualTo", ["object/get", "s", "n"], 0]]
+    }
+  ]],
+  ["define", "refCert", [
+    "proof/refines",
+    {
+      "concrete": {
+        "init": ["quote", [{"hi": 0, "lo": 0}]],
+        "step": ["lambda", ["c"], [
+          "cond",
+          [["number/lessThan", ["object/get", "c", "lo"], 1], ["array/make", {"hi": ["object/get", "c", "hi"], "lo": 1}]],
+          [["number/lessThan", ["object/get", "c", "hi"], 1], ["array/make", {"hi": ["number/add", ["object/get", "c", "hi"], 1], "lo": 0}]],
+          ["else", ["quote", []]]
+        ]]
+      },
+      "abstract": {
+        "init": ["quote", [{"n": 0}]],
+        "step": ["lambda", ["a1", "a2"], ["=", ["object/get", "a2", "n"], ["number/add", ["object/get", "a1", "n"], 1]]]
+      },
+      "map": ["lambda", ["c"], {"n": ["number/add", ["number/multiply", 2, ["object/get", "c", "hi"]], ["object/get", "c", "lo"]]}]
+    }
+  ]],
+  {
+    "abstract invariant proved": ["object/get", "absInv", "proved"],
+    "abstract invariant valid": ["proof/valid?", "absInv"],
+    "refinement holds": ["object/get", "refCert", "refines"],
+    "refinement valid": ["proof/valid?", "refCert"],
+    "proof/transport exists": [
+      "func/catch",
+      ["lambda", [], ["eval", ["quote", "proof/transport"]]],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ]
+  }
+]
+== gives
+{
+  "abstract invariant proved": true,
+  "abstract invariant valid": true,
+  "refinement holds": true,
+  "refinement valid": true,
+  "proof/transport exists": "Nothing is bound to \"proof/transport\". Other names begin with \"proof/\", so it reads as a misspelled name. To mean the string itself, write [\"quote\", \"proof/transport\"]."
+}
+
+== program st-proof-witness-and-hsets.json
+[
+  "begin",
+  ["schema", "PosInt", ["schema/allOf", "value/integer?", ["lambda", ["n"], ["number/greaterThan", "n", 0]]]],
+  ["define", "p1", ["proof/prove", ["not", ["exists", ["?x"], ["and", ["schema/fits?", "?x", "PosInt"], ["number/lessThan", "?x", 1]]]]]],
+  {
+    "schema/fits? returns plain boolean": ["schema/fits?", 5, "PosInt"],
+    "schema/problems empty on success": ["schema/problems", 5, "PosInt"],
+    "proof/prove returns valid certificate": ["proof/valid?", "p1"],
+    "h-set structural equality on JSON": ["value/equals?", ["quote", {"a": [1, 2]}], ["quote", {"a": [1, 2]}]],
+    "no function extensionality on identical lambdas": [
+      "value/equals?",
+      ["lambda", ["x"], ["number/add", "x", 1]],
+      ["lambda", ["x"], ["number/add", "x", 1]]
+    ]
+  }
+]
+== gives
+{
+  "schema/fits? returns plain boolean": true,
+  "schema/problems empty on success": [],
+  "proof/prove returns valid certificate": true,
+  "h-set structural equality on JSON": true,
+  "no function extensionality on identical lambdas": false
 }

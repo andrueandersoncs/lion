@@ -1,0 +1,76 @@
+[
+  {
+    "case": "history-content-addressed-cache",
+    "area": "record",
+    "program": [
+      "begin",
+      ["define", "hasCache", ["array/includes?", ["repo/files", "packages/history/src"], "packages/history/src/cache.ts"]],
+      ["define", "probes", ["repo/read", "packages/history/src/probes.ts"]],
+      ["define", "cli", ["repo/read", "packages/history/history.ts"]],
+      ["define", "repoTest", ["repo/read", "packages/history/src/tests/repository.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            "hasCache",
+            ["string/includes", "probes", "probeFingerprint"],
+            ["string/includes", "cli", "historyFingerprint"],
+            ["string/includes", "repoTest", "resolvedCommits"]
+          ],
+          ["quote", "cached-and-batched"]
+        ],
+        ["else", ["quote", "uncached"]]
+      ]
+    ]
+  },
+  {
+    "case": "affected-reads-repository-scoping",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "rules", ["repo/read", "packages/metrics/src/affected.json"]],
+      ["define", "affected", ["repo/read", "packages/metrics/src/affected.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rules", "reads_scope"],
+            ["string/includes", "rules", "runs_probes"],
+            ["string/includes", "rules", "has_scope"],
+            ["string/includes", "affected", "READS_SCOPE_MAP"]
+          ],
+          ["quote", "declarative-scoped"]
+        ],
+        ["else", ["quote", "unscoped-global"]]
+      ]
+    ]
+  },
+  {
+    "case": "git-generated-merge-driver",
+    "area": "process",
+    "program": [
+      "begin",
+      ["define", "hasAttrs", ["array/includes?", ["repo/files", ".gitattributes"], ".gitattributes"]],
+      ["define", "hasDriver", ["array/includes?", ["repo/files", "packages/metrics/merge-generated.ts"], "packages/metrics/merge-generated.ts"]],
+      ["define", "pkg", ["repo/read", "package.json"]],
+      ["define", "huskyFiles", ["repo/files", ".husky"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            "hasAttrs",
+            "hasDriver",
+            ["string/includes", "pkg", "merge-generated.ts --install"],
+            ["array/includes?", "huskyFiles", ".husky/post-merge"],
+            ["array/includes?", "huskyFiles", ".husky/post-rewrite"]
+          ],
+          ["quote", "installed-and-wired"]
+        ],
+        ["else", ["quote", "unconfigured"]]
+      ]
+    ]
+  }
+]

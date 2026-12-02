@@ -1,0 +1,408 @@
+Lion programs run for research with @lionlang/cli 0.24.0 built at commit 8c67d22 (core 0.25.0), 2026-12-02.
+
+== program an-kb-unlearning.json
+[
+  "begin",
+  ["relation", "idea_edge", ["from", "to", "weight"]],
+  ["relation", "discovery", ["id", "year", "tree"]],
+  ["relation", "meta_note", ["target_id", "kind", "value"]],
+
+  ["fact",
+    ["idea_edge", "falling_person", "weightless", 1],
+    ["idea_edge", "weightless", "inertial_frame", 1],
+    ["idea_edge", "inertial_frame", "straight_lines", 1],
+    ["idea_edge", "straight_lines", "geodesics", 1],
+    ["idea_edge", "geodesics", "curved_spacetime", 1],
+    ["discovery", "newton-1687", 1687, ["quote", {"law": "universal_gravitation", "expr": ["divide", ["multiply", "G", "m1", "m2"], ["power", "r", 2]]}]],
+    ["meta_note", "newton-1687", "epistemic_status", "pre_1900_corpus"]
+  ],
+
+  ["define", "pre_1900_tx", ["array/length", ["db/tx-log"]]],
+
+  ["fact",
+    ["discovery", "einstein-1915", 1915, ["quote", {"law": "general_relativity", "expr": ["equals", "G_uv", ["multiply", "8piG", "T_uv"]]}]],
+    ["meta_note", "einstein-1915", "epistemic_status", "post_1900_held_out"]
+  ],
+
+  ["define", "as_of_pre_1900",
+    ["db/as-of", "pre_1900_tx",
+      ["lambda", [], ["find", "?id", ["discovery", "?id", "?_", "?_"]]]]],
+
+  ["define", "current_discoveries",
+    ["find", "?id", ["discovery", "?id", "?_", "?_"]]],
+
+  ["define", "idea_path",
+    ["query", ["graph/shortestPath", "idea_edge", "falling_person", "curved_spacetime", "?cost", "?path"]]],
+
+  ["define", "self_ref_tree",
+    ["query", ["and",
+      ["discovery", "?id", "?year", "?tree"],
+      ["meta_note", "?id", "epistemic_status", "?status"]],
+      {"order": "year"}]],
+
+  ["define", "consistency_proof",
+    ["proof/prove", ["not", ["exists", ["?y"],
+      ["and", ["schema/fits?", "?y", "value/integer?"], ["number/lessThan", "?y", 1900], ["number/greaterThan", "?y", 1915]]]]]],
+
+  {
+    "pre_1900_tx": "pre_1900_tx",
+    "as_of_pre_1900": "as_of_pre_1900",
+    "current_discoveries": "current_discoveries",
+    "idea_path": "idea_path",
+    "self_ref_tree": "self_ref_tree",
+    "proof_proved": ["object/get", "consistency_proof", "proved"],
+    "proof_kernel_valid": ["proof/valid?", "consistency_proof"]
+  }
+]
+== gives
+{
+  "pre_1900_tx": 1,
+  "as_of_pre_1900": [
+    "newton-1687"
+  ],
+  "current_discoveries": [
+    "einstein-1915",
+    "newton-1687"
+  ],
+  "idea_path": [
+    {
+      "cost": 5,
+      "path": [
+        "falling_person",
+        "weightless",
+        "inertial_frame",
+        "straight_lines",
+        "geodesics",
+        "curved_spacetime"
+      ]
+    }
+  ],
+  "self_ref_tree": [
+    {
+      "id": "newton-1687",
+      "year": 1687,
+      "tree": {
+        "law": "universal_gravitation",
+        "expr": [
+          "divide",
+          [
+            "multiply",
+            "G",
+            "m1",
+            "m2"
+          ],
+          [
+            "power",
+            "r",
+            2
+          ]
+        ]
+      },
+      "status": "pre_1900_corpus"
+    },
+    {
+      "id": "einstein-1915",
+      "year": 1915,
+      "tree": {
+        "law": "general_relativity",
+        "expr": [
+          "equals",
+          "G_uv",
+          [
+            "multiply",
+            "8piG",
+            "T_uv"
+          ]
+        ]
+      },
+      "status": "post_1900_held_out"
+    }
+  ],
+  "proof_proved": true,
+  "proof_kernel_valid": true
+}
+
+== program an-coinrun-ood.json
+[
+  "begin",
+  ["define", "go-right", ["lambda", ["width", "coin_x"], "width"]],
+  ["define", "go-to-coin", ["lambda", ["width", "coin_x"], "coin_x"]],
+
+  ["define", "agree_on_train",
+    ["proof/prove",
+      ["not", ["exists", ["?w", "?c"],
+        ["and",
+          ["schema/fits?", "?w", "value/integer?"],
+          ["schema/fits?", "?c", "value/integer?"],
+          ["number/greaterThanOrEqualTo", "?w", 1],
+          ["=", "?c", "?w"],
+          ["not", ["=", ["go-right", "?w", "?c"], ["go-to-coin", "?w", "?c"]]]]]]]],
+
+  ["define", "agree_on_ood_deploy",
+    ["proof/prove",
+      ["not", ["exists", ["?w", "?c"],
+        ["and",
+          ["schema/fits?", "?w", "value/integer?"],
+          ["schema/fits?", "?c", "value/integer?"],
+          ["number/greaterThanOrEqualTo", "?w", 2],
+          ["number/greaterThanOrEqualTo", "?c", 1],
+          ["number/lessThanOrEqualTo", "?c", "?w"],
+          ["not", ["=", ["go-right", "?w", "?c"], ["go-to-coin", "?w", "?c"]]]]]]]],
+
+  {
+    "train_agreement_proved": ["object/get", "agree_on_train", "proved"],
+    "train_agreement_valid": ["proof/valid?", "agree_on_train"],
+    "deploy_agreement_proved": ["object/get", "agree_on_ood_deploy", "proved"],
+    "ood_distinguishing_experiment": ["object/get", "agree_on_ood_deploy", "counterexample"]
+  }
+]
+== gives
+{
+  "train_agreement_proved": true,
+  "train_agreement_valid": true,
+  "deploy_agreement_proved": false,
+  "ood_distinguishing_experiment": {
+    "?w": 2,
+    "?c": 1
+  }
+}
+
+== program an-bongard-manual.json
+[
+  "begin",
+  ["relation", "shape", ["id", "color", "holes", "area", "shadow_twins", "moved_up"]],
+  ["fact",
+    ["shape", "s1", "c2", 0, 4, 1, true],
+    ["shape", "s2", "c3", 1, 6, 1, true],
+    ["shape", "s3", "c2", 0, 3, 0, false],
+    ["shape", "s4", "c4", 1, 5, 0, false]
+  ],
+
+  ["define", "try_builtin_induce",
+    ["func/catch",
+      ["lambda", [], ["eval", ["quote", ["induce", "shape", "moved_up"]]]],
+      ["lambda", ["err"], {"failure": ["object/get", "err", "failure"], "message": ["object/get", "err", "message"]}]]],
+
+  ["define", "try_builtin_abduce",
+    ["func/catch",
+      ["lambda", [], ["eval", ["quote", ["abduce", "shape", "moved_up"]]]],
+      ["lambda", ["err"], {"failure": ["object/get", "err", "failure"], "message": ["object/get", "err", "message"]}]]],
+
+  ["relation", "prop_val", ["id", "prop", "val"]],
+  ["rule", ["prop_val", "?id", "color", "?v"], ["shape", "?id", "?v", "?_", "?_", "?_", "?_"]],
+  ["rule", ["prop_val", "?id", "holes", "?v"], ["shape", "?id", "?_", "?v", "?_", "?_", "?_"]],
+  ["rule", ["prop_val", "?id", "area", "?v"], ["shape", "?id", "?_", "?_", "?v", "?_", "?_"]],
+  ["rule", ["prop_val", "?id", "shadow_twins", "?v"], ["shape", "?id", "?_", "?_", "?_", "?v", "?_"]],
+
+  ["relation", "ingroup_hit", ["prop", "val", "id"]],
+  ["rule", ["ingroup_hit", "?p", "?v", "?id"],
+    ["prop_val", "?id", "?p", "?v"],
+    ["shape", "?id", "?_", "?_", "?_", "?_", true]],
+
+  ["relation", "outgroup_hit", ["prop", "val", "id"]],
+  ["rule", ["outgroup_hit", "?p", "?v", "?id"],
+    ["prop_val", "?id", "?p", "?v"],
+    ["shape", "?id", "?_", "?_", "?_", "?_", false]],
+
+  ["relation", "perfect_single_sep", ["prop", "val"]],
+  ["rule", ["perfect_single_sep", "?p", "?v"],
+    ["ingroup_hit", "?p", "?v", "?_"],
+    ["not", ["outgroup_hit", "?p", "?v", "?_"]],
+    ["not", ["and", ["shape", "?id", "?_", "?_", "?_", "?_", true], ["not", ["prop_val", "?id", "?p", "?v"]]]]],
+
+  {
+    "builtin_induce": "try_builtin_induce",
+    "builtin_abduce": "try_builtin_abduce",
+    "manual_datalog_single_separator": ["query", ["perfect_single_sep", "?prop", "?val"]]
+  }
+]
+== gives
+{
+  "builtin_induce": {
+    "failure": "InvalidFunctionCallError",
+    "message": "[\"induce\",\"shape\",\"moved_up\"] is not a call: its first element must be a special form or evaluate to a function."
+  },
+  "builtin_abduce": {
+    "failure": "InvalidFunctionCallError",
+    "message": "[\"abduce\",\"shape\",\"moved_up\"] is not a call: its first element must be a special form or evaluate to a function."
+  },
+  "manual_datalog_single_separator": [
+    {
+      "prop": "shadow_twins",
+      "val": 1
+    }
+  ]
+}
+
+== program an-math-bayes-gap.json
+[
+  "begin",
+  ["define", "try_exp",
+    ["func/catch",
+      ["lambda", [], ["eval", ["quote", ["number/exp", -1]]]],
+      ["lambda", ["err"], {"failure": ["object/get", "err", "failure"], "message": ["object/get", "err", "message"]}]]],
+
+  ["define", "try_log",
+    ["func/catch",
+      ["lambda", [], ["eval", ["quote", ["number/log", 2]]]],
+      ["lambda", ["err"], {"failure": ["object/get", "err", "failure"], "message": ["object/get", "err", "message"]}]]],
+
+  ["define", "try_pow_nonint",
+    ["func/catch",
+      ["lambda", [], ["number/power", 2, 0.5]],
+      ["lambda", ["err"], {"failure": ["object/get", "err", "failure"], "message": ["object/get", "err", "message"]}]]],
+
+  ["define", "try_exp_via_power",
+    ["func/catch",
+      ["lambda", [], ["number/power", 2.718281828459045, -1.5]],
+      ["lambda", ["err"], {"failure": ["object/get", "err", "failure"], "message": ["object/get", "err", "message"]}]]],
+
+  ["define", "rational_weights", ["quote", [8, 2, 10]]],
+  ["define", "weight_sum", ["aggregate/sum", "rational_weights"]],
+  ["define", "rational_posterior",
+    ["array/map", "rational_weights", ["lambda", ["w"], ["number/divide", "w", "weight_sum"]]]],
+
+  {
+    "number_exp": "try_exp",
+    "number_log": "try_log",
+    "number_power_nonint": "try_pow_nonint",
+    "exp_via_power_neg": "try_exp_via_power",
+    "exact_rational_normalized_posterior": "rational_posterior"
+  }
+]
+== gives
+{
+  "number_exp": {
+    "failure": "UnboundNameError",
+    "message": "Nothing is bound to \"number/exp\". Other names begin with \"number/\", so it reads as a misspelled name. To mean the string itself, write [\"quote\", \"number/exp\"]."
+  },
+  "number_log": {
+    "failure": "UnboundNameError",
+    "message": "Nothing is bound to \"number/log\". Did you mean \"console/log\"? To mean the string itself, write [\"quote\", \"number/log\"]."
+  },
+  "number_power_nonint": 1.4142135623730951,
+  "exp_via_power_neg": 0.22313016014842985,
+  "exact_rational_normalized_posterior": [
+    0.4,
+    0.1,
+    0.5
+  ]
+}
+
+== program an-eval-metering-gap.json
+[
+  "begin",
+  ["define", "candidate_ast", ["quote", ["number/add", ["number/multiply", 2, 3], 4]]],
+
+  ["define", "plain_eval_result", ["eval", "candidate_ast"]],
+
+  ["define", "try_budgeted_eval",
+    ["func/catch",
+      ["lambda", [], ["eval", ["quote", ["eval", ["quote", ["number/add", 2, 3]], {"maxSteps": 100}]]]],
+      ["lambda", ["err"], {"failure": ["object/get", "err", "failure"], "message": ["object/get", "err", "message"]}]]],
+
+  ["define", "ast_nodes",
+    ["lambda", ["expr"],
+      ["cond",
+        [["value/array?", "expr"],
+          ["array/reduce", "expr", 0,
+            ["lambda", ["acc", "item"], ["number/add", "acc", ["ast_nodes", "item"]]]]],
+        [true, 1]]]],
+
+  ["define", "ast_ops",
+    ["lambda", ["expr"],
+      ["cond",
+        [["and", ["value/array?", "expr"], ["number/greaterThan", ["array/length", "expr"], 0]],
+          ["aggregate/unique",
+            ["array/reduce",
+              ["array/slice", "expr", 1],
+              ["array/make", ["array/at", "expr", 0]],
+              ["lambda", ["acc", "item"], ["array/concat", "acc", ["ast_ops", "item"]]]]]],
+        [true, ["quote", []]]]]],
+
+  {
+    "homoiconic_eval_result": "plain_eval_result",
+    "budgeted_eval_attempt": "try_budgeted_eval",
+    "static_ast_node_count": ["ast_nodes", "candidate_ast"],
+    "static_ast_unique_ops": ["ast_ops", "candidate_ast"]
+  }
+]
+== gives
+{
+  "homoiconic_eval_result": 10,
+  "budgeted_eval_attempt": {
+    "failure": "MalformedFormError",
+    "message": "[\"eval\",[\"quote\",[\"number/add\",2,3]],{\"maxSteps\":100}] is not a well-formed eval form: eval takes one expression, whose value it evaluates, as in [\"eval\", [\"quote\", [\"number/add\", 1, 2]]]."
+  },
+  "static_ast_node_count": 5,
+  "static_ast_unique_ops": [
+    "number/add",
+    "number/multiply"
+  ]
+}
+
+== program an-agent-codelet-gap.json
+[
+  "begin",
+  ["relation", "message", ["seq", "role", "content", "tokens"]],
+  ["relation", "compaction_cutoff", ["cutoff"]],
+  ["relation", "safe_pending_tool", ["id", "turn_seq", "tool", "args"]],
+  ["relation", "needs_compaction", ["up_to", "tokens"]],
+  ["relation", "awaiting_inference_role", ["role"]],
+  ["relation", "act_done", ["id", "result"]],
+  ["relation", "act_failed", ["id", "error"]],
+  ["fact",
+    ["compaction_cutoff", 0],
+    ["awaiting_inference_role", "user"],
+    ["awaiting_inference_role", "tool"],
+    ["message", 1, "user", "Solve 2x - 7 = 9 for x", 8]
+  ],
+  ["relation", "latest_msg_seq", ["seq"]],
+  ["rule", ["latest_msg_seq", ["aggregate/max", "?s"]], ["message", "?s", "?_", "?_", "?_"]],
+  ["relation", "needs_inference", ["turn_seq"]],
+  ["rule", ["needs_inference", "?seq"],
+    ["latest_msg_seq", "?seq"],
+    ["message", "?seq", "?role", "?_", "?_"],
+    ["awaiting_inference_role", "?role"],
+    ["not", ["needs_compaction", "?_", "?_"]],
+    ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
+    ["=", "?iid", ["string/concat", "infer:", ["object/json-stringify", "?seq"]]],
+    ["not", ["act_done", "?iid", "?_"]],
+    ["not", ["act_failed", "?iid", "?_"]]],
+
+  ["relation", "want_act", ["id", "kind", "payload"]],
+  ["rule", ["want_act", ["string/concat", "infer:", ["object/json-stringify", "?seq"]], "infer", {"turn_seq": "?seq"}],
+    ["needs_inference", "?seq"]],
+
+  ["relation", "codelet_fire", ["codelet", "turn_seq", "priority", "derived"]],
+  ["rule", ["codelet_fire", "linear-eq-solver", "?seq", 95, {"x": 8}],
+    ["message", "?seq", "user", "?txt", "?_"],
+    ["string/includes", "?txt", "2x - 7 = 9"]],
+
+  {
+    "current_harness_want_acts": ["query", ["want_act", "?id", "?kind", "?payload"]],
+    "prototype_codelet_fires_on_context": ["query", ["codelet_fire", "?codelet", "?seq", "?priority", "?derived"]]
+  }
+]
+== gives
+{
+  "current_harness_want_acts": [
+    {
+      "id": "infer:1",
+      "kind": "infer",
+      "payload": {
+        "turn_seq": 1
+      }
+    }
+  ],
+  "prototype_codelet_fires_on_context": [
+    {
+      "codelet": "linear-eq-solver",
+      "seq": 1,
+      "priority": 95,
+      "derived": {
+        "x": 8
+      }
+    }
+  ]
+}

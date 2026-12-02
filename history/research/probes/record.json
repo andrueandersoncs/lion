@@ -2543,5 +2543,87 @@
         ]
       ]
     ]
+  },
+  {
+    "case": "history-merge-probes-helper",
+    "area": "record",
+    "program": [
+      "begin",
+      [
+        "define",
+        "probesTs",
+        [
+          "repo/read",
+          "packages/history/src/probes.ts"
+        ]
+      ],
+      [
+        "define",
+        "cliTs",
+        [
+          "repo/read",
+          "packages/history/history.ts"
+        ]
+      ],
+      [
+        "define",
+        "regenTs",
+        [
+          "repo/read",
+          "packages/metrics/regen.ts"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "probesTs",
+              [
+                "quote",
+                "mergeProbeSets"
+              ]
+            ],
+            [
+              "string/includes",
+              "probesTs",
+              [
+                "quote",
+                "mergeProbesFromRef"
+              ]
+            ],
+            [
+              "string/includes",
+              "cliTs",
+              [
+                "quote",
+                "merge-probes"
+              ]
+            ],
+            [
+              "string/includes",
+              "regenTs",
+              [
+                "quote",
+                "merge-probes"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "manual"
+          ]
+        ]
+      ]
+    ]
   }
 ]

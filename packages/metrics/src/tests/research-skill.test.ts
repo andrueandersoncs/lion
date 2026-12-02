@@ -13,6 +13,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -20,7 +21,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { canonical, evaluate, load } from "../lion.ts";
+import {
+  canonical,
+  cloneDatabase,
+  evaluate,
+  load,
+  preloadDatabase,
+} from "../lion.ts";
+import { loadScaledTimeout } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { between, element, oneOf, text } from "./generators.ts";
 
@@ -32,7 +40,10 @@ const TRACE_SCALE = Math.max(
 );
 // Each property runs a whole skill model 200 times, which takes seconds
 // alone, and longer beside the grid when every package's tests run at once.
-const OPTIONS = { timeout: 60_000 * TRACE_SCALE, arbitrary: { runs: 200 } };
+const OPTIONS = {
+  timeout: loadScaledTimeout(120_000 * TRACE_SCALE),
+  arbitrary: { runs: 200 },
+};
 
 const asset = (name: string): unknown =>
   JSON.parse(readFileSync(join(SKILL, "assets", name), "utf8"));
@@ -40,12 +51,25 @@ const core = asset("core.json");
 const utcMinutes = asset("utc-minutes.json");
 const utcText = asset("utc-text.json");
 const lion = Effect.runPromise(load(join(REPOSITORY, CORE)));
+const baseCore = lion.then((evaluator) =>
+  Effect.runPromise(preloadDatabase(evaluator, core))
+);
 
 const answerOf = (program: unknown) =>
-  Effect.flatMap(
-    Effect.promise(() => lion),
-    (evaluator) => evaluate(evaluator, program)
-  );
+  Effect.gen(function* () {
+    const evaluator = yield* Effect.promise(() => lion);
+    if (
+      Array.isArray(program) &&
+      program[0] === "begin" &&
+      program[1] === core
+    ) {
+      const base = yield* Effect.promise(() => baseCore);
+      return yield* evaluate(evaluator, ["begin", ...program.slice(2)], {
+        database: cloneDatabase(evaluator, base),
+      });
+    }
+    return yield* evaluate(evaluator, program);
+  });
 
 interface Claim {
   readonly id: string;
@@ -2032,6 +2056,27 @@ const replayer = scripts<{
     program: unknown,
     helpers: Record<string, unknown>
   ) => unknown;
+  readonly replaySteps: (
+    steps: readonly string[],
+    building: string,
+    run?: (args: readonly string[]) => {
+      readonly status: number | null;
+      readonly stdout?: string;
+      readonly stderr?: string;
+    }
+  ) =>
+    | {
+        readonly ok: true;
+        readonly mode: "batch" | "sequential";
+        readonly invocations: number;
+      }
+    | {
+        readonly ok: false;
+        readonly mode: "batch" | "sequential";
+        readonly invocations: number;
+        readonly step: string;
+        readonly output: string;
+      };
 }>("replay.mjs");
 
 describe("the research skill's replay", () => {
@@ -2056,6 +2101,66 @@ describe("the research skill's replay", () => {
             text: direct.ok ? direct.value : undefined,
           },
         });
+      }),
+    OPTIONS
+  );
+
+  it.effect.prop(
+    "batches all steps in one CLI invocation, reports the exact failing step, and falls back for single-file CLIs",
+    {
+      count: between(2, 6),
+      failAt: between(0, 5),
+      legacyCli: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ count, failAt, legacyCli }) =>
+      Effect.gen(function* () {
+        const { replaySteps } = yield* Effect.promise(() => replayer);
+        const targetFail = failAt % count;
+        const dir = mkdtempSync(join(tmpdir(), "lion-replay-test-"));
+        try {
+          const steps = Array.from({ length: count }, (_, i) =>
+            join(dir, `0${i}-step.json`)
+          );
+          const building = join(dir, "model.building.json");
+          const okRunner = (args: readonly string[]) => {
+            if (legacyCli && args.length > 3) {
+              return { status: 1, stderr: "Received unknown argument" };
+            }
+            writeFileSync(building, JSON.stringify({ args }));
+            return { status: 0, stdout: "ok\n" };
+          };
+          const failRunner = (args: readonly string[]) => {
+            if (legacyCli && args.length > 3) {
+              return { status: 1, stderr: "Received unknown argument" };
+            }
+            const bad = steps[targetFail];
+            if (bad !== undefined && args.includes(bad)) {
+              return {
+                status: 1,
+                stderr: `ERROR\n  ${bad}: invariant broken\n`,
+              };
+            }
+            writeFileSync(building, "partial");
+            return { status: 0, stdout: "ok\n" };
+          };
+
+          const okRes = replaySteps(steps, building, okRunner);
+          expect(okRes.ok).toBe(true);
+          expect(okRes.mode).toBe(legacyCli ? "sequential" : "batch");
+          expect(okRes.invocations).toBe(legacyCli ? count + 1 : 1);
+          expect(existsSync(building)).toBe(true);
+
+          const failRes = replaySteps(steps, building, failRunner);
+          expect(failRes.ok).toBe(false);
+          if (!failRes.ok) {
+            expect(failRes.step).toBe(steps[targetFail]);
+            expect(failRes.mode).toBe(legacyCli ? "sequential" : "batch");
+            expect(failRes.invocations).toBe(legacyCli ? targetFail + 2 : 1);
+          }
+          expect(existsSync(building)).toBe(false);
+        } finally {
+          rmSync(dir, { force: true, recursive: true });
+        }
       }),
     OPTIONS
   );
@@ -2164,7 +2269,10 @@ describe("the research skill's frozen eval", () => {
           );
         }
       }),
-    { timeout: 60_000 * TRACE_SCALE, arbitrary: { runs: 12 } }
+    {
+      timeout: loadScaledTimeout(120_000 * TRACE_SCALE),
+      arbitrary: { runs: 12 },
+    }
   );
 });
 

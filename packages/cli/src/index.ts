@@ -1171,6 +1171,24 @@ const quorumPeerFlag = Flag.String("quorum-peer").pipe(
   ),
   Flag.atLeast(0)
 );
+const allowInsecureNoAuthFlag = Flag.Boolean("allow-insecure-no-auth").pipe(
+  Flag.withDescription(
+    "Allow binding to a non-loopback host without --auth-token (fail-closed by default)"
+  ),
+  Flag.withDefault(false)
+);
+const cacheDirFlag = Flag.String("cache-dir").pipe(
+  Flag.withDescription(
+    "Optional local disk read-through cache directory for --store (non-authoritative, SIEVE evicted)"
+  ),
+  Flag.optional
+);
+const maxBodyBytesFlag = Flag.Int("max-body-bytes").pipe(
+  Flag.withDescription(
+    "Maximum HTTP request body size in bytes before returning 413 (default 64 MiB)"
+  ),
+  Flag.optional
+);
 
 const parseQuorumPeers = (
   nodeId: string | undefined,
@@ -1192,6 +1210,7 @@ const parseQuorumPeers = (
 };
 
 const buildServeOptions = (params: {
+  readonly allowInsecureNoAuth: boolean;
   readonly authToken: Option.Option<string>;
   readonly compactEvery: number;
   readonly groupCommitMs: number;
@@ -1200,6 +1219,7 @@ const buildServeOptions = (params: {
   readonly limits:
     | { readonly maxFacts?: number; readonly maxSteps?: number }
     | undefined;
+  readonly maxBodyBytes: Option.Option<number>;
   readonly maxTenants: number;
   readonly multiTenant: boolean;
   readonly opened:
@@ -1224,13 +1244,16 @@ const buildServeOptions = (params: {
 }) => {
   const resolvedAuth =
     Option.getOrUndefined(params.authToken) ?? process.env.LION_AUTH_TOKEN;
+  const maxBodyBytes = Option.getOrUndefined(params.maxBodyBytes);
   return {
+    ...(params.allowInsecureNoAuth ? { allowInsecureNoAuth: true } : {}),
     ...(resolvedAuth === undefined ? {} : { authToken: resolvedAuth }),
     ...(params.compactEvery > 0 ? { compactEvery: params.compactEvery } : {}),
     ...(params.groupCommitMs > 0
       ? { groupCommitMs: params.groupCommitMs }
       : {}),
     host: params.host,
+    ...(maxBodyBytes === undefined ? {} : { maxBodyBytes }),
     ...(params.multiTenant
       ? {
           idleTimeoutMs: params.idleMs,
@@ -1273,12 +1296,15 @@ const liveFlag = Flag.String("live").pipe(
 const serveCommand = Command.make(
   "serve",
   {
+    allowInsecureNoAuth: allowInsecureNoAuthFlag,
     authToken: authTokenFlag,
+    cacheDir: cacheDirFlag,
     compactEvery: compactEveryFlag,
     groupCommitMs: groupCommitMsFlag,
     host,
     idleMs: idleMsFlag,
     live: liveFlag,
+    maxBodyBytes: maxBodyBytesFlag,
     maxFacts: maxFactsFlag,
     maxSteps: maxStepsFlag,
     maxTenants: maxTenantsFlag,
@@ -1295,12 +1321,15 @@ const serveCommand = Command.make(
     syncMs: syncMsFlag,
   },
   Effect.fn(function* ({
+    allowInsecureNoAuth,
     authToken,
+    cacheDir,
     compactEvery,
     groupCommitMs,
     host,
     idleMs,
     live,
+    maxBodyBytes,
     maxFacts,
     maxSteps,
     maxTenants,
@@ -1322,6 +1351,7 @@ const serveCommand = Command.make(
       });
     }
     const storeSpec = Option.getOrUndefined(store);
+    const resolvedCacheDir = Option.getOrUndefined(cacheDir);
     if (replica && storeSpec === undefined) {
       return yield* new CliError.UserError({
         cause: new Error("--replica requires --store <path-or-url>."),
@@ -1329,15 +1359,20 @@ const serveCommand = Command.make(
     }
     const openedMulti =
       multiTenant && storeSpec !== undefined
-        ? yield* openObjectStoreFromSpec(storeSpec).pipe(
-            Effect.mapError((cause) => new CliError.UserError({ cause }))
-          )
+        ? yield* openObjectStoreFromSpec(storeSpec, {
+            ...(resolvedCacheDir === undefined
+              ? {}
+              : { cacheDir: resolvedCacheDir }),
+          }).pipe(Effect.mapError((cause) => new CliError.UserError({ cause })))
         : undefined;
     const opened =
       !multiTenant && storeSpec !== undefined
-        ? yield* openStoreFromSpec(storeSpec, { replica }).pipe(
-            Effect.mapError((cause) => new CliError.UserError({ cause }))
-          )
+        ? yield* openStoreFromSpec(storeSpec, {
+            ...(resolvedCacheDir === undefined
+              ? {}
+              : { cacheDir: resolvedCacheDir }),
+            replica,
+          }).pipe(Effect.mapError((cause) => new CliError.UserError({ cause })))
         : undefined;
     const livePath = Option.getOrUndefined(live);
     if (livePath !== undefined) {
@@ -1367,12 +1402,14 @@ const serveCommand = Command.make(
           }
         : undefined;
     const serverOpts = buildServeOptions({
+      allowInsecureNoAuth,
       authToken,
       compactEvery,
       groupCommitMs,
       host,
       idleMs,
       limits,
+      maxBodyBytes,
       maxTenants,
       multiTenant,
       opened,

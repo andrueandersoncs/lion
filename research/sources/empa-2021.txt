@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/PSIsdKzVy2QbOd2x00ntMRZlqgU</id>
+  <title>arXiv Query: search_query=&amp;id_list=2107.12544&amp;start=0&amp;max_results=10</title>
+  <updated>2026-12-02T15:23:20Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=10&amp;id_list=2107.12544" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>10</opensearch:itemsPerPage>
+  <opensearch:totalResults>1</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2107.12544v1</id>
+    <title>Human-Level Reinforcement Learning through Theory-Based Modeling, Exploration, and Planning</title>
+    <updated>2021-07-27T01:38:13Z</updated>
+    <link href="https://arxiv.org/abs/2107.12544v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2107.12544v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Reinforcement learning (RL) studies how an agent comes to achieve reward in an environment through interactions over time. Recent advances in machine RL have surpassed human expertise at the world's oldest board games and many classic video games, but they require vast quantities of experience to learn successfully -- none of today's algorithms account for the human ability to learn so many different tasks, so quickly. Here we propose a new approach to this challenge based on a particularly strong form of model-based RL which we call Theory-Based Reinforcement Learning, because it uses human-like intuitive theories -- rich, abstract, causal models of physical objects, intentional agents, and their interactions -- to explore and model an environment, and plan effectively to achieve task goals. We instantiate the approach in a video game playing agent called EMPA (the Exploring, Modeling, and Planning Agent), which performs Bayesian inference to learn probabilistic generative models expressed as programs for a game-engine simulator, and runs internal simulations over these models to support efficient object-based, relational exploration and heuristic planning. EMPA closely matches human learning efficiency on a suite of 90 challenging Atari-style video games, learning new games in just minutes of game play and generalizing robustly to new game situations and new levels. The model also captures fine-grained structure in people's exploration trajectories and learning dynamics. Its design and behavior suggest a way forward for building more general human-like AI systems.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2021-07-27T01:38:13Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Pedro A. Tsividis</name>
+    </author>
+    <author>
+      <name>Joao Loula</name>
+    </author>
+    <author>
+      <name>Jake Burga</name>
+    </author>
+    <author>
+      <name>Nathan Foss</name>
+    </author>
+    <author>
+      <name>Andres Campero</name>
+    </author>
+    <author>
+      <name>Thomas Pouncy</name>
+    </author>
+    <author>
+      <name>Samuel J. Gershman</name>
+    </author>
+    <author>
+      <name>Joshua B. Tenenbaum</name>
+    </author>
+  </entry>
+</feed>

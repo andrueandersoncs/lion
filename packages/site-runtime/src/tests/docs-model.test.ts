@@ -394,4 +394,61 @@ describe("docs-model render-repo.json", () => {
       }),
     OPTIONS
   );
+
+  it.effect.prop(
+    "renders line-array ProseText bodies identically to newline-joined strings across agents_config, guideline, and readme_section",
+    {
+      agentsLines: Arbitrary.array(word, { maxLength: 6, minLength: 1 }),
+      claudeLines: Arbitrary.array(word, { maxLength: 6, minLength: 1 }),
+      guidelineLines: Arbitrary.array(word, { maxLength: 6, minLength: 1 }),
+      readmeLines: Arbitrary.array(word, { maxLength: 6, minLength: 1 }),
+    },
+    ({ agentsLines, claudeLines, guidelineLines, readmeLines }) =>
+      Effect.gen(function* () {
+        const renderWith = (asArray: boolean) =>
+          Effect.gen(function* () {
+            const database = yield* newSchemaDb();
+            const encode = (lines: readonly string[]) =>
+              asArray ? ["quote", [...lines]] : ["quote", lines.join("\n")];
+            yield* run(
+              [
+                "fact",
+                [
+                  "agents_config",
+                  "agents_before_guidelines",
+                  encode(agentsLines),
+                ],
+                [
+                  "agents_config",
+                  "agents_after_guidelines",
+                  encode(agentsLines),
+                ],
+                ["agents_config", "claude_body", encode(claudeLines)],
+                [
+                  "guideline",
+                  "g1",
+                  "Guideline 1",
+                  "g1.md",
+                  "guidelines/g1.md",
+                  "before work",
+                  "Summary 1",
+                  encode(guidelineLines),
+                  1,
+                ],
+                ["readme_section", 1, "Intro", encode(readmeLines)],
+              ],
+              stdlib,
+              { database }
+            );
+            return (yield* run(RENDER_REPO_PROGRAM, stdlib, {
+              database,
+            })) as RepoDocsOutput;
+          });
+
+        const fromArray = yield* renderWith(true);
+        const fromString = yield* renderWith(false);
+        expect(fromArray).toEqual(fromString);
+      }),
+    OPTIONS
+  );
 });

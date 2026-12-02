@@ -1606,5 +1606,79 @@
       ],
       ["else", ["quote", "missing"]]
     ]
+  },
+  {
+    "case": "strict-boolean-guard-lint",
+    "area": "evaluation",
+    "program": [
+      "begin",
+      [
+        "define",
+        "spec",
+        [
+          "repo/read",
+          "specs/analysis-lint.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "lintTs",
+        [
+          "repo/read",
+          "packages/core/src/analysis/lint.ts"
+        ]
+      ],
+      [
+        "define",
+        "tests",
+        [
+          "repo/read",
+          "packages/core/src/analysis/tests/lint.test.ts"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "spec",
+              [
+                "quote",
+                "strict_boolean_guard"
+              ]
+            ],
+            [
+              "string/includes",
+              "lintTs",
+              [
+                "quote",
+                "strict-boolean-guard"
+              ]
+            ],
+            [
+              "string/includes",
+              "tests",
+              [
+                "quote",
+                "strict-boolean-guard"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "warned"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "unwarned"
+          ]
+        ]
+      ]
+    ]
   }
 ]

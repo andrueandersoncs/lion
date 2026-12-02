@@ -16,6 +16,8 @@ import {
   verifyBootstrapFixedPoint,
 } from "./src/extract-ts.ts";
 import { load } from "./src/lion.ts";
+import { findStaleMutations } from "./src/mutation.ts";
+import { MUTATIONS } from "./src/mutations.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 
 const runBootstrap = (lion: Parameters<typeof verifyBootstrapFixedPoint>[0]) =>
@@ -35,7 +37,7 @@ const runBootstrap = (lion: Parameters<typeof verifyBootstrapFixedPoint>[0]) =>
     }
   });
 
-const resolveSpecArgs = (argv: readonly string[]): string[] => {
+export const resolveSpecArgs = (argv: readonly string[]): string[] => {
   const out: string[] = [];
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === "--spec" && argv[i + 1] !== undefined) {
@@ -90,9 +92,23 @@ const reportExtractionResults = (
   } else {
     process.exitCode = 1;
   }
+  const targets = new Set(results.map((r) => r.target));
+  const staleAnchors = findStaleMutations(MUTATIONS, REPOSITORY, targets);
+  if (staleAnchors.length > 0) {
+    const byFile = new Map<string, number>();
+    for (const anchor of staleAnchors) {
+      byFile.set(anchor.file, (byFile.get(anchor.file) ?? 0) + 1);
+    }
+    console.warn(
+      `[WARN] ${staleAnchors.length} stale mutation anchor(s) across ${byFile.size} extracted file(s) in packages/metrics/src/mutations.ts:`
+    );
+    for (const [file, count] of [...byFile.entries()].sort()) {
+      console.warn(`  ${file}: ${count} stale`);
+    }
+  }
 };
 
-const selectSpecs = (
+export const selectSpecs = (
   argv: readonly string[],
   changedOnly: boolean
 ): readonly string[] | undefined => {
@@ -131,4 +147,6 @@ const main = Effect.gen(function* () {
   reportExtractionResults(results, drift, checkOnly, ok);
 });
 
-Effect.runPromise(main);
+if (import.meta.main) {
+  await Effect.runPromise(main);
+}

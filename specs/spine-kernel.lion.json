@@ -174,6 +174,68 @@
         ],
         "maxProbes"
       ]
+    },
+    {
+      "name": "zoneMayOverlap",
+      "doc": "True when a run's numeric min/max zone `[zoneMin, zoneMax]` can overlap query interval `[queryMin, queryMax]`.",
+      "params": [
+        [
+          "zoneMin",
+          "number"
+        ],
+        [
+          "zoneMax",
+          "number"
+        ],
+        [
+          "queryMin",
+          "number"
+        ],
+        [
+          "queryMax",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "boolean/and",
+        [
+          "number/lessThanOrEqualTo",
+          "zoneMin",
+          "queryMax"
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "queryMin",
+          "zoneMax"
+        ]
+      ]
+    },
+    {
+      "name": "zoneContainsPoint",
+      "doc": "True when a numeric point `value` lies within a run's `[zoneMin, zoneMax]` zone map.",
+      "params": [
+        [
+          "zoneMin",
+          "number"
+        ],
+        [
+          "zoneMax",
+          "number"
+        ],
+        [
+          "value",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "zoneMayOverlap",
+        "zoneMin",
+        "zoneMax",
+        "value",
+        "value"
+      ]
     }
   ],
   "theorems": [
@@ -574,6 +636,59 @@
                   "?lim"
                 ]
               ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "zoneMayOverlap and zoneContainsPoint never produce false negatives for any shared integer witness",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?zmin",
+              "?zmax",
+              "?qmin",
+              "?qmax",
+              "?v"
+            ],
+            [
+              "and",
+              ["schema/fits?", "?zmin", "value/integer?"],
+              ["schema/fits?", "?zmax", "value/integer?"],
+              ["schema/fits?", "?qmin", "value/integer?"],
+              ["schema/fits?", "?qmax", "value/integer?"],
+              ["schema/fits?", "?v", "value/integer?"],
+              ["number/lessThanOrEqualTo", "?zmin", "?v"],
+              ["number/lessThanOrEqualTo", "?v", "?zmax"],
+              ["number/lessThanOrEqualTo", "?qmin", "?v"],
+              ["number/lessThanOrEqualTo", "?v", "?qmax"],
+              ["not", ["zoneMayOverlap", "?zmin", "?zmax", "?qmin", "?qmax"]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?zmin",
+              "?zmax",
+              "?v"
+            ],
+            [
+              "and",
+              ["schema/fits?", "?zmin", "value/integer?"],
+              ["schema/fits?", "?zmax", "value/integer?"],
+              ["schema/fits?", "?v", "value/integer?"],
+              ["number/lessThanOrEqualTo", "?zmin", "?v"],
+              ["number/lessThanOrEqualTo", "?v", "?zmax"],
+              ["not", ["zoneContainsPoint", "?zmin", "?zmax", "?v"]]
             ]
           ]
         ]

@@ -4,12 +4,14 @@
 //
 //   node replay.mjs
 //
-// Run it in the research folder. It runs every steps/*.json with the lion
-// command into a new model, and replaces model.json only when all of them
-// pass. A step written as steps/<name>.src.json is first written out as
-// steps/<name>.json, with each "@utc-minutes" and "@utc-text" in it replaced
-// by the function of that name from this skill's assets, so a frame can use
-// the time functions without holding a copy of them. Runs under node or bun.
+// Run it in the research folder. It runs every steps/*.json in one lion CLI
+// invocation against a single in-memory database (falling back to step-by-step
+// on older CLIs that only accept one file or when the failing step is not
+// named), and replaces model.json only when all of them pass. A step written
+// as steps/<name>.src.json is first written out as steps/<name>.json, with
+// each "@utc-minutes" and "@utc-text" in it replaced by the function of that
+// name from this skill's assets, so a frame can use the time functions without
+// holding a copy of them. Runs under node or bun.
 import {
   existsSync,
   readdirSync,
@@ -48,32 +50,61 @@ export const expanded = (program, helpers) => {
     : program;
 };
 
+const stepNamedIn = (output, steps) =>
+  steps.find(
+    (step) =>
+      output.includes(`${step}:`) ||
+      output.includes(`'${step}'`) ||
+      output.includes(`"${step}"`)
+  );
+
 /**
- * Replays all step files in a single batched `lion` invocation (avoiding N
- * process spawns and N JSON snapshot round-trips). If the batched run fails,
- * falls back to stepping one file at a time so the caller sees the exact
- * step that failed.
+ * Runs `steps` in order into `building` using `run` (defaults to `lion`).
+ * Passes every step in one CLI invocation so the database is loaded and saved
+ * once; falls back to sequential invocations if an older CLI rejects multiple
+ * program files or fails without naming a step.
  */
-export const replayBatch = (stepPaths, building) => {
-  const batch = lion([...stepPaths, "--database", building]);
-  if (batch.status === 0) {
-    return { mode: "batch", ok: true };
+export const replaySteps = (steps, building, run = lion) => {
+  if (steps.length === 0) {
+    return { invocations: 0, mode: "batch", ok: true };
   }
   rmSync(building, { force: true });
-  for (const step of stepPaths) {
-    const result = lion([step, "--database", building]);
+  const batch = run([...steps, "--database", building]);
+  if (batch.status === 0) {
+    return { invocations: 1, mode: "batch", ok: true };
+  }
+  const batchOutput = `${batch.stderr ?? ""}${batch.stdout ?? ""}`.trim();
+  const namedStep = stepNamedIn(batchOutput, steps);
+  if (steps.length === 1 || namedStep !== undefined) {
+    rmSync(building, { force: true });
+    return {
+      invocations: 1,
+      mode: "batch",
+      ok: false,
+      output: batchOutput,
+      step: namedStep ?? steps[0],
+    };
+  }
+  rmSync(building, { force: true });
+  let invocations = 1;
+  for (const step of steps) {
+    const result = run([step, "--database", building]);
+    invocations += 1;
     if (result.status !== 0) {
       rmSync(building, { force: true });
       return {
-        mode: "step",
+        invocations,
+        mode: "sequential",
         ok: false,
         output: `${result.stderr ?? ""}${result.stdout ?? ""}`.trim(),
         step,
       };
     }
   }
-  return { mode: "step", ok: true };
+  return { invocations, mode: "sequential", ok: true };
 };
+
+export const replayBatch = replaySteps;
 
 const main = () => {
   if (!existsSync("steps")) {
@@ -93,21 +124,24 @@ const main = () => {
       `${JSON.stringify(expanded(program, helpers))}\n`
     );
   }
-  const building = "model.building.json";
-  rmSync(building, { force: true });
-  const steps = readdirSync("steps")
+  const stepPaths = readdirSync("steps")
     .filter((file) => file.endsWith(".json") && !SOURCE.test(file))
-    .sort();
-  const stepPaths = steps.map((name) => join("steps", name));
-  const outcome = replayBatch(stepPaths, building);
-  if (!outcome.ok) {
-    console.error(outcome.output);
-    console.error(`Stopped at ${outcome.step}. model.json is as it was.`);
+    .sort()
+    .map((name) => join("steps", name));
+  if (stepPaths.length === 0) {
+    console.error("There are no step files in steps/.");
+    process.exit(1);
+  }
+  const building = "model.building.json";
+  const result = replaySteps(stepPaths, building);
+  if (!result.ok) {
+    console.error(result.output);
+    console.error(`Stopped at ${result.step}. model.json is as it was.`);
     process.exit(1);
   }
   renameSync(building, "model.json");
   console.log(
-    `model.json rebuilt from ${steps.length} steps (${outcome.mode}).`
+    `model.json rebuilt from ${stepPaths.length} steps (${result.mode}).`
   );
 };
 

@@ -3445,6 +3445,14 @@
       "lint-warning"
     ],
     [
+      "reads",
+      [
+        "quote",
+        "strict-boolean-guard: … evaluates all arguments eagerly alongside a file/collection guard and repo/read; use short-circuiting \"and\"/\"or\" instead."
+      ],
+      "lint-warning"
+    ],
+    [
       "kept",
       "lint-warning",
       ["quote", "each lint rule warns of a distinct static mistake"]
@@ -4657,6 +4665,49 @@
         "Relation \"…\" mixes an aggregating rule with a non-aggregating rule; compute the aggregate in a separate helper relation."
       ],
       "aggregate-mixed-relation"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a relation, a field name, a query string, and optional search options"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "db/search expects a relation name or binding, but found …"],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "db/search expects a string field name, but found …"],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "db/search expects a string query, but found …"],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "Column \"…\" does not exist on relation \"…\"."],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "Corrupt Prolly block \"…\": content hash mismatch (got …)."],
+      "prolly-storage"
+    ],
+    [
+      "reads",
+      ["quote", "Cannot commit missing object \"……\"."],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      ["quote", "Replica revision … is behind requested minRevision …."],
+      "journal-revision"
     ],
     [
       "stated",

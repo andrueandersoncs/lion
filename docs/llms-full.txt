@@ -127,6 +127,7 @@ npx skills add andrueandersoncs/lion
 - [Command line](https://lionlang.dev/docs.html#cli): The lion command from @lionlang/cli: evaluating files, keeping a database file, serving the graph editor, and printing Lion as a Web Worker.
 - [TypeScript API](https://lionlang.dev/docs.html#typescript-api): The exports of @lionlang/core and @lionlang/typesafe-ai that host applications use.
 - [Release examples by version](https://lionlang.dev/docs.html#releases): Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.25.0, statically verified by the docs build.
+- [Runtime guarantees and limits](https://lionlang.dev/docs.html#guarantees): Code-checked durability, consistency, admission, error-contract, and storage limits enforced by Lion, alongside what is explicitly not yet measured.
 
 ### Explanation
 
@@ -154,11 +155,11 @@ These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are fou
 
 - **How-to guides**: 28 (Task-oriented)
 
-- **Reference**: 10 (Information-oriented)
+- **Reference**: 11 (Information-oriented)
 
 - **Explanation**: 6 (Understanding-oriented)
 
-- **Live examples**: 318 (Verified on every build)
+- **Live examples**: 319 (Verified on every build)
 
 > **Self-hosted in Lion**: Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build.
 
@@ -10360,6 +10361,7 @@ Declarative hierarchical projection, reified transaction history, composable tem
 | Call | Gives |
 | --- | --- |
 | `["db/pull", relation, key, pattern]` | Projects a nested JSON document starting from the row matching `key` using an explicit-stack state machine. Pattern items may be `"*"`, column names, `{"attr", "as"?, "default"?}`, or reference hops `{"ref", "pattern"?, "attr"?, "as"?, "default"?, "limit"?, "depth"?}` (prefix `_` for reverse foreign-key hops; `"depth": "..."` for cycle-safe recursion). Returns `null` when no row matches. |
+| `["db/search", relation, field, query]` `["db/search", relation, field, query, options]` | Scores rows of `relation` on string column `field` using block-max WAND BM25, optional Optimal String Alignment fuzzy matching (`"fuzziness": 1 \| 2`), versioned analyzers (`"standard"`, `"lowercase"`, `"whitespace"`), and optional global-statistics Reciprocal Rank Fusion (`"rrfLists"`, `"rrfK"`, `"rrfWeights"`). Returns hits `{"id", "score", "row", "matchedTerms"?}` sorted by descending score. |
 | `["db/tx-log"]` | Chronological list of committed transaction records `{"tx", "timestampMs", "txData", "meta"?}`. |
 | `["db/tx-range"]` `["db/tx-range", startTx]` `["db/tx-range", startTx, endTx]` | Committed transaction records whose `tx` lies in `[startTx, endTx]`. |
 | `["db/tx-data", tx]` | List of datoms `{"relation", "tuple", "added", "tx"}` recorded for transaction `tx`. |
@@ -10388,7 +10390,8 @@ Declarative hierarchical projection, reified transaction history, composable tem
    "t1Datoms": ["array/length", ["db/tx-data", "t1"]],
    "historyCount": ["array/length", ["db/history", "price"]],
    "scratchHistory": ["array/length", ["db/history", "scratch"]],
-   "excisions": ["array/length", ["db/excisions"]]}]
+   "excisions": ["array/length", ["db/excisions"]],
+   "searchTop": ["object/get", ["array/head", ["db/search", "item", "name", "widget"]], "id"]}]
 ```
 
 Result:
@@ -10403,7 +10406,8 @@ Result:
   "t1Datoms": 2,
   "historyCount": 3,
   "scratchHistory": 0,
-  "excisions": 0
+  "excisions": 0,
+  "searchTop": "i1"
 }
 ```
 
@@ -11447,6 +11451,94 @@ Result:
 
 ```json
 [{"dept":"books","sum":30},{"dept":"games","sum":25}]
+```
+
+---
+
+## Runtime guarantees and limits
+
+URL: https://lionlang.dev/docs.html#guarantees
+Section: Reference (Reference)
+
+> Code-checked durability, consistency, admission, error-contract, and storage limits enforced by Lion, alongside what is explicitly not yet measured.
+
+Every numeric limit and HTTP error code on this page is checked by `bun run policy` against the runtime constants in `packages/cli/src/admission.ts` and `packages/core/src/logic/object-store.ts`. If code and documentation diverge, the policy gate fails.
+
+### Durability and content integrity
+
+- **Single-writer fenced WAL & manifest CAS**: `ObjectStoreJournalStore` claims ownership via a CAS-bumped `writerEpoch` and commits every WAL segment and manifest update using conditional create-if-not-exists (`If-None-Match: *` / POSIX `O_CREAT | O_EXCL` / SQLite primary-key `INSERT OR IGNORE`).
+- **SHA-256 block verification**: `ObjectStoreBlockStore.get(hash)` recomputes the SHA-256 digest of every Prolly block read from backing storage and fails with `LogicError` on any byte mismatch instead of returning corrupted state.
+- **Two-phase commit markers**: `writeCommitMarker(objectPath)` writes a `_COMMIT` marker only after verifying the target object exists; `verifyCommitMarker(objectPath)` distinguishes committed objects from partial uploads.
+- **Grace-windowed garbage collection**: `ObjectStoreJournalStore.gc(options)` retires superseded objects in the manifest with `retiredAtMs`, waits for `graceMs` before deleting retired objects, protects unreferenced objects younger than `orphanGraceMs`, re-checks manifest version before physical deletion, and supports `dryRun: true`.
+
+### Replica read consistency
+
+- **`consistency: "eventual"` (default)**: serves directly from the replica's local hydrated snapshot with zero object-store round-trips, reporting `stalenessMs`.
+- **`consistency: "strong"`**: calls `sync()` against the authoritative journal before evaluating, guaranteeing visibility of every commit acknowledged before the read started.
+- **`maxStalenessMs` & `minRevision`**: trigger a targeted `sync()` when local staleness exceeds `maxStalenessMs` or local revision trails `minRevision`.
+- **Graceful fallback**: setting `allowFallback: true` permits serving last-known-good local state when backing storage is unavailable or has not reached `minRevision`, explicitly surfacing `consistencyFallback: true` and `fallbackReason`.
+
+### Runtime defaults and hard limits
+
+| Constant | Default | Enforcement |
+| --- | --- | --- |
+| `DEFAULT_MAX_BODY_BYTES` | `67108864` (64 MiB) | Hard HTTP request body cap in `lion serve`; both `Content-Length` and streaming chunks above the limit abort with `413 payload_too_large`. |
+| `DEFAULT_MAX_CONCURRENT_REQUESTS` | `16` | Concurrent execution permits in `FairSemaphore` before requests enter per-tenant deficit-round-robin queues. |
+| `DEFAULT_MAX_QUEUE_DEPTH` | `64` | Total queued requests across all tenants; when full, the newest waiter in the longest tenant queue is shed with `429 overloaded`. |
+| `DEFAULT_MAX_TENANT_QUEUE_DEPTH` | `16` | Maximum queued waiters for any single tenant before rejecting immediately with `429 overloaded`. |
+| `DEFAULT_QUEUE_TIMEOUT_MS` | `10000` (10 s) | Maximum time a request waits in the admission queue before returning `429 overloaded` with `Retry-After`. |
+| `DEFAULT_RETRY_AFTER_MS` | `1000` (1 s) | Default retry backoff emitted in `retry_after_ms` and the HTTP `Retry-After` header on retryable errors. |
+| `DEFAULT_GC_GRACE_MS` | `3600000` (1 h) | Default reader grace window for `POST /v1/compact` with `{"gc": true}` before retired objects are physically deleted. |
+| `DEFAULT_GC_ORPHAN_GRACE_MS` | `86400000` (24 h) | Default orphan protection window preventing GC from deleting newly uploaded objects not yet referenced by a manifest. |
+
+### Authentication and network safety
+
+- **Fail-closed non-loopback bind**: `lion serve` refuses to start on any host other than `127.0.0.1`, `localhost`, or `::1` when neither `--auth-token` nor `apiKeys` is configured, unless `--allow-insecure-no-auth` is explicitly passed.
+- **Scoped tenant-bound API keys**: `ApiKeyRegistry` stores only SHA-256 hashes of secrets, enforces independent `read`, `write`, and `admin` scopes, optional tenant allow-lists, expiration, zero-downtime overlap rotation, and non-escalating delegation.
+
+### Machine-readable HTTP error contract
+
+Every HTTP response carries an `X-Request-Id` header (propagated from the request or generated as a UUID). Every error body is JSON with `{"error", "code", "retryable", "request_id", "details", "tag"}`, plus `retry_after_ms` and an HTTP `Retry-After` header *if and only if* `retryable === true`. Any error with `details.outcome === "unknown"` forces `retryable: false`.
+
+| Code | HTTP status | Retryable | Meaning |
+| --- | --- | --- | --- |
+| `bad_request` | `400` | `false` | Malformed JSON, invalid Lion syntax, or failed query/program evaluation. |
+| `unauthorized` | `401` | `false` | Missing, invalid, revoked, or expired bearer token / API key. |
+| `forbidden` | `403` | `false` | Authenticated principal lacks required scope, tenant access, or database permission. |
+| `not_found` | `404` | `false` | Unknown route, branch, API key, or idempotency commit receipt. |
+| `conflict` | `409` | `true` | Optimistic concurrency revision mismatch or CAS conflict; client may re-read and retry. |
+| `payload_too_large` | `413` | `false` | Request body exceeds `maxBodyBytes`. |
+| `overloaded` | `429` | `true` | Fair admission queue full, tenant queue full, longest-queue shed, or queue wait timeout. |
+| `rate_limited` | `429` | `true` | Execution step, fact, or resource limit exceeded. |
+| `internal_error` | `500` | `false` | Unexpected server error. |
+| `service_unavailable` | `503` | `true` | Backing object store or quorum peer temporarily unreachable. |
+| `unknown_outcome` | `504` | `false` | Commit outcome is ambiguous; never blindly retry without checking idempotency receipt. |
+
+### Explicitly not yet measured
+
+Following Kosha's contract discipline, Lion explicitly distinguishes verified behavior from unmeasured claims. The following are **not yet measured** in this repository:
+
+- **Multi-region S3 / R2 WAN tail latency**: object-store persistence is verified against local filesystem, SQLite, and in-memory/mock S3 stores, not measured across cross-region cloud object stores under live packet loss.
+- **Multi-million-document disk-backed BM25 latency**: `db/search` builds an in-memory block-max WAND inverted index over the target relation's facts; persistent disk-segmented posting lists for multi-million-row corpora are not yet implemented or benchmarked.
+- **Byzantine fault tolerance**: quorum consensus and single-writer fencing assume crash-stop (non-Byzantine) participants with authenticated transport.
+
+**Example: Lexical BM25 and fuzzy search via db/search**
+
+```json
+["begin",
+  ["relation", "doc", ["id", "body"], {"key": ["id"]}],
+  ["fact",
+    ["doc", "d1", "breach of contract notice"],
+    ["doc", "d2", "receive the settlement notice"],
+    ["doc", "d3", "antitrust merger filing"]],
+  {"bm25": ["array/map", ["db/search", "doc", "body", "breach notice", {"limit": 2}], ["lambda", ["h"], ["object/get", "h", "id"]]],
+   "fuzzy": ["array/map", ["db/search", "doc", "body", "recieve", {"fuzziness": 1, "limit": 2}], ["lambda", ["h"], ["object/get", "h", "id"]]]}]
+```
+
+Result:
+
+```json
+{"bm25":["d1","d2"],"fuzzy":["d2"]}
 ```
 
 ---

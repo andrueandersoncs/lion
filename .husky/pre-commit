@@ -8,6 +8,21 @@ bun run policy || exit 1
 
 STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
 
+# Early docs-model/ check before running affected tests so `feat` commits fail fast
+# instead of waiting for tests only to be rejected in commit-msg.
+RUNTIME_WITHOUT_DOCS=$(printf '%s\n' "$STAGED_FILES" | grep -E '^(packages/(core|cli)/src/|specs/.*\.lion\.json$)' | grep -vE '(\.test\.ts|/tests/)' || true)
+if [ -n "$RUNTIME_WITHOUT_DOCS" ]; then
+  STAGED_DOCS_MODEL=$(printf '%s\n' "$STAGED_FILES" | grep -E '^docs-model/.*\.json$' || true)
+  if [ -z "$STAGED_DOCS_MODEL" ]; then
+    if [ "$LION_COMMIT_TYPE" = "feat" ] || [ -n "$LION_REQUIRE_DOCS" ]; then
+      echo "✗ Runtime/spec files are staged without docs-model/*.json (LION_COMMIT_TYPE=feat or LION_REQUIRE_DOCS set)."
+      echo "  Update docs-model/, rebuild docs with \`bun run docs\`, and stage both before running tests."
+      exit 1
+    fi
+    echo "⚠ Notice: runtime/spec files are staged without docs-model/*.json; a 'feat' commit will be rejected by commit-msg after tests finish."
+  fi
+fi
+
 # Run docs coverage check when docs, core, cli, or site-runtime files are staged.
 if printf '%s\n' "$STAGED_FILES" | grep -qE '^(docs-model/|docs/|packages/(core|cli|site-runtime)/|specs/)'; then
   bun run --cwd packages/site-runtime docs --check || exit 1
@@ -30,17 +45,18 @@ else
   bunx turbo test --concurrency=1 || exit 1
 fi
 
-# Format only staged handwritten files with Ultracite (generated TS is excluded in biome.jsonc).
-if [ -z "$STAGED_FILES" ]; then
-  echo "No staged files to format"
+# Format only staged non-JSON handwritten files with Ultracite (generated TS and .json are excluded in biome.jsonc).
+FORMAT_FILES=$(printf '%s\n' "$STAGED_FILES" | grep -vE '\.json$' || true)
+if [ -z "$FORMAT_FILES" ]; then
+  echo "No non-JSON staged files to format"
   exit 0
 fi
 
 # shellcheck disable=SC2086
-bunx ultracite fix $STAGED_FILES
+bunx ultracite fix $FORMAT_FILES
 FORMAT_EXIT_CODE=$?
 
-echo "$STAGED_FILES" | while IFS= read -r file; do
+echo "$FORMAT_FILES" | while IFS= read -r file; do
   if [ -f "$file" ]; then
     git add "$file"
   fi

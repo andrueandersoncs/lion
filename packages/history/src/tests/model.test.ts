@@ -5,9 +5,18 @@
  * model: such a claim is unsaid exactly when its source is a document and
  * its words are not in the document's text.
  */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import {
+  checkCachedPages,
+  probeFingerprint,
+  probeInputPaths,
+} from "../cache.ts";
 import { unsaidClaims } from "../model.ts";
+import { reportTextsOf } from "../pages.ts";
 import { REPOSITORY } from "../record.ts";
 import { skillScripts } from "../research.ts";
 
@@ -89,5 +98,143 @@ describe("unsaidClaims", () => {
         );
         expect([...unsaid].sort()).toEqual(expected.sort());
       })
+  );
+});
+
+describe("history content-addressed cache", () => {
+  it.prop(
+    "probeFingerprint changes when a read file changes, stays invariant when unrelated files change, and returns undefined for repo/run or dynamic paths",
+    {
+      a1: Arbitrary.schema(Schema.String),
+      a2: Arbitrary.schema(Schema.String),
+      other1: Arbitrary.schema(Schema.String),
+      other2: Arbitrary.schema(Schema.String),
+      kind: pick(["static-read", "pure-lion", "repo-run", "dynamic-read"]),
+    },
+    ({ a1, a2, kind, other1, other2 }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-hist-cache-"));
+      try {
+        mkdirSync(join(root, "packages/core/src"), { recursive: true });
+        writeFileSync(
+          join(root, "packages/core/src/core.ts"),
+          "export const x = 1;\n"
+        );
+        writeFileSync(join(root, "watched.txt"), a1);
+        writeFileSync(join(root, "unrelated.txt"), other1);
+
+        const programs: Record<typeof kind, unknown> = {
+          "dynamic-read": ["repo/read", ["string/concat", "watched", ".txt"]],
+          "pure-lion": ["number/add", 1, 2],
+          "repo-run": ["repo/run", "docs-check"],
+          "static-read": ["repo/read", "watched.txt"],
+        };
+        const program = programs[kind];
+        const probe = { area: "record", case: "test-case", program };
+
+        if (kind === "repo-run" || kind === "dynamic-read") {
+          expect(probeInputPaths(program)).toBeUndefined();
+          expect(probeFingerprint(root, probe, new Map())).toBeUndefined();
+          return;
+        }
+
+        const before = probeFingerprint(root, probe, new Map());
+        expect(before).toBeDefined();
+
+        // Changing an unrelated file never invalidates the probe fingerprint.
+        writeFileSync(join(root, "unrelated.txt"), other2);
+        const afterUnrelated = probeFingerprint(root, probe, new Map());
+        expect(afterUnrelated).toBe(before);
+
+        // Changing the watched file invalidates static-read iff on-disk UTF-8 bytes
+        // changed (distinct lone UTF-16 surrogates encode to identical U+FFFD bytes),
+        // and leaves pure-lion unchanged.
+        writeFileSync(join(root, "watched.txt"), a2);
+        const afterWatched = probeFingerprint(root, probe, new Map());
+        const sameBytes = Buffer.from(a1, "utf8").equals(
+          Buffer.from(a2, "utf8")
+        );
+        if (kind === "static-read" && !sameBytes) {
+          expect(afterWatched).not.toBe(before);
+        } else {
+          expect(afterWatched).toBe(before);
+        }
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "checkCachedPages reports exactly the generated pages missing or differing on disk",
+    {
+      changelog: pick(["match", "stale", "missing"]),
+      decisions: pick(["match", "stale", "missing"]),
+      html: pick(["match", "stale", "missing"]),
+    },
+    ({ changelog, decisions, html }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-hist-pages-"));
+      try {
+        mkdirSync(join(root, "docs"), { recursive: true });
+        const pages = {
+          "CHANGELOG.md": "# Changelog\nexpected\n",
+          "DECISIONS.md": "# Decisions\nexpected\n",
+          "docs/changelog.html": "<html>expected</html>\n",
+        };
+        const states: Record<string, string> = {
+          "CHANGELOG.md": changelog,
+          "DECISIONS.md": decisions,
+          "docs/changelog.html": html,
+        };
+        const expectedOutOfDate: string[] = [];
+        for (const [name, content] of Object.entries(pages)) {
+          const state = states[name];
+          if (state === "match") {
+            writeFileSync(join(root, name), content);
+          } else if (state === "stale") {
+            writeFileSync(join(root, name), `${content}stale`);
+            expectedOutOfDate.push(name);
+          } else {
+            expectedOutOfDate.push(name);
+          }
+        }
+        expect([...checkCachedPages(root, pages)].sort()).toEqual(
+          expectedOutOfDate.sort()
+        );
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "reportTextsOf derives both writeText and checkText idempotently from a single checkModel pass",
+    {
+      claims: int(1, 9999),
+      hasSuffix: Schema.Boolean,
+      ok: Schema.Boolean,
+    },
+    ({ claims, hasSuffix, ok }) => {
+      const base = ok
+        ? `✓ The model holds: ${claims} claims, from 7 steps.`
+        : `✗ ${claims} findings.\nThe model does not hold.`;
+      const suffix = " Every page is up to date.";
+      const text = ok && hasSuffix ? `${base}${suffix}` : base;
+      const got = reportTextsOf({ ok, outOfDate: [], text });
+      if (!ok) {
+        expect(got).toEqual({ checkText: text, writeText: text });
+        return;
+      }
+      expect(got.writeText).toBe(base);
+      expect(got.checkText).toBe(`${base}${suffix}`);
+      expect(
+        reportTextsOf({ ok: true, outOfDate: [], text: got.checkText })
+      ).toEqual(got);
+      expect(
+        reportTextsOf({ ok: true, outOfDate: [], text: got.writeText })
+      ).toEqual(got);
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

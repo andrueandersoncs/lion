@@ -8,7 +8,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect } from "effect";
-import { checkAll, mutated } from "../mutation.ts";
+import {
+  applyReanchorsToSource,
+  checkAll,
+  findStaleMutations,
+  mutated,
+  planMutationReanchors,
+  reanchorMutation,
+} from "../mutation.ts";
 import { between, text } from "./generators.ts";
 
 // The text around a mutation never holds the letters the mutation looks for.
@@ -110,5 +117,132 @@ describe("checkAll", () => {
           rmSync(root, { recursive: true });
         }
       })
+  );
+});
+
+describe("findStaleMutations", () => {
+  it.prop(
+    "flags exactly the targeted mutations whose find anchor does not occur once",
+    {
+      counts: Arbitrary.array(between(0, 3), { maxLength: 6, minLength: 1 }),
+      filterFirstOnly: between(0, 1),
+      find,
+      replace,
+    },
+    ({ counts, filterFirstOnly, find: found, replace: replacement }) => {
+      const files = new Map<string, string>();
+      const mutations = counts.map((count, at) => {
+        const file = `file_${at}.ts`;
+        files.set(
+          file,
+          count === 0 ? "ab" : new Array(count).fill(found).join(" ab ")
+        );
+        return {
+          file,
+          find: found,
+          name: `mutation ${at}`,
+          replace: replacement,
+        };
+      });
+      const targetFiles =
+        filterFirstOnly === 1 ? new Set(["file_0.ts"]) : undefined;
+      const stale = findStaleMutations(mutations, ".", targetFiles, (file) =>
+        files.get(file)
+      );
+      const expected = counts
+        .map((matches, at) => ({
+          file: `file_${at}.ts`,
+          matches,
+          name: `mutation ${at}`,
+        }))
+        .filter(
+          (entry) =>
+            (targetFiles === undefined || targetFiles.has(entry.file)) &&
+            entry.matches !== 1
+        );
+      expect(stale).toEqual(expected);
+    }
+  );
+});
+
+const ident = text(/^[a-z]{2,6}$/);
+
+describe("reanchorMutation", () => {
+  it.prop(
+    "recovers unique formatting-drifted anchors (extra parens, quoted object keys, whitespace) and refuses ambiguous or broken replacements",
+    {
+      key: ident,
+      num: between(1, 50),
+      val: ident,
+    },
+    ({ key, num, val }) => {
+      const extracted = `export const f = (x: number) => {\n  if (((x === ${num}))) {\n    return { "${key}": "${val}" };\n  }\n  return null;\n};\n`;
+      const handWrittenFind = `if (x === ${num}) {\n    return { ${key}: '${val}' };`;
+      const replace = `if (x !== ${num}) {\n    return { ${key}: '${val}' };`;
+      const anchored = reanchorMutation(extracted, {
+        find: handWrittenFind,
+        replace,
+      });
+      expect(anchored).toBeDefined();
+      if (anchored !== undefined) {
+        const broken = mutated(extracted, { find: anchored, replace });
+        expect(broken).toBeDefined();
+        expect(broken).toContain(`x !== ${num}`);
+      }
+      // Ambiguous duplicate occurrence is refused
+      const duplicated = `${extracted}\n${extracted}`;
+      expect(
+        reanchorMutation(duplicated, { find: handWrittenFind, replace })
+      ).toBeUndefined();
+    }
+  );
+
+  it.prop(
+    "planMutationReanchors separates recoverable formatting drift from manual spec-annotated anchors and applyReanchorsToSource rewrites both object and helper calls",
+    {
+      key: ident,
+      num: between(1, 50),
+      val: ident,
+    },
+    ({ key, num, val }) => {
+      const extracted = `// Generated from specs/${key}.lion.json by \`bun run extract\`.\nexport const f = (x: number) => {\n  if (((x === ${num}))) {\n    return { "${key}": "${val}" };\n  }\n  return null;\n};\n`;
+      const handFind = `if (x === ${num}) {\n    return { ${key}: '${val}' };`;
+      const handReplace = `if (x !== ${num}) {\n    return { ${key}: '${val}' };`;
+      const plan = planMutationReanchors(
+        [
+          {
+            file: `packages/core/src/${key}.ts`,
+            find: handFind,
+            name: "auto-case",
+            replace: handReplace,
+          },
+          {
+            file: `packages/core/src/${key}.ts`,
+            find: "completelyMissingSymbol()",
+            name: "manual-case",
+            replace: "false",
+          },
+        ],
+        ".",
+        () => extracted
+      );
+      expect(plan.recoverable).toHaveLength(1);
+      expect(plan.recoverable[0]?.name).toBe("auto-case");
+      expect(plan.manual).toEqual([
+        {
+          file: `packages/core/src/${key}.ts`,
+          find: "completelyMissingSymbol()",
+          name: "manual-case",
+          spec: `specs/${key}.lion.json`,
+        },
+      ]);
+
+      const source = `const M = [\n  {\n    name: "auto-case",\n    file: "a.ts",\n    find: ${JSON.stringify(handFind)},\n    replace: ${JSON.stringify(handReplace)},\n  },\n  helper("auto-case", ${JSON.stringify(handFind)}, ${JSON.stringify(handReplace)}),\n];\n`;
+      const rewritten = applyReanchorsToSource(source, plan.recoverable);
+      expect(rewritten.applied).toBe(2);
+      expect(rewritten.updated).toContain(
+        JSON.stringify(plan.recoverable[0]?.nextFind)
+      );
+    }
   );
 });

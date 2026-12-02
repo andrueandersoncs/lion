@@ -7,8 +7,9 @@
  * tree itself, so the code can be edited while its mutations run.
  */
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import ts from "typescript";
 
 export interface Mutation {
   /** The file to break, from the repository root. */
@@ -48,6 +49,380 @@ export const mutated = (
     return undefined;
   }
   return text.slice(0, first) + replace + text.slice(first + find.length);
+};
+
+/** A stale mutation whose `find` anchor does not match its target file exactly once. */
+export interface StaleMutationAnchor {
+  readonly file: string;
+  readonly matches: number;
+  readonly name: string;
+}
+
+/**
+ * Checks `mutations` against file contents on disk (optionally restricted to
+ * `targetFiles`) and returns every mutation whose `find` snippet does not
+ * occur in its target file exactly once.
+ */
+export const findStaleMutations = (
+  mutations: readonly Mutation[],
+  root: string,
+  targetFiles?: ReadonlySet<string>,
+  readText: (file: string) => string | undefined = (file) => {
+    const full = join(root, file);
+    return existsSync(full) ? readFileSync(full, "utf8") : undefined;
+  }
+): StaleMutationAnchor[] => {
+  const cache = new Map<string, string | undefined>();
+  const stale: StaleMutationAnchor[] = [];
+  for (const mutation of mutations) {
+    if (targetFiles !== undefined && !targetFiles.has(mutation.file)) {
+      continue;
+    }
+    let text = cache.get(mutation.file);
+    if (!cache.has(mutation.file)) {
+      text = readText(mutation.file);
+      cache.set(mutation.file, text);
+    }
+    if (text === undefined || mutation.find === "") {
+      stale.push({ file: mutation.file, matches: 0, name: mutation.name });
+      continue;
+    }
+    const matches = text.split(mutation.find).length - 1;
+    if (matches !== 1) {
+      stale.push({ file: mutation.file, matches, name: mutation.name });
+    }
+  }
+  return stale;
+};
+
+interface ReanchorToken {
+  readonly end: number;
+  readonly start: number;
+  readonly text: string;
+}
+
+const REANCHOR_TOKEN_RE =
+  /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|[A-Za-z_$][A-Za-z0-9_$]*|[0-9]+(?:\.[0-9]+)?|===|!==|<=|>=|=>|\?\?|\?\.|&&|\|\||\.\.\.|[^\s]/g;
+const QUOTED_KEY_RE = /^["'][A-Za-z_$][A-Za-z0-9_$]*["']$/;
+const SIMPLE_SINGLE_STR_RE = /^'[^"\\\n]*'$/;
+
+const tokenizeForReanchor = (src: string): ReanchorToken[] => {
+  const raw: ReanchorToken[] = [];
+  for (const match of src.matchAll(REANCHOR_TOKEN_RE)) {
+    const token = match[0];
+    if (token === "(" || token === ")") {
+      continue;
+    }
+    const start = match.index ?? 0;
+    raw.push({ end: start + token.length, start, text: token });
+  }
+  const out: ReanchorToken[] = [];
+  for (let i = 0; i < raw.length; i += 1) {
+    const tok = raw[i] as ReanchorToken;
+    const next = raw[i + 1];
+    if (tok.text === "," && (next?.text === "}" || next?.text === "]")) {
+      continue;
+    }
+    let normalized = tok.text;
+    if (next?.text === ":" && QUOTED_KEY_RE.test(normalized)) {
+      normalized = normalized.slice(1, -1);
+    } else if (SIMPLE_SINGLE_STR_RE.test(normalized)) {
+      normalized = `"${normalized.slice(1, -1)}"`;
+    }
+    out.push({ end: tok.end, start: tok.start, text: normalized });
+  }
+  return out;
+};
+
+const expandBalancedParens = (
+  text: string,
+  start: number,
+  end: number
+): readonly [number, number] => {
+  let left = start;
+  let right = end;
+  for (let iter = 0; iter < 6; iter += 1) {
+    let balance = 0;
+    let minBalance = 0;
+    for (let idx = left; idx < right; idx += 1) {
+      const ch = text[idx];
+      if (ch === "(") {
+        balance += 1;
+      } else if (ch === ")") {
+        balance -= 1;
+        minBalance = Math.min(minBalance, balance);
+      }
+    }
+    if (minBalance < 0 && left > 0 && text[left - 1] === "(") {
+      left -= 1;
+      continue;
+    }
+    if (balance > 0 && right < text.length && text[right] === ")") {
+      right += 1;
+      continue;
+    }
+    break;
+  }
+  return [left, right];
+};
+
+const hasSyntaxErrors = (source: string): boolean => {
+  const sf = ts.createSourceFile(
+    "reanchor.ts",
+    source,
+    ts.ScriptTarget.Latest,
+    true
+  );
+  const diags =
+    (sf as unknown as { readonly parseDiagnostics?: readonly unknown[] })
+      .parseDiagnostics ?? [];
+  return diags.length > 0;
+};
+
+const findUniqueTokenSpan = (
+  sourceTokens: readonly ReanchorToken[],
+  needleTokens: readonly ReanchorToken[]
+): readonly [number, number] | undefined => {
+  if (needleTokens.length === 0 || needleTokens.length > sourceTokens.length) {
+    return undefined;
+  }
+  let found: readonly [number, number] | undefined;
+  for (let i = 0; i <= sourceTokens.length - needleTokens.length; i += 1) {
+    let matches = true;
+    for (let j = 0; j < needleTokens.length; j += 1) {
+      if (sourceTokens[i + j]?.text !== needleTokens[j]?.text) {
+        matches = false;
+        break;
+      }
+    }
+    if (!matches) {
+      continue;
+    }
+    if (found !== undefined) {
+      return undefined;
+    }
+    found = [
+      (sourceTokens[i] as ReanchorToken).start,
+      (sourceTokens[i + needleTokens.length - 1] as ReanchorToken).end,
+    ];
+  }
+  return found;
+};
+
+/**
+ * Re-anchors a stale mutation whose `find` text drifted only in TypeScript
+ * formatting (whitespace, extra parentheses, quoted object keys, or trailing
+ * commas — such as after `bun run extract`). Returns the updated `find` anchor
+ * when it matches uniquely and produces syntactically valid TypeScript under
+ * `replace`, or `undefined` when manual re-anchoring is needed.
+ */
+export const reanchorMutation = (
+  text: string,
+  mutation: Pick<Mutation, "find" | "replace">
+): string | undefined => {
+  if (mutated(text, mutation) !== undefined) {
+    return mutation.find;
+  }
+  const span = findUniqueTokenSpan(
+    tokenizeForReanchor(text),
+    tokenizeForReanchor(mutation.find)
+  );
+  if (span === undefined) {
+    return undefined;
+  }
+  const [start, end] = expandBalancedParens(text, span[0], span[1]);
+  const candidate = text.slice(start, end);
+  const broken = mutated(text, { find: candidate, replace: mutation.replace });
+  if (broken === undefined || broken === text || hasSyntaxErrors(broken)) {
+    return undefined;
+  }
+  return candidate;
+};
+
+const GENERATED_SPEC_RE = /^\/\/ Generated from (specs\/[^\s]+\.lion\.json)/;
+
+export interface RecoverableMutationAnchor {
+  readonly file: string;
+  readonly name: string;
+  readonly nextFind: string;
+  readonly previousFind: string;
+}
+
+export interface ManualMutationAnchor {
+  readonly file: string;
+  readonly find: string;
+  readonly name: string;
+  readonly spec?: string;
+}
+
+export interface MutationReanchorPlan {
+  readonly manual: readonly ManualMutationAnchor[];
+  readonly recoverable: readonly RecoverableMutationAnchor[];
+}
+
+/**
+ * Classifies every stale mutation into either `recoverable` (formatting drift
+ * recovered automatically by `reanchorMutation`) or `manual` (structurally
+ * refactored code, annotated with its generating `specs/*.lion.json` path when
+ * present).
+ */
+export const planMutationReanchors = (
+  mutations: readonly Mutation[],
+  root: string,
+  readText: (file: string) => string | undefined = (file) => {
+    const full = join(root, file);
+    return existsSync(full) ? readFileSync(full, "utf8") : undefined;
+  }
+): MutationReanchorPlan => {
+  const cache = new Map<string, string | undefined>();
+  const recoverable: RecoverableMutationAnchor[] = [];
+  const manual: ManualMutationAnchor[] = [];
+  for (const mutation of mutations) {
+    let text = cache.get(mutation.file);
+    if (!cache.has(mutation.file)) {
+      text = readText(mutation.file);
+      cache.set(mutation.file, text);
+    }
+    if (text === undefined) {
+      manual.push({
+        file: mutation.file,
+        find: mutation.find,
+        name: mutation.name,
+      });
+      continue;
+    }
+    if (mutated(text, mutation) !== undefined) {
+      continue;
+    }
+    const nextFind = reanchorMutation(text, mutation);
+    if (nextFind !== undefined && nextFind !== mutation.find) {
+      recoverable.push({
+        file: mutation.file,
+        name: mutation.name,
+        nextFind,
+        previousFind: mutation.find,
+      });
+    } else {
+      const specMatch = GENERATED_SPEC_RE.exec(text);
+      manual.push({
+        file: mutation.file,
+        find: mutation.find,
+        name: mutation.name,
+        ...(specMatch?.[1] === undefined ? {} : { spec: specMatch[1] }),
+      });
+    }
+  }
+  return { manual, recoverable };
+};
+
+interface SourceEdit {
+  readonly end: number;
+  readonly replacement: string;
+  readonly start: number;
+}
+
+const formatAnchorLiteral = (value: string, indent: string): string =>
+  value.includes("${")
+    ? `// biome-ignore lint/suspicious/noTemplateCurlyInString: source code literal\n${indent}${JSON.stringify(value)}`
+    : JSON.stringify(value);
+
+const reanchorEditFromObject = (
+  node: ts.ObjectLiteralExpression,
+  sf: ts.SourceFile,
+  byName: ReadonlyMap<string, string>
+): SourceEdit | undefined => {
+  let nameVal: string | undefined;
+  let findInit: ts.Expression | undefined;
+  for (const prop of node.properties) {
+    if (!(ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name))) {
+      continue;
+    }
+    if (prop.name.text === "name" && ts.isStringLiteralLike(prop.initializer)) {
+      nameVal = prop.initializer.text;
+    } else if (prop.name.text === "find") {
+      findInit = prop.initializer;
+    }
+  }
+  const nextFind = nameVal === undefined ? undefined : byName.get(nameVal);
+  if (nextFind === undefined || findInit === undefined) {
+    return undefined;
+  }
+  return {
+    end: findInit.getEnd(),
+    replacement: formatAnchorLiteral(nextFind, "      "),
+    start: findInit.getStart(sf),
+  };
+};
+
+const reanchorEditFromCall = (
+  node: ts.CallExpression,
+  sf: ts.SourceFile,
+  byName: ReadonlyMap<string, string>
+): SourceEdit | undefined => {
+  if (node.arguments.length < 3) {
+    return undefined;
+  }
+  const [arg0, arg1] = node.arguments;
+  if (
+    arg0 === undefined ||
+    arg1 === undefined ||
+    !ts.isStringLiteralLike(arg0)
+  ) {
+    return undefined;
+  }
+  const nextFind = byName.get(arg0.text);
+  if (nextFind === undefined) {
+    return undefined;
+  }
+  return {
+    end: arg1.getEnd(),
+    replacement: formatAnchorLiteral(nextFind, "    "),
+    start: arg1.getStart(sf),
+  };
+};
+
+/**
+ * Rewrites `find` string literals in a `mutations.ts` source string for every
+ * recoverable anchor (supporting both `{ name, find, ... }` object literals and
+ * helper call expressions `helper(name, find, replace)`).
+ */
+export const applyReanchorsToSource = (
+  source: string,
+  recoverable: readonly RecoverableMutationAnchor[]
+): { readonly applied: number; readonly updated: string } => {
+  if (recoverable.length === 0) {
+    return { applied: 0, updated: source };
+  }
+  const byName = new Map(recoverable.map((r) => [r.name, r.nextFind]));
+  const sf = ts.createSourceFile(
+    "mutations.ts",
+    source,
+    ts.ScriptTarget.Latest,
+    true
+  );
+  const edits: SourceEdit[] = [];
+
+  const visit = (node: ts.Node) => {
+    let edit: SourceEdit | undefined;
+    if (ts.isObjectLiteralExpression(node)) {
+      edit = reanchorEditFromObject(node, sf, byName);
+    } else if (ts.isCallExpression(node)) {
+      edit = reanchorEditFromCall(node, sf, byName);
+    }
+    if (edit !== undefined) {
+      edits.push(edit);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+
+  edits.sort((a, b) => b.start - a.start);
+  let updated = source;
+  for (const edit of edits) {
+    updated =
+      updated.slice(0, edit.start) + edit.replacement + updated.slice(edit.end);
+  }
+  return { applied: edits.length, updated };
 };
 
 /** The property tests of the logic layer, which most mutations should fail. */
