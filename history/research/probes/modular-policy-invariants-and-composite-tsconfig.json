@@ -37,7 +37,8 @@
           [
             "and",
             ["string/includes", "driver", "export const mergePolicyInvariantsJson"],
-            ["string/includes", "cli", "resolvePolicyInvariantsMerge"],
+            ["string/includes", "driver", "policy-invariants"],
+            ["string/includes", "cli", "resolveSemanticMergeFile"],
             ["string/includes", "attrs", "policy/repo-invariants.json merge=lion-generated"],
             ["string/includes", "attrs", "policy/invariants/*.json merge=lion-generated"]
           ],

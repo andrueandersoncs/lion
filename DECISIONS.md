@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 408 questions have been decided, 209 records explain them, and of what the records assert, 1107 hold when Lion is run, 0 are broken, 579 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 410 questions have been decided, 210 records explain them, and of what the records assert, 1109 hold when Lion is run, 0 are broken, 581 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -413,6 +413,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`merge-main-source-driven-docs-regen-and-staging`](#merge-main-source-driven-docs-regen-and-staging) | `detect-doc-sources-and-stage-generated-doc-outputs` | [Eliminate commit-reference parser drift, missing merge-main docs regeneration, over-broad bun.lock test blast radius, and stale-SDK research recommendations](#anti-recurrence-commit-refs-docs-regen-and-lock-graph) |
 | 2026-12-02 | [`single-canonical-commit-reference-parser`](#single-canonical-commit-reference-parser) | `share-noteCommitPrefixes-from-record-ts` | [Eliminate commit-reference parser drift, missing merge-main docs regeneration, over-broad bun.lock test blast radius, and stale-SDK research recommendations](#anti-recurrence-commit-refs-docs-regen-and-lock-graph) |
 | 2026-12-02 | [`modular-policy-invariants-architecture`](#modular-policy-invariants-architecture) | `modular-policy-invariants-and-extensions` | [Support modular policy/invariants/*.json, PolicyExtension collectors, semantic policy merge, and composite-tsconfig Vitest guard](#modular-policy-invariants-and-composite-tsconfig) |
+| 2026-12-02 | [`lockfile-synced-vitest-cache-invalidation`](#lockfile-synced-vitest-cache-invalidation) | `hash-gated-vitest-cache-sync-in-install-hooks-and-merge-main` | [Unify semantic 3-way Lion fact-document merging into one declarative registry and invalidate stale Vitest module caches automatically when bun.lock changes](#unify-semantic-merge-engine-and-vitest-cache-sync) |
+| 2026-12-02 | [`unified-semantic-fact-merge-registry`](#unified-semantic-fact-merge-registry) | `generic-mergeLionFactDocJson-and-declarative-SEMANTIC_MERGE_RULES` | [Unify semantic 3-way Lion fact-document merging into one declarative registry and invalidate stale Vitest module caches automatically when bun.lock changes](#unify-semantic-merge-engine-and-vitest-cache-sync) |
 | 2026-12-02 | [`auto-trace-reach-map-timing-summary-and-declarative-policy-hints`](#auto-trace-reach-map-timing-summary-and-declarative-policy-hints) | `auto-trace-untraced-reach-map-timing-summary-and-declarative-policy-hints` | [Auto-trace untraced reach-map tests concurrently, emit affected --run slowest-check summaries, and replace append-only formatPolicyHint branches with declarative policy_hint facts](#auto-trace-reach-map-timing-summary-and-declarative-policy-hints) |
 
 <a id="program-representation"></a>
@@ -9505,6 +9507,45 @@ Recorded 2026-12-02 in `history/notes/modular-policy-invariants-and-composite-ts
 - Holds when Lion is run: `policy-invariants-semantic-merge` is `enabled`. "add 3-way semantic Lion-program form merging (mergePolicyInvariantsJson) for policy/repo-invariants.json and policy/invariants/*.json in packages/metrics/src/merge-driver.ts, packages/metrics/merge-generated.ts, and .gitattributes"
 - Holds when Lion is run: `composite-vitest-tsconfig-invariant` is `enforced`. "dogfood the architecture with policy/invariants/composite-vitest-tsconfig.json and packages/metrics/src/policy/composite-vitest-tsconfig.ts enforcing composite-tsconfig-missing-vitest-shared across all workspace packages."
 - Holds when Lion is run: `modular-policy-invariants-and-extensions` exists. "add a PolicyExtension registry (packages/metrics/src/policy/extensions.ts and RepoFacts.extraAtoms) so new invariants register collectors and hints in separate files"
+
+<a id="lockfile-synced-vitest-cache-invalidation"></a>
+
+## lockfile-synced-vitest-cache-invalidation
+
+Now: `hash-gated-vitest-cache-sync-in-install-hooks-and-merge-main`.
+
+- 2026-12-02 `lockfile-synced-vitest-cache-invalidation`: `hash-gated-vitest-cache-sync-in-install-hooks-and-merge-main` over `manual-vitest-clearCache-after-failures`: "Simultaneously add clearStaleVitestCaches() and lockfile-hash-gated syncVitestCacheWithLockfile() in packages/metrics/src/merge-driver.ts and invoke it from packages/metrics/merge-generated.ts (--install, --post-merge, --post-rewrite) and packages/metrics/merge-main.ts whenever bun.lock changes, keeping caches warm when bun.lock is unchanged." (`unify-semantic-merge-engine-and-vitest-cache-sync.json`)
+
+<a id="unify-semantic-merge-engine-and-vitest-cache-sync"></a>
+
+### Unify semantic 3-way Lion fact-document merging into one declarative registry and invalidate stale Vitest module caches automatically when bun.lock changes
+
+Recorded 2026-12-02 in `history/notes/unify-semantic-merge-engine-and-vitest-cache-sync.json`.
+
+**Context.** Two recurring classes of merge and worktree friction persisted even after prior fixes. First, every time a new append-only Lion fact file hit concurrent merge conflicts (policy/friction.json, policy/friction/*.json, then packages/metrics/src/message-rules.json), another copy of the 3-way fact-block merger, git-stage conflict resolver, and per-path if/else-if dispatch chain was added across packages/metrics/src/merge-driver.ts, packages/metrics/merge-generated.ts, and packages/metrics/src/regen.ts. Second, even when bun install --frozen-lockfile runs after a dependency update in bun.lock (such as upgrading @ai-sdk/fireworks from dist/index.mjs to dist/index.js), node_modules/.vitest-cache and packages/*/node_modules/.vite retain stale resolved module paths and crash Vitest until manually cleared, and fast-forward git pulls bypass merge-main entirely.
+
+**Decision.** Replace duplicated per-file Lion fact-block mergers and scattered if/else-if dispatch chains with one generic mergeLionFactDocJson() engine, one declarative SEMANTIC_MERGE_RULES registry (with findSemanticMergeRule() and resolveSemanticMergeFile()) in packages/metrics/src/merge-driver.ts, and one generic resolveSemanticStageConflictInRepo() helper in packages/metrics/src/regen.ts used by merge-generated.ts, resolveGeneratedMerge, merge-main.ts, and regen.ts --resolve-generated. Simultaneously add clearStaleVitestCaches() and lockfile-hash-gated syncVitestCacheWithLockfile() in packages/metrics/src/merge-driver.ts and invoke it from packages/metrics/merge-generated.ts (--install, --post-merge, --post-rewrite) and packages/metrics/merge-main.ts whenever bun.lock changes, keeping caches warm when bun.lock is unchanged.
+
+**Consequences.** Adding any future append-only Lion fact file to semantic 3-way union merging requires only a single declarative entry in SEMANTIC_MERGE_RULES plus .gitattributes with zero duplicated merge or git-stage plumbing, and any worktree sync or bun install that changes bun.lock automatically invalidates stale Vitest/Vite module caches before tests run.
+
+**Alternatives considered.**
+
+- Keep adding bespoke mergeXJson/resolveXConflictInRepo functions per fact file and manually run vitest --clearCache when module resolution breaks. Repeats the exact same failure classes in slightly different files across future worktree merges.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unified-semantic-fact-merge-registry`: `generic-mergeLionFactDocJson-and-declarative-SEMANTIC_MERGE_RULES`. "Replace duplicated per-file Lion fact-block mergers and scattered if/else-if dispatch chains with one generic mergeLionFactDocJson() engine, one declarative SEMANTIC_MERGE_RULES registry (with findSemanticMergeRule() and resolveSemanticMergeFile()) in packages/metrics/src/merge-driver.ts, and one generic resolveSemanticStageConflictInRepo() helper in packages/metrics/src/regen.ts used by merge-generated.ts, resolveGeneratedMerge, merge-main.ts, and regen.ts --resolve-generated."
+- Holds when Lion is run: rule `one-generic-lion-fact-doc-merger-and-registry` holds. "Replace duplicated per-file Lion fact-block mergers and scattered if/else-if dispatch chains with one generic mergeLionFactDocJson() engine, one declarative SEMANTIC_MERGE_RULES registry (with findSemanticMergeRule() and resolveSemanticMergeFile()) in packages/metrics/src/merge-driver.ts, and one generic resolveSemanticStageConflictInRepo() helper in packages/metrics/src/regen.ts used by merge-generated.ts, resolveGeneratedMerge, merge-main.ts, and regen.ts --resolve-generated."
+- Stated, not checked by running Lion: decided `lockfile-synced-vitest-cache-invalidation`: `hash-gated-vitest-cache-sync-in-install-hooks-and-merge-main`. "Simultaneously add clearStaleVitestCaches() and lockfile-hash-gated syncVitestCacheWithLockfile() in packages/metrics/src/merge-driver.ts and invoke it from packages/metrics/merge-generated.ts (--install, --post-merge, --post-rewrite) and packages/metrics/merge-main.ts whenever bun.lock changes, keeping caches warm when bun.lock is unchanged."
+- Holds when Lion is run: rule `vitest-cache-auto-invalidates-on-lockfile-change` holds. "Simultaneously add clearStaleVitestCaches() and lockfile-hash-gated syncVitestCacheWithLockfile() in packages/metrics/src/merge-driver.ts and invoke it from packages/metrics/merge-generated.ts (--install, --post-merge, --post-rewrite) and packages/metrics/merge-main.ts whenever bun.lock changes, keeping caches warm when bun.lock is unchanged."
+
+<a id="unified-semantic-fact-merge-registry"></a>
+
+## unified-semantic-fact-merge-registry
+
+Now: `generic-mergeLionFactDocJson-and-declarative-SEMANTIC_MERGE_RULES`.
+
+- 2026-12-02 `unified-semantic-fact-merge-registry`: `generic-mergeLionFactDocJson-and-declarative-SEMANTIC_MERGE_RULES` over `bespoke-per-file-mergers-and-scattered-dispatch`: "Replace duplicated per-file Lion fact-block mergers and scattered if/else-if dispatch chains with one generic mergeLionFactDocJson() engine, one declarative SEMANTIC_MERGE_RULES registry (with findSemanticMergeRule() and resolveSemanticMergeFile()) in packages/metrics/src/merge-driver.ts, and one generic resolveSemanticStageConflictInRepo() helper in packages/metrics/src/regen.ts used by merge-generated.ts, resolveGeneratedMerge, merge-main.ts, and regen.ts --resolve-generated." (`unify-semantic-merge-engine-and-vitest-cache-sync.json`)
 
 <a id="auto-trace-reach-map-timing-summary-and-declarative-policy-hints"></a>
 

@@ -11,18 +11,15 @@
 import { spawnSync } from "node:child_process";
 import {
   consumeMergedGeneratedPaths,
+  findSemanticMergeRule,
   installMergeDriver,
-  isFrictionLedgerPath,
-  isMessageRulesPath,
-  isPolicyInvariantsPath,
   parseHeadParentCount,
   regenActionsFor,
-  resolveFrictionMerge,
   resolveGeneratedMerge,
   resolveGitDir,
-  resolveMessageRulesMerge,
-  resolvePolicyInvariantsMerge,
+  resolveSemanticMergeFile,
   shouldRegenerateAfterMerge,
+  syncVitestCacheWithLockfile,
 } from "./src/merge-driver.ts";
 import { generatedPathsOf, isGeneratedPath } from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
@@ -48,12 +45,25 @@ const headParentCount = (root: string): number => {
   return parentsOut.status === 0 ? parseHeadParentCount(parentsOut.stdout) : 2;
 };
 
+const syncAndLogVitestCaches = (
+  root: string,
+  gitDir: string | undefined
+): void => {
+  const cacheSync = syncVitestCacheWithLockfile(root, gitDir);
+  if (cacheSync.cleared.length > 0) {
+    console.log(
+      `[lion-generated] Cleared ${cacheSync.cleared.length} stale Vitest/Vite cache(s) after bun.lock change.`
+    );
+  }
+};
+
 const regenerateMerged = (kind: "merge" | "rebase" | "other"): void => {
   const root = activeRoot();
   const gitDir = resolveGitDir(root);
   if (gitDir === undefined) {
     return;
   }
+  syncAndLogVitestCaches(root, gitDir);
   const paths = consumeMergedGeneratedPaths(gitDir);
   if (
     paths.length === 0 ||
@@ -115,11 +125,13 @@ const regenerateMerged = (kind: "merge" | "rebase" | "other"): void => {
 };
 
 if (mode === "--install") {
-  const ok = installMergeDriver(activeRoot());
+  const root = activeRoot();
+  const ok = installMergeDriver(root);
   if (!ok) {
     console.error("Failed to configure merge.lion-generated in git config.");
     process.exit(1);
   }
+  syncAndLogVitestCaches(root, resolveGitDir(root));
 } else if (mode === "--post-merge") {
   regenerateMerged("merge");
 } else if (mode === "--post-rewrite") {
@@ -134,32 +146,15 @@ if (mode === "--install") {
     process.exit(1);
   }
   if (
-    isFrictionLedgerPath(repoPath) &&
+    findSemanticMergeRule(repoPath) !== undefined &&
     basePath !== undefined &&
     otherPath !== undefined
   ) {
-    const ok = resolveFrictionMerge({ basePath, currentPath, otherPath });
-    if (!ok) {
-      process.exit(1);
-    }
-  } else if (
-    isMessageRulesPath(repoPath) &&
-    basePath !== undefined &&
-    otherPath !== undefined
-  ) {
-    const ok = resolveMessageRulesMerge({ basePath, currentPath, otherPath });
-    if (!ok) {
-      process.exit(1);
-    }
-  } else if (
-    isPolicyInvariantsPath(repoPath) &&
-    basePath !== undefined &&
-    otherPath !== undefined
-  ) {
-    const ok = resolvePolicyInvariantsMerge({
+    const ok = resolveSemanticMergeFile({
       basePath,
       currentPath,
       otherPath,
+      repoPath,
     });
     if (!ok) {
       process.exit(1);
