@@ -80,6 +80,8 @@
     ["test", "?t", "?p", "?_"]
   ],
   ["relation", "non_runtime_root", ["file"]],
+  ["relation", "scoped_root", ["change", "file"]],
+  ["relation", "scoped_root_package", ["change", "file", "package"]],
   [
     "fact",
     ["non_runtime_root", ["quote", "biome.jsonc"]],
@@ -95,7 +97,14 @@
     ["boolean/not", ["string/includes", "?f", "/"]],
     ["boolean/not", ["string/endsWith", "?f", ".md"]],
     ["not", ["non_runtime_root", "?f"]],
+    ["not", ["scoped_root", "?c", "?f"]],
     ["test", "?t", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["picked", "?c", "?t"],
+    ["scoped_root_package", "?c", "?_", "?p"],
+    ["test", "?t", "?p", "?_"]
   ],
 
   ["relation", "touched", ["change", "file"]],

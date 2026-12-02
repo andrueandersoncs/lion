@@ -7,7 +7,7 @@
  * tree itself, so the code can be edited while its mutations run.
  */
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export interface Mutation {
@@ -48,6 +48,50 @@ export const mutated = (
     return undefined;
   }
   return text.slice(0, first) + replace + text.slice(first + find.length);
+};
+
+/** A stale mutation whose `find` anchor does not match its target file exactly once. */
+export interface StaleMutationAnchor {
+  readonly file: string;
+  readonly matches: number;
+  readonly name: string;
+}
+
+/**
+ * Checks `mutations` against file contents on disk (optionally restricted to
+ * `targetFiles`) and returns every mutation whose `find` snippet does not
+ * occur in its target file exactly once.
+ */
+export const findStaleMutations = (
+  mutations: readonly Mutation[],
+  root: string,
+  targetFiles?: ReadonlySet<string>,
+  readText: (file: string) => string | undefined = (file) => {
+    const full = join(root, file);
+    return existsSync(full) ? readFileSync(full, "utf8") : undefined;
+  }
+): StaleMutationAnchor[] => {
+  const cache = new Map<string, string | undefined>();
+  const stale: StaleMutationAnchor[] = [];
+  for (const mutation of mutations) {
+    if (targetFiles !== undefined && !targetFiles.has(mutation.file)) {
+      continue;
+    }
+    let text = cache.get(mutation.file);
+    if (!cache.has(mutation.file)) {
+      text = readText(mutation.file);
+      cache.set(mutation.file, text);
+    }
+    if (text === undefined || mutation.find === "") {
+      stale.push({ file: mutation.file, matches: 0, name: mutation.name });
+      continue;
+    }
+    const matches = text.split(mutation.find).length - 1;
+    if (matches !== 1) {
+      stale.push({ file: mutation.file, matches, name: mutation.name });
+    }
+  }
+  return stale;
 };
 
 /** The property tests of the logic layer, which most mutations should fail. */

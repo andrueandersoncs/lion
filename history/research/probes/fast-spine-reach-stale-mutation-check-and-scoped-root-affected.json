@@ -1,0 +1,121 @@
+[
+  {
+    "case": "spine-reach-bulk-chunking",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/metrics/src/spine-reach.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "src", "DEFAULT_REACH_PROLLY_OPTIONS"],
+            ["string/includes", "src", "DEFAULT_REACH_MEMTABLE_LIMIT"],
+            ["string/includes", "src", "prollyOptions"]
+          ],
+          ["quote", "bulk-spilled"]
+        ],
+        ["else", ["quote", "tiny-chunks"]]
+      ]
+    ]
+  },
+  {
+    "feature": "extract-stale-mutation-check",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "mut", ["repo/read", "packages/metrics/src/mutation.ts"]],
+      ["define", "ext", ["repo/read", "packages/metrics/extract.ts"]],
+      [
+        "and",
+        ["string/includes", "mut", "export const findStaleMutations"],
+        ["string/includes", "ext", "findStaleMutations"]
+      ]
+    ]
+  },
+  {
+    "case": "extract-warns-stale-mutations",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "mut", ["repo/read", "packages/metrics/src/mutation.ts"]],
+      ["define", "ext", ["repo/read", "packages/metrics/extract.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "mut", "export const findStaleMutations"],
+            ["string/includes", "ext", "findStaleMutations"]
+          ],
+          ["quote", "checked"]
+        ],
+        ["else", ["quote", "unchecked"]]
+      ]
+    ]
+  },
+  {
+    "case": "model-mutations-reanchored",
+    "area": "tests",
+    "program": [
+      "begin",
+      ["define", "muts", ["repo/read", "packages/metrics/src/mutations.ts"]],
+      ["define", "model", ["repo/read", "packages/core/src/logic/model.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "muts", "why treats a suspended lambda as having an unbound variable"],
+            ["string/includes", "muts", "list.pop();"],
+            ["string/includes", "model", "list.pop();"]
+          ],
+          ["quote", "zero-stale"]
+        ],
+        ["else", ["quote", "stale"]]
+      ]
+    ]
+  },
+  {
+    "feature": "scoped-root-json-affected",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "rules", ["repo/read", "packages/metrics/src/affected.json"]],
+      ["define", "lib", ["repo/read", "packages/metrics/src/affected.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/affected.ts"]],
+      [
+        "and",
+        ["string/includes", "rules", "scoped_root"],
+        ["string/includes", "rules", "scoped_root_package"],
+        ["string/includes", "lib", "export const classifyScopedRootChange"],
+        ["string/includes", "cli", "classifyScopedRootChange"]
+      ]
+    ]
+  },
+  {
+    "case": "scoped-root-config-picking",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "rules", ["repo/read", "packages/metrics/src/affected.json"]],
+      ["define", "lib", ["repo/read", "packages/metrics/src/affected.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/affected.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rules", "scoped_root"],
+            ["string/includes", "rules", "scoped_root_package"],
+            ["string/includes", "lib", "export const classifyScopedRootChange"],
+            ["string/includes", "cli", "classifyScopedRootChange"]
+          ],
+          ["quote", "scoped"]
+        ],
+        ["else", ["quote", "unscoped"]]
+      ]
+    ]
+  }
+]
