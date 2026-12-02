@@ -52,24 +52,71 @@ const FRAME_PATH = join(
   import.meta.dirname,
   "../../../history/research/steps/01-frame.src.json"
 );
+const RECORD_CORE_PATH = join(
+  import.meta.dirname,
+  "../../../history/core.json"
+);
 
 const planRules = (): readonly unknown[] =>
   (JSON.parse(readFileSync(RULES_PATH, "utf8")) as unknown[]).slice(1);
 
 let cachedFrameSchemaForms: readonly unknown[] | undefined;
+let cachedRecordSchemaForms: readonly unknown[] | undefined;
 
-const frameSchemaForms = (): readonly unknown[] => {
-  if (cachedFrameSchemaForms !== undefined) {
-    return cachedFrameSchemaForms;
-  }
-  const forms = (
-    JSON.parse(readFileSync(FRAME_PATH, "utf8")) as unknown[]
-  ).slice(1);
-  cachedFrameSchemaForms = forms.filter(
+const schemaAndDefineFormsFrom = (filePath: string): readonly unknown[] => {
+  const forms = (JSON.parse(readFileSync(filePath, "utf8")) as unknown[]).slice(
+    1
+  );
+  return forms.filter(
     (form) =>
       Array.isArray(form) && (form[0] === "define" || form[0] === "schema")
   );
+};
+
+const frameSchemaForms = (): readonly unknown[] => {
+  if (cachedFrameSchemaForms === undefined) {
+    cachedFrameSchemaForms = schemaAndDefineFormsFrom(FRAME_PATH);
+  }
   return cachedFrameSchemaForms;
+};
+
+const recordSchemaForms = (): readonly unknown[] => {
+  if (cachedRecordSchemaForms === undefined) {
+    cachedRecordSchemaForms = schemaAndDefineFormsFrom(RECORD_CORE_PATH);
+  }
+  return cachedRecordSchemaForms;
+};
+
+const recordNotesKeys = (): readonly string[] => {
+  for (const form of recordSchemaForms()) {
+    if (!Array.isArray(form) || form[0] !== "schema") {
+      continue;
+    }
+    for (let i = 1; i + 1 < form.length; i += 2) {
+      if (form[i] === "Notes" && isRecord(form[i + 1])) {
+        return Object.keys(form[i + 1] as Record<string, unknown>);
+      }
+    }
+  }
+  return [];
+};
+
+/**
+ * Formats an actionable error when a plan note fails the `Notes` schema from
+ * `history/core.json`, highlighting unexpected top-level keys (such as `date`)
+ * and listing the allowed `Notes` fields.
+ */
+export const formatNotesSchemaError = (notes: unknown): string => {
+  const allowed = recordNotesKeys();
+  const allowedSet = new Set(allowed);
+  const unexpected = isRecord(notes)
+    ? Object.keys(notes).filter((key) => !allowedSet.has(key))
+    : [];
+  const extraDetail =
+    unexpected.length > 0
+      ? `unexpected field(s): ${unexpected.map((k) => JSON.stringify(k)).join(", ")}; `
+      : "";
+  return `note does not fit Notes schema in history/core.json (${extraDetail}allowed Notes fields: ${allowed.join(", ")})`;
 };
 
 const quoted = (value: unknown) => ["quote", value];
@@ -236,6 +283,15 @@ const observeNeededProbes = (
     return facts;
   });
 
+const formatProbeSchemaError = (
+  probe: Probe,
+  allowedAreas: readonly string[],
+  allowedKinds: readonly string[]
+): string =>
+  "feature" in probe
+    ? `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (valid FeatureKind: ${allowedKinds.join(", ")})`
+    : `behavior probe "${probe.case}" has invalid area "${probe.area}" (valid Area: ${allowedAreas.join(", ")})`;
+
 const checkClaimsAndProbesSchema = (
   notes: Notes,
   probes: readonly Probe[]
@@ -254,8 +310,10 @@ const checkClaimsAndProbesSchema = (
     const program = [
       "begin",
       ...frameSchemaForms(),
+      ...recordSchemaForms(),
       {
         claims: ["array/make", ...claimChecks],
+        note: ["schema/fits?", quoted(notes), "Notes"],
         probes: ["array/make", ...probeChecks],
       },
     ];
@@ -263,10 +321,14 @@ const checkClaimsAndProbesSchema = (
       database: new LogicDatabase(),
     })) as {
       readonly claims: readonly boolean[];
+      readonly note: boolean;
       readonly probes: readonly boolean[];
     };
 
     const errors: string[] = [];
+    if (!checked.note) {
+      errors.push(formatNotesSchemaError(notes));
+    }
     for (const [idx, fits] of checked.claims.entries()) {
       if (!fits) {
         const says = notes.claims[idx]?.says;
@@ -278,17 +340,9 @@ const checkClaimsAndProbesSchema = (
     const allowedKinds = frameEnumValues("FeatureKind");
     const allowedAreas = frameEnumValues("Area");
     for (const [idx, fits] of checked.probes.entries()) {
-      if (!fits) {
-        const probe = probes[idx];
-        if (probe && "feature" in probe) {
-          errors.push(
-            `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (valid FeatureKind: ${allowedKinds.join(", ")})`
-          );
-        } else if (probe) {
-          errors.push(
-            `behavior probe "${probe.case}" has invalid area "${probe.area}" (valid Area: ${allowedAreas.join(", ")})`
-          );
-        }
+      const probe = probes[idx];
+      if (!fits && probe !== undefined) {
+        errors.push(formatProbeSchemaError(probe, allowedAreas, allowedKinds));
       }
     }
     return errors;

@@ -252,6 +252,140 @@ export const regenActionsFor = (paths: readonly string[]): RegenActions => ({
   history: paths.some((path) => HISTORY_OUTPUT_SET.has(path)),
 });
 
+type FrictionLessonAtom = readonly [string, string, ...unknown[]];
+
+const parseFrictionLessons = (
+  raw: string
+): readonly FrictionLessonAtom[] | undefined => {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (
+      !Array.isArray(parsed) ||
+      parsed.length !== 2 ||
+      parsed[0] !== "begin" ||
+      !Array.isArray(parsed[1]) ||
+      parsed[1][0] !== "fact"
+    ) {
+      return undefined;
+    }
+    const atoms: FrictionLessonAtom[] = [];
+    const seen = new Set<string>();
+    for (let i = 1; i < parsed[1].length; i += 1) {
+      const atom = parsed[1][i];
+      if (
+        !Array.isArray(atom) ||
+        atom.length < 2 ||
+        atom[0] !== "friction_lesson" ||
+        typeof atom[1] !== "string" ||
+        seen.has(atom[1])
+      ) {
+        return undefined;
+      }
+      seen.add(atom[1]);
+      atoms.push(atom as unknown as FrictionLessonAtom);
+    }
+    return atoms;
+  } catch {
+    return undefined;
+  }
+};
+
+type LessonMergeOutcome =
+  | { readonly atom?: FrictionLessonAtom | undefined; readonly ok: true }
+  | { readonly ok: false };
+
+const resolveLessonEntry = (
+  baseSerialized: string | undefined,
+  ours: FrictionLessonAtom | undefined,
+  theirs: FrictionLessonAtom | undefined
+): LessonMergeOutcome => {
+  const oursSerialized = ours === undefined ? undefined : JSON.stringify(ours);
+  const theirsSerialized =
+    theirs === undefined ? undefined : JSON.stringify(theirs);
+  if (
+    oursSerialized === theirsSerialized ||
+    theirsSerialized === baseSerialized
+  ) {
+    return { atom: ours, ok: true };
+  }
+  if (oursSerialized === baseSerialized) {
+    return { atom: theirs, ok: true };
+  }
+  return { ok: false };
+};
+
+/**
+ * Pure 3-way semantic union merge for `policy/friction.json`, keyed by
+ * `friction_lesson` id. Concurrent additions and non-overlapping edits or
+ * deletions merge cleanly in deterministic order (`ours` order followed by new
+ * `theirs` additions). Returns `undefined` when both sides diverge on the same
+ * lesson id or when any input is malformed so git emits conflict markers.
+ */
+export const mergeFrictionLessonsJson = (
+  baseText: string,
+  oursText: string,
+  theirsText: string
+): string | undefined => {
+  const base = parseFrictionLessons(baseText);
+  const ours = parseFrictionLessons(oursText);
+  const theirs = parseFrictionLessons(theirsText);
+  if (base === undefined || ours === undefined || theirs === undefined) {
+    return undefined;
+  }
+
+  const baseMap = new Map<string, string>(
+    base.map((atom) => [atom[1], JSON.stringify(atom)])
+  );
+  const oursMap = new Map<string, FrictionLessonAtom>(
+    ours.map((atom) => [atom[1], atom])
+  );
+  const theirsMap = new Map<string, FrictionLessonAtom>(
+    theirs.map((atom) => [atom[1], atom])
+  );
+  const orderedIds = [
+    ...new Set([...ours, ...theirs, ...base].map((a) => a[1])),
+  ];
+
+  const merged: FrictionLessonAtom[] = [];
+  for (const id of orderedIds) {
+    const resolved = resolveLessonEntry(
+      baseMap.get(id),
+      oursMap.get(id),
+      theirsMap.get(id)
+    );
+    if (!resolved.ok) {
+      return undefined;
+    }
+    if (resolved.atom !== undefined) {
+      merged.push(resolved.atom);
+    }
+  }
+
+  return `${JSON.stringify(["begin", ["fact", ...merged]], null, 2)}\n`;
+};
+
+/**
+ * Resolves a 3-way merge of `policy/friction.json` in place by writing the
+ * semantically union-merged JSON to `currentPath`. Returns `false` on a true
+ * same-id conflict so the merge driver can exit non-zero.
+ */
+export const resolveFrictionMerge = (options: {
+  readonly basePath: string;
+  readonly currentPath: string;
+  readonly otherPath: string;
+}): boolean => {
+  const merged = mergeFrictionLessonsJson(
+    readFileSync(options.basePath, "utf8"),
+    readFileSync(options.currentPath, "utf8"),
+    readFileSync(options.otherPath, "utf8")
+  );
+  if (merged === undefined) {
+    return false;
+  }
+  writeFileSync(options.currentPath, merged, "utf8");
+  return true;
+};
+
 const WHITESPACE_RE = /\s+/;
 
 /**

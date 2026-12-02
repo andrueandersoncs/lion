@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "policy-friction-json-concurrent-append-conflicts",
+      "agent",
+      "merge",
+      "promoted",
+      "packages/metrics/src/policy.ts",
+      "probe:per-file-friction-ledger-support"
+    ]
+  ]
+]

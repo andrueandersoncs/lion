@@ -11,9 +11,11 @@
 import { spawnSync } from "node:child_process";
 import {
   consumeMergedGeneratedPaths,
+  FRICTION_LEDGER_PATH,
   installMergeDriver,
   parseHeadParentCount,
   regenActionsFor,
+  resolveFrictionMerge,
   resolveGeneratedMerge,
   resolveGitDir,
   shouldRegenerateAfterMerge,
@@ -127,11 +129,22 @@ if (mode === "--install") {
     );
     process.exit(1);
   }
-  resolveGeneratedMerge({
-    basePath,
-    currentPath,
-    gitDir: resolveGitDir(activeRoot()),
-    otherPath,
-    repoPath,
-  });
+  if (
+    repoPath === FRICTION_LEDGER_PATH &&
+    basePath !== undefined &&
+    otherPath !== undefined
+  ) {
+    const ok = resolveFrictionMerge({ basePath, currentPath, otherPath });
+    if (!ok) {
+      process.exit(1);
+    }
+  } else {
+    resolveGeneratedMerge({
+      basePath,
+      currentPath,
+      gitDir: resolveGitDir(activeRoot()),
+      otherPath,
+      repoPath,
+    });
+  }
 }

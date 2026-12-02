@@ -441,6 +441,41 @@ export const runWithConcurrency = async <T, R>(
   return results;
 };
 
+const ANSI_ESCAPE_RE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+const FAIL_LINE_RE = /^\s*FAIL\s+(.+)$/;
+const REPLAY_LINE_RE = /^\s*Replay:\s*(\[[^\n]+\])\s*$/;
+const LINE_SPLIT_RE = /\r?\n/;
+
+/**
+ * Extracts unique Vitest `FAIL` test headers and fast-check `Replay:` tokens
+ * from command output (stripping ANSI escapes) so `affected --run` can surface
+ * reproducible failure seeds in its final summary.
+ */
+export const extractFailureHighlights = (
+  output: string
+): {
+  readonly failedTests: readonly string[];
+  readonly replays: readonly string[];
+} => {
+  const failedTests = new Set<string>();
+  const replays = new Set<string>();
+  const clean = output.replace(ANSI_ESCAPE_RE, "");
+  for (const line of clean.split(LINE_SPLIT_RE)) {
+    const failMatch = FAIL_LINE_RE.exec(line);
+    if (failMatch?.[1] !== undefined) {
+      failedTests.add(failMatch[1].trim());
+    }
+    const replayMatch = REPLAY_LINE_RE.exec(line);
+    if (replayMatch?.[1] !== undefined) {
+      replays.add(replayMatch[1].trim());
+    }
+  }
+  return {
+    failedTests: [...failedTests],
+    replays: [...replays],
+  };
+};
+
 const spawnAsync = (
   program: string,
   words: readonly string[],
@@ -450,22 +485,33 @@ const spawnAsync = (
   new Promise((resolve) => {
     const child = spawn(program, [...words], {
       cwd,
-      stdio: buffered ? ["ignore", "pipe", "pipe"] : "inherit",
+      stdio: ["ignore", "pipe", "pipe"],
     });
     let output = "";
-    if (buffered) {
-      child.stdout?.on("data", (chunk: Buffer) => {
-        output += chunk.toString("utf8");
-      });
-      child.stderr?.on("data", (chunk: Buffer) => {
-        output += chunk.toString("utf8");
-      });
-    }
+    child.stdout?.on("data", (chunk: Buffer) => {
+      const text = chunk.toString("utf8");
+      output += text;
+      if (!buffered) {
+        process.stdout.write(text);
+      }
+    });
+    child.stderr?.on("data", (chunk: Buffer) => {
+      const text = chunk.toString("utf8");
+      output += text;
+      if (!buffered) {
+        process.stderr.write(text);
+      }
+    });
     child.on("close", (code) => {
       resolve({ output, status: code ?? 1 });
     });
     child.on("error", (err) => {
-      resolve({ output: `${output}${err.message}\n`, status: 1 });
+      const text = `${err.message}\n`;
+      output += text;
+      if (!buffered) {
+        process.stderr.write(text);
+      }
+      resolve({ output, status: 1 });
     });
   });
 
@@ -527,6 +573,30 @@ const isCleanAgainstIndex = (): boolean =>
   git("diff", "--name-only").length === 0 &&
   git("ls-files", "--others", "--exclude-standard").length === 0;
 
+interface FailedCheckSummary {
+  readonly check: string;
+  readonly failedTests: readonly string[];
+  readonly replays: readonly string[];
+}
+
+const printFailureSummary = (
+  failedChecks: readonly FailedCheckSummary[]
+): void => {
+  if (failedChecks.length === 0) {
+    return;
+  }
+  console.error(`\nFailing checks summary (${failedChecks.length}):`);
+  for (const item of failedChecks) {
+    console.error(`  - ${item.check}`);
+    for (const test of item.failedTests) {
+      console.error(`      FAIL: ${test}`);
+    }
+    for (const replay of item.replays) {
+      console.error(`      Replay: ${replay}`);
+    }
+  }
+};
+
 export interface ParallelProgressDetails {
   readonly check: string;
   readonly index: number;
@@ -563,7 +633,7 @@ const runPickedCommand = async (input: {
   readonly totalCommands: number;
   readonly tree: string;
   readonly words: readonly string[];
-}): Promise<boolean> => {
+}): Promise<FailedCheckSummary | undefined> => {
   const {
     buffered,
     cachedPasses,
@@ -586,7 +656,7 @@ const runPickedCommand = async (input: {
           })
         : `CACHED (${tree.slice(0, 7)}): ${check}`
     );
-    return true;
+    return undefined;
   }
   if (buffered) {
     console.log(
@@ -626,7 +696,9 @@ const runPickedCommand = async (input: {
     seconds: elapsed,
     tree,
   });
-  return passed;
+  return passed
+    ? undefined
+    : { check, ...extractFailureHighlights(ran.output) };
 };
 
 /** Runs picked packages concurrently (bounded), reusing clean-tree passing telemetry unless `noCache`. */
@@ -649,14 +721,14 @@ const runPicked = async (tests: readonly Reached[], noCache = false) => {
     );
   }
   let commandCursor = 0;
-  const failures = await runWithConcurrency(
+  const failedGroups = await runWithConcurrency(
     plans,
     concurrency,
     async (plan) => {
-      let failed = 0;
+      const failedChecks: FailedCheckSummary[] = [];
       for (const [program, ...words] of plan.commands) {
         commandCursor += 1;
-        const passed = await runPickedCommand({
+        const failure = await runPickedCommand({
           buffered,
           cachedPasses,
           cmdIndex: commandCursor,
@@ -666,13 +738,16 @@ const runPicked = async (tests: readonly Reached[], noCache = false) => {
           tree,
           words,
         });
-        failed += passed ? 0 : 1;
+        if (failure !== undefined) {
+          failedChecks.push(failure);
+        }
       }
-      return failed;
+      return failedChecks;
     }
   );
-  const totalFailed = failures.reduce((sum, n) => sum + n, 0);
-  process.exitCode = totalFailed === 0 ? 0 : 1;
+  const allFailed = failedGroups.flat();
+  printFailureSummary(allFailed);
+  process.exitCode = allFailed.length === 0 ? 0 : 1;
 };
 
 /** Queries affected tests via persistent on-disk LsmSpine semi-join pushdown (`--spine`). */
