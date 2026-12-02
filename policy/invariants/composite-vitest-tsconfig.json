@@ -11,6 +11,14 @@
     }
   ],
   [
+    "fact",
+    [
+      "policy_hint",
+      "composite-tsconfig-missing-vitest-shared",
+      "add \"../../vitest.shared.ts\" to \"include\" in {detail} (or exclude \"vitest.config.ts\") to prevent TS6307"
+    ]
+  ],
+  [
     "rule",
     [
       "policy_violation",
