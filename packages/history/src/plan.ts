@@ -52,6 +52,7 @@ export interface PendingAssertion {
 }
 
 export interface PlanReport {
+  readonly atRiskErrors?: readonly string[] | undefined;
   readonly complete: boolean;
   readonly pending: readonly PendingAssertion[];
   readonly quoteErrors: readonly string[];
@@ -1060,11 +1061,19 @@ export const formatPlanReport = (topic: string, report: PlanReport): string => {
   for (const err of report.schemaErrors) {
     lines.push(`[SCHEMA] ${err}`);
   }
+  const atRiskErrors = report.atRiskErrors ?? [];
+  for (const err of atRiskErrors) {
+    lines.push(`[AT-RISK] ${err}`);
+  }
   const total =
     report.satisfied.length + report.pending.length + report.unprobed.length;
   const status = report.complete ? "COMPLETE" : "INCOMPLETE";
+  const atRiskSummary =
+    atRiskErrors.length > 0
+      ? `, ${atRiskErrors.length} at-risk regressions`
+      : "";
   lines.push(
-    `Plan ${topic}: ${status} (${report.satisfied.length}/${total} satisfied, ${report.pending.length} pending, ${report.unprobed.length} unprobed, ${report.quoteErrors.length} quote errors, ${report.schemaErrors.length} schema errors)`
+    `Plan ${topic}: ${status} (${report.satisfied.length}/${total} satisfied, ${report.pending.length} pending, ${report.unprobed.length} unprobed, ${report.quoteErrors.length} quote errors, ${report.schemaErrors.length} schema errors${atRiskSummary})`
   );
   return lines.join("\n");
 };
@@ -1075,30 +1084,45 @@ const FRICTION_STATUSES = new Set(["open", "promoted", "wontfix"]);
 const isSafeRelativePath = (ref: string): boolean =>
   ref.length > 0 && !ref.startsWith("/") && !ref.split("/").includes("..");
 
-const readPolicyViolationKinds = (repository: string): Set<string> => {
-  const kinds = new Set<string>();
-  const policyPath = join(repository, "policy/repo-invariants.json");
-  if (!existsSync(policyPath)) {
-    return kinds;
+const collectPolicyFiles = (repository: string): string[] => {
+  const files: string[] = [];
+  const legacyPath = join(repository, "policy/repo-invariants.json");
+  if (existsSync(legacyPath)) {
+    files.push(legacyPath);
   }
-  try {
-    const program = JSON.parse(readFileSync(policyPath, "utf8")) as unknown;
-    if (!Array.isArray(program)) {
-      return kinds;
-    }
-    for (const stmt of program.slice(1)) {
-      if (
-        Array.isArray(stmt) &&
-        stmt[0] === "rule" &&
-        Array.isArray(stmt[1]) &&
-        stmt[1][0] === "policy_violation" &&
-        typeof stmt[1][1] === "string"
-      ) {
-        kinds.add(stmt[1][1]);
+  const dirPath = join(repository, "policy/invariants");
+  if (existsSync(dirPath)) {
+    for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith(".json")) {
+        files.push(join(dirPath, entry.name));
       }
     }
-  } catch {
-    return kinds;
+  }
+  return files;
+};
+
+const readPolicyViolationKinds = (repository: string): Set<string> => {
+  const kinds = new Set<string>();
+  for (const policyPath of collectPolicyFiles(repository)) {
+    try {
+      const program = JSON.parse(readFileSync(policyPath, "utf8")) as unknown;
+      if (!Array.isArray(program)) {
+        continue;
+      }
+      for (const stmt of program.slice(1)) {
+        if (
+          Array.isArray(stmt) &&
+          stmt[0] === "rule" &&
+          Array.isArray(stmt[1]) &&
+          stmt[1][0] === "policy_violation" &&
+          typeof stmt[1][1] === "string"
+        ) {
+          kinds.add(stmt[1][1]);
+        }
+      }
+    } catch {
+      // Skip malformed or unreadable policy files while scanning kinds.
+    }
   }
   return kinds;
 };
@@ -1346,11 +1370,20 @@ export const checkPlan = (
       basename(filePath, ".json"),
       probes
     );
+    const planProbeKeys = new Set(
+      extractAssertions(notes).map((a) => `${a.kind}:${a.subject}`)
+    );
+    const atRiskErrors = yield* evaluateDirectAtRiskProbes(
+      repository,
+      planProbeKeys,
+      env
+    );
     const report: PlanReport =
-      frictionErrors.length === 0
+      frictionErrors.length === 0 && atRiskErrors.length === 0
         ? rawReport
         : {
             ...rawReport,
+            ...(atRiskErrors.length > 0 ? { atRiskErrors } : {}),
             complete: false,
             schemaErrors: [...rawReport.schemaErrors, ...frictionErrors],
           };
@@ -1662,6 +1695,79 @@ export const findAtRiskProbes = (
     );
   });
 };
+
+/**
+ * Selects fast, direct file-reading probes (excluding `repo/run` commands,
+ * repo-wide `"."` globs, and any keys in `excludeKeys`) whose static read
+ * paths directly match one of `changedFiles`, deduplicated by `probeKey`.
+ */
+export const findDirectAtRiskProbes = (
+  probes: readonly LocatedProbe[],
+  changedFiles: readonly string[],
+  excludeKeys?: ReadonlySet<string>
+): readonly LocatedProbe[] => {
+  if (changedFiles.length === 0) {
+    return [];
+  }
+  const changedSet = new Set(changedFiles);
+  const seen = new Set<string>();
+  const out: LocatedProbe[] = [];
+  for (const item of probes) {
+    const key = probeKey(item.probe);
+    if (
+      seen.has(key) ||
+      excludeKeys?.has(key) === true ||
+      containsFormHead(item.probe.program, "repo/run")
+    ) {
+      continue;
+    }
+    const paths = probePathsOf(item.probe.program);
+    if (
+      paths.some((probePath) => probePath !== "." && changedSet.has(probePath))
+    ) {
+      seen.add(key);
+      out.push(item);
+    }
+  }
+  return out;
+};
+
+const evaluateDirectAtRiskProbes = (
+  repository: string,
+  excludeKeys: ReadonlySet<string>,
+  env: Record<string, unknown>
+): Effect.Effect<readonly string[]> =>
+  Effect.gen(function* () {
+    const changed = gitChangedSince(repository, "HEAD");
+    const direct = findDirectAtRiskProbes(
+      readLocatedProbes(repository),
+      changed,
+      excludeKeys
+    );
+    if (direct.length === 0) {
+      return [];
+    }
+    const expectedMap = collectExpectedByProbeKey(repository);
+    const errors: string[] = [];
+    for (const { file, probe } of direct) {
+      const key = probeKey(probe);
+      const expected = expectedMap.get(key);
+      if (expected === undefined) {
+        continue;
+      }
+      const obs = yield* observe(probe, env);
+      const actual =
+        "feature" in probe && isRecord(obs.says) && "present" in obs.says
+          ? obs.says.present
+          : obs.is;
+      if (actual !== expected) {
+        errors.push(
+          `${key} (${file}): expected ${String(expected)}, got ${String(actual)} (update probe if refactored intentionally, or fix regression)`
+        );
+      }
+    }
+    return errors;
+  });
 
 const readLocatedProbes = (repository: string): readonly LocatedProbe[] => {
   const dir = join(repository, RESEARCH, "probes");

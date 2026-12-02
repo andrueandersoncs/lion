@@ -17,11 +17,12 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { stdlib } from "@lionlang/core/modules";
 import { Cause, Effect, Exit } from "effect";
 import {
-  findStaleBuiltPackages,
+  findStaleBuiltPackages as findStaleDistPackages,
   refreshStaleBuiltPackages,
 } from "../metrics/src/dist-freshness.ts";
 import {
   checkCachedPages,
+  findStaleBuiltPackages,
   historyFingerprint,
   isHistoryCacheDisabled,
   readReportCache,
@@ -54,6 +55,30 @@ const expressionOf = (argument: string): unknown =>
     existsSync(argument) ? readFileSync(argument, "utf8") : argument
   ) as unknown;
 
+/**
+ * Automatically runs `bun run build` whenever any `dist/`-producing workspace
+ * package is missing `dist/` or older than its non-test `src/` files so
+ * `history write` and `history check` never emit false findings from stale
+ * compiled outputs. Set `LION_SKIP_AUTO_BUILD=1` to bypass.
+ */
+export const ensureBuiltPackagesFresh = (
+  repository: string,
+  runBuild: (cwd: string) => boolean = (cwd) =>
+    spawnSync("bun", ["run", "build"], { cwd, stdio: "inherit" }).status === 0
+): { readonly ok: boolean; readonly rebuilt: readonly string[] } => {
+  if (process.env.LION_SKIP_AUTO_BUILD === "1") {
+    return { ok: true, rebuilt: [] };
+  }
+  const stale = findStaleBuiltPackages(repository);
+  if (stale.length === 0) {
+    return { ok: true, rebuilt: [] };
+  }
+  console.error(
+    `[history] Rebuilding ${stale.length} stale workspace package(s) (${stale.join(", ")}) before evaluating the model...`
+  );
+  return { ok: runBuild(repository), rebuilt: stale };
+};
+
 const COMMANDS: Record<
   string,
   (args: readonly string[]) => Effect.Effect<Outcome, unknown>
@@ -71,6 +96,13 @@ const COMMANDS: Record<
   "at-risk": ([argument]) => checkAtRiskProbes(REPOSITORY, argument ?? "HEAD"),
   check: () =>
     Effect.gen(function* () {
+      const fresh = ensureBuiltPackagesFresh(REPOSITORY);
+      if (!fresh.ok) {
+        return {
+          ok: false,
+          text: `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`,
+        };
+      }
       const useCache = !isHistoryCacheDisabled();
       const fingerprint = useCache ? historyFingerprint(REPOSITORY) : undefined;
       const modelExists = existsSync(join(REPOSITORY, RESEARCH, "model.json"));
@@ -140,6 +172,13 @@ const COMMANDS: Record<
     Effect.sync(() => checkUnclaimedCommits(REPOSITORY, argument ?? "main")),
   write: () =>
     Effect.gen(function* () {
+      const fresh = ensureBuiltPackagesFresh(REPOSITORY);
+      if (!fresh.ok) {
+        return {
+          ok: false,
+          text: `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`,
+        };
+      }
       const useCache = !isHistoryCacheDisabled();
       const fingerprint = useCache ? historyFingerprint(REPOSITORY) : undefined;
       const modelExists = existsSync(join(REPOSITORY, RESEARCH, "model.json"));
@@ -229,7 +268,7 @@ if (import.meta.main) {
     process.env.LION_DIST_REFRESHED !== "1" &&
     process.env.LION_AUTO_BUILD_DIST !== "0"
   ) {
-    const stale = findStaleBuiltPackages(REPOSITORY);
+    const stale = findStaleDistPackages(REPOSITORY);
     if (stale.length > 0) {
       console.log(
         `[history] Rebuilding ${stale.length} stale dist package(s) before "${command}": ${stale.map((p) => p.name).join(", ")}...`
