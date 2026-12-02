@@ -1226,7 +1226,7 @@ describe("a schema used or declared wrongly", () => {
     },
     "an option that is not one": {
       options: { shape: "Tree" },
-      says: 'Unknown relation option "shape". Relation options are "key", "schema", "merge", "description", "synonyms", "certified", "references".',
+      says: 'Unknown relation option "shape". Relation options are "key", "schema", "merge", "description", "synonyms", "certified", "history", "references".',
     },
   };
 

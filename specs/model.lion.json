@@ -95,6 +95,16 @@
       ]
     },
     {
+      "from": "@/logic/range-index",
+      "names": [
+        "extractRangeBounds",
+        "SortedColumnIndex"
+      ],
+      "typeNames": [
+        "RangeBounds"
+      ]
+    },
+    {
       "from": "@/logic/solver",
       "names": [
         "enumerate",
@@ -1165,6 +1175,21 @@
           ]
         },
         {
+          "name": "rangeIndexes",
+          "doc": "Lazily materialized sorted single-column range indexes for O(log N + K) inequality pushdown.",
+          "modifiers": "private readonly",
+          "init": [
+            "new",
+            "Map<number, SortedColumnIndex>"
+          ]
+        },
+        {
+          "name": "rangeProbes",
+          "doc": "Tracks columns that have seen a range query, avoiding O(N log N) sorting on one-shot scans.",
+          "modifiers": "private",
+          "type": "Set<number> | undefined"
+        },
+        {
           "name": "width",
           "doc": "How many values each tuple holds, while they all hold as many.",
           "modifiers": "private",
@@ -2040,6 +2065,27 @@
               ]
             ],
             [
+              "for-of",
+              "idx",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "rangeIndexes"
+                ],
+                "values"
+              ],
+              [
+                ".call",
+                "idx",
+                "add",
+                "key",
+                "tuple",
+                "slot"
+              ]
+            ],
+            [
               "ts/opt-mcall",
               "log",
               "push",
@@ -2388,6 +2434,39 @@
               false
             ],
             [
+              "for-of",
+              "idx",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "rangeIndexes"
+                ],
+                "values"
+              ],
+              [
+                ".call",
+                "idx",
+                "remove",
+                [
+                  "as",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "this",
+                      "keys"
+                    ],
+                    "slot"
+                  ],
+                  "string"
+                ],
+                "stored",
+                "slot"
+              ]
+            ],
+            [
               "ts/opt-mcall",
               "log",
               "push",
@@ -2447,13 +2526,8 @@
                   "pop"
                 ],
                 [
-                  ".call",
-                  [
-                    ".",
-                    "this",
-                    "slots"
-                  ],
-                  "delete",
+                  "define",
+                  "poppedKey",
                   [
                     "as",
                     [
@@ -2470,10 +2544,41 @@
                 ],
                 [
                   ".call",
+                  [
+                    ".",
+                    "this",
+                    "slots"
+                  ],
+                  "delete",
+                  "poppedKey"
+                ],
+                [
+                  ".call",
                   "this",
                   "pruneIndexes",
                   "tuple",
                   true
+                ],
+                [
+                  "for-of",
+                  "idx",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "rangeIndexes"
+                    ],
+                    "values"
+                  ],
+                  [
+                    ".call",
+                    "idx",
+                    "remove",
+                    "poppedKey",
+                    "tuple",
+                    "slot"
+                  ]
                 ],
                 [
                   "return"
@@ -2565,6 +2670,39 @@
                 ],
                 0,
                 "tuple"
+              ]
+            ],
+            [
+              "for-of",
+              "idx",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "rangeIndexes"
+                ],
+                "values"
+              ],
+              [
+                ".call",
+                "idx",
+                "add",
+                [
+                  "as",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "this",
+                      "keys"
+                    ],
+                    "slot"
+                  ],
+                  "string"
+                ],
+                "tuple",
+                "slot"
               ]
             ]
           ]
@@ -2937,6 +3075,195 @@
                 "rows",
                 "keys",
                 "weights"
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "rangeIndexes"
+              ],
+              "clear"
+            ]
+          ]
+        },
+        {
+          "doc": "Looks up tuples matching ordered range bounds on a single column, lazily materializing a sorted column index.",
+          "name": "lookupRange",
+          "params": [
+            [
+              "bounds",
+              "RangeBounds"
+            ],
+            [
+              "eager",
+              "boolean",
+              false
+            ]
+          ],
+          "returns": "readonly Tuple[] | undefined",
+          "body": [
+            "begin",
+            [
+              "let",
+              "idx",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "rangeIndexes"
+                ],
+                "get",
+                [
+                  ".",
+                  "bounds",
+                  "position"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "idx",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "and",
+                    ["not", "eager"],
+                    ["not", ["=", ["ts/opt-mcall", [".", "this", "rangeProbes"], "has", [".", "bounds", "position"]], true]]
+                  ],
+                  [
+                    "block",
+                    [
+                      "if",
+                      ["=", [".", "this", "rangeProbes"], ["undefined"]],
+                      ["set-prop!", "this", "rangeProbes", ["new", "Set<number>"]]
+                    ],
+                    [".call", ["as", [".", "this", "rangeProbes"], "Set<number>"], "add", [".", "bounds", "position"]],
+                    ["return", ["undefined"]]
+                  ]
+                ],
+                [
+                  "define",
+                  "initial",
+                  [
+                    "array/make"
+                  ],
+                  "(readonly [string, Tuple, number])[]"
+                ],
+                [
+                  "for-range",
+                  "slot",
+                  0,
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "rows"
+                    ],
+                    "length"
+                  ],
+                  [
+                    "define",
+                    "row",
+                    [
+                      "index",
+                      [
+                        ".",
+                        "this",
+                        "rows"
+                      ],
+                      "slot"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        "row",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        ".call",
+                        "initial",
+                        "push",
+                        [
+                          "array/make",
+                          [
+                            "as",
+                            [
+                              "index",
+                              [
+                                ".",
+                                "this",
+                                "keys"
+                              ],
+                              "slot"
+                            ],
+                            "string"
+                          ],
+                          "row",
+                          "slot"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "idx",
+                  [
+                    "new",
+                    "SortedColumnIndex",
+                    [
+                      ".",
+                      "bounds",
+                      "position"
+                    ],
+                    "initial"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "rangeIndexes"
+                  ],
+                  "set",
+                  [
+                    ".",
+                    "bounds",
+                    "position"
+                  ],
+                  "idx"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                ".call",
+                "idx",
+                "lookupRange",
+                "bounds"
               ]
             ]
           ]
@@ -16279,6 +16606,38 @@
       ]
     },
     {
+      "name": "rangeCandidates",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["atom", "Atom"],
+        ["positionsLength", "number"],
+        ["tuples", "Rows"],
+        ["vars", "Vars"],
+        ["body", "readonly Literal[] | undefined"],
+        ["at", "number | undefined"],
+        ["eager", "boolean"]
+      ],
+      "returns": "readonly Tuple[] | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", [".", "atom", "plain"]],
+            ["not", ["=", "positionsLength", 0]],
+            ["not", ["instanceof", "tuples", "TupleSet"]],
+            ["=", "body", ["undefined"]],
+            ["=", "at", ["undefined"]]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["define", "bounds", ["extractRangeBounds", "atom", "body", "at", "vars"]],
+        ["return", ["cond", [["=", "bounds", ["undefined"]], ["undefined"]], ["else", [".call", "tuples", "lookupRange", "bounds", "eager"]]]]
+      ]
+    },
+    {
       "name": "matchRows",
       "doc": "Extends each answer with every row a relation goal matches for it, and hands the answers on a batch at a time.",
       "export": false,
@@ -16314,6 +16673,14 @@
           [
             "array/make"
           ]
+        ],
+        [
+          "body?",
+          "readonly Literal[]"
+        ],
+        [
+          "at?",
+          "number"
         ]
       ],
       "returns": "",
@@ -16421,15 +16788,40 @@
             ]
           ],
           [
+            "define",
+            "ranged",
+            [
+              "cond",
+              [
+                ["=", "through", ["undefined"]],
+                [
+                  "rangeCandidates",
+                  "atom",
+                  [".", [".", "found", "positions"], "length"],
+                  "tuples",
+                  "vars",
+                  "body",
+                  "at",
+                  ["number/greaterThan", [".", "answers", "length"], 1]
+                ]
+              ],
+              ["else", ["undefined"]]
+            ]
+          ],
+          [
             "for-of",
             "tuple",
             [
               "??",
-              "through",
+              "ranged",
               [
-                ".",
-                "found",
-                "tuples"
+                "??",
+                "through",
+                [
+                  ".",
+                  "found",
+                  "tuples"
+                ]
               ]
             ],
             [
@@ -19080,7 +19472,9 @@
                       "at",
                       "reader",
                       "optimistic"
-                    ]
+                    ],
+                    "body",
+                    "at"
                   ]
                 ]
               ]

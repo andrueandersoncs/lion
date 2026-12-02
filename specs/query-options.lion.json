@@ -51,7 +51,7 @@
   ],
   "interfaces": {
     "private:SortKey": "{\n  readonly descending: boolean;\n  readonly name: string;\n}",
-    "QueryOptions": "{\n  readonly assert?: Assertion;\n  readonly limit?: number;\n  readonly offset?: number;\n  readonly order: readonly SortKey[];\n}"
+    "QueryOptions": "{\n  readonly assert?: Assertion;\n  readonly limit?: number;\n  readonly offset?: number;\n  readonly order: readonly SortKey[];\n  readonly stats?: boolean;\n}"
   },
   "types": {
     "Assertion": "\"some\" | \"none\""
@@ -83,7 +83,8 @@
             "order",
             "limit",
             "offset",
-            "assert"
+            "assert",
+            "stats"
           ]
         },
         "relation": {
@@ -96,6 +97,7 @@
             "description",
             "synonyms",
             "certified",
+            "history",
             "references"
           ]
         },
@@ -1566,7 +1568,7 @@
           "Record<string, unknown>"
         ]
       ],
-      "returns": "Effect.Effect<{ certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }, LogicError>",
+      "returns": "Effect.Effect<{ certified?: boolean; description?: string; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }, LogicError>",
       "body": [
         "begin",
         [
@@ -1585,6 +1587,15 @@
             ".",
             "raw",
             "description"
+          ]
+        ],
+        [
+          "define",
+          "history",
+          [
+            ".",
+            "raw",
+            "history"
           ]
         ],
         [
@@ -1609,7 +1620,7 @@
           "define",
           "out",
           {},
-          "{ certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }"
+          "{ certified?: boolean; description?: string; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }"
         ],
         [
           "if",
@@ -1771,6 +1782,59 @@
               "out",
               "certified",
               "certified"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "history",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "history"
+                  ],
+                  "boolean"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "fail",
+                  [
+                    "template",
+                    "The history option of \"",
+                    "name",
+                    "\" must be true or false, but found ",
+                    [
+                      "show",
+                      "history"
+                    ],
+                    "."
+                  ]
+                ]
+              ]
+            ],
+            [
+              "set-prop!",
+              "out",
+              "history",
+              "history"
             ]
           ]
         ],
@@ -2096,7 +2160,7 @@
           "unknown"
         ]
       ],
-      "returns": "Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError>",
+      "returns": "Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError>",
       "body": [
         "effect/gen",
         [
@@ -2451,7 +2515,7 @@
           "unknown"
         ]
       ],
-      "returns": "Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError>",
+      "returns": "Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError>",
       "body": [
         "effect/flatMap",
         [
@@ -2800,6 +2864,66 @@
               ]
             ],
             [
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "raw",
+                      "stats"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        ".",
+                        "raw",
+                        "stats"
+                      ]
+                    ],
+                    "boolean"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      "fail",
+                      [
+                        "template",
+                        "The query option \"stats\" must be true or false, but found ",
+                        [
+                          "show",
+                          [
+                            ".",
+                            "raw",
+                            "stats"
+                          ]
+                        ],
+                        "."
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
               "return",
               [
                 "object/spread",
@@ -2879,6 +3003,30 @@
                   "kv",
                   "order",
                   "order"
+                ],
+                [
+                  "unless",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "raw",
+                      "stats"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  "stats",
+                  [
+                    "as",
+                    [
+                      ".",
+                      "raw",
+                      "stats"
+                    ],
+                    "boolean"
+                  ]
                 ]
               ]
             ]

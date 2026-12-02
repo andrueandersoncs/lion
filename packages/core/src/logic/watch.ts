@@ -8,8 +8,14 @@
 
 import { Effect } from "effect";
 import type { LogicDatabase } from "@/logic/database";
+import { dependencyEdges, reachableFrom } from "@/logic/strata";
 import { addMapSet, valueKey } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
+
+export interface WatchOptions {
+  /** When set, only re-evaluates the watched query when one of these relations (or a relation they depend on via rules) is touched. */
+  readonly relations?: readonly string[];
+}
 
 export interface Watched {
   readonly added: readonly unknown[];
@@ -21,6 +27,7 @@ interface Watcher {
   readonly ask: () => Effect.Effect<unknown, EvaluationError>;
   last: ReadonlyMap<string, unknown>;
   readonly onChange: (watched: Watched) => void;
+  readonly relations?: ReadonlySet<string>;
 }
 
 const WATCHERS = new WeakMap<LogicDatabase, Set<Watcher>>();
@@ -38,9 +45,9 @@ const without = (a: ReadonlyMap<string, unknown>, b: ReadonlyMap<string, unknown
   (([...(a)]).filter(((entry) => !((b).has(entry[0]))))).map(((entry) => entry[1]));
 
 /** Watches a query of a database and notifies `onChange` whenever committed changes alter its answers. */
-export const watchQuery = (database: LogicDatabase, ask: () => Effect.Effect<unknown, EvaluationError>, onChange: (watched: Watched) => void): Effect.Effect<{ readonly answers: unknown; readonly stop: () => void }, EvaluationError> =>
+export const watchQuery = (database: LogicDatabase, ask: () => Effect.Effect<unknown, EvaluationError>, onChange: (watched: Watched) => void, options?: WatchOptions): Effect.Effect<{ readonly answers: unknown; readonly stop: () => void }, EvaluationError> =>
   Effect.map(ask(), ((answers) => {
-  const watcher: Watcher = { ask, "last": keyed(answers), onChange };
+  const watcher: Watcher = { ask, "last": keyed(answers), onChange, ...(options?.relations === undefined ? {} : { "relations": new Set(options?.relations) }) };
   addMapSet(WATCHERS, database, watcher);
   return { answers, "stop": (() => {
   const set = (WATCHERS).get(database);
@@ -50,14 +57,31 @@ export const watchQuery = (database: LogicDatabase, ask: () => Effect.Effect<unk
 }) };
 }));
 
+const watcherAffected = (database: LogicDatabase, watcher: Watcher, touched: ReadonlySet<string> | undefined): boolean => {
+  if ((touched === undefined) || (watcher.relations === undefined)) {
+    {
+      return true;
+    }
+  }
+  const deps = reachableFrom([...(watcher.relations)], dependencyEdges(database.rules));
+  for (const rel of touched) {
+    if (deps.has(rel)) {
+      {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
 /** Tells each watcher of a database what its query gives now, when its answers changed. */
-export const tellWatchers = (database: LogicDatabase): Effect.Effect<void, EvaluationError> =>
+export const tellWatchers = (database: LogicDatabase, touched?: ReadonlySet<string>): Effect.Effect<void, EvaluationError> =>
   Effect.suspend((() => {
   const watchers = (WATCHERS).get(database);
   if ((watchers === undefined) || ((watchers).size === 0)) {
     return Effect.void;
   }
-  return Effect.forEach([...(watchers)], ((watcher) => Effect.map(watcher.ask(), ((answers) => {
+  return Effect.forEach([...(watchers)], ((watcher) => !(watcherAffected(database, watcher, touched)) ? Effect.void : Effect.map(watcher.ask(), ((answers) => {
   const now = keyed(answers);
   const added = without(now, watcher.last);
   const removed = without(watcher.last, now);

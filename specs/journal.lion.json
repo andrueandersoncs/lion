@@ -47,7 +47,14 @@
       "from": "@/logic/database",
       "names": [
         "copyOf",
+        "exciseDatabase",
+        "listenDatabase",
         "LogicDatabase"
+      ],
+      "typeNames": [
+        "ExcisionRecord",
+        "TxDatom",
+        "TxReport"
       ]
     },
     {
@@ -60,6 +67,12 @@
         "forkedParentReadCap",
         "hasRevisionConflict",
         "shouldReadOverlay"
+      ]
+    },
+    {
+      "from": "@/logic/model",
+      "typeNames": [
+        "Tuple"
       ]
     },
     {
@@ -92,9 +105,9 @@
   "interfaces": {
     "JournalEntry": "{\n  readonly baseRevision: number;\n  readonly meta?: Readonly<Record<string, unknown>>;\n  /** Wire-encoded Lion program that reproduces this transaction's mutations. */\n  readonly program: unknown;\n  readonly revision: number;\n  readonly timestampMs: number;\n}",
     "JournalCheckpoint": "{\n  /** Content-addressed Prolly Merkle root when backed by a `BlockStore`. */\n  readonly prollyRoot?: ProllyRoot;\n  readonly revision: number;\n  /** Wire-encoded Lion snapshot program produced by `saveDatabase` (legacy/in-memory fallback). */\n  readonly snapshot?: unknown;\n  readonly timestampMs: number;\n}",
-    "JournalStore": "{\n  readonly append: (entry: JournalEntry) => Effect.Effect<void, LogicError>;\n  /** Optional group-commit batch append (falls back to sequential `append`). */\n  readonly appendBatch?: (\n    entries: readonly JournalEntry[]\n  ) => Effect.Effect<void, LogicError>;\n  /** Optional content-addressed block store enabling incremental Prolly checkpoints. */\n  readonly blockStore?: BlockStore | undefined;\n  readonly latestCheckpoint: (\n    atOrBeforeRevision?: number\n  ) => Effect.Effect<JournalCheckpoint | undefined, LogicError>;\n  readonly readRange: (\n    afterRevision: number,\n    upToRevision?: number\n  ) => Effect.Effect<readonly JournalEntry[], LogicError>;\n  readonly saveCheckpoint: (\n    checkpoint: JournalCheckpoint\n  ) => Effect.Effect<void, LogicError>;\n}",
+    "JournalStore": "{\n  readonly append: (entry: JournalEntry) => Effect.Effect<void, LogicError>;\n  /** Optional group-commit batch append (falls back to sequential `append`). */\n  readonly appendBatch?: (\n    entries: readonly JournalEntry[]\n  ) => Effect.Effect<void, LogicError>;\n  /** Optional content-addressed block store enabling incremental Prolly checkpoints. */\n  readonly blockStore?: BlockStore | undefined;\n  readonly latestCheckpoint: (\n    atOrBeforeRevision?: number\n  ) => Effect.Effect<JournalCheckpoint | undefined, LogicError>;\n  readonly readRange: (\n    afterRevision: number,\n    upToRevision?: number\n  ) => Effect.Effect<readonly JournalEntry[], LogicError>;\n  /** Optional physical excision hook: purges prior WAL entries and checkpoints and installs a scrubbed post-excision checkpoint. */\n  readonly replaceHistory?: (\n    checkpoint: JournalCheckpoint\n  ) => Effect.Effect<void, LogicError>;\n  readonly saveCheckpoint: (\n    checkpoint: JournalCheckpoint\n  ) => Effect.Effect<void, LogicError>;\n}",
     "CommitOptions": "{\n  /** Optimistic concurrency check: fails with `ConflictError` if stale. */\n  readonly expectedRevision?: number;\n  readonly limits?: ExecutionLimits;\n  readonly meta?: Readonly<Record<string, unknown>>;\n  readonly permissions?: DatabasePermissions;\n}",
-    "CommitResult": "{\n  readonly changed: boolean;\n  readonly entry: JournalEntry | undefined;\n  readonly metrics: ExecutionMetrics;\n  readonly revision: number;\n  readonly value: unknown;\n}",
+    "CommitResult": "{\n  readonly changed: boolean;\n  readonly entry: JournalEntry | undefined;\n  readonly metrics: ExecutionMetrics;\n  readonly revision: number;\n  readonly touchedRelations: readonly string[];\n  readonly txData: readonly TxDatom[];\n  readonly value: unknown;\n}",
     "Branch": "{\n  readonly baseRevision: number;\n  readonly journal: JournaledDatabase;\n  readonly name: string;\n}",
     "ReplicaSyncResult": "{\n  readonly appliedEntries: number;\n  readonly fromRevision: number;\n  readonly toRevision: number;\n}"
   },
@@ -286,6 +299,64 @@
                         "push",
                         "checkpoint"
                       ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "replaceHistory",
+          "params": [
+            [
+              "checkpoint",
+              "JournalCheckpoint"
+            ]
+          ],
+          "returns": "Effect.Effect<void, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "sync",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "begin",
+                    [
+                      "set-prop!",
+                      [
+                        ".",
+                        "this",
+                        "entries"
+                      ],
+                      "length",
+                      0
+                    ],
+                    [
+                      "set-prop!",
+                      [
+                        ".",
+                        "this",
+                        "checkpoints"
+                      ],
+                      "length",
+                      0
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "checkpoints"
+                      ],
+                      "push",
+                      "checkpoint"
                     ]
                   ]
                 ]
@@ -1758,6 +1829,100 @@
                 ],
                 [
                   "define",
+                  "collectedTxData",
+                  [
+                    "array/make"
+                  ],
+                  "TxDatom[]"
+                ],
+                [
+                  "define",
+                  "collectedTouched",
+                  [
+                    "new",
+                    "Set<string>"
+                  ]
+                ],
+                [
+                  "define",
+                  "stopListen",
+                  [
+                    "listenDatabase",
+                    [
+                      ".",
+                      "this",
+                      "_database"
+                    ],
+                    [
+                      "lambda",
+                      [
+                        "report"
+                      ],
+                      [
+                        "begin",
+                        [
+                          "for-of",
+                          "datom",
+                          [
+                            ".",
+                            "report",
+                            "txData"
+                          ],
+                          [
+                            ".call",
+                            "collectedTxData",
+                            "push",
+                            "datom"
+                          ]
+                        ],
+                        [
+                          "for-of",
+                          "rel",
+                          [
+                            ".",
+                            "report",
+                            "touched"
+                          ],
+                          [
+                            ".call",
+                            "collectedTouched",
+                            "add",
+                            "rel"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "priorMeta",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "_database"
+                    ],
+                    "pendingTxMeta"
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  [
+                    ".",
+                    "this",
+                    "_database"
+                  ],
+                  "pendingTxMeta",
+                  [
+                    ".",
+                    "opts",
+                    "meta"
+                  ]
+                ],
+                [
+                  "define",
                   "outcome",
                   [
                     "yield*",
@@ -1777,6 +1942,19 @@
                       ]
                     ]
                   ]
+                ],
+                [
+                  "set-prop!",
+                  [
+                    ".",
+                    "this",
+                    "_database"
+                  ],
+                  "pendingTxMeta",
+                  "priorMeta"
+                ],
+                [
+                  "stopListen"
                 ],
                 [
                   "if",
@@ -1905,6 +2083,20 @@
                                 "kv",
                                 "revision",
                                 "baseRev"
+                              ],
+                              [
+                                "kv",
+                                "touchedRelations",
+                                [
+                                  "array/make"
+                                ]
+                              ],
+                              [
+                                "kv",
+                                "txData",
+                                [
+                                  "array/make"
+                                ]
                               ],
                               [
                                 "kv",
@@ -2038,6 +2230,26 @@
                               "entry",
                               "revision"
                             ]
+                          ],
+                          [
+                            "kv",
+                            "touchedRelations",
+                            [
+                              ".call",
+                              [
+                                "array/make",
+                                [
+                                  "spread",
+                                  "collectedTouched"
+                                ]
+                              ],
+                              "sort"
+                            ]
+                          ],
+                          [
+                            "kv",
+                            "txData",
+                            "collectedTxData"
                           ],
                           [
                             "kv",
@@ -3026,6 +3238,294 @@
               ]
             ]
           ]
+        },
+        {
+          "doc": "Subscribes a listener to structured `TxReport` deltas emitted after each committed fact change. Returns an unsubscribe callback.",
+          "name": "listen",
+          "params": [
+            [
+              "listener",
+              "(report: TxReport) => void"
+            ]
+          ],
+          "returns": "() => void",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "listenDatabase",
+                [
+                  ".",
+                  "this",
+                  "_database"
+                ],
+                "listener"
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Performs audit-preserving physical excision: permanently scrubs matching facts from the live database, `txLog`, WAL entries, and checkpoints while recording an un-excisable `ExcisionRecord`.",
+          "name": "excise",
+          "params": [
+            [
+              "predicate",
+              "(datom: { readonly relation: string; readonly tuple: Tuple; readonly tx?: number }) => boolean"
+            ],
+            [
+              "reason?",
+              "string"
+            ]
+          ],
+          "returns": "Effect.Effect<ExcisionRecord, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "record",
+                  [
+                    "yield*",
+                    [
+                      "exciseDatabase",
+                      [
+                        ".",
+                        "this",
+                        "_database"
+                      ],
+                      "predicate",
+                      "reason"
+                    ]
+                  ]
+                ],
+                [
+                  "assign",
+                  [
+                    ".",
+                    "this",
+                    "_revision"
+                  ],
+                  "+=",
+                  1
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "_merkle"
+                  ],
+                  "invalidate"
+                ],
+                [
+                  "define",
+                  "isBound",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "name",
+                        "string"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Object"
+                      ],
+                      "hasOwn",
+                      [
+                        ".",
+                        "this",
+                        "environment"
+                      ],
+                      "name"
+                    ]
+                  ]
+                ],
+                [
+                  "let-decl",
+                  "checkpoint",
+                  "JournalCheckpoint"
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "this",
+                        "store"
+                      ],
+                      "blockStore"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "snapshot",
+                      [
+                        "yield*",
+                        [
+                          "saveDatabase",
+                          [
+                            ".",
+                            "this",
+                            "_database"
+                          ],
+                          {
+                            "isBound": "isBound"
+                          }
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "checkpoint",
+                      {
+                        "revision": [
+                          ".",
+                          "this",
+                          "_revision"
+                        ],
+                        "snapshot": [
+                          "encodeWire",
+                          "snapshot"
+                        ],
+                        "timestampMs": [
+                          ".call",
+                          [
+                            "global",
+                            "Date"
+                          ],
+                          "now"
+                        ]
+                      }
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "prollyRoot",
+                      [
+                        "yield*",
+                        [
+                          "snapshotDatabaseToProlly",
+                          [
+                            ".",
+                            "this",
+                            "_database"
+                          ],
+                          [
+                            ".",
+                            [
+                              ".",
+                              "this",
+                              "store"
+                            ],
+                            "blockStore"
+                          ],
+                          {
+                            "isBound": "isBound"
+                          }
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "checkpoint",
+                      {
+                        "prollyRoot": "prollyRoot",
+                        "revision": [
+                          ".",
+                          "this",
+                          "_revision"
+                        ],
+                        "timestampMs": [
+                          ".call",
+                          [
+                            "global",
+                            "Date"
+                          ],
+                          "now"
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "this",
+                          "store"
+                        ],
+                        "replaceHistory"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "store"
+                        ],
+                        "replaceHistory",
+                        "checkpoint"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "store"
+                        ],
+                        "saveCheckpoint",
+                        "checkpoint"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  "record"
+                ]
+              ]
+            ]
+          ]
         }
       ]
     },
@@ -3303,17 +3803,63 @@
             ]
           ],
           [
+            "define",
+            "priorMeta",
+            [
+              ".",
+              "database",
+              "pendingTxMeta"
+            ]
+          ],
+          [
+            "set-prop!",
+            "database",
+            "pendingTxMeta",
+            [
+              ".",
+              "entry",
+              "meta"
+            ]
+          ],
+          [
             "yield*",
             [
-              "run",
-              "program",
-              "environment",
+              ".call",
               [
-                "object/spread",
+                "run",
+                "program",
+                "environment",
                 [
-                  "kv",
-                  "database",
-                  "database"
+                  "object/spread",
+                  [
+                    "kv",
+                    "database",
+                    "database"
+                  ]
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Effect",
+                "ensuring",
+                [
+                  ".call",
+                  "Effect",
+                  "sync",
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "begin",
+                      [
+                        "set-prop!",
+                        "database",
+                        "pendingTxMeta",
+                        "priorMeta"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]

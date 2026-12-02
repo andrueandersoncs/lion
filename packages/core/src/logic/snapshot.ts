@@ -9,7 +9,7 @@
 import { Effect } from "effect";
 import { errorMessage, LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
-import { LogicDatabase, relationDeclarationForm, writtenRules } from "@/logic/database";
+import { ensureSpinesHydrated, LogicDatabase, relationDeclarationForm, writtenRules } from "@/logic/database";
 import { quoted, type RelationInfo, schemaOf, show, Unwritable, write, type Writer } from "@/logic/terms";
 
 export interface SnapshotOptions {
@@ -79,7 +79,9 @@ export const databaseSnapshotParts = (database: LogicDatabase, goal: (item: unkn
 
 /** Writes a database as a Lion program that rebuilds it. */
 export const saveDatabase = (database: LogicDatabase, options: SnapshotOptions = {  }): Effect.Effect<unknown[], LogicError> =>
-  Effect.try({ catch: ((error) => new LogicError({ "message": `Cannot snapshot the database: ${errorMessage(error)}.` })), try: (() => {
+  Effect.gen(function* () {
+  yield* ensureSpinesHydrated(database);
+  return yield* Effect.try({ catch: ((error) => new LogicError({ "message": `Cannot snapshot the database: ${errorMessage(error)}.` })), try: (() => {
   const written = snapshotWriter(database, options);
   const goal = (item: unknown) => write(item, written);
   const parts = databaseSnapshotParts(database, goal);
@@ -92,6 +94,7 @@ export const saveDatabase = (database: LogicDatabase, options: SnapshotOptions =
   }
   return assembleSnapshotProgram(headerForms, facts, parts.invariants);
 }) });
+});
 
 /** Evaluates a snapshot, or any Lion program, into a new database. */
 export const loadDatabase = (program: unknown, environment: Record<string, unknown>): ReturnType<typeof run> extends Effect.Effect<unknown, infer E, infer R> ? Effect.Effect<LogicDatabase, E, R> : never => {

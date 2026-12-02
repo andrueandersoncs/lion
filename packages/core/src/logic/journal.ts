@@ -11,8 +11,9 @@ import { ConflictError, LogicError } from "@/errors/evaluation";
 import { run, type RunOptions, runWithMetrics } from "@/evaluation/evaluate";
 import type { DatabasePermissions, ExecutionLimits, ExecutionMetrics } from "@/evaluation/sandbox";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
-import { copyOf, LogicDatabase } from "@/logic/database";
+import { copyOf, exciseDatabase, type ExcisionRecord, listenDatabase, LogicDatabase, type TxDatom, type TxReport } from "@/logic/database";
 import { entryInRange, forkedCheckpointCap, forkedOverlayAfter, forkedParentReadCap, hasRevisionConflict, shouldReadOverlay } from "@/logic/journal-kernel";
+import type { Tuple } from "@/logic/model";
 import { type BlockStore, loadDatabaseFromProlly, MemoryBlockStore, type ProllyNode, type ProllyRoot, snapshotDatabaseToProlly } from "@/logic/prolly";
 import { loadDatabase, saveDatabase } from "@/logic/snapshot";
 import type { EvaluationError } from "@/types/evaluation";
@@ -50,6 +51,10 @@ export interface JournalStore {
     afterRevision: number,
     upToRevision?: number
   ) => Effect.Effect<readonly JournalEntry[], LogicError>;
+  /** Optional physical excision hook: purges prior WAL entries and checkpoints and installs a scrubbed post-excision checkpoint. */
+  readonly replaceHistory?: (
+    checkpoint: JournalCheckpoint
+  ) => Effect.Effect<void, LogicError>;
   readonly saveCheckpoint: (
     checkpoint: JournalCheckpoint
   ) => Effect.Effect<void, LogicError>;
@@ -68,6 +73,8 @@ export interface CommitResult {
   readonly entry: JournalEntry | undefined;
   readonly metrics: ExecutionMetrics;
   readonly revision: number;
+  readonly touchedRelations: readonly string[];
+  readonly txData: readonly TxDatom[];
   readonly value: unknown;
 }
 
@@ -102,7 +109,11 @@ const applyJournalEntries = (entries: readonly JournalEntry[], environment: Reco
   let lastRevision: number | undefined;
   for (const entry of entries) {
     const program = yield* decodeWire(entry.program);
-    yield* run(program, environment, { database });
+    const priorMeta = database.pendingTxMeta;
+    database.pendingTxMeta = entry.meta;
+    yield* (run(program, environment, { database })).pipe(Effect.ensuring(Effect.sync((() => {
+  database.pendingTxMeta = priorMeta;
+}))));
     lastRevision = entry.revision;
   }
   return lastRevision;
@@ -162,6 +173,14 @@ export class MemoryJournalStore implements JournalStore {
   saveCheckpoint(checkpoint: JournalCheckpoint): Effect.Effect<void, LogicError> {
     return Effect.sync((() => {
   this.checkpoints.push(checkpoint);
+}));
+  }
+
+  replaceHistory(checkpoint: JournalCheckpoint): Effect.Effect<void, LogicError> {
+    return Effect.sync((() => {
+  this.entries.length = 0;
+  this.checkpoints.length = 0;
+  return this.checkpoints.push(checkpoint);
 }));
   }
 }
@@ -352,7 +371,21 @@ export class JournaledDatabase extends JournalView {
   }
   const dbRevBefore = this._database.revision;
   const runOptions: Omit<RunOptions, "onMetrics"> = { "database": this._database, ...((opts.limits === undefined ? {  } : { "limits": opts.limits })), ...((opts.permissions === undefined ? {  } : { "permissions": opts.permissions })) };
+  const collectedTxData: TxDatom[] = [];
+  const collectedTouched = new Set<string>();
+  const stopListen = listenDatabase(this._database, ((report) => {
+  for (const datom of report.txData) {
+    collectedTxData.push(datom);
+  }
+  for (const rel of report.touched) {
+    collectedTouched.add(rel);
+  }
+}));
+  const priorMeta = this._database.pendingTxMeta;
+  this._database.pendingTxMeta = opts.meta;
   const outcome = yield* Effect.exit(runWithMetrics(program, this.environment, runOptions));
+  this._database.pendingTxMeta = priorMeta;
+  stopListen();
   if (Exit.isFailure(outcome)) {
     if (this._database.revision !== dbRevBefore) {
       yield* this.replayWithPending(pendingEntries);
@@ -361,10 +394,10 @@ export class JournaledDatabase extends JournalView {
   }
   const { metrics, value } = outcome.value;
   if (this._database.revision === dbRevBefore) {
-    return { "exit": Exit.succeed({ "changed": false, "entry": undefined, metrics, "revision": baseRev, value }) };
+    return { "exit": Exit.succeed({ "changed": false, "entry": undefined, metrics, "revision": baseRev, "touchedRelations": [], "txData": [], value }) };
   }
   const entry: JournalEntry = { "baseRevision": baseRev, ...((opts.meta === undefined ? {  } : { "meta": opts.meta })), "program": encodeWire(program), "revision": baseRev + 1, "timestampMs": Date.now() };
-  return { entry, "exit": Exit.succeed({ "changed": true, entry, metrics, "revision": entry.revision, value }) };
+  return { entry, "exit": Exit.succeed({ "changed": true, entry, metrics, "revision": entry.revision, "touchedRelations": ([...(collectedTouched)]).sort(), "txData": collectedTxData, value }) };
 });
   }
 
@@ -455,6 +488,43 @@ export class JournaledDatabase extends JournalView {
   }
   const expectedRevision = options.requireBaseRevision === false ? undefined : branch.baseRevision;
   return yield* this.commit(combined, { ...((expectedRevision === undefined ? {  } : { expectedRevision })), ...((options.limits === undefined ? {  } : { "limits": options.limits })), ...((options.meta === undefined ? {  } : { "meta": options.meta })), ...((options.permissions === undefined ? {  } : { "permissions": options.permissions })) });
+});
+  }
+
+  /** Subscribes a listener to structured `TxReport` deltas emitted after each committed fact change. Returns an unsubscribe callback. */
+  listen(listener: (report: TxReport) => void): () => void {
+    return listenDatabase(this._database, listener);
+  }
+
+  /** Performs audit-preserving physical excision: permanently scrubs matching facts from the live database, `txLog`, WAL entries, and checkpoints while recording an un-excisable `ExcisionRecord`. */
+  excise(predicate: (datom: { readonly relation: string; readonly tuple: Tuple; readonly tx?: number }) => boolean, reason?: string): Effect.Effect<ExcisionRecord, LogicError> {
+    return Effect.gen({ self: this }, function* () {
+  const record = yield* exciseDatabase(this._database, predicate, reason);
+  this._revision += 1;
+  this._merkle.invalidate();
+  const isBound = (name: string) => Object.hasOwn(this.environment, name);
+  let checkpoint: JournalCheckpoint;
+  if (this.store.blockStore === undefined) {
+    {
+      const snapshot = yield* saveDatabase(this._database, { isBound });
+      checkpoint = { "revision": this._revision, "snapshot": encodeWire(snapshot), "timestampMs": Date.now() };
+    }
+  } else {
+    {
+      const prollyRoot = yield* snapshotDatabaseToProlly(this._database, this.store.blockStore, { isBound });
+      checkpoint = { prollyRoot, "revision": this._revision, "timestampMs": Date.now() };
+    }
+  }
+  if (this.store.replaceHistory !== undefined) {
+    {
+      yield* this.store.replaceHistory(checkpoint);
+    }
+  } else {
+    {
+      yield* this.store.saveCheckpoint(checkpoint);
+    }
+  }
+  return record;
 });
   }
 }

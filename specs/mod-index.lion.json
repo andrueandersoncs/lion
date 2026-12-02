@@ -36,6 +36,12 @@
       ]
     },
     {
+      "from": "./db.ts",
+      "names": [
+        "module as db"
+      ]
+    },
+    {
       "from": "./func.ts",
       "names": [
         "module as func"
@@ -98,7 +104,8 @@
   ],
   "constants": [
     {
-      "name": "stdlib",
+      "name": "pureStdlib",
+      "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
@@ -260,6 +267,29 @@
       ]
     },
     {
+      "name": "stdlib",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "object/spread",
+        [
+          "...",
+          "pureStdlib"
+        ],
+        [
+          "...",
+          [
+            "namespaceEntries",
+            [
+              "quote",
+              "db"
+            ],
+            "db"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "UNSAFE_STDLIB_NAMES",
       "doc": "Standard library names excluded from `safeStdlib` because they perform host I/O or arbitrary JavaScript object/method reflection.",
       "afterFunctions": true,
@@ -413,7 +443,7 @@
     ],
     [
       "readsOnlyArguments",
-      "stdlib"
+      "pureStdlib"
     ]
   ],
   "theorems": []

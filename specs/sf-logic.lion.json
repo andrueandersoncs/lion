@@ -81,6 +81,12 @@
       ]
     },
     {
+      "from": "@/logic/datomic",
+      "names": [
+        "queryDatabaseWithStats"
+      ]
+    },
+    {
       "from": "@/logic/database",
       "names": [
         "addInvariant",
@@ -1983,6 +1989,15 @@
         ],
         [
           "define",
+          "revBefore",
+          [
+            ".",
+            "db",
+            "revision"
+          ]
+        ],
+        [
+          "define",
           "made",
           [
             "yield*",
@@ -1993,10 +2008,33 @@
           ]
         ],
         [
-          "yield*",
+          "if",
           [
-            "tellWatchers",
-            "db"
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "db",
+                "revision"
+              ],
+              "revBefore"
+            ]
+          ],
+          [
+            "block",
+            [
+              "yield*",
+              [
+                "tellWatchers",
+                "db",
+                [
+                  ".",
+                  "db",
+                  "lastTouched"
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -4071,6 +4109,66 @@
           [
             "yield*",
             "database"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "parsed",
+              "stats"
+            ],
+            true
+          ],
+          [
+            "block",
+            [
+              "define-destr",
+              "{ rows, stats }",
+              [
+                "rows",
+                "stats"
+              ],
+              [
+                "yield*",
+                [
+                  "queryDatabaseWithStats",
+                  "store",
+                  "query"
+                ]
+              ]
+            ],
+            [
+              "yield*",
+              [
+                "checkAssertion",
+                "store",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  ".",
+                  "parsed",
+                  "assert"
+                ],
+                "rows",
+                "goalValue"
+              ]
+            ],
+            [
+              "return",
+              {
+                "rows": [
+                  "applyQueryOptions",
+                  "rows",
+                  "parsed"
+                ],
+                "stats": "stats"
+              }
+            ]
           ]
         ],
         [

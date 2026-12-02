@@ -4329,6 +4329,155 @@
         "quote",
         "each names a distinct symbolic invariant, BMC depth, rewrite rule, or propositional SAT input requirement"
       ]
+    ],
+    [
+      "stated",
+      "db-api-args",
+      "library",
+      [
+        "quote",
+        "Database view and pull functions check their relation, pattern, transaction id, and predicate arguments"
+      ]
+    ],
+    [
+      "reads",
+      ["quote", "a datom predicate and a zero-argument lambda"],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "a relation name, a key value, and a pull pattern"],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "a transaction id and a zero-argument lambda"],
+      "db-api-args"
+    ],
+    ["reads", ["quote", "an optional relation name"], "db-api-args"],
+    [
+      "reads",
+      ["quote", "optional start and end transaction ids"],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "db/as-of expects an integer transaction id, but found …."],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/filter needs its predicate to return true or false, but found …."
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/history expects an optional relation or relation name, but found …."
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "db/pull expects a pull pattern list, but found …."],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "db/pull expects a relation or relation name, but found …."],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "db/pull: relation \"…\" is not declared."],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "db/since expects an integer transaction id, but found …."],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      ["quote", "db/tx-data expects an integer transaction id, but found …."],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/tx-range expects an integer end transaction id, but found …."
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "db/tx-range expects an integer start transaction id, but found …."
+      ],
+      "db-api-args"
+    ],
+    [
+      "kept",
+      "db-api-args",
+      [
+        "quote",
+        "each names the specific db/* function argument or missing relation requirement"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "The history option of \"…\" must be true or false, but found …."
+      ],
+      "relation-metadata"
+    ],
+    [
+      "stated",
+      "query-stats-option",
+      "options",
+      ["quote", "The query option stats must be true or false"]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "The query option \"stats\" must be true or false, but found …."
+      ],
+      "query-stats-option"
+    ],
+    [
+      "reads",
+      ["quote", "Cannot decode Prolly fact tuple: expected array."],
+      "prolly-storage"
+    ],
+    [
+      "reads",
+      ["quote", "Cannot decode Prolly fact value: …."],
+      "prolly-storage"
+    ],
+    [
+      "stated",
+      "query-stats-warning",
+      "logic",
+      [
+        "quote",
+        "Opt-in query stats flags clauses that share no bound variables with earlier clauses"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Clause … shares no bound variables with prior clauses, causing a Cartesian product."
+      ],
+      "query-stats-warning"
     ]
   ]
 ]

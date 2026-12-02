@@ -25,12 +25,13 @@ export interface QueryOptions {
   readonly limit?: number;
   readonly offset?: number;
   readonly order: readonly SortKey[];
+  readonly stats?: boolean;
 }
 
 export type Assertion = "some" | "none";
 
 /** The options each form takes, and an options record to show in messages. */
-const FORMS = { "define": { "example": "{\"persist\": true}", "names": ["persist"] }, "invariant": { "example": "{\"assert\": \"none\"}", "names": ["assert"] }, "query": { "example": "{\"order\": \"-points\", \"limit\": 10}", "names": ["order", "limit", "offset", "assert"] }, "relation": { "example": "{\"key\": [\"id\"]}", "names": ["key", "schema", "merge", "description", "synonyms", "certified", "references"] }, "retract": { "example": "{\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}", "names": ["where"] } };
+const FORMS = { "define": { "example": "{\"persist\": true}", "names": ["persist"] }, "invariant": { "example": "{\"assert\": \"none\"}", "names": ["assert"] }, "query": { "example": "{\"order\": \"-points\", \"limit\": 10}", "names": ["order", "limit", "offset", "assert", "stats"] }, "relation": { "example": "{\"key\": [\"id\"]}", "names": ["key", "schema", "merge", "description", "synonyms", "certified", "history", "references"] }, "retract": { "example": "{\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}", "names": ["where"] } };
 
 /** Every option key accepted by any Lion form, derived from the canonical `FORMS` table. */
 export const FORM_OPTION_NAMES: readonly string[] = [...(new Set((Object.values(FORMS)).flatMap(((form) => form.names)))).values()];
@@ -174,12 +175,13 @@ const parseReferences = (value: unknown): Readonly<Record<string, readonly [stri
   return result;
 };
 
-const parseRelationMetadata = (name: string, raw: Record<string, unknown>): Effect.Effect<{ certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }, LogicError> => {
+const parseRelationMetadata = (name: string, raw: Record<string, unknown>): Effect.Effect<{ certified?: boolean; description?: string; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }, LogicError> => {
   const certified = raw.certified;
   const description = raw.description;
+  const history = raw.history;
   const references = raw.references;
   const synonyms = raw.synonyms;
-  const out: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] } = {  };
+  const out: { certified?: boolean; description?: string; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] } = {  };
   if (description !== undefined) {
     if ((typeof description) !== "string") {
       return fail(`The description of "${name}" must be a string, but found ${show(description)}.`);
@@ -197,6 +199,12 @@ const parseRelationMetadata = (name: string, raw: Record<string, unknown>): Effe
       return fail(`The certified option of "${name}" must be true or false, but found ${show(certified)}.`);
     }
     out.certified = certified;
+  }
+  if (history !== undefined) {
+    if ((typeof history) !== "boolean") {
+      return fail(`The history option of "${name}" must be true or false, but found ${show(history)}.`);
+    }
+    out.history = history;
   }
   if (references !== undefined) {
     const parsedReferences = parseReferences(references);
@@ -220,7 +228,7 @@ export const validateRelationParts = (name: string, columns: readonly string[], 
 };
 
 /** Parses and validates a relation's options record (`key`, `schema`, `merge`, ontology metadata). */
-export const parseRelationOptions = (name: string, options: unknown): Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError> =>
+export const parseRelationOptions = (name: string, options: unknown): Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError> =>
   Effect.gen(function* () {
   const raw = options === undefined ? {  } : (yield* readOptions("relation", options));
   const given = raw.key;
@@ -246,7 +254,7 @@ export const parseRelationOptions = (name: string, options: unknown): Effect.Eff
 });
 
 /** Validates a relation declaration's options, columns, key, merge, and references together. */
-export const parseRelationDeclaration = (name: string, columns: readonly string[], options: unknown): Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError> =>
+export const parseRelationDeclaration = (name: string, columns: readonly string[], options: unknown): Effect.Effect<{ readonly key: readonly string[] | undefined; readonly merge: readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined; readonly metadata: { certified?: boolean; description?: string; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }; readonly schema: string | undefined }, LogicError> =>
   Effect.flatMap(parseRelationOptions(name, options), ((parsed) => {
   const problem = validateRelationParts(name, columns, parsed.key, parsed.merge, parsed.metadata.references);
   if (problem === undefined) {
@@ -272,7 +280,12 @@ export const parseQueryOptions = (options: unknown, outputs: readonly string[] |
   options === undefined ? Effect.succeed({ "order": [] }) : Effect.gen(function* () {
   const raw = yield* readOptions("query", options);
   const order = raw.order === undefined ? [] : (yield* parseOrder(raw.order, outputs));
-  return { ...(raw.assert === undefined ? {} : { "assert": raw.assert as Assertion }), ...(raw.limit === undefined ? {} : { "limit": raw.limit as number }), ...(raw.offset === undefined ? {} : { "offset": raw.offset as number }), order };
+  if ((raw.stats !== undefined) && ((typeof raw.stats) !== "boolean")) {
+    {
+      return yield* fail(`The query option "stats" must be true or false, but found ${show(raw.stats)}.`);
+    }
+  }
+  return { ...(raw.assert === undefined ? {} : { "assert": raw.assert as Assertion }), ...(raw.limit === undefined ? {} : { "limit": raw.limit as number }), ...(raw.offset === undefined ? {} : { "offset": raw.offset as number }), order, ...(raw.stats === undefined ? {} : { "stats": raw.stats as boolean }) };
 });
 
 /** The answer a message shows as an example: the first in sort order. */

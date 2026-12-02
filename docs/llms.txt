@@ -120,7 +120,7 @@ npx skills add andrueandersoncs/lion
 - [Evaluation rules](https://lionlang.dev/docs.html#evaluation-rules): How Lion evaluates each kind of JSON value: numbers, booleans, null, strings, arrays, and records.
 - [Special forms](https://lionlang.dev/docs.html#special-forms): The forms that control evaluation: quote, eval, begin, define, set!, lambda, cond, and match.
 - [Logic forms](https://lionlang.dev/docs.html#logic-forms): The forms of Lion's Datalog-style logic layer: relations, facts, rules, queries, goals, questions, unknowns, snapshots, and invariants.
-- [Query options](https://lionlang.dev/docs.html#query-options): The options record of a query: order, offset, limit, and assert, and the order Lion sorts values in.
+- [Query options](https://lionlang.dev/docs.html#query-options): The options record of a query: order, offset, limit, assert, and stats, and the order Lion sorts values in.
 - [Standard library](https://lionlang.dev/docs.html#standard-library): Every function in Lion's default environment, by module: number, boolean, string, array, value, schema, object, func, console, aggregate, and graph.
 - [Logic database guarantees](https://lionlang.dev/docs.html#logic-guarantees): The rules every logic program follows, what Lion checks and when, and what it promises about changes and answers.
 - [Errors](https://lionlang.dev/docs.html#errors): Every way a Lion program can fail, the error's tag, and what causes it.

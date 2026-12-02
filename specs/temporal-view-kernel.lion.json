@@ -1,0 +1,114 @@
+{
+  "target": "packages/core/src/logic/temporal-view-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified temporal database view (as-of, since, tx-range) visibility and assertion/retraction weight kernel.",
+  "functions": [
+    {
+      "name": "visibleAsOf",
+      "doc": "Whether a transaction at `tx` is visible in an `as-of` view at `cutoff` (`tx <= cutoff`).",
+      "params": [
+        ["tx", "number"],
+        ["cutoff", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/lessThanOrEqualTo",
+        "tx",
+        "cutoff"
+      ]
+    },
+    {
+      "name": "visibleSince",
+      "doc": "Whether a transaction at `tx` is visible in a `since` view after `cutoff` (`tx > cutoff`).",
+      "params": [
+        ["tx", "number"],
+        ["cutoff", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/greaterThan",
+        "tx",
+        "cutoff"
+      ]
+    },
+    {
+      "name": "txInRange",
+      "doc": "Whether transaction `tx` falls within the inclusive `[startTx, endTx]` range (with `null` meaning unbounded on that side).",
+      "nullAsUndefined": true,
+      "params": [
+        ["tx", "number"],
+        ["startTx", "number | undefined"],
+        ["endTx", "number | undefined"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "or",
+          ["value/equals?", "startTx", null],
+          ["number/greaterThanOrEqualTo", "tx", "startTx"]
+        ],
+        [
+          "or",
+          ["value/equals?", "endTx", null],
+          ["number/lessThanOrEqualTo", "tx", "endTx"]
+        ]
+      ]
+    },
+    {
+      "name": "applyDatomAdded",
+      "doc": "Updates presence flag for a fact given an ordered history datom (`added = true` asserts, `added = false` retracts).",
+      "params": [
+        ["added", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": "added"
+    }
+  ],
+  "theorems": [
+    {
+      "name": "visibleAsOf and visibleSince strictly partition all integer transaction ids",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?tx", "?cutoff"],
+          [
+            "and",
+            ["schema/fits?", "?tx", "value/integer?"],
+            ["schema/fits?", "?cutoff", "value/integer?"],
+            ["=", ["visibleAsOf", "?tx", "?cutoff"], ["visibleSince", "?tx", "?cutoff"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "txInRange holds iff startTx <= tx <= endTx for finite bounds",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?tx", "?lo", "?hi"],
+          [
+            "and",
+            ["schema/fits?", "?tx", "value/integer?"],
+            ["schema/fits?", "?lo", "value/integer?"],
+            ["schema/fits?", "?hi", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                ["txInRange", "?tx", "?lo", "?hi"],
+                [
+                  "and",
+                  ["number/greaterThanOrEqualTo", "?tx", "?lo"],
+                  ["number/lessThanOrEqualTo", "?tx", "?hi"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

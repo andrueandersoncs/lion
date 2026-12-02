@@ -9,6 +9,23 @@
 - docs-model/schema.json defines the Diátaxis ontology and Datalog violation rules (doc_violation) enforcing non-empty pages, example coverage for special forms, stdlib functions, and form options, Reference coverage for all symbols, CLI commands, MCP tools, and HTTP routes, and release coverage. (`lion-diataxis-docs-model` added)
 - docs-model/render-repo.json computes README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md from Lion facts, while bun run docs evaluates every live example and @lionlang/ui widget block to emit docs/docs.html, docs/llms.txt, docs/llms-full.txt, README.md, packages/core/README.md, AGENTS.md, CLAUDE.md, and guidelines/*.md. (`lion-ui-docs-blocks` added)
 - Provide composable skill packs unifying anthropics/frontend-design, emilkowalski/skills, nextlevelbuilder/ui-ux-pro-max, and pbakaus/impeccable (motion durations/curves/no-scale-zero/GPU-only/reduced-motion, tinted neutrals, concentric nested radii, AI-slop detection, dual-theme contrast, emoji-icon ban, placeholder-only input detection, and stratified-Datalog stale-waiver governance) with SMT consistency proving and good/bad example calibration (@lionlang/ui/skills), proof-gated compilers targeting both zero-runtime React TSX+CSS and standalone static or Lion-runtime HTML (@lionlang/ui/compile), a Lion-driven fuzz generator and generic browser physics/trace oracle using proof/trace (@lionlang/ui/oracle), four new closed-algebra UI primitives (ui/dialog, ui/nav, ui/form, ui/island), invariant-guarded runtime sessions, and lion ui verify|compile|calibrate CLI commands. (`ui-ux-formal-verification` added)
+- db/as-of (`db/as-of` added)
+- db/excisions (`db/excisions` added)
+- db/filter (`db/filter` added)
+- db/history (`db/history` added)
+- db/pull (`db/pull` added)
+- db/since (`db/since` added)
+- db/tx-data (`db/tx-data` added)
+- db/tx-log (`db/tx-log` added)
+- db/tx-range (`db/tx-range` added)
+
+### Changed
+
+- db/filter (`datomic-predicate-filter-view` is `works`)
+- Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib` (`datomic-pull-projection` is `works`)
+- opt-in `query` `{"stats": true}` (`datomic-query-stats-option` is `works`)
+- selective range queries run in O(log N + k) (`datomic-range-index-pushdown` is `works`)
+- Present-time queries pay zero history penalty (`datomic-reified-tx-and-temporal` is `works`)
 
 ### Documentation
 
@@ -35,6 +52,7 @@
 - Tier every spec explicitly as `verified-kernel` or `compiled-module`, delete all 60 placeholder tautologies, enforce zero vacuous theorems and a monotonic verified-function/universal-theorem coverage ratchet in `policy/repo-invariants.json` (`honest-spec-verification-tiers`: `explicit-tiers-with-policy-ratchet` over `placeholder-tautologies-on-runtime-specs`)
 - Reify multi-step session plans as executable Lion decision notes (`history/notes/<topic>.json`) checked by `bun run history plan <topic>` (`packages/history/src/plan.ts` + `plan-rules.json`) and documented in `AGENTS.md` and `guidelines/recording-changes.md`. (`plans-as-executable-lion-records`: `reify-plans-in-history-notes-with-probes` over `ad-hoc-markdown-plans`)
 - Extend @lionlang/ui with a unified pure-JSON UiUxSpec IR verified across two strictly separated layers: (1) a Hard Formal Layer inside Lion's Datalog, SMT (proof/smt), optimization (proof/optimize), inductive invariant (proof/invariant), BMC (proof/bmc), and TLA+ liveness (proof/liveness) proof kernel checked by proof/valid? and optionally sealed in an Ed25519 ProofEnvelope; and (2) an explicitly separated Soft Empirical Layer powered by @lionlang/typesafe-ai with why provenance and proof/sensitivity that never overrides hard pass/fail. (`ui-ux-formal-verification-architecture`: `two-layer-proof-gated-ir` over `post-hoc-manual-playwright`, `blended-heuristic-proof-verdict`)
+- Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades (`datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades` over `universal-eavt-replacement`, `new-special-forms`)
 
 ### Rules
 

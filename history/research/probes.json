@@ -23955,5 +23955,297 @@
         ["else", ["quote", "broken"]]
       ]
     ]
+  },
+  {
+    "feature": "db/pull",
+    "kind": "function",
+    "program": ["value/function?", "db/pull"]
+  },
+  {
+    "feature": "db/tx-log",
+    "kind": "function",
+    "program": ["value/function?", "db/tx-log"]
+  },
+  {
+    "feature": "db/tx-range",
+    "kind": "function",
+    "program": ["value/function?", "db/tx-range"]
+  },
+  {
+    "feature": "db/tx-data",
+    "kind": "function",
+    "program": ["value/function?", "db/tx-data"]
+  },
+  {
+    "feature": "db/history",
+    "kind": "function",
+    "program": ["value/function?", "db/history"]
+  },
+  {
+    "feature": "db/as-of",
+    "kind": "function",
+    "program": ["value/function?", "db/as-of"]
+  },
+  {
+    "feature": "db/since",
+    "kind": "function",
+    "program": ["value/function?", "db/since"]
+  },
+  {
+    "feature": "db/filter",
+    "kind": "function",
+    "program": ["value/function?", "db/filter"]
+  },
+  {
+    "feature": "db/excisions",
+    "kind": "function",
+    "program": ["value/function?", "db/excisions"]
+  },
+  {
+    "case": "datomic-pull-projection",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["relation", "pokemon", ["id", "name"], { "key": "id" }],
+      [
+        "relation",
+        "category",
+        ["pokemon_id", "label"],
+        {
+          "key": "pokemon_id",
+          "references": { "pokemon_id": ["pokemon", "id"] }
+        }
+      ],
+      [
+        "relation",
+        "evolves_to",
+        ["from_id", "to_id"],
+        {
+          "references": {
+            "from_id": ["pokemon", "id"],
+            "to_id": ["pokemon", "id"]
+          }
+        }
+      ],
+      [
+        "fact",
+        ["pokemon", "p1", "Charmander"],
+        ["pokemon", "p2", "Charmeleon"],
+        ["pokemon", "p3", "Charizard"],
+        ["evolves_to", "p1", "p2"],
+        ["evolves_to", "p2", "p3"],
+        ["evolves_to", "p3", "p1"]
+      ],
+      [
+        "define",
+        "pulled",
+        [
+          "db/pull",
+          "pokemon",
+          "p1",
+          [
+            "quote",
+            [
+              { "attr": "name", "as": "label" },
+              { "ref": "_category", "attr": "label", "default": "normal" },
+              {
+                "ref": "evolves_to",
+                "pattern": ["name", { "ref": "evolves_to", "depth": "..." }]
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["object/get", "pulled", ["quote", "label"]], "Charmander"],
+            ["=", ["object/get", "pulled", ["quote", "category"]], "normal"],
+            ["value/array?", ["object/get", "pulled", ["quote", "evolves_to"]]],
+            [
+              "=",
+              [
+                "array/length",
+                ["object/get", "pulled", ["quote", "evolves_to"]]
+              ],
+              1
+            ]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "broken"]]
+      ]
+    ]
+  },
+  {
+    "case": "datomic-reified-tx-and-temporal",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["relation", "ptype", ["pokemon", "type"]],
+      ["relation", "ephemeral", ["k", "v"], { "history": false }],
+      ["fact", ["ptype", "clefairy", "Normal"], ["ephemeral", "a", 1]],
+      ["retract", ["ptype", "clefairy", "Normal"]],
+      ["fact", ["ptype", "clefairy", "Fairy"]],
+      ["define", "log", ["db/tx-log"]],
+      ["define", "first_tx", ["object/get", ["array/head", "log"], "tx"]],
+      [
+        "define",
+        "then_types",
+        [
+          "db/as-of",
+          "first_tx",
+          ["lambda", [], ["find", "?t", ["ptype", "clefairy", "?t"]]]
+        ]
+      ],
+      [
+        "define",
+        "since_types",
+        [
+          "db/since",
+          "first_tx",
+          ["lambda", [], ["find", "?t", ["ptype", "clefairy", "?t"]]]
+        ]
+      ],
+      ["define", "hist", ["db/history", "ptype"]],
+      ["define", "eph_hist", ["db/history", "ephemeral"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", "then_types", ["quote", ["Normal"]]],
+            ["=", "since_types", ["quote", ["Fairy"]]],
+            ["=", ["array/length", "hist"], 3],
+            ["=", ["array/length", "eph_hist"], 0]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "broken"]]
+      ]
+    ]
+  },
+  {
+    "case": "datomic-predicate-filter-view",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["relation", "user_attr", ["uid", "attr", "val"]],
+      [
+        "fact",
+        ["user_attr", "u1", "email", "ada@example.org"],
+        ["user_attr", "u1", "passwordHash", "secret"]
+      ],
+      [
+        "define",
+        "safe",
+        [
+          "db/filter",
+          [
+            "lambda",
+            ["d"],
+            [
+              "not",
+              [
+                "=",
+                ["array/at", ["object/get", "d", "tuple"], 1],
+                "passwordHash"
+              ]
+            ]
+          ],
+          ["lambda", [], ["find", "?a", ["user_attr", "u1", "?a", "?_"]]]
+        ]
+      ],
+      ["define", "still_all", ["find", "?a", ["user_attr", "u1", "?a", "?_"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", "safe", ["quote", ["email"]]],
+            ["=", "still_all", ["quote", ["email", "passwordHash"]]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "broken"]]
+      ]
+    ]
+  },
+  {
+    "case": "datomic-query-stats-option",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["relation", "item", ["id", "price"], { "key": "id" }],
+      ["fact", ["item", "a", 10], ["item", "b", 50], ["item", "c", 100]],
+      [
+        "define",
+        "res",
+        [
+          "query",
+          ["and", ["item", "?id", "?p"], ["number/greaterThan", "?p", 20]],
+          { "stats": true }
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["array/length", ["object/get", "res", "rows"]], 2],
+            [
+              "value/array?",
+              ["object/get", ["object/get", "res", "stats"], "clauses"]
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                ["object/get", ["object/get", "res", "stats"], "clauses"]
+              ],
+              0
+            ]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "broken"]]
+      ]
+    ]
+  },
+  {
+    "case": "datomic-range-index-pushdown",
+    "area": "logic",
+    "program": [
+      "begin",
+      ["relation", "score", ["id", "val"], { "key": "id" }],
+      [
+        "fact",
+        ["score", "a", 1],
+        ["score", "b", 5],
+        ["score", "c", 10],
+        ["score", "d", 15]
+      ],
+      [
+        "define",
+        "ranged",
+        [
+          "find",
+          "?id",
+          [
+            "and",
+            ["score", "?id", "?v"],
+            ["number/greaterThan", "?v", 1],
+            ["number/lessThanOrEqualTo", "?v", 10]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [["=", "ranged", ["quote", ["b", "c"]]], ["quote", "works"]],
+        ["else", ["quote", "broken"]]
+      ]
+    ]
   }
 ]

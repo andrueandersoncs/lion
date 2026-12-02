@@ -43,6 +43,8 @@ export interface RelationMetadata {
   readonly certified?: boolean;
   /** Human-readable business meaning of this relation. */
   readonly description?: string;
+  /** When false, omits this relation's facts from the in-memory `txLog` history. Defaults to true. */
+  readonly history?: boolean;
   /** Declared foreign keys mapping column name -> [targetRelation, targetColumn]. */
   readonly references?: Readonly<
     Record<string, readonly [targetRelation: string, targetColumn: string]>

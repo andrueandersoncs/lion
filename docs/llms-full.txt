@@ -120,7 +120,7 @@ npx skills add andrueandersoncs/lion
 - [Evaluation rules](https://lionlang.dev/docs.html#evaluation-rules): How Lion evaluates each kind of JSON value: numbers, booleans, null, strings, arrays, and records.
 - [Special forms](https://lionlang.dev/docs.html#special-forms): The forms that control evaluation: quote, eval, begin, define, set!, lambda, cond, and match.
 - [Logic forms](https://lionlang.dev/docs.html#logic-forms): The forms of Lion's Datalog-style logic layer: relations, facts, rules, queries, goals, questions, unknowns, snapshots, and invariants.
-- [Query options](https://lionlang.dev/docs.html#query-options): The options record of a query: order, offset, limit, and assert, and the order Lion sorts values in.
+- [Query options](https://lionlang.dev/docs.html#query-options): The options record of a query: order, offset, limit, assert, and stats, and the order Lion sorts values in.
 - [Standard library](https://lionlang.dev/docs.html#standard-library): Every function in Lion's default environment, by module: number, boolean, string, array, value, schema, object, func, console, aggregate, and graph.
 - [Logic database guarantees](https://lionlang.dev/docs.html#logic-guarantees): The rules every logic program follows, what Lion checks and when, and what it promises about changes and answers.
 - [Errors](https://lionlang.dev/docs.html#errors): Every way a Lion program can fail, the error's tag, and what causes it.
@@ -158,7 +158,7 @@ These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are fou
 
 - **Explanation**: 6 (Understanding-oriented)
 
-- **Live examples**: 315 (Verified on every build)
+- **Live examples**: 317 (Verified on every build)
 
 > **Self-hosted in Lion**: Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build.
 
@@ -7833,7 +7833,7 @@ Result:
 ```
 
 - Declares a relation in the current database and binds `name` to it in the global environment. Returns the relation, a function: calling it with one term per column builds a goal. Each term is a schema for its column: a value, a variable, a [pattern](https://lionlang.dev/docs.html#logic-patterns), or a predicate.
-- Column names must be distinct. Options are read as written, not evaluated. They are `"key"`, `"schema"`, `"merge"`, and optional semantic ontology metadata: `"description"` (string), `"synonyms"` (list of non-empty strings), `"certified"` (boolean), and `"references"` (record mapping a column name to `[targetRelation, targetColumn]`).
+- Column names must be distinct. Options are read as written, not evaluated. They are `"key"`, `"schema"`, `"merge"`, `"history"` (boolean; when `false`, omits the relation's facts from `db/tx-log` and `db/history`), and optional semantic ontology metadata: `"description"` (string), `"synonyms"` (list of non-empty strings), `"certified"` (boolean), and `"references"` (record mapping a column name to `[targetRelation, targetColumn]`).
 - With a key, the relation holds at most one row per key: adding a fact whose key is present replaces the old row. A key can name one column or several.
 - With a merge, which needs a key, the rows a key gets combine instead: each column the merge names, outside the key, combines the values of every candidate with its aggregate, such as `"aggregate/min"`, `"aggregate/sum"`, or `"aggregate/count"`. Every fact of the relation and every row its rules give is a candidate, counted once, a fact never replaces another, and a column the merge does not name must agree. A rule's head gives a merged column plainly, or with the same aggregate. The relation is aggregated: it is derived in full before the rules that read it, and with a lattice aggregate, `"aggregate/min"`, `"aggregate/max"`, `"aggregate/shortest"`, or `"aggregate/union"`, it can go through recursion.
 - A relation whose rules aggregate merges the same way, with the aggregates of its rules' heads and the other columns of the head as its key: its facts, and the rows of its rules with plain heads, are candidates too, whatever order they come in.
@@ -9063,7 +9063,7 @@ LogicError: Adding these facts breaks an invariant, so nothing changed. The inva
 URL: https://lionlang.dev/docs.html#query-options
 Section: Reference (Reference)
 
-> The options record of a query: order, offset, limit, and assert, and the order Lion sorts values in.
+> The options record of a query: order, offset, limit, assert, and stats, and the order Lion sorts values in.
 
 A record after a query's goal sorts, pages, and asserts on its answers. Options are read as written, not evaluated. An unknown option, or an option with a value of the wrong kind, fails with a message that names it.
 
@@ -9077,6 +9077,7 @@ A record after a query's goal sorts, pages, and asserts on its answers. Options 
 | `"offset"` | A whole number of at least 0 | Skips that many answers, after sorting. |
 | `"limit"` | A whole number of at least 0 | Returns at most that many answers, after the offset. |
 | `"assert"` | `"some"` or `"none"` | Fails the query when it has no answers (`"some"`) or any (`"none"`). It sees every answer, before offset and limit. |
+| `"stats"` | `true` or `false` | When `true`, returns `{"rows", "stats"}` where `stats` reports per-clause `rowsIn`, `rowsOut`, `bindsIn`, `bindsOut`, `expansion`, elapsed `ms`, `topExpansions`, and unbound-variable Cartesian warnings. |
 
 ### Value order
 
@@ -9128,6 +9129,28 @@ LogicError: The query expected no answers but found 1, such as {"from":"a","to":
 ```
 
 An [invariant](https://lionlang.dev/docs.html#form-invariant) uses the same assertions and the same wording.
+
+**Example: Query stats**
+
+```json
+["begin",
+  ["relation", "score", ["id", "val"], {"key": "id"}],
+  ["fact", ["score", "a", 10], ["score", "b", 50], ["score", "c", 90]],
+  ["define", "res", ["query", ["and", ["score", "?id", "?v"], ["number/greaterThan", "?v", 20]], {"order": "id", "stats": true}]],
+  {"rows": ["object/get", "res", "rows"],
+   "clauseCount": ["array/length", ["object/get", ["object/get", "res", "stats"], "clauses"]],
+   "warnings": ["object/get", ["object/get", "res", "stats"], "warnings"]}]
+```
+
+Result:
+
+```json
+{
+  "rows": [{"id":"b","v":50},{"id":"c","v":90}],
+  "clauseCount": 2,
+  "warnings": []
+}
+```
 
 ---
 
@@ -10285,6 +10308,60 @@ Result:
 }
 ```
 
+### `db`
+
+Declarative hierarchical projection, reified transaction history, composable temporal and predicate-filtered database views, and excision audit records. All `db/*` functions are read-only and included in `safeStdlib`.
+
+| Call | Gives |
+| --- | --- |
+| `["db/pull", relation, key, pattern]` | Projects a nested JSON document starting from the row matching `key` using an explicit-stack state machine. Pattern items may be `"*"`, column names, `{"attr", "as"?, "default"?}`, or reference hops `{"ref", "pattern"?, "attr"?, "as"?, "default"?, "limit"?, "depth"?}` (prefix `_` for reverse foreign-key hops; `"depth": "..."` for cycle-safe recursion). Returns `null` when no row matches. |
+| `["db/tx-log"]` | Chronological list of committed transaction records `{"tx", "timestampMs", "txData", "meta"?}`. |
+| `["db/tx-range"]` `["db/tx-range", startTx]` `["db/tx-range", startTx, endTx]` | Committed transaction records whose `tx` lies in `[startTx, endTx]`. |
+| `["db/tx-data", tx]` | List of datoms `{"relation", "tuple", "added", "tx"}` recorded for transaction `tx`. |
+| `["db/history"]` `["db/history", relation]` | Full chronological sequence of asserted and retracted datoms across all transactions (optionally restricted to one relation). Relations declared with `{"history": false}` are omitted. |
+| `["db/as-of", tx, thunk]` | Evaluates a zero-argument lambda `thunk` against an isolated read-only database view containing all facts present as of transaction `tx` (inclusive). |
+| `["db/since", tx, thunk]` | Evaluates a zero-argument lambda `thunk` against an isolated read-only database view containing only facts asserted strictly after transaction `tx`. |
+| `["db/filter", predicate, thunk]` | Evaluates `thunk` against a composable read-only view retaining only base facts (and history datoms) for which `predicate({relation, tuple, tx?, meta?})` returns `true`. |
+| `["db/excisions"]` | Permanent audit log of physical excision records `{"id", "excisedCount", "relations", "timestampMs", "reason"?}`. |
+
+**Example: db**
+
+```json
+["begin",
+  ["relation", "item", ["id", "name"], {"key": "id"}],
+  ["relation", "price", ["item_id", "amount"], {"key": "item_id", "references": {"item_id": ["item", "id"]}}],
+  ["relation", "scratch", ["k", "v"], {"history": false}],
+  ["fact", ["item", "i1", "Widget"], ["price", "i1", 10], ["scratch", "s", 1]],
+  ["fact", ["price", "i1", 15]],
+  ["define", "log", ["db/tx-log"]],
+  ["define", "t1", ["object/get", ["array/head", "log"], "tx"]],
+  {"pulled": ["db/pull", "item", "i1", ["quote", [{"attr": "name", "as": "title"}, {"ref": "_price", "attr": "amount", "as": "prices"}]]],
+   "then": ["db/as-of", "t1", ["lambda", [], ["find", "?a", ["price", "i1", "?a"]]]],
+   "after": ["db/since", "t1", ["lambda", [], ["find", "?a", ["price", "i1", "?a"]]]],
+   "filtered": ["db/filter", ["lambda", ["d"], ["=", ["object/get", "d", "relation"], ["quote", "item"]]], ["lambda", [], ["find", "?n", ["item", "i1", "?n"]]]],
+   "txCount": ["array/length", ["db/tx-range", "t1"]],
+   "t1Datoms": ["array/length", ["db/tx-data", "t1"]],
+   "historyCount": ["array/length", ["db/history", "price"]],
+   "scratchHistory": ["array/length", ["db/history", "scratch"]],
+   "excisions": ["array/length", ["db/excisions"]]}]
+```
+
+Result:
+
+```json
+{
+  "pulled": {"title":"Widget","prices":[15]},
+  "then": [10],
+  "after": [15],
+  "filtered": ["Widget"],
+  "txCount": 2,
+  "t1Datoms": 2,
+  "historyCount": 3,
+  "scratchHistory": 0,
+  "excisions": 0
+}
+```
+
 ### Module symbols
 
 Every module except `console` also binds `module/symbol`, such as `number/symbol`, to a JavaScript symbol that identifies the module.
@@ -10868,9 +10945,17 @@ Returns a copy of `record` with every key prefixed by `namespace/`.
 
 #### `new LogicDatabase(options?)`
 
-A logic database to share across runs. It holds relations, schemas, facts, rules, and invariants.
+A logic database to share across runs. It holds relations, schemas, facts, rules, invariants, reified transaction history (`txLog`), and excision audit records (`excisions`).
 
 `options.goalDirected`: when `false`, every query derives every row of the relations it reads instead of only what it can reach. Defaults to `true`.
+
+#### `listenDatabase(database, listener)`
+
+Subscribes a callback to structured `TxReport` deltas (`tx`, `revision`, `touched`, `txData`, `meta?`) after each committed fact change. Returns an unsubscribe function.
+
+#### `exciseDatabase(database, predicate, reason?)`
+
+Permanently removes matching facts from live relations, spines, and `txLog` while appending an un-excisable `ExcisionRecord`.
 
 ### `@lionlang/core/logic/fit`
 
@@ -10918,7 +11003,7 @@ Evaluates `program` into a new `LogicDatabase` and returns an `Effect` of it.
 
 #### `@lionlang/core/logic/journal` — `openJournal`, `openReadReplica`
 
-WAL-backed `JournaledDatabase` with atomic transactions, optimistic concurrency (`expectedRevision`), WAL group commit (`commitBatch`), incremental Prolly checkpoints (`compact`), time-travel (`checkout`), CoW branching (`fork` / `merge`), revision-cached `merkleRoot()`, and single-writer multi-reader `ReadReplica`.
+WAL-backed `JournaledDatabase` with atomic transactions returning structured `txData` / `touchedRelations` deltas, `listen(listener)`, optimistic concurrency (`expectedRevision`), WAL group commit (`commitBatch`), lazy demand-paged Prolly checkpoints (`compact`), time-travel (`checkout`), CoW branching (`fork` / `merge`), audit-preserving physical excision (`excise`), revision-cached `merkleRoot()`, and single-writer multi-reader `ReadReplica`.
 
 #### `@lionlang/core/logic/prolly` — `buildProllyTree`, `applyProllyMutations`, `diffProllyTrees`, `syncProllyTrees`, `snapshotDatabaseToProlly`, `loadDatabaseFromProlly`, `CachedBlockStore`
 
