@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect } from "effect";
+import { parseMutateArgs } from "../../mutate.ts";
 import {
   applyReanchorsToSource,
   checkAll,
@@ -15,8 +16,10 @@ import {
   mutated,
   planMutationReanchors,
   reanchorMutation,
+  summarizeMutationVerdicts,
+  type Verdict,
 } from "../mutation.ts";
-import { between, text } from "./generators.ts";
+import { between, element, text } from "./generators.ts";
 
 // The text around a mutation never holds the letters the mutation looks for.
 const around = text(/^[ab \n]{0,12}$/);
@@ -243,6 +246,94 @@ describe("reanchorMutation", () => {
       expect(rewritten.updated).toContain(
         JSON.stringify(plan.recoverable[0]?.nextFind)
       );
+    }
+  );
+
+  it.prop(
+    "AST tokenization ignores comment apostrophes and template literals before the target anchor",
+    {
+      key: ident,
+      num: between(1, 50),
+      val: ident,
+    },
+    ({ key, num, val }) => {
+      const extracted = [
+        `/** A row's ${key} doesn't break tokenization. */`,
+        `const label = \`item-\${${num}}-end\`;`,
+        `// another comment's apostrophe`,
+        `export const check_${key} = (x: number) => {`,
+        `  if (!((x === ${num}))) {`,
+        `    return { "${key}": "${val}", label };`,
+        "  }",
+        "  return null;",
+        "};",
+        "",
+      ].join("\n");
+      const find = `if (!x === ${num}) {`.replace("!x === ", "!(x === ");
+      const replace = `if (x === ${num}) {`;
+      const anchored = reanchorMutation(extracted, { find, replace });
+      expect(anchored).toBe(`if (!((x === ${num}))) {`);
+      const broken = mutated(extracted, {
+        find: anchored as string,
+        replace,
+      });
+      expect(broken).toContain(replace);
+    }
+  );
+});
+
+describe("summarizeMutationVerdicts and parseMutateArgs", () => {
+  const verdictArb: Arbitrary.Arbitrary<Verdict> = element([
+    "caught",
+    "missed",
+    "stale",
+  ]);
+
+  const boolArb = element([false, true]);
+
+  it.prop(
+    "summarizeMutationVerdicts counts every verdict and passes iff missed===0 and (ignoreStale || stale===0)",
+    {
+      ignoreStale: boolArb,
+      verdicts: Arbitrary.array(verdictArb, { maxLength: 16 }),
+    },
+    ({ ignoreStale, verdicts }) => {
+      const summary = summarizeMutationVerdicts(verdicts, ignoreStale);
+      const caught = verdicts.filter((v) => v === "caught").length;
+      const missed = verdicts.filter((v) => v === "missed").length;
+      const stale = verdicts.filter((v) => v === "stale").length;
+      expect(summary).toStrictEqual({
+        caught,
+        missed,
+        passed: missed === 0 && (ignoreStale || stale === 0),
+        stale,
+        total: verdicts.length,
+      });
+    }
+  );
+
+  it.prop(
+    "parseMutateArgs preserves --ignore-stale, --in, --reanchor, --write, and positional filters",
+    {
+      ignoreStale: boolArb,
+      inFile: ident,
+      reanchor: boolArb,
+      word: ident,
+    },
+    ({ ignoreStale, inFile, reanchor, word }) => {
+      const argv = [
+        ...(ignoreStale ? ["--ignore-stale"] : []),
+        ...(reanchor ? ["--reanchor", "--write"] : []),
+        "--in",
+        inFile,
+        word,
+      ];
+      const parsed = parseMutateArgs(argv);
+      expect(parsed.ignoreStale).toBe(ignoreStale);
+      expect(parsed.reanchor).toBe(reanchor);
+      expect(parsed.write).toBe(reanchor);
+      expect(parsed.inFiles).toBe(inFile);
+      expect(parsed.rest).toStrictEqual([word]);
     }
   );
 });

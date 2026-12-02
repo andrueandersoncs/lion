@@ -1,0 +1,136 @@
+[
+  {
+    "feature": "history-probe-cache-dist-invalidation",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "cache", ["repo/read", "packages/history/src/cache.ts"]],
+      ["define", "probes", ["repo/read", "packages/history/src/probes.ts"]],
+      [
+        "and",
+        ["string/includes", "cache", "packages/core/dist"],
+        ["string/includes", "cache", "packages/cli/dist"],
+        ["string/includes", "cache", "shouldCacheProbeObservation"],
+        ["string/includes", "probes", "shouldCacheProbeObservation"]
+      ]
+    ]
+  },
+  {
+    "case": "history-probe-cache-dist-and-no-errors",
+    "area": "process",
+    "program": [
+      "begin",
+      ["define", "cache", ["repo/read", "packages/history/src/cache.ts"]],
+      ["define", "probes", ["repo/read", "packages/history/src/probes.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "cache", "packages/core/dist"],
+            ["string/includes", "cache", "packages/cli/dist"],
+            ["string/includes", "cache", "shouldCacheProbeObservation"],
+            ["string/includes", "probes", "shouldCacheProbeObservation"]
+          ],
+          "supported"
+        ],
+        ["else", "missing"]
+      ]
+    ]
+  },
+  {
+    "feature": "merge-main-precommit-regen",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "lib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/merge-main.ts"]],
+      [
+        "and",
+        ["string/includes", "lib", "planPreCommitMergeRegen"],
+        ["string/includes", "cli", "--no-commit"],
+        ["string/includes", "cli", "consumeMergedGeneratedPaths"]
+      ]
+    ]
+  },
+  {
+    "case": "merge-main-precommit-regen-zero-dirty-tree",
+    "area": "process",
+    "program": [
+      "begin",
+      ["define", "lib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/merge-main.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "lib", "planPreCommitMergeRegen"],
+            ["string/includes", "cli", "--no-commit"],
+            ["string/includes", "cli", "consumeMergedGeneratedPaths"]
+          ],
+          "supported"
+        ],
+        ["else", "missing"]
+      ]
+    ]
+  },
+  {
+    "feature": "research-readme-union-merge-guard",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "attrs", ["repo/read", ".gitattributes"]],
+      ["define", "lib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
+      [
+        "and",
+        ["string/includes", "attrs", "research/README.md merge=union"],
+        ["string/includes", "lib", "findMissingResearchReadmeRuns"]
+      ]
+    ]
+  },
+  {
+    "case": "research-readme-union-merge-and-run-coverage",
+    "area": "process",
+    "program": [
+      "begin",
+      ["define", "attrs", ["repo/read", ".gitattributes"]],
+      ["define", "readme", ["repo/read", "research/README.md"]],
+      ["define", "reports", ["repo/files", "research/runs/*/report.md"]],
+      [
+        "define",
+        "allListed",
+        [
+          "array/every?",
+          "reports",
+          [
+            "lambda",
+            ["path"],
+            [
+              "begin",
+              ["define", "parts", ["string/split", "path", "/"]],
+              ["define", "runName", ["array/at", "parts", 2]],
+              [
+                "string/includes",
+                "readme",
+                ["string/concat", "| `", "runName", "`"]
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "attrs", "research/README.md merge=union"],
+            "allListed"
+          ],
+          "complete"
+        ],
+        ["else", "incomplete"]
+      ]
+    ]
+  }
+]

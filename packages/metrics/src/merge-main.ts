@@ -7,7 +7,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { resolveGitDir } from "./merge-driver.ts";
+import { regenActionsFor, resolveGitDir } from "./merge-driver.ts";
+import { classifyConflicts } from "./regen.ts";
 
 export interface WorktreeEntry {
   readonly bare: boolean;
@@ -318,3 +319,67 @@ export const inspectWorktreeGitState = (
     path: worktreePath,
   };
 };
+
+export interface PreCommitMergeRegenPlan {
+  readonly generatedPathsToStage: readonly string[];
+  readonly handwrittenConflicts: readonly string[];
+  readonly needsBuild: boolean;
+  readonly needsDocs: boolean;
+  readonly needsHistory: boolean;
+}
+
+const BUILD_TRIGGER_PREFIXES = [
+  "packages/core/",
+  "packages/cli/",
+  "specs/",
+] as const;
+
+/**
+ * Plans the pre-commit merge resolution and regeneration actions for
+ * `bun run merge-main` before `git commit --no-edit` runs:
+ * - Stops immediately if any handwritten file conflicted.
+ * - Schedules `bun run build` whenever merged changes touch `@lionlang/core`,
+ *   `@lionlang/cli`, or `specs/` so downstream `history write` / `docs` never
+ *   evaluate against stale `dist/` artifacts.
+ * - Combines conflicted generated outputs and `lion-generated` sentinel paths
+ *   to determine whether `bun run docs` and/or `bun run history write` must
+ *   run before committing (eliminating post-merge dirty working trees).
+ */
+export const planPreCommitMergeRegen = (input: {
+  readonly changedFiles: readonly string[];
+  readonly conflicted: readonly string[];
+  readonly generatedTargets: ReadonlySet<string>;
+  readonly sentinelPaths: readonly string[];
+}): PreCommitMergeRegenPlan => {
+  const { generated, handwritten } = classifyConflicts(
+    input.conflicted,
+    input.generatedTargets
+  );
+  const allGenerated = [
+    ...new Set([...generated, ...input.sentinelPaths]),
+  ].sort();
+  const actions = regenActionsFor(allGenerated);
+  const needsBuild = input.changedFiles.some((file) =>
+    BUILD_TRIGGER_PREFIXES.some((prefix) => file.startsWith(prefix))
+  );
+  return {
+    generatedPathsToStage: allGenerated,
+    handwrittenConflicts: handwritten,
+    needsBuild,
+    needsDocs: actions.docs,
+    needsHistory: actions.history,
+  };
+};
+
+/**
+ * Returns sorted research run directory names that have a report under
+ * `research/runs/<name>/` but are missing their `| \`<name>\`` row in
+ * `research/README.md`.
+ */
+export const findMissingResearchReadmeRuns = (
+  readmeText: string,
+  runNames: readonly string[]
+): readonly string[] =>
+  [...new Set(runNames)]
+    .filter((name) => name.length > 0 && !readmeText.includes(`| \`${name}\``))
+    .sort();
