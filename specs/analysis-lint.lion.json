@@ -2711,6 +2711,124 @@
             ]
           ]
         ],
+        ["rel", "prose_claim", "at", "phrase"],
+        [
+          "rule",
+          ["array/make", "prose_claim", "?val", "?w"],
+          ["array/make", ["quote", "item"], "?obj", "?k", "?val"],
+          ["array/make", ["quote", "in"], "?k", ["q", ["array/make", ["quote", "description"], ["quote", "doc"]]]],
+          ["array/make", ["quote", "text"], "?val", "?w"],
+          ["array/make", ["quote", "or"],
+            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "always"]]],
+            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "never"]]],
+            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "every caller"]]],
+            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "guarantees"]]],
+            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "holds for all"]]],
+            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "cannot fail"]]],
+            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "invariant:"]]]
+          ]
+        ],
+        ["rel", "opened_resource", "scope", "name"],
+        [
+          "rule",
+          ["array/make", "opened_resource", "?b", "?name"],
+          ["array/make", ["quote", "head"], "?b", ["q", ["quote", "begin"]]],
+          ["notQuoted", "?b"],
+          ["array/make", ["quote", "item"], "?b", "?_", "?def"],
+          ["array/make", ["quote", "head"], "?def", ["q", ["quote", "define"]]],
+          ["array/make", ["quote", "item"], "?def", 1, "?n_at"],
+          ["array/make", ["quote", "text"], "?n_at", "?name"],
+          ["array/make", ["quote", "item"], "?def", 2, "?init"],
+          ["array/make", ["quote", "head"], "?init", "?op"],
+          ["array/make", ["quote", "or"],
+            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "open"]]],
+            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "acquire"]]]
+          ]
+        ],
+        ["rel", "branch_closes", "branch", "name"],
+        [
+          "rule",
+          ["array/make", "branch_closes", "?br", "?name"],
+          ["array/make", ["quote", "inside"], "?cl", "?br"],
+          ["array/make", ["quote", "head"], "?cl", "?op"],
+          ["array/make", ["quote", "or"],
+            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "close"]]],
+            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "release"]]]
+          ],
+          ["array/make", ["quote", "item"], "?cl", 1, "?arg"],
+          ["array/make", ["quote", "text"], "?arg", "?name"]
+        ],
+        ["rel", "unclosed_resource", "at", "name"],
+        [
+          "rule",
+          ["array/make", "unclosed_resource", "?b2", "?name"],
+          ["array/make", "opened_resource", "?b", "?name"],
+          ["array/make", ["quote", "item"], "?b", "?_", "?c"],
+          ["array/make", ["quote", "head"], "?c", ["q", ["quote", "cond"]]],
+          ["array/make", ["quote", "item"], "?c", "?i1", "?b1"],
+          ["array/make", ["quote", "number/greaterThan"], "?i1", 0],
+          ["array/make", "branch_closes", "?b1", "?name"],
+          ["array/make", ["quote", "item"], "?c", "?i2", "?b2"],
+          ["array/make", ["quote", "number/greaterThan"], "?i2", 0],
+          ["array/make", ["quote", "not"], ["array/make", "branch_closes", "?b2", "?name"]]
+        ],
+        ["rel", "shared_write", "scope", "idx", "target"],
+        [
+          "rule",
+          ["array/make", "shared_write", "?b", "?idx", "?op"],
+          ["array/make", ["quote", "head"], "?b", ["q", ["quote", "begin"]]],
+          ["notQuoted", "?b"],
+          ["array/make", ["quote", "item"], "?b", "?idx", "?st"],
+          ["array/make", ["quote", "number/greaterThan"], "?idx", 0],
+          ["array/make", ["quote", "head"], "?st", "?op"],
+          ["array/make", ["quote", "or"],
+            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "shared/write"]]],
+            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "shared/update"]]]
+          ]
+        ],
+        ["rel", "shared_read", "scope", "idx", "target"],
+        [
+          "rule",
+          ["array/make", "shared_read", "?b", "?idx", "?op"],
+          ["array/make", ["quote", "head"], "?b", ["q", ["quote", "begin"]]],
+          ["notQuoted", "?b"],
+          ["array/make", ["quote", "item"], "?b", "?idx", "?st"],
+          ["array/make", ["quote", "number/greaterThan"], "?idx", 0],
+          ["array/make", ["quote", "head"], "?st", "?op"],
+          ["array/make", ["quote", "or"],
+            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "shared/read"]]],
+            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "shared/select"]]]
+          ]
+        ],
+        [
+          "rule",
+          ["array/make", "shared_read", "?b", "?idx", "?op"],
+          ["array/make", ["quote", "head"], "?b", ["q", ["quote", "begin"]]],
+          ["notQuoted", "?b"],
+          ["array/make", ["quote", "item"], "?b", "?idx", "?st"],
+          ["array/make", ["quote", "number/greaterThan"], "?idx", 0],
+          ["array/make", ["quote", "inside"], "?rd", "?st"],
+          ["array/make", ["quote", "head"], "?rd", "?op"],
+          ["array/make", ["quote", "or"],
+            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "shared/read"]]],
+            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "shared/select"]]]
+          ]
+        ],
+        ["rel", "shared_toctou_race", "at", "op"],
+        [
+          "rule",
+          ["array/make", "shared_toctou_race", "?b", "?wop"],
+          ["array/make", "shared_read", "?b", "?i1", "?_"],
+          ["array/make", "shared_write", "?b", "?i2", "?wop"],
+          ["array/make", ["quote", "number/lessThan"], "?i1", "?i2"]
+        ],
+        [
+          "rule",
+          ["array/make", "shared_toctou_race", "?b", "?wop"],
+          ["array/make", "shared_write", "?b", "?i1", "?_"],
+          ["array/make", "shared_write", "?b", "?i2", "?wop"],
+          ["array/make", ["quote", "number/lessThan"], "?i1", "?i2"]
+        ],
         [
           "rel",
           "strict_boolean_guard",
@@ -3952,6 +4070,36 @@
               ],
               [
                 "kv",
+                "proseClaim",
+                [
+                  "array/make",
+                  "find",
+                  ["array/make", "array/make", "?p", "?w"],
+                  ["array/make", "prose_claim", "?p", "?w"]
+                ]
+              ],
+              [
+                "kv",
+                "unclosedResource",
+                [
+                  "array/make",
+                  "find",
+                  ["array/make", "array/make", "?p", "?name"],
+                  ["array/make", "unclosed_resource", "?p", "?name"]
+                ]
+              ],
+              [
+                "kv",
+                "sharedRace",
+                [
+                  "array/make",
+                  "find",
+                  ["array/make", "array/make", "?p", "?op"],
+                  ["array/make", "shared_toctou_race", "?p", "?op"]
+                ]
+              ],
+              [
+                "kv",
                 "strictBooleanGuard",
                 [
                   "array/make",
@@ -3973,6 +4121,74 @@
             ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "walkHoles",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["node", "unknown"],
+        ["path", "StructuralPath"],
+        ["holes", "Array<{ readonly kind: \"hole\" | \"pending\" | \"conflict\"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }>"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "node"],
+          [
+            "begin",
+            [
+              "if",
+              ["=", ["index", "node", 0], ["quote", "quote"]],
+              ["return"]
+            ],
+            [
+              "if",
+              ["and", ["=", ["index", "node", 0], ["quote", "func/hole"]], ["number/greaterThanOrEqualTo", [".", "node", "length"], 2]],
+              [
+                "begin",
+                ["define", "hName", ["cond", [["=", ["typeof", ["index", "node", 1]], "string"], ["index", "node", 1]], ["else", [".call", ["global", "JSON"], "stringify", ["index", "node", 1]]]]],
+                ["define", "hKind", ["as", ["cond", [[".call", "hName", "startsWith", ["quote", "pending_"]], ["quote", "pending"]], [[".call", "hName", "startsWith", ["quote", "conflict_"]], ["quote", "conflict"]], ["else", ["quote", "hole"]]], "\"hole\" | \"pending\" | \"conflict\""]],
+                [".call", "holes", "push", ["object/spread", ["kv", "kind", "hKind"], ["kv", "meta", ["??", ["index", "node", 3], null]], ["kv", "name", "hName"], ["kv", "pointer", ["pathToPointer", "path"]], ["kv", "schema", ["??", ["index", "node", 2], null]]]],
+                ["return"]
+              ]
+            ],
+            [
+              "for",
+              ["let", "i", 0],
+              ["number/lessThan", "i", [".", "node", "length"]],
+              ["assign", "i", "+=", 1],
+              ["walkHoles", ["index", "node", "i"], ["array/make", ["spread", "path"], "i"], "holes"]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["not", ["=", "node", null]], ["=", ["typeof", "node"], "object"]],
+          [
+            "for-of",
+            "entry",
+            [".call", ["global", "Object"], "entries", "node"],
+            ["walkHoles", ["index", "entry", 1], ["array/make", ["spread", "path"], ["index", "entry", 0]], "holes"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "extractHoles",
+      "doc": "Extracts every unfilled typed, pending-change, or merge-conflict func/hole call from a Lion JSON program with its JSON pointer, expected schema, and metadata.",
+      "runtimeOnly": true,
+      "params": [["program", "unknown"]],
+      "returns": "readonly { readonly kind: \"hole\" | \"pending\" | \"conflict\"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }[]",
+      "body": [
+        "begin",
+        ["define", "holes", ["as", ["array/make"], "Array<{ readonly kind: \"hole\" | \"pending\" | \"conflict\"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }>"]],
+        ["walkHoles", "program", ["array/make"], "holes"],
+        ["return", "holes"]
       ]
     },
     {
@@ -4372,6 +4588,10 @@
         [
           "database?",
           "LogicDatabase"
+        ],
+        [
+          "options?",
+          "{ readonly claims?: boolean }"
         ]
       ],
       "returns": "Effect.Effect<Linted[]>",
@@ -4405,7 +4625,7 @@
                 [
                   "as",
                   "raw",
-                  "{\n        readonly bareVarFact: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly listAsCall: [string, string][];\n        readonly mixedAgg: [string, string][];\n        readonly multiGoal: [string, string][];\n        readonly proxyLength: [string, string][];\n        readonly strictBooleanGuard: [string, string][];\n      }"
+                  "{\n        readonly bareVarFact: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly listAsCall: [string, string][];\n        readonly mixedAgg: [string, string][];\n        readonly multiGoal: [string, string][];\n        readonly proseClaim: [string, string][];\n        readonly proxyLength: [string, string][];\n        readonly sharedRace: [string, string][];\n        readonly strictBooleanGuard: [string, string][];\n        readonly unclosedResource: [string, string][];\n      }"
                 ]
               ],
               [
@@ -4698,6 +4918,49 @@
                               " on string/length (>= 100) without checking string content; pair with a behavioral content predicate such as string/includes or string/matches?."
                             ]
                           ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "cond",
+                        [
+                          ["=", ["?.", "options", "claims"], true],
+                          [
+                            "pairWarnings",
+                            [".", "found", "proseClaim"],
+                            [
+                              "lambda",
+                              ["_at", "text"],
+                              ["template", ["quote", "prose-claim: informal invariant in prose ("], [".call", ["global", "JSON"], "stringify", "text"], ["quote", "); express it as a checked schema, invariant, or proof/prove."]]
+                            ]
+                          ]
+                        ],
+                        ["else", ["array/make"]]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "pairWarnings",
+                        [".", "found", "unclosedResource"],
+                        [
+                          "lambda",
+                          ["_at", "name"],
+                          ["template", ["quote", "unclosed-resource: resource binding \""], "name", ["quote", "\" is closed on another branch but left unclosed on this path."]]
+                        ]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "pairWarnings",
+                        [".", "found", "sharedRace"],
+                        [
+                          "lambda",
+                          ["_at", "op"],
+                          ["template", ["quote", "shared-toctou-race: shared interface block performs a read-then-write or multiple writes ("], "op", ["quote", "); keep shared mutations to a single atomic step."]]
                         ]
                       ]
                     ],

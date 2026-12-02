@@ -5,7 +5,7 @@
  * `index.lock`, or uncommitted files.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { resolveGitDir } from "./merge-driver.ts";
 
@@ -51,10 +51,12 @@ export interface MergeReadiness {
 
 export const DEFAULT_MERGE_RETRIES = 2;
 export const MAX_MERGE_RETRIES = 5;
+const DEFAULT_WAIT_SECONDS = 120;
 
-export interface MergeMainOptions {
+export interface MergeMainCliOptions {
   readonly checkOnly: boolean;
   readonly maxRetries: number;
+  readonly waitSeconds: number;
 }
 
 export type MergeConflictKind = "generated" | "handwritten" | "none";
@@ -66,33 +68,54 @@ export type FastForwardRetryDecision =
   | "complete"
   | "retry";
 
-/** Parses `bun run merge-main` CLI flags (`--check`, `--dry-run`, `--retries N`). */
+const parseWaitValue = (raw: string | undefined): number => {
+  if (raw === undefined || raw.startsWith("--")) {
+    return DEFAULT_WAIT_SECONDS;
+  }
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+};
+
+const parseRetryValue = (raw: string | undefined, fallback: number): number => {
+  if (raw === undefined) {
+    return fallback;
+  }
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0
+    ? Math.min(MAX_MERGE_RETRIES, Math.floor(parsed))
+    : fallback;
+};
+
+/** Parses `bun run merge-main` CLI flags (`--check`, `--dry-run`, `--wait [seconds]`, `--retries N`). */
 export const parseMergeMainArgs = (
   argv: readonly string[]
-): MergeMainOptions => {
+): MergeMainCliOptions => {
   let checkOnly = false;
   let maxRetries = DEFAULT_MERGE_RETRIES;
+  let waitSeconds = 0;
   for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
+    const arg = argv[i] ?? "";
     if (arg === "--check" || arg === "--dry-run") {
       checkOnly = true;
-    } else if (arg === "--retries") {
-      const raw = argv[i + 1];
-      if (raw !== undefined) {
-        const parsed = Number(raw);
-        if (Number.isFinite(parsed) && parsed >= 0) {
-          maxRetries = Math.min(MAX_MERGE_RETRIES, Math.floor(parsed));
-        }
+    } else if (arg === "--wait") {
+      const next = argv[i + 1];
+      waitSeconds = parseWaitValue(next);
+      if (next !== undefined && !next.startsWith("--")) {
         i += 1;
       }
-    } else if (arg?.startsWith("--retries=")) {
-      const parsed = Number(arg.slice("--retries=".length));
-      if (Number.isFinite(parsed) && parsed >= 0) {
-        maxRetries = Math.min(MAX_MERGE_RETRIES, Math.floor(parsed));
+    } else if (arg.startsWith("--wait=")) {
+      waitSeconds = parseWaitValue(arg.slice("--wait=".length));
+    } else if (arg === "--retries") {
+      const next = argv[i + 1];
+      if (next !== undefined) {
+        maxRetries = parseRetryValue(next, maxRetries);
+        i += 1;
       }
+    } else if (arg.startsWith("--retries=")) {
+      maxRetries = parseRetryValue(arg.slice("--retries=".length), maxRetries);
     }
   }
-  return { checkOnly, maxRetries };
+  return { checkOnly, maxRetries, waitSeconds };
 };
 
 /**
@@ -247,36 +270,63 @@ export const evaluateMergeReadiness = (input: {
   return { blockers, ready: blockers.length === 0 };
 };
 
+/**
+ * True when a readiness blocker is transient contention on the `main` worktree
+ * (`MERGE_HEAD`/rebase or `index.lock` held by a concurrent session) that
+ * `--wait` can safely poll until clear, rather than a permanent local blocker.
+ */
+export const isTransientMainBlocker = (blocker: MergeBlocker): boolean =>
+  blocker.code === "main-in-progress-op" ||
+  blocker.code === "main-index-locked";
+
+const cleanGitEnv = (): NodeJS.ProcessEnv => {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  env.GIT_DIR = undefined;
+  env.GIT_WORK_TREE = undefined;
+  env.GIT_INDEX_FILE = undefined;
+  env.GIT_COMMON_DIR = undefined;
+  return env;
+};
+
 const runGit = (cwd: string, args: readonly string[]): string | undefined => {
-  const res = spawnSync("git", args, { cwd, encoding: "utf8" });
+  const res = spawnSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    env: cleanGitEnv(),
+  });
   return res.status === 0 ? res.stdout.trim() : undefined;
 };
 
 /**
  * Detects an active git operation in `gitDir`. Matches git's `wt-status.c`:
- * active rebases exist iff `rebase-merge/` or `rebase-apply/` is present
- * (a stale `REBASE_HEAD` ref file left behind after a finished rebase does not
- * indicate an active rebase).
+ * reads `MERGE_HEAD`, `rebase-merge/`, `rebase-apply/`, and `CHERRY_PICK_HEAD`
+ * directly from `gitDir` (immune to inherited hook `GIT_DIR` env vars), and
+ * ignores stale `REBASE_HEAD` ref files left behind after finished rebases.
  */
 export const detectInProgressOp = (
   gitDir: string | undefined,
-  cwd: string
+  _cwd?: string
 ): {
   readonly inProgressOp?: InProgressGitOp | undefined;
   readonly mergeHead?: string | undefined;
 } => {
-  const mergeHead = runGit(cwd, ["rev-parse", "--verify", "-q", "MERGE_HEAD"]);
-  if (mergeHead !== undefined && mergeHead.length > 0) {
-    return { inProgressOp: "merge", mergeHead };
+  if (gitDir === undefined) {
+    return {};
+  }
+  const mergeHeadPath = join(gitDir, "MERGE_HEAD");
+  if (existsSync(mergeHeadPath)) {
+    const mergeHead = readFileSync(mergeHeadPath, "utf8").trim();
+    if (mergeHead.length > 0) {
+      return { inProgressOp: "merge", mergeHead };
+    }
   }
   if (
-    gitDir !== undefined &&
-    (existsSync(join(gitDir, "rebase-merge")) ||
-      existsSync(join(gitDir, "rebase-apply")))
+    existsSync(join(gitDir, "rebase-merge")) ||
+    existsSync(join(gitDir, "rebase-apply"))
   ) {
     return { inProgressOp: "rebase" };
   }
-  if (gitDir !== undefined && existsSync(join(gitDir, "CHERRY_PICK_HEAD"))) {
+  if (existsSync(join(gitDir, "CHERRY_PICK_HEAD"))) {
     return { inProgressOp: "cherry-pick" };
   }
   return {};
@@ -286,7 +336,7 @@ export const detectInProgressOp = (
 export const inspectWorktreeGitState = (
   worktreePath: string
 ): WorktreeGitState => {
-  const gitDir = resolveGitDir(worktreePath);
+  const gitDir = resolveGitDir(worktreePath, cleanGitEnv());
   const branch = runGit(worktreePath, [
     "symbolic-ref",
     "--short",

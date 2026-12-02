@@ -65,5 +65,27 @@
         ["else", ["quote", "silent-buffered"]]
       ]
     ]
+  },
+  {
+    "case": "merge-main-ignores-stale-rebase-head",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "lib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "lib", "export const detectInProgressOp"],
+            ["string/includes", "lib", "rebase-merge"],
+            ["string/includes", "lib", "rebase-apply"],
+            ["boolean/not", ["string/includes", "lib", "join(gitDir, \"REBASE_HEAD\")"]]
+          ],
+          ["quote", "fixed"]
+        ],
+        ["else", ["quote", "stale-rebase-head-checked"]]
+      ]
+    ]
   }
 ]

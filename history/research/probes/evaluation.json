@@ -1592,6 +1592,22 @@
     ]
   },
   {
+    "case": "strata-site-keyed-elision",
+    "area": "evaluation",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["=", ["array/length", ["repo/files", "specs/contract-elision-kernel.lion.json"]], 1],
+          ["string/includes", ["repo/read", "specs/sf-lambda.lion.json"], "provenSites"]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
     "case": "strict-boolean-guard-lint",
     "area": "evaluation",
     "program": [

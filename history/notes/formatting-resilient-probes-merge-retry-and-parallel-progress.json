@@ -1,7 +1,7 @@
 {
   "title": "Formatting-resilient repo probes, bounded merge-main fast-forward retries, and live parallel affected progress streaming",
   "context": "Three recurring workflow friction points emerged during multi-worktree development and were recorded in `policy/friction.json`: (1) repository probes using exact `string/includes` on TypeScript source code break when Biome wraps a single-line call across multiple lines during `bun run fix`; (2) `bun run merge-main` aborts immediately on a concurrent fast-forward race against `main` even when the incoming `main` commits merge cleanly with zero handwritten conflicts, forcing repeated manual re-runs; and (3) parallel `bun run affected --run` (`concurrency > 1`) buffers package stdout/stderr until completion with no live `[start]`/`[done]` status lines, making multi-minute runs look hung to both humans and agents.",
-  "decision": "Add pure `normalizeProbeSource`, `includesNormalized`, and `includesAllTokens` in `packages/history/src/repo.ts` and expose `repo/includes-normalized?` and `repo/includes-tokens?` in `repositoryFunctions` (automatically available in `probeEnvironment`) without changing `@lionlang/core`, verified by property tests in `packages/history/src/tests/probes.test.ts`. Add pure `parseMergeMainArgs` (supporting `--retries N`, default `2`, capped at `MAX_MERGE_RETRIES = 5`) and `decideFastForwardRetry` in `packages/metrics/src/merge-main.ts`, and wire a bounded fast-forward retry loop into `packages/metrics/merge-main.ts` that aborts immediately on any handwritten conflict or busy `main` worktree, verified by property tests in `packages/metrics/src/tests/merge-main.test.ts`. Add pure `formatParallelProgress` in `packages/metrics/src/affected-cli.ts` so parallel `runPicked` emits immediate timestamped `[start]` and `[done]` progress lines while keeping grouped command output intact, verified by property tests in `packages/metrics/src/tests/affected.test.ts`. Record all three lessons and their probe gates in `policy/friction.json`.",
+  "decision": "Add pure `normalizeProbeSource`, `includesNormalized`, and `includesAllTokens` in `packages/history/src/repo.ts` and expose `repo/includes-normalized?` and `repo/includes-tokens?` in `repositoryFunctions` (automatically available in `probeEnvironment`) without changing `@lionlang/core`, verified by property tests in `packages/history/src/tests/probes.test.ts`. Add pure `parseMergeMainArgs` (supporting `--retries N`, default `2`, capped at `MAX_MERGE_RETRIES = 5`) and `decideFastForwardRetry` in `packages/metrics/src/merge-main.ts`, and wire a bounded fast-forward retry loop into `packages/metrics/merge-main.ts` that aborts immediately on any handwritten conflict or busy `main` worktree, verified by property tests in `packages/metrics/src/tests/merge-main.test.ts`. Fix `detectInProgressOp` in `packages/metrics/src/merge-main.ts` to check only `rebase-merge` and `rebase-apply` (matching git's `wt-status.c`) so stale `REBASE_HEAD` ref files never falsely block `bun run merge-main`. Add pure `formatParallelProgress` in `packages/metrics/src/affected-cli.ts` so parallel `runPicked` emits immediate timestamped `[start]` and `[done]` progress lines while keeping grouped command output intact, verified by property tests in `packages/metrics/src/tests/affected.test.ts`. Record all three lessons and their probe gates in `policy/friction.json`.",
   "consequences": "History probes stay resilient across Biome line-wrapping and indentation changes while preserving identifier boundaries and adding zero complexity to `@lionlang/core`; `bun run merge-main` recovers cleanly from brief concurrent `main` races within a strict retry cap without risking infinite loops or overwriting manual conflicts; parallel `affected --run` provides immediate live progress visibility while keeping failure logs grouped per command; and `bun run policy` enforces all three promoted friction gates via `policy/friction.json`.",
   "alternatives": [
     {
@@ -116,6 +116,15 @@
         "is": "streamed",
         "area": "metrics"
       }
+    },
+    {
+      "quote": "Fix `detectInProgressOp` in `packages/metrics/src/merge-main.ts` to check only `rebase-merge` and `rebase-apply` (matching git's `wt-status.c`) so stale `REBASE_HEAD` ref files never falsely block `bun run merge-main`.",
+      "says": {
+        "behavior": "merge-main-ignores-stale-rebase-head",
+        "is": "fixed",
+        "area": "metrics"
+      },
+      "commits": ["98c5267"]
     }
   ]
 }

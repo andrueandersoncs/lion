@@ -14,7 +14,15 @@
     {
       "from": "@/errors/evaluation",
       "names": [
-        "logicError"
+        "logicError",
+        "takes"
+      ]
+    },
+    {
+      "from": "@/modules/lib/mock",
+      "fromSpec": "specs/mock.lion.json",
+      "names": [
+        "createVirtualClock"
       ]
     },
     {
@@ -912,6 +920,15 @@
                 ]
               ]
             ]
+          ]
+        ],
+        [
+          "kv",
+          "virtual-clock",
+          [
+            "takes",
+            ["array/make", 0, 1],
+            "createVirtualClock"
           ]
         ]
       ]

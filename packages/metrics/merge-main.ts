@@ -6,6 +6,8 @@
  *   bun run merge-main [--retries N]  Sync with main, resolve generated conflicts,
  *                                     commit with full hooks, and ff-only main
  *                                     (bounded auto-retry on transient ff races)
+ *   bun run merge-main --wait [sec]   Wait up to `sec` (default 120) if `main` has
+ *                                     a transient MERGE_HEAD / index.lock blocker
  */
 import { spawnSync } from "node:child_process";
 import { installMergeDriver } from "./src/merge-driver.ts";
@@ -14,6 +16,8 @@ import {
   evaluateMergeReadiness,
   findMainWorktree,
   inspectWorktreeGitState,
+  isTransientMainBlocker,
+  type MergeBlocker,
   type MergeConflictKind,
   parseMergeMainArgs,
   parseWorktreeList,
@@ -23,6 +27,12 @@ import { REPOSITORY } from "./src/sources.ts";
 
 const mainBranch = "main";
 const LINE_SPLIT_RE = /\r?\n/;
+const POLL_INTERVAL_MS = 2000;
+const SLEEP_BUFFER = new Int32Array(new SharedArrayBuffer(4));
+
+const sleepMs = (ms: number): void => {
+  Atomics.wait(SLEEP_BUFFER, 0, 0, ms);
+};
 
 const gitOut = (cwd: string, gitArgs: readonly string[]): string =>
   spawnSync("git", gitArgs, { cwd, encoding: "utf8" }).stdout.trim();
@@ -36,11 +46,14 @@ const runChecked = (
   return res.status === 0;
 };
 
-const checkReadiness = (): {
+interface ReadinessCheck {
+  readonly blockers: readonly MergeBlocker[];
   readonly branch: string;
   readonly mainPath: string;
   readonly ok: boolean;
-} => {
+}
+
+const probeReadiness = (): ReadinessCheck => {
   const porcelain = gitOut(REPOSITORY, ["worktree", "list", "--porcelain"]);
   const entries = parseWorktreeList(porcelain);
   const mainEntry = findMainWorktree(entries, mainBranch);
@@ -54,23 +67,34 @@ const checkReadiness = (): {
     main: mainState,
     mainBranch,
   });
-
-  if (!readiness.ready) {
-    console.error("merge-main BLOCKED:");
-    for (const blocker of readiness.blockers) {
-      console.error(`  - [${blocker.code}] ${blocker.detail}`);
-    }
-    return {
-      branch: currentState.branch ?? "",
-      mainPath: mainEntry?.path ?? "",
-      ok: false,
-    };
-  }
   return {
+    blockers: readiness.blockers,
     branch: currentState.branch ?? "",
     mainPath: mainEntry?.path ?? "",
-    ok: true,
+    ok: readiness.ready,
   };
+};
+
+const waitForReadiness = (waitSeconds: number): ReadinessCheck => {
+  const deadline = Date.now() + waitSeconds * 1000;
+  let state = probeReadiness();
+  let logged = false;
+  while (
+    !state.ok &&
+    waitSeconds > 0 &&
+    Date.now() < deadline &&
+    state.blockers.every(isTransientMainBlocker)
+  ) {
+    if (!logged) {
+      console.log(
+        `merge-main: waiting up to ${waitSeconds}s for transient lock on '${mainBranch}' to clear...`
+      );
+      logged = true;
+    }
+    sleepMs(Math.min(POLL_INTERVAL_MS, Math.max(100, deadline - Date.now())));
+    state = probeReadiness();
+  }
+  return state;
 };
 
 const resolveMergeConflictsOrAbort = (): {
@@ -119,12 +143,14 @@ const resolveMergeConflictsOrAbort = (): {
   };
 };
 
-const attemptMergeAndFastForward = (
-  branch: string,
-  mainPath: string,
-  attempt: number,
-  maxRetries: number
-): "complete" | "failed" | "retry" => {
+const attemptMergeAndFastForward = (input: {
+  readonly attempt: number;
+  readonly branch: string;
+  readonly mainPath: string;
+  readonly maxRetries: number;
+  readonly waitSeconds: number;
+}): "complete" | "failed" | "retry" => {
+  const { attempt, branch, mainPath, maxRetries, waitSeconds } = input;
   if (attempt > 0) {
     console.log(
       `Retrying merge-main (attempt ${attempt + 1}/${maxRetries + 1}) after concurrent '${mainBranch}' update...`
@@ -144,19 +170,15 @@ const attemptMergeAndFastForward = (
     }
   }
 
-  const afterCheck = evaluateMergeReadiness({
-    current: inspectWorktreeGitState(REPOSITORY),
-    main: inspectWorktreeGitState(mainPath),
-    mainBranch,
-  });
+  const afterCheck = waitForReadiness(waitSeconds);
   const ffSucceeded =
-    afterCheck.ready &&
+    afterCheck.ok &&
     runChecked(mainPath, "git", ["merge", "--ff-only", branch]);
 
   const decision = decideFastForwardRetry({
     attempt,
     ffSucceeded,
-    mainReadyAfter: afterCheck.ready,
+    mainReadyAfter: afterCheck.ok,
     maxRetries,
     mergeConflictKind: conflictKind,
   });
@@ -184,28 +206,35 @@ const attemptMergeAndFastForward = (
   return "failed";
 };
 
-const runMergeMain = (): void => {
-  const options = parseMergeMainArgs(process.argv.slice(2));
-  const initial = checkReadiness();
+export const runMergeMain = (
+  argv: readonly string[] = process.argv.slice(2)
+): void => {
+  const { checkOnly, maxRetries, waitSeconds } = parseMergeMainArgs(argv);
+  const initial = waitForReadiness(waitSeconds);
   if (!initial.ok) {
+    console.error("merge-main BLOCKED:");
+    for (const blocker of initial.blockers) {
+      console.error(`  - [${blocker.code}] ${blocker.detail}`);
+    }
     process.exitCode = 1;
     return;
   }
-  if (options.checkOnly) {
+  if (checkOnly) {
     console.log(
-      `merge-main READY: branch '${initial.branch}' (${REPOSITORY}) -> '${mainBranch}' (${initial.mainPath}), retries=${options.maxRetries}.`
+      `merge-main READY: branch '${initial.branch}' (${REPOSITORY}) -> '${mainBranch}' (${initial.mainPath}), retries=${maxRetries}.`
     );
     return;
   }
 
   installMergeDriver(REPOSITORY);
-  for (let attempt = 0; attempt <= options.maxRetries; attempt += 1) {
-    const outcome = attemptMergeAndFastForward(
-      initial.branch,
-      initial.mainPath,
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    const outcome = attemptMergeAndFastForward({
       attempt,
-      options.maxRetries
-    );
+      branch: initial.branch,
+      mainPath: initial.mainPath,
+      maxRetries,
+      waitSeconds,
+    });
     if (outcome === "complete") {
       return;
     }

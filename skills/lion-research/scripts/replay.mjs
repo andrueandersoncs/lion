@@ -104,6 +104,8 @@ export const replaySteps = (steps, building, run = lion) => {
   return { invocations, mode: "sequential", ok: true };
 };
 
+export const replayBatch = replaySteps;
+
 const main = () => {
   if (!existsSync("steps")) {
     console.error(
@@ -138,7 +140,9 @@ const main = () => {
     process.exit(1);
   }
   renameSync(building, "model.json");
-  console.log(`model.json rebuilt from ${stepPaths.length} steps.`);
+  console.log(
+    `model.json rebuilt from ${stepPaths.length} steps (${result.mode}).`
+  );
 };
 
 // True when this file is the program that was started, by whatever path:

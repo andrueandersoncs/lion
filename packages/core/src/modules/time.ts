@@ -7,7 +7,8 @@
  */
 
 import { Effect, Schema } from "effect";
-import { logicError } from "@/errors/evaluation";
+import { logicError, takes } from "@/errors/evaluation";
+import { createVirtualClock } from "@/modules/lib/mock";
 import { over, overEffect } from "@/modules/lib/shared";
 import { civilFromDays, daysFromCivilBig, floorMod, validCivilDate } from "@/numbers/calendar-kernel";
 import { difference, fromRational, isInteger, type LionNumber, product, quotient, ratio, sum, toRational } from "@/numbers/exact";
@@ -127,4 +128,4 @@ export const module = { "symbol": Symbol("time"), "parse": over([Schema.String],
 })))), "diff": overEffect([NumberSchema, NumberSchema, Schema.String], ((endMs, startMs, unit = "ms") => Effect.map(requireUnit("time/diff", unit), ((factor) => {
   const delta = difference(endMs, startMs);
   return factor === 1 ? delta : (quotient(delta, factor) as LionNumber);
-}))), 2), "add": overEffect([NumberSchema, NumberSchema, Schema.String], ((epochMs, amount, unit) => Effect.map(requireUnit("time/add", unit), ((factor) => sum(epochMs, product(amount, factor)))))) };
+}))), 2), "add": overEffect([NumberSchema, NumberSchema, Schema.String], ((epochMs, amount, unit) => Effect.map(requireUnit("time/add", unit), ((factor) => sum(epochMs, product(amount, factor)))))), "virtual-clock": takes([0, 1], createVirtualClock) };
