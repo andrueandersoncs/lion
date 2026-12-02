@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 365 questions have been decided, 185 records explain them, and of what the records assert, 990 hold when Lion is run, 0 are broken, 536 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 366 questions have been decided, 186 records explain them, and of what the records assert, 992 hold when Lion is run, 0 are broken, 537 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -371,6 +371,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`post-merge-ff-sentinel-guard`](#post-merge-ff-sentinel-guard) | `parent-count-fast-forward-guard-and-pre-merge-sentinel-sweep` | [Skip post-merge generated regeneration on fast-forward pulls and clear stale sentinels before merge-main](#post-merge-ff-sentinel-guard) |
 | 2026-12-02 | [`friction-ledger-semantic-union-merge`](#friction-ledger-semantic-union-merge) | `semantic-id-keyed-union-in-lion-generated` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
 | 2026-12-02 | [`plan-validates-outer-notes-schema`](#plan-validates-outer-notes-schema) | `validate-notes-against-history-core` | [Outer Notes schema validation in history plan and semantic 3-way union merge for policy/friction.json](#plan-notes-schema-and-friction-union-merge) |
+| 2026-12-02 | [`history-plan-surfaces-probe-errors-and-substring-hints`](#history-plan-surfaces-probe-errors-and-substring-hints) | `surface-probe-error-line-and-includes-hint` | [Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main](#plan-probe-hints-and-merge-main-history-trigger) |
 
 <a id="program-representation"></a>
 
@@ -8535,3 +8536,29 @@ Recorded 2026-12-02 in `history/notes/plan-notes-schema-and-friction-union-merge
 Now: `validate-notes-against-history-core`.
 
 - 2026-12-02 `plan-validates-outer-notes-schema`: `validate-notes-against-history-core` over `validate-says-only`: "Extend checkClaimsAndProbesSchema in packages/history/src/plan.ts to validate the outer note object against the Notes schema from history/core.json and emit formatNotesSchemaError with unexpected field names and the allowed Notes keys." (`plan-notes-schema-and-friction-union-merge.json`)
+
+<a id="history-plan-surfaces-probe-errors-and-substring-hints"></a>
+
+## history-plan-surfaces-probe-errors-and-substring-hints
+
+Now: `surface-probe-error-line-and-includes-hint`.
+
+- 2026-12-02 `history-plan-surfaces-probe-errors-and-substring-hints`: `surface-probe-error-line-and-includes-hint` over `opaque-got-error-or-missing`: "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json." (`plan-probe-hints-and-merge-main-history-trigger.json`)
+
+<a id="plan-probe-hints-and-merge-main-history-trigger"></a>
+
+### Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main
+
+Recorded 2026-12-02 in `history/notes/plan-probe-hints-and-merge-main-history-trigger.json`.
+
+**Context.** Two friction gaps remained after syncing with main. First, when a probe in bun run history plan evaluates to error or fails while using string/matches? on repo/read, formatPlanReport printed only got error or got missing without showing the probe's error message or suggesting string/includes for literal substring checks. Second, planPreCommitMergeRegen in packages/metrics/src/merge-main.ts only triggered pre-commit history write when CHANGELOG.md/DECISIONS.md/docs/changelog.html conflicted or appeared in the sentinel, missing clean merges that bring in new history/notes/ or history/research/probes/ files, and only rebuilt packages/core, packages/cli, and specs/.
+
+**Decision.** Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json. Extend planPreCommitMergeRegen in packages/metrics/src/merge-main.ts to trigger needsHistory whenever merged files touch history/notes/, history/releases/, history/research/probes/, history/core.json, or history/outputs.json, and expand BUILD_TRIGGER_PREFIXES to cover packages/ui/ and packages/typesafe-ai/. Record both lessons as promoted gates in policy/friction.json.
+
+**Consequences.** Failing plan probes immediately display their runtime error or literal-substring fix hint instead of opaque got error/missing lines, and bun run merge-main rebuilds and regenerates history outputs reliably even on clean merges of history sources or UI/AI packages.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `history-plan-surfaces-probe-errors-and-substring-hints`: `surface-probe-error-line-and-includes-hint`. "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json."
+- Holds when Lion is run: rule `history-plan-surfaces-probe-failure-hints` holds. "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json."
+- Holds when Lion is run: rule `merge-main-triggers-history-and-build-on-source-merges` holds. "Extend planPreCommitMergeRegen in packages/metrics/src/merge-main.ts to trigger needsHistory whenever merged files touch history/notes/, history/releases/, history/research/probes/, history/core.json, or history/outputs.json, and expand BUILD_TRIGGER_PREFIXES to cover packages/ui/ and packages/typesafe-ai/."

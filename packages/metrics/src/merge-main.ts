@@ -413,19 +413,39 @@ export interface PreCommitMergeRegenPlan {
 const BUILD_TRIGGER_PREFIXES = [
   "packages/core/",
   "packages/cli/",
+  "packages/ui/",
+  "packages/typesafe-ai/",
   "specs/",
 ] as const;
+
+const HISTORY_SOURCE_PREFIXES = [
+  "history/notes/",
+  "history/releases/",
+  "history/research/probes/",
+] as const;
+
+const HISTORY_SOURCE_FILES = new Set([
+  "history/core.json",
+  "history/outputs.json",
+]);
+
+const isHistorySourcePath = (file: string): boolean =>
+  HISTORY_SOURCE_FILES.has(file) ||
+  HISTORY_SOURCE_PREFIXES.some((prefix) => file.startsWith(prefix));
 
 /**
  * Plans the pre-commit merge resolution and regeneration actions for
  * `bun run merge-main` before `git commit --no-edit` runs:
  * - Stops immediately if any handwritten file conflicted.
- * - Schedules `bun run build` whenever merged changes touch `@lionlang/core`,
- *   `@lionlang/cli`, or `specs/` so downstream `history write` / `docs` never
- *   evaluate against stale `dist/` artifacts.
- * - Combines conflicted generated outputs and `lion-generated` sentinel paths
- *   to determine whether `bun run docs` and/or `bun run history write` must
- *   run before committing (eliminating post-merge dirty working trees).
+ * - Schedules `bun run build` whenever merged changes touch compiled workspace
+ *   packages (`@lionlang/core`, `@lionlang/cli`, `@lionlang/ui`,
+ *   `@lionlang/typesafe-ai`) or `specs/` so downstream `history write` / `docs`
+ *   never evaluate against stale `dist/` artifacts.
+ * - Combines conflicted generated outputs, `lion-generated` sentinel paths, and
+ *   merged history source files (`history/notes/`, `history/releases/`,
+ *   `history/research/probes/`, `history/core.json`, `history/outputs.json`) to
+ *   determine whether `bun run docs` and/or `bun run history write` must run
+ *   before committing (eliminating post-merge dirty working trees).
  */
 export const planPreCommitMergeRegen = (input: {
   readonly changedFiles: readonly string[];
@@ -444,12 +464,14 @@ export const planPreCommitMergeRegen = (input: {
   const needsBuild = input.changedFiles.some((file) =>
     BUILD_TRIGGER_PREFIXES.some((prefix) => file.startsWith(prefix))
   );
+  const needsHistory =
+    actions.history || input.changedFiles.some(isHistorySourcePath);
   return {
     generatedPathsToStage: allGenerated,
     handwrittenConflicts: handwritten,
     needsBuild,
     needsDocs: actions.docs,
-    needsHistory: actions.history,
+    needsHistory,
   };
 };
 

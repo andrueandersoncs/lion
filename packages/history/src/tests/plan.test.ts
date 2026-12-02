@@ -3,7 +3,9 @@ import { Arbitrary, Effect, Schema } from "effect";
 import {
   evaluatePlan,
   formatNotesSchemaError,
+  formatPlanReport,
   formatSaysSchemaHint,
+  probeFailureHint,
 } from "../plan.ts";
 import type { Probe } from "../probes.ts";
 import type { Notes } from "../record.ts";
@@ -305,6 +307,69 @@ describe("plan evaluation in Lion", () => {
         expect(formatNotesSchemaError(badNotes)).toContain(
           JSON.stringify(badKey)
         );
+      }),
+    { arbitrary: { runs: 12 } }
+  );
+
+  it.effect.prop(
+    "surfaces runtime probe error lines and literal-substring string/includes hints on failing probes in evaluatePlan and formatPlanReport",
+    {
+      badFn: Arbitrary.schema(
+        Schema.Literals(["missing-fn-a", "missing-fn-b", "nope/op"])
+      ),
+      usesRegex: flagArb,
+    },
+    ({ badFn, usesRegex }) =>
+      Effect.gen(function* () {
+        const prose = "The plan surfaces probe error lines and regex hints.";
+        const notes: Notes = {
+          claims: [
+            {
+              quote: prose,
+              says: {
+                area: "record",
+                behavior: "err-probe-case",
+                is: "works",
+              },
+            },
+          ],
+          context: prose,
+          decision: prose,
+          title: "Probe hint test",
+        };
+        const errProbe: Probe = {
+          area: "record",
+          case: "err-probe-case",
+          program: [badFn, 1],
+        };
+        const report = yield* evaluatePlan(notes, [errProbe]);
+        expect(report.complete).toBe(false);
+        expect(report.pending).toHaveLength(1);
+        expect(report.pending[0]?.actual).toBe("error");
+        expect(report.pending[0]?.hint).toContain("error:");
+        expect(formatPlanReport("probe-hint-test", report)).toContain(
+          "hint: error:"
+        );
+
+        const fileProbe: Probe = {
+          area: "record",
+          case: "file-probe-case",
+          program: [
+            "begin",
+            ["define", "txt", ["repo/read", ".gitattributes"]],
+            [
+              usesRegex ? "string/matches?" : "string/includes",
+              "txt",
+              ["quote", "policy/friction.json"],
+            ],
+          ],
+        };
+        const hint = probeFailureHint(fileProbe, "missing");
+        if (usesRegex) {
+          expect(hint).toContain("string/includes");
+        } else {
+          expect(hint).toBeUndefined();
+        }
       }),
     { arbitrary: { runs: 12 } }
   );

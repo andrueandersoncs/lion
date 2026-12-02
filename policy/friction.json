@@ -217,6 +217,24 @@
       "promoted",
       "packages/metrics/src/affected-cli.ts",
       "probe:affected-parallel-progress-streaming"
+    ],
+    [
+      "friction_lesson",
+      "history-plan-opaque-probe-failures-and-regex-traps",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/plan.ts",
+      "probe:history-plan-probe-failure-hints-and-docs"
+    ],
+    [
+      "friction_lesson",
+      "merge-main-clean-history-source-and-package-build-triggers",
+      "agent",
+      "merge",
+      "promoted",
+      "packages/metrics/src/merge-main.ts",
+      "probe:merge-main-history-source-and-build-triggers"
     ]
   ]
 ]
