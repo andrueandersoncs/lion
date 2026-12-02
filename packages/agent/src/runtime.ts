@@ -67,10 +67,15 @@ export interface WorkspaceAdapter {
 }
 
 export interface AgentContextMessage {
+  readonly blocked?: boolean;
   readonly content: string;
+  readonly encryptedReasoning?: string;
   readonly role: string;
   readonly seq: number;
   readonly tokens: number;
+  readonly toolCallId?: string;
+  readonly toolCalls?: readonly AgentToolCall[];
+  readonly toolName?: string;
 }
 
 export interface AgentToolCall {
@@ -79,26 +84,56 @@ export interface AgentToolCall {
   readonly tool: string;
 }
 
+export interface AgentMemoryDecision {
+  readonly choice: string;
+  readonly id: string;
+  readonly topic: string;
+}
+
+export interface AgentMemoryNote {
+  readonly content: string;
+  readonly id: string;
+  readonly topic: string;
+}
+
+export interface AgentMemorySnapshot {
+  readonly decisions: readonly AgentMemoryDecision[];
+  readonly notes: readonly AgentMemoryNote[];
+}
+
 export interface AgentModelRequest {
   readonly compactionSummary?: string;
-  readonly decisions: readonly {
-    readonly choice: string;
-    readonly id: string;
-    readonly topic: string;
-  }[];
+  readonly decisions: readonly AgentMemoryDecision[];
+  readonly frozenMemory?: AgentMemorySnapshot;
+  readonly memoryDelta?: AgentMemorySnapshot;
   readonly messages: readonly AgentContextMessage[];
-  readonly notes: readonly {
-    readonly content: string;
-    readonly id: string;
-    readonly topic: string;
-  }[];
+  readonly notes: readonly AgentMemoryNote[];
   readonly turnSeq: number;
 }
 
+export interface AgentModelUsage {
+  readonly cachedTokens?: number;
+  readonly completionTokens?: number;
+  readonly promptTokens?: number;
+  readonly reasoningTokens?: number;
+}
+
 export interface AgentModelResponse {
+  readonly encryptedReasoning?: string;
+  readonly finishReason?: string;
+  readonly model?: string;
   readonly reasoning?: string;
   readonly text?: string;
   readonly toolCalls?: readonly AgentToolCall[];
+  readonly usage?: AgentModelUsage;
+}
+
+export interface AgentUsageSummary {
+  readonly cachedTokens: number;
+  readonly calls: number;
+  readonly completionTokens: number;
+  readonly promptTokens: number;
+  readonly reasoningTokens: number;
 }
 
 export interface ModelAdapter {
@@ -296,6 +331,7 @@ export interface AgentHost {
     readonly messages: readonly AgentContextMessage[];
   };
   readonly getStatus: () => AgentStatus;
+  readonly getUsageSummary: () => AgentUsageSummary;
   readonly journal: JournaledDatabase;
   readonly mergeSubagent: (
     branch: Branch,
@@ -376,6 +412,14 @@ export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] = [
         [
           [
             "boolean/and",
+            ["=", "action", "transient_retry"],
+            ["=", "s", "inferring"],
+          ],
+          "inferring",
+        ],
+        [
+          [
+            "boolean/and",
             ["=", "action", "request_tool"],
             ["=", "s", "inferring"],
           ],
@@ -433,6 +477,7 @@ export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] = [
             "receive_user_infer",
             "receive_user_compact",
             "finish_compact",
+            "transient_retry",
             "request_tool",
             "finish_tool_infer",
             "finish_tool_compact",
@@ -462,6 +507,293 @@ const isJournalStore = (
   value !== null &&
   "append" in value &&
   "readRange" in value;
+
+interface StoredToolRequestRow {
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly id: string;
+  readonly tool: string;
+  readonly turn_seq: number;
+}
+
+interface StoredToolResultRow {
+  readonly call_id: string;
+  readonly content: string;
+  readonly seq: number;
+  readonly status: string;
+  readonly tool: string;
+}
+
+interface StoredReasoningRow {
+  readonly format: string;
+  readonly trace: string;
+  readonly turn_seq: number;
+}
+
+interface FrozenMemoryEpoch {
+  readonly cutoff: number;
+  readonly decisionKeys: ReadonlyMap<string, string>;
+  readonly noteKeys: ReadonlyMap<string, string>;
+  readonly snapshot: AgentMemorySnapshot;
+}
+
+const isBlankReasoningReply = (res: AgentModelResponse): boolean => {
+  const hasText = typeof res.text === "string" && res.text.length > 0;
+  const hasTools = (res.toolCalls?.length ?? 0) > 0;
+  if (hasText || hasTools) {
+    return false;
+  }
+  return (
+    res.finishReason === "length" ||
+    typeof res.reasoning === "string" ||
+    typeof res.encryptedReasoning === "string"
+  );
+};
+
+const computeEpochMemory = (
+  cutoff: number,
+  decisions: readonly AgentMemoryDecision[],
+  notes: readonly AgentMemoryNote[],
+  existing: FrozenMemoryEpoch | undefined
+): {
+  readonly epoch: FrozenMemoryEpoch;
+  readonly frozenMemory: AgentMemorySnapshot;
+  readonly memoryDelta: AgentMemorySnapshot;
+} => {
+  if (existing === undefined || existing.cutoff !== cutoff) {
+    const snapshot: AgentMemorySnapshot = { decisions, notes };
+    const epoch: FrozenMemoryEpoch = {
+      cutoff,
+      decisionKeys: new Map(
+        decisions.map((d) => [d.id, `${d.topic}\0${d.choice}`])
+      ),
+      noteKeys: new Map(notes.map((n) => [n.id, `${n.topic}\0${n.content}`])),
+      snapshot,
+    };
+    return {
+      epoch,
+      frozenMemory: snapshot,
+      memoryDelta: { decisions: [], notes: [] },
+    };
+  }
+  const deltaDecisions = decisions.filter(
+    (d) => existing.decisionKeys.get(d.id) !== `${d.topic}\0${d.choice}`
+  );
+  const deltaNotes = notes.filter(
+    (n) => existing.noteKeys.get(n.id) !== `${n.topic}\0${n.content}`
+  );
+  return {
+    epoch: existing,
+    frozenMemory: existing.snapshot,
+    memoryDelta: { decisions: deltaDecisions, notes: deltaNotes },
+  };
+};
+
+interface ContextIndex {
+  readonly encryptedByTurn: ReadonlyMap<number, string>;
+  readonly repliedCallIds: ReadonlySet<string>;
+  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;
+  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;
+  readonly unsafeById: ReadonlyMap<string, string>;
+}
+
+const buildContextIndex = (
+  toolRequests: readonly StoredToolRequestRow[],
+  toolResults: readonly StoredToolResultRow[],
+  unsafeTools: readonly { readonly id: string; readonly reason: string }[],
+  reasoningRows: readonly StoredReasoningRow[]
+): ContextIndex => {
+  const resultBySeq = new Map<number, StoredToolResultRow>();
+  const repliedCallIds = new Set<string>();
+  for (const r of toolResults) {
+    resultBySeq.set(r.seq, r);
+    repliedCallIds.add(r.call_id);
+  }
+  const encryptedByTurn = new Map<number, string>();
+  for (const r of reasoningRows) {
+    if (r.format === "encrypted") {
+      encryptedByTurn.set(r.turn_seq, r.trace);
+    }
+  }
+  const reqsByTurn = new Map<number, StoredToolRequestRow[]>();
+  for (const req of toolRequests) {
+    const list = reqsByTurn.get(req.turn_seq) ?? [];
+    list.push(req);
+    reqsByTurn.set(req.turn_seq, list);
+  }
+  return {
+    encryptedByTurn,
+    repliedCallIds,
+    reqsByTurn,
+    resultBySeq,
+    unsafeById: new Map(unsafeTools.map((u) => [u.id, u.reason])),
+  };
+};
+
+const toAgentToolCalls = (
+  reqs: readonly StoredToolRequestRow[]
+): readonly AgentToolCall[] =>
+  reqs.map((r) => ({ args: r.args, id: r.id, tool: r.tool }));
+
+const queueBlockedForTurn = (
+  turnSeq: number,
+  reqs: readonly StoredToolRequestRow[],
+  index: ContextIndex,
+  pending: Map<number, AgentContextMessage[]>
+): void => {
+  const blocked = collectBlockedReplies(
+    reqs,
+    index.repliedCallIds,
+    index.unsafeById
+  );
+  if (blocked.length > 0) {
+    pending.set(turnSeq, blocked);
+  }
+};
+
+const flushAllBlocked = (
+  pending: Map<number, AgentContextMessage[]>,
+  out: AgentContextMessage[]
+): void => {
+  for (const [turnSeq, blocked] of [...pending.entries()]) {
+    out.push(...blocked);
+    pending.delete(turnSeq);
+  }
+};
+
+const enrichNonToolMessage = (
+  msg: AgentContextMessage,
+  prevMsg: AgentContextMessage | undefined,
+  nextMsg: AgentContextMessage | undefined,
+  index: ContextIndex,
+  emittedToolTurns: Set<number>,
+  pendingBlocked: Map<number, AgentContextMessage[]>,
+  out: AgentContextMessage[]
+): void => {
+  const prevTrace =
+    msg.role === "assistant" && prevMsg !== undefined
+      ? index.encryptedByTurn.get(prevMsg.seq)
+      : undefined;
+  const prevReqs =
+    msg.role === "assistant" &&
+    prevMsg !== undefined &&
+    !emittedToolTurns.has(prevMsg.seq)
+      ? index.reqsByTurn.get(prevMsg.seq)
+      : undefined;
+
+  if (prevReqs !== undefined && prevMsg !== undefined) {
+    emittedToolTurns.add(prevMsg.seq);
+    out.push({
+      ...msg,
+      ...(prevTrace === undefined ? {} : { encryptedReasoning: prevTrace }),
+      toolCalls: toAgentToolCalls(prevReqs),
+    });
+    queueBlockedForTurn(prevMsg.seq, prevReqs, index, pendingBlocked);
+    return;
+  }
+
+  out.push({
+    ...msg,
+    ...(prevTrace === undefined ? {} : { encryptedReasoning: prevTrace }),
+  });
+
+  const turnReqs = index.reqsByTurn.get(msg.seq);
+  if (
+    turnReqs !== undefined &&
+    !emittedToolTurns.has(msg.seq) &&
+    nextMsg?.role !== "assistant"
+  ) {
+    emittedToolTurns.add(msg.seq);
+    const trace = index.encryptedByTurn.get(msg.seq);
+    out.push({
+      content: "",
+      ...(trace === undefined ? {} : { encryptedReasoning: trace }),
+      role: "assistant",
+      seq: msg.seq,
+      tokens: 0,
+      toolCalls: toAgentToolCalls(turnReqs),
+    });
+    queueBlockedForTurn(msg.seq, turnReqs, index, pendingBlocked);
+  }
+};
+
+const enrichContextMessages = (
+  rawMessages: readonly AgentContextMessage[],
+  toolRequests: readonly StoredToolRequestRow[],
+  toolResults: readonly StoredToolResultRow[],
+  unsafeTools: readonly { readonly id: string; readonly reason: string }[],
+  reasoningRows: readonly StoredReasoningRow[]
+): readonly AgentContextMessage[] => {
+  const index = buildContextIndex(
+    toolRequests,
+    toolResults,
+    unsafeTools,
+    reasoningRows
+  );
+  const out: AgentContextMessage[] = [];
+  const emittedToolTurns = new Set<number>();
+  const pendingBlocked = new Map<number, AgentContextMessage[]>();
+
+  for (let i = 0; i < rawMessages.length; i += 1) {
+    const msg = rawMessages[i];
+    if (msg === undefined) {
+      continue;
+    }
+    const nextMsg = rawMessages[i + 1];
+    if (msg.role === "tool") {
+      const tr = index.resultBySeq.get(msg.seq);
+      out.push({
+        ...msg,
+        ...(tr === undefined
+          ? {}
+          : { toolCallId: tr.call_id, toolName: tr.tool }),
+      });
+      if (nextMsg === undefined || nextMsg.role !== "tool") {
+        flushAllBlocked(pendingBlocked, out);
+      }
+      continue;
+    }
+    flushAllBlocked(pendingBlocked, out);
+    enrichNonToolMessage(
+      msg,
+      rawMessages[i - 1],
+      nextMsg,
+      index,
+      emittedToolTurns,
+      pendingBlocked,
+      out
+    );
+  }
+
+  flushAllBlocked(pendingBlocked, out);
+  return out;
+};
+
+const collectBlockedReplies = (
+  turnReqs: readonly StoredToolRequestRow[],
+  repliedCallIds: ReadonlySet<string>,
+  unsafeById: ReadonlyMap<string, string>
+): AgentContextMessage[] => {
+  const blocked: AgentContextMessage[] = [];
+  for (const r of turnReqs) {
+    if (repliedCallIds.has(r.id)) {
+      continue;
+    }
+    const reason = unsafeById.get(r.id);
+    if (reason === undefined) {
+      continue;
+    }
+    blocked.push({
+      blocked: true,
+      content: JSON.stringify({ blocked: true, ok: false, reason }),
+      role: "tool",
+      seq: r.turn_seq,
+      tokens: 0,
+      toolCallId: r.id,
+      toolName: r.tool,
+    });
+  }
+  return blocked;
+};
 
 const buildAgentHost = (
   journal: JournaledDatabase,
@@ -616,6 +948,48 @@ const buildAgentHost = (
     };
   };
 
+  let frozenEpoch: FrozenMemoryEpoch | undefined;
+
+  const getUsageSummary = (): AgentUsageSummary => {
+    const rows = Effect.runSync(
+      journal.read([
+        "query",
+        [
+          "usage_log",
+          "?act_id",
+          "?model",
+          "?prompt_tokens",
+          "?cached_tokens",
+          "?completion_tokens",
+          "?reasoning_tokens",
+        ],
+        { order: "act_id" },
+      ])
+    ) as readonly {
+      readonly cached_tokens: number;
+      readonly completion_tokens: number;
+      readonly prompt_tokens: number;
+      readonly reasoning_tokens: number;
+    }[];
+    let promptTokens = 0;
+    let cachedTokens = 0;
+    let completionTokens = 0;
+    let reasoningTokens = 0;
+    for (const row of rows) {
+      promptTokens += row.prompt_tokens;
+      cachedTokens += row.cached_tokens;
+      completionTokens += row.completion_tokens;
+      reasoningTokens += row.reasoning_tokens;
+    }
+    return {
+      cachedTokens,
+      calls: rows.length,
+      completionTokens,
+      promptTokens,
+      reasoningTokens,
+    };
+  };
+
   const getStatus = (): AgentStatus => {
     const phases = Effect.runSync(
       journal.read(["find", "?p", ["agent_phase", "?p"]])
@@ -697,30 +1071,74 @@ const buildAgentHost = (
           (payload as { readonly turn_seq?: number }).turn_seq ?? 0
         );
         const ctx = getContext();
+        const cutoffs = (yield* journal.read([
+          "find",
+          "?c",
+          ["compaction_cutoff", "?c"],
+        ])) as readonly number[];
+        const cutoff = cutoffs[0] ?? 0;
         const decisions = (yield* journal.read([
           "query",
           ["active_decision", "?id", "?topic", "?choice"],
           { order: "id" },
-        ])) as readonly {
-          readonly choice: string;
-          readonly id: string;
-          readonly topic: string;
-        }[];
+        ])) as readonly AgentMemoryDecision[];
         const notes = (yield* journal.read([
           "query",
           ["agent_note", "?id", "?topic", "?content"],
           { order: "id" },
-        ])) as readonly {
-          readonly content: string;
-          readonly id: string;
-          readonly topic: string;
-        }[];
+        ])) as readonly AgentMemoryNote[];
+        const toolRequests = (yield* journal.read([
+          "query",
+          [
+            "and",
+            ["tool_request", "?id", "?turn_seq", "?tool", "?args"],
+            ["number/greaterThan", "?turn_seq", cutoff],
+          ],
+          { order: ["turn_seq", "id"] },
+        ])) as readonly StoredToolRequestRow[];
+        const toolResults = (yield* journal.read([
+          "query",
+          [
+            "and",
+            ["tool_result", "?call_id", "?seq", "?tool", "?status", "?content"],
+            ["number/greaterThan", "?seq", cutoff],
+          ],
+          { order: "seq" },
+        ])) as readonly StoredToolResultRow[];
+        const unsafeTools = (yield* journal.read([
+          "query",
+          ["unsafe_tool_request", "?id", "?reason"],
+          { order: "id" },
+        ])) as readonly { readonly id: string; readonly reason: string }[];
+        const reasoningRows = (yield* journal.read([
+          "query",
+          ["active_reasoning_trace", "?turn_seq", "?format", "?trace"],
+          { order: "turn_seq" },
+        ])) as readonly StoredReasoningRow[];
+
+        const messages = enrichContextMessages(
+          ctx.messages,
+          toolRequests,
+          toolResults,
+          unsafeTools,
+          reasoningRows
+        );
+        const { epoch, frozenMemory, memoryDelta } = computeEpochMemory(
+          cutoff,
+          decisions,
+          notes,
+          frozenEpoch
+        );
+        frozenEpoch = epoch;
+
         return yield* options.model.generate({
           ...(ctx.compactionSummary === undefined
             ? {}
             : { compactionSummary: ctx.compactionSummary }),
           decisions,
-          messages: ctx.messages,
+          frozenMemory,
+          memoryDelta,
+          messages,
           notes,
           turnSeq,
         });
@@ -740,6 +1158,9 @@ const buildAgentHost = (
       return ["fact", ["act_failed", outcome.id, quoteData(errMsg)]];
     }
     const seq = nextMessageSeq();
+    const toolName = String(
+      (outcome.payload as { readonly tool?: string }).tool ?? "tool"
+    );
     const content = `Tool error (${outcome.id}): ${errMsg}`;
     return [
       "begin",
@@ -747,8 +1168,69 @@ const buildAgentHost = (
         "fact",
         ["message", seq, "tool", quoteData(content), estimateTokens(content)],
       ],
+      [
+        "fact",
+        [
+          "tool_result",
+          outcome.id,
+          seq,
+          quoteData(toolName),
+          "error",
+          quoteData(content),
+        ],
+      ],
       ["fact", ["act_failed", outcome.id, quoteData(errMsg)]],
     ];
+  };
+
+  const appendUsageFact = (
+    forms: unknown[],
+    actId: string,
+    res: AgentModelResponse
+  ): void => {
+    if (res.usage === undefined) {
+      return;
+    }
+    forms.push([
+      "fact",
+      [
+        "usage_log",
+        actId,
+        quoteData(res.model ?? "unknown"),
+        res.usage.promptTokens ?? 0,
+        res.usage.cachedTokens ?? 0,
+        res.usage.completionTokens ?? 0,
+        res.usage.reasoningTokens ?? 0,
+      ],
+    ]);
+  };
+
+  const appendReasoningFact = (
+    forms: unknown[],
+    turnSeq: number,
+    res: AgentModelResponse
+  ): void => {
+    if (
+      typeof res.encryptedReasoning === "string" &&
+      res.encryptedReasoning.length > 0
+    ) {
+      forms.push([
+        "fact",
+        [
+          "reasoning_trace",
+          turnSeq,
+          "encrypted",
+          quoteData(res.encryptedReasoning),
+        ],
+      ]);
+      return;
+    }
+    if (typeof res.reasoning === "string" && res.reasoning.length > 0) {
+      forms.push([
+        "fact",
+        ["reasoning_trace", turnSeq, "text", quoteData(res.reasoning)],
+      ]);
+    }
   };
 
   const buildInferOutcome = (outcome: ActOutcome): unknown => {
@@ -757,20 +1239,28 @@ const buildAgentHost = (
       (outcome.payload as { readonly turn_seq?: number }).turn_seq ?? 0
     );
     const forms: unknown[] = [];
-    let seq = nextMessageSeq();
+    appendUsageFact(forms, outcome.id, res);
+    if (isBlankReasoningReply(res)) {
+      const reason =
+        res.finishReason === "length"
+          ? "Model exhausted output token budget during reasoning (finish_reason=length, empty content)."
+          : "Model returned reasoning without visible content or tool calls.";
+      forms.push(["fact", ["act_failed", outcome.id, quoteData(reason)]]);
+      return ["begin", ...forms];
+    }
     if (typeof res.text === "string" && res.text.length > 0) {
       forms.push([
         "fact",
         [
           "message",
-          seq,
+          nextMessageSeq(),
           "assistant",
           quoteData(res.text),
           estimateTokens(res.text),
         ],
       ]);
-      seq += 1;
     }
+    appendReasoningFact(forms, turnSeq, res);
     for (const call of res.toolCalls ?? []) {
       forms.push([
         "fact",
@@ -812,16 +1302,25 @@ const buildAgentHost = (
           typeof outcome.result === "string"
             ? outcome.result
             : JSON.stringify(outcome.result ?? null);
+        const seq = nextMessageSeq();
+        const toolName = String(
+          (outcome.payload as { readonly tool?: string }).tool ?? "tool"
+        );
         return [
           "begin",
           [
             "fact",
+            ["message", seq, "tool", quoteData(text), estimateTokens(text)],
+          ],
+          [
+            "fact",
             [
-              "message",
-              nextMessageSeq(),
-              "tool",
+              "tool_result",
+              outcome.id,
+              seq,
+              quoteData(toolName),
+              "ok",
               quoteData(text),
-              estimateTokens(text),
             ],
           ],
           ["fact", ["act_done", outcome.id, quoteData(outcome.result ?? null)]],
@@ -968,6 +1467,7 @@ const buildAgentHost = (
     forkSubagent,
     getContext,
     getStatus,
+    getUsageSummary,
     journal,
     mergeSubagent,
     previewAssuming,

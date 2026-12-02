@@ -53,6 +53,43 @@
   ],
   [
     "relation",
+    "tool_result",
+    ["call_id", "seq", "tool", "status", "content"],
+    {
+      "certified": true,
+      "description": "Structured tool execution or policy-denial result paired by call_id",
+      "key": ["call_id"]
+    }
+  ],
+  [
+    "relation",
+    "reasoning_trace",
+    ["turn_seq", "format", "trace"],
+    {
+      "certified": true,
+      "description": "Opaque or plaintext reasoning trace attached to an assistant inference turn",
+      "key": ["turn_seq"]
+    }
+  ],
+  [
+    "relation",
+    "usage_log",
+    [
+      "act_id",
+      "model",
+      "prompt_tokens",
+      "cached_tokens",
+      "completion_tokens",
+      "reasoning_tokens"
+    ],
+    {
+      "certified": true,
+      "description": "Durable API token usage telemetry per model invocation",
+      "key": ["act_id"]
+    }
+  ],
+  [
+    "relation",
     "act_done",
     ["id", "result"],
     {
@@ -152,6 +189,23 @@
     ["message", "?seq", "?role", "?content", "?tokens"],
     ["compaction_cutoff", "?cut"],
     ["number/greaterThan", "?seq", "?cut"]
+  ],
+  ["relation", "active_reasoning_trace", ["turn_seq", "format", "trace"]],
+  [
+    "rule",
+    ["active_reasoning_trace", "?turn_seq", "?format", "?trace"],
+    ["reasoning_trace", "?turn_seq", "?format", "?trace"],
+    ["compaction_cutoff", "?cut"],
+    ["number/greaterThan", "?turn_seq", "?cut"]
+  ],
+  ["relation", "dangling_tool_call", ["id", "turn_seq", "tool"]],
+  [
+    "rule",
+    ["dangling_tool_call", "?id", "?turn_seq", "?tool"],
+    ["tool_request", "?id", "?turn_seq", "?tool", "?_"],
+    ["compaction_cutoff", "?cut"],
+    ["number/greaterThan", "?turn_seq", "?cut"],
+    ["not", ["tool_result", "?id", "?_", "?_", "?_", "?_"]]
   ],
   ["relation", "active_tokens_sum", ["total"]],
   [
