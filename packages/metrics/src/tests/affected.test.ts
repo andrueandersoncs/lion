@@ -14,6 +14,7 @@ import {
   type Checked,
   classifyMergeFiles,
   classifyScopedRootChange,
+  isNonRuntimeRootFile,
   isRuntimeRootFile,
   lockPackageSegments,
   matchesRepositoryScope,
@@ -24,16 +25,27 @@ import {
   type ReachMap,
   readWorkingTreeEntry,
 } from "../affected.ts";
+import {
+  formatReachMapStatus,
+  planPackageRuns,
+  runWithConcurrency,
+  selectRefreshTargets,
+} from "../affected-cli.ts";
 import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
 import {
   type CommandInvocation,
   loadScaledTimeout,
   mergeReachMap,
+  type PackageCheckpoint,
+  type PackageTestSpec,
   parseOnlyTargets,
+  partitionPackageTasks,
   reachedOf,
   refusedMap,
   repositoryPath,
+  scaleTestTimeout,
+  selectPackagesToTrace,
   sourceOf,
   testFiles,
   testScript,
@@ -51,14 +63,6 @@ const TESTS = [
   "packages/a/src/tests/two.test.ts",
   "packages/b/src/tests/three.test.ts",
 ];
-/** Non-runtime root files that should not trigger every test when unmapped. */
-const NON_RUNTIME_ROOT = new Set([
-  "biome.jsonc",
-  ".gitignore",
-  ".mcp.json",
-  "LICENSE",
-  "skills-lock.json",
-]);
 
 /** Files a change can touch: sources, a package's own file, docs, root files, hooks, and the tests. */
 const FILES = [
@@ -73,6 +77,8 @@ const FILES = [
   ".gitignore",
   ".husky/pre-commit",
   "CHANGELOG.md",
+  "biome.jsonc",
+  ".gitignore",
   ...TESTS,
 ];
 
@@ -270,7 +276,7 @@ const model = (
     f === t.test ||
     (unmapped(f) &&
       (inPackage(f).includes(t.package) ||
-        !(f.includes("/") || f.endsWith(".md") || NON_RUNTIME_ROOT.has(f))));
+        !(f.includes("/") || isNonRuntimeRootFile(f))));
   const every: Change[] = [
     ...asked,
     ...asMutations.map((x) => ({
@@ -493,11 +499,7 @@ describe("a file the map's commit did not hold", () => {
             expect.arrayContaining([...(before.tests[change.id] ?? [])])
           );
           for (const file of change.files.filter((f) => !held.includes(f))) {
-            const atRoot = !(
-              file.includes("/") ||
-              file.endsWith(".md") ||
-              NON_RUNTIME_ROOT.has(file)
-            );
+            const atRoot = !(file.includes("/") || isNonRuntimeRootFile(file));
             const mine = m.tests
               .filter((t) => atRoot || file.startsWith(`${t.package}/`))
               .map((t) => t.test);
@@ -748,6 +750,37 @@ describe("the reach map", () => {
   );
 
   it.prop(
+    "partitions non-Vitest package commands ahead of Vitest folders in deterministic sorted order",
+    {
+      specs: Arbitrary.array(
+        Arbitrary.all({
+          commands: Arbitrary.array(word, { maxLength: 2 }),
+          folder: element(["packages/a", "packages/b", "packages/c"]),
+          vitest: boolean,
+        }),
+        { maxLength: 5 }
+      ),
+    },
+    ({ specs }) => {
+      const uniqueSpecs: PackageTestSpec[] = [
+        ...new Map(specs.map((s) => [s.folder, s])).values(),
+      ];
+      const { commands, vitestFolders } = partitionPackageTasks(uniqueSpecs);
+      const sorted = [...uniqueSpecs].sort(
+        (a, b) => Number(a.folder > b.folder) - Number(a.folder < b.folder)
+      );
+      expect(vitestFolders).toStrictEqual(
+        sorted.filter((s) => s.vitest).map((s) => s.folder)
+      );
+      expect(commands).toStrictEqual(
+        sorted.flatMap((s) =>
+          s.commands.map((command) => ({ command, folder: s.folder }))
+        )
+      );
+    }
+  );
+
+  it.prop(
     "readWorkingTreeEntry returns symlink targets (including directory symlinks), file contents, and undefined for directories or missing paths",
     {
       body: word,
@@ -774,6 +807,180 @@ describe("the reach map", () => {
         rmSync(root, { force: true, recursive: true });
       }
     }
+  );
+
+  it.prop(
+    "reuses same-commit passing package checkpoints only when resume is enabled",
+    {
+      commit: word,
+      otherCommit: word,
+      resume: boolean,
+      sameCommitA: boolean,
+      sameCommitB: boolean,
+      traceA: reached(TESTS[0] as string),
+      traceB: reached(TESTS[2] as string),
+    },
+    ({
+      commit,
+      otherCommit,
+      resume,
+      sameCommitA,
+      sameCommitB,
+      traceA,
+      traceB,
+    }) => {
+      const staleCommit =
+        otherCommit === commit ? `${commit}-old` : otherCommit;
+      const checkpoints = new Map<string, PackageCheckpoint>([
+        [
+          "packages/a",
+          {
+            commit: sameCommitA ? commit : staleCommit,
+            folder: "packages/a",
+            reached: [traceA],
+          },
+        ],
+        [
+          "packages/b",
+          {
+            commit: sameCommitB ? commit : staleCommit,
+            folder: "packages/b",
+            reached: [traceB],
+          },
+        ],
+      ]);
+      const folders = ["packages/a", "packages/b", "packages/c"];
+      const { reusable, toTrace } = selectPackagesToTrace(
+        folders,
+        checkpoints,
+        commit,
+        resume
+      );
+      if (!resume) {
+        expect(reusable).toStrictEqual([]);
+        expect(toTrace).toStrictEqual(folders);
+        return;
+      }
+      expect(toTrace.includes("packages/a")).toBe(!sameCommitA);
+      expect(toTrace.includes("packages/b")).toBe(!sameCommitB);
+      expect(toTrace.includes("packages/c")).toBe(true);
+      expect(reusable.some((r) => r.test === traceA.test)).toBe(sameCommitA);
+      expect(reusable.some((r) => r.test === traceB.test)).toBe(sameCommitB);
+    }
+  );
+
+  it.prop(
+    "scales explicit per-test timeouts only when LION_TRACE_TIMEOUT_SCALE exceeds 1",
+    {
+      baseMs: between(1000, 300_000),
+      scale: between(0, 6),
+    },
+    ({ baseMs, scale }) => {
+      expect(scaleTestTimeout(baseMs, {})).toBe(baseMs);
+      expect(
+        scaleTestTimeout(baseMs, { LION_TRACE_TIMEOUT_SCALE: String(scale) })
+      ).toBe(scale > 1 ? Math.round(baseMs * scale) : baseMs);
+    }
+  );
+
+  it.prop(
+    "selectRefreshTargets collects untraced, changed, and picked present tests without deleted paths and formatReachMapStatus reports active state",
+    {
+      changed: someOf(FILES),
+      mapped: someOf(NOW),
+      picked: someOf(NOW),
+      present: someOf(NOW),
+    },
+    ({ changed, mapped, picked, present }) => {
+      const mappedSet = new Set(mapped);
+      const presentSet = new Set(present);
+      const { targets, untracedCount } = selectRefreshTargets(
+        present,
+        mappedSet,
+        changed,
+        picked
+      );
+      expect(untracedCount).toBe(
+        present.filter((t) => !mappedSet.has(t)).length
+      );
+      const expected = [
+        ...new Set([
+          ...present.filter((t) => !mappedSet.has(t)),
+          ...changed.filter((f) => presentSet.has(f)),
+          ...picked.filter((t) => presentSet.has(t)),
+        ]),
+      ].sort();
+      expect(targets).toStrictEqual(expected);
+
+      const lines = formatReachMapStatus({
+        active: "none",
+        local: undefined,
+        shared: undefined,
+      });
+      expect(lines[0]).toContain("active: none");
+    }
+  );
+
+  it.prop(
+    "classifies root Markdown and lint/editor configs as non-runtime root files while keeping bun.lock and package.json runtime-global",
+    {
+      config: element([
+        "biome.jsonc",
+        ".editorconfig",
+        ".gitignore",
+        ".prettierignore",
+        "CHANGELOG.md",
+        "README.md",
+      ]),
+      runtimeRoot: element(["bun.lock", "package.json", "tsconfig.json"]),
+      nested: element(["packages/a/biome.jsonc", "docs/README.md"]),
+    },
+    ({ config, nested, runtimeRoot }) => {
+      expect(isNonRuntimeRootFile(config)).toBe(true);
+      expect(isNonRuntimeRootFile(runtimeRoot)).toBe(false);
+      expect(isNonRuntimeRootFile(nested)).toBe(false);
+    }
+  );
+
+  it.effect.prop(
+    "plans per-package runs deterministically and executes runWithConcurrency within the concurrency bound while preserving order",
+    {
+      items: Arbitrary.array(between(1, 50), { maxLength: 10, minLength: 1 }),
+      limit: between(1, 4),
+      m: map,
+    },
+    ({ items, limit, m }) =>
+      Effect.promise(async () => {
+        const plans = planPackageRuns([
+          ...m.tests,
+          {
+            package: "packages/history",
+            packages: [],
+            reaches: [],
+            repository: true,
+            seconds: 1,
+            test: "packages/history: bun run check",
+          },
+        ]);
+        const folders = plans.map((p) => p.folder);
+        expect(folders).toStrictEqual([...folders].sort());
+        expect(
+          plans.find((p) => p.folder === "packages/history")?.commands
+        ).toStrictEqual([["sh", "-c", "bun run check"]]);
+
+        let active = 0;
+        let peak = 0;
+        const results = await runWithConcurrency(items, limit, async (n) => {
+          active += 1;
+          peak = Math.max(peak, active);
+          await Promise.resolve();
+          active -= 1;
+          return n * 2;
+        });
+        expect(results).toStrictEqual(items.map((n) => n * 2));
+        expect(peak).toBeLessThanOrEqual(limit);
+      }),
+    { arbitrary: { runs: 40 } }
   );
 
   it.prop(

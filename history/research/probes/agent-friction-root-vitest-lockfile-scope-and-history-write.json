@@ -52,7 +52,7 @@
     "program": [
       "begin",
       ["define", "src", ["repo/read", "packages/metrics/src/affected.ts"]],
-      ["define", "cli", ["repo/read", "packages/metrics/affected.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
       [
         "cond",
         [

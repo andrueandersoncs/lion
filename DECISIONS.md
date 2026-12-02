@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 335 questions have been decided, 172 records explain them, and of what the records assert, 895 hold when Lion is run, 0 are broken, 506 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 343 questions have been decided, 174 records explain them, and of what the records assert, 911 hold when Lion is run, 0 are broken, 514 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -314,6 +314,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`reach-trace-timeout-scaling`](#reach-trace-timeout-scaling) | `scale-timeouts-only-under-v8-reach-tracing` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
 | 2026-12-02 | [`regen-history-convergence-pass`](#regen-history-convergence-pass) | `conditional-single-convergence-retry-when-history-outputs-changed` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
 | 2026-12-02 | [`biome-exclude-json-files`](#biome-exclude-json-files) | `exclude-all-json-files-from-biome-and-pre-commit-ultracite` | [Exclude .json files from Ultracite and Biome analysis](#biome-exclude-json-files) |
+| 2026-12-02 | [`biome-declare-bun-global`](#biome-declare-bun-global) | `add-bun-to-biome-javascript-globals` | [Lazy LsmSpine indexing, reach-map checkpoints, Biome Bun global, and testable affected-cli with trace-scaled timeouts](#lazy-spine-trace-checkpoints-bun-global-and-affected-cli) |
+| 2026-12-02 | [`lazy-fingerprint-validated-spine-index`](#lazy-fingerprint-validated-spine-index) | `rebuild-spine-lazily-on-spine-query-when-fingerprint-stale` | [Lazy LsmSpine indexing, reach-map checkpoints, Biome Bun global, and testable affected-cli with trace-scaled timeouts](#lazy-spine-trace-checkpoints-bun-global-and-affected-cli) |
+| 2026-12-02 | [`reach-map-fail-fast-commands-and-checkpoints`](#reach-map-fail-fast-commands-and-checkpoints) | `run-commands-first-and-persist-per-package-trace-checkpoints` | [Lazy LsmSpine indexing, reach-map checkpoints, Biome Bun global, and testable affected-cli with trace-scaled timeouts](#lazy-spine-trace-checkpoints-bun-global-and-affected-cli) |
+| 2026-12-02 | [`trace-scaled-test-timeouts-and-affected-cli-module`](#trace-scaled-test-timeouts-and-affected-cli-module) | `scale-explicit-test-timeouts-and-extract-testable-affected-cli` | [Lazy LsmSpine indexing, reach-map checkpoints, Biome Bun global, and testable affected-cli with trace-scaled timeouts](#lazy-spine-trace-checkpoints-bun-global-and-affected-cli) |
 | 2026-12-02 | [`history-plan-schema-validation`](#history-plan-schema-validation) | `validate-plan-claims-against-frame-schema` | [Validate plan claims and probes against 01-frame.src.json in history plan and drop stale docs/lion-ui.js from regen](#history-plan-schema-validation) |
 | 2026-12-02 | [`affected-non-runtime-root-files`](#affected-non-runtime-root-files) | `exclude-declared-non-runtime-root-files-in-affected-rules` | [Exclude non-runtime root files from affected blast radius and shard interop grid tests](#affected-root-and-grid-sharding) |
 | 2026-12-02 | [`grid-sharding-and-slow-test-headroom`](#grid-sharding-and-slow-test-headroom) | `shard-grid-property-and-use-trace-scaled-timeouts` | [Exclude non-runtime root files from affected blast radius and shard interop grid tests](#affected-root-and-grid-sharding) |
@@ -323,6 +327,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`docs-model-prose-line-arrays`](#docs-model-prose-line-arrays) | `accept-string-or-line-array-in-render-repo` | [Mandatory Lion research persistence, auto-discovered skills, prose line arrays in docs-model, and self-building docs script](#research-and-docs-friction-fixes) |
 | 2026-12-02 | [`research-persistence-mandate`](#research-persistence-mandate) | `mandate-research-model-persistence-in-agents-and-guidelines` | [Mandatory Lion research persistence, auto-discovered skills, prose line arrays in docs-model, and self-building docs script](#research-and-docs-friction-fixes) |
 | 2026-12-02 | [`self-building-docs-script`](#self-building-docs-script) | `turbo-prebuild-core-and-ui-before-site-runtime-docs` | [Mandatory Lion research persistence, auto-discovered skills, prose line arrays in docs-model, and self-building docs script](#research-and-docs-friction-fixes) |
+| 2026-12-02 | [`automatic-probe-merge-from-ref-and-regen`](#automatic-probe-merge-from-ref-and-regen) | `pure-merge-probe-sets-with-cli-subcommand-and-regen-integration` | [Non-runtime root config reach classification, automatic probe merging, strict-boolean-guard lint, and parallel affected runs](#root-config-reach-merge-probes-strict-lint-and-parallel-affected) |
+| 2026-12-02 | [`non-runtime-root-config-reach-classification`](#non-runtime-root-config-reach-classification) | `classify-non-runtime-root-configs-via-non-runtime-root-file-relation` | [Non-runtime root config reach classification, automatic probe merging, strict-boolean-guard lint, and parallel affected runs](#root-config-reach-merge-probes-strict-lint-and-parallel-affected) |
+| 2026-12-02 | [`parallel-package-execution-in-affected-run`](#parallel-package-execution-in-affected-run) | `bounded-concurrency-package-runs-in-run-picked` | [Non-runtime root config reach classification, automatic probe merging, strict-boolean-guard lint, and parallel affected runs](#root-config-reach-merge-probes-strict-lint-and-parallel-affected) |
+| 2026-12-02 | [`strict-boolean-guard-datalog-lint`](#strict-boolean-guard-datalog-lint) | `detect-strict-boolean-guard-with-repo-read-in-analysis-lint` | [Non-runtime root config reach classification, automatic probe merging, strict-boolean-guard lint, and parallel affected runs](#root-config-reach-merge-probes-strict-lint-and-parallel-affected) |
 | 2026-12-02 | [`why-suspended-lambda-affected-only-and-docs-build`](#why-suspended-lambda-affected-only-and-docs-build) | `treat-suspended-lambdas-like-functions-in-has-unbound-plus-affected-only-and-turbo-docs` | [Fix why with suspended lambdas (db/as-of), add affected --map --only, scale grid.test.ts timeout under load, and auto-build dependencies in bun run docs](#why-suspended-lambda-affected-only-and-docs-build) |
 | 2026-12-02 | [`metrics-git-reach-scoping`](#metrics-git-reach-scoping) | `target-scoped-git-invocations` | [Repository-scoped git reach tracing and preloaded LogicDatabase cloning for skill tests](#metrics-reach-and-skill-preload) |
 | 2026-12-02 | [`metrics-skill-database-preload`](#metrics-skill-database-preload) | `preloaded-core-database-clone` | [Repository-scoped git reach tracing and preloaded LogicDatabase cloning for skill tests](#metrics-reach-and-skill-preload) |
@@ -7251,6 +7259,70 @@ Recorded 2026-12-02 in `history/notes/biome-exclude-json-files.json`.
 - Holds when Lion is run: rule `json-files-not-analyzed-by-biome` holds. "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`."
 - Holds when Lion is run: `biome-json-excluded` is `excluded`. "Remove all `.json` entries from `biome.jsonc` and add an explicit `"!!**/*.json"` exclusion so Ultracite/Biome never analyzes or reformats `.json` files, and filter `.json` files out of `STAGED_FILES` before invoking `ultracite fix` in `.husky/pre-commit`."
 
+<a id="biome-declare-bun-global"></a>
+
+## biome-declare-bun-global
+
+Now: `add-bun-to-biome-javascript-globals`.
+
+- 2026-12-02 `biome-declare-bun-global`: `add-bun-to-biome-javascript-globals` over `work-around-undeclared-bun-global-per-file`: "Declare `Bun` in `javascript.globals` in `biome.jsonc`." (`lazy-spine-trace-checkpoints-bun-global-and-affected-cli.json`)
+
+<a id="lazy-spine-trace-checkpoints-bun-global-and-affected-cli"></a>
+
+### Lazy LsmSpine indexing, reach-map checkpoints, Biome Bun global, and testable affected-cli with trace-scaled timeouts
+
+Recorded 2026-12-02 in `history/notes/lazy-spine-trace-checkpoints-bun-global-and-affected-cli.json`.
+
+**Context.** Four sources of friction surfaced while running incremental reach maps and pre-commit suites: (1) `bun run affected --map` and `--map --changed` unconditionally rebuilt the full `out/reach/spine/` LsmSpine index (~5 minutes even on a 0-file incremental refresh); (2) a single failing non-Vitest shell check in `mapReach` discarded 17 minutes of passing Vitest traces because commands were interleaved with Vitest runs and no per-package trace checkpoints were saved; (3) Biome's `noUndeclaredVariables` flagged `Bun` because `biome.jsonc` did not declare `Bun` in `javascript.globals`; and (4) editing `packages/metrics/affected.ts` fell back to running all 31 `packages/metrics` test files (because CLI entrypoints are unmapped) where explicit per-test timeouts in `grid.test.ts` and `reasoning-skill.test.ts` did not scale under `LION_TRACE_TIMEOUT_SCALE`.
+
+**Decision.** Make `LsmSpine` indexing lazy and fingerprint-validated via `mapFingerprint` and `isSpilledIndexFresh` in `packages/metrics/src/spine-reach.ts`: `affected --map` and `--map --changed` skip eager spine rebuilds unless `--spine` is passed, while `affected --spine` lazily rebuilds `out/reach/spine/` only when missing or stale relative to `out/reach/map.json`, with property tests in `packages/metrics/src/tests/spine-reach.test.ts`. Decouple fast non-Vitest shell checks from Vitest tracing in `packages/metrics/src/reach.ts` via `partitionPackageTasks` (running fast commands fail-fast before slow Vitest runs) and per-package trace checkpoints (`selectPackagesToTrace` / `--map --resume`), with property tests in `packages/metrics/src/tests/affected.test.ts`. Declare `Bun` in `javascript.globals` in `biome.jsonc`. Export `scaleTestTimeout` from `packages/metrics/src/reach.ts` for explicit per-test timeouts in `packages/metrics/src/tests/grid.test.ts` and `packages/metrics/src/tests/reasoning-skill.test.ts`, and extract CLI logic from `packages/metrics/affected.ts` into a unit-tested `packages/metrics/src/affected-cli.ts` module imported by `packages/metrics/src/tests/affected.test.ts`.
+
+**Consequences.** Zero-file incremental reach-map refreshes (`bun run affected --map --changed`) drop from ~5 minutes to under 1 second while `--spine` stays automatically coherent with `map.json`. Broken non-Vitest checks fail in seconds before Vitest tracing starts, and `--map --resume` reuses passing per-package checkpoints for the same commit. Biome recognizes the `Bun` runtime global across tooling packages, `grid.test.ts` and `reasoning-skill.test.ts` no longer time out under V8 tracing load, and edits to `packages/metrics/src/affected-cli.ts` map cleanly to `affected.test.ts` instead of falling back to all 31 metrics test files.
+
+**Alternatives considered.**
+
+- Keep rebuilding the entire `LsmSpine` index on every `--map --changed` invocation. Rebuilding all Prolly blocks takes ~5 minutes even when zero test files changed, negating the speedup of incremental reach-map refreshes.
+- Keep all logic inline in `packages/metrics/affected.ts` and exclude it from reach fallback. Extracting pure logic into `packages/metrics/src/affected-cli.ts` and testing it directly makes reach mapping genuinely sound instead of adding an unsound exclusion.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `lazy-fingerprint-validated-spine-index`: `rebuild-spine-lazily-on-spine-query-when-fingerprint-stale`. "Make `LsmSpine` indexing lazy and fingerprint-validated via `mapFingerprint` and `isSpilledIndexFresh` in `packages/metrics/src/spine-reach.ts`: `affected --map` and `--map --changed` skip eager spine rebuilds unless `--spine` is passed, while `affected --spine` lazily rebuilds `out/reach/spine/` only when missing or stale relative to `out/reach/map.json`, with property tests in `packages/metrics/src/tests/spine-reach.test.ts`."
+- Holds when Lion is run: `reach-map-checkpointing` is `checkpointed`. "Decouple fast non-Vitest shell checks from Vitest tracing in `packages/metrics/src/reach.ts` via `partitionPackageTasks` (running fast commands fail-fast before slow Vitest runs) and per-package trace checkpoints (`selectPackagesToTrace` / `--map --resume`), with property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: `biome-bun-global` is `declared`. "Declare `Bun` in `javascript.globals` in `biome.jsonc`."
+- Holds when Lion is run: `trace-timeouts-and-affected-cli` is `extracted-and-scaled`. "Export `scaleTestTimeout` from `packages/metrics/src/reach.ts` for explicit per-test timeouts in `packages/metrics/src/tests/grid.test.ts` and `packages/metrics/src/tests/reasoning-skill.test.ts`, and extract CLI logic from `packages/metrics/affected.ts` into a unit-tested `packages/metrics/src/affected-cli.ts` module imported by `packages/metrics/src/tests/affected.test.ts`."
+- Stated, not checked by running Lion: decided `reach-map-fail-fast-commands-and-checkpoints`: `run-commands-first-and-persist-per-package-trace-checkpoints`. "Decouple fast non-Vitest shell checks from Vitest tracing in `packages/metrics/src/reach.ts` via `partitionPackageTasks` (running fast commands fail-fast before slow Vitest runs) and per-package trace checkpoints (`selectPackagesToTrace` / `--map --resume`), with property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Stated, not checked by running Lion: decided `biome-declare-bun-global`: `add-bun-to-biome-javascript-globals`. "Declare `Bun` in `javascript.globals` in `biome.jsonc`."
+- Stated, not checked by running Lion: decided `trace-scaled-test-timeouts-and-affected-cli-module`: `scale-explicit-test-timeouts-and-extract-testable-affected-cli`. "Export `scaleTestTimeout` from `packages/metrics/src/reach.ts` for explicit per-test timeouts in `packages/metrics/src/tests/grid.test.ts` and `packages/metrics/src/tests/reasoning-skill.test.ts`, and extract CLI logic from `packages/metrics/affected.ts` into a unit-tested `packages/metrics/src/affected-cli.ts` module imported by `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: rule `affected-spilled-spine-is-lazy-and-fingerprint-fresh` holds. "Make `LsmSpine` indexing lazy and fingerprint-validated via `mapFingerprint` and `isSpilledIndexFresh` in `packages/metrics/src/spine-reach.ts`: `affected --map` and `--map --changed` skip eager spine rebuilds unless `--spine` is passed, while `affected --spine` lazily rebuilds `out/reach/spine/` only when missing or stale relative to `out/reach/map.json`, with property tests in `packages/metrics/src/tests/spine-reach.test.ts`."
+- Holds when Lion is run: rule `reach-map-runs-commands-first-and-checkpoints-packages` holds. "Decouple fast non-Vitest shell checks from Vitest tracing in `packages/metrics/src/reach.ts` via `partitionPackageTasks` (running fast commands fail-fast before slow Vitest runs) and per-package trace checkpoints (`selectPackagesToTrace` / `--map --resume`), with property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: rule `biome-declares-bun-runtime-global` holds. "Declare `Bun` in `javascript.globals` in `biome.jsonc`."
+- Holds when Lion is run: rule `metrics-tests-scale-trace-timeouts-and-cover-affected-cli` holds. "Export `scaleTestTimeout` from `packages/metrics/src/reach.ts` for explicit per-test timeouts in `packages/metrics/src/tests/grid.test.ts` and `packages/metrics/src/tests/reasoning-skill.test.ts`, and extract CLI logic from `packages/metrics/affected.ts` into a unit-tested `packages/metrics/src/affected-cli.ts` module imported by `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: `lazy-spilled-reach-index` is `lazy`. "Make `LsmSpine` indexing lazy and fingerprint-validated via `mapFingerprint` and `isSpilledIndexFresh` in `packages/metrics/src/spine-reach.ts`: `affected --map` and `--map --changed` skip eager spine rebuilds unless `--spine` is passed, while `affected --spine` lazily rebuilds `out/reach/spine/` only when missing or stale relative to `out/reach/map.json`, with property tests in `packages/metrics/src/tests/spine-reach.test.ts`."
+
+<a id="lazy-fingerprint-validated-spine-index"></a>
+
+## lazy-fingerprint-validated-spine-index
+
+Now: `rebuild-spine-lazily-on-spine-query-when-fingerprint-stale`.
+
+- 2026-12-02 `lazy-fingerprint-validated-spine-index`: `rebuild-spine-lazily-on-spine-query-when-fingerprint-stale` over `eagerly-rebuild-spine-on-every-map-refresh`: "Make `LsmSpine` indexing lazy and fingerprint-validated via `mapFingerprint` and `isSpilledIndexFresh` in `packages/metrics/src/spine-reach.ts`: `affected --map` and `--map --changed` skip eager spine rebuilds unless `--spine` is passed, while `affected --spine` lazily rebuilds `out/reach/spine/` only when missing or stale relative to `out/reach/map.json`, with property tests in `packages/metrics/src/tests/spine-reach.test.ts`." (`lazy-spine-trace-checkpoints-bun-global-and-affected-cli.json`)
+
+<a id="reach-map-fail-fast-commands-and-checkpoints"></a>
+
+## reach-map-fail-fast-commands-and-checkpoints
+
+Now: `run-commands-first-and-persist-per-package-trace-checkpoints`.
+
+- 2026-12-02 `reach-map-fail-fast-commands-and-checkpoints`: `run-commands-first-and-persist-per-package-trace-checkpoints` over `discard-all-passing-vitest-traces-on-late-failure`: "Decouple fast non-Vitest shell checks from Vitest tracing in `packages/metrics/src/reach.ts` via `partitionPackageTasks` (running fast commands fail-fast before slow Vitest runs) and per-package trace checkpoints (`selectPackagesToTrace` / `--map --resume`), with property tests in `packages/metrics/src/tests/affected.test.ts`." (`lazy-spine-trace-checkpoints-bun-global-and-affected-cli.json`)
+
+<a id="trace-scaled-test-timeouts-and-affected-cli-module"></a>
+
+## trace-scaled-test-timeouts-and-affected-cli-module
+
+Now: `scale-explicit-test-timeouts-and-extract-testable-affected-cli`.
+
+- 2026-12-02 `trace-scaled-test-timeouts-and-affected-cli-module`: `scale-explicit-test-timeouts-and-extract-testable-affected-cli` over `fixed-timeouts-and-unmapped-cli-entrypoint`: "Export `scaleTestTimeout` from `packages/metrics/src/reach.ts` for explicit per-test timeouts in `packages/metrics/src/tests/grid.test.ts` and `packages/metrics/src/tests/reasoning-skill.test.ts`, and extract CLI logic from `packages/metrics/affected.ts` into a unit-tested `packages/metrics/src/affected-cli.ts` module imported by `packages/metrics/src/tests/affected.test.ts`." (`lazy-spine-trace-checkpoints-bun-global-and-affected-cli.json`)
+
 <a id="history-plan-schema-validation"></a>
 
 ## history-plan-schema-validation
@@ -7459,6 +7531,70 @@ Now: `mandate-research-model-persistence-in-agents-and-guidelines`.
 Now: `turbo-prebuild-core-and-ui-before-site-runtime-docs`.
 
 - 2026-12-02 `self-building-docs-script`: `turbo-prebuild-core-and-ui-before-site-runtime-docs` over `bare-cwd-docs-script`, `turbo-docs-losing-check-flag`: "define a `docs` task (`dependsOn: ["^build"]`, `cache: false`) in `turbo.json` and update root `package.json`'s `docs` script to run `turbo build --filter=@lionlang/core --filter=@lionlang/ui && bun run --cwd packages/site-runtime docs` so both `bun run docs` and `bun run docs --check` succeed in fresh worktrees" (`research-and-docs-friction-fixes.json`)
+
+<a id="automatic-probe-merge-from-ref-and-regen"></a>
+
+## automatic-probe-merge-from-ref-and-regen
+
+Now: `pure-merge-probe-sets-with-cli-subcommand-and-regen-integration`.
+
+- 2026-12-02 `automatic-probe-merge-from-ref-and-regen`: `pure-merge-probe-sets-with-cli-subcommand-and-regen-integration` over `manual-ad-hoc-probe-reconciliation-on-merge`: "Add pure `probeKey`, `probeAreaFile`, `mergeProbeSets`, and `mergeProbesFromRef` in `packages/history/src/probes.ts`, expose `bun run history merge-probes <ref>` in `packages/history/history.ts`, and auto-fold conflicted legacy `history/research/probes.json` in `packages/metrics/regen.ts --resolve-generated`, with property tests in `packages/history/src/tests/probes.test.ts`." (`root-config-reach-merge-probes-strict-lint-and-parallel-affected.json`)
+
+<a id="root-config-reach-merge-probes-strict-lint-and-parallel-affected"></a>
+
+### Non-runtime root config reach classification, automatic probe merging, strict-boolean-guard lint, and parallel affected runs
+
+Recorded 2026-12-02 in `history/notes/root-config-reach-merge-probes-strict-lint-and-parallel-affected.json`.
+
+**Context.** Four developer-workflow bottlenecks surfaced during recent merges and probe authoring: (1) editing `biome.jsonc` or similar non-runtime root config files triggered every test file across all ten packages because `packages/metrics/src/affected.json` exempted only `*.md` root files; (2) splitting `history/research/probes.json` into per-area `history/research/probes/*.json` files required manual script reconciliation of both `case:` and `feature:` probes when merging branches that still edited `probes.json`; (3) probes written with eager `boolean/and` or `boolean/or` wrapping both an existence/collection guard (`repo/files`, `array/length`, `array/empty?`, `array/includes?`) and `repo/read` or `repo/json` throw before the guard short-circuits; and (4) `runPicked` in `packages/metrics/src/affected-cli.ts` ran affected packages strictly sequentially during pre-commit.
+
+**Decision.** Classify non-runtime root config files (`biome.jsonc`, `.editorconfig`, `.gitignore`, `.prettierignore`, `.npmrc`, `.vscodeignore`, `LICENSE`, `LICENSE.md`, plus `*.md`) via `isNonRuntimeRootFile` and `non_runtime_root_file` in `packages/metrics/src/affected.ts`, `packages/metrics/src/affected.json`, and `packages/metrics/src/affected-cli.ts` so they never trigger an all-package runtime test sweep, verified with property tests in `packages/metrics/src/tests/affected.test.ts`. Add pure `probeKey`, `probeAreaFile`, `mergeProbeSets`, and `mergeProbesFromRef` in `packages/history/src/probes.ts`, expose `bun run history merge-probes <ref>` in `packages/history/history.ts`, and auto-fold conflicted legacy `history/research/probes.json` in `packages/metrics/regen.ts --resolve-generated`, with property tests in `packages/history/src/tests/probes.test.ts`. Add a declarative Datalog lint rule `strict_boolean_guard` in `specs/analysis-lint.lion.json` (extracted to `packages/core/src/analysis/lint.ts` and registered in `packages/metrics/src/message-rules.json`) warning when strict `boolean/and` or `boolean/or` wraps both a file/collection guard and `repo/read`/`repo/json`, with property tests in `packages/core/src/analysis/tests/lint.test.ts`. Parallelize multi-package execution in `runPicked` (`packages/metrics/src/affected-cli.ts`) via pure `planPackageRuns` and bounded `runWithConcurrency`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`.
+
+**Consequences.** Changes to `biome.jsonc` and similar root lint/editor configs no longer force 200-file Vitest sweeps across all ten packages; branch merges involving legacy `probes.json` fold both `case:` and `feature:` probes automatically without key collisions; `lion check` and `bun run variants` catch eager `boolean/and`/`boolean/or` probe guards statically; and multi-package `affected --run` pre-commit checks execute independent packages in parallel with bounded concurrency.
+
+**Alternatives considered.**
+
+- Hardcode only `biome.jsonc` as a special case in `affected.json`. A single `non_runtime_root_file` relation backed by `isNonRuntimeRootFile` unifies `*.md` and root lint/editor/git config files under one rule.
+- Run all affected packages with unbounded `Promise.all`. Bounded concurrency (`runWithConcurrency`) prevents CPU thrashing when many packages are affected at once while still cutting wall-clock time on multi-package changes.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `non-runtime-root-config-reach-classification`: `classify-non-runtime-root-configs-via-non-runtime-root-file-relation`. "Classify non-runtime root config files (`biome.jsonc`, `.editorconfig`, `.gitignore`, `.prettierignore`, `.npmrc`, `.vscodeignore`, `LICENSE`, `LICENSE.md`, plus `*.md`) via `isNonRuntimeRootFile` and `non_runtime_root_file` in `packages/metrics/src/affected.ts`, `packages/metrics/src/affected.json`, and `packages/metrics/src/affected-cli.ts` so they never trigger an all-package runtime test sweep, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: `history-merge-probes-helper` is `supported`. "Add pure `probeKey`, `probeAreaFile`, `mergeProbeSets`, and `mergeProbesFromRef` in `packages/history/src/probes.ts`, expose `bun run history merge-probes <ref>` in `packages/history/history.ts`, and auto-fold conflicted legacy `history/research/probes.json` in `packages/metrics/regen.ts --resolve-generated`, with property tests in `packages/history/src/tests/probes.test.ts`."
+- Holds when Lion is run: `strict-boolean-guard-lint` is `warned`. "Add a declarative Datalog lint rule `strict_boolean_guard` in `specs/analysis-lint.lion.json` (extracted to `packages/core/src/analysis/lint.ts` and registered in `packages/metrics/src/message-rules.json`) warning when strict `boolean/and` or `boolean/or` wraps both a file/collection guard and `repo/read`/`repo/json`, with property tests in `packages/core/src/analysis/tests/lint.test.ts`."
+- Holds when Lion is run: `parallel-affected-run-picked` is `parallel`. "Parallelize multi-package execution in `runPicked` (`packages/metrics/src/affected-cli.ts`) via pure `planPackageRuns` and bounded `runWithConcurrency`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Stated, not checked by running Lion: decided `automatic-probe-merge-from-ref-and-regen`: `pure-merge-probe-sets-with-cli-subcommand-and-regen-integration`. "Add pure `probeKey`, `probeAreaFile`, `mergeProbeSets`, and `mergeProbesFromRef` in `packages/history/src/probes.ts`, expose `bun run history merge-probes <ref>` in `packages/history/history.ts`, and auto-fold conflicted legacy `history/research/probes.json` in `packages/metrics/regen.ts --resolve-generated`, with property tests in `packages/history/src/tests/probes.test.ts`."
+- Stated, not checked by running Lion: decided `strict-boolean-guard-datalog-lint`: `detect-strict-boolean-guard-with-repo-read-in-analysis-lint`. "Add a declarative Datalog lint rule `strict_boolean_guard` in `specs/analysis-lint.lion.json` (extracted to `packages/core/src/analysis/lint.ts` and registered in `packages/metrics/src/message-rules.json`) warning when strict `boolean/and` or `boolean/or` wraps both a file/collection guard and `repo/read`/`repo/json`, with property tests in `packages/core/src/analysis/tests/lint.test.ts`."
+- Stated, not checked by running Lion: decided `parallel-package-execution-in-affected-run`: `bounded-concurrency-package-runs-in-run-picked`. "Parallelize multi-package execution in `runPicked` (`packages/metrics/src/affected-cli.ts`) via pure `planPackageRuns` and bounded `runWithConcurrency`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: rule `affected-exempts-non-runtime-root-configs` holds. "Classify non-runtime root config files (`biome.jsonc`, `.editorconfig`, `.gitignore`, `.prettierignore`, `.npmrc`, `.vscodeignore`, `LICENSE`, `LICENSE.md`, plus `*.md`) via `isNonRuntimeRootFile` and `non_runtime_root_file` in `packages/metrics/src/affected.ts`, `packages/metrics/src/affected.json`, and `packages/metrics/src/affected-cli.ts` so they never trigger an all-package runtime test sweep, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: rule `history-merges-legacy-probes-automatically` holds. "Add pure `probeKey`, `probeAreaFile`, `mergeProbeSets`, and `mergeProbesFromRef` in `packages/history/src/probes.ts`, expose `bun run history merge-probes <ref>` in `packages/history/history.ts`, and auto-fold conflicted legacy `history/research/probes.json` in `packages/metrics/regen.ts --resolve-generated`, with property tests in `packages/history/src/tests/probes.test.ts`."
+- Holds when Lion is run: rule `lint-warns-strict-boolean-guard-over-repo-read` holds. "Add a declarative Datalog lint rule `strict_boolean_guard` in `specs/analysis-lint.lion.json` (extracted to `packages/core/src/analysis/lint.ts` and registered in `packages/metrics/src/message-rules.json`) warning when strict `boolean/and` or `boolean/or` wraps both a file/collection guard and `repo/read`/`repo/json`, with property tests in `packages/core/src/analysis/tests/lint.test.ts`."
+- Holds when Lion is run: rule `affected-runs-packages-with-bounded-concurrency` holds. "Parallelize multi-package execution in `runPicked` (`packages/metrics/src/affected-cli.ts`) via pure `planPackageRuns` and bounded `runWithConcurrency`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
+- Holds when Lion is run: `non-runtime-root-config-reach` is `classified`. "Classify non-runtime root config files (`biome.jsonc`, `.editorconfig`, `.gitignore`, `.prettierignore`, `.npmrc`, `.vscodeignore`, `LICENSE`, `LICENSE.md`, plus `*.md`) via `isNonRuntimeRootFile` and `non_runtime_root_file` in `packages/metrics/src/affected.ts`, `packages/metrics/src/affected.json`, and `packages/metrics/src/affected-cli.ts` so they never trigger an all-package runtime test sweep, verified with property tests in `packages/metrics/src/tests/affected.test.ts`."
+
+<a id="non-runtime-root-config-reach-classification"></a>
+
+## non-runtime-root-config-reach-classification
+
+Now: `classify-non-runtime-root-configs-via-non-runtime-root-file-relation`.
+
+- 2026-12-02 `non-runtime-root-config-reach-classification`: `classify-non-runtime-root-configs-via-non-runtime-root-file-relation` over `treat-all-non-markdown-root-files-as-runtime-global`: "Classify non-runtime root config files (`biome.jsonc`, `.editorconfig`, `.gitignore`, `.prettierignore`, `.npmrc`, `.vscodeignore`, `LICENSE`, `LICENSE.md`, plus `*.md`) via `isNonRuntimeRootFile` and `non_runtime_root_file` in `packages/metrics/src/affected.ts`, `packages/metrics/src/affected.json`, and `packages/metrics/src/affected-cli.ts` so they never trigger an all-package runtime test sweep, verified with property tests in `packages/metrics/src/tests/affected.test.ts`." (`root-config-reach-merge-probes-strict-lint-and-parallel-affected.json`)
+
+<a id="parallel-package-execution-in-affected-run"></a>
+
+## parallel-package-execution-in-affected-run
+
+Now: `bounded-concurrency-package-runs-in-run-picked`.
+
+- 2026-12-02 `parallel-package-execution-in-affected-run`: `bounded-concurrency-package-runs-in-run-picked` over `strictly-sequential-package-execution`: "Parallelize multi-package execution in `runPicked` (`packages/metrics/src/affected-cli.ts`) via pure `planPackageRuns` and bounded `runWithConcurrency`, verified with property tests in `packages/metrics/src/tests/affected.test.ts`." (`root-config-reach-merge-probes-strict-lint-and-parallel-affected.json`)
+
+<a id="strict-boolean-guard-datalog-lint"></a>
+
+## strict-boolean-guard-datalog-lint
+
+Now: `detect-strict-boolean-guard-with-repo-read-in-analysis-lint`.
+
+- 2026-12-02 `strict-boolean-guard-datalog-lint`: `detect-strict-boolean-guard-with-repo-read-in-analysis-lint` over `discover-strict-boolean-guard-crashes-only-at-probe-runtime`: "Add a declarative Datalog lint rule `strict_boolean_guard` in `specs/analysis-lint.lion.json` (extracted to `packages/core/src/analysis/lint.ts` and registered in `packages/metrics/src/message-rules.json`) warning when strict `boolean/and` or `boolean/or` wraps both a file/collection guard and `repo/read`/`repo/json`, with property tests in `packages/core/src/analysis/tests/lint.test.ts`." (`root-config-reach-merge-probes-strict-lint-and-parallel-affected.json`)
 
 <a id="why-suspended-lambda-affected-only-and-docs-build"></a>
 

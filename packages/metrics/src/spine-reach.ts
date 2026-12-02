@@ -5,6 +5,7 @@
  * affected tests using Lion's iterative semi-join pushdown without hydrating
  * spilled spines into memory (`hydratedSpines.size === 0`).
  */
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
@@ -42,10 +43,31 @@ export interface SpilledReachIndex {
   readonly blockStore: BlockStore;
   readonly commit?: string;
   readonly db: LogicDatabase;
+  readonly fingerprint?: string;
   readonly repoTests: readonly string[];
   readonly spilledRelations: readonly string[];
   readonly testsMeta?: readonly ReachTestMeta[];
 }
+
+/** Deterministic content fingerprint of a `ReachMap` (commit + sorted test reach entries). */
+export const mapFingerprint = (map: ReachMap): string => {
+  const sorted = [...map.tests].sort(
+    (a, b) => Number(a.test > b.test) - Number(a.test < b.test)
+  );
+  return createHash("sha256")
+    .update(JSON.stringify({ commit: map.commit, tests: sorted }))
+    .digest("hex");
+};
+
+/** Returns true iff a persisted `LsmSpine` index matches `map`'s commit and content fingerprint. */
+export const isSpilledIndexFresh = (
+  index: Pick<SpilledReachIndex, "commit" | "fingerprint"> | undefined,
+  map: ReachMap
+): boolean =>
+  index !== undefined &&
+  index.commit === map.commit &&
+  index.fingerprint !== undefined &&
+  index.fingerprint === mapFingerprint(map);
 
 export interface SpilledReachResult {
   readonly hydratedSpines: number;
@@ -163,6 +185,7 @@ export const buildSpilledReachIndex = (
       blockStore,
       commit: map.commit,
       db,
+      fingerprint: mapFingerprint(map),
       repoTests,
       spilledRelations,
       testsMeta: map.tests.map((t) => ({
@@ -177,6 +200,7 @@ const META_FILE = "meta.json";
 
 interface PersistedReachMeta {
   readonly commit: string;
+  readonly fingerprint?: string;
   readonly repoTests: readonly string[];
   readonly spilledRelations: readonly string[];
   readonly testsMeta: readonly ReachTestMeta[];
@@ -215,6 +239,9 @@ export const saveSpilledReachIndex = (
     }
     const meta: PersistedReachMeta = {
       commit: map.commit,
+      ...(index.fingerprint === undefined
+        ? {}
+        : { fingerprint: index.fingerprint }),
       repoTests: index.repoTests,
       spilledRelations: index.spilledRelations,
       testsMeta: index.testsMeta ?? [],
@@ -255,6 +282,9 @@ export const loadSpilledReachIndex = (
       blockStore,
       commit: meta.commit,
       db,
+      ...(meta.fingerprint === undefined
+        ? {}
+        : { fingerprint: meta.fingerprint }),
       repoTests: meta.repoTests,
       spilledRelations: meta.spilledRelations,
       testsMeta: meta.testsMeta,

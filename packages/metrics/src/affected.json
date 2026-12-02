@@ -17,6 +17,7 @@
   ["relation", "mutation", ["mutation", "file"]],
   ["relation", "mutation_test", ["mutation", "test"]],
   ["relation", "new_file", ["file"]],
+  ["relation", "non_runtime_root_file", ["file"]],
 
   ["relation", "in_package", ["change", "file", "package"]],
   [
@@ -162,9 +163,13 @@
   [
     "fact",
     ["non_runtime_root", ["quote", "biome.jsonc"]],
+    ["non_runtime_root", ["quote", ".editorconfig"]],
     ["non_runtime_root", ["quote", ".gitattributes"]],
     ["non_runtime_root", ["quote", ".gitignore"]],
     ["non_runtime_root", ["quote", ".mcp.json"]],
+    ["non_runtime_root", ["quote", ".npmrc"]],
+    ["non_runtime_root", ["quote", ".prettierignore"]],
+    ["non_runtime_root", ["quote", ".vscodeignore"]],
     ["non_runtime_root", ["quote", "LICENSE"]],
     ["non_runtime_root", ["quote", "skills-lock.json"]],
     ["non_runtime_root", ["quote", "vitest.config.ts"]]

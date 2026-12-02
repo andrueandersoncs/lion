@@ -183,10 +183,10 @@ const unquoteString = (form: unknown): string | undefined => {
 };
 
 /**
- * Root-level non-runtime metadata/lint/editor files declared in `affected.json`
- * via `non_runtime_root` facts. Edits to these files do not trigger the
- * unmapped root-file blast radius (every test in the monorepo); tests that
- * explicitly read them or run `git` still run.
+ * Root-level non-runtime metadata/lint/editor files (such as `biome.jsonc`)
+ * declared in `affected.json` via `non_runtime_root` facts. Edits to these
+ * files do not trigger the unmapped root-file blast radius (every test in the
+ * monorepo); tests that explicitly read them or run `git` still run.
  */
 export const NON_RUNTIME_ROOT_FILES: readonly string[] = rules()
   .filter(
@@ -212,6 +212,11 @@ export const isRuntimeRootFile = (file: string): boolean =>
     file.endsWith(".md") ||
     NON_RUNTIME_ROOT_SET.has(file)
   );
+
+/** True when `file` is a root-level non-runtime file (Markdown or lint/editor config like `biome.jsonc`). */
+export const isNonRuntimeRootFile = (file: string): boolean =>
+  !file.includes("/") &&
+  (file.endsWith(".md") || NON_RUNTIME_ROOT_SET.has(file));
 
 const GLOBAL_ROOT_SCRIPTS = new Set([
   "build",
@@ -625,12 +630,14 @@ export const programOf = (
     c.files.filter((f) => !wholeOf(c).includes(f));
   const touchedFiles = new Set(asked.flatMap(touchedOf));
   const held = map.files === undefined ? undefined : new Set(map.files);
-  const newFiles = [
+  const allFiles = [
     ...new Set([
       ...asked.flatMap((c) => c.files),
       ...mutations.map((m) => m.file),
     ]),
-  ].filter((f) => held !== undefined && !held.has(f));
+  ];
+  const newFiles = allFiles.filter((f) => held !== undefined && !held.has(f));
+  const nonRuntimeRoots = allFiles.filter(isNonRuntimeRootFile);
   return [
     "begin",
     ...rules(),
@@ -687,6 +694,10 @@ export const programOf = (
     ...fact(
       "new_file",
       newFiles.map((f) => [f])
+    ),
+    ...fact(
+      "non_runtime_root_file",
+      nonRuntimeRoots.map((f) => [f])
     ),
     ...fact(
       "scoped_root",

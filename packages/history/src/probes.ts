@@ -18,7 +18,14 @@
  * that fails, or gives anything else, has answered nothing, and the build
  * reports it.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
@@ -198,6 +205,146 @@ export const readProbes = (
     }
   }
   return probes;
+};
+
+/** Stable unique key for a probe: `feature:<name>` or `case:<name>`. */
+export const probeKey = (probe: Probe): string =>
+  isFeature(probe) ? `feature:${probe.feature}` : `case:${probe.case}`;
+
+/** Per-area filename under `history/research/probes/` for a probe. */
+export const probeAreaFile = (probe: Probe): string =>
+  isFeature(probe) ? "features.json" : `${probe.area || "misc"}.json`;
+
+/**
+ * Purely merges incoming probes (both `case:` and `feature:`) into per-area
+ * probe files: adds missing probes to their area file and updates existing
+ * probes whose definition changed relative to `baseByKey` (or unconditionally
+ * when `baseByKey` is omitted).
+ */
+export const mergeProbeSets = (
+  existingByFile: ReadonlyMap<string, readonly Probe[]>,
+  incoming: readonly Probe[],
+  baseByKey?: ReadonlyMap<string, Probe>
+): {
+  readonly added: number;
+  readonly files: Map<string, Probe[]>;
+  readonly updated: number;
+} => {
+  const files = new Map<string, Probe[]>();
+  const existingKeys = new Set<string>();
+  for (const [file, list] of existingByFile) {
+    files.set(file, [...list]);
+    for (const probe of list) {
+      existingKeys.add(probeKey(probe));
+    }
+  }
+  const incomingUpdates = new Map<string, Probe>();
+  const incomingAdditions: Probe[] = [];
+  for (const probe of incoming) {
+    const key = probeKey(probe);
+    if (!existingKeys.has(key)) {
+      incomingAdditions.push(probe);
+      existingKeys.add(key);
+    } else if (
+      baseByKey === undefined ||
+      JSON.stringify(baseByKey.get(key)) !== JSON.stringify(probe)
+    ) {
+      incomingUpdates.set(key, probe);
+    }
+  }
+  let updated = 0;
+  for (const [file, list] of files) {
+    files.set(
+      file,
+      list.map((probe) => {
+        const replacement = incomingUpdates.get(probeKey(probe));
+        if (
+          replacement !== undefined &&
+          JSON.stringify(replacement) !== JSON.stringify(probe)
+        ) {
+          updated += 1;
+          return replacement;
+        }
+        return probe;
+      })
+    );
+  }
+  let added = 0;
+  for (const probe of incomingAdditions) {
+    const file = probeAreaFile(probe);
+    const list = files.get(file) ?? [];
+    list.push(probe);
+    files.set(file, list);
+    added += 1;
+  }
+  return { added, files, updated };
+};
+
+const readGitJsonProbes = (
+  repository: string,
+  ref: string,
+  relPath: string
+): Probe[] | undefined => {
+  const ran = spawnSync("git", ["show", `${ref}:${relPath}`], {
+    cwd: repository,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (ran.status !== 0) {
+    return undefined;
+  }
+  const parsed = JSON.parse(ran.stdout) as unknown;
+  return Array.isArray(parsed) ? (parsed as Probe[]) : undefined;
+};
+
+/**
+ * Merges legacy monolithic `history/research/probes.json` from git `ref` into
+ * per-area `history/research/probes/*.json` files, optionally comparing against
+ * `baseRef` (defaults to `git merge-base HEAD <ref>`) so only probes added or
+ * modified on `ref` overwrite local entries.
+ */
+export const mergeProbesFromRef = (
+  repository: string,
+  ref: string,
+  baseRef?: string,
+  folder: string = RESEARCH
+): { readonly added: number; readonly updated: number } => {
+  const relLegacy = `${folder}/probes.json`;
+  const incoming = readGitJsonProbes(repository, ref, relLegacy);
+  if (incoming === undefined) {
+    return { added: 0, updated: 0 };
+  }
+  const mergeBase =
+    baseRef ??
+    spawnSync("git", ["merge-base", "HEAD", ref], {
+      cwd: repository,
+      encoding: "utf8",
+    }).stdout.trim();
+  const baseProbes =
+    mergeBase.length > 0
+      ? readGitJsonProbes(repository, mergeBase, relLegacy)
+      : undefined;
+  const baseByKey =
+    baseProbes === undefined
+      ? undefined
+      : new Map(baseProbes.map((p) => [probeKey(p), p] as const));
+
+  const dir = join(repository, folder, "probes");
+  mkdirSync(dir, { recursive: true });
+  const existingByFile = new Map<string, readonly Probe[]>();
+  for (const name of readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()) {
+    const parsed = JSON.parse(readFileSync(join(dir, name), "utf8")) as Probe[];
+    if (Array.isArray(parsed)) {
+      existingByFile.set(name, parsed);
+    }
+  }
+  const merged = mergeProbeSets(existingByFile, incoming, baseByKey);
+  for (const [file, list] of merged.files) {
+    writeFileSync(join(dir, file), `${JSON.stringify(list, null, 2)}\n`);
+  }
+  return { added: merged.added, updated: merged.updated };
 };
 
 /**

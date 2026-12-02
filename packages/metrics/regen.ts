@@ -42,10 +42,26 @@ if (resolveGenerated) {
     console.error("Failed to inspect unmerged git paths.");
     process.exit(diff.status ?? 1);
   }
-  const conflicted = diff.stdout
+  let conflicted = diff.stdout
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
+  if (conflicted.includes("history/research/probes.json")) {
+    const incomingRef =
+      spawnSync("git", ["rev-parse", "--verify", "MERGE_HEAD"], {
+        cwd: REPOSITORY,
+        encoding: "utf8",
+      }).status === 0
+        ? "MERGE_HEAD"
+        : "REBASE_HEAD";
+    console.log(
+      `Folding conflicted legacy history/research/probes.json from ${incomingRef} into history/research/probes/*.json...`
+    );
+    runStep("bun", ["run", "history", "merge-probes", incomingRef]);
+    runStep("git", ["rm", "-f", "history/research/probes.json"]);
+    runStep("git", ["add", "history/research/probes"]);
+    conflicted = conflicted.filter((f) => f !== "history/research/probes.json");
+  }
   const generatedTargets = generatedPathsOf(REPOSITORY);
   const { generated, handwritten } = classifyConflicts(
     conflicted,

@@ -7,10 +7,11 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary } from "effect";
 import { computeSharedVitestConfig } from "../../../../vitest.shared.ts";
-import { expandSpecTargets, mapPackagesOf } from "../../affected.ts";
+import { parseAffectedArgs } from "../../affected.ts";
 import { resolveSpecArgs, selectSpecs } from "../../extract.ts";
 import { formatReanchorReport } from "../../mutate.ts";
 import type { ReachMap } from "../affected.ts";
+import { expandSpecTargets, mapPackagesOf } from "../affected-cli.ts";
 import { REPOSITORY } from "../sources.ts";
 import { between, element, word } from "./generators.ts";
 
@@ -76,6 +77,12 @@ describe("metrics CLI entrypoints (affected.ts & extract.ts)", () => {
       };
       expect([...mapPackagesOf(reachMap)].sort()).toEqual(
         [...new Set(pkgs)].sort()
+      );
+      expect(parseAffectedArgs(["--run", "--only", "a.test.ts"])).toMatchObject(
+        {
+          only: "a.test.ts",
+          run: true,
+        }
       );
     }
   );

@@ -393,7 +393,7 @@
         "src",
         [
           "repo/read",
-          "packages/metrics/affected.ts"
+          "packages/metrics/src/affected-cli.ts"
         ]
       ],
       [

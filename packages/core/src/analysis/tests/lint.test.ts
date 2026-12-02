@@ -179,4 +179,52 @@ describe("the lint of a list written as a call", () => {
       }),
     { arbitrary: { runs: 40 } }
   );
+
+  it.effect.prop(
+    "strict-boolean-guard warns iff eager boolean/and or boolean/or wraps both a guard op and repo/read or repo/json",
+    {
+      comb: Arbitrary.schema(
+        Schema.Literals(["boolean/and", "boolean/or", "and", "or"])
+      ),
+      guardOp: Arbitrary.schema(
+        Schema.Literals([
+          "repo/files",
+          "array/length",
+          "array/empty?",
+          "array/includes?",
+          "none",
+        ])
+      ),
+      quoted: boolean,
+      readOp: Arbitrary.schema(
+        Schema.Literals(["repo/read", "repo/json", "none"])
+      ),
+    },
+    ({ comb, guardOp, quoted, readOp }) =>
+      Effect.gen(function* () {
+        const guardExprMap: Record<typeof guardOp, unknown> = {
+          "array/empty?": ["array/empty?", "xs"],
+          "array/includes?": ["array/includes?", "xs", "a.ts"],
+          "array/length": ["array/length", "xs"],
+          none: ["=", 1, 1],
+          "repo/files": ["repo/files", "a.ts"],
+        };
+        const guardExpr = guardExprMap[guardOp];
+        const readExpr =
+          readOp === "none"
+            ? ["string/includes", "txt", "ok"]
+            : ["string/includes", [readOp, "a.ts"], "ok"];
+        const expr = [comb, guardExpr, readExpr];
+        const program = quoted ? ["quote", expr] : expr;
+        const linted = yield* lint(program);
+        const flagged = linted.some((item) =>
+          item.warning.includes("strict-boolean-guard")
+        );
+        const isEager = comb === "boolean/and" || comb === "boolean/or";
+        expect(flagged).toBe(
+          !quoted && isEager && guardOp !== "none" && readOp !== "none"
+        );
+      }),
+    { arbitrary: { runs: 50 } }
+  );
 });
