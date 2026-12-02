@@ -6,6 +6,7 @@
  * - [prove] Z-set weight cancellation, retraction non-positivity, and live-weight non-negativity hold for all integers w, d (proved: true, proof/valid?: true)
  * - [prove] LSM configuration clamps enforce lower bounds (1, 2, 1) and are idempotent for all integers m, c, b (proved: true, proof/valid?: true)
  * - [prove] Pushdown probe budget preserves single-candidate bounds and flush/compaction triggers are monotone (proved: true, proof/valid?: true)
+ * - [prove] zoneMayOverlap and zoneContainsPoint never produce false negatives for any shared integer witness (proved: true, proof/valid?: true)
  */
 
 /** Clamps the LSM memtable flush limit to at least 1 entry. */
@@ -43,3 +44,11 @@ export const shouldCompactRuns = (runCount: number, threshold: number): boolean 
 /** True when expanding `currentProbes` by `candidates` stays within `maxProbes`. */
 export const probeBudgetFits = (currentProbes: number, candidates: number, maxProbes: number): boolean =>
   (currentProbes * candidates) <= maxProbes;
+
+/** True when a run's numeric min/max zone `[zoneMin, zoneMax]` can overlap query interval `[queryMin, queryMax]`. */
+export const zoneMayOverlap = (zoneMin: number, zoneMax: number, queryMin: number, queryMax: number): boolean =>
+  (zoneMin <= queryMax) && (queryMin <= zoneMax);
+
+/** True when a numeric point `value` lies within a run's `[zoneMin, zoneMax]` zone map. */
+export const zoneContainsPoint = (zoneMin: number, zoneMax: number, value: number): boolean =>
+  zoneMayOverlap(zoneMin, zoneMax, value, value);

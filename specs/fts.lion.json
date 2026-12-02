@@ -780,6 +780,20 @@
         ],
         ["return", ["describeOneRelation", "database", "relation", "options"]]
       ]
+    },
+    {
+      "name": "searchFulltext",
+      "doc": "Alias for `searchRelation` (opt-in multi-column full-text search with exact integer TF-IDF scoring and `[[term]]` snippets).",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relationName", "string"],
+        ["queryText", "string"],
+        ["options", "SearchRelationOptions", {}]
+      ],
+      "returns": "Effect.Effect<readonly FtsSearchHit[], LogicError>",
+      "body": ["searchRelation", "database", "relationName", "queryText", "options"]
     }
   ],
   "theorems": []

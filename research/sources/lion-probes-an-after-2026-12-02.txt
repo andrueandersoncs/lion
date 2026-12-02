@@ -1,0 +1,88 @@
+Lion host verification probe for AlexNot adopted capabilities, 2026-12-02.
+
+{
+  "agent_contract_5phase": {
+    "refines": true,
+    "valid": true
+  },
+  "agent_act_order": [
+    "codelet:eq-solver",
+    "infer"
+  ],
+  "agent_codelets_delivered": [
+    {
+      "codelet": "eq-solver",
+      "content": "x=8",
+      "priority": 90,
+      "topic": "linear",
+      "turnSeq": 1
+    }
+  ],
+  "agent_advisory_notes": [
+    {
+      "id": "note:codelet:eq-solver:1",
+      "topic": "codelet:eq-solver",
+      "content": "reflex:eq-solver:solve 2x+3=19"
+    }
+  ],
+  "codelet_credit": {
+    "recommendation": "keep",
+    "accuracyLift": 1,
+    "heldOutLift": 1,
+    "tokenReductionRate": 0.5853658536585366
+  },
+  "bongard_top_rule": [
+    "rule",
+    [
+      "moved_up",
+      "?id"
+    ],
+    [
+      "shape",
+      "?id",
+      "?shadow_twins",
+      "?_"
+    ],
+    [
+      "=",
+      "?shadow_twins",
+      1
+    ]
+  ],
+  "bongard_pruned_specializations": 1,
+  "bongard_tested_candidates": 5,
+  "bongard_ood_divergence": {
+    "distinguishingInput": {
+      "?w": 2,
+      "?c": 1
+    },
+    "equivalent": false,
+    "proofValid": false
+  },
+  "bayesian_posterior_abstain": {
+    "action": "abstain",
+    "divergenceDetected": true,
+    "outOfModelMass": 0.0243
+  },
+  "evolution_best": {
+    "ast": [
+      "number/add",
+      [
+        "number/multiply",
+        "x",
+        2
+      ],
+      3
+    ],
+    "solvedAll": true,
+    "totalSteps": 8,
+    "evaluatedCount": 5
+  },
+  "ast_condensation": {
+    "abstractionCount": 1,
+    "nodesBefore": 37,
+    "nodesAfter": 35,
+    "verificationPassed": true,
+    "quoteUntouched": true
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "title": "Scale shared Vitest testTimeout under host CPU load, read policy thresholds dynamically in tests, and add bun run mutate --reanchor",
+  "context": "Three friction points surfaced during multi-worktree development: (1) vitest.shared.ts throttled maxWorkers when host CPU load exceeded 1.5x core count, yet kept a fixed 120_000 ms testTimeout, causing tests like packages/history/src/tests/repository.test.ts to flake under 40x+ concurrent worktree load; (2) packages/metrics/src/tests/policy.test.ts duplicated magic threshold constants (complexity_ceiling 14, spec_coverage_floor 37/379/110, and previously mutation_stale_ceiling 353) instead of reading them from policy/repo-invariants.json; and (3) packages/metrics/mutate.ts lacked a --reanchor mode to automatically apply reanchorMutation() to formatting-drift anchors and report remaining structurally-refactored stale mutations alongside their source specs.",
+  "decision": "Resolve all three cleanly. First, export computeSharedVitestConfig() from vitest.shared.ts so sharedVitestTestConfig() scales testTimeout upward monotonically under host CPU load (up to 3x baseTimeoutMs when load exceeds core count) alongside maxWorkers throttling, and test it with properties. Second, export readPolicyThresholds() from packages/metrics/src/policy.ts and use it across packages/metrics/src/tests/policy.test.ts so tightening any ceiling or floor in policy/repo-invariants.json never breaks duplicated test constants. Third, add applyReanchorsToSource() and planMutationReanchors() in packages/metrics/src/mutation.ts, wire --reanchor (and --write) into packages/metrics/mutate.ts with an import.meta.main guard, and cover mutate.ts in packages/metrics/src/tests/metrics-cli.test.ts so mutate.ts is also directly reached in the reach map.",
+  "consequences": "Every workspace package inherits load-resilient Vitest timeouts automatically under heavy concurrent worktree load; policy threshold ratchets in policy/repo-invariants.json stay single-source-of-truth with zero duplicated constants in policy.test.ts; and bun run mutate --reanchor gives a one-command workflow for auto-recovering formatting-drift anchors and listing remaining structurally moved mutations with their Lion spec links.",
+  "alternatives": [
+    {
+      "option": "Add manual per-file timeout overrides to repository.test.ts and other slow tests individually",
+      "rejected": "Duplicates load-scaling logic across packages instead of fixing the single shared vitest.shared.ts config."
+    },
+    {
+      "option": "Keep re-anchoring mutations with one-off inline scripts",
+      "rejected": "Leaves no repeatable CLI workflow or property-tested AST updater for future spec extractions."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Resolve all three cleanly. First, export computeSharedVitestConfig() from vitest.shared.ts so sharedVitestTestConfig() scales testTimeout upward monotonically under host CPU load (up to 3x baseTimeoutMs when load exceeds core count) alongside maxWorkers throttling, and test it with properties. Second, export readPolicyThresholds() from packages/metrics/src/policy.ts and use it across packages/metrics/src/tests/policy.test.ts so tightening any ceiling or floor in policy/repo-invariants.json never breaks duplicated test constants. Third, add applyReanchorsToSource() and planMutationReanchors() in packages/metrics/src/mutation.ts, wire --reanchor (and --write) into packages/metrics/mutate.ts with an import.meta.main guard, and cover mutate.ts in packages/metrics/src/tests/metrics-cli.test.ts so mutate.ts is also directly reached in the reach map.",
+      "says": {
+        "decision": "vitest-load-timeout-policy-thresholds-and-mutate-reanchor",
+        "chose": "shared-vitest-load-timeout-dynamic-policy-thresholds-and-mutate-reanchor-cli",
+        "over": [
+          "per-file-manual-test-timeouts",
+          "one-off-reanchor-scripts"
+        ],
+        "area": "metrics",
+        "because": "scaling testTimeout once in vitest.shared.ts protects every workspace package under CPU contention, readPolicyThresholds eliminates duplicated magic constants in policy tests, and mutate --reanchor turns formatting-drift recovery into a tested CLI command"
+      }
+    },
+    {
+      "quote": "First, export computeSharedVitestConfig() from vitest.shared.ts so sharedVitestTestConfig() scales testTimeout upward monotonically under host CPU load (up to 3x baseTimeoutMs when load exceeds core count) alongside maxWorkers throttling, and test it with properties.",
+      "says": {
+        "rule": "vitest-shared-scales-timeout-under-cpu-load",
+        "holds": true,
+        "statement": "vitest.shared.ts exports computeSharedVitestConfig() and scales testTimeout monotonically under host CPU load alongside maxWorkers throttling.",
+        "area": "tests",
+        "predicts": [
+          {
+            "behavior": "vitest-shared-load-scaled-timeout",
+            "is": "load-scaled"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Second, export readPolicyThresholds() from packages/metrics/src/policy.ts and use it across packages/metrics/src/tests/policy.test.ts so tightening any ceiling or floor in policy/repo-invariants.json never breaks duplicated test constants.",
+      "says": {
+        "rule": "policy-tests-read-thresholds-dynamically",
+        "holds": true,
+        "statement": "packages/metrics/src/policy.ts exports readPolicyThresholds() and packages/metrics/src/tests/policy.test.ts uses it for complexity_ceiling, spec_coverage_floor, and mutation_stale_ceiling.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "policy-test-dynamic-thresholds",
+            "is": "dynamic"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Third, add applyReanchorsToSource() and planMutationReanchors() in packages/metrics/src/mutation.ts, wire --reanchor (and --write) into packages/metrics/mutate.ts with an import.meta.main guard, and cover mutate.ts in packages/metrics/src/tests/metrics-cli.test.ts so mutate.ts is also directly reached in the reach map.",
+      "says": {
+        "feature": "mutate-reanchor-option",
+        "kind": "option",
+        "present": true
+      }
+    },
+    {
+      "quote": "Third, add applyReanchorsToSource() and planMutationReanchors() in packages/metrics/src/mutation.ts, wire --reanchor (and --write) into packages/metrics/mutate.ts with an import.meta.main guard, and cover mutate.ts in packages/metrics/src/tests/metrics-cli.test.ts so mutate.ts is also directly reached in the reach map.",
+      "says": {
+        "rule": "mutate-cli-supports-reanchor-mode",
+        "holds": true,
+        "statement": "bun run mutate --reanchor inspects stale mutations via planMutationReanchors() and optionally rewrites formatting-drift anchors via applyReanchorsToSource() with --write.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "mutate-reanchor-cli-mode",
+            "is": "supported"
+          }
+        ]
+      }
+    }
+  ]
+}

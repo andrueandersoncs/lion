@@ -470,3 +470,7 @@ export const describeRelation = (database: LogicDatabase, relationName?: string,
   }
   return describeOneRelation(database, relation, options);
 });
+
+/** Alias for `searchRelation` (opt-in multi-column full-text search with exact integer TF-IDF scoring and `[[term]]` snippets). */
+export const searchFulltext = (database: LogicDatabase, relationName: string, queryText: string, options: SearchRelationOptions = {  }): Effect.Effect<readonly FtsSearchHit[], LogicError> =>
+  searchRelation(database, relationName, queryText, options);

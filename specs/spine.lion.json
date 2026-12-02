@@ -79,6 +79,8 @@
         "retractWeightDelta",
         "shouldCompactRuns",
         "shouldFlushMemtable",
+        "zoneContainsPoint",
+        "zoneMayOverlap",
         "zsetWeightStep"
       ]
     },
@@ -88,15 +90,24 @@
         "getOrSet",
         "valueKey"
       ]
+    },
+    {
+      "from": "@/numbers/exact",
+      "names": [
+        "isNumber",
+        "toNearest"
+      ]
     }
   ],
   "interfaces": {
     "SpineEntry": "{\n  readonly tuple: Tuple;\n  readonly weight: number;\n}",
     "SpineOptions": "{\n  /** Merge runs automatically once `runCount >= compactionThreshold` (default 4). */\n  readonly compactionThreshold?: number;\n  /** Maximum Prolly blocks kept resident in the LRU cache (default 256). */\n  readonly maxCachedBlocks?: number;\n  /** Flush the memtable once it holds this many distinct keys (default 256). */\n  readonly memtableLimit?: number;\n  /** Chunk sizing options forwarded to the underlying Prolly SST runs. */\n  readonly prollyOptions?: ProllyOptions;\n}",
     "SpineStats": "{\n  readonly cache: BlockCacheStats;\n  readonly indexCount: number;\n  readonly memtableSize: number;\n  readonly runCount: number;\n  readonly totalRunEntries: number;\n}",
-    "SpineManifest": "{\n  readonly kind: \"lion-spine-manifest\";\n  readonly runs: readonly ProllyRoot[];\n  readonly version: 1;\n}",
+    "SpineManifest": "{\n  readonly kind: \"lion-spine-manifest\";\n  readonly runMeta?: Readonly<Record<string, SpineRunMeta>>;\n  readonly runs: readonly ProllyRoot[];\n  readonly version: 1;\n}",
     "private:EncodedSpineRow": "{\n  readonly k: string;\n  readonly t: unknown;\n  readonly w: number;\n}",
-    "private:MemRow": "{\n  readonly tuple: Tuple;\n  weight: number;\n}"
+    "private:MemRow": "{\n  readonly tuple: Tuple;\n  weight: number;\n}",
+    "SpineZoneMap": "{\n  readonly max: number;\n  readonly min: number;\n}",
+    "SpineRunMeta": "{\n  readonly bloom: readonly number[];\n  readonly bloomBits: number;\n  readonly zoneMaps: Readonly<Record<string, SpineZoneMap>>;\n}"
   },
   "constants": [
     {
@@ -116,6 +127,27 @@
       "export": false,
       "runtimeOnly": true,
       "value": 256
+    },
+    {
+      "name": "BLOOM_BITS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 256
+    },
+    {
+      "name": "BLOOM_SEEDS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "array/make",
+          17,
+          131,
+          257
+        ],
+        "const"
+      ]
     }
   ],
   "classes": [
@@ -143,6 +175,14 @@
           "type": "ProllyRoot[]",
           "init": [
             "array/make"
+          ]
+        },
+        {
+          "name": "runMeta",
+          "modifiers": "private readonly",
+          "init": [
+            "new",
+            "Map<string, SpineRunMeta>"
           ]
         },
         {
@@ -681,9 +721,23 @@
               "define",
               "entries",
               [
-                "array/make"
-              ],
-              "ProllyEntry[]"
+                "as",
+                [
+                  "array/make"
+                ],
+                "ProllyEntry[]"
+              ]
+            ],
+            [
+              "define",
+              "kept",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "(readonly [string, MemRow])[]"
+              ]
             ],
             [
               "for-of",
@@ -734,24 +788,35 @@
                         ]
                       ]
                     ]
+                  ],
+                  [
+                    ".call",
+                    "kept",
+                    "push",
+                    [
+                      "array/make",
+                      "key",
+                      "row"
+                    ]
                   ]
                 ]
               ]
             ],
             [
-              "return",
+              "if",
               [
-                "cond",
+                "=",
                 [
-                  [
-                    "=",
-                    [
-                      ".",
-                      "entries",
-                      "length"
-                    ],
-                    0
-                  ],
+                  ".",
+                  "entries",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "begin",
+                [
+                  "return",
                   [
                     ".call",
                     "Effect",
@@ -760,21 +825,62 @@
                       "undefined"
                     ]
                   ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "meta",
+              [
+                "buildRunMeta",
+                "kept"
+              ]
+            ],
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "map",
+                [
+                  "buildProllyTree",
+                  "entries",
+                  [
+                    ".",
+                    "this",
+                    "cache"
+                  ],
+                  [
+                    ".",
+                    "this",
+                    "prollyOptions"
+                  ]
                 ],
                 [
-                  "else",
+                  "lambda",
                   [
-                    "buildProllyTree",
-                    "entries",
+                    "root"
+                  ],
+                  [
+                    "begin",
                     [
-                      ".",
-                      "this",
-                      "cache"
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "runMeta"
+                      ],
+                      "set",
+                      [
+                        ".",
+                        "root",
+                        "hash"
+                      ],
+                      "meta"
                     ],
                     [
-                      ".",
-                      "this",
-                      "prollyOptions"
+                      "return",
+                      "root"
                     ]
                   ]
                 ]
@@ -1190,6 +1296,54 @@
                     ".",
                     "this",
                     "runs"
+                  ],
+                  [
+                    "define",
+                    "meta",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "runMeta"
+                      ],
+                      "get",
+                      [
+                        ".",
+                        "run",
+                        "hash"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        "not",
+                        [
+                          "=",
+                          "meta",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          "bloomMayContain",
+                          "meta",
+                          "key"
+                        ]
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "continue"
+                      ]
+                    ]
                   ],
                   [
                     "define",
@@ -1797,38 +1951,434 @@
                         "run"
                       ],
                       [
-                        ".call",
-                        "Effect",
-                        "flatMap",
+                        "cond",
                         [
-                          ".call",
-                          "this",
-                          "ensureIndexRun",
-                          "indexKey",
-                          "positions",
-                          "run"
-                        ],
-                        [
-                          "lambda",
                           [
-                            "idxRun"
+                            "not",
+                            [
+                              "runMayMatchPositions",
+                              [
+                                ".call",
+                                [
+                                  ".",
+                                  "this",
+                                  "runMeta"
+                                ],
+                                "get",
+                                [
+                                  ".",
+                                  "run",
+                                  "hash"
+                                ]
+                              ],
+                              "positions",
+                              "values"
+                            ]
                           ],
                           [
-                            "scanProllyRange",
-                            "idxRun",
+                            ".call",
+                            "Effect",
+                            "succeed",
+                            [
+                              "array/make"
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            ".call",
+                            "Effect",
+                            "flatMap",
+                            [
+                              ".call",
+                              "this",
+                              "ensureIndexRun",
+                              "indexKey",
+                              "positions",
+                              "run"
+                            ],
+                            [
+                              "lambda",
+                              [
+                                "idxRun"
+                              ],
+                              [
+                                "scanProllyRange",
+                                "idxRun",
+                                [
+                                  ".",
+                                  "this",
+                                  "cache"
+                                ],
+                                [
+                                  "object/spread",
+                                  [
+                                    "kv",
+                                    "prefix",
+                                    "scanPrefix"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    [
+                      "entriesToLive",
+                      "acc"
+                    ],
+                    "map",
+                    [
+                      "lambda",
+                      [
+                        "entry"
+                      ],
+                      [
+                        ".",
+                        "entry",
+                        "tuple"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "doc": "Numeric range lookup over column `position` in `[min, max]`, skipping flushed runs whose column min/max zone map cannot overlap.",
+          "name": "rangeLookup",
+          "params": [
+            [
+              "position",
+              "number"
+            ],
+            [
+              "min",
+              "number | undefined",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "max",
+              "number | undefined",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          "returns": "Effect.Effect<readonly Tuple[], LogicError>",
+          "body": [
+            "begin",
+            [
+              "define",
+              "qMin",
+              [
+                "??",
+                "min",
+                [
+                  ".",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "NEGATIVE_INFINITY"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qMax",
+              [
+                "??",
+                "max",
+                [
+                  ".",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "POSITIVE_INFINITY"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "colKey",
+              [
+                "template",
+                "position"
+              ]
+            ],
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "acc",
+                  [
+                    "new",
+                    "Map<string, MemRow>"
+                  ]
+                ],
+                [
+                  "for-of",
+                  [
+                    "key",
+                    "row"
+                  ],
+                  [
+                    ".",
+                    "this",
+                    "memtable"
+                  ],
+                  [
+                    "define",
+                    "val",
+                    [
+                      "index",
+                      [
+                        ".",
+                        "row",
+                        "tuple"
+                      ],
+                      "position"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        "isNumber",
+                        "val"
+                      ],
+                      [
+                        "zoneMayOverlap",
+                        [
+                          "toNearest",
+                          "val"
+                        ],
+                        [
+                          "toNearest",
+                          "val"
+                        ],
+                        "qMin",
+                        "qMax"
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        ".call",
+                        "acc",
+                        "set",
+                        "key",
+                        [
+                          "object/spread",
+                          [
+                            "kv",
+                            "tuple",
+                            [
+                              ".",
+                              "row",
+                              "tuple"
+                            ]
+                          ],
+                          [
+                            "kv",
+                            "weight",
+                            [
+                              ".",
+                              "row",
+                              "weight"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "run",
+                  [
+                    ".",
+                    "this",
+                    "runs"
+                  ],
+                  [
+                    "define",
+                    "zm",
+                    [
+                      "index",
+                      [
+                        "??",
+                        [
+                          "?.",
+                          [
+                            ".call",
                             [
                               ".",
                               "this",
-                              "cache"
+                              "runMeta"
                             ],
+                            "get",
                             [
-                              "object/spread",
-                              [
-                                "kv",
-                                "prefix",
-                                "scanPrefix"
-                              ]
+                              ".",
+                              "run",
+                              "hash"
                             ]
+                          ],
+                          "zoneMaps"
+                        ],
+                        [
+                          "object/spread"
+                        ]
+                      ],
+                      "colKey"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        "not",
+                        [
+                          "=",
+                          "zm",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          "zoneMayOverlap",
+                          [
+                            ".",
+                            "zm",
+                            "min"
+                          ],
+                          [
+                            ".",
+                            "zm",
+                            "max"
+                          ],
+                          "qMin",
+                          "qMax"
+                        ]
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "continue"
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "entries",
+                    [
+                      "yield*",
+                      [
+                        "readProllyEntries",
+                        "run",
+                        [
+                          ".",
+                          "this",
+                          "cache"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "for-of",
+                    "entry",
+                    "entries",
+                    [
+                      "define",
+                      "decoded",
+                      [
+                        "yield*",
+                        [
+                          "decodeRow",
+                          [
+                            ".",
+                            "entry",
+                            "value"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "val",
+                      [
+                        "index",
+                        [
+                          ".",
+                          "decoded",
+                          "tuple"
+                        ],
+                        "position"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          "isNumber",
+                          "val"
+                        ],
+                        [
+                          "zoneMayOverlap",
+                          [
+                            "toNearest",
+                            "val"
+                          ],
+                          [
+                            "toNearest",
+                            "val"
+                          ],
+                          "qMin",
+                          "qMax"
+                        ]
+                      ],
+                      [
+                        "begin",
+                        [
+                          "mergeWeight",
+                          "acc",
+                          [
+                            ".",
+                            "decoded",
+                            "key"
+                          ],
+                          [
+                            ".",
+                            "decoded",
+                            "tuple"
+                          ],
+                          [
+                            ".",
+                            "decoded",
+                            "weight"
                           ]
                         ]
                       ]
@@ -1912,6 +2462,57 @@
               ]
             ],
             [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "manifest",
+                    "runMeta"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "for-of",
+                  [
+                    "hash",
+                    "meta"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "entries",
+                    [
+                      ".",
+                      "manifest",
+                      "runMeta"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "spine",
+                      "runMeta"
+                    ],
+                    "set",
+                    "hash",
+                    "meta"
+                  ]
+                ]
+              ]
+            ],
+            [
               "return",
               "spine"
             ]
@@ -1947,6 +2548,23 @@
                         "as",
                         "lion-spine-manifest",
                         "const"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "runMeta",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Object"
+                        ],
+                        "fromEntries",
+                        [
+                          ".",
+                          "this",
+                          "runMeta"
+                        ]
                       ]
                     ],
                     [
@@ -2054,6 +2672,675 @@
     }
   ],
   "functions": [
+    {
+      "name": "runMayMatchPositions",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "meta",
+          "SpineRunMeta | undefined"
+        ],
+        [
+          "positions",
+          "readonly number[]"
+        ],
+        [
+          "values",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "meta",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "for",
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "positions",
+              "length"
+            ]
+          ],
+          [
+            "set!",
+            "i",
+            [
+              "number/add",
+              "i",
+              1
+            ]
+          ],
+          [
+            "define",
+            "pos",
+            [
+              "as",
+              [
+                "index",
+                "positions",
+                "i"
+              ],
+              "number"
+            ]
+          ],
+          [
+            "define",
+            "val",
+            [
+              "index",
+              "values",
+              "i"
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "bloomMayContain",
+                "meta",
+                [
+                  "template",
+                  "pos",
+                  [
+                    "quote",
+                    ":"
+                  ],
+                  [
+                    "valueKey",
+                    "val"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                false
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "isNumber",
+              "val"
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "zm",
+                [
+                  "index",
+                  [
+                    ".",
+                    "meta",
+                    "zoneMaps"
+                  ],
+                  [
+                    "template",
+                    "pos"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "zm",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "zoneContainsPoint",
+                      [
+                        ".",
+                        "zm",
+                        "min"
+                      ],
+                      [
+                        ".",
+                        "zm",
+                        "max"
+                      ],
+                      [
+                        "toNearest",
+                        "val"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    false
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "buildRunMeta",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "rows",
+          "readonly (readonly [string, MemRow])[]"
+        ]
+      ],
+      "returns": "SpineRunMeta",
+      "body": [
+        "begin",
+        [
+          "define",
+          "words",
+          [
+            ".call",
+            [
+              "new",
+              "Array<number>",
+              [
+                "number/divide",
+                "BLOOM_BITS",
+                32
+              ]
+            ],
+            "fill",
+            0
+          ]
+        ],
+        [
+          "define",
+          "zoneMaps",
+          [
+            "as",
+            [
+              "object/spread"
+            ],
+            "Record<string, SpineZoneMap>"
+          ]
+        ],
+        [
+          "for-of",
+          [
+            "key",
+            "row"
+          ],
+          "rows",
+          [
+            "bloomAdd",
+            "words",
+            "BLOOM_BITS",
+            "key"
+          ],
+          [
+            "for",
+            [
+              "let",
+              "i",
+              0
+            ],
+            [
+              "number/lessThan",
+              "i",
+              [
+                ".",
+                [
+                  ".",
+                  "row",
+                  "tuple"
+                ],
+                "length"
+              ]
+            ],
+            [
+              "set!",
+              "i",
+              [
+                "number/add",
+                "i",
+                1
+              ]
+            ],
+            [
+              "define",
+              "val",
+              [
+                "index",
+                [
+                  ".",
+                  "row",
+                  "tuple"
+                ],
+                "i"
+              ]
+            ],
+            [
+              "bloomAdd",
+              "words",
+              "BLOOM_BITS",
+              [
+                "template",
+                "i",
+                [
+                  "quote",
+                  ":"
+                ],
+                [
+                  "valueKey",
+                  "val"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "isNumber",
+                "val"
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "num",
+                  [
+                    "toNearest",
+                    "val"
+                  ]
+                ],
+                [
+                  "define",
+                  "colKey",
+                  [
+                    "template",
+                    "i"
+                  ]
+                ],
+                [
+                  "define",
+                  "prev",
+                  [
+                    "index",
+                    "zoneMaps",
+                    "colKey"
+                  ]
+                ],
+                [
+                  "set-index!",
+                  "zoneMaps",
+                  "colKey",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "prev",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "max",
+                          "num"
+                        ],
+                        [
+                          "kv",
+                          "min",
+                          "num"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "max",
+                          [
+                            "number/max",
+                            [
+                              ".",
+                              "prev",
+                              "max"
+                            ],
+                            "num"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "min",
+                          [
+                            "number/min",
+                            [
+                              ".",
+                              "prev",
+                              "min"
+                            ],
+                            "num"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "bloom",
+              "words"
+            ],
+            [
+              "kv",
+              "bloomBits",
+              "BLOOM_BITS"
+            ],
+            [
+              "kv",
+              "zoneMaps",
+              "zoneMaps"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bloomMayContain",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "meta",
+          "SpineRunMeta"
+        ],
+        [
+          "key",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "seed",
+          "BLOOM_SEEDS",
+          [
+            "define",
+            "bit",
+            [
+              "bloomBit",
+              "key",
+              "seed",
+              [
+                ".",
+                "meta",
+                "bloomBits"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "word",
+            [
+              "??",
+              [
+                "index",
+                [
+                  ".",
+                  "meta",
+                  "bloom"
+                ],
+                [
+                  "bit/ushr",
+                  "bit",
+                  5
+                ]
+              ],
+              0
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                "bit/and",
+                "word",
+                [
+                  "bit/shl",
+                  1,
+                  [
+                    "bit/and",
+                    "bit",
+                    31
+                  ]
+                ]
+              ],
+              0
+            ],
+            [
+              "begin",
+              [
+                "return",
+                false
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "bloomAdd",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "words",
+          "number[]"
+        ],
+        [
+          "bits",
+          "number"
+        ],
+        [
+          "key",
+          "string"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "seed",
+          "BLOOM_SEEDS",
+          [
+            "define",
+            "bit",
+            [
+              "bloomBit",
+              "key",
+              "seed",
+              "bits"
+            ]
+          ],
+          [
+            "define",
+            "wordIdx",
+            [
+              "bit/ushr",
+              "bit",
+              5
+            ]
+          ],
+          [
+            "set-index!",
+            "words",
+            "wordIdx",
+            [
+              "bit/or",
+              [
+                "??",
+                [
+                  "index",
+                  "words",
+                  "wordIdx"
+                ],
+                0
+              ],
+              [
+                "bit/shl",
+                1,
+                [
+                  "bit/and",
+                  "bit",
+                  31
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bloomBit",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "key",
+          "string"
+        ],
+        [
+          "seed",
+          "number"
+        ],
+        [
+          "bits",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "let",
+          "h",
+          "seed"
+        ],
+        [
+          "for",
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "key",
+              "length"
+            ]
+          ],
+          [
+            "set!",
+            "i",
+            [
+              "number/add",
+              "i",
+              1
+            ]
+          ],
+          [
+            "set!",
+            "h",
+            [
+              "number/remainder",
+              [
+                "number/add",
+                [
+                  "number/multiply",
+                  "h",
+                  31
+                ],
+                [
+                  ".call",
+                  "key",
+                  "charCodeAt",
+                  "i"
+                ]
+              ],
+              "bits"
+            ]
+          ]
+        ],
+        [
+          "return",
+          "h"
+        ]
+      ]
+    },
     {
       "name": "encodeRow",
       "export": false,

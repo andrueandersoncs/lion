@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -6,23 +12,42 @@ import { Arbitrary, Effect, Schema } from "effect";
 import {
   type Change,
   type Checked,
+  classifyMergeFiles,
   classifyScopedRootChange,
+  isNonRuntimeRootFile,
   isRuntimeRootFile,
+  lockPackageSegments,
+  matchesRepositoryScope,
   NON_RUNTIME_ROOT_FILES,
   pick,
+  READS_SCOPE_MAP,
   type Reached,
   type ReachMap,
+  readWorkingTreeEntry,
 } from "../affected.ts";
+import {
+  findRuntimeFilesMissingDocs,
+  formatReachMapStatus,
+  planPackageRuns,
+  runWithConcurrency,
+  selectAffectedConcurrency,
+  selectRefreshTargets,
+} from "../affected-cli.ts";
 import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
 import {
   type CommandInvocation,
   loadScaledTimeout,
   mergeReachMap,
+  type PackageCheckpoint,
+  type PackageTestSpec,
   parseOnlyTargets,
+  partitionPackageTasks,
   reachedOf,
   refusedMap,
   repositoryPath,
+  scaleTestTimeout,
+  selectPackagesToTrace,
   sourceOf,
   testFiles,
   testScript,
@@ -40,14 +65,6 @@ const TESTS = [
   "packages/a/src/tests/two.test.ts",
   "packages/b/src/tests/three.test.ts",
 ];
-/** Non-runtime root files that should not trigger every test when unmapped. */
-const NON_RUNTIME_ROOT = new Set([
-  "biome.jsonc",
-  ".gitignore",
-  ".mcp.json",
-  "LICENSE",
-  "skills-lock.json",
-]);
 
 /** Files a change can touch: sources, a package's own file, docs, root files, hooks, and the tests. */
 const FILES = [
@@ -62,6 +79,8 @@ const FILES = [
   ".gitignore",
   ".husky/pre-commit",
   "CHANGELOG.md",
+  "biome.jsonc",
+  ".gitignore",
   ...TESTS,
 ];
 
@@ -259,7 +278,7 @@ const model = (
     f === t.test ||
     (unmapped(f) &&
       (inPackage(f).includes(t.package) ||
-        !(f.includes("/") || f.endsWith(".md") || NON_RUNTIME_ROOT.has(f))));
+        !(f.includes("/") || isNonRuntimeRootFile(f))));
   const every: Change[] = [
     ...asked,
     ...asMutations.map((x) => ({
@@ -482,11 +501,7 @@ describe("a file the map's commit did not hold", () => {
             expect.arrayContaining([...(before.tests[change.id] ?? [])])
           );
           for (const file of change.files.filter((f) => !held.includes(f))) {
-            const atRoot = !(
-              file.includes("/") ||
-              file.endsWith(".md") ||
-              NON_RUNTIME_ROOT.has(file)
-            );
+            const atRoot = !(file.includes("/") || isNonRuntimeRootFile(file));
             const mine = m.tests
               .filter((t) => atRoot || file.startsWith(`${t.package}/`))
               .map((t) => t.test);
@@ -734,6 +749,240 @@ describe("the reach map", () => {
         );
       }
     }
+  );
+
+  it.prop(
+    "partitions non-Vitest package commands ahead of Vitest folders in deterministic sorted order",
+    {
+      specs: Arbitrary.array(
+        Arbitrary.all({
+          commands: Arbitrary.array(word, { maxLength: 2 }),
+          folder: element(["packages/a", "packages/b", "packages/c"]),
+          vitest: boolean,
+        }),
+        { maxLength: 5 }
+      ),
+    },
+    ({ specs }) => {
+      const uniqueSpecs: PackageTestSpec[] = [
+        ...new Map(specs.map((s) => [s.folder, s])).values(),
+      ];
+      const { commands, vitestFolders } = partitionPackageTasks(uniqueSpecs);
+      const sorted = [...uniqueSpecs].sort(
+        (a, b) => Number(a.folder > b.folder) - Number(a.folder < b.folder)
+      );
+      expect(vitestFolders).toStrictEqual(
+        sorted.filter((s) => s.vitest).map((s) => s.folder)
+      );
+      expect(commands).toStrictEqual(
+        sorted.flatMap((s) =>
+          s.commands.map((command) => ({ command, folder: s.folder }))
+        )
+      );
+    }
+  );
+
+  it.prop(
+    "readWorkingTreeEntry returns symlink targets (including directory symlinks), file contents, and undefined for directories or missing paths",
+    {
+      body: word,
+      dirName: word,
+      fileName: word,
+      linkName: word,
+    },
+    ({ body, dirName, fileName, linkName }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-affected-entry-"));
+      try {
+        const dirPath = join(root, `dir-${dirName}`);
+        const filePath = join(root, `file-${fileName}.txt`);
+        const dirLinkPath = join(root, `link-dir-${linkName}`);
+        const missingPath = join(root, `missing-${fileName}`);
+        mkdirSync(dirPath, { recursive: true });
+        writeFileSync(filePath, body, "utf8");
+        symlinkSync(`dir-${dirName}`, dirLinkPath);
+
+        expect(readWorkingTreeEntry(filePath)).toBe(body);
+        expect(readWorkingTreeEntry(dirLinkPath)).toBe(`dir-${dirName}`);
+        expect(readWorkingTreeEntry(dirPath)).toBeUndefined();
+        expect(readWorkingTreeEntry(missingPath)).toBeUndefined();
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    }
+  );
+
+  it.prop(
+    "reuses same-commit passing package checkpoints only when resume is enabled",
+    {
+      commit: word,
+      otherCommit: word,
+      resume: boolean,
+      sameCommitA: boolean,
+      sameCommitB: boolean,
+      traceA: reached(TESTS[0] as string),
+      traceB: reached(TESTS[2] as string),
+    },
+    ({
+      commit,
+      otherCommit,
+      resume,
+      sameCommitA,
+      sameCommitB,
+      traceA,
+      traceB,
+    }) => {
+      const staleCommit =
+        otherCommit === commit ? `${commit}-old` : otherCommit;
+      const checkpoints = new Map<string, PackageCheckpoint>([
+        [
+          "packages/a",
+          {
+            commit: sameCommitA ? commit : staleCommit,
+            folder: "packages/a",
+            reached: [traceA],
+          },
+        ],
+        [
+          "packages/b",
+          {
+            commit: sameCommitB ? commit : staleCommit,
+            folder: "packages/b",
+            reached: [traceB],
+          },
+        ],
+      ]);
+      const folders = ["packages/a", "packages/b", "packages/c"];
+      const { reusable, toTrace } = selectPackagesToTrace(
+        folders,
+        checkpoints,
+        commit,
+        resume
+      );
+      if (!resume) {
+        expect(reusable).toStrictEqual([]);
+        expect(toTrace).toStrictEqual(folders);
+        return;
+      }
+      expect(toTrace.includes("packages/a")).toBe(!sameCommitA);
+      expect(toTrace.includes("packages/b")).toBe(!sameCommitB);
+      expect(toTrace.includes("packages/c")).toBe(true);
+      expect(reusable.some((r) => r.test === traceA.test)).toBe(sameCommitA);
+      expect(reusable.some((r) => r.test === traceB.test)).toBe(sameCommitB);
+    }
+  );
+
+  it.prop(
+    "scales explicit per-test timeouts only when LION_TRACE_TIMEOUT_SCALE exceeds 1",
+    {
+      baseMs: between(1000, 300_000),
+      scale: between(0, 6),
+    },
+    ({ baseMs, scale }) => {
+      expect(scaleTestTimeout(baseMs, {})).toBe(baseMs);
+      expect(
+        scaleTestTimeout(baseMs, { LION_TRACE_TIMEOUT_SCALE: String(scale) })
+      ).toBe(scale > 1 ? Math.round(baseMs * scale) : baseMs);
+    }
+  );
+
+  it.prop(
+    "selectRefreshTargets collects untraced, changed, and picked present tests without deleted paths and formatReachMapStatus reports active state",
+    {
+      changed: someOf(FILES),
+      mapped: someOf(NOW),
+      picked: someOf(NOW),
+      present: someOf(NOW),
+    },
+    ({ changed, mapped, picked, present }) => {
+      const mappedSet = new Set(mapped);
+      const presentSet = new Set(present);
+      const { targets, untracedCount } = selectRefreshTargets(
+        present,
+        mappedSet,
+        changed,
+        picked
+      );
+      expect(untracedCount).toBe(
+        present.filter((t) => !mappedSet.has(t)).length
+      );
+      const expected = [
+        ...new Set([
+          ...present.filter((t) => !mappedSet.has(t)),
+          ...changed.filter((f) => presentSet.has(f)),
+          ...picked.filter((t) => presentSet.has(t)),
+        ]),
+      ].sort();
+      expect(targets).toStrictEqual(expected);
+
+      const lines = formatReachMapStatus({
+        active: "none",
+        local: undefined,
+        shared: undefined,
+      });
+      expect(lines[0]).toContain("active: none");
+    }
+  );
+
+  it.prop(
+    "classifies root Markdown and lint/editor configs as non-runtime root files while keeping bun.lock and package.json runtime-global",
+    {
+      config: element([
+        "biome.jsonc",
+        ".editorconfig",
+        ".gitignore",
+        ".prettierignore",
+        "CHANGELOG.md",
+        "README.md",
+      ]),
+      runtimeRoot: element(["bun.lock", "package.json", "tsconfig.json"]),
+      nested: element(["packages/a/biome.jsonc", "docs/README.md"]),
+    },
+    ({ config, nested, runtimeRoot }) => {
+      expect(isNonRuntimeRootFile(config)).toBe(true);
+      expect(isNonRuntimeRootFile(runtimeRoot)).toBe(false);
+      expect(isNonRuntimeRootFile(nested)).toBe(false);
+    }
+  );
+
+  it.effect.prop(
+    "plans per-package runs deterministically and executes runWithConcurrency within the concurrency bound while preserving order",
+    {
+      items: Arbitrary.array(between(1, 50), { maxLength: 10, minLength: 1 }),
+      limit: between(1, 4),
+      m: map,
+    },
+    ({ items, limit, m }) =>
+      Effect.promise(async () => {
+        const plans = planPackageRuns([
+          ...m.tests,
+          {
+            package: "packages/history",
+            packages: [],
+            reaches: [],
+            repository: true,
+            seconds: 1,
+            test: "packages/history: bun run check",
+          },
+        ]);
+        const folders = plans.map((p) => p.folder);
+        expect(folders).toStrictEqual([...folders].sort());
+        expect(
+          plans.find((p) => p.folder === "packages/history")?.commands
+        ).toStrictEqual([["sh", "-c", "bun run check"]]);
+
+        let active = 0;
+        let peak = 0;
+        const results = await runWithConcurrency(items, limit, async (n) => {
+          active += 1;
+          peak = Math.max(peak, active);
+          await Promise.resolve();
+          active -= 1;
+          return n * 2;
+        });
+        expect(results).toStrictEqual(items.map((n) => n * 2));
+        expect(peak).toBeLessThanOrEqual(limit);
+      }),
+    { arbitrary: { runs: 40 } }
   );
 
   it.prop(
@@ -1175,5 +1424,372 @@ describe("non-runtime root files", () => {
         expect(got.tests.unscoped ?? []).toEqual(allTests);
       }),
     { arbitrary: { runs: 40 } }
+  );
+});
+
+describe("scoped reads_repository checks", () => {
+  it.effect.prop(
+    "pick a scoped repository test iff a changed file falls under one of its scopes, while unscoped repository tests still run for every change",
+    {
+      changedFile: element([
+        "research/steps/88-es-sources.json",
+        "history/notes/foo.json",
+        "docs-model/pages/intro.json",
+        "packages/examples/demo.json",
+        "packages/history/src/record.ts",
+      ]),
+      scopes: someOf(["history", "docs-model", "packages/examples"]),
+    },
+    ({ changedFile, scopes }) =>
+      Effect.gen(function* () {
+        const scopedTest = "packages/x/src/tests/scoped.test.ts";
+        const unscopedTest = "packages/x/src/tests/unscoped.test.ts";
+        const m: ReachMap = {
+          commit: "c0",
+          tests: [
+            {
+              package: "packages/x",
+              packages: [],
+              reaches: [scopedTest],
+              repository: true,
+              scopes,
+              seconds: 5,
+              test: scopedTest,
+            },
+            {
+              package: "packages/x",
+              packages: [],
+              reaches: [unscopedTest],
+              repository: true,
+              seconds: 5,
+              test: unscopedTest,
+            },
+          ],
+        };
+        const got = yield* pick(
+          yield* Effect.promise(() => lion),
+          m,
+          [{ files: [changedFile], id: "c" }],
+          []
+        );
+        const picked = got.tests.c ?? [];
+        expect(picked).toContain(unscopedTest);
+        const shouldPickScoped =
+          scopes.length === 0 ||
+          scopes.some((s) => matchesRepositoryScope(changedFile, s));
+        expect(picked.includes(scopedTest)).toBe(shouldPickScoped);
+      }),
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.effect.prop(
+    "pick history.ts check via runs_probes whenever a file read by a probe changes, and skip all four scoped checks for unrelated research files",
+    {
+      probePath: element([
+        "research/steps/01-frame.src.json",
+        "packages/metrics/src/reach.ts",
+      ]),
+      unrelatedFile: element([
+        "research/runs/everystate/report.md",
+        "research/steps/88-es-sources.json",
+      ]),
+    },
+    ({ probePath, unrelatedFile }) =>
+      Effect.gen(function* () {
+        const historyCheck = "packages/history: bun run history.ts check";
+        const repoTest = "packages/history/src/tests/repository.test.ts";
+        const docsCheck =
+          "packages/site-runtime: bun run build-docs.ts --check";
+        const artifactsCheck =
+          "packages/site-runtime: bun run build-artifacts.ts --check";
+        const m: ReachMap = {
+          commit: "c0",
+          tests: [historyCheck, repoTest, docsCheck, artifactsCheck].map(
+            (test) => ({
+              package: test.startsWith("packages/history")
+                ? "packages/history"
+                : "packages/site-runtime",
+              packages: [],
+              reaches: [],
+              repository: true,
+              seconds: 5,
+              test,
+            })
+          ),
+        };
+        const evaluator = yield* Effect.promise(() => lion);
+        const got = yield* pick(
+          evaluator,
+          m,
+          [
+            { files: [probePath], id: "probed" },
+            { files: [unrelatedFile], id: "unrelated" },
+          ],
+          [],
+          [],
+          {
+            predicts: [["r1", "c1"]],
+            reads: [["c1", probePath]],
+          }
+        );
+        expect(got.tests.probed ?? []).toContain(historyCheck);
+        expect(got.tests.unrelated ?? []).toEqual([]);
+        expect(READS_SCOPE_MAP.has(repoTest)).toBe(true);
+        expect(READS_SCOPE_MAP.has(docsCheck)).toBe(true);
+        expect(READS_SCOPE_MAP.has(artifactsCheck)).toBe(true);
+      }),
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "lockPackageSegments preserves scoped package names across nested bun.lock keys",
+    {
+      nest: word,
+      pkg: word,
+      scope: word,
+    },
+    ({ nest, pkg, scope }) => {
+      expect(lockPackageSegments(`@${scope}/${pkg}`)).toEqual([
+        `@${scope}/${pkg}`,
+      ]);
+      expect(
+        lockPackageSegments(`@${scope}/${pkg}/${nest}/@types/${pkg}`)
+      ).toEqual([`@${scope}/${pkg}`, nest, `@types/${pkg}`]);
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "classifyScopedRootChange scopes workspace-only, type-only, and hoisting-only bun.lock diffs while falling back on root or runtime version changes",
+    {
+      mode: element([
+        "workspace-dev-and-types-and-hoist",
+        "root-workspace-changed",
+        "shared-runtime-version-changed",
+        "lockfile-version-changed",
+      ]),
+      ws: element(["agent", "cli", "examples", "site-runtime"]),
+    },
+    ({ mode, ws }) => {
+      const known = [
+        "packages/agent",
+        "packages/cli",
+        "packages/core",
+        "packages/examples",
+        "packages/metrics",
+        "packages/site-runtime",
+      ];
+      const before = `{
+        "lockfileVersion": 1,
+        "workspaces": {
+          "": { "dependencies": { "turbo": "^2.8.20", }, },
+          "packages/${ws}": { "devDependencies": { "@types/bun": "latest", }, },
+        },
+        "packages": {
+          "@types/bun": ["@types/bun@1.4.2", "", {}, "sha"],
+          "tinyexec": ["tinyexec@1.3.1", "", {}, "sha"],
+          "vitest/tinyexec": ["tinyexec@1.3.0", "", {}, "sha"],
+          "effect": ["effect@4.1.2", "", {}, "sha"],
+        },
+      }`;
+      const afterByMode: Record<typeof mode, string> = {
+        "lockfile-version-changed": before.replace(
+          '"lockfileVersion": 1',
+          '"lockfileVersion": 2'
+        ),
+        "root-workspace-changed": before.replace(
+          '"turbo": "^2.8.20"',
+          '"turbo": "^2.9.0"'
+        ),
+        "shared-runtime-version-changed": before.replace(
+          '"effect@4.1.2"',
+          '"effect@4.2.0"'
+        ),
+        "workspace-dev-and-types-and-hoist": `{
+          "lockfileVersion": 1,
+          "workspaces": {
+            "": { "dependencies": { "turbo": "^2.8.20", }, },
+            "packages/${ws}": { "devDependencies": { "@types/bun": "latest", "vitest": "^5.0.1", }, },
+          },
+          "packages": {
+            "@types/bun": ["@types/bun@1.4.5", "", {}, "sha"],
+            "tinyexec": ["tinyexec@1.3.0", "", {}, "sha"],
+            "nypm/tinyexec": ["tinyexec@1.3.1", "", {}, "sha"],
+            "effect": ["effect@4.1.2", "", {}, "sha"],
+          },
+        }`,
+      };
+      const result = classifyScopedRootChange(
+        "bun.lock",
+        before,
+        afterByMode[mode],
+        known
+      );
+      if (mode === "workspace-dev-and-types-and-hoist") {
+        expect(result).toEqual({
+          packages: [`packages/${ws}`, "packages/metrics"].sort(),
+          scoped: true,
+        });
+      } else {
+        expect(result).toEqual({ scoped: false });
+      }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+});
+
+describe("merge-commit diff scoping (merge_change)", () => {
+  it.prop(
+    "classifyMergeFiles keeps conflict = (headToWt intersect mergeHeadToWt) union untracked",
+    {
+      headToWt: someOf(["a.ts", "b.ts", "c.ts", "CHANGELOG.md"]),
+      mergeBaseToHead: someOf(["a.ts", "b.ts", "CHANGELOG.md"]),
+      mergeBaseToMergeHead: someOf(["b.ts", "c.ts", "package.json"]),
+      mergeHeadToWt: someOf(["a.ts", "b.ts", "c.ts", "CHANGELOG.md"]),
+      untracked: someOf(["new.ts", "c.ts"]),
+    },
+    (input) => {
+      const got = classifyMergeFiles(input);
+      const mergeHeadSet = new Set(input.mergeHeadToWt);
+      const expectedConflict = [
+        ...new Set([
+          ...input.headToWt.filter((f) => mergeHeadSet.has(f)),
+          ...input.untracked,
+        ]),
+      ].sort();
+      expect(got.conflict).toEqual(expectedConflict);
+      expect(got.head).toEqual([...new Set(input.mergeBaseToHead)].sort());
+      expect(got.other).toEqual(
+        [...new Set(input.mergeBaseToMergeHead)].sort()
+      );
+    },
+    { arbitrary: { runs: 80 } }
+  );
+
+  it.effect.prop(
+    "derives merge picked tests as picked(conflict) union (picked(head) intersect picked(other)), skipping unrelated core tests when main edits root package.json",
+    {
+      conflictFiles: someOf(["packages/a/src/one.ts", "packages/b/src/two.ts"]),
+      headFiles: someOf(["packages/a/src/one.ts", "packages/b/src/two.ts"]),
+      otherEditsRoot: Arbitrary.schema(Schema.Boolean),
+      otherFiles: someOf(["packages/a/src/one.ts", "packages/b/src/two.ts"]),
+    },
+    ({ conflictFiles, headFiles, otherEditsRoot, otherFiles }) =>
+      Effect.gen(function* () {
+        const m: ReachMap = {
+          commit: "c0",
+          tests: [
+            {
+              package: "packages/a",
+              packages: [],
+              reaches: ["packages/a/src/one.ts"],
+              repository: false,
+              seconds: 5,
+              test: "packages/a/src/tests/one.test.ts",
+            },
+            {
+              package: "packages/b",
+              packages: [],
+              reaches: ["packages/b/src/two.ts"],
+              repository: false,
+              seconds: 5,
+              test: "packages/b/src/tests/two.test.ts",
+            },
+          ],
+        };
+        const mergedOther = otherEditsRoot
+          ? [...otherFiles, "package.json"]
+          : otherFiles;
+        const evaluator = yield* Effect.promise(() => lion);
+        const got = yield* pick(
+          evaluator,
+          m,
+          [
+            { files: conflictFiles, id: "mc" },
+            { files: headFiles, id: "mh" },
+            { files: mergedOther, id: "mo" },
+          ],
+          [],
+          [],
+          undefined,
+          [{ conflict: "mc", head: "mh", id: "now", other: "mo" }]
+        );
+        const pc = new Set(got.tests.mc ?? []);
+        const ph = new Set(got.tests.mh ?? []);
+        const po = new Set(got.tests.mo ?? []);
+        const expected = [
+          ...new Set([...pc, ...[...ph].filter((t) => po.has(t))]),
+        ].sort();
+        expect(got.tests.now ?? []).toEqual(expected);
+
+        // When HEAD only touched package a, MERGE_HEAD touched root package.json,
+        // and there are no conflicts in b, package b's test must NOT be picked.
+        if (
+          otherEditsRoot &&
+          headFiles.length === 1 &&
+          headFiles[0] === "packages/a/src/one.ts" &&
+          conflictFiles.length === 0
+        ) {
+          expect(got.tests.now ?? []).toEqual([
+            "packages/a/src/tests/one.test.ts",
+          ]);
+        }
+      }),
+    { arbitrary: { runs: 60 } }
+  );
+});
+
+describe("load-aware affected concurrency and early pre-commit docs guard", () => {
+  it.prop(
+    "selectAffectedConcurrency drops to 1 whenever host load >= cpuCount unless overridden by a valid positive env value",
+    {
+      cpuCount: between(1, 32),
+      envOverride: element([undefined, "", "0", "-2", "abc", "1", "2", "5"]),
+      loadTenths: between(0, 640),
+    },
+    ({ cpuCount, envOverride, loadTenths }) => {
+      const load1m = loadTenths / 10;
+      const actual = selectAffectedConcurrency(cpuCount, load1m, envOverride);
+      const parsedEnv =
+        envOverride !== undefined && envOverride !== ""
+          ? Number(envOverride)
+          : Number.NaN;
+      if (Number.isFinite(parsedEnv) && parsedEnv >= 1) {
+        expect(actual).toBe(Math.floor(parsedEnv));
+      } else if (load1m >= cpuCount) {
+        expect(actual).toBe(1);
+      } else {
+        expect(actual).toBe(Math.min(3, Math.max(1, Math.floor(cpuCount / 4))));
+      }
+      expect(actual).toBeGreaterThanOrEqual(1);
+    }
+  );
+
+  it.prop(
+    "findRuntimeFilesMissingDocs flags non-test core/cli/spec files iff no docs-model/*.json file is staged",
+    {
+      hasDocs: boolean,
+      nonRuntime: someOf([
+        "packages/core/src/logic/tests/foo.test.ts",
+        "packages/cli/src/bar.test.ts",
+        "packages/metrics/src/affected-cli.ts",
+        "README.md",
+      ]),
+      runtime: someOf([
+        "packages/core/src/logic/model.ts",
+        "packages/cli/src/index.ts",
+        "specs/model.lion.json",
+      ]),
+    },
+    ({ hasDocs, nonRuntime, runtime }) => {
+      const staged = [
+        ...runtime,
+        ...nonRuntime,
+        ...(hasDocs ? ["docs-model/repo/agents.json"] : []),
+      ];
+      expect(findRuntimeFilesMissingDocs(staged)).toStrictEqual(
+        hasDocs ? [] : runtime
+      );
+    }
   );
 });

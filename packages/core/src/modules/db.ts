@@ -12,7 +12,8 @@ import { madeNow } from "@/evaluation/environment";
 import { call } from "@/evaluation/special-forms/function";
 import { askDatabase, type LogicDatabase } from "@/logic/database";
 import { filterDatabase, historyOf, pullFromDatabase, txDataOf, txRangeOf, viewDatabaseAsOf, viewDatabaseSince } from "@/logic/datomic";
-import { describeRelation, type DescribeRelationOptions, searchRelation, type SearchRelationOptions } from "@/logic/fts";
+import { describeRelation, type DescribeRelationOptions, searchFulltext, type SearchRelationOptions } from "@/logic/fts";
+import { type SearchOptions, searchRelation } from "@/logic/search-index";
 import { type LogicValue, relationOf, show } from "@/logic/terms";
 import { LionAskerService } from "@/services/asker";
 import { LionDatabaseService } from "@/services/database";
@@ -99,20 +100,29 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   }
   const db = yield* LionDatabaseService;
   return yield* pullFromDatabase(db, resolvedName, keyValue, pattern);
-})), "a relation name, a key value, and a pull pattern"), "search": takes([2, 3], ((relationName: unknown, queryText: unknown, rawOpts?: unknown) => Effect.gen(function* () {
+})), "a relation name, a key value, and a pull pattern"), "search": takes([2, 4], ((relationName: unknown, fieldOrQuery: unknown, queryOrOpts?: unknown, fieldOpts?: unknown) => Effect.gen(function* () {
   const resolved = resolveRelationName(relationName);
   if (resolved === undefined) {
     return yield* logicError(`db/search expects a relation or relation name, but found ${show(relationName)}.`);
   }
-  if ((typeof queryText) !== "string") {
-    return yield* logicError(`db/search expects a string query, but found ${show(queryText)}.`);
-  }
-  const opts = ((typeof rawOpts) === "object") && (rawOpts !== null) ? (rawOpts as SearchRelationOptions) : {  };
   if (yield* isWriting) {
     return yield* new WaitingError({ "value": null });
   }
   const db = yield* LionDatabaseService;
-  return yield* searchRelation(db, resolved, queryText, opts);
+  if ((typeof queryOrOpts) === "string") {
+    {
+      if ((typeof fieldOrQuery) !== "string") {
+        return yield* logicError(`db/search expects a string field name, but found ${show(fieldOrQuery)}`);
+      }
+      const sOpts = ((typeof fieldOpts) === "object") && (fieldOpts !== null) ? (fieldOpts as SearchOptions) : {  };
+      return yield* searchRelation(db, resolved, fieldOrQuery, queryOrOpts, sOpts);
+    }
+  }
+  if ((typeof fieldOrQuery) !== "string") {
+    return yield* logicError(`db/search expects a string query, but found ${show(fieldOrQuery)}.`);
+  }
+  const fOpts = ((typeof queryOrOpts) === "object") && (queryOrOpts !== null) ? (queryOrOpts as SearchRelationOptions) : {  };
+  return yield* searchFulltext(db, resolved, fieldOrQuery, fOpts);
 })), "a relation name, a search query string, and optional search options"), "since": takes(2, ((txCutoff: unknown, thunk: unknown) => Effect.gen(function* () {
   if (!(isIntegerNumber(txCutoff))) {
     {

@@ -69,6 +69,25 @@ const section = (
 const witnessed = (findings: readonly Finding[]) =>
   findings.map((finding) => [finding.assumption, finding.witness]);
 
+const UP_TO_DATE_SUFFIX = " Every page is up to date.";
+
+/** Derives both `writeText` and `checkText` from a single `checkModel` pass. */
+export const reportTextsOf = (
+  report: Report
+): { readonly checkText: string; readonly writeText: string } => {
+  if (!report.ok) {
+    return { checkText: report.text, writeText: report.text };
+  }
+  const hasSuffix = report.text.endsWith(UP_TO_DATE_SUFFIX);
+  const writeText = hasSuffix
+    ? report.text.slice(0, -UP_TO_DATE_SUFFIX.length)
+    : report.text;
+  const checkText = hasSuffix
+    ? report.text
+    : `${writeText}${UP_TO_DATE_SUFFIX}`;
+  return { checkText, writeText };
+};
+
 /**
  * Everything that needs fixing in the model and the pages it writes: notes
  * whose quotes their sources do not hold, the record's failed checks,
@@ -79,7 +98,8 @@ const witnessed = (findings: readonly Finding[]) =>
 export const checkModel = (
   built: Built,
   repository: string = REPOSITORY,
-  written?: Pages
+  written?: Pages,
+  precomputedPages?: Pages
 ): Effect.Effect<Report, unknown> =>
   Effect.gen(function* () {
     const checks = (yield* run(
@@ -88,7 +108,10 @@ export const checkModel = (
       { database: built.database }
     )) as Checks;
     const found = yield* findingsOf(built.database);
-    const pages = written ?? (yield* pagesOf(built.database, repository));
+    const pages =
+      written ??
+      precomputedPages ??
+      (yield* pagesOf(built.database, repository));
     const outOfDate =
       written === undefined
         ? Object.entries(pages)

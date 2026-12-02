@@ -18,9 +18,12 @@ import { describe, expect, it } from "@effect/vitest";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
+  mergeProbeSets,
   observe,
   type Probe,
+  probeAreaFile,
   probeEnvironment,
+  probeKey,
   readProbes,
   runId,
   writeObservations,
@@ -551,5 +554,77 @@ describe("the observations of a build", () => {
       }
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "mergeProbeSets merges added and modified case and feature probes into per-area files idempotently without key collisions",
+    {
+      area: pick(["logic", "metrics", "record"]),
+      modifyCase: flag,
+      modifyFeature: flag,
+      seed: int(1, 500),
+    },
+    ({ area, modifyCase, modifyFeature, seed }) => {
+      const baseCase: Probe = {
+        area,
+        case: `case-${seed}`,
+        program: ["quote", "v1"],
+      };
+      const baseFeature: Probe = {
+        feature: `feat/${seed}`,
+        kind: "stdlib",
+        program: true,
+      };
+      const localOnly: Probe = {
+        area,
+        case: `local-${seed}`,
+        program: ["quote", "local"],
+      };
+      const existing = new Map<string, readonly Probe[]>([
+        [`${area}.json`, [baseCase, localOnly]],
+        ["features.json", [baseFeature]],
+      ]);
+      const baseByKey = new Map<string, Probe>([
+        [probeKey(baseCase), baseCase],
+        [probeKey(baseFeature), baseFeature],
+      ]);
+      const newCase: Probe = {
+        area,
+        case: `incoming-${seed}`,
+        program: ["quote", "new"],
+      };
+      const newFeature: Probe = {
+        feature: `feat/new-${seed}`,
+        kind: "stdlib",
+        program: true,
+      };
+      const incoming: Probe[] = [
+        modifyCase ? { ...baseCase, program: ["quote", "v2"] } : baseCase,
+        modifyFeature ? { ...baseFeature, program: false } : baseFeature,
+        newCase,
+        newFeature,
+      ];
+      expect(probeAreaFile(newCase)).toBe(`${area}.json`);
+      expect(probeAreaFile(newFeature)).toBe("features.json");
+
+      const first = mergeProbeSets(existing, incoming, baseByKey);
+      expect(first.added).toBe(2);
+      expect(first.updated).toBe(Number(modifyCase) + Number(modifyFeature));
+      expect(first.files.get(`${area}.json`)?.map(probeKey)).toContain(
+        probeKey(localOnly)
+      );
+      expect(first.files.get(`${area}.json`)?.map(probeKey)).toContain(
+        probeKey(newCase)
+      );
+      expect(first.files.get("features.json")?.map(probeKey)).toContain(
+        probeKey(newFeature)
+      );
+
+      // Idempotent when applied a second time
+      const second = mergeProbeSets(first.files, incoming, baseByKey);
+      expect(second.added).toBe(0);
+      expect(second.updated).toBe(0);
+    },
+    { arbitrary: { runs: 30 } }
   );
 });

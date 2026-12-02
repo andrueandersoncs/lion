@@ -393,7 +393,7 @@
         "src",
         [
           "repo/read",
-          "packages/metrics/affected.ts"
+          "packages/metrics/src/affected-cli.ts"
         ]
       ],
       [
@@ -1544,11 +1544,18 @@
         "cond",
         [
           [
-            "boolean/and",
+            "and",
             [
-              "string/includes",
+              "string/matches?",
               "agents",
-              "what were your highest sources of friction during development?"
+              "agent friction|sources of friction during development",
+              "i"
+            ],
+            [
+              "string/matches?",
+              "agents",
+              "human friction|manual review",
+              "i"
             ],
             [
               "number/lessThanOrEqualTo",

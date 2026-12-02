@@ -37,7 +37,7 @@ const runBootstrap = (lion: Parameters<typeof verifyBootstrapFixedPoint>[0]) =>
     }
   });
 
-const resolveSpecArgs = (argv: readonly string[]): string[] => {
+export const resolveSpecArgs = (argv: readonly string[]): string[] => {
   const out: string[] = [];
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === "--spec" && argv[i + 1] !== undefined) {
@@ -108,7 +108,7 @@ const reportExtractionResults = (
   }
 };
 
-const selectSpecs = (
+export const selectSpecs = (
   argv: readonly string[],
   changedOnly: boolean
 ): readonly string[] | undefined => {
@@ -147,4 +147,6 @@ const main = Effect.gen(function* () {
   reportExtractionResults(results, drift, checkOnly, ok);
 });
 
-Effect.runPromise(main);
+if (import.meta.main) {
+  await Effect.runPromise(main);
+}

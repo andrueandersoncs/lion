@@ -16,7 +16,9 @@ import {
   buildSpilledReachIndex,
   DEFAULT_REACH_MEMTABLE_LIMIT,
   DEFAULT_REACH_PROLLY_OPTIONS,
+  isSpilledIndexFresh,
   loadSpilledReachIndex,
+  mapFingerprint,
   querySpilledAffected,
   saveSpilledReachIndex,
 } from "../spine-reach.ts";
@@ -110,6 +112,21 @@ describe("out-of-core LsmSpine reach-map pushdown & loop diff", () => {
             return;
           }
           expect(loaded.db.hydratedSpines.size).toBe(0);
+          expect(isSpilledIndexFresh(loaded, map)).toBe(true);
+          expect(isSpilledIndexFresh(undefined, map)).toBe(false);
+          expect(
+            isSpilledIndexFresh(loaded, { ...map, commit: "different-commit" })
+          ).toBe(false);
+          const mutated: ReachMap = {
+            ...map,
+            tests: map.tests.map((t, i) =>
+              i === f1
+                ? { ...t, reaches: [...t.reaches, "packages/core/src/new.ts"] }
+                : t
+            ),
+          };
+          expect(mapFingerprint(mutated)).not.toBe(mapFingerprint(map));
+          expect(isSpilledIndexFresh(loaded, mutated)).toBe(false);
 
           const res = yield* querySpilledAffected(loaded, {
             files: [`packages/core/src/mod_${f1}.ts`],

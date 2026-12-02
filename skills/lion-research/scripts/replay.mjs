@@ -6,12 +6,12 @@
 //
 // Run it in the research folder. It runs every steps/*.json in one lion CLI
 // invocation against a single in-memory database (falling back to step-by-step
-// on older CLIs that only accept one file), and replaces model.json only when
-// all of them pass. A step written as steps/<name>.src.json is first written
-// out as steps/<name>.json, with each "@utc-minutes" and "@utc-text" in it
-// replaced by the function of that name from this skill's assets, so a frame
-// can use the time functions without holding a copy of them. Runs under node
-// or bun.
+// on older CLIs that only accept one file or when the failing step is not
+// named), and replaces model.json only when all of them pass. A step written
+// as steps/<name>.src.json is first written out as steps/<name>.json, with
+// each "@utc-minutes" and "@utc-text" in it replaced by the function of that
+// name from this skill's assets, so a frame can use the time functions without
+// holding a copy of them. Runs under node or bun.
 import {
   existsSync,
   readdirSync,
@@ -122,23 +122,23 @@ const main = () => {
       `${JSON.stringify(expanded(program, helpers))}\n`
     );
   }
-  const steps = readdirSync("steps")
+  const stepPaths = readdirSync("steps")
     .filter((file) => file.endsWith(".json") && !SOURCE.test(file))
     .sort()
     .map((name) => join("steps", name));
-  if (steps.length === 0) {
+  if (stepPaths.length === 0) {
     console.error("There are no step files in steps/.");
     process.exit(1);
   }
   const building = "model.building.json";
-  const result = replaySteps(steps, building);
+  const result = replaySteps(stepPaths, building);
   if (!result.ok) {
     console.error(result.output);
     console.error(`Stopped at ${result.step}. model.json is as it was.`);
     process.exit(1);
   }
   renameSync(building, "model.json");
-  console.log(`model.json rebuilt from ${steps.length} steps.`);
+  console.log(`model.json rebuilt from ${stepPaths.length} steps.`);
 };
 
 // True when this file is the program that was started, by whatever path:

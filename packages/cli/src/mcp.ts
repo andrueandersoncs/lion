@@ -47,6 +47,7 @@ import {
   MemoryJournalStore,
   openJournal,
   openReadReplica,
+  type ReadConsistency,
   type ReadReplica,
 } from "@lionlang/core/logic/journal";
 import {
@@ -54,7 +55,10 @@ import {
   lionProgramJsonSchema,
   type ProgramSchemaMode,
 } from "@lionlang/core/logic/json-schema";
-import type { ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
+import type {
+  GcOptions,
+  ObjectStoreJournalStore,
+} from "@lionlang/core/logic/object-store";
 import {
   checkAnswerable,
   discoverForeignKeys,
@@ -144,6 +148,33 @@ export interface LionMcpOptions {
   readonly store?: JournalStore;
 }
 
+const hasConsistencyOptions = (options?: {
+  readonly allowFallback?: boolean;
+  readonly consistency?: ReadConsistency;
+  readonly maxStalenessMs?: number;
+  readonly minRevision?: number;
+}): boolean =>
+  options !== undefined &&
+  (options.consistency !== undefined ||
+    options.maxStalenessMs !== undefined ||
+    options.minRevision !== undefined ||
+    options.allowFallback !== undefined);
+
+const buildWriterConsistencyMeta = (
+  revision: number,
+  options?: {
+    readonly consistency?: ReadConsistency;
+    readonly minRevision?: number;
+  }
+): Record<string, unknown> =>
+  options === undefined
+    ? {}
+    : {
+        consistency: options.consistency ?? "strong",
+        consistencyFallback:
+          options.minRevision !== undefined && revision < options.minRevision,
+        stalenessMs: 0,
+      };
 const PROTOCOL_VERSION = "2024-11-05";
 const TRAILING_SLASHES = /\/+$/;
 
@@ -169,9 +200,30 @@ const TOOL_DEFINITIONS = [
       "Evaluate a read-only Lion expression (query, find, why, proof/*, or assuming counterfactual) against the database or a named branch.",
     inputSchema: {
       properties: {
+        allowFallback: {
+          description:
+            "On a replica, fall back to last-known-good local state with diagnostics if strong sync fails.",
+          type: "boolean",
+        },
         branch: {
           description: "Optional branch name created with lion_branch.",
           type: "string",
+        },
+        consistency: {
+          description:
+            "Replica read consistency: 'strong' (sync before read) or 'eventual' (default).",
+          enum: ["eventual", "strong"],
+          type: "string",
+        },
+        maxStalenessMs: {
+          description:
+            "Maximum acceptable replica staleness in ms before triggering sync.",
+          type: "number",
+        },
+        minRevision: {
+          description:
+            "Minimum journal revision required on the serving replica.",
+          type: "integer",
         },
         program: { description: "Lion JSON expression to evaluate read-only." },
       },
@@ -826,9 +878,65 @@ export class LionRuntimeSession {
     });
   }
 
+  private evalOnReplica(
+    replica: ReadReplica,
+    decoded: unknown,
+    options: {
+      readonly allowFallback?: boolean;
+      readonly consistency?: ReadConsistency;
+      readonly maxStalenessMs?: number;
+      readonly minRevision?: number;
+    }
+  ): Effect.Effect<Record<string, unknown>, unknown> {
+    const self = this;
+    return Effect.gen(function* () {
+      let capturedMetrics: unknown;
+      const result = yield* replica.readWithConsistency(decoded, {
+        ...(options.allowFallback === undefined
+          ? {}
+          : { allowFallback: options.allowFallback }),
+        ...(options.consistency === undefined
+          ? {}
+          : { consistency: options.consistency }),
+        ...(self.limits === undefined ? {} : { limits: self.limits }),
+        ...(options.maxStalenessMs === undefined
+          ? {}
+          : { maxStalenessMs: options.maxStalenessMs }),
+        ...(options.minRevision === undefined
+          ? {}
+          : { minRevision: options.minRevision }),
+        onMetrics: (m) => {
+          capturedMetrics = m;
+        },
+      });
+      const diagnostics =
+        Array.isArray(result.value) && result.value.length === 0
+          ? probeEmptyQuery(replica.database, decoded)
+          : [];
+      return {
+        consistency: result.consistency,
+        consistencyFallback: result.consistencyFallback,
+        ...(diagnostics.length === 0 ? {} : { diagnostics }),
+        ...(result.fallbackReason === undefined
+          ? {}
+          : { fallbackReason: result.fallbackReason }),
+        ...(capturedMetrics === undefined ? {} : { metrics: capturedMetrics }),
+        revision: result.revision,
+        stalenessMs: result.stalenessMs,
+        value: result.value,
+      };
+    });
+  }
+
   evalReadOnly(
     program: unknown,
-    branchName?: string
+    branchName?: string,
+    options?: {
+      readonly allowFallback?: boolean;
+      readonly consistency?: ReadConsistency;
+      readonly maxStalenessMs?: number;
+      readonly minRevision?: number;
+    }
   ): Effect.Effect<Record<string, unknown>, unknown> {
     const self = this;
     return Effect.gen(function* () {
@@ -837,6 +945,26 @@ export class LionRuntimeSession {
         return yield* Effect.fail(new Error(`Unknown branch "${branchName}".`));
       }
       const decoded = yield* decodeWire(program);
+      const hasConsistency = hasConsistencyOptions(options);
+      if (
+        self.replica !== undefined &&
+        branchName === undefined &&
+        hasConsistency &&
+        options !== undefined
+      ) {
+        return yield* self.evalOnReplica(self.replica, decoded, options);
+      }
+      if (
+        options?.minRevision !== undefined &&
+        target.revision < options.minRevision &&
+        options.allowFallback !== true
+      ) {
+        return yield* Effect.fail(
+          new LogicError({
+            message: `Replica revision ${target.revision} is behind requested minRevision ${options.minRevision}.`,
+          })
+        );
+      }
       const { metrics, value } = yield* runWithMetrics(
         decoded,
         self.environment,
@@ -851,6 +979,9 @@ export class LionRuntimeSession {
           ? probeEmptyQuery(target.database, decoded)
           : [];
       return {
+        ...(hasConsistency
+          ? buildWriterConsistencyMeta(target.revision, options)
+          : {}),
         ...(diagnostics.length === 0 ? {} : { diagnostics }),
         metrics,
         revision: target.revision,
@@ -1875,16 +2006,20 @@ export class LionRuntimeSession {
     }));
   }
 
-  compact(gc = false): Effect.Effect<Record<string, unknown>, unknown> {
+  compact(
+    gc: boolean | GcOptions = false
+  ): Effect.Effect<Record<string, unknown>, unknown> {
     const self = this;
     return Effect.gen(function* () {
       if (self.journal === undefined) {
         return yield* Effect.fail(replicaWriteError("compact"));
       }
       const checkpoint = yield* self.journal.compact();
+      const shouldGc = gc !== false;
+      const gcOpts = typeof gc === "object" ? gc : undefined;
       const gcResult =
-        gc && self.objectStoreJournal !== undefined
-          ? yield* self.objectStoreJournal.gc()
+        shouldGc && self.objectStoreJournal !== undefined
+          ? yield* self.objectStoreJournal.gc(gcOpts)
           : undefined;
       return {
         checkpointRevision: checkpoint.revision,
@@ -2135,6 +2270,67 @@ const dispatchAnswerableTool = (
   return session.checkAnswerable(input, branch);
 };
 
+const dispatchEvalTool = (
+  session: LionRuntimeSession,
+  args: Record<string, unknown>
+): Effect.Effect<unknown, unknown> => {
+  const consistency =
+    args.consistency === "strong" || args.consistency === "eventual"
+      ? args.consistency
+      : undefined;
+  return session.evalReadOnly(args.program, optionalString(args.branch), {
+    ...(typeof args.allowFallback === "boolean"
+      ? { allowFallback: args.allowFallback }
+      : {}),
+    ...(consistency === undefined ? {} : { consistency }),
+    ...(typeof args.maxStalenessMs === "number"
+      ? { maxStalenessMs: args.maxStalenessMs }
+      : {}),
+    ...(typeof args.minRevision === "number"
+      ? { minRevision: args.minRevision }
+      : {}),
+  });
+};
+
+const dispatchCompactTool = (
+  session: LionRuntimeSession,
+  args: Record<string, unknown>
+): Effect.Effect<unknown, unknown> => {
+  if (args.gc !== true) {
+    return session.compact(false);
+  }
+  const gcOpts: GcOptions = {
+    ...(typeof args.dryRun === "boolean" ? { dryRun: args.dryRun } : {}),
+    ...(typeof args.graceMs === "number" ? { graceMs: args.graceMs } : {}),
+    ...(typeof args.orphanGraceMs === "number"
+      ? { orphanGraceMs: args.orphanGraceMs }
+      : {}),
+  };
+  return session.compact(gcOpts);
+};
+
+const dispatchCommitTool = (
+  session: LionRuntimeSession,
+  args: Record<string, unknown>
+): Effect.Effect<unknown, unknown> => {
+  const branch = optionalString(args.branch);
+  const expectedRevision =
+    typeof args.expectedRevision === "number"
+      ? args.expectedRevision
+      : undefined;
+  const idempotencyKey = optionalString(args.idempotencyKey);
+  const meta =
+    typeof args.meta === "object" && args.meta !== null
+      ? (args.meta as Record<string, unknown>)
+      : undefined;
+  return session.commit(args.program, {
+    ...(branch === undefined ? {} : { branch }),
+    ...(expectedRevision === undefined ? {} : { expectedRevision }),
+    ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
+    ...(meta === undefined ? {} : { meta }),
+  });
+};
+
 const dispatchTool = (
   session: LionRuntimeSession,
   name: unknown,
@@ -2144,25 +2340,9 @@ const dispatchTool = (
     case "lion_check":
       return session.check(args.program, args.applyFixes === true);
     case "lion_eval":
-      return session.evalReadOnly(args.program, optionalString(args.branch));
-    case "lion_commit": {
-      const branch = optionalString(args.branch);
-      const expectedRevision =
-        typeof args.expectedRevision === "number"
-          ? args.expectedRevision
-          : undefined;
-      const idempotencyKey = optionalString(args.idempotencyKey);
-      const meta =
-        typeof args.meta === "object" && args.meta !== null
-          ? (args.meta as Record<string, unknown>)
-          : undefined;
-      return session.commit(args.program, {
-        ...(branch === undefined ? {} : { branch }),
-        ...(expectedRevision === undefined ? {} : { expectedRevision }),
-        ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
-        ...(meta === undefined ? {} : { meta }),
-      });
-    }
+      return dispatchEvalTool(session, args);
+    case "lion_commit":
+      return dispatchCommitTool(session, args);
     case "lion_schema":
       return dispatchSchemaTool(session, args);
     case "lion_inspect":
@@ -2190,7 +2370,7 @@ const dispatchTool = (
     case "lion_sync":
       return dispatchSyncTool(session, args);
     case "lion_compact":
-      return session.compact(args.gc === true);
+      return dispatchCompactTool(session, args);
     default:
       return undefined;
   }

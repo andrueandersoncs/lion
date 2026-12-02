@@ -1,0 +1,103 @@
+[
+  {
+    "case": "agents-md-human-friction-and-frozen-install",
+    "area": "docs",
+    "program": [
+      "begin",
+      ["define", "agents", ["repo/read", "AGENTS.md"]],
+      ["define", "lines", ["array/length", ["string/split", "agents", "\n"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/lessThanOrEqualTo", "lines", 200],
+            ["string/matches?", "agents", "agent friction", "i"],
+            ["string/matches?", "agents", "human friction", "i"],
+            ["string/matches?", "agents", "manual review", "i"],
+            ["string/includes", "agents", "bun install --frozen-lockfile"],
+            ["string/includes", "agents", "policy/friction.json"]
+          ],
+          ["quote", "configured"]
+        ],
+        ["else", ["quote", "incomplete"]]
+      ]
+    ]
+  },
+  {
+    "case": "policy-lockfile-workspace-drift-gate",
+    "area": "build",
+    "program": [
+      "begin",
+      ["define", "invariants", ["repo/read", "policy/repo-invariants.json"]],
+      ["define", "collector", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "lock", ["repo/read", "bun.lock"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "invariants", "lockfile-workspace-drift"],
+            ["string/includes", "invariants", "lockfile_workspace_dep"],
+            ["string/includes", "collector", "lockfileWorkspaceDeps"],
+            ["string/includes", "lock", "\"@effect/vitest\": \"4.1.2\""]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "docs-build-reports-affected-probes",
+    "area": "docs",
+    "program": [
+      "begin",
+      ["define", "build", ["repo/read", "packages/site-runtime/build-docs.ts"]],
+      ["define", "probes", ["repo/read", "history/research/probes/build.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "number/equals?",
+              ["array/length", ["repo/files", "packages/site-runtime/src/doc-probes.ts"]],
+              1
+            ],
+            ["string/includes", "build", "findDocProbes"],
+            ["string/matches?", "probes", "agents-md-friction-reflection-instruction[\\s\\S]{0,600}string/matches\\?"]
+          ],
+          ["quote", "reported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "policy-friction-promotion-ledger",
+    "area": "process",
+    "program": [
+      "begin",
+      ["define", "invariants", ["repo/read", "policy/repo-invariants.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "number/equals?",
+              ["array/length", ["repo/files", "policy/friction.json"]],
+              1
+            ],
+            ["string/includes", ["repo/read", "policy/friction.json"], "friction_lesson"],
+            ["string/includes", "invariants", "invalid-friction-lesson"],
+            ["string/includes", "invariants", "unbacked-friction-gate"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

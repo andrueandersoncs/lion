@@ -12,12 +12,16 @@
  * - `ResourceLimitError` -> 429 Too Many Requests
  * - other evaluation errors -> 400 Bad Request
  */
-import { timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import { watch } from "@lionlang/core/evaluation/evaluate";
 import { decodeWire, stringifyWire } from "@lionlang/core/evaluation/wire";
 import type { MonotonicDelta } from "@lionlang/core/logic/calm";
+import type { ReadConsistency } from "@lionlang/core/logic/journal";
 import {
+  DEFAULT_GC_GRACE_MS,
+  DEFAULT_GC_ORPHAN_GRACE_MS,
+  type GcOptions,
   MemoryObjectStore,
   type ObjectStore,
 } from "@lionlang/core/logic/object-store";
@@ -28,6 +32,18 @@ import type {
   VoteRequest,
 } from "@lionlang/core/logic/quorum";
 import { Effect, Exit } from "effect";
+import {
+  ApiError,
+  type ApiKeyRegistry,
+  type ApiKeyScope,
+  DEFAULT_MAX_BODY_BYTES,
+  type ErrorCode,
+  FairSemaphore,
+  type FairSemaphoreOptions,
+  isLoopbackHost,
+  mapTagToErrorCode,
+  toErrorBody,
+} from "./admission.ts";
 import {
   extractErrorInfo,
   handleMcpRequest,
@@ -43,10 +59,16 @@ const COMMIT_RECEIPT_PREFIX = "/v1/commits/";
 
 const CORS_HEADERS = {
   "access-control-allow-headers":
-    "authorization, content-type, idempotency-key",
+    "authorization, content-type, idempotency-key, x-request-id",
   "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-origin": "*",
+  "access-control-expose-headers": "retry-after, x-request-id",
 } as const;
+
+interface RequestContext {
+  readonly maxBodyBytes: number;
+  readonly requestId: string;
+}
 
 const headerString = (
   req: http.IncomingMessage,
@@ -60,6 +82,12 @@ const headerString = (
 };
 
 export interface LionServerOptions extends LionMcpOptions {
+  /** Per-tenant fair concurrency & queue admission control options. */
+  readonly admission?: FairSemaphore | FairSemaphoreOptions;
+  /** Explicitly opt in to running without authentication on a non-loopback host (default false: fail-closed). */
+  readonly allowInsecureNoAuth?: boolean;
+  /** Optional scoped, tenant-bound SHA-256 API key registry. */
+  readonly apiKeys?: ApiKeyRegistry;
   /** Compact tenant journals before hibernating when `multiTenant: true` (default true). */
   readonly compactOnHibernate?: boolean;
   readonly host?: string;
@@ -67,6 +95,8 @@ export interface LionServerOptions extends LionMcpOptions {
   readonly idleTimeoutMs?: number;
   /** Maximum active tenants in memory when `multiTenant: true` (default 128). */
   readonly maxActiveTenants?: number;
+  /** Maximum HTTP request body size in bytes before returning 413 (default 64 MiB). */
+  readonly maxBodyBytes?: number;
   /** Enable multi-tenant actor routing under `/v1/tenants/:id/...`. */
   readonly multiTenant?: boolean;
   /** Shared `ObjectStore` backing multi-tenant actors (defaults to `MemoryObjectStore`). */
@@ -85,79 +115,152 @@ export interface LionServerOptions extends LionMcpOptions {
 export interface RunningLionServer {
   readonly close: () => Promise<void>;
   readonly port: number;
+  readonly semaphore: FairSemaphore;
   readonly session: LionRuntimeSession;
   readonly tenantHost?: TenantHost;
   readonly url: string;
 }
 
-const statusForErrorTag = (tag: string): number => {
-  switch (tag) {
-    case "ConflictError":
-      return 409;
-    case "PermissionError":
-      return 403;
-    case "ResourceLimitError":
-      return 429;
-    default:
-      return 400;
-  }
-};
-
-const readBody = (req: http.IncomingMessage): Promise<string> =>
+const readBody = (
+  req: http.IncomingMessage,
+  maxBodyBytes: number
+): Promise<string> =>
   new Promise((resolve, reject) => {
+    const contentLengthHeader = req.headers["content-length"];
+    if (typeof contentLengthHeader === "string") {
+      const declared = Number(contentLengthHeader);
+      if (Number.isFinite(declared) && declared > maxBodyBytes) {
+        req.resume();
+        reject(
+          new ApiError({
+            code: "payload_too_large",
+            details: { contentLength: declared, maxBodyBytes },
+            message: `Request body (${declared} bytes) exceeds maxBodyBytes (${maxBodyBytes}).`,
+          })
+        );
+        return;
+      }
+    }
     const chunks: Buffer[] = [];
-    req.on("data", (chunk: Buffer) => chunks.push(chunk));
-    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-    req.on("error", reject);
+    let totalBytes = 0;
+    let rejected = false;
+    req.on("data", (chunk: Buffer) => {
+      if (rejected) {
+        return;
+      }
+      totalBytes += chunk.byteLength;
+      if (totalBytes > maxBodyBytes) {
+        rejected = true;
+        req.resume();
+        reject(
+          new ApiError({
+            code: "payload_too_large",
+            details: { maxBodyBytes, receivedBytes: totalBytes },
+            message: `Request body exceeds maxBodyBytes (${maxBodyBytes}).`,
+          })
+        );
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (!rejected) {
+        resolve(Buffer.concat(chunks).toString("utf8"));
+      }
+    });
+    req.on("error", (err) => {
+      if (!rejected) {
+        reject(err);
+      }
+    });
   });
 
 const readOptionalJson = async (
-  req: http.IncomingMessage
+  req: http.IncomingMessage,
+  maxBodyBytes: number
 ): Promise<Record<string, unknown>> => {
-  const raw = (await readBody(req)).trim();
+  const raw = (await readBody(req, maxBodyBytes)).trim();
   return raw === "" ? {} : (JSON.parse(raw) as Record<string, unknown>);
 };
 
 const sendJson = (
   res: http.ServerResponse,
   status: number,
-  body: unknown
+  body: unknown,
+  requestId: string,
+  extraHeaders?: Readonly<Record<string, string>>
 ): void => {
   const payload = stringifyWire(body);
   res.writeHead(status, {
     ...CORS_HEADERS,
+    ...(extraHeaders ?? {}),
     "content-type": "application/json; charset=utf-8",
+    "x-request-id": requestId,
   });
   res.end(payload);
 };
 
+const sendError = (
+  res: http.ServerResponse,
+  requestId: string,
+  options: {
+    readonly code: ErrorCode;
+    readonly details?: Readonly<Record<string, unknown>>;
+    readonly message: string;
+    readonly retryAfterMs?: number;
+    readonly retryable?: boolean;
+    readonly tag?: string;
+  }
+): void => {
+  const { body, retryAfterSeconds, status } = toErrorBody({
+    ...options,
+    requestId,
+  });
+  sendJson(
+    res,
+    status,
+    body,
+    requestId,
+    retryAfterSeconds === undefined
+      ? undefined
+      : { "retry-after": String(retryAfterSeconds) }
+  );
+};
+
 const handleEffect = async <A>(
   res: http.ServerResponse,
+  ctx: RequestContext,
   effect: Effect.Effect<A, unknown>,
   successStatus = 200
 ): Promise<void> => {
   const exit = await Effect.runPromiseExit(effect);
   if (Exit.isSuccess(exit)) {
-    sendJson(res, successStatus, exit.value);
+    sendJson(res, successStatus, exit.value, ctx.requestId);
     return;
   }
   const { message, tag } = extractErrorInfo(exit.cause);
-  sendJson(res, statusForErrorTag(tag), { error: message, tag });
+  sendError(res, ctx.requestId, {
+    code: mapTagToErrorCode(tag),
+    message,
+    tag,
+  });
 };
 
 const handleWatchRoute = async (
   session: LionRuntimeSession,
   req: http.IncomingMessage,
-  res: http.ServerResponse
+  res: http.ServerResponse,
+  ctx: RequestContext
 ): Promise<void> => {
-  const body = JSON.parse(await readBody(req)) as {
+  const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
     readonly branch?: string;
     readonly query: unknown;
   };
   const target = session.resolveReadable(body.branch);
   if (target === undefined) {
-    sendJson(res, 404, {
-      error: `Unknown branch "${body.branch}".`,
+    sendError(res, ctx.requestId, {
+      code: "not_found",
+      message: `Unknown branch "${body.branch}".`,
       tag: "NotFoundError",
     });
     return;
@@ -168,6 +271,7 @@ const handleWatchRoute = async (
     "cache-control": "no-cache",
     connection: "keep-alive",
     "content-type": "text/event-stream; charset=utf-8",
+    "x-request-id": ctx.requestId,
   });
   const sendEvent = (event: string, data: unknown) => {
     res.write(`event: ${event}\ndata: ${stringifyWire(data)}\n\n`);
@@ -210,7 +314,8 @@ const handleOntologyGetRoute = async (
   session: LionRuntimeSession,
   url: URL,
   branch: string | undefined,
-  res: http.ServerResponse
+  res: http.ServerResponse,
+  ctx: RequestContext
 ): Promise<boolean> => {
   switch (url.pathname) {
     case "/v1/ontology/fks": {
@@ -219,6 +324,7 @@ const handleOntologyGetRoute = async (
       );
       await handleEffect(
         res,
+        ctx,
         session.discoverForeignKeys({
           ...(branch === undefined ? {} : { branch }),
           ...(includeInferred === undefined ? {} : { includeInferred }),
@@ -229,7 +335,7 @@ const handleOntologyGetRoute = async (
     case "/v1/ontology/join-path": {
       const from = url.searchParams.get("from") ?? "";
       const to = url.searchParams.get("to") ?? "";
-      await handleEffect(res, session.findJoinPath(from, to, branch));
+      await handleEffect(res, ctx, session.findJoinPath(from, to, branch));
       return true;
     }
     case "/v1/ontology/ossie": {
@@ -239,6 +345,7 @@ const handleOntologyGetRoute = async (
       );
       await handleEffect(
         res,
+        ctx,
         session.exportOssie({
           ...(branch === undefined ? {} : { branch }),
           ...(includeInferredFks === undefined ? {} : { includeInferredFks }),
@@ -256,7 +363,8 @@ const handleCommitReceiptRoute = async (
   session: LionRuntimeSession,
   pathname: string,
   branch: string | undefined,
-  res: http.ServerResponse
+  res: http.ServerResponse,
+  ctx: RequestContext
 ): Promise<boolean> => {
   if (!pathname.startsWith(COMMIT_RECEIPT_PREFIX)) {
     return false;
@@ -267,40 +375,51 @@ const handleCommitReceiptRoute = async (
   );
   if (Exit.isFailure(exit)) {
     const { message, tag } = extractErrorInfo(exit.cause);
-    sendJson(res, statusForErrorTag(tag), { error: message, tag });
+    sendError(res, ctx.requestId, {
+      code: mapTagToErrorCode(tag),
+      message,
+      tag,
+    });
     return true;
   }
   if (exit.value === undefined) {
-    sendJson(res, 404, {
-      error: `No commit receipt found for idempotency key "${key}".`,
-      found: false,
+    sendError(res, ctx.requestId, {
+      code: "not_found",
+      details: { found: false, idempotencyKey: key },
+      message: `No commit receipt found for idempotency key "${key}".`,
       tag: "NotFoundError",
     });
     return true;
   }
-  sendJson(res, 200, exit.value);
+  sendJson(res, 200, exit.value, ctx.requestId);
   return true;
 };
 
 const handleGetRoute = async (
   session: LionRuntimeSession,
   url: URL,
-  res: http.ServerResponse
+  res: http.ServerResponse,
+  ctx: RequestContext
 ): Promise<boolean> => {
   const branch = url.searchParams.get("branch") ?? undefined;
   if (url.pathname.startsWith("/v1/ontology/")) {
-    return handleOntologyGetRoute(session, url, branch, res);
+    return handleOntologyGetRoute(session, url, branch, res, ctx);
   }
   switch (url.pathname) {
     case "/health":
-      sendJson(res, 200, {
-        mode: session.mode,
-        ok: true,
-        revision: session.revision,
-      });
+      sendJson(
+        res,
+        200,
+        {
+          mode: session.mode,
+          ok: true,
+          revision: session.revision,
+        },
+        ctx.requestId
+      );
       return true;
     case "/v1/inspect":
-      await handleEffect(res, session.inspect(branch));
+      await handleEffect(res, ctx, session.inspect(branch));
       return true;
     case "/v1/schema": {
       const rawMode = url.searchParams.get("mode");
@@ -311,6 +430,7 @@ const handleGetRoute = async (
       const strictCalls = parseBoolParam(url.searchParams.get("strict"));
       await handleEffect(
         res,
+        ctx,
         session.programSchema({
           ...(branch === undefined ? {} : { branch }),
           ...(mode === undefined ? {} : { mode }),
@@ -320,13 +440,13 @@ const handleGetRoute = async (
       return true;
     }
     case "/v1/calm":
-      await handleEffect(res, session.calm(branch));
+      await handleEffect(res, ctx, session.calm(branch));
       return true;
     case "/v1/merkle":
-      await handleEffect(res, session.merkle(branch));
+      await handleEffect(res, ctx, session.merkle(branch));
       return true;
     case "/v1/quorum/status":
-      await handleEffect(res, session.quorumStatus());
+      await handleEffect(res, ctx, session.quorumStatus());
       return true;
     case "/v1/delta": {
       const relParam = url.searchParams.get("relations");
@@ -337,11 +457,11 @@ const handleGetRoute = async (
               .split(",")
               .map((s) => s.trim())
               .filter(Boolean);
-      await handleEffect(res, session.extractDelta(relations, branch));
+      await handleEffect(res, ctx, session.extractDelta(relations, branch));
       return true;
     }
     default:
-      return handleCommitReceiptRoute(session, url.pathname, branch, res);
+      return handleCommitReceiptRoute(session, url.pathname, branch, res, ctx);
   }
 };
 
@@ -349,35 +469,42 @@ const handleQuorumPostRoute = async (
   session: LionRuntimeSession,
   pathname: string,
   req: http.IncomingMessage,
-  res: http.ServerResponse
+  res: http.ServerResponse,
+  ctx: RequestContext
 ): Promise<boolean> => {
   switch (pathname) {
     case "/v1/quorum/elect":
-      await handleEffect(res, session.quorumElect());
+      await handleEffect(res, ctx, session.quorumElect());
       return true;
     case "/v1/quorum/replicate":
-      await handleEffect(res, session.quorumReplicate());
+      await handleEffect(res, ctx, session.quorumReplicate());
       return true;
     case "/v1/quorum/vote": {
-      const body = JSON.parse(await readBody(req)) as VoteRequest;
-      await handleEffect(res, session.quorumHandleVote(body));
+      const body = JSON.parse(
+        await readBody(req, ctx.maxBodyBytes)
+      ) as VoteRequest;
+      await handleEffect(res, ctx, session.quorumHandleVote(body));
       return true;
     }
     case "/v1/quorum/append": {
-      const body = JSON.parse(await readBody(req)) as AppendEntriesRequest;
-      await handleEffect(res, session.quorumHandleAppend(body));
+      const body = JSON.parse(
+        await readBody(req, ctx.maxBodyBytes)
+      ) as AppendEntriesRequest;
+      await handleEffect(res, ctx, session.quorumHandleAppend(body));
       return true;
     }
     case "/v1/quorum/snapshot": {
-      const body = JSON.parse(await readBody(req)) as InstallSnapshotRequest;
-      await handleEffect(res, session.quorumHandleSnapshot(body));
+      const body = JSON.parse(
+        await readBody(req, ctx.maxBodyBytes)
+      ) as InstallSnapshotRequest;
+      await handleEffect(res, ctx, session.quorumHandleSnapshot(body));
       return true;
     }
     case "/v1/quorum/compact": {
-      const body = await readOptionalJson(req);
+      const body = await readOptionalJson(req, ctx.maxBodyBytes);
       const upToIndex =
         typeof body.upToIndex === "number" ? body.upToIndex : undefined;
-      await handleEffect(res, session.quorumCompact(upToIndex));
+      await handleEffect(res, ctx, session.quorumCompact(upToIndex));
       return true;
     }
     default:
@@ -389,11 +516,12 @@ const handleOntologyPostRoute = async (
   session: LionRuntimeSession,
   pathname: string,
   req: http.IncomingMessage,
-  res: http.ServerResponse
+  res: http.ServerResponse,
+  ctx: RequestContext
 ): Promise<boolean> => {
   switch (pathname) {
     case "/v1/ontology/search": {
-      const body = JSON.parse(await readBody(req)) as {
+      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
         readonly branch?: string;
         readonly limit?: number;
         readonly query: string;
@@ -401,6 +529,7 @@ const handleOntologyPostRoute = async (
       };
       await handleEffect(
         res,
+        ctx,
         session.searchOntology(body.query ?? "", {
           ...(body.branch === undefined ? {} : { branch: body.branch }),
           ...(body.limit === undefined ? {} : { limit: body.limit }),
@@ -412,7 +541,7 @@ const handleOntologyPostRoute = async (
       return true;
     }
     case "/v1/ontology/answerable": {
-      const body = JSON.parse(await readBody(req)) as {
+      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
         readonly branch?: string;
         readonly concepts?: readonly string[];
         readonly question?: string;
@@ -420,11 +549,11 @@ const handleOntologyPostRoute = async (
       const input = Array.isArray(body.concepts)
         ? body.concepts
         : (body.question ?? "");
-      await handleEffect(res, session.checkAnswerable(input, body.branch));
+      await handleEffect(res, ctx, session.checkAnswerable(input, body.branch));
       return true;
     }
     case "/v1/ontology/ossie/import": {
-      const body = JSON.parse(await readBody(req)) as {
+      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
         readonly branch?: string;
         readonly "mapping.yaml"?: string;
         readonly mappingYaml?: string;
@@ -433,7 +562,7 @@ const handleOntologyPostRoute = async (
         readonly "semantic_model.yaml"?: string;
         readonly semanticModelYaml?: string;
       };
-      await handleEffect(res, session.importOssie(body, body.branch));
+      await handleEffect(res, ctx, session.importOssie(body, body.branch));
       return true;
     }
     default:
@@ -441,69 +570,135 @@ const handleOntologyPostRoute = async (
   }
 };
 
+const handleEvalPostRoute = async (
+  session: LionRuntimeSession,
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  ctx: RequestContext
+): Promise<boolean> => {
+  const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+    readonly allowFallback?: boolean;
+    readonly branch?: string;
+    readonly consistency?: ReadConsistency;
+    readonly maxStalenessMs?: number;
+    readonly minRevision?: number;
+    readonly program: unknown;
+  };
+  await handleEffect(
+    res,
+    ctx,
+    session.evalReadOnly(body.program, body.branch, {
+      ...(body.allowFallback === undefined
+        ? {}
+        : { allowFallback: body.allowFallback }),
+      ...(body.consistency === undefined
+        ? {}
+        : { consistency: body.consistency }),
+      ...(body.maxStalenessMs === undefined
+        ? {}
+        : { maxStalenessMs: body.maxStalenessMs }),
+      ...(body.minRevision === undefined
+        ? {}
+        : { minRevision: body.minRevision }),
+    })
+  );
+  return true;
+};
+
+const handleCompactPostRoute = async (
+  session: LionRuntimeSession,
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  ctx: RequestContext
+): Promise<boolean> => {
+  const body = await readOptionalJson(req, ctx.maxBodyBytes);
+  const gcArg: boolean | GcOptions =
+    body.gc === true
+      ? {
+          ...(typeof body.dryRun === "boolean" ? { dryRun: body.dryRun } : {}),
+          graceMs:
+            typeof body.graceMs === "number"
+              ? body.graceMs
+              : DEFAULT_GC_GRACE_MS,
+          orphanGraceMs:
+            typeof body.orphanGraceMs === "number"
+              ? body.orphanGraceMs
+              : DEFAULT_GC_ORPHAN_GRACE_MS,
+        }
+      : false;
+  await handleEffect(res, ctx, session.compact(gcArg));
+  return true;
+};
+
+const handleCommitPostRoute = async (
+  session: LionRuntimeSession,
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  ctx: RequestContext
+): Promise<boolean> => {
+  const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+    readonly branch?: string;
+    readonly expectedRevision?: number;
+    readonly idempotencyKey?: string;
+    readonly meta?: Readonly<Record<string, unknown>>;
+    readonly program: unknown;
+  };
+  const idempotencyKey =
+    body.idempotencyKey ?? headerString(req, "idempotency-key");
+  await handleEffect(
+    res,
+    ctx,
+    session.commit(body.program, {
+      ...(body.branch === undefined ? {} : { branch: body.branch }),
+      ...(body.expectedRevision === undefined
+        ? {}
+        : { expectedRevision: body.expectedRevision }),
+      ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
+      ...(body.meta === undefined ? {} : { meta: body.meta }),
+    })
+  );
+  return true;
+};
+
 const handlePostRoute = async (
   session: LionRuntimeSession,
   pathname: string,
   req: http.IncomingMessage,
-  res: http.ServerResponse
+  res: http.ServerResponse,
+  ctx: RequestContext
 ): Promise<boolean> => {
   if (pathname.startsWith("/v1/quorum/")) {
-    return handleQuorumPostRoute(session, pathname, req, res);
+    return handleQuorumPostRoute(session, pathname, req, res, ctx);
   }
   if (pathname.startsWith("/v1/ontology/")) {
-    return handleOntologyPostRoute(session, pathname, req, res);
+    return handleOntologyPostRoute(session, pathname, req, res, ctx);
   }
   switch (pathname) {
     case "/v1/check": {
-      const body = JSON.parse(await readBody(req)) as {
+      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
         readonly applyFixes?: boolean;
         readonly program: unknown;
       };
       await handleEffect(
         res,
+        ctx,
         session.check(body.program, body.applyFixes === true)
       );
       return true;
     }
-    case "/v1/eval": {
-      const body = JSON.parse(await readBody(req)) as {
-        readonly branch?: string;
-        readonly program: unknown;
-      };
-      await handleEffect(res, session.evalReadOnly(body.program, body.branch));
-      return true;
-    }
-    case "/v1/commit": {
-      const body = JSON.parse(await readBody(req)) as {
-        readonly branch?: string;
-        readonly expectedRevision?: number;
-        readonly idempotencyKey?: string;
-        readonly meta?: Readonly<Record<string, unknown>>;
-        readonly program: unknown;
-      };
-      const idempotencyKey =
-        body.idempotencyKey ?? headerString(req, "idempotency-key");
-      await handleEffect(
-        res,
-        session.commit(body.program, {
-          ...(body.branch === undefined ? {} : { branch: body.branch }),
-          ...(body.expectedRevision === undefined
-            ? {}
-            : { expectedRevision: body.expectedRevision }),
-          ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
-          ...(body.meta === undefined ? {} : { meta: body.meta }),
-        })
-      );
-      return true;
-    }
+    case "/v1/eval":
+      return handleEvalPostRoute(session, req, res, ctx);
+    case "/v1/commit":
+      return handleCommitPostRoute(session, req, res, ctx);
     case "/v1/preview-acts": {
-      const body = JSON.parse(await readBody(req)) as {
+      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
         readonly branch?: string;
         readonly program: unknown;
         readonly wantRelation?: string;
       };
       await handleEffect(
         res,
+        ctx,
         session.previewActs(body.program, {
           ...(body.branch === undefined ? {} : { branch: body.branch }),
           ...(body.wantRelation === undefined
@@ -514,82 +709,83 @@ const handlePostRoute = async (
       return true;
     }
     case "/v1/branches": {
-      const body = JSON.parse(await readBody(req)) as {
+      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
         readonly action: "fork" | "list" | "merge" | "delete";
         readonly name?: string;
         readonly requireBaseRevision?: boolean;
       };
-      await handleEffect(res, session.manageBranch(body));
+      await handleEffect(res, ctx, session.manageBranch(body));
       return true;
     }
     case "/v1/delta": {
-      const body = JSON.parse(await readBody(req)) as {
+      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
         readonly branch?: string;
         readonly delta: MonotonicDelta;
       };
-      await handleEffect(res, session.mergeDelta(body.delta, body.branch));
+      await handleEffect(res, ctx, session.mergeDelta(body.delta, body.branch));
       return true;
     }
     case "/v1/sync":
-      await handleEffect(res, session.syncReplica());
+      await handleEffect(res, ctx, session.syncReplica());
       return true;
     case "/v1/prolly/blocks": {
-      const body = JSON.parse(await readBody(req)) as {
+      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
         readonly branch?: string;
         readonly hashes: readonly string[];
       };
       await handleEffect(
         res,
+        ctx,
         session.getProllyBlocks(body.hashes ?? [], body.branch)
       );
       return true;
     }
     case "/v1/prolly/diff": {
-      const body = JSON.parse(await readBody(req)) as {
+      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
         readonly branch?: string;
         readonly peerBranch?: string;
         readonly peerUrl?: string;
         readonly targetBranch?: string;
       };
-      await handleEffect(res, session.diffProlly(body));
+      await handleEffect(res, ctx, session.diffProlly(body));
       return true;
     }
     case "/v1/sync/prolly": {
-      const body = JSON.parse(await readBody(req)) as {
+      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
         readonly blocks?: Readonly<Record<string, ProllyNode>>;
         readonly branch?: string;
         readonly peerUrl?: string;
         readonly remoteRoot?: ProllyRoot;
       };
-      await handleEffect(res, session.syncProllyFromPeer(body));
+      await handleEffect(res, ctx, session.syncProllyFromPeer(body));
       return true;
     }
-    case "/v1/compact": {
-      const body = await readOptionalJson(req);
-      await handleEffect(res, session.compact(body.gc === true));
-      return true;
-    }
+    case "/v1/compact":
+      return handleCompactPostRoute(session, req, res, ctx);
     case "/v1/clone": {
-      const body = JSON.parse(await readBody(req)) as {
+      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
         readonly prefix: string;
       };
-      await handleEffect(res, session.cloneStore(body.prefix));
+      await handleEffect(res, ctx, session.cloneStore(body.prefix));
       return true;
     }
     case "/v1/watch":
-      await handleWatchRoute(session, req, res);
+      await handleWatchRoute(session, req, res, ctx);
       return true;
     case "/v1/mcp": {
-      const rpc = JSON.parse(await readBody(req)) as JsonRpcRequest;
+      const rpc = JSON.parse(
+        await readBody(req, ctx.maxBodyBytes)
+      ) as JsonRpcRequest;
       const response = await Effect.runPromise(handleMcpRequest(session, rpc));
       if (response === undefined) {
-        res.writeHead(204, CORS_HEADERS);
+        res.writeHead(204, { ...CORS_HEADERS, "x-request-id": ctx.requestId });
         res.end();
         return true;
       }
       res.writeHead(200, {
         ...CORS_HEADERS,
         "content-type": "application/json; charset=utf-8",
+        "x-request-id": ctx.requestId,
       });
       res.end(JSON.stringify(response));
       return true;
@@ -602,9 +798,10 @@ const handlePostRoute = async (
 const handleAllocateThreadRoute = async (
   tenantHost: TenantHost,
   req: http.IncomingMessage,
-  res: http.ServerResponse
+  res: http.ServerResponse,
+  ctx: RequestContext
 ): Promise<void> => {
-  const body = JSON.parse(await readBody(req)) as {
+  const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
     readonly actor?: string;
     readonly forkState?: boolean;
     readonly instance?: string;
@@ -617,12 +814,13 @@ const handleAllocateThreadRoute = async (
       ...(body.name === undefined ? {} : { name: body.name }),
       parentThreadId: body.parentThreadId,
     });
-    sendJson(res, 201, thread);
+    sendJson(res, 201, thread, ctx.requestId);
     return;
   }
   if (typeof body.instance !== "string" || body.instance === "") {
-    sendJson(res, 400, {
-      error: "Allocating a root thread requires a non-empty `instance`.",
+    sendError(res, ctx.requestId, {
+      code: "bad_request",
+      message: "Allocating a root thread requires a non-empty `instance`.",
       tag: "BadRequestError",
     });
     return;
@@ -632,7 +830,7 @@ const handleAllocateThreadRoute = async (
     instance: body.instance,
     ...(body.name === undefined ? {} : { name: body.name }),
   });
-  sendJson(res, 201, thread);
+  sendJson(res, 201, thread, ctx.requestId);
 };
 
 const handleThreadActionRoute = async (
@@ -641,16 +839,22 @@ const handleThreadActionRoute = async (
   threadId: string,
   subPath: string,
   req: http.IncomingMessage,
-  res: http.ServerResponse
+  res: http.ServerResponse,
+  ctx: RequestContext
 ): Promise<boolean> => {
   if (method === "GET" && subPath === "/lineage") {
-    sendJson(res, 200, await tenantHost.getThreadLineage(threadId));
+    sendJson(
+      res,
+      200,
+      await tenantHost.getThreadLineage(threadId),
+      ctx.requestId
+    );
     return true;
   }
   if (method !== "POST" || subPath !== "/merge") {
     return false;
   }
-  const body = await readOptionalJson(req);
+  const body = await readOptionalJson(req, ctx.maxBodyBytes);
   const idempotencyKey =
     typeof body.idempotencyKey === "string"
       ? body.idempotencyKey
@@ -665,7 +869,8 @@ const handleThreadActionRoute = async (
     await tenantHost.mergeChildThread(threadId, {
       ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
       ...(requireBaseRevision === undefined ? {} : { requireBaseRevision }),
-    })
+    }),
+    ctx.requestId
   );
   return true;
 };
@@ -675,7 +880,8 @@ const handleThreadRoute = async (
   method: string,
   url: URL,
   req: http.IncomingMessage,
-  res: http.ServerResponse
+  res: http.ServerResponse,
+  ctx: RequestContext
 ): Promise<boolean> => {
   if (method === "GET" && url.pathname === "/v1/threads") {
     const actor = url.searchParams.get("actor") ?? undefined;
@@ -684,11 +890,11 @@ const handleThreadRoute = async (
       ...(actor === undefined ? {} : { actor }),
       ...(instance === undefined ? {} : { instance }),
     });
-    sendJson(res, 200, { threads });
+    sendJson(res, 200, { threads }, ctx.requestId);
     return true;
   }
   if (method === "POST" && url.pathname === "/v1/threads") {
-    await handleAllocateThreadRoute(tenantHost, req, res);
+    await handleAllocateThreadRoute(tenantHost, req, res, ctx);
     return true;
   }
   if (!url.pathname.startsWith(THREAD_ROUTE_PREFIX)) {
@@ -705,7 +911,8 @@ const handleThreadRoute = async (
     decodeURIComponent(rest.slice(0, slash)),
     rest.slice(slash),
     req,
-    res
+    res,
+    ctx
   );
 };
 
@@ -714,13 +921,14 @@ const handleTenantRoute = async (
   method: string,
   url: URL,
   req: http.IncomingMessage,
-  res: http.ServerResponse
+  res: http.ServerResponse,
+  ctx: RequestContext
 ): Promise<boolean> => {
-  if (await handleThreadRoute(tenantHost, method, url, req, res)) {
+  if (await handleThreadRoute(tenantHost, method, url, req, res, ctx)) {
     return true;
   }
   if (method === "GET" && url.pathname === "/v1/tenants") {
-    sendJson(res, 200, await tenantHost.listTenants());
+    sendJson(res, 200, await tenantHost.listTenants(), ctx.requestId);
     return true;
   }
   if (!url.pathname.startsWith(TENANT_ROUTE_PREFIX)) {
@@ -729,8 +937,9 @@ const handleTenantRoute = async (
   const rest = url.pathname.slice(TENANT_ROUTE_PREFIX.length);
   const slash = rest.indexOf("/");
   if (slash <= 0) {
-    sendJson(res, 400, {
-      error: "Expected /v1/tenants/<tenantId>/<route>.",
+    sendError(res, ctx.requestId, {
+      code: "bad_request",
+      message: "Expected /v1/tenants/<tenantId>/<route>.",
       tag: "BadRequestError",
     });
     return true;
@@ -738,17 +947,20 @@ const handleTenantRoute = async (
   const tenantId = decodeURIComponent(rest.slice(0, slash));
   const subPath = rest.slice(slash);
   if (method === "POST" && subPath === "/hibernate") {
-    sendJson(res, 200, await tenantHost.hibernate(tenantId));
+    sendJson(res, 200, await tenantHost.hibernate(tenantId), ctx.requestId);
     return true;
   }
   const tenantSession = await tenantHost.getOrWake(tenantId);
   const subUrl = new URL(`${subPath}${url.search}`, url.origin);
-  if (method === "GET" && (await handleGetRoute(tenantSession, subUrl, res))) {
+  if (
+    method === "GET" &&
+    (await handleGetRoute(tenantSession, subUrl, res, ctx))
+  ) {
     return true;
   }
   if (
     method === "POST" &&
-    (await handlePostRoute(tenantSession, subUrl.pathname, req, res))
+    (await handlePostRoute(tenantSession, subUrl.pathname, req, res, ctx))
   ) {
     return true;
   }
@@ -806,23 +1018,109 @@ const startPeriodicTask = (
   return timer;
 };
 
-const isAuthorizedRequest = (
-  req: http.IncomingMessage,
-  pathname: string,
-  expectedToken: string | undefined
-): boolean => {
-  if (expectedToken === undefined || pathname === "/health") {
-    return true;
+const extractTenantFromPath = (pathname: string): string | undefined => {
+  if (!pathname.startsWith(TENANT_ROUTE_PREFIX)) {
+    return undefined;
   }
+  const rest = pathname.slice(TENANT_ROUTE_PREFIX.length);
+  const slash = rest.indexOf("/");
+  return slash > 0 ? decodeURIComponent(rest.slice(0, slash)) : undefined;
+};
+
+const stripTenantPrefix = (pathname: string): string => {
+  if (!pathname.startsWith(TENANT_ROUTE_PREFIX)) {
+    return pathname;
+  }
+  const rest = pathname.slice(TENANT_ROUTE_PREFIX.length);
+  const slash = rest.indexOf("/");
+  return slash > 0 ? rest.slice(slash) : pathname;
+};
+
+const requiredScopeForRequest = (
+  method: string,
+  pathname: string
+): ApiKeyScope => {
+  const sub = stripTenantPrefix(pathname);
+  if (
+    sub === "/v1/compact" ||
+    sub === "/v1/clone" ||
+    sub === "/hibernate" ||
+    sub.startsWith("/v1/quorum/")
+  ) {
+    return "admin";
+  }
+  if (
+    method === "GET" ||
+    sub === "/v1/eval" ||
+    sub === "/v1/check" ||
+    sub === "/v1/watch" ||
+    sub === "/v1/preview-acts" ||
+    sub === "/v1/prolly/blocks" ||
+    sub === "/v1/prolly/diff" ||
+    sub === "/v1/ontology/search" ||
+    sub === "/v1/ontology/answerable"
+  ) {
+    return "read";
+  }
+  return "write";
+};
+
+const extractBearerToken = (req: http.IncomingMessage): string | undefined => {
   const header = req.headers.authorization;
   if (typeof header !== "string" || !header.startsWith("Bearer ")) {
-    return false;
+    return undefined;
   }
-  const provided = Buffer.from(header.slice("Bearer ".length), "utf8");
-  const expected = Buffer.from(expectedToken, "utf8");
-  return (
-    provided.length === expected.length && timingSafeEqual(provided, expected)
-  );
+  return header.slice("Bearer ".length);
+};
+
+const authorizeRequest = (
+  req: http.IncomingMessage,
+  method: string,
+  pathname: string,
+  options: LionServerOptions
+):
+  | { readonly ok: true }
+  | {
+      readonly code: "unauthorized" | "forbidden";
+      readonly message: string;
+      readonly ok: false;
+    } => {
+  if (pathname === "/health") {
+    return { ok: true };
+  }
+  const token = extractBearerToken(req);
+  if (options.apiKeys !== undefined) {
+    const tenantId = extractTenantFromPath(pathname);
+    const scope = requiredScopeForRequest(method, pathname);
+    const checked = options.apiKeys.authenticate(token, scope, tenantId);
+    if (checked.ok) {
+      return { ok: true };
+    }
+    return { code: checked.code, message: checked.reason, ok: false };
+  }
+  if (options.authToken === undefined) {
+    return { ok: true };
+  }
+  if (token === undefined) {
+    return {
+      code: "unauthorized",
+      message: "Missing or invalid bearer token.",
+      ok: false,
+    };
+  }
+  const provided = Buffer.from(token, "utf8");
+  const expected = Buffer.from(options.authToken, "utf8");
+  if (
+    provided.length === expected.length &&
+    timingSafeEqual(provided, expected)
+  ) {
+    return { ok: true };
+  }
+  return {
+    code: "unauthorized",
+    message: "Missing or invalid bearer token.",
+    ok: false,
+  };
 };
 
 const setupBackgroundTimers = (
@@ -865,55 +1163,124 @@ const setupBackgroundTimers = (
   return timers;
 };
 
+const dispatchAuthenticatedRequest = async (params: {
+  readonly ctx: RequestContext;
+  readonly method: string;
+  readonly req: http.IncomingMessage;
+  readonly res: http.ServerResponse;
+  readonly session: LionRuntimeSession;
+  readonly tenantHost: TenantHost | undefined;
+  readonly url: URL;
+}): Promise<void> => {
+  const { ctx, method, req, res, session, tenantHost, url } = params;
+  if (
+    tenantHost !== undefined &&
+    (await handleTenantRoute(tenantHost, method, url, req, res, ctx))
+  ) {
+    return;
+  }
+  if (method === "GET" && (await handleGetRoute(session, url, res, ctx))) {
+    return;
+  }
+  if (
+    method === "POST" &&
+    (await handlePostRoute(session, url.pathname, req, res, ctx))
+  ) {
+    return;
+  }
+  sendError(res, ctx.requestId, {
+    code: "not_found",
+    message: `Route not found: ${method} ${url.pathname}`,
+  });
+};
+
+const sendCaughtError = (
+  res: http.ServerResponse,
+  requestId: string,
+  error: unknown
+): void => {
+  if (error instanceof ApiError) {
+    sendError(res, requestId, {
+      code: error.code,
+      details: error.details,
+      message: error.message,
+      ...(error.retryAfterMs === undefined
+        ? {}
+        : { retryAfterMs: error.retryAfterMs }),
+      retryable: error.retryable,
+      tag: error.tag,
+    });
+    return;
+  }
+  sendError(res, requestId, {
+    code: "bad_request",
+    message: error instanceof Error ? error.message : String(error),
+    tag: "BadRequestError",
+  });
+};
+
 /** Starts a stateful Lion HTTP + SSE + Streamable MCP server. */
 export const startLionServer = async (
   options: LionServerOptions = {}
 ): Promise<RunningLionServer> => {
   const host = options.host ?? "127.0.0.1";
   const port = options.port ?? 4100;
+  const maxBodyBytes = Math.max(
+    1,
+    Math.floor(options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES)
+  );
+  if (
+    !isLoopbackHost(host) &&
+    options.authToken === undefined &&
+    options.apiKeys === undefined &&
+    options.allowInsecureNoAuth !== true
+  ) {
+    throw new Error(
+      `Refusing to bind unauthenticated Lion server to non-loopback host "${host}". Configure authToken or apiKeys, or set allowInsecureNoAuth: true.`
+    );
+  }
+  const semaphore =
+    options.admission instanceof FairSemaphore
+      ? options.admission
+      : new FairSemaphore(options.admission);
   const session = await Effect.runPromise(LionRuntimeSession.create(options));
   const tenantHost = buildTenantHost(options);
   const timers = setupBackgroundTimers(options, session, tenantHost);
 
   const server = http.createServer(async (req, res) => {
+    const requestId = headerString(req, "x-request-id") ?? randomUUID();
+    const ctx: RequestContext = { maxBodyBytes, requestId };
+    let releasePermit: (() => void) | undefined;
     try {
       const url = new URL(req.url ?? "/", `http://${host}`);
       const method = req.method ?? "GET";
       if (method === "OPTIONS") {
-        res.writeHead(204, CORS_HEADERS);
+        res.writeHead(204, { ...CORS_HEADERS, "x-request-id": requestId });
         res.end();
         return;
       }
-      if (!isAuthorizedRequest(req, url.pathname, options.authToken)) {
-        sendJson(res, 401, {
-          error: "Missing or invalid bearer token.",
-          tag: "UnauthorizedError",
-        });
+      const auth = authorizeRequest(req, method, url.pathname, options);
+      if (!auth.ok) {
+        sendError(res, requestId, { code: auth.code, message: auth.message });
         return;
       }
-      if (
-        tenantHost !== undefined &&
-        (await handleTenantRoute(tenantHost, method, url, req, res))
-      ) {
-        return;
+      if (url.pathname !== "/health") {
+        const tenantKey = extractTenantFromPath(url.pathname) ?? "default";
+        releasePermit = await semaphore.acquire(tenantKey);
       }
-      if (method === "GET" && (await handleGetRoute(session, url, res))) {
-        return;
-      }
-      if (
-        method === "POST" &&
-        (await handlePostRoute(session, url.pathname, req, res))
-      ) {
-        return;
-      }
-      sendJson(res, 404, {
-        error: `Route not found: ${method} ${url.pathname}`,
+      await dispatchAuthenticatedRequest({
+        ctx,
+        method,
+        req,
+        res,
+        session,
+        tenantHost,
+        url,
       });
     } catch (error) {
-      sendJson(res, 400, {
-        error: error instanceof Error ? error.message : String(error),
-        tag: "BadRequestError",
-      });
+      sendCaughtError(res, requestId, error);
+    } finally {
+      releasePermit?.();
     }
   });
 
@@ -939,6 +1306,7 @@ export const startLionServer = async (
       });
     },
     port: actualPort,
+    semaphore,
     session,
     ...(tenantHost === undefined ? {} : { tenantHost }),
     url: `http://${host}:${actualPort}`,

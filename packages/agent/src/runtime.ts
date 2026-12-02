@@ -125,7 +125,35 @@ export interface ConsolidationResult {
   readonly winnerId: string | null;
 }
 
+export interface AgentCodeletFact {
+  readonly codelet: string;
+  readonly content: string;
+  readonly priority: number;
+  readonly topic: string;
+  readonly turnSeq: number;
+}
+
+export interface CodeletReflexRequest {
+  readonly kind: string;
+  readonly priority: number;
+  readonly prompt: string;
+  readonly reflex: string;
+  readonly turnSeq: number;
+}
+
+export interface CodeletReflexResponse {
+  readonly content: string;
+  readonly topic?: string;
+}
+
+export interface CodeletAdapter {
+  readonly runReflex: (
+    request: CodeletReflexRequest
+  ) => Effect.Effect<CodeletReflexResponse, Error>;
+}
+
 export interface AgentModelRequest {
+  readonly codelets?: readonly AgentCodeletFact[];
   readonly compactionSummary?: string;
   readonly decisions: readonly {
     readonly choice: string;
@@ -313,6 +341,7 @@ export interface AgentContractVerification {
 }
 
 export interface AgentHostOptions {
+  readonly codelet?: CodeletAdapter;
   readonly compactThreshold?: number;
   readonly contextLimit?: number;
   readonly l0MaxChars?: number;
@@ -398,9 +427,10 @@ export interface AgentHost {
 }
 
 /**
- * Lion `proof/refines` program proving that the concrete 4-phase reactive
- * harness (`idle`, `compacting`, `inferring`, `tooling`) refines the abstract
- * 2-state external Agent Contract (`ready <-> busy`) under stuttering.
+ * Lion `proof/refines` program proving that the concrete 5-phase reactive
+ * harness (`idle`, `compacting`, `tooling`, `reflexing`, `inferring`) refines
+ * the abstract 2-state external Agent Contract (`ready <-> busy`) under
+ * stuttering.
  */
 export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] = [
   "begin",
@@ -423,6 +453,14 @@ export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] = [
         [
           [
             "boolean/and",
+            ["=", "action", "receive_user_reflex"],
+            ["=", "s", "idle"],
+          ],
+          "reflexing",
+        ],
+        [
+          [
+            "boolean/and",
             ["=", "action", "receive_user_compact"],
             ["=", "s", "idle"],
           ],
@@ -435,6 +473,30 @@ export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] = [
             ["=", "s", "compacting"],
           ],
           "inferring",
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_compact_reflex"],
+            ["=", "s", "compacting"],
+          ],
+          "reflexing",
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_reflex_infer"],
+            ["=", "s", "reflexing"],
+          ],
+          "inferring",
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_reflex_compact"],
+            ["=", "s", "reflexing"],
+          ],
+          "compacting",
         ],
         [
           [
@@ -494,8 +556,12 @@ export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] = [
           actions: [
             "array/make",
             "receive_user_infer",
+            "receive_user_reflex",
             "receive_user_compact",
             "finish_compact",
+            "finish_compact_reflex",
+            "finish_reflex_infer",
+            "finish_reflex_compact",
             "request_tool",
             "finish_tool_infer",
             "finish_tool_compact",
@@ -598,6 +664,7 @@ const scoreCheckpoints = (
 const buildAgentHost = (
   journal: JournaledDatabase,
   options: {
+    readonly codelet?: CodeletAdapter;
     readonly contextLimit: number;
     readonly l0MaxChars: number;
     readonly l0MaxEntries: number;
@@ -1037,6 +1104,29 @@ const buildAgentHost = (
   };
 
   const handlers: ActHandlers = {
+    codelet: (payload) => {
+      const rec = payload as {
+        readonly kind?: string;
+        readonly priority?: number;
+        readonly prompt?: string;
+        readonly reflex?: string;
+        readonly turn_seq?: number;
+      };
+      if (options.codelet === undefined) {
+        return Effect.fail(
+          new Error(
+            `No CodeletAdapter configured for reflex "${rec.reflex ?? "unknown"}".`
+          )
+        );
+      }
+      return options.codelet.runReflex({
+        kind: rec.kind ?? "reflex",
+        priority: Number(rec.priority ?? 0),
+        prompt: rec.prompt ?? "",
+        reflex: rec.reflex ?? "unknown",
+        turnSeq: Number(rec.turn_seq ?? 0),
+      });
+    },
     compact: (payload) =>
       Effect.gen(function* () {
         const upTo = Number(
@@ -1080,7 +1170,32 @@ const buildAgentHost = (
           readonly topic: string;
         }[];
         const l0 = getL0Context();
+        const codeletRows = (yield* journal.read([
+          "query",
+          [
+            "codelet_fact",
+            turnSeq,
+            "?codelet",
+            "?priority",
+            "?topic",
+            "?content",
+          ],
+          { order: ["-priority", "codelet", "topic"] },
+        ])) as readonly {
+          readonly codelet: string;
+          readonly content: string;
+          readonly priority: number;
+          readonly topic: string;
+        }[];
+        const codelets: AgentCodeletFact[] = codeletRows.map((row) => ({
+          codelet: row.codelet,
+          content: row.content,
+          priority: row.priority,
+          topic: row.topic,
+          turnSeq,
+        }));
         return yield* options.model.generate({
+          ...(codelets.length === 0 ? {} : { codelets }),
           ...(ctx.compactionSummary === undefined
             ? {}
             : { compactionSummary: ctx.compactionSummary }),
@@ -1148,6 +1263,31 @@ const buildAgentHost = (
     return ["begin", ...forms];
   };
 
+  const buildCodeletOutcome = (outcome: ActOutcome): unknown => {
+    const res = (outcome.result ?? {}) as CodeletReflexResponse;
+    const reflex = String(
+      (outcome.payload as { readonly reflex?: string }).reflex ?? "reflex"
+    );
+    const topic = res.topic ?? `codelet:${reflex}`;
+    const content =
+      typeof res.content === "string"
+        ? res.content
+        : JSON.stringify(outcome.result ?? null);
+    return [
+      "begin",
+      [
+        "fact",
+        [
+          "agent_note",
+          `note:${outcome.id}`,
+          quoteData(topic),
+          quoteData(content),
+        ],
+      ],
+      ["fact", ["act_done", outcome.id, quoteData(outcome.result ?? null)]],
+    ];
+  };
+
   const protocol = {
     onResult: (outcome: ActOutcome): unknown => {
       if (!outcome.ok) {
@@ -1193,6 +1333,9 @@ const buildAgentHost = (
           ],
           ["fact", ["act_done", outcome.id, quoteData(outcome.result ?? null)]],
         ];
+      }
+      if (outcome.kind === "codelet") {
+        return buildCodeletOutcome(outcome);
       }
       if (outcome.kind === "infer") {
         return buildInferOutcome(outcome);
@@ -1512,6 +1655,7 @@ export const createAgentHost = (
       }
     }
     return buildAgentHost(journal, {
+      ...(opts.codelet === undefined ? {} : { codelet: opts.codelet }),
       contextLimit: opts.contextLimit ?? 40,
       l0MaxChars: opts.l0MaxChars ?? 25_000,
       l0MaxEntries: opts.l0MaxEntries ?? 20,

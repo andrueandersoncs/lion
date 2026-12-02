@@ -1,0 +1,225 @@
+{
+  "module": "search-index-kernel",
+  "target": "packages/core/src/logic/search-index-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified lexical search scoring, fuzzy edit-tier ordering, RRF contribution, and search parameter clamping kernel.",
+  "functions": [
+    {
+      "name": "clampSearchLimit",
+      "doc": "Clamps top-k search result limit to at least 1.",
+      "params": [
+        [
+          "limit",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/max",
+        1,
+        "limit"
+      ]
+    },
+    {
+      "name": "clampFuzziness",
+      "doc": "Clamps Levenshtein edit budget to `[0, 2]`.",
+      "params": [
+        [
+          "edits",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/min",
+        2,
+        [
+          "number/max",
+          0,
+          "edits"
+        ]
+      ]
+    },
+    {
+      "name": "clampRrfK",
+      "doc": "Clamps RRF smoothing constant `k` to at least 1.",
+      "params": [
+        [
+          "k",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/max",
+        1,
+        "k"
+      ]
+    },
+    {
+      "name": "fuzzyEditTierScore",
+      "doc": "Kosha-style tiered fuzzy score `(2 - edits) + tfNorm`, guaranteeing exact hits outrank 1-edit hits and 1-edit hits outrank 2-edit hits for `tfNorm` in `(0, 1)`.",
+      "params": [
+        [
+          "edits",
+          "number"
+        ],
+        [
+          "tfNorm",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/add",
+        [
+          "number/subtract",
+          2,
+          "edits"
+        ],
+        "tfNorm"
+      ]
+    },
+    {
+      "name": "rrfContribution",
+      "doc": "Computes one retriever's Reciprocal Rank Fusion contribution `weight / (k + rank)`.",
+      "params": [
+        [
+          "rank",
+          "number"
+        ],
+        [
+          "k",
+          "number"
+        ],
+        [
+          "weight",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/divide",
+        "weight",
+        [
+          "number/add",
+          "k",
+          "rank"
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "fuzzyEditTierScore strictly separates exact (0), 1-edit, and 2-edit tiers for all tfNorm in (0, 1)",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?t0",
+              "?t1"
+            ],
+            [
+              "and",
+              ["schema/fits?", "?t0", "value/number?"],
+              ["schema/fits?", "?t1", "value/number?"],
+              ["number/greaterThan", "?t0", 0],
+              ["number/lessThan", "?t0", 1],
+              ["number/greaterThan", "?t1", 0],
+              ["number/lessThan", "?t1", 1],
+              [
+                "number/lessThanOrEqualTo",
+                ["fuzzyEditTierScore", 0, "?t0"],
+                ["fuzzyEditTierScore", 1, "?t1"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?t1",
+              "?t2"
+            ],
+            [
+              "and",
+              ["schema/fits?", "?t1", "value/number?"],
+              ["schema/fits?", "?t2", "value/number?"],
+              ["number/greaterThan", "?t1", 0],
+              ["number/lessThan", "?t1", 1],
+              ["number/greaterThan", "?t2", 0],
+              ["number/lessThan", "?t2", 1],
+              [
+                "number/lessThanOrEqualTo",
+                ["fuzzyEditTierScore", 1, "?t1"],
+                ["fuzzyEditTierScore", 2, "?t2"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampSearchLimit, clampFuzziness, and clampRrfK enforce valid bounds and are idempotent for all integers",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?n"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              [
+                "or",
+                ["number/lessThan", ["clampSearchLimit", "?n"], 1],
+                ["not", ["=", ["clampSearchLimit", ["clampSearchLimit", "?n"]], ["clampSearchLimit", "?n"]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?f"],
+            [
+              "and",
+              ["schema/fits?", "?f", "value/integer?"],
+              [
+                "or",
+                ["number/lessThan", ["clampFuzziness", "?f"], 0],
+                ["number/greaterThan", ["clampFuzziness", "?f"], 2],
+                ["not", ["=", ["clampFuzziness", ["clampFuzziness", "?f"]], ["clampFuzziness", "?f"]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?k"],
+            [
+              "and",
+              ["schema/fits?", "?k", "value/integer?"],
+              [
+                "or",
+                ["number/lessThan", ["clampRrfK", "?k"], 1],
+                ["not", ["=", ["clampRrfK", ["clampRrfK", "?k"]], ["clampRrfK", "?k"]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,980 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "st-shulman-2013"
+   ],
+   [
+    "quote",
+    "https://web.archive.org/web/20241218114709/https://golem.ph.utexas.edu/category/2013/01/from_set_theory_to_type_theory.html"
+   ],
+   [
+    "quote",
+    "From Set Theory to Type Theory"
+   ],
+   [
+    "quote",
+    "Mike Shulman (n-Category Café)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20130107
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "st-racket-contracts"
+   ],
+   [
+    "quote",
+    "https://docs.racket-lang.org/guide/contracts-general-functions.html"
+   ],
+   [
+    "quote",
+    "The Racket Guide: 7.3 Contracts on Functions in General"
+   ],
+   [
+    "quote",
+    "Racket (PLT)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    null
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "st-murphi-manual"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/melver/cmurphi/master/doc/User.Manual"
+   ],
+   [
+    "quote",
+    "Murphi 3.1 User's Manual (Scalarsets and Symmetry Reduction)"
+   ],
+   [
+    "quote",
+    "Murphi (Stanford / Ip and Dill)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    null
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "st-lean-inductive"
+   ],
+   [
+    "quote",
+    "https://lean-lang.org/doc/reference/latest/The-Type-System/Inductive-Types/"
+   ],
+   [
+    "quote",
+    "The Lean Language Reference: 4.4. Inductive Types"
+   ],
+   [
+    "quote",
+    "the Lean developers (Lean FRO)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    null
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "st-cubical-agda"
+   ],
+   [
+    "quote",
+    "https://agda.readthedocs.io/en/latest/language/cubical.html"
+   ],
+   [
+    "quote",
+    "Agda Language Reference: Cubical Agda"
+   ],
+   [
+    "quote",
+    "the Agda developers"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    null
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "st-ncatlab-sip"
+   ],
+   [
+    "quote",
+    "https://ncatlab.org/nlab/show/structure+identity+principle"
+   ],
+   [
+    "quote",
+    "structure identity principle"
+   ],
+   [
+    "quote",
+    "nLab"
+   ],
+   [
+    "quote",
+    "secondary"
+   ],
+   [
+    "quote",
+    null
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s1"
+   ],
+   [
+    "quote",
+    "st-shulman-2013"
+   ],
+   [
+    "quote",
+    "Material-sets are subsets of structural-sets."
+   ],
+   [
+    "quote",
+    {
+     "covers": "explicit separation between structural carrier typing and material subset predicates in logic goals",
+     "by": "sorted quantifier-bounding membership separate from propositional subset membership",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s1"
+   ],
+   [
+    "quote",
+    "Material-sets vs. structural-sets"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s2"
+   ],
+   [
+    "quote",
+    "st-shulman-2013"
+   ],
+   [
+    "quote",
+    "We might refer to these two meanings of ∈ as the “quantifier-bounding membership” and the “propositional membership”."
+   ],
+   [
+    "quote",
+    {
+     "covers": "sorted quantifier binders pairing variables with carrier schemas in exists",
+     "by": "sorted quantifier-bounding membership separate from propositional subset membership",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s2"
+   ],
+   [
+    "quote",
+    "Quantifier-bounding vs. propositional membership"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s3"
+   ],
+   [
+    "quote",
+    "st-shulman-2013"
+   ],
+   [
+    "quote",
+    "In fact, such a foundational system already exists: it is called Martin-Löf dependent type theory (MLTT)."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "sorted quantifier-bounding membership separate from propositional subset membership",
+     "in": "Martin-Löf dependent type theory"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s3"
+   ],
+   [
+    "quote",
+    "Introduction of MLTT"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s4"
+   ],
+   [
+    "quote",
+    "st-shulman-2013"
+   ],
+   [
+    "quote",
+    "Similarly, the rule for forming function types essentially says that the elements of B A are, by definition, rules associating to every element of A an element of B."
+   ],
+   [
+    "quote",
+    {
+     "covers": "first-class function schema constructor supporting higher-order contracts and function quantification",
+     "by": "first-class function types and dependent contracts/sums",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s4"
+   ],
+   [
+    "quote",
+    "Function types in MLTT"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s5"
+   ],
+   [
+    "quote",
+    "st-shulman-2013"
+   ],
+   [
+    "quote",
+    "By combining this with dependent sums, we can build types whose elements are structured types. For instance, there is a type whose elements are pairs (A,s) where A is a type and s:A→A is an endofunction."
+   ],
+   [
+    "quote",
+    {
+     "covers": "reusable algebraic law bundles pairing operations with machine-checked axioms",
+     "by": "first-class function types and dependent contracts/sums",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s5"
+   ],
+   [
+    "quote",
+    "Universes and dependent sums"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s6"
+   ],
+   [
+    "quote",
+    "st-shulman-2013"
+   ],
+   [
+    "quote",
+    "In type theory, we can avoid this infelicity, but we don’t have to use sets as data structures either: we can use data structures as data structures."
+   ],
+   [
+    "quote",
+    {
+     "covers": "dependent return contracts and record schemas whose later constraints reference earlier parameters or fields",
+     "by": "first-class function types and dependent contracts/sums",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s6"
+   ],
+   [
+    "quote",
+    "Universes and dependent sums"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s7"
+   ],
+   [
+    "quote",
+    "st-racket-contracts"
+   ],
+   [
+    "quote",
+    "The contract on the result of withdraw uses both acc and amt to guarantee that no more than that requested amount was withdrawn."
+   ],
+   [
+    "quote",
+    {
+     "covers": "dependent return contracts and record schemas whose later constraints reference earlier parameters or fields",
+     "by": "first-class function types and dependent contracts/sums",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s7"
+   ],
+   [
+    "quote",
+    "Section 7.3, ->i dependent contracts"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s8"
+   ],
+   [
+    "quote",
+    "st-racket-contracts"
+   ],
+   [
+    "quote",
+    "To support other kinds of functions, Racket supplies additional contract constructors, notably -> * and -> i ."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "first-class function types and dependent contracts/sums",
+     "in": "Racket"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s8"
+   ],
+   [
+    "quote",
+    "Section 7.3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s9"
+   ],
+   [
+    "quote",
+    "st-racket-contracts"
+   ],
+   [
+    "quote",
+    "The contracts in section 2 provide typical type-like guarantees for create and balance ."
+   ],
+   [
+    "quote",
+    {
+     "covers": "first-class function schema constructor supporting higher-order contracts and function quantification",
+     "by": "first-class function types and dependent contracts/sums",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s9"
+   ],
+   [
+    "quote",
+    "Section 7.3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s10"
+   ],
+   [
+    "quote",
+    "st-shulman-2013"
+   ],
+   [
+    "quote",
+    "An element of ℕ is “a natural number” and has no structure other than that. By contrast, in ZFC, we generally define the natural numbers to be some particular material-set"
+   ],
+   [
+    "quote",
+    {
+     "covers": "opaque domain types preventing accidental raw-JSON representation collisions",
+     "by": "scalarset structural carrier types restricting operations to equality",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s10"
+   ],
+   [
+    "quote",
+    "Structural vs. material encodings"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s11"
+   ],
+   [
+    "quote",
+    "st-murphi-manual"
+   ],
+   [
+    "quote",
+    "The compiler will flag an error if you have operations involving a scalarset that break symmetry."
+   ],
+   [
+    "quote",
+    {
+     "covers": "type-enforced permutation invariance making symmetry reduction sound by construction",
+     "by": "scalarset structural carrier types restricting operations to equality",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s11"
+   ],
+   [
+    "quote",
+    "Scalarset type declaration"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s12"
+   ],
+   [
+    "quote",
+    "st-murphi-manual"
+   ],
+   [
+    "quote",
+    "You cannot use any literal constant to refer to any particular value in the scalarset."
+   ],
+   [
+    "quote",
+    {
+     "covers": "opaque domain types preventing accidental raw-JSON representation collisions",
+     "by": "scalarset structural carrier types restricting operations to equality",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s12"
+   ],
+   [
+    "quote",
+    "Scalarset restrictions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s13"
+   ],
+   [
+    "quote",
+    "st-murphi-manual"
+   ],
+   [
+    "quote",
+    "You can replace any symmetrical subrange by a scalarset by specifying its size."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "scalarset structural carrier types restricting operations to equality",
+     "in": "Murphi"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s13"
+   ],
+   [
+    "quote",
+    "Scalarset type declaration"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s14"
+   ],
+   [
+    "quote",
+    "st-murphi-manual"
+   ],
+   [
+    "quote",
+    "(Note that in the current implmentation, the for loop is not checked.)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "for-loop ordering checks omitted in Murphi scalarset implementation",
+     "by": "scalarset structural carrier types restricting operations to equality",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s14"
+   ],
+   [
+    "quote",
+    "Scalarset caveats"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s15"
+   ],
+   [
+    "quote",
+    "st-shulman-2013"
+   ],
+   [
+    "quote",
+    "In particular, the unary and binary definitions of the natural numbers can be shown to be isomorphic (as sets, or as monoids, or semirings, or whatever structure we are interested in), and therefore equal. Thus, anything we say about one of them is automatically equally true of the other."
+   ],
+   [
+    "quote",
+    {
+     "covers": "representation-independent verification decoupling clean abstract specs from optimized concrete implementations",
+     "by": "univalent transport of properties along structure-preserving equivalences",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s15"
+   ],
+   [
+    "quote",
+    "Univalence and unary vs. binary naturals"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s16"
+   ],
+   [
+    "quote",
+    "st-shulman-2013"
+   ],
+   [
+    "quote",
+    "And retaining this information is essential, because to say that a property or structure is “isomorphism-invariant” involves transporting it along a particular isomorphism."
+   ],
+   [
+    "quote",
+    {
+     "covers": "kernel-checked proof transport across verified refinements or schema equivalences",
+     "by": "univalent transport of properties along structure-preserving equivalences",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s16"
+   ],
+   [
+    "quote",
+    "Proof-relevant equality and transport"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s17"
+   ],
+   [
+    "quote",
+    "st-cubical-agda"
+   ],
+   [
+    "quote",
+    "In particular, it adds computational univalence and higher inductive types, hence giving computational meaning to Homotopy Type Theory and Univalent Foundations ."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "univalent transport of properties along structure-preserving equivalences",
+     "in": "Cubical Agda"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s17"
+   ],
+   [
+    "quote",
+    "Cubical Agda overview"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s18"
+   ],
+   [
+    "quote",
+    "st-cubical-agda"
+   ],
+   [
+    "quote",
+    "The version of Cubical Type Theory that Agda implements is a variation of the CCHM Cubical Type Theory where the Kan composition operations are decomposed into homogeneous composition and generalized transport."
+   ],
+   [
+    "quote",
+    {
+     "covers": "kernel-checked proof transport across verified refinements or schema equivalences",
+     "by": "univalent transport of properties along structure-preserving equivalences",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s18"
+   ],
+   [
+    "quote",
+    "Cubical Agda overview"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s19"
+   ],
+   [
+    "quote",
+    "st-ncatlab-sip"
+   ],
+   [
+    "quote",
+    "By a stucture identity principle one means a statement of the form that all “identifications” of mathematical structures of a given type are necessarily structure respecting identifications"
+   ],
+   [
+    "quote",
+    {
+     "covers": "representation-independent verification decoupling clean abstract specs from optimized concrete implementations",
+     "by": "univalent transport of properties along structure-preserving equivalences",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s19"
+   ],
+   [
+    "quote",
+    "Idea"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s20"
+   ],
+   [
+    "quote",
+    "st-shulman-2013"
+   ],
+   [
+    "quote",
+    "Univalence does require some getting used to, since as you can see, “equality” in univalent type theory behaves a bit differently from what you are probably used to."
+   ],
+   [
+    "quote",
+    {
+     "covers": "non-trivial higher-equality mental overhead when leaving h-sets",
+     "by": "univalent transport of properties along structure-preserving equivalences",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s20"
+   ],
+   [
+    "quote",
+    "h-sets and higher h-levels"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s21"
+   ],
+   [
+    "quote",
+    "st-shulman-2013"
+   ],
+   [
+    "quote",
+    "every type-forming rule conforms to a well-understood pattern: there is a part for formation (making a new type), a part for introduction (how to construct elements of that type), a part for elimination (how to extract information from an arbitrary element of that type), and a part for computation (how introduction and elimination interact)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "single algebraic descriptor driving fitting, listing, match exhaustiveness, and SMT ADTs",
+     "by": "uniform formation-introduction-elimination-computation inductive descriptors",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s21"
+   ],
+   [
+    "quote",
+    "Simplicity of type-forming rules"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s22"
+   ],
+   [
+    "quote",
+    "st-lean-inductive"
+   ],
+   [
+    "quote",
+    "Every inductive type is equipped with a recursor ."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "uniform formation-introduction-elimination-computation inductive descriptors",
+     "in": "Lean 4"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s22"
+   ],
+   [
+    "quote",
+    "Section 4.4.3.1, Recursors"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s23"
+   ],
+   [
+    "quote",
+    "st-lean-inductive"
+   ],
+   [
+    "quote",
+    "The recursor is completely determined by the signatures of the type constructor and the constructors."
+   ],
+   [
+    "quote",
+    {
+     "covers": "automatically derived structural recursors and induction principles from inductive schema declarations",
+     "by": "uniform formation-introduction-elimination-computation inductive descriptors",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s23"
+   ],
+   [
+    "quote",
+    "Section 4.4.3.1, Recursors"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "st-s24"
+   ],
+   [
+    "quote",
+    "st-shulman-2013"
+   ],
+   [
+    "quote",
+    "All foundational systems are based on valid philosophical points of view, and have their uses. The real reason for preferring one foundation over another should be practical."
+   ],
+   [
+    "quote",
+    {
+     "covers": "schemas that quantify over every schema, checked before a program runs",
+     "by": "mandatory static dependent type checking and higher homotopy equality",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "st-s24"
+   ],
+   [
+    "quote",
+    "Practical criterion for foundations"
+   ]
+  ]
+ ],
+ "recorded"
+]

@@ -72,7 +72,7 @@ const TAKES: Record<string, readonly [least: number, most: number]> = {
   "db/filter": [2, 2],
   "db/history": [0, 1],
   "db/pull": [3, 3],
-  "db/search": [2, 3],
+  "db/search": [2, 4],
   "db/since": [2, 2],
   "db/tx-data": [1, 1],
   "db/tx-log": [0, 0],

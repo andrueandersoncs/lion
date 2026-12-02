@@ -24,6 +24,10 @@
     "typecheck": {
       "dependsOn": ["^typecheck", "^build"]
     },
+    "docs": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
     "dev": {
       "persistent": true,
       "cache": false
