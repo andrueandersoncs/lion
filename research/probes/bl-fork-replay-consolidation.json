@@ -1,0 +1,42 @@
+[
+  "begin",
+  ["relation", "checkpoint", ["id", "expected_col"], { "key": ["id"] }],
+  ["relation", "memory_rule", ["topic", "col"], { "key": ["topic"] }],
+  [
+    "fact",
+    ["checkpoint", "t1", "prc_v2"],
+    ["checkpoint", "t2", "prc_v2"],
+    ["checkpoint", "t3", "prc_v2"],
+    ["memory_rule", "electronics_price", "prc_usd"]
+  ],
+  ["relation", "checkpoint_error", ["id"]],
+  [
+    "rule",
+    ["checkpoint_error", "?id"],
+    ["checkpoint", "?id", "?exp"],
+    ["memory_rule", "electronics_price", "?got"],
+    ["not", ["=", "?exp", "?got"]]
+  ],
+  [
+    "define",
+    "score_errors",
+    [
+      "lambda",
+      [],
+      ["aggregate/countUnique", ["find", "?id", ["checkpoint_error", "?id"]]]
+    ]
+  ],
+  {
+    "baseline_errors": ["score_errors"],
+    "variant_a_stale_summary_errors": [
+      "assuming",
+      ["fact", ["memory_rule", "electronics_price", "prc"]],
+      ["score_errors"]
+    ],
+    "variant_b_post_migration_errors": [
+      "assuming",
+      ["fact", ["memory_rule", "electronics_price", "prc_v2"]],
+      ["score_errors"]
+    ]
+  }
+]

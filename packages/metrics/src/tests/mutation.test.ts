@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect } from "effect";
-import { checkAll, mutated } from "../mutation.ts";
+import { checkAll, findStaleMutations, mutated } from "../mutation.ts";
 import { between, text } from "./generators.ts";
 
 // The text around a mutation never holds the letters the mutation looks for.
@@ -110,5 +110,50 @@ describe("checkAll", () => {
           rmSync(root, { recursive: true });
         }
       })
+  );
+});
+
+describe("findStaleMutations", () => {
+  it.prop(
+    "flags exactly the targeted mutations whose find anchor does not occur once",
+    {
+      counts: Arbitrary.array(between(0, 3), { maxLength: 6, minLength: 1 }),
+      filterFirstOnly: between(0, 1),
+      find,
+      replace,
+    },
+    ({ counts, filterFirstOnly, find: found, replace: replacement }) => {
+      const files = new Map<string, string>();
+      const mutations = counts.map((count, at) => {
+        const file = `file_${at}.ts`;
+        files.set(
+          file,
+          count === 0 ? "ab" : new Array(count).fill(found).join(" ab ")
+        );
+        return {
+          file,
+          find: found,
+          name: `mutation ${at}`,
+          replace: replacement,
+        };
+      });
+      const targetFiles =
+        filterFirstOnly === 1 ? new Set(["file_0.ts"]) : undefined;
+      const stale = findStaleMutations(mutations, ".", targetFiles, (file) =>
+        files.get(file)
+      );
+      const expected = counts
+        .map((matches, at) => ({
+          file: `file_${at}.ts`,
+          matches,
+          name: `mutation ${at}`,
+        }))
+        .filter(
+          (entry) =>
+            (targetFiles === undefined || targetFiles.has(entry.file)) &&
+            entry.matches !== 1
+        );
+      expect(stale).toEqual(expected);
+    }
   );
 });

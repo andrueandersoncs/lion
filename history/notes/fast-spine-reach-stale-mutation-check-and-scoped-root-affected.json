@@ -1,0 +1,96 @@
+{
+  "title": "Bulk-chunk LsmSpine reach indexing, re-anchor model.ts mutations with extract stale-anchor checks, and scope root package.json/turbo.json edits in affected",
+  "context": "Three tooling bottlenecks slowed development and reduced mutation-testing signal: (1) packages/metrics/src/spine-reach.ts defaulted to memtableLimit 32 and default 32-entry Prolly chunks while routing all reach facts through Lion's AST interpreter, causing saveSpilledReachIndex on the real reach map to run thousands of compactions and write 43,932 tiny block files over 4+ minutes; (2) 31 of 52 listed mutations targeting packages/core/src/logic/model.ts went STALE after Lion spec extraction changed formatting (extra parens, single-line chains, quoted keys), and bun run extract gave no warning when an extraction broke a mutation anchor; and (3) editing a workspace-scoped script in root package.json (such as docs) or a scoped/non-test task in turbo.json triggered the unmapped root-file blast radius in affected.json and forced all 203 monorepo test files to run in pre-commit.",
+  "decision": "Solve all three at their root causes. First, update packages/metrics/src/spine-reach.ts to bulk-populate declared reach relations directly into LogicDatabase TupleSets and spill each relation with bulk memtableLimit (at least 4096 and the relation's row count) plus coarse DEFAULT_REACH_PROLLY_OPTIONS (minChunkEntries 128, targetChunkEntries 512), reducing real reach-map serialization from 43,932 tiny files to a few hundred chunks while keeping hydratedSpines === 0. Second, add findStaleMutations() in packages/metrics/src/mutation.ts, report stale mutation anchors for extracted targets in packages/metrics/extract.ts, and re-anchor all 31 stale packages/core/src/logic/model.ts mutations (plus add a mutation for suspended lambdas in why) so model.ts has 0 stale mutations. Third, add classifyScopedRootChange() in packages/metrics/src/affected.ts, wire scoped_root and scoped_root_package relations into packages/metrics/src/affected.json, and emit them from packages/metrics/affected.ts so script-only package.json edits and scoped/non-test turbo.json edits only trigger their referenced workspace tests (plus direct-reading and repository-reading tests) while falling back conservatively to all tests on any dependency, global script, global task, or parse-error change.",
+  "consequences": "saveSpilledReachIndex runs orders of magnitude faster with ~100x fewer disk blocks and zero hydration; packages/core/src/logic/model.ts has 0 stale mutations and future bun run extract runs immediately flag any broken mutation anchor; and workspace-scoped edits to root package.json or turbo.json keep pre-commit affected --run fast without losing soundness.",
+  "alternatives": [
+    {
+      "option": "Add package.json and turbo.json directly to non_runtime_root in affected.json",
+      "rejected": "Unsound: dependency, catalog, workspace, or build/test pipeline changes in root package.json or turbo.json genuinely affect every package in the monorepo."
+    },
+    {
+      "option": "Delete stale model.ts mutations instead of re-anchoring them",
+      "rejected": "Drops property-test verification coverage for core logic engine invariants instead of keeping mutations aligned with extracted specs."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Solve all three at their root causes. First, update packages/metrics/src/spine-reach.ts to bulk-populate declared reach relations directly into LogicDatabase TupleSets and spill each relation with bulk memtableLimit (at least 4096 and the relation's row count) plus coarse DEFAULT_REACH_PROLLY_OPTIONS (minChunkEntries 128, targetChunkEntries 512), reducing real reach-map serialization from 43,932 tiny files to a few hundred chunks while keeping hydratedSpines === 0. Second, add findStaleMutations() in packages/metrics/src/mutation.ts, report stale mutation anchors for extracted targets in packages/metrics/extract.ts, and re-anchor all 31 stale packages/core/src/logic/model.ts mutations (plus add a mutation for suspended lambdas in why) so model.ts has 0 stale mutations. Third, add classifyScopedRootChange() in packages/metrics/src/affected.ts, wire scoped_root and scoped_root_package relations into packages/metrics/src/affected.json, and emit them from packages/metrics/affected.ts so script-only package.json edits and scoped/non-test turbo.json edits only trigger their referenced workspace tests (plus direct-reading and repository-reading tests) while falling back conservatively to all tests on any dependency, global script, global task, or parse-error change.",
+      "says": {
+        "decision": "fast-spine-reach-stale-mutation-check-and-scoped-root-affected",
+        "chose": "bulk-spine-chunking-reanchored-mutations-and-scoped-root-json-rules",
+        "over": [
+          "exempt-package-json-and-turbo-json-unconditionally",
+          "delete-stale-model-mutations"
+        ],
+        "area": "metrics",
+        "because": "bulk memtable and coarse Prolly chunking eliminate thousands of redundant compactions, stale-anchor detection in extract prevents silent mutation drift, and JSON-diff root scoping preserves full soundness for global config edits while keeping script/task-only edits fast"
+      }
+    },
+    {
+      "quote": "First, update packages/metrics/src/spine-reach.ts to bulk-populate declared reach relations directly into LogicDatabase TupleSets and spill each relation with bulk memtableLimit (at least 4096 and the relation's row count) plus coarse DEFAULT_REACH_PROLLY_OPTIONS (minChunkEntries 128, targetChunkEntries 512), reducing real reach-map serialization from 43,932 tiny files to a few hundred chunks while keeping hydratedSpines === 0.",
+      "says": {
+        "rule": "spine-reach-uses-bulk-memtable-and-coarse-chunks",
+        "holds": true,
+        "statement": "packages/metrics/src/spine-reach.ts spills reach relations with bulk memtableLimit and coarse DEFAULT_REACH_PROLLY_OPTIONS so persisted reach indexes avoid tiny-chunk file explosions.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "spine-reach-bulk-chunking",
+            "is": "bulk-spilled"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Second, add findStaleMutations() in packages/metrics/src/mutation.ts, report stale mutation anchors for extracted targets in packages/metrics/extract.ts, and re-anchor all 31 stale packages/core/src/logic/model.ts mutations (plus add a mutation for suspended lambdas in why) so model.ts has 0 stale mutations.",
+      "says": {
+        "feature": "extract-stale-mutation-check",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "Second, add findStaleMutations() in packages/metrics/src/mutation.ts, report stale mutation anchors for extracted targets in packages/metrics/extract.ts, and re-anchor all 31 stale packages/core/src/logic/model.ts mutations (plus add a mutation for suspended lambdas in why) so model.ts has 0 stale mutations.",
+      "says": {
+        "rule": "extract-reports-stale-mutation-anchors",
+        "holds": true,
+        "statement": "bun run extract checks findStaleMutations() for extracted targets and model.ts mutations stay anchored to extracted TypeScript.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "extract-warns-stale-mutations",
+            "is": "checked"
+          },
+          {
+            "behavior": "model-mutations-reanchored",
+            "is": "zero-stale"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Third, add classifyScopedRootChange() in packages/metrics/src/affected.ts, wire scoped_root and scoped_root_package relations into packages/metrics/src/affected.json, and emit them from packages/metrics/affected.ts so script-only package.json edits and scoped/non-test turbo.json edits only trigger their referenced workspace tests (plus direct-reading and repository-reading tests) while falling back conservatively to all tests on any dependency, global script, global task, or parse-error change.",
+      "says": {
+        "feature": "scoped-root-json-affected",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "Third, add classifyScopedRootChange() in packages/metrics/src/affected.ts, wire scoped_root and scoped_root_package relations into packages/metrics/src/affected.json, and emit them from packages/metrics/affected.ts so script-only package.json edits and scoped/non-test turbo.json edits only trigger their referenced workspace tests (plus direct-reading and repository-reading tests) while falling back conservatively to all tests on any dependency, global script, global task, or parse-error change.",
+      "says": {
+        "rule": "affected-scopes-root-json-script-and-task-edits",
+        "holds": true,
+        "statement": "bun run affected classifies workspace-scoped root package.json script edits and turbo.json task edits via scoped_root and scoped_root_package without dropping soundness for global root changes.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "scoped-root-config-picking",
+            "is": "scoped"
+          }
+        ]
+      }
+    }
+  ]
+}

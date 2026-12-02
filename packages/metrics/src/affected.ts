@@ -60,6 +60,8 @@ export interface Change {
   readonly files: readonly string[];
   readonly functions?: readonly (readonly [string, string])[];
   readonly id: string;
+  /** Root JSON config files whose diff is scoped to specific workspace packages instead of every test. */
+  readonly scopedRoot?: readonly (readonly [string, readonly string[]])[];
   readonly whole?: readonly string[];
 }
 
@@ -158,6 +160,167 @@ export const isRuntimeRootFile = (file: string): boolean =>
     file.endsWith(".md") ||
     NON_RUNTIME_ROOT_SET.has(file)
   );
+
+const GLOBAL_ROOT_SCRIPTS = new Set([
+  "build",
+  "check",
+  "fix",
+  "prepare",
+  "test",
+  "typecheck",
+]);
+const PACKAGE_PATH_RE = /packages\/([a-z0-9-]+)/g;
+const FILTER_PKG_RE = /--filter(?:=|\s+)@lionlang\/([a-z0-9-]+)/g;
+const TURBO_PKG_TASK_RE = /^@lionlang\/([a-z0-9-]+)#.+$/;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const changedKeys = (
+  before: Record<string, unknown>,
+  after: Record<string, unknown>
+): string[] => {
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  return [...keys].filter(
+    (key) => JSON.stringify(before[key]) !== JSON.stringify(after[key])
+  );
+};
+
+const extractReferencedPackages = (
+  text: string,
+  knownPackages: ReadonlySet<string>
+): string[] => {
+  const found = new Set<string>();
+  for (const match of text.matchAll(PACKAGE_PATH_RE)) {
+    const pkg = `packages/${match[1]}`;
+    if (knownPackages.has(pkg)) {
+      found.add(pkg);
+    }
+  }
+  for (const match of text.matchAll(FILTER_PKG_RE)) {
+    const pkg = `packages/${match[1]}`;
+    if (knownPackages.has(pkg)) {
+      found.add(pkg);
+    }
+  }
+  return [...found];
+};
+
+const classifyPackageJsonChange = (
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  knownPackages: ReadonlySet<string>
+):
+  | { readonly packages: readonly string[]; readonly scoped: true }
+  | { readonly scoped: false } => {
+  const topKeys = changedKeys(before, after);
+  if (topKeys.length === 0) {
+    return { packages: [], scoped: true };
+  }
+  if (topKeys.some((key) => key !== "scripts")) {
+    return { scoped: false };
+  }
+  const beforeScripts = before.scripts;
+  const afterScripts = after.scripts;
+  if (!(isRecord(beforeScripts) && isRecord(afterScripts))) {
+    return { scoped: false };
+  }
+  const packages = new Set<string>();
+  for (const key of changedKeys(beforeScripts, afterScripts)) {
+    if (GLOBAL_ROOT_SCRIPTS.has(key)) {
+      return { scoped: false };
+    }
+    const refs = extractReferencedPackages(
+      `${String(beforeScripts[key] ?? "")} ${String(afterScripts[key] ?? "")}`,
+      knownPackages
+    );
+    if (refs.length === 0) {
+      return { scoped: false };
+    }
+    for (const pkg of refs) {
+      packages.add(pkg);
+    }
+  }
+  return { packages: [...packages].sort(), scoped: true };
+};
+
+const classifyTurboJsonChange = (
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  knownPackages: ReadonlySet<string>
+):
+  | { readonly packages: readonly string[]; readonly scoped: true }
+  | { readonly scoped: false } => {
+  const topKeys = changedKeys(before, after);
+  if (topKeys.length === 0) {
+    return { packages: [], scoped: true };
+  }
+  if (topKeys.some((key) => key !== "tasks")) {
+    return { scoped: false };
+  }
+  const beforeTasks = before.tasks;
+  const afterTasks = after.tasks;
+  if (!(isRecord(beforeTasks) && isRecord(afterTasks))) {
+    return { scoped: false };
+  }
+  const packages = new Set<string>();
+  for (const key of changedKeys(beforeTasks, afterTasks)) {
+    if (key === "dev") {
+      continue;
+    }
+    if (key === "docs") {
+      if (!knownPackages.has("packages/site-runtime")) {
+        return { scoped: false };
+      }
+      packages.add("packages/site-runtime");
+      continue;
+    }
+    const pkgMatch = TURBO_PKG_TASK_RE.exec(key);
+    const pkg = pkgMatch === null ? undefined : `packages/${pkgMatch[1]}`;
+    if (pkg === undefined || !knownPackages.has(pkg)) {
+      return { scoped: false };
+    }
+    packages.add(pkg);
+  }
+  return { packages: [...packages].sort(), scoped: true };
+};
+
+/**
+ * Classifies edits to root `package.json` and `turbo.json` so changes limited
+ * to workspace-scoped scripts or tasks only trigger their referenced packages
+ * (plus direct-reading and repository-reading tests), while any dependency,
+ * global script, global task, or malformed JSON edit falls back conservatively
+ * to the full monorepo test blast radius (`{ scoped: false }`).
+ */
+export const classifyScopedRootChange = (
+  file: string,
+  beforeText: string | undefined,
+  afterText: string | undefined,
+  packages: readonly string[]
+):
+  | { readonly packages: readonly string[]; readonly scoped: true }
+  | { readonly scoped: false } => {
+  if (
+    (file !== "package.json" && file !== "turbo.json") ||
+    beforeText === undefined ||
+    afterText === undefined
+  ) {
+    return { scoped: false };
+  }
+  try {
+    const before = JSON.parse(beforeText) as unknown;
+    const after = JSON.parse(afterText) as unknown;
+    if (!(isRecord(before) && isRecord(after))) {
+      return { scoped: false };
+    }
+    const knownPackages = new Set(packages);
+    return file === "package.json"
+      ? classifyPackageJsonChange(before, after, knownPackages)
+      : classifyTurboJsonChange(before, after, knownPackages);
+  } catch {
+    return { scoped: false };
+  }
+};
 
 /** The folder of a package, from its name in a mutation: `packages/<name>`. */
 export const packageFolder = (name = "core") => `packages/${name}`;
@@ -282,6 +445,18 @@ export const programOf = (
     ...fact(
       "new_file",
       newFiles.map((f) => [f])
+    ),
+    ...fact(
+      "scoped_root",
+      asked.flatMap((c) => (c.scopedRoot ?? []).map(([f]) => [c.id, f]))
+    ),
+    ...fact(
+      "scoped_root_package",
+      asked.flatMap((c) =>
+        (c.scopedRoot ?? []).flatMap(([f, pkgs]) =>
+          pkgs.map((p) => [c.id, f, p])
+        )
+      )
     ),
     ...fact(
       "mutation",

@@ -12,6 +12,7 @@ import { Arbitrary, Effect, Schema } from "effect";
 import {
   type Change,
   type Checked,
+  classifyScopedRootChange,
   isRuntimeRootFile,
   NON_RUNTIME_ROOT_FILES,
   pick,
@@ -1083,5 +1084,132 @@ describe("non-runtime root files", () => {
         expect(got.tests["runtime-root"] ?? []).toEqual(allTests);
       }),
     { arbitrary: { runs: 60 } }
+  );
+
+  it.effect.prop(
+    "scoped root JSON edits in package.json and turbo.json pick only referenced packages and repo-reading tests, while global edits still pick every test",
+    {
+      m: map,
+      pkgIdx: element([0, 1] as const),
+      scriptName: word,
+    },
+    ({ m, pkgIdx, scriptName }) =>
+      Effect.gen(function* () {
+        const packages = ["packages/a", "packages/b"];
+        const pkgName = pkgIdx === 0 ? "a" : "b";
+        const targetPkg = `packages/${pkgName}`;
+        const safeScript = `custom-${scriptName}`;
+        const beforePkg = JSON.stringify({
+          dependencies: { turbo: "2.0.0" },
+          scripts: {
+            [safeScript]: `bun run --cwd packages/${pkgName} run`,
+            test: "turbo test",
+          },
+        });
+        const afterScopedPkg = JSON.stringify({
+          dependencies: { turbo: "2.0.0" },
+          scripts: {
+            [safeScript]: `turbo run ${safeScript} --filter=@lionlang/${pkgName}`,
+            test: "turbo test",
+          },
+        });
+        const afterGlobalPkg = JSON.stringify({
+          dependencies: { turbo: "3.0.0" },
+          scripts: {
+            [safeScript]: `bun run --cwd packages/${pkgName} run`,
+            test: "turbo test",
+          },
+        });
+        const scopedPkgResult = classifyScopedRootChange(
+          "package.json",
+          beforePkg,
+          afterScopedPkg,
+          packages
+        );
+        expect(scopedPkgResult).toEqual({
+          packages: [targetPkg],
+          scoped: true,
+        });
+        expect(
+          classifyScopedRootChange(
+            "package.json",
+            beforePkg,
+            afterGlobalPkg,
+            packages
+          )
+        ).toEqual({ scoped: false });
+
+        const beforeTurbo = JSON.stringify({
+          tasks: {
+            [`@lionlang/${pkgName}#build`]: { outputs: ["dist/**"] },
+            build: { dependsOn: ["^build"] },
+            dev: { persistent: true },
+          },
+        });
+        const afterScopedTurbo = JSON.stringify({
+          tasks: {
+            [`@lionlang/${pkgName}#build`]: {
+              outputs: ["dist/**", "extra/**"],
+            },
+            build: { dependsOn: ["^build"] },
+            dev: { cache: false, persistent: true },
+          },
+        });
+        const afterGlobalTurbo = JSON.stringify({
+          tasks: {
+            [`@lionlang/${pkgName}#build`]: { outputs: ["dist/**"] },
+            build: { cache: false, dependsOn: ["^build"] },
+            dev: { persistent: true },
+          },
+        });
+        expect(
+          classifyScopedRootChange(
+            "turbo.json",
+            beforeTurbo,
+            afterScopedTurbo,
+            packages
+          )
+        ).toEqual({ packages: [targetPkg], scoped: true });
+        expect(
+          classifyScopedRootChange(
+            "turbo.json",
+            beforeTurbo,
+            afterGlobalTurbo,
+            packages
+          )
+        ).toEqual({ scoped: false });
+
+        const unmappedMap: ReachMap = {
+          ...m,
+          tests: m.tests.map((t) => ({
+            ...t,
+            reaches: t.reaches.filter(
+              (f) => f !== "package.json" && f !== "turbo.json"
+            ),
+          })),
+        };
+        const evaluator = yield* Effect.promise(() => lion);
+        const got = yield* pick(
+          evaluator,
+          unmappedMap,
+          [
+            {
+              files: ["package.json"],
+              id: "scoped",
+              scopedRoot: [["package.json", [targetPkg]]],
+            },
+            { files: ["package.json"], id: "unscoped" },
+          ],
+          []
+        );
+        const expectedScoped = unmappedMap.tests
+          .filter((t) => t.repository || t.package === targetPkg)
+          .map((t) => t.test)
+          .sort();
+        const allTests = unmappedMap.tests.map((t) => t.test).sort();
+        expect(got.tests.scoped ?? []).toEqual(expectedScoped);
+        expect(got.tests.unscoped ?? []).toEqual(allTests);
+      }),
+    { arbitrary: { runs: 40 } }
   );
 });

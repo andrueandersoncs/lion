@@ -22,7 +22,7 @@ Measure before you call a change to `@lionlang/core` done: `bun run measure --ag
 
 ## Features and semantics
 
-Keep the principle of least astonishment in mind whenever you consider a new feature or semantic. A feature should do what someone who knows Lion expects, both on its own and combined with every existing feature. Reuse the vocabulary and rules Lion already has. Walk through how the new behavior interacts with each existing feature. Point out existing surprises instead of building on them. See `guidelines/designing-features.md`.
+Keep the principle of least astonishment in mind whenever you consider a new feature or semantic. A feature should do what someone who knows Lion expects, both on its own and combined with every existing feature. Reuse the vocabulary and rules Lion already has. Walk through how the new behavior interacts with each existing feature. Point out existing surprises instead of building on them. Whenever you suggest adopting any feature, architecture, or change, automatically include its concrete caveats, tradeoffs, and Lion-specific impacts (core complexity, memory/latency/storage cost, exactness/determinism, composability, sandboxing, and package placement) without waiting to be asked. See `guidelines/designing-features.md`.
 
 ## Specs and extraction
 
