@@ -1,0 +1,9 @@
+[
+  "begin",
+  ["define", "cubic", ["lambda", ["x"], ["number/add", ["number/multiply", "x", ["number/multiply", "x", "x"]], ["number/multiply", 2, "x"]]]],
+  ["define", "brokenCubicAt2", ["=", ["cubic", 2], 12]],
+  ["define", "solverOnBrokenCubic", ["func/catch",
+    ["lambda", [], ["proof/prove", ["not", ["exists", ["?x"], ["and", ["schema/fits?", "?x", "value/integer?"], ["number/greaterThan", "?x", 0], ["=", ["cubic", "?x"], 12]]]]]],
+    ["lambda", ["e"], "e"]]],
+  {"brokenCubicAt2": "brokenCubicAt2", "solverOnBrokenCubic": "solverOnBrokenCubic"}
+]

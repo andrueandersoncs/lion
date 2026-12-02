@@ -1,0 +1,84 @@
+{
+  "module": "verify-kernel",
+  "target": "packages/core/src/logic/verify-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified kernel for graduated 5-state verification verdicts (failed=0, incomplete=1, assumed=2, fuzzed=3, proven=4) and --require proven policy gating.",
+  "functions": [
+    {
+      "name": "classifyVerdictCode",
+      "doc": "Maps verification outcome flags to a canonical verdict code: 0=failed, 1=incomplete, 2=assumed, 3=fuzzed, 4=proven.",
+      "params": [
+        ["hasFailure", "boolean"],
+        ["hasHole", "boolean"],
+        ["hasAssumed", "boolean"],
+        ["allProved", "boolean"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["value/equals?", "hasFailure", true], 0],
+        [["value/equals?", "hasHole", true], 1],
+        [["value/equals?", "hasAssumed", true], 2],
+        [["value/equals?", "allProved", true], 4],
+        ["else", 3]
+      ]
+    },
+    {
+      "name": "meetsRequireProven",
+      "doc": "Whether a verdict code satisfies --require proven (only proven=4, or assumed=2 when allowAssumed is true).",
+      "params": [
+        ["verdictCode", "number"],
+        ["allowAssumed", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["=", "verdictCode", 4],
+        ["and", ["=", "verdictCode", 2], ["value/equals?", "allowAssumed", true]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "a failure always yields verdict code 0 and never satisfies --require proven",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?h", "?a", "?p", "?allow"],
+          [
+            "and",
+            ["schema/fits?", "?h", "value/boolean?"],
+            ["schema/fits?", "?a", "value/boolean?"],
+            ["schema/fits?", "?p", "value/boolean?"],
+            ["schema/fits?", "?allow", "value/boolean?"],
+            [
+              "or",
+              ["not", ["=", ["classifyVerdictCode", true, "?h", "?a", "?p"], 0]],
+              ["=", ["meetsRequireProven", 0, "?allow"], true]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "a fuzzed verdict (code 3) or incomplete verdict (code 1) never satisfies --require proven",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?allow"],
+          [
+            "and",
+            ["schema/fits?", "?allow", "value/boolean?"],
+            [
+              "or",
+              ["=", ["meetsRequireProven", 3, "?allow"], true],
+              ["=", ["meetsRequireProven", 1, "?allow"], true]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

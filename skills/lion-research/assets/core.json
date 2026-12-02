@@ -282,11 +282,28 @@
   ],
   [
     "rule",
-    ["said_at", "?q", "?v", "?publisher", "?published", "?c"],
+    ["said_at", "?q", "?v", "?publisher", "?norm", "?c"],
     ["answer", "?q", "?v", "?c"],
     ["claim", "?c", "?s", "?_", "?_"],
     ["not", ["attributed", "?c", "?_"]],
-    ["source", "?s", "?_", "?_", "?publisher", "?_", "?published"]
+    ["source", "?s", "?_", "?_", "?publisher", "?_", "?published"],
+    [
+      "=",
+      "?norm",
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["value/integer?", "?published"],
+            ["number/greaterThanOrEqualTo", "?published", 10000000],
+            ["number/lessThan", "?published", 100000000]
+          ],
+          ["number/multiply", "?published", 1000000]
+        ],
+        ["else", "?published"]
+      ]
+    ]
   ],
   [
     "rule",
