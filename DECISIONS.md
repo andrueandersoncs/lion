@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 391 questions have been decided, 201 records explain them, and of what the records assert, 1055 hold when Lion is run, 0 are broken, 562 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 392 questions have been decided, 202 records explain them, and of what the records assert, 1059 hold when Lion is run, 0 are broken, 563 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -397,6 +397,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`structural-anti-recurrence-history-speed-dynamic-build-and-zero-auto-stale`](#structural-anti-recurrence-history-speed-dynamic-build-and-zero-auto-stale) | `indexed-datalog-static-gate-manifest-driven-build-triggers-and-zero-auto-stale-policy` | [Eliminate O(N^2) history Datalog scans with a static anti-recurrence gate, derive merge-main build triggers from package manifests, and enforce zero auto-recoverable stale mutations in policy](#structural-anti-recurrence-history-speed-dynamic-build-and-zero-auto-stale) |
 | 2026-12-02 | [`history-plan-runs-core-record-rules-directly`](#history-plan-runs-core-record-rules-directly) | `evaluate-history-core-rules-in-plan` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
 | 2026-12-02 | [`single-canonical-friction-merger-across-metrics`](#single-canonical-friction-merger-across-metrics) | `one-mergeFrictionJson-and-shared-conflict-resolver` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
+| 2026-12-02 | [`precommit-runs-ultracite-before-affected-tests`](#precommit-runs-ultracite-before-affected-tests) | `fail-fast-ultracite-before-typecheck-and-affected` | [Fail-fast pre-commit Ultracite lint, merge-main lockfile install sync, keyword-safe mutation.test.ts generator, and shared cleanGitEnv test reuse](#precommit-failfast-lint-lockfile-install-and-test-hygiene) |
 
 <a id="program-representation"></a>
 
@@ -9161,3 +9162,31 @@ Recorded 2026-12-02 in `history/notes/unify-plan-core-rules-and-friction-merger.
 Now: `one-mergeFrictionJson-and-shared-conflict-resolver`.
 
 - 2026-12-02 `single-canonical-friction-merger-across-metrics`: `one-mergeFrictionJson-and-shared-conflict-resolver` over `parallel-implementations-in-regen-and-merge-driver`: "Collapse all duplicate friction_lesson 3-way merge logic into one canonical mergeFrictionJson in packages/metrics/src/merge-driver.ts, import it from packages/metrics/src/regen.ts (deleting the duplicated parser/merger), use isFrictionLedgerPath inside resolveGeneratedMerge, and share resolveFrictionConflictsInRepo across both packages/metrics/merge-main.ts and packages/metrics/regen.ts." (`unify-plan-core-rules-and-friction-merger.json`)
+
+<a id="precommit-runs-ultracite-before-affected-tests"></a>
+
+## precommit-runs-ultracite-before-affected-tests
+
+Now: `fail-fast-ultracite-before-typecheck-and-affected`.
+
+- 2026-12-02 `precommit-runs-ultracite-before-affected-tests`: `fail-fast-ultracite-before-typecheck-and-affected` over `late-ultracite-after-affected-tests`: "Move staged-file bunx ultracite fix and git add in .husky/pre-commit to run before typecheck, policy, docs --check, and affected --run so lint errors fail fast and tests run against the exact formatted tree." (`precommit-failfast-lint-lockfile-install-and-test-hygiene.json`)
+
+<a id="precommit-failfast-lint-lockfile-install-and-test-hygiene"></a>
+
+### Fail-fast pre-commit Ultracite lint, merge-main lockfile install sync, keyword-safe mutation.test.ts generator, and shared cleanGitEnv test reuse
+
+Recorded 2026-12-02 in `history/notes/precommit-failfast-lint-lockfile-install-and-test-hygiene.json`.
+
+**Context.** Merging and committing across concurrent worktrees surfaced four recurring DX and CI-turnaround traps. First, .husky/pre-commit ran bunx ultracite fix only after multi-minute turbo build and bun run affected --run suites, so unfixable Biome lint errors (such as lint/performance/noDelete) failed at the very end instead of failing fast in under a second. Second, bun run merge-main rebuilt packages when merging changes from main without running bun install --frozen-lockfile when bun.lock or a workspace package.json changed, causing builds to fail on newly added dependencies (such as @ai-sdk/subquadratic). Third, packages/metrics/src/tests/mutation.test.ts generated random 2..6-letter identifiers via text(/^[a-z]{2,6}$/) without filtering JS/TS reserved keywords, causing property-test flakes on inputs like { obj: "if" }. Fourth, packages/metrics/src/tests/regen.test.ts and merge-main.test.ts duplicated GIT_* environment scrubbing instead of reusing cleanGitEnv from packages/metrics/src/merge-driver.ts.
+
+**Decision.** Move staged-file bunx ultracite fix and git add in .husky/pre-commit to run before typecheck, policy, docs --check, and affected --run so lint errors fail fast and tests run against the exact formatted tree. Add needsInstall to PreCommitMergeRegenPlan in packages/metrics/src/merge-main.ts for bun.lock and package.json changes and run bun install --frozen-lockfile in packages/metrics/merge-main.ts before build/docs/history/commit. Filter JS/TS reserved keywords out of ident in packages/metrics/src/tests/mutation.test.ts using Arbitrary.filter. Reuse shared cleanGitEnv from packages/metrics/src/merge-driver.ts in packages/metrics/src/tests/regen.test.ts and packages/metrics/src/tests/merge-main.test.ts, removing duplicated GIT_* stripping helpers. Record all four lessons in policy/friction/precommit-failfast-lint-lockfile-install-and-test-hygiene.json backed by verified probes.
+
+**Consequences.** Pre-commit catches unfixable lint errors in under a second before running tests, bun run merge-main seamlessly syncs workspace node_modules when main updates bun.lock or package.json, mutation.test.ts never flakes on JS reserved keywords, and metrics tests share one canonical cleanGitEnv helper from merge-driver.ts.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `precommit-runs-ultracite-before-affected-tests`: `fail-fast-ultracite-before-typecheck-and-affected`. "Move staged-file bunx ultracite fix and git add in .husky/pre-commit to run before typecheck, policy, docs --check, and affected --run so lint errors fail fast and tests run against the exact formatted tree."
+- Holds when Lion is run: rule `precommit-runs-ultracite-before-affected` holds. "Move staged-file bunx ultracite fix and git add in .husky/pre-commit to run before typecheck, policy, docs --check, and affected --run so lint errors fail fast and tests run against the exact formatted tree."
+- Holds when Lion is run: rule `merge-main-syncs-frozen-lockfile-on-manifest-change` holds. "Add needsInstall to PreCommitMergeRegenPlan in packages/metrics/src/merge-main.ts for bun.lock and package.json changes and run bun install --frozen-lockfile in packages/metrics/merge-main.ts before build/docs/history/commit."
+- Holds when Lion is run: rule `mutation-test-excludes-js-reserved-keywords` holds. "Filter JS/TS reserved keywords out of ident in packages/metrics/src/tests/mutation.test.ts using Arbitrary.filter."
+- Holds when Lion is run: rule `metrics-git-tests-reuse-shared-clean-git-env` holds. "Reuse shared cleanGitEnv from packages/metrics/src/merge-driver.ts in packages/metrics/src/tests/regen.test.ts and packages/metrics/src/tests/merge-main.test.ts, removing duplicated GIT_* stripping helpers."

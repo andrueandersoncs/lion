@@ -1,12 +1,35 @@
 #!/bin/sh
 set -e
 
-# Incremental spec verification, typecheck, and policy run on every commit.
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
+
+# Incremental spec verification first, then fail-fast Ultracite lint/format on
+# staged non-JSON files before typecheck, policy, and affected tests so
+# unfixable lint errors abort in <1s and downstream checks run on formatted code.
 bun run extract --changed --check || exit 1
+
+FORMAT_FILES=$(printf '%s\n' "$STAGED_FILES" | grep -vE '\.json$' || true)
+if [ -n "$FORMAT_FILES" ]; then
+  # shellcheck disable=SC2086
+  bunx ultracite fix $FORMAT_FILES
+  FORMAT_EXIT_CODE=$?
+
+  echo "$FORMAT_FILES" | while IFS= read -r file; do
+    if [ -f "$file" ]; then
+      git add "$file"
+    fi
+  done
+
+  if [ $FORMAT_EXIT_CODE -ne 0 ]; then
+    echo "Ultracite found issues that could not be auto-fixed."
+    exit $FORMAT_EXIT_CODE
+  fi
+
+  echo "✨ Staged files formatted by Ultracite"
+fi
+
 bun run typecheck || exit 1
 bun run policy || exit 1
-
-STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
 
 # Early docs-model/ check before running affected tests so `feat` commits fail fast
 # instead of waiting for tests only to be rejected in commit-msg.
@@ -48,27 +71,3 @@ else
   echo "Tip: run 'bun run affected --map' (or commit with LION_SEED_REACH_MAP=1) once to seed $SHARED_REACH_MAP for faster pre-commit runs."
   bunx turbo test --concurrency=1 || exit 1
 fi
-
-# Format only staged non-JSON handwritten files with Ultracite (generated TS and .json are excluded in biome.jsonc).
-FORMAT_FILES=$(printf '%s\n' "$STAGED_FILES" | grep -vE '\.json$' || true)
-if [ -z "$FORMAT_FILES" ]; then
-  echo "No non-JSON staged files to format"
-  exit 0
-fi
-
-# shellcheck disable=SC2086
-bunx ultracite fix $FORMAT_FILES
-FORMAT_EXIT_CODE=$?
-
-echo "$FORMAT_FILES" | while IFS= read -r file; do
-  if [ -f "$file" ]; then
-    git add "$file"
-  fi
-done
-
-if [ $FORMAT_EXIT_CODE -ne 0 ]; then
-  echo "Ultracite found issues that could not be auto-fixed."
-  exit $FORMAT_EXIT_CODE
-fi
-
-echo "✨ Staged files formatted by Ultracite"

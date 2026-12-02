@@ -176,6 +176,40 @@ const resolveAutoMergeableConflicts = (
   return remaining;
 };
 
+const runPreCommitRegenSteps = (
+  plan: ReturnType<typeof planPreCommitMergeRegen>
+): boolean => {
+  if (plan.needsInstall) {
+    console.log(
+      "Syncing workspace dependencies (bun install --frozen-lockfile) after lockfile/manifest merge..."
+    );
+    if (!runChecked(REPOSITORY, "bun", ["install", "--frozen-lockfile"])) {
+      return false;
+    }
+  }
+  if (plan.needsBuild && (plan.needsDocs || plan.needsHistory)) {
+    console.log(
+      "Rebuilding workspace before regenerating merged docs/history outputs..."
+    );
+    if (!runChecked(REPOSITORY, "bun", ["run", "build"])) {
+      return false;
+    }
+  }
+  if (plan.needsDocs) {
+    console.log("Regenerating docs before merge commit...");
+    if (!runChecked(REPOSITORY, "bun", ["run", "docs"])) {
+      return false;
+    }
+  }
+  if (plan.needsHistory) {
+    console.log("Regenerating history outputs before merge commit...");
+    if (!runChecked(REPOSITORY, "bun", ["run", "history", "write"])) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const finalizeStagedMerge = (): {
   readonly conflictKind: MergeConflictKind;
   readonly ok: boolean;
@@ -203,25 +237,8 @@ const finalizeStagedMerge = (): {
   }
   const hasGenerated = plan.generatedPathsToStage.length > 0;
   const conflictKind: MergeConflictKind = hasGenerated ? "generated" : "none";
-  if (plan.needsBuild && (plan.needsDocs || plan.needsHistory)) {
-    console.log(
-      "Rebuilding workspace before regenerating merged docs/history outputs..."
-    );
-    if (!runChecked(REPOSITORY, "bun", ["run", "build"])) {
-      return { conflictKind, ok: false };
-    }
-  }
-  if (plan.needsDocs) {
-    console.log("Regenerating docs before merge commit...");
-    if (!runChecked(REPOSITORY, "bun", ["run", "docs"])) {
-      return { conflictKind, ok: false };
-    }
-  }
-  if (plan.needsHistory) {
-    console.log("Regenerating history outputs before merge commit...");
-    if (!runChecked(REPOSITORY, "bun", ["run", "history", "write"])) {
-      return { conflictKind, ok: false };
-    }
+  if (!runPreCommitRegenSteps(plan)) {
+    return { conflictKind, ok: false };
   }
   const toStage = new Set<string>(plan.generatedPathsToStage);
   if (plan.needsHistory) {

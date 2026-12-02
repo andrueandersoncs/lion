@@ -445,6 +445,7 @@ export interface PreCommitMergeRegenPlan {
   readonly needsBuild: boolean;
   readonly needsDocs: boolean;
   readonly needsHistory: boolean;
+  readonly needsInstall: boolean;
 }
 
 const DEFAULT_BUILD_TRIGGER_PREFIXES = [
@@ -510,10 +511,18 @@ const isHistorySourcePath = (file: string): boolean =>
   HISTORY_SOURCE_FILES.has(file) ||
   HISTORY_SOURCE_PREFIXES.some((prefix) => file.startsWith(prefix));
 
+const isInstallTriggerPath = (file: string): boolean =>
+  file === "bun.lock" ||
+  file === "package.json" ||
+  file.endsWith("/package.json");
+
 /**
  * Plans the pre-commit merge resolution and regeneration actions for
  * `bun run merge-main` before `git commit --no-edit` runs:
  * - Stops immediately if any handwritten file conflicted.
+ * - Schedules `bun install --frozen-lockfile` (`needsInstall`) whenever merged
+ *   changes touch `bun.lock` or any `package.json` so workspace `node_modules`
+ *   stays synced before build/pre-commit.
  * - Schedules `bun run build` whenever merged changes touch any compiled
  *   workspace package (`discoverBuiltPackagePrefixes`) or `specs/` so
  *   downstream `history write` / `docs` never evaluate against stale `dist/`.
@@ -542,12 +551,14 @@ export const planPreCommitMergeRegen = (input: {
   );
   const needsHistory =
     actions.history || input.changedFiles.some(isHistorySourcePath);
+  const needsInstall = input.changedFiles.some(isInstallTriggerPath);
   return {
     generatedPathsToStage: allGenerated,
     handwrittenConflicts: handwritten,
     needsBuild,
     needsDocs: actions.docs,
     needsHistory,
+    needsInstall,
   };
 };
 

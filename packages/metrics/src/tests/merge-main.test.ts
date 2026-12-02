@@ -18,6 +18,7 @@ import {
   MAX_LOAD_SCALE,
 } from "../../../../vitest.shared.ts";
 import { runMergeMain } from "../../merge-main.ts";
+import { cleanGitEnv } from "../merge-driver.ts";
 import {
   classifyPostMergeDirtyFiles,
   DEFAULT_MERGE_RETRIES,
@@ -551,13 +552,10 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
     },
     ({ activeDir, staleRebaseHead }) => {
       const dir = mkdtempSync(join(tmpdir(), "lion-merge-main-"));
-      const cleanEnv = Object.fromEntries(
-        Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))
-      );
       try {
         spawnSync("git", ["init", "-b", "feature-test"], {
           cwd: dir,
-          env: cleanEnv,
+          env: cleanGitEnv(),
         });
         const gitDir = join(dir, ".git");
         if (staleRebaseHead) {
@@ -569,29 +567,50 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
         if (activeDir !== "none") {
           mkdirSync(join(gitDir, activeDir), { recursive: true });
         }
-        const savedGitVars = Object.entries(process.env).filter(([k]) =>
-          k.startsWith("GIT_")
+        const state = inspectWorktreeGitState(dir);
+        expect(state.inProgressOp).toBe(
+          activeDir === "none" ? undefined : "rebase"
         );
-        for (const [k] of savedGitVars) {
-          Reflect.deleteProperty(process.env, k);
-        }
-        try {
-          const state = inspectWorktreeGitState(dir);
-          expect(state.inProgressOp).toBe(
-            activeDir === "none" ? undefined : "rebase"
-          );
-        } finally {
-          for (const [k, v] of savedGitVars) {
-            if (v !== undefined) {
-              process.env[k] = v;
-            }
-          }
-        }
       } finally {
         rmSync(dir, { force: true, recursive: true });
       }
     },
     { arbitrary: { runs: 12 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen sets needsInstall iff changedFiles includes bun.lock or any package.json, and .husky/pre-commit runs ultracite fix before affected --run",
+    {
+      manifestFile: Arbitrary.schema(
+        Schema.Literals([
+          "bun.lock",
+          "package.json",
+          "packages/agent/package.json",
+          "packages/core/src/logic/model.ts",
+          "README.md",
+        ])
+      ),
+    },
+    ({ manifestFile }) => {
+      const plan = planPreCommitMergeRegen({
+        changedFiles: [manifestFile],
+        conflicted: [],
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths: [],
+      });
+      const expectedInstall =
+        manifestFile === "bun.lock" ||
+        manifestFile === "package.json" ||
+        manifestFile.endsWith("/package.json");
+      expect(plan.needsInstall).toBe(expectedInstall);
+
+      const hook = readFileSync(join(REPOSITORY, ".husky/pre-commit"), "utf8");
+      const ultraciteAt = hook.indexOf("bunx ultracite fix");
+      const affectedAt = hook.indexOf("bun run affected --run");
+      expect(ultraciteAt).toBeGreaterThanOrEqual(0);
+      expect(affectedAt).toBeGreaterThan(ultraciteAt);
+    },
+    { arbitrary: { runs: 20 } }
   );
 
   it.prop(
