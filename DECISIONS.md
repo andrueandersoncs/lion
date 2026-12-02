@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 397 questions have been decided, 203 records explain them, and of what the records assert, 1075 hold when Lion is run, 0 are broken, 568 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 400 questions have been decided, 204 records explain them, and of what the records assert, 1079 hold when Lion is run, 0 are broken, 571 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -403,6 +403,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`history-plan-runs-core-record-rules-directly`](#history-plan-runs-core-record-rules-directly) | `evaluate-history-core-rules-in-plan` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
 | 2026-12-02 | [`single-canonical-friction-merger-across-metrics`](#single-canonical-friction-merger-across-metrics) | `one-mergeFrictionJson-and-shared-conflict-resolver` | [Evaluate history/core.json note invariants directly in history plan and collapse duplicate friction_lesson 3-way mergers into one canonical implementation](#unify-plan-core-rules-and-friction-merger) |
 | 2026-12-02 | [`merge-resilience-anti-recurrence`](#merge-resilience-anti-recurrence) | `mechanical-merge-main-install-reanchor-conflict-target-and-message-rules-union-merge` | [Eliminate four recurring merge-resilience friction classes: automatic lockfile install and mutation re-anchoring in merge-main, conflict-resilient spec target discovery in regen, and 3-way semantic union merge for message-rules.json](#merge-resilience-anti-recurrence) |
+| 2026-12-02 | [`affected-bunlock-transitive-dependency-scoping`](#affected-bunlock-transitive-dependency-scoping) | `reverse-reachability-over-bunlock-graph` | [Eliminate commit-reference parser drift, missing merge-main docs regeneration, over-broad bun.lock test blast radius, and stale-SDK research recommendations](#anti-recurrence-commit-refs-docs-regen-and-lock-graph) |
+| 2026-12-02 | [`merge-main-source-driven-docs-regen-and-staging`](#merge-main-source-driven-docs-regen-and-staging) | `detect-doc-sources-and-stage-generated-doc-outputs` | [Eliminate commit-reference parser drift, missing merge-main docs regeneration, over-broad bun.lock test blast radius, and stale-SDK research recommendations](#anti-recurrence-commit-refs-docs-regen-and-lock-graph) |
+| 2026-12-02 | [`single-canonical-commit-reference-parser`](#single-canonical-commit-reference-parser) | `share-noteCommitPrefixes-from-record-ts` | [Eliminate commit-reference parser drift, missing merge-main docs regeneration, over-broad bun.lock test blast radius, and stale-SDK research recommendations](#anti-recurrence-commit-refs-docs-regen-and-lock-graph) |
 
 <a id="program-representation"></a>
 
@@ -9280,3 +9283,54 @@ Recorded 2026-12-02 in `history/notes/merge-resilience-anti-recurrence.json`.
 - Holds when Lion is run: rule `regen-discovers-spec-targets-despite-conflict-markers` holds. "Second, export extractSpecTarget() in packages/metrics/src/regen.ts with a conflict-resilient regex fallback when JSON.parse fails on merge conflict markers, and use it in generatedPathsOf() so spec-generated .ts targets are never misclassified as handwritten conflicts."
 - Holds when Lion is run: rule `merge-main-auto-reanchors-mutations-before-commit` holds. "Third, export isMutationAnchorSourcePath() and add needsReanchor to planPreCommitMergeRegen() in packages/metrics/src/merge-main.ts, running bun run mutate --reanchor --write and staging packages/metrics/src/mutations.ts in packages/metrics/merge-main.ts before commit whenever needsReanchor is true."
 - Holds when Lion is run: rule `message-rules-json-uses-semantic-union-merge-driver` holds. "Fourth, export MESSAGE_RULES_PATH, isMessageRulesPath(), mergeMessageRulesJson(), and resolveMessageRulesMerge() in packages/metrics/src/merge-driver.ts, wire message-rules.json semantic 3-way union merging into packages/metrics/merge-generated.ts and packages/metrics/src/regen.ts (and merge-main auto-conflict resolution), and register packages/metrics/src/message-rules.json merge=lion-generated in .gitattributes."
+
+<a id="affected-bunlock-transitive-dependency-scoping"></a>
+
+## affected-bunlock-transitive-dependency-scoping
+
+Now: `reverse-reachability-over-bunlock-graph`.
+
+- 2026-12-02 `affected-bunlock-transitive-dependency-scoping`: `reverse-reachability-over-bunlock-graph` over `ad-hoc-lion-prefix-allowlist`: "replace the ad-hoc `@lionlang/`-only check in `packages/metrics/src/affected.ts` with exact transitive reverse-reachability traversal over `bun.lock`'s `workspaces` and `packages` dependency graphs (falling back conservatively to `{ scoped: false }` whenever root `""`, an unknown workspace, or an unreachable package key is affected)" (`anti-recurrence-commit-refs-docs-regen-and-lock-graph.json`)
+
+<a id="anti-recurrence-commit-refs-docs-regen-and-lock-graph"></a>
+
+### Eliminate commit-reference parser drift, missing merge-main docs regeneration, over-broad bun.lock test blast radius, and stale-SDK research recommendations
+
+Recorded 2026-12-02 in `history/notes/anti-recurrence-commit-refs-docs-regen-and-lock-graph.json`.
+
+**Context.** During the SubQ Savant integration and merge cycle, four recurring workflow friction classes surfaced. First, `packages/history/src/plan.ts` (`collectClaimedCommitPrefixes`) reimplemented commit-reference extraction as a string-only scan of per-claim `claim.commits`, ignoring top-level `notes.commits` and `{ commit, quote }` `Reference` objects that `packages/history/src/record.ts` accepts — causing `bun run history check` to pass while `bun run history unclaimed` and `bun run merge-main` rejected valid notes. Second, `planPreCommitMergeRegen` in `packages/metrics/src/merge-main.ts` checked source inputs for `needsInstall`, `needsBuild`, `needsReanchor`, and `needsHistory`, but checked only conflicted/sentinel outputs for `needsDocs`, and `finalizeStagedMerge` never staged regenerated doc outputs when `needsDocs` ran from clean source merges — causing `bun run history write` to fail with `docs-build-current: stale`. Third, `classifyBunLockChange` in `packages/metrics/src/affected.ts` fell back to `{ scoped: false }` (full monorepo including all 138 `@lionlang/core` tests) whenever a single workspace added or upgraded a hoisted third-party package in `bun.lock`'s `packages` table, ignoring `bun.lock`'s own complete workspace-to-package dependency graph. Fourth, `skills/lion-research/SKILL.md` did not require checking latest registry/SDK major versions before recommending raw-client workarounds over upgrading pinned older dependencies.
+
+**Decision.** Apply four structural anti-recurrence fixes outside `@lionlang/core`: (1) export canonical `normalizeCommitReferences` and `noteCommitPrefixes` from `packages/history/src/record.ts` and delegate `collectClaimedCommitPrefixes` in `packages/history/src/plan.ts` to it so `history check` and `history unclaimed` share one parser over top-level and per-claim string/object `Reference` entries; (2) export `isDocGeneratedPath` from `packages/metrics/src/merge-driver.ts`, add `isDocSourcePath` to `packages/metrics/src/merge-main.ts` so `planPreCommitMergeRegen` sets `needsDocs` whenever doc sources change cleanly, and stage existing doc generated targets dynamically in `packages/metrics/merge-main.ts` when `plan.needsDocs` is true; (3) replace the ad-hoc `@lionlang/`-only check in `packages/metrics/src/affected.ts` with exact transitive reverse-reachability traversal over `bun.lock`'s `workspaces` and `packages` dependency graphs (falling back conservatively to `{ scoped: false }` whenever root `""`, an unknown workspace, or an unreachable package key is affected); and (4) add an explicit latest-SDK/registry version check requirement to `skills/lion-research/SKILL.md` and record all four promoted gates in `policy/friction/subq-workflow-anti-recurrence.json`.
+
+**Consequences.** Commit-reference extraction in `packages/history` has a single canonical source of truth across all `Reference` forms; `bun run merge-main` automatically rebuilds and stages docs whenever doc sources merge cleanly before running `history write`; workspace-local dependency upgrades in `bun.lock` scope cleanly to their transitively affected workspaces without triggering unrelated `@lionlang/core` tests while remaining 100% sound for shared/root dependencies; and external SDK research runs inspect latest package versions upfront.
+
+**Alternatives considered.**
+
+- Patch `collectClaimedCommitPrefixes` in `plan.ts` inline without sharing `record.ts`'s parser. Keeps two separate commit-reference parsers that can diverge again whenever `Reference` or `Notes` evolves.
+- Allowlist specific third-party package prefixes in `classifyBunLockChange`. Whack-a-mole per dependency name that breaks on the next third-party SDK upgrade; reverse-reachability over `bun.lock`'s own dependency graph handles every package generically and soundly.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `single-canonical-commit-reference-parser`: `share-noteCommitPrefixes-from-record-ts`. "export canonical `normalizeCommitReferences` and `noteCommitPrefixes` from `packages/history/src/record.ts` and delegate `collectClaimedCommitPrefixes` in `packages/history/src/plan.ts` to it so `history check` and `history unclaimed` share one parser over top-level and per-claim string/object `Reference` entries"
+- Holds when Lion is run: rule `history-unclaimed-uses-canonical-commit-references` holds. "export canonical `normalizeCommitReferences` and `noteCommitPrefixes` from `packages/history/src/record.ts` and delegate `collectClaimedCommitPrefixes` in `packages/history/src/plan.ts` to it so `history check` and `history unclaimed` share one parser over top-level and per-claim string/object `Reference` entries"
+- Stated, not checked by running Lion: decided `merge-main-source-driven-docs-regen-and-staging`: `detect-doc-sources-and-stage-generated-doc-outputs`. "export `isDocGeneratedPath` from `packages/metrics/src/merge-driver.ts`, add `isDocSourcePath` to `packages/metrics/src/merge-main.ts` so `planPreCommitMergeRegen` sets `needsDocs` whenever doc sources change cleanly, and stage existing doc generated targets dynamically in `packages/metrics/merge-main.ts` when `plan.needsDocs` is true"
+- Holds when Lion is run: rule `merge-main-regenerates-and-stages-docs-on-source-changes` holds. "export `isDocGeneratedPath` from `packages/metrics/src/merge-driver.ts`, add `isDocSourcePath` to `packages/metrics/src/merge-main.ts` so `planPreCommitMergeRegen` sets `needsDocs` whenever doc sources change cleanly, and stage existing doc generated targets dynamically in `packages/metrics/merge-main.ts` when `plan.needsDocs` is true"
+- Stated, not checked by running Lion: decided `affected-bunlock-transitive-dependency-scoping`: `reverse-reachability-over-bunlock-graph`. "replace the ad-hoc `@lionlang/`-only check in `packages/metrics/src/affected.ts` with exact transitive reverse-reachability traversal over `bun.lock`'s `workspaces` and `packages` dependency graphs (falling back conservatively to `{ scoped: false }` whenever root `""`, an unknown workspace, or an unreachable package key is affected)"
+- Holds when Lion is run: rule `affected-scopes-bunlock-via-reverse-reachability` holds. "replace the ad-hoc `@lionlang/`-only check in `packages/metrics/src/affected.ts` with exact transitive reverse-reachability traversal over `bun.lock`'s `workspaces` and `packages` dependency graphs (falling back conservatively to `{ scoped: false }` whenever root `""`, an unknown workspace, or an unreachable package key is affected)"
+- Holds when Lion is run: rule `lion-research-checks-latest-sdk-versions-upfront` holds. "add an explicit latest-SDK/registry version check requirement to `skills/lion-research/SKILL.md` and record all four promoted gates in `policy/friction/subq-workflow-anti-recurrence.json`"
+
+<a id="merge-main-source-driven-docs-regen-and-staging"></a>
+
+## merge-main-source-driven-docs-regen-and-staging
+
+Now: `detect-doc-sources-and-stage-generated-doc-outputs`.
+
+- 2026-12-02 `merge-main-source-driven-docs-regen-and-staging`: `detect-doc-sources-and-stage-generated-doc-outputs` over `conflict-only-docs-regen-without-staging`: "export `isDocGeneratedPath` from `packages/metrics/src/merge-driver.ts`, add `isDocSourcePath` to `packages/metrics/src/merge-main.ts` so `planPreCommitMergeRegen` sets `needsDocs` whenever doc sources change cleanly, and stage existing doc generated targets dynamically in `packages/metrics/merge-main.ts` when `plan.needsDocs` is true" (`anti-recurrence-commit-refs-docs-regen-and-lock-graph.json`)
+
+<a id="single-canonical-commit-reference-parser"></a>
+
+## single-canonical-commit-reference-parser
+
+Now: `share-noteCommitPrefixes-from-record-ts`.
+
+- 2026-12-02 `single-canonical-commit-reference-parser`: `share-noteCommitPrefixes-from-record-ts` over `duplicate-string-only-claim-commit-scanner-in-plan-ts`: "export canonical `normalizeCommitReferences` and `noteCommitPrefixes` from `packages/history/src/record.ts` and delegate `collectClaimedCommitPrefixes` in `packages/history/src/plan.ts` to it so `history check` and `history unclaimed` share one parser over top-level and per-claim string/object `Reference` entries" (`anti-recurrence-commit-refs-docs-regen-and-lock-graph.json`)

@@ -28,7 +28,13 @@ import {
   writePlanScaffold,
 } from "../plan.ts";
 import type { Probe } from "../probes.ts";
-import type { Notes } from "../record.ts";
+import {
+  claimsOf,
+  type Notes,
+  normalizeCommitReferences,
+  noteCommitPrefixes,
+  type Reference,
+} from "../record.ts";
 
 const LESSON_ID_RE = /^[a-z][a-z0-9-]{2,10}$/;
 
@@ -830,5 +836,69 @@ describe("plan evaluation in Lion", () => {
       }
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "noteCommitPrefixes honors top-level notes.commits, per-claim overrides, and both string and { commit, quote } References identically to record.ts claimsOf",
+    {
+      claimHash: Arbitrary.schema(
+        Schema.Literals([
+          "20bcc0f481a3e0ba8eddafa64f6cb6041fe41328",
+          "9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d",
+        ])
+      ),
+      claimOverridesTopLevel: flagArb,
+      claimUsesObjectRef: flagArb,
+      topLevelHash: Arbitrary.schema(
+        Schema.Literals([
+          "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+          "abcdef0123456789abcdef0123456789abcdef01",
+        ])
+      ),
+      topLevelUsesObjectRef: flagArb,
+    },
+    ({
+      claimHash,
+      claimOverridesTopLevel,
+      claimUsesObjectRef,
+      topLevelHash,
+      topLevelUsesObjectRef,
+    }) => {
+      const topPrefix = topLevelHash.slice(0, 7);
+      const claimPrefix = claimHash.slice(0, 7);
+      const topRef: Reference = topLevelUsesObjectRef
+        ? { commit: topPrefix, quote: "quoted subject" }
+        : topPrefix;
+      const claimRef: Reference = claimUsesObjectRef
+        ? { commit: claimPrefix, quote: "claim quote" }
+        : claimPrefix;
+      const notes: Notes = {
+        claims: [
+          {
+            ...(claimOverridesTopLevel ? { commits: [claimRef] } : {}),
+            quote: "Example claim.",
+            says: { area: "record", behavior: "demo", is: "works" },
+          },
+        ],
+        commits: [topRef],
+      };
+
+      const extracted = new Set(noteCommitPrefixes(notes));
+      const fromClaimsOf = new Set(
+        claimsOf("history/notes/demo.json", notes).flatMap((claim) =>
+          normalizeCommitReferences(claim.commits).map((ref) => ref.prefix)
+        )
+      );
+      expect(extracted).toEqual(fromClaimsOf);
+
+      const activeHash = claimOverridesTopLevel ? claimHash : topLevelHash;
+      const unclaimed = findUnclaimedCommits(
+        [{ hash: activeHash, subject: "feat(agent): cited commit" }],
+        extracted,
+        new Set()
+      );
+      expect(unclaimed).toEqual([]);
+    },
+    { arbitrary: { runs: 32 } }
   );
 });
