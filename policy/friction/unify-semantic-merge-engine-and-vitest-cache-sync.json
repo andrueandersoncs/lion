@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "duplicated-lion-fact-file-semantic-mergers",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/merge-driver.ts",
+      "probe:unified-semantic-lion-fact-merge-engine"
+    ],
+    [
+      "friction_lesson",
+      "stale-vitest-cache-after-lockfile-upgrade",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/merge-driver.ts",
+      "probe:lockfile-synced-vitest-cache-clearing"
+    ]
+  ]
+]
