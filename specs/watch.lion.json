@@ -17,6 +17,13 @@
       ]
     },
     {
+      "from": "@/logic/strata",
+      "names": [
+        "dependencyEdges",
+        "reachableFrom"
+      ]
+    },
+    {
       "from": "@/logic/terms",
       "names": [
         "addMapSet",
@@ -31,8 +38,9 @@
     }
   ],
   "interfaces": {
+    "WatchOptions": "{\n  /** When set, only re-evaluates the watched query when one of these relations (or a relation they depend on via rules) is touched. */\n  readonly relations?: readonly string[];\n}",
     "Watched": "{\n  readonly added: readonly unknown[];\n  readonly answers: readonly unknown[];\n  readonly removed: readonly unknown[];\n}",
-    "private:Watcher": "{\n  readonly ask: () => Effect.Effect<unknown, EvaluationError>;\n  last: ReadonlyMap<string, unknown>;\n  readonly onChange: (watched: Watched) => void;\n}"
+    "private:Watcher": "{\n  readonly ask: () => Effect.Effect<unknown, EvaluationError>;\n  last: ReadonlyMap<string, unknown>;\n  readonly onChange: (watched: Watched) => void;\n  readonly relations?: ReadonlySet<string>;\n}"
   },
   "constants": [
     {
@@ -187,6 +195,10 @@
         [
           "onChange",
           "(watched: Watched) => void"
+        ],
+        [
+          "options?",
+          "WatchOptions"
         ]
       ],
       "returns": "Effect.Effect<{ readonly answers: unknown; readonly stop: () => void }, EvaluationError>",
@@ -205,14 +217,51 @@
             [
               "define",
               "watcher",
-              {
-                "ask": "ask",
-                "last": [
-                  "keyed",
-                  "answers"
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "ask",
+                  "ask"
                 ],
-                "onChange": "onChange"
-              },
+                [
+                  "kv",
+                  "last",
+                  [
+                    "keyed",
+                    "answers"
+                  ]
+                ],
+                [
+                  "kv",
+                  "onChange",
+                  "onChange"
+                ],
+                [
+                  "unless",
+                  [
+                    "=",
+                    [
+                      "?.",
+                      "options",
+                      "relations"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  "relations",
+                  [
+                    "new",
+                    "Set",
+                    [
+                      "?.",
+                      "options",
+                      "relations"
+                    ]
+                  ]
+                ]
+              ],
               "Watcher"
             ],
             [
@@ -266,6 +315,111 @@
       ]
     },
     {
+      "name": "watcherAffected",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "watcher",
+          "Watcher"
+        ],
+        [
+          "touched",
+          "ReadonlySet<string> | undefined"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "touched",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "watcher",
+                "relations"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "define",
+          "deps",
+          [
+            "reachableFrom",
+            [
+              "array/make",
+              [
+                "spread",
+                [
+                  ".",
+                  "watcher",
+                  "relations"
+                ]
+              ]
+            ],
+            [
+              "dependencyEdges",
+              [
+                ".",
+                "database",
+                "rules"
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "rel",
+          "touched",
+          [
+            "if",
+            [
+              ".call",
+              "deps",
+              "has",
+              "rel"
+            ],
+            [
+              "block",
+              [
+                "return",
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          false
+        ]
+      ]
+    },
+    {
       "name": "tellWatchers",
       "doc": "Tells each watcher of a database what its query gives now, when its answers changed.",
       "runtimeOnly": true,
@@ -273,6 +427,10 @@
         [
           "database",
           "LogicDatabase"
+        ],
+        [
+          "touched?",
+          "ReadonlySet<string>"
         ]
       ],
       "returns": "Effect.Effect<void, EvaluationError>",
@@ -336,92 +494,112 @@
                     "watcher"
                   ],
                   [
-                    "effect/map",
+                    "cond",
                     [
-                      ".call",
-                      "watcher",
-                      "ask"
-                    ],
-                    [
-                      "lambda",
                       [
-                        "answers"
+                        "not",
+                        [
+                          "watcherAffected",
+                          "database",
+                          "watcher",
+                          "touched"
+                        ]
                       ],
                       [
-                        "begin",
+                        "effect/void"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "effect/map",
                         [
-                          "define",
-                          "now",
-                          [
-                            "keyed",
-                            "answers"
-                          ]
-                        ],
-                        [
-                          "define",
-                          "added",
-                          [
-                            "without",
-                            "now",
-                            [
-                              ".",
-                              "watcher",
-                              "last"
-                            ]
-                          ]
-                        ],
-                        [
-                          "define",
-                          "removed",
-                          [
-                            "without",
-                            [
-                              ".",
-                              "watcher",
-                              "last"
-                            ],
-                            "now"
-                          ]
-                        ],
-                        [
-                          "set-prop!",
+                          ".call",
                           "watcher",
-                          "last",
-                          "now"
+                          "ask"
                         ],
                         [
-                          "if",
+                          "lambda",
                           [
-                            "or",
-                            [
-                              "number/greaterThan",
-                              [
-                                "array/length",
-                                "added"
-                              ],
-                              0
-                            ],
-                            [
-                              "number/greaterThan",
-                              [
-                                "array/length",
-                                "removed"
-                              ],
-                              0
-                            ]
+                            "answers"
                           ],
                           [
-                            ".call",
-                            "watcher",
-                            "onChange",
-                            {
-                              "added": "added",
-                              "answers": [
-                                "normalizeAnswerList",
+                            "begin",
+                            [
+                              "define",
+                              "now",
+                              [
+                                "keyed",
                                 "answers"
+                              ]
+                            ],
+                            [
+                              "define",
+                              "added",
+                              [
+                                "without",
+                                "now",
+                                [
+                                  ".",
+                                  "watcher",
+                                  "last"
+                                ]
+                              ]
+                            ],
+                            [
+                              "define",
+                              "removed",
+                              [
+                                "without",
+                                [
+                                  ".",
+                                  "watcher",
+                                  "last"
+                                ],
+                                "now"
+                              ]
+                            ],
+                            [
+                              "set-prop!",
+                              "watcher",
+                              "last",
+                              "now"
+                            ],
+                            [
+                              "if",
+                              [
+                                "or",
+                                [
+                                  "number/greaterThan",
+                                  [
+                                    "array/length",
+                                    "added"
+                                  ],
+                                  0
+                                ],
+                                [
+                                  "number/greaterThan",
+                                  [
+                                    "array/length",
+                                    "removed"
+                                  ],
+                                  0
+                                ]
                               ],
-                              "removed": "removed"
-                            }
+                              [
+                                ".call",
+                                "watcher",
+                                "onChange",
+                                {
+                                  "added": "added",
+                                  "answers": [
+                                    "normalizeAnswerList",
+                                    "answers"
+                                  ],
+                                  "removed": "removed"
+                                }
+                              ]
+                            ]
                           ]
                         ]
                       ]

@@ -1,0 +1,6 @@
+[
+  "begin",
+  ["relation", "item", ["id", "count"], { "key": "id" }],
+  ["fact", ["item", "DLC-042", 100]],
+  ["query", ["item", "DLC-042", "?c"], { "asOf": 1 }]
+]

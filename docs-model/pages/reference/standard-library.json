@@ -1762,6 +1762,95 @@
       [
         "quote",
         {
+          "html": "<h2 id=\"module-db\"><code>db</code></h2>\n<p>Declarative hierarchical projection, reified transaction history, composable temporal and predicate-filtered database views, and excision audit records. All <code>db/*</code> functions are read-only and included in <code>safeStdlib</code>.</p>\n<table>\n  <thead><tr><th>Call</th><th>Gives</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"db/pull\"><td><code>[\"db/pull\", relation, key, pattern]</code></td><td>Projects a nested JSON document starting from the row matching <code>key</code> using an explicit-stack state machine. Pattern items may be <code>\"*\"</code>, column names, <code>{\"attr\", \"as\"?, \"default\"?}</code>, or reference hops <code>{\"ref\", \"pattern\"?, \"attr\"?, \"as\"?, \"default\"?, \"limit\"?, \"depth\"?}</code> (prefix <code>_</code> for reverse foreign-key hops; <code>\"depth\": \"...\"</code> for cycle-safe recursion). Returns <code>null</code> when no row matches.</td></tr>\n    <tr data-entry=\"db/tx-log\"><td><code>[\"db/tx-log\"]</code></td><td>Chronological list of committed transaction records <code>{\"tx\", \"timestampMs\", \"txData\", \"meta\"?}</code>.</td></tr>\n    <tr data-entry=\"db/tx-range\"><td><code>[\"db/tx-range\"]</code><br><code>[\"db/tx-range\", startTx]</code><br><code>[\"db/tx-range\", startTx, endTx]</code></td><td>Committed transaction records whose <code>tx</code> lies in <code>[startTx, endTx]</code>.</td></tr>\n    <tr data-entry=\"db/tx-data\"><td><code>[\"db/tx-data\", tx]</code></td><td>List of datoms <code>{\"relation\", \"tuple\", \"added\", \"tx\"}</code> recorded for transaction <code>tx</code>.</td></tr>\n    <tr data-entry=\"db/history\"><td><code>[\"db/history\"]</code><br><code>[\"db/history\", relation]</code></td><td>Full chronological sequence of asserted and retracted datoms across all transactions (optionally restricted to one relation). Relations declared with <code>{\"history\": false}</code> are omitted.</td></tr>\n    <tr data-entry=\"db/as-of\"><td><code>[\"db/as-of\", tx, thunk]</code></td><td>Evaluates a zero-argument lambda <code>thunk</code> against an isolated read-only database view containing all facts present as of transaction <code>tx</code> (inclusive).</td></tr>\n    <tr data-entry=\"db/since\"><td><code>[\"db/since\", tx, thunk]</code></td><td>Evaluates a zero-argument lambda <code>thunk</code> against an isolated read-only database view containing only facts asserted strictly after transaction <code>tx</code>.</td></tr>\n    <tr data-entry=\"db/filter\"><td><code>[\"db/filter\", predicate, thunk]</code></td><td>Evaluates <code>thunk</code> against a composable read-only view retaining only base facts (and history datoms) for which <code>predicate({relation, tuple, tx?, meta?})</code> returns <code>true</code>.</td></tr>\n    <tr data-entry=\"db/excisions\"><td><code>[\"db/excisions\"]</code></td><td>Permanent audit log of physical excision records <code>{\"id\", \"excisedCount\", \"relations\", \"timestampMs\", \"reason\"?}</code>.</td></tr>\n  </tbody>\n</table>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "standard-library",
+      44,
+      "example",
+      [
+        "quote",
+        {
+          "name": "db",
+          "program": [
+            "begin",
+            ["relation", "item", ["id", "name"], { "key": "id" }],
+            [
+              "relation",
+              "price",
+              ["item_id", "amount"],
+              { "key": "item_id", "references": { "item_id": ["item", "id"] } }
+            ],
+            ["relation", "scratch", ["k", "v"], { "history": false }],
+            [
+              "fact",
+              ["item", "i1", "Widget"],
+              ["price", "i1", 10],
+              ["scratch", "s", 1]
+            ],
+            ["fact", ["price", "i1", 15]],
+            ["define", "log", ["db/tx-log"]],
+            ["define", "t1", ["object/get", ["array/head", "log"], "tx"]],
+            {
+              "pulled": [
+                "db/pull",
+                "item",
+                "i1",
+                [
+                  "quote",
+                  [
+                    { "attr": "name", "as": "title" },
+                    { "ref": "_price", "attr": "amount", "as": "prices" }
+                  ]
+                ]
+              ],
+              "then": [
+                "db/as-of",
+                "t1",
+                ["lambda", [], ["find", "?a", ["price", "i1", "?a"]]]
+              ],
+              "after": [
+                "db/since",
+                "t1",
+                ["lambda", [], ["find", "?a", ["price", "i1", "?a"]]]
+              ],
+              "filtered": [
+                "db/filter",
+                [
+                  "lambda",
+                  ["d"],
+                  ["=", ["object/get", "d", "relation"], ["quote", "item"]]
+                ],
+                ["lambda", [], ["find", "?n", ["item", "i1", "?n"]]]
+              ],
+              "txCount": ["array/length", ["db/tx-range", "t1"]],
+              "t1Datoms": ["array/length", ["db/tx-data", "t1"]],
+              "historyCount": ["array/length", ["db/history", "price"]],
+              "scratchHistory": ["array/length", ["db/history", "scratch"]],
+              "excisions": ["array/length", ["db/excisions"]]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"item\", [\"id\", \"name\"], {\"key\": \"id\"}],\n  [\"relation\", \"price\", [\"item_id\", \"amount\"], {\"key\": \"item_id\", \"references\": {\"item_id\": [\"item\", \"id\"]}}],\n  [\"relation\", \"scratch\", [\"k\", \"v\"], {\"history\": false}],\n  [\"fact\", [\"item\", \"i1\", \"Widget\"], [\"price\", \"i1\", 10], [\"scratch\", \"s\", 1]],\n  [\"fact\", [\"price\", \"i1\", 15]],\n  [\"define\", \"log\", [\"db/tx-log\"]],\n  [\"define\", \"t1\", [\"object/get\", [\"array/head\", \"log\"], \"tx\"]],\n  {\"pulled\": [\"db/pull\", \"item\", \"i1\", [\"quote\", [{\"attr\": \"name\", \"as\": \"title\"}, {\"ref\": \"_price\", \"attr\": \"amount\", \"as\": \"prices\"}]]],\n   \"then\": [\"db/as-of\", \"t1\", [\"lambda\", [], [\"find\", \"?a\", [\"price\", \"i1\", \"?a\"]]]],\n   \"after\": [\"db/since\", \"t1\", [\"lambda\", [], [\"find\", \"?a\", [\"price\", \"i1\", \"?a\"]]]],\n   \"filtered\": [\"db/filter\", [\"lambda\", [\"d\"], [\"=\", [\"object/get\", \"d\", \"relation\"], [\"quote\", \"item\"]]], [\"lambda\", [], [\"find\", \"?n\", [\"item\", \"i1\", \"?n\"]]]],\n   \"txCount\": [\"array/length\", [\"db/tx-range\", \"t1\"]],\n   \"t1Datoms\": [\"array/length\", [\"db/tx-data\", \"t1\"]],\n   \"historyCount\": [\"array/length\", [\"db/history\", \"price\"]],\n   \"scratchHistory\": [\"array/length\", [\"db/history\", \"scratch\"]],\n   \"excisions\": [\"array/length\", [\"db/excisions\"]]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "standard-library",
+      45,
+      "html",
+      [
+        "quote",
+        {
           "html": "<h2 id=\"module-symbols\">Module symbols</h2>\n<p>Every module except <code>console</code> also binds <code>module/symbol</code>, such as <code>number/symbol</code>, to a JavaScript symbol that identifies the module.</p>"
         }
       ]

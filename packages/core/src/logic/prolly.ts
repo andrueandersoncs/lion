@@ -8,9 +8,11 @@
 
 import { Effect } from "effect";
 import { errorMessage, LogicError } from "@/errors/evaluation";
+import { run } from "@/evaluation/evaluate";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
-import type { LogicDatabase } from "@/logic/database";
+import type { LogicDatabase, RelationSpine } from "@/logic/database";
 import { canonicalJson, sha256Hex } from "@/logic/envelope";
+import { type Tuple, TupleSet } from "@/logic/model";
 import { clampChunkBounds, compareKeys, DEFAULT_MIN_CHUNK, DEFAULT_TARGET_CHUNK, HASH_BASE, HASH_MOD, shouldSplitChunk } from "@/logic/prolly-kernel";
 import { databaseSnapshotParts, loadDatabase, type SnapshotOptions, snapshotWriter } from "@/logic/snapshot";
 import { valueKey, write } from "@/logic/terms";
@@ -643,23 +645,80 @@ export const snapshotDatabaseToProlly = (database: LogicDatabase, store: BlockSt
   return yield* buildProllyTree(out, store, options);
 });
 
-/** Reconstructs a `LogicDatabase` directly from an incremental content-addressed Prolly checkpoint root stored in `store`. */
+const tupleMatchesPositions = (tuple: Tuple, positions: readonly number[], expectedKeys: readonly string[]): boolean => {
+  for (let i = 0; i < positions.length; i += 1) {
+    const pos = positions[i] as number;
+    if (valueKey(tuple[pos]) !== expectedKeys[i]) {
+      {
+        return false;
+      }
+    }
+  }
+  return true;
+};
+
+const decodeProllyEntry = (entry: ProllyEntry): Effect.Effect<unknown, LogicError> =>
+  Effect.gen(function* () {
+  const parsed = yield* Effect.try({ "catch": (error) => new LogicError({ "message": `Cannot build Prolly snapshot: ${errorMessage(error)}.` }), "try": () => JSON.parse(entry.value) as unknown });
+  return yield* decodeWire(parsed);
+});
+
+const decodeProllyFactTuple = (entry: ProllyEntry, database: LogicDatabase, environment: Record<string, unknown>): Effect.Effect<Tuple, LogicError> =>
+  Effect.gen(function* () {
+  const decoded = yield* decodeProllyEntry(entry);
+  if (!(Array.isArray(decoded))) {
+    {
+      return yield* Effect.fail(new LogicError({ "message": "Cannot decode Prolly fact tuple: expected array." }));
+    }
+  }
+  const tuple: unknown[] = [];
+  for (let i = 1; i < decoded.length; i += 1) {
+    const raw = decoded[i];
+    if (((raw === null) || ((typeof raw) === "number")) || (((typeof raw) === "boolean") || ((typeof raw) === "string"))) {
+      {
+        tuple.push(raw);
+      }
+    } else if ((Array.isArray(raw) && (raw.length === 2)) && (raw[0] === "quote")) {
+      {
+        tuple.push(raw[1]);
+      }
+    } else {
+      {
+        const val = yield* (run(raw, environment, { database })).pipe(Effect.mapError(((err) => new LogicError({ "message": `Cannot decode Prolly fact value: ${errorMessage(err)}.` }))));
+        tuple.push(val);
+      }
+    }
+  }
+  return tuple;
+});
+
+/** Reconstructs a `LogicDatabase` from a Prolly checkpoint root. When no invariants require eager validation, attaches demand-paged `LazyProllySpine` handles so open performs zero fact-block reads. */
 export const loadDatabaseFromProlly = (root: ProllyRoot, store: BlockStore, environment: Record<string, unknown>): Effect.Effect<LogicDatabase, EvaluationError> =>
   Effect.gen(function* () {
-  const entries = yield* readProllyEntries(root, store);
+  const cachedStore = store instanceof CachedBlockStore ? store : new CachedBlockStore(store);
+  const preludeEntries = yield* scanProllyRange(root, cachedStore, { "endKey": "4:", "startKey": "0:" });
+  const invariantEntries = yield* scanProllyRange(root, cachedStore, { "prefix": "5:" });
   const prelude: unknown[] = [];
-  const facts: unknown[] = [];
+  for (const entry of preludeEntries) {
+    prelude.push((yield* decodeProllyEntry(entry)));
+  }
   const invariants: unknown[] = [];
-  for (const entry of entries) {
-    const parsed = yield* Effect.try({ "catch": (error) => new LogicError({ "message": `Cannot build Prolly snapshot: ${errorMessage(error)}.` }), "try": () => JSON.parse(entry.value) as unknown });
-    const decoded = yield* decodeWire(parsed);
-    if (entry.key.startsWith("4:fact:")) {
-      facts.push(decoded);
-    } else if (entry.key.startsWith("5:inv:")) {
-      invariants.push(decoded);
-    } else {
-      prelude.push(decoded);
+  for (const entry of invariantEntries) {
+    invariants.push((yield* decodeProllyEntry(entry)));
+  }
+  if (invariants.length === 0) {
+    {
+      const database = yield* loadDatabase(["begin", ...(prelude)], environment);
+      for (const [name, rel] of database.relations) {
+        database.spines.set(name, new LazyProllySpine(root, cachedStore, name, rel.columns.length, database, environment));
+      }
+      return database;
     }
+  }
+  const factEntries = yield* scanProllyRange(root, cachedStore, { "prefix": "4:fact:" });
+  const facts: unknown[] = [];
+  for (const entry of factEntries) {
+    facts.push((yield* decodeProllyEntry(entry)));
   }
   const forms: unknown[] = [...(prelude), ...((facts.length > 0 ? [["fact", ...(facts)]] : [])), ...(invariants)];
   return yield* loadDatabase(["begin", ...(forms)], environment);
@@ -771,3 +830,136 @@ export const extractProllyDeltaFacts = (diff: ProllyDiff, allowedRelations?: Rea
   }
   return { facts, "skippedRelations": ([...(skipped)]).sort() };
 } });
+
+/** Demand-paged `RelationSpine` backed directly by a Prolly checkpoint root and LRU `CachedBlockStore`, avoiding eager fact hydration on open. */
+export class LazyProllySpine implements RelationSpine {
+  private readonly root: ProllyRoot;
+
+  private readonly store: BlockStore;
+
+  private readonly relationName: string;
+
+  private readonly arity: number;
+
+  private readonly database: LogicDatabase;
+
+  private readonly environment: Record<string, unknown>;
+
+  private readonly added = new Map<string, Tuple>();
+
+  private readonly removed = new Set<string>();
+
+  constructor(root: ProllyRoot, store: BlockStore, relationName: string, arity: number, database: LogicDatabase, environment: Record<string, unknown>) {
+    this.root = root;
+    this.store = store;
+    this.relationName = relationName;
+    this.arity = arity;
+    this.database = database;
+    this.environment = environment;
+  }
+
+  add(tuple: Tuple): Effect.Effect<void, LogicError> {
+    const k = valueKey(tuple);
+    this.removed.delete(k);
+    this.added.set(k, tuple);
+    return Effect.void;
+  }
+
+  remove(tuple: Tuple): Effect.Effect<void, LogicError> {
+    const k = valueKey(tuple);
+    this.added.delete(k);
+    this.removed.add(k);
+    return Effect.void;
+  }
+
+  lookup(positions: readonly number[], values: readonly unknown[]): Effect.Effect<readonly Tuple[], LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+  const posMap = new Map<number, unknown>();
+  for (let i = 0; i < positions.length; i += 1) {
+    posMap.set((positions[i] as number), values[i]);
+  }
+  const prefixVals: unknown[] = [];
+  let col = 0;
+  while (posMap.has(col)) {
+    prefixVals.push(posMap.get(col));
+    col += 1;
+  }
+  const base = `4:fact:${self.relationName}\u0000`;
+  let prefix = base;
+  if (prefixVals.length > 0) {
+    {
+      if (prefixVals.length === self.arity) {
+        {
+          prefix = `${base}${valueKey(prefixVals)}`;
+        }
+      } else {
+        {
+          prefix = `${base}[${(prefixVals.map(valueKey)).join(",")},`;
+        }
+      }
+    }
+  }
+  const entries = yield* scanProllyRange(self.root, self.store, { prefix });
+  const expectedKeys = values.map(valueKey);
+  const seen = new Map<string, Tuple>();
+  for (const entry of entries) {
+    const tuple = yield* decodeProllyFactTuple(entry, self.database, self.environment);
+    const tk = valueKey(tuple);
+    if (self.removed.has(tk)) {
+      {
+        continue;
+      }
+    }
+    if (tupleMatchesPositions(tuple, positions, expectedKeys)) {
+      {
+        seen.set(tk, tuple);
+      }
+    }
+  }
+  for (const [tk, tuple] of self.added) {
+    if (tupleMatchesPositions(tuple, positions, expectedKeys)) {
+      {
+        seen.set(tk, tuple);
+      }
+    }
+  }
+  return [...(seen.values())];
+});
+  }
+
+  scan(): Effect.Effect<readonly { readonly tuple: Tuple; readonly weight: number }[], LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+  const entries = yield* scanProllyRange(self.root, self.store, { "prefix": `4:fact:${self.relationName}\u0000` });
+  const seen = new Map<string, Tuple>();
+  for (const entry of entries) {
+    const tuple = yield* decodeProllyFactTuple(entry, self.database, self.environment);
+    const tk = valueKey(tuple);
+    if (!(self.removed.has(tk))) {
+      {
+        seen.set(tk, tuple);
+      }
+    }
+  }
+  for (const [tk, tuple] of self.added) {
+    seen.set(tk, tuple);
+  }
+  const out: { readonly tuple: Tuple; readonly weight: number }[] = [];
+  for (const tuple of seen.values()) {
+    out.push({ tuple, "weight": 1 });
+  }
+  return out;
+});
+  }
+
+  toTupleSet(): Effect.Effect<TupleSet, LogicError> {
+    return Effect.map(this.scan(), ((rows) => {
+  const set = new TupleSet();
+  for (const row of rows) {
+    set.add(row.tuple);
+  }
+  return set;
+}));
+  }
+}

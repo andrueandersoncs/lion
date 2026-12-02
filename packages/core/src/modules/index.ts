@@ -10,6 +10,7 @@ import { module as aggregate } from "./aggregate.ts";
 import { module as array } from "./array.ts";
 import { module as boolean } from "./boolean.ts";
 import { module as console } from "./console.ts";
+import { module as db } from "./db.ts";
 import { module as func } from "./func.ts";
 import { module as graph } from "./graph.ts";
 import { module as number } from "./number.ts";
@@ -30,7 +31,9 @@ export const namespaceEntries = (namespace: string, record: Record<string, unkno
   return result;
 };
 
-export const stdlib = { ...(namespaceEntries("aggregate", aggregate)), ...(namespaceEntries("array", array)), ...(namespaceEntries("boolean", boolean)), ...(namespaceEntries("console", console)), ...(namespaceEntries("func", func)), ...(namespaceEntries("graph", graph)), ...(namespaceEntries("number", number)), ...(namespaceEntries("object", object)), ...(namespaceEntries("proof", proof)), ...(namespaceEntries("quantity", quantity)), ...(namespaceEntries("schema", schema)), ...(namespaceEntries("string", string)), ...(namespaceEntries("time", time)), ...(namespaceEntries("value", value)) };
+const pureStdlib = { ...(namespaceEntries("aggregate", aggregate)), ...(namespaceEntries("array", array)), ...(namespaceEntries("boolean", boolean)), ...(namespaceEntries("console", console)), ...(namespaceEntries("func", func)), ...(namespaceEntries("graph", graph)), ...(namespaceEntries("number", number)), ...(namespaceEntries("object", object)), ...(namespaceEntries("proof", proof)), ...(namespaceEntries("quantity", quantity)), ...(namespaceEntries("schema", schema)), ...(namespaceEntries("string", string)), ...(namespaceEntries("time", time)), ...(namespaceEntries("value", value)) };
+
+export const stdlib = { ...(pureStdlib), ...(namespaceEntries("db", db)) };
 
 /** Standard library names excluded from `safeStdlib` because they perform host I/O or arbitrary JavaScript object/method reflection. */
 export const UNSAFE_STDLIB_NAMES: ReadonlySet<string> = new Set(["console/log", "console/log-json", "func/bind", "func/callback", "object/call-method", "object/call-method-path", "object/get-method", "object/get-method-path", "object/new"]);
@@ -40,4 +43,4 @@ export const safeStdlib: Readonly<Record<string, unknown>> = Object.freeze(Objec
 
 nameFunctions(stdlib);
 
-readsOnlyArguments(stdlib);
+readsOnlyArguments(pureStdlib);

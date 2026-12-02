@@ -1,0 +1,398 @@
+{
+  "title": "What Can Lion Learn and Adopt from Datomic and DataScript?",
+  "summary": [
+    "string/concat",
+    "Weighing ",
+    [
+      "words/count",
+      ["array/length", ["ours"]],
+      "Datomic and DataScript mechanism",
+      "Datomic and DataScript mechanisms"
+    ],
+    " across Datomic, DataScript, Try Datomic, Datalevin, XTDB, and Lion probes, Lion already matches or surpasses Datomic/DataScript on speculative counterfactuals (",
+    ["label", ["quote", "speculative-counterfactual-db"]],
+    "), open-schema EAVT expressibility without losing structural schemas (",
+    ["label", ["quote", "universal-eavt-datom-model"]],
+    "), querying plain in-memory JSON collections (",
+    ["label", ["quote", "query-plain-collections"]],
+    "), SWMR read replicas, CoW branching, Generic Join, incremental view maintenance, and formal verification. Of the ",
+    [
+      "words/count",
+      ["array/length", ["adoptable"]],
+      "remaining mechanism",
+      "remaining mechanisms"
+    ],
+    " Lion lacks, Stage ",
+    ["words/number", ["stage_of", ["quote", "declarative-pull-api"]]],
+    " is led by ",
+    ["label", ["quote", "declarative-pull-api"]],
+    ", ",
+    ["label", ["quote", "reified-tx-and-log"]],
+    ", and ",
+    ["label", ["quote", "lazy-demand-paged-btree"]],
+    " (where Lion's openJournal currently performs ",
+    [
+      "words/number",
+      [
+        "counted",
+        [
+          "quote",
+          "Prolly blockStore.get calls during openJournal at N=5000 before any query"
+        ]
+      ]
+    ],
+    " eager Prolly block reads in ",
+    [
+      "words/text",
+      ["measured", ["quote", "openJournal Prolly restore at N=5000"]]
+    ],
+    " ms before any query runs, against zero reads in DataScript's lazy restore), followed by ",
+    ["label", ["quote", "ordered-range-indexes"]],
+    " (where a selective range query took ",
+    [
+      "words/text",
+      ["measured", ["quote", "range_gt at N=20000 (1 matching row)"]]
+    ],
+    " ms against ",
+    [
+      "words/text",
+      ["measured", ["quote", "point_lookup at N=20000 (1 matching row)"]]
+    ],
+    " ms for an equality lookup), ",
+    ["label", ["quote", "predicate-filtered-views"]],
+    ", ",
+    ["label", ["quote", "query-stats-profiler"]],
+    ", and ",
+    ["label", ["quote", "tx-report-delta-listeners"]],
+    ", with ",
+    ["label", ["quote", "temporal-multidb-views"]],
+    " and ",
+    ["label", ["quote", "audit-preserving-excision"]],
+    " at Stage ",
+    ["words/number", ["stage_of", ["quote", "temporal-multidb-views"]]],
+    " building on fact-level transaction history."
+  ],
+  "names": {
+    "declarative-pull-api": "Declarative hierarchical Pull projection",
+    "reified-tx-and-log": "Reified transactions & queryable transaction log",
+    "lazy-demand-paged-btree": "Zero-read lazy demand-paged persistent B+ tree storage (BTSet / IStorage)",
+    "temporal-multidb-views": "First-class temporal views (as-of, since, history) & multi-DB queries",
+    "ordered-range-indexes": "Ordered range indexes (AVET) & comparison pushdown",
+    "predicate-filtered-views": "Composable predicate-filtered database views",
+    "query-stats-profiler": "Opt-in per-clause query-stats & unbound-clause diagnostics",
+    "tx-report-delta-listeners": "Structured TxReport assertion/retraction deltas & listen! subscriptions",
+    "audit-preserving-excision": "Audit-preserving physical excision (GDPR/retention)",
+    "speculative-counterfactual-db": "Speculative counterfactual DB evaluation (d/with vs assuming)",
+    "universal-eavt-datom-model": "Universal schema-free EAVT triple store",
+    "query-plain-collections": "Direct Datalog querying over plain in-memory JSON collections"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "datomic"]]]
+      ]
+    ],
+    "adoptable": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        [
+          "find",
+          "?c",
+          [
+            "and",
+            ["weighed_in", "?c", ["quote", "datomic"]],
+            ["to_build", "?c"]
+          ]
+        ]
+      ]
+    ],
+    "label": [
+      "lambda",
+      ["c"],
+      [
+        "object/get",
+        [
+          "quote",
+          {
+            "declarative-pull-api": "Declarative hierarchical Pull projection",
+            "reified-tx-and-log": "Reified transactions & queryable transaction log",
+            "lazy-demand-paged-btree": "Zero-read lazy demand-paged persistent B+ tree storage (BTSet / IStorage)",
+            "temporal-multidb-views": "First-class temporal views (as-of, since, history) & multi-DB queries",
+            "ordered-range-indexes": "Ordered range indexes (AVET) & comparison pushdown",
+            "predicate-filtered-views": "Composable predicate-filtered database views",
+            "query-stats-profiler": "Opt-in per-clause query-stats & unbound-clause diagnostics",
+            "tx-report-delta-listeners": "Structured TxReport assertion/retraction deltas & listen! subscriptions",
+            "audit-preserving-excision": "Audit-preserving physical excision (GDPR/retention)",
+            "speculative-counterfactual-db": "Speculative counterfactual DB evaluation (d/with vs assuming)",
+            "universal-eavt-datom-model": "Universal schema-free EAVT triple store",
+            "query-plain-collections": "Direct Datalog querying over plain in-memory JSON collections"
+          }
+        ],
+        "c"
+      ]
+    ],
+    "measured": [
+      "lambda",
+      ["w"],
+      [
+        "words/first",
+        ["find", "?ms", ["stated", { "lion measured": "w" }, "?ms"]]
+      ]
+    ],
+    "counted": [
+      "lambda",
+      ["what"],
+      ["words/first", ["find", "?n", ["stated", { "counted": "what" }, "?n"]]]
+    ],
+    "stage_of": [
+      "lambda",
+      ["c"],
+      ["words/first", ["find", "?s", ["stage", "c", "?s"]]]
+    ]
+  },
+  "views": [
+    {
+      "name": "The answer",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Mechanisms weighed",
+              "value": ["words/number", ["array/length", ["ours"]]]
+            },
+            {
+              "label": "Recommended to adopt",
+              "value": ["words/number", ["array/length", ["adoptable"]]],
+              "note": "Across Stage one and Stage two"
+            },
+            {
+              "label": "Selective range scan (ms)",
+              "value": [
+                "words/text",
+                ["measured", ["quote", "range_gt at N=20000 (1 matching row)"]]
+              ],
+              "note": [
+                "string/concat",
+                "Against ",
+                [
+                  "words/text",
+                  [
+                    "measured",
+                    ["quote", "point_lookup at N=20000 (1 matching row)"]
+                  ]
+                ],
+                " ms for hash point lookup on the same single row"
+              ]
+            },
+            {
+              "label": "Eager Prolly reads on open",
+              "value": [
+                "words/number",
+                [
+                  "counted",
+                  [
+                    "quote",
+                    "Prolly blockStore.get calls during openJournal at N=5000 before any query"
+                  ]
+                ]
+              ],
+              "note": [
+                "string/concat",
+                [
+                  "words/text",
+                  [
+                    "measured",
+                    ["quote", "openJournal Prolly restore at N=5000"]
+                  ]
+                ],
+                " ms before any query (DataScript restore does zero reads)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Stage one recommendations ranked by gains and independent publishers",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?mechanism", ["quote", "datomic"]],
+              ["standing", "?mechanism", "?gains", "?publishers"]
+            ],
+            {
+              "order": ["-gains", "-publishers", "mechanism"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All Datomic and DataScript mechanisms weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?mechanism", ["quote", "datomic"]],
+              ["verdict", "?mechanism", "?verdict"]
+            ],
+            {
+              "order": ["verdict", "mechanism"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Build stages and prerequisites",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?mechanism", ["quote", "datomic"]],
+              ["builds_on", "?mechanism", "?builds_on", "?prerequisite"]
+            ],
+            {
+              "order": "mechanism"
+            }
+          ]
+        },
+        {
+          "type": "lookup",
+          "title": "Inspect any Datomic or DataScript mechanism",
+          "choose": {
+            "mechanism": {
+              "label": "Mechanism",
+              "options": ["ours"]
+            }
+          },
+          "example": { "mechanism": "lazy-demand-paged-btree" },
+          "answer": [
+            "lambda",
+            ["mechanism"],
+            [
+              "string/concat",
+              ["label", "mechanism"],
+              ": verdict is “",
+              ["words/first", ["find", "?v", ["verdict", "mechanism", "?v"]]],
+              "”. Precedents: ",
+              [
+                "words/listed",
+                [
+                  "aggregate/unique",
+                  ["find", "?s", ["precedent", "mechanism", "?_", "?s"]]
+                ]
+              ],
+              "."
+            ]
+          ],
+          "query": [
+            "lambda",
+            ["mechanism"],
+            [
+              "query",
+              [
+                "and",
+                ["offers", "mechanism", "?feature"],
+                ["stated", { "lion has": "?feature" }, "?lion_has_today"]
+              ],
+              { "order": "feature" }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tradeoffs and precedents",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Caveats documented across Datomic, DataScript, and Try Datomic",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?mechanism", ["quote", "datomic"]],
+              ["caveat", "?mechanism", "?caveat", "?technique"]
+            ],
+            {
+              "order": ["mechanism", "caveat"]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Working system precedents",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?mechanism", ["quote", "datomic"]],
+              ["precedent", "?mechanism", "?technique", "?system"]
+            ],
+            {
+              "order": ["mechanism", "system"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs tested",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by Lion probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?claim"],
+              ["string/startsWith", "?assumption", "dt-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Assumptions confirmed by Lion probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["string/startsWith", "?assumption", "dt-"],
+              ["assumption", "?assumption", "?statement"]
+            ],
+            {
+              "order": "assumption"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "How solid is it",
+      "blocks": [
+        {
+          "type": "trust"
+        }
+      ]
+    },
+    {
+      "name": "Sources",
+      "blocks": [
+        {
+          "type": "sources"
+        }
+      ]
+    }
+  ]
+}

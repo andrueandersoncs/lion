@@ -233,9 +233,13 @@
     "GoalModel": "extends Asked {\n  /** The relations whose facts the model's rules read, under other names. */\n  readonly facts: ReadonlySet<string>;\n}",
     "Invariant": "{\n  readonly assert: Assertion;\n  /** The evaluated goal, so a snapshot can write the invariant back out. */\n  readonly goal: unknown;\n  /**\n   * Equal for invariants a snapshot would write the same way. Set when the\n   * database adds the invariant; undefined when it has no written form.\n   */\n  readonly key?: string;\n  readonly query: CompiledQuery;\n}",
     "PersistedDefinition": "{\n  readonly definition: unknown;\n  readonly value: unknown;\n}",
+    "TxDatom": "{\n  readonly added: boolean;\n  readonly relation: string;\n  readonly tuple: Tuple;\n  readonly tx: number;\n}",
+    "TxRecord": "{\n  readonly meta?: Readonly<Record<string, unknown>>;\n  readonly timestampMs: number;\n  readonly tx: number;\n  readonly txData: readonly TxDatom[];\n}",
+    "TxReport": "{\n  readonly meta?: Readonly<Record<string, unknown>>;\n  readonly revision: number;\n  readonly touched: ReadonlySet<string>;\n  readonly tx: number;\n  readonly txData: readonly TxDatom[];\n}",
+    "ExcisionRecord": "{\n  readonly excisedCount: number;\n  readonly id: number;\n  readonly reason?: string;\n  readonly relations: readonly string[];\n  readonly timestampMs: number;\n}",
     "RelationSpine": "{\n  readonly add: (\n    tuple: Tuple,\n    weight?: number\n  ) => Effect.Effect<void, LogicError>;\n  readonly lookup: (\n    positions: readonly number[],\n    values: readonly unknown[]\n  ) => Effect.Effect<readonly Tuple[], LogicError>;\n  readonly remove: (\n    tuple: Tuple,\n    weight?: number\n  ) => Effect.Effect<void, LogicError>;\n  readonly scan: () => Effect.Effect<\n    readonly { readonly tuple: Tuple; readonly weight: number }[],\n    LogicError\n  >;\n  readonly toTupleSet: () => Effect.Effect<TupleSet, LogicError>;\n}",
     "SchemaDeclaration": "{\n  readonly definition: DeferredCall;\n  readonly schema: LionFunction;\n  readonly shape: unknown;\n  /** The strings the shape uses as data. */\n  readonly strings: readonly string[];\n}",
-    "private:FactChange": "{\n  /**\n   * The rows each relation gained and lost. Worked out only when something\n   * asks, so a change pays nothing for it otherwise.\n   */\n  readonly net: () => { readonly gained: Rows; readonly lost: Rows };\n  /** The relations whose facts the change wrote to. */\n  readonly touched: ReadonlySet<string>;\n}",
+    "private:FactChange": "{\n  /**\n   * The rows each relation gained and lost. Worked out only when something\n   * asks, so a change pays nothing for it otherwise.\n   */\n  readonly net: () => { readonly gained: Rows; readonly lost: Rows };\n  /** The relations whose facts the change wrote to. */\n  readonly log?: () => readonly Change[] | undefined;\n  readonly touched: ReadonlySet<string>;\n}",
     "private:Aside": "{\n  readonly goals: ReadonlyMap<string, GoalModel>;\n  readonly model: Model;\n}",
     "private:Upkeep": "{\n  readonly after: Effect.Effect<void, never, LionEnvironmentService>;\n  readonly undone: Effect.Effect<void, never, LionEnvironmentService>;\n}",
     "private:Program": "{\n  readonly invariants: readonly Invariant[];\n  readonly rules: readonly CompiledRule[];\n}",
@@ -550,6 +554,51 @@
           "name": "revision",
           "doc": "Incremented whenever a committed change alters the database's state.",
           "init": 0
+        },
+        {
+          "name": "nextTxId",
+          "doc": "Monotonic transaction counter assigned to each committed fact change.",
+          "init": 1
+        },
+        {
+          "name": "txLog",
+          "doc": "Append-only reified transaction log for `db/tx-log`, `db/tx-range`, `db/history`, `db/as-of`, and `db/since`.",
+          "type": "TxRecord[]",
+          "init": [
+            "array/make"
+          ]
+        },
+        {
+          "name": "excisions",
+          "doc": "Audit-preserving excision records that persist across physical data removal.",
+          "type": "ExcisionRecord[]",
+          "init": [
+            "array/make"
+          ]
+        },
+        {
+          "name": "txListeners",
+          "doc": "Registered host listeners notified with a structured `TxReport` after each committed fact mutation.",
+          "modifiers": "readonly",
+          "init": [
+            "new",
+            "Set<(report: TxReport) => void>"
+          ]
+        },
+        {
+          "name": "pendingTxMeta",
+          "doc": "Optional transaction metadata attached by the host (e.g. `JournaledDatabase.commit({ meta })`) during evaluation.",
+          "type": "Readonly<Record<string, unknown>> | undefined"
+        },
+        {
+          "name": "lastTxReport",
+          "doc": "Most recent committed `TxReport`, if any.",
+          "type": "TxReport | undefined"
+        },
+        {
+          "name": "lastTouched",
+          "doc": "Base relations touched by the most recent committed mutation, or `undefined` when rules/invariants changed.",
+          "type": "ReadonlySet<string> | undefined"
         }
       ],
       "methods": [
@@ -1281,6 +1330,43 @@
                         ".",
                         "source",
                         "certified"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "source",
+                      "history"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "history",
+                      [
+                        ".",
+                        "source",
+                        "history"
                       ]
                     ]
                   ]
@@ -7335,6 +7421,1063 @@
       ]
     },
     {
+      "name": "listenDatabase",
+      "doc": "Subscribes a listener to structured `TxReport` deltas emitted on every committed fact mutation. Returns an unsubscribe callback.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "listener",
+          "(report: TxReport) => void"
+        ]
+      ],
+      "returns": "() => void",
+      "body": [
+        "begin",
+        [
+          ".call",
+          [
+            ".",
+            "database",
+            "txListeners"
+          ],
+          "add",
+          "listener"
+        ],
+        [
+          "return",
+          [
+            "lambda",
+            [],
+            [
+              ".call",
+              [
+                ".",
+                "database",
+                "txListeners"
+              ],
+              "delete",
+              "listener"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "pushDatomsForRows",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "rowsByRel",
+          "Rows"
+        ],
+        [
+          "added",
+          "boolean"
+        ],
+        [
+          "tx",
+          "number"
+        ],
+        [
+          "txData",
+          "TxDatom[]"
+        ],
+        [
+          "loggedData",
+          "TxDatom[]"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "for-of",
+          [
+            "relName",
+            "rows"
+          ],
+          "rowsByRel",
+          [
+            "define",
+            "keepHistory",
+            [
+              "not",
+              [
+                "=",
+                [
+                  "?.",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "database",
+                      "relations"
+                    ],
+                    "get",
+                    "relName"
+                  ],
+                  "history"
+                ],
+                false
+              ]
+            ]
+          ],
+          [
+            "for-of",
+            "tuple",
+            [
+              ".call",
+              "rows",
+              "values"
+            ],
+            [
+              "define",
+              "datom",
+              {
+                "added": "added",
+                "relation": "relName",
+                "tuple": "tuple",
+                "tx": "tx"
+              },
+              "TxDatom"
+            ],
+            [
+              ".call",
+              "txData",
+              "push",
+              "datom"
+            ],
+            [
+              "if",
+              "keepHistory",
+              [
+                ".call",
+                "loggedData",
+                "push",
+                "datom"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectPureInsertDatoms",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "touched",
+          "ReadonlySet<string>"
+        ],
+        [
+          "rawLog",
+          "readonly Change[]"
+        ],
+        [
+          "tx",
+          "number"
+        ],
+        [
+          "txData",
+          "TxDatom[]"
+        ],
+        [
+          "loggedData",
+          "TxDatom[]"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "define",
+          "names",
+          [
+            "new",
+            "Map<TupleSet, string>"
+          ]
+        ],
+        [
+          "for-of",
+          "name",
+          "touched",
+          [
+            "define",
+            "set",
+            [
+              ".call",
+              [
+                ".",
+                "database",
+                "facts"
+              ],
+              "get",
+              "name"
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                "set",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "names",
+              "set",
+              "set",
+              "name"
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          "rawLog",
+          [
+            "define",
+            "relName",
+            [
+              "??",
+              [
+                ".call",
+                "names",
+                "get",
+                [
+                  "index",
+                  "entry",
+                  0
+                ]
+              ],
+              ""
+            ]
+          ],
+          [
+            "define",
+            "keepHistory",
+            [
+              "not",
+              [
+                "=",
+                [
+                  "?.",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "database",
+                      "relations"
+                    ],
+                    "get",
+                    "relName"
+                  ],
+                  "history"
+                ],
+                false
+              ]
+            ]
+          ],
+          [
+            "define",
+            "datom",
+            {
+              "added": true,
+              "relation": "relName",
+              "tuple": [
+                "index",
+                "entry",
+                1
+              ],
+              "tx": "tx"
+            },
+            "TxDatom"
+          ],
+          [
+            ".call",
+            "txData",
+            "push",
+            "datom"
+          ],
+          [
+            "if",
+            "keepHistory",
+            [
+              ".call",
+              "loggedData",
+              "push",
+              "datom"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "recordCommittedFacts",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "facts",
+          "FactChange | undefined"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "set-prop!",
+          "database",
+          "lastTouched",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "facts",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                ".",
+                "facts",
+                "touched"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "facts",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "define",
+          "tx",
+          [
+            ".",
+            "database",
+            "nextTxId"
+          ]
+        ],
+        [
+          "set-prop!",
+          "database",
+          "nextTxId",
+          [
+            "number/add",
+            "tx",
+            1
+          ]
+        ],
+        [
+          "define",
+          "txData",
+          [
+            "array/make"
+          ],
+          "TxDatom[]"
+        ],
+        [
+          "define",
+          "loggedData",
+          [
+            "array/make"
+          ],
+          "TxDatom[]"
+        ],
+        [
+          "define",
+          "rawLog",
+          [
+            "?.",
+            "facts",
+            "log"
+          ]
+        ],
+        [
+          "define",
+          "entries",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "rawLog",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "rawLog"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "entries",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "entries",
+              "every",
+              [
+                "lambda",
+                [
+                  "e"
+                ],
+                [
+                  "index",
+                  "e",
+                  3
+                ]
+              ]
+            ]
+          ],
+          [
+            "collectPureInsertDatoms",
+            "database",
+            [
+              ".",
+              "facts",
+              "touched"
+            ],
+            "entries",
+            "tx",
+            "txData",
+            "loggedData"
+          ],
+          [
+            "block",
+            [
+              "define-destr",
+              "{ gained, lost }",
+              [
+                "gained",
+                "lost"
+              ],
+              [
+                ".call",
+                "facts",
+                "net"
+              ]
+            ],
+            [
+              "pushDatomsForRows",
+              "database",
+              "lost",
+              false,
+              "tx",
+              "txData",
+              "loggedData"
+            ],
+            [
+              "pushDatomsForRows",
+              "database",
+              "gained",
+              true,
+              "tx",
+              "txData",
+              "loggedData"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "meta",
+          [
+            ".",
+            "database",
+            "pendingTxMeta"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "loggedData",
+                "length"
+              ],
+              0
+            ],
+            [
+              "not",
+              [
+                "=",
+                "meta",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "database",
+              "txLog"
+            ],
+            "push",
+            [
+              "object/spread",
+              [
+                "unless",
+                [
+                  "=",
+                  "meta",
+                  [
+                    "undefined"
+                  ]
+                ],
+                "meta",
+                "meta"
+              ],
+              [
+                "kv",
+                "timestampMs",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ]
+              ],
+              [
+                "kv",
+                "tx",
+                "tx"
+              ],
+              [
+                "kv",
+                "txData",
+                "loggedData"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "report",
+          [
+            "object/spread",
+            [
+              "unless",
+              [
+                "=",
+                "meta",
+                [
+                  "undefined"
+                ]
+              ],
+              "meta",
+              "meta"
+            ],
+            [
+              "kv",
+              "revision",
+              [
+                ".",
+                "database",
+                "revision"
+              ]
+            ],
+            [
+              "kv",
+              "touched",
+              [
+                ".",
+                "facts",
+                "touched"
+              ]
+            ],
+            [
+              "kv",
+              "tx",
+              "tx"
+            ],
+            [
+              "kv",
+              "txData",
+              "txData"
+            ]
+          ],
+          "TxReport"
+        ],
+        [
+          "set-prop!",
+          "database",
+          "lastTxReport",
+          "report"
+        ],
+        [
+          "for-of",
+          "listener",
+          [
+            ".",
+            "database",
+            "txListeners"
+          ],
+          [
+            "listener",
+            "report"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "exciseDatabase",
+      "doc": "Permanently removes matching facts from live relations, attached spines, and historical `txLog` entries while recording an un-excisable `ExcisionRecord`.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "predicate",
+          "(datom: { readonly relation: string; readonly tuple: Tuple; readonly tx?: number }) => boolean"
+        ],
+        [
+          "reason?",
+          "string"
+        ]
+      ],
+      "returns": "Effect.Effect<ExcisionRecord, LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "yield*",
+          [
+            "ensureSpinesHydrated",
+            "database"
+          ]
+        ],
+        [
+          "let",
+          "excisedCount",
+          0
+        ],
+        [
+          "define",
+          "touchedSet",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          [
+            "name",
+            "rows"
+          ],
+          [
+            ".",
+            "database",
+            "facts"
+          ],
+          [
+            "define",
+            "toRemove",
+            [
+              "array/make"
+            ],
+            "Tuple[]"
+          ],
+          [
+            "for-of",
+            "tuple",
+            [
+              ".call",
+              "rows",
+              "values"
+            ],
+            [
+              "if",
+              [
+                "predicate",
+                {
+                  "relation": "name",
+                  "tuple": "tuple"
+                }
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "toRemove",
+                  "push",
+                  "tuple"
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "toRemove",
+                "length"
+              ],
+              0
+            ],
+            [
+              "block",
+              [
+                ".call",
+                "touchedSet",
+                "add",
+                "name"
+              ],
+              [
+                "define",
+                "spine",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "database",
+                    "spines"
+                  ],
+                  "get",
+                  "name"
+                ]
+              ],
+              [
+                "for-of",
+                "tuple",
+                "toRemove",
+                [
+                  "if",
+                  [
+                    ".call",
+                    "rows",
+                    "delete",
+                    "tuple"
+                  ],
+                  [
+                    "block",
+                    [
+                      "assign",
+                      "excisedCount",
+                      "+=",
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "spine",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "spine",
+                        "remove",
+                        "tuple",
+                        1
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "rows",
+                "tidy"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "nextLog",
+          [
+            "array/make"
+          ],
+          "TxRecord[]"
+        ],
+        [
+          "for-of",
+          "rec",
+          [
+            ".",
+            "database",
+            "txLog"
+          ],
+          [
+            "define",
+            "kept",
+            [
+              "array/make"
+            ],
+            "TxDatom[]"
+          ],
+          [
+            "for-of",
+            "datom",
+            [
+              ".",
+              "rec",
+              "txData"
+            ],
+            [
+              "if",
+              [
+                "predicate",
+                {
+                  "relation": [
+                    ".",
+                    "datom",
+                    "relation"
+                  ],
+                  "tuple": [
+                    ".",
+                    "datom",
+                    "tuple"
+                  ],
+                  "tx": [
+                    ".",
+                    "datom",
+                    "tx"
+                  ]
+                }
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "touchedSet",
+                  "add",
+                  [
+                    ".",
+                    "datom",
+                    "relation"
+                  ]
+                ],
+                [
+                  "assign",
+                  "excisedCount",
+                  "+=",
+                  1
+                ]
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "kept",
+                  "push",
+                  "datom"
+                ]
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "nextLog",
+            "push",
+            [
+              "object/spread",
+              [
+                "...",
+                "rec"
+              ],
+              [
+                "kv",
+                "txData",
+                "kept"
+              ]
+            ]
+          ]
+        ],
+        [
+          "set-prop!",
+          "database",
+          "txLog",
+          "nextLog"
+        ],
+        [
+          "touch",
+          "database"
+        ],
+        [
+          "assign",
+          [
+            ".",
+            "database",
+            "revision"
+          ],
+          "+=",
+          1
+        ],
+        [
+          "set-prop!",
+          "database",
+          "lastTouched",
+          "touchedSet"
+        ],
+        [
+          "define",
+          "record",
+          [
+            "object/spread",
+            [
+              "kv",
+              "excisedCount",
+              "excisedCount"
+            ],
+            [
+              "kv",
+              "id",
+              [
+                "number/add",
+                [
+                  ".",
+                  [
+                    ".",
+                    "database",
+                    "excisions"
+                  ],
+                  "length"
+                ],
+                1
+              ]
+            ],
+            [
+              "unless",
+              [
+                "=",
+                "reason",
+                [
+                  "undefined"
+                ]
+              ],
+              "reason",
+              "reason"
+            ],
+            [
+              "kv",
+              "relations",
+              [
+                ".call",
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    "touchedSet"
+                  ]
+                ],
+                "sort"
+              ]
+            ],
+            [
+              "kv",
+              "timestampMs",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ]
+            ]
+          ],
+          "ExcisionRecord"
+        ],
+        [
+          ".call",
+          [
+            ".",
+            "database",
+            "excisions"
+          ],
+          "push",
+          "record"
+        ],
+        [
+          "return",
+          "record"
+        ]
+      ]
+    },
+    {
       "name": "commit",
       "export": false,
       "runtimeOnly": true,
@@ -7591,6 +8734,11 @@
                                 ]
                               ]
                             ]
+                          ],
+                          [
+                            "recordCommittedFacts",
+                            "database",
+                            "facts"
                           ]
                         ]
                       ]
@@ -7705,75 +8853,7 @@
                 "set!",
                 "log",
                 [
-                  "cond",
-                  [
-                    [
-                      "and",
-                      [
-                        "and",
-                        [
-                          "and",
-                          [
-                            "=",
-                            [
-                              ".",
-                              [
-                                "??",
-                                [
-                                  "?.",
-                                  "program",
-                                  "invariants"
-                                ],
-                                "invariants"
-                              ],
-                              "length"
-                            ],
-                            0
-                          ],
-                          [
-                            "=",
-                            [
-                              ".",
-                              "database",
-                              "model"
-                            ],
-                            [
-                              "undefined"
-                            ]
-                          ]
-                        ],
-                        [
-                          "=",
-                          "checkLimit",
-                          [
-                            "undefined"
-                          ]
-                        ]
-                      ],
-                      [
-                        "=",
-                        [
-                          ".",
-                          [
-                            ".",
-                            "database",
-                            "spines"
-                          ],
-                          "size"
-                        ],
-                        0
-                      ]
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "array/make"
-                    ]
-                  ]
+                  "array/make"
                 ]
               ],
               [
@@ -7963,6 +9043,15 @@
                     "net"
                   ]
                 ]
+              ]
+            ],
+            [
+              "kv",
+              "log",
+              [
+                "lambda",
+                [],
+                "log"
               ]
             ],
             [
@@ -12594,6 +13683,13 @@
       "body": [
         "effect/gen",
         [
+          "yield*",
+          [
+            "ensureSpinesHydrated",
+            "database"
+          ]
+        ],
+        [
           "for-of",
           "atom",
           "atoms",
@@ -13024,6 +14120,48 @@
           ]
         ],
         [
+          "set-prop!",
+          "copy",
+          "txLog",
+          [
+            "array/make",
+            [
+              "spread",
+              [
+                ".",
+                "database",
+                "txLog"
+              ]
+            ]
+          ]
+        ],
+        [
+          "set-prop!",
+          "copy",
+          "excisions",
+          [
+            "array/make",
+            [
+              "spread",
+              [
+                ".",
+                "database",
+                "excisions"
+              ]
+            ]
+          ]
+        ],
+        [
+          "set-prop!",
+          "copy",
+          "nextTxId",
+          [
+            ".",
+            "database",
+            "nextTxId"
+          ]
+        ],
+        [
           "return",
           "copy"
         ]
@@ -13372,6 +14510,13 @@
         ],
         [
           "effect/gen",
+          [
+            "yield*",
+            [
+              "ensureSpinesHydrated",
+              "database"
+            ]
+          ],
           [
             "define",
             "copy",
@@ -13801,7 +14946,6 @@
     {
       "name": "reading",
       "doc": "Reads the database's model. While `use` runs, the model also answers the questions that waiting forms ask when they run.",
-      "export": false,
       "typeParams": "A",
       "runtimeOnly": true,
       "params": [

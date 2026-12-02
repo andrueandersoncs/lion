@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 289 questions have been decided, 148 records explain them, and of what the records assert, 734 hold when Lion is run, 0 are broken, 460 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 290 questions have been decided, 149 records explain them, and of what the records assert, 748 hold when Lion is run, 0 are broken, 461 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -295,6 +295,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-01 | [`extract-spec-call-arity-validation`](#extract-spec-call-arity-validation) | `validate-local-and-imported-spec-call-arities-before-emit` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
 | 2026-12-01 | [`linear-history-outputs-and-shared-pre-commit-hook`](#linear-history-outputs-and-shared-pre-commit-hook) | `from-entries-sort-partition-and-pre-indexed-topic-tables-in-lion-plus-shared-reach-pre-commit` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
 | 2026-12-01 | [`resilient-behavioral-and-structural-probes`](#resilient-behavioral-and-structural-probes) | `regex-and-structural-probes-documented-in-guidelines` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
+| 2026-12-01 | [`datomic-datascript-architecture`](#datomic-datascript-architecture) | `db-stdlib-plus-transparent-engine-upgrades` | [Adopt Datomic and DataScript mechanisms over Lion's n-ary relations: db/* pull, temporal views, reified transactions, filter views, excision, ordered range indexes, lazy Prolly restore, TxReport deltas, and query-stats](#datomic-datascript-architecture) |
 
 <a id="program-representation"></a>
 
@@ -6789,3 +6790,46 @@ Now: `from-entries-sort-partition-and-pre-indexed-topic-tables-in-lion-plus-shar
 Now: `regex-and-structural-probes-documented-in-guidelines`.
 
 - 2026-12-01 `resilient-behavioral-and-structural-probes`: `regex-and-structural-probes-documented-in-guidelines` over `verbatim-multiline-ts-snippet-probes`: "Upgrade brittle verbatim multi-line TypeScript snippet probes in `history/research/probes.json` to whitespace- and rename-resilient `string/matches?` or structural checks, and document this probe-authoring guideline in `docs-model/repo/guidelines.json` (regenerating `guidelines/recording-changes.md`)." (`extract-arity-history-perf-and-behavioral-probes.json`)
+
+<a id="datomic-datascript-architecture"></a>
+
+## datomic-datascript-architecture
+
+Now: `db-stdlib-plus-transparent-engine-upgrades`.
+
+- 2026-12-01 `datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades` over `universal-eavt-replacement`, `new-special-forms`: "Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades" (`datomic-datascript-architecture.json`)
+
+<a id="datomic-datascript-architecture"></a>
+
+### Adopt Datomic and DataScript mechanisms over Lion's n-ary relations: db/* pull, temporal views, reified transactions, filter views, excision, ordered range indexes, lazy Prolly restore, TxReport deltas, and query-stats
+
+Recorded 2026-12-01 in `history/notes/datomic-datascript-architecture.json`.
+
+**Context.** Deep research run `datomic` (steps 80-dt-frame through 84-dt-datascript) weighed twelve Datomic and DataScript mechanisms against Lion probes. Lion already matches or surpasses Datomic/DataScript on speculative counterfactuals (`assuming`), n-ary structural schemas, Generic Join, incremental maintenance (`weights.ts`), SWMR `ReadReplica`, CoW `ForkedJournalStore`, and querying plain collections (`in`). However, probes exposed six concrete gaps: selective range queries scan every row (`14.43 ms` vs `0.10 ms` hash lookup at N=20,000), `openJournal` eagerly reads all 159 Prolly blocks before any query runs, `JournalEntry.meta` and transaction history are invisible to Datalog, `CommitResult` lacks `txData` and `watchQuery` re-runs on unrelated relation writes, `query` lacks per-clause `stats`, and `retract` + `compact()` leaves retracted PII in WAL history.
+
+**Decision.** Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades: ordered sorted column indexes with comparison pushdown in `TupleSet`, lazy demand-paged Prolly checkpoint restore (`loadDatabaseFromProlly`), structured `TxReport` (`txData`, `touchedRelations`) + relation-scoped `watchQuery` and `listen`, and audit-preserving `excise()`.
+
+**Consequences.** Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib` without adding new special forms or surrendering structural schemas. Present-time queries pay zero history penalty, selective range queries run in O(log N + k), `openJournal` reads zero fact blocks until queried, and `watchQuery` skips unrelated relation writes.
+
+**Alternatives considered.**
+
+- Replace Lion's n-ary typed relations with a universal schema-free EAVT triple store. Lion's n-ary relations already express EAVT datoms natively when needed, whereas a universal triple store surrenders Lion's automatic structural `schema` enforcement and SMT verification over typed columns.
+- Add separate special forms for pull, as-of, since, history, and filter. A `db/*` library namespace using standard Scheme thunks for scoped views (`db/as-of`, `db/since`, `db/filter`) adds zero new special forms, composes inside plain code, `find`, `query`, and rules, and keeps semantic complexity minimal.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades`. "Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades"
+- Holds when Lion is run: `db/excisions` exists. "db/excisions"
+- Holds when Lion is run: `datomic-pull-projection` is `works`. "Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib`"
+- Holds when Lion is run: `datomic-reified-tx-and-temporal` is `works`. "Present-time queries pay zero history penalty"
+- Holds when Lion is run: `datomic-predicate-filter-view` is `works`. "db/filter"
+- Holds when Lion is run: `datomic-query-stats-option` is `works`. "opt-in `query` `{"stats": true}`"
+- Holds when Lion is run: `datomic-range-index-pushdown` is `works`. "selective range queries run in O(log N + k)"
+- Holds when Lion is run: `db/pull` exists. "db/pull"
+- Holds when Lion is run: `db/tx-log` exists. "db/tx-log"
+- Holds when Lion is run: `db/tx-range` exists. "db/tx-range"
+- Holds when Lion is run: `db/tx-data` exists. "db/tx-data"
+- Holds when Lion is run: `db/history` exists. "db/history"
+- Holds when Lion is run: `db/as-of` exists. "db/as-of"
+- Holds when Lion is run: `db/since` exists. "db/since"
+- Holds when Lion is run: `db/filter` exists. "db/filter"

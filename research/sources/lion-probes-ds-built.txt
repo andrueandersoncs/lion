@@ -1,0 +1,10 @@
+Lion DataScript-internals probe run at commit efba3a0 (@lionlang/core 0.25.0, @lionlang/cli 0.24.0), 2026-12-02.
+
+== Prolly checkpoint restore & incremental store (N=5000 facts in item(id, price))
+Initial compact() at N=5000: time=12.46 ms, blockStore.put calls=159, root height=3, entries=5002
+After 1 new fact, second compact(): time=8.73 ms, blockStore.put calls=3, root height=3, entries=5003
+Reopen via openJournal() BEFORE any query: time=1.51 ms, blockStore.get calls=3 (DataScript d/restore target=0), point lookup matches=1
+
+== CommitResult TxReport delta & watchQuery inspection
+CommitResult keys: ["changed","entry","metrics","revision","touchedRelations","txData","value"] (structured TxReport dbBefore/dbAfter/txData present: true)
+watchQuery on item relation: initial ask() calls=1; after 2 commits to unrelated audit relation: total ask() calls=3, onChange notifications=0

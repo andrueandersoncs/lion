@@ -5,6 +5,7 @@ import { module as aggregate } from "../aggregate.ts";
 import { module as array } from "../array.ts";
 import { module as boolean } from "../boolean.ts";
 import { module as console } from "../console.ts";
+import { module as db } from "../db.ts";
 import { module as func } from "../func.ts";
 import { module as graph } from "../graph.ts";
 import { namespaceEntries, stdlib } from "../index.ts";
@@ -22,6 +23,7 @@ const modules: Record<string, Record<string, unknown>> = {
   array,
   boolean,
   console,
+  db,
   func,
   graph,
   number,

@@ -16,6 +16,7 @@ import { type InductionProof, proveByInduction } from "@/logic/induction";
 import { candidatesOf, unlisted } from "@/logic/listing";
 import { factsOf, originalName } from "@/logic/magic-kernel";
 import { numberSym } from "@/logic/polynomial";
+import { extractRangeBounds, type RangeBounds, SortedColumnIndex } from "@/logic/range-index";
 import { type Constraint, enumerate, fixAll, solve as solveConstraints, type Sort, sortsFor, variable } from "@/logic/solver";
 import { mentioned, reads, strataOf, type Stratum } from "@/logic/strata";
 import { type Context as SymbolicContext, formulaOf, members, shapeFor, term as symbolicTerm, withDefinitions } from "@/logic/symbolic";
@@ -1123,8 +1124,16 @@ const fewest = (atom: Atom, found: Found, vars: Vars, rows: Rows, laters: readon
   return rows.having(tuples);
 };
 
+const rangeCandidates = (atom: Atom, positionsLength: number, tuples: Rows, vars: Vars, body: readonly Literal[] | undefined, at: number | undefined, eager: boolean): readonly Tuple[] | undefined => {
+  if (!(atom.plain) || (positionsLength !== 0) || !((tuples instanceof TupleSet)) || (body === undefined) || (at === undefined)) {
+    return undefined;
+  }
+  const bounds = extractRangeBounds(atom, body, at, vars);
+  return bounds === undefined ? undefined : tuples.lookupRange(bounds, eager);
+};
+
 /** Extends each answer with every row a relation goal matches for it, and hands the answers on a batch at a time. */
-const matchRows = (model: Model, atom: Atom, answers: readonly Vars[], tuples: Rows, on: Sink, meet?: Meet, laters: readonly Later[] = []) =>
+const matchRows = (model: Model, atom: Atom, answers: readonly Vars[], tuples: Rows, on: Sink, meet?: Meet, laters: readonly Later[] = [], body?: readonly Literal[], at?: number) =>
   Effect.gen(function* () {
   let out: Vars[] = [];
   for (const vars of answers) {
@@ -1133,7 +1142,8 @@ const matchRows = (model: Model, atom: Atom, answers: readonly Vars[], tuples: R
       return yield* logicError(found);
     }
     const through = laters.length === 0 ? undefined : fewest(atom, found, vars, tuples, laters);
-    for (const tuple of through ?? found.tuples) {
+    const ranged = through === undefined ? rangeCandidates(atom, found.positions.length, tuples, vars, body, at, (answers.length > 1)) : undefined;
+    for (const tuple of ranged ?? (through ?? found.tuples)) {
       yield* (addRow(model, found, tuple, vars, out, meet) ?? Effect.void);
       if (out.length >= BATCH) {
         yield* on(out);
@@ -1402,7 +1412,7 @@ const flow = (model: Model, body: readonly Literal[], at: number, answers: reado
   return yield* afterBlock(out);
 });
   }
-  return matchRows(model, literal, answers, (rows ?? seen(model, literal.relation.name, optimistic)), on, meet, latersOf(model, body, at, reader, optimistic));
+  return matchRows(model, literal, answers, (rows ?? seen(model, literal.relation.name, optimistic)), on, meet, latersOf(model, body, at, reader, optimistic), body, at);
 }));
   return pending === undefined ? match : Effect.andThen(pending, match);
 };
@@ -1947,6 +1957,12 @@ export class TupleSet {
 
   private readonly indexes = new Map<string, Index>();
 
+  /** Lazily materialized sorted single-column range indexes for O(log N + K) inequality pushdown. */
+  private readonly rangeIndexes = new Map<number, SortedColumnIndex>();
+
+  /** Tracks columns that have seen a range query, avoiding O(N log N) sorting on one-shot scans. */
+  private rangeProbes: Set<number> | undefined;
+
   /** How many values each tuple holds, while they all hold as many. */
   private width: number | undefined;
 
@@ -2060,6 +2076,9 @@ export class TupleSet {
     for (const { buckets, positions } of this.indexes.values()) {
       (getOrSet(buckets, bucketKey(positions, tuple), (() => []))).push(tuple);
     }
+    for (const idx of this.rangeIndexes.values()) {
+      idx.add(key, tuple, slot);
+    }
     log?.push([this, tuple, slot, true]);
     return true;
   }
@@ -2103,6 +2122,9 @@ export class TupleSet {
     this.slots.delete((this.keys[slot] as string));
     this.rows[slot] = undefined;
     this.pruneIndexes(stored, false);
+    for (const idx of this.rangeIndexes.values()) {
+      idx.remove((this.keys[slot] as string), stored, slot);
+    }
     log?.push([this, stored, slot, false]);
     return true;
   }
@@ -2112,8 +2134,12 @@ export class TupleSet {
     this.kept = undefined;
     if (added) {
       this.rows.pop();
-      this.slots.delete((this.keys.pop() as string));
+      const poppedKey = this.keys.pop() as string;
+      this.slots.delete(poppedKey);
       this.pruneIndexes(tuple, true);
+      for (const idx of this.rangeIndexes.values()) {
+        idx.remove(poppedKey, tuple, slot);
+      }
       return;
     }
     this.rows[slot] = tuple;
@@ -2121,6 +2147,9 @@ export class TupleSet {
     for (const { buckets, positions } of this.indexes.values()) {
       const bucket = getOrSet(buckets, bucketKey(positions, tuple), (() => []));
       bucket.splice(this.placeIn(bucket, slot), 0, tuple);
+    }
+    for (const idx of this.rangeIndexes.values()) {
+      idx.add((this.keys[slot] as string), tuple, slot);
     }
   }
 
@@ -2163,6 +2192,37 @@ export class TupleSet {
     this.keys = [];
     this.weights = weights === undefined ? undefined : [];
     this.compactInto(this, rows, keys, weights);
+    return this.rangeIndexes.clear();
+  }
+
+  /** Looks up tuples matching ordered range bounds on a single column, lazily materializing a sorted column index. */
+  lookupRange(bounds: RangeBounds, eager = false): readonly Tuple[] | undefined {
+    let idx = this.rangeIndexes.get(bounds.position);
+    if (idx === undefined) {
+      {
+        if (!(eager) && (this.rangeProbes?.has(bounds.position) !== true)) {
+          {
+            if (this.rangeProbes === undefined) {
+              this.rangeProbes = new Set<number>();
+            }
+            ((this.rangeProbes as Set<number>)).add(bounds.position);
+            return undefined;
+          }
+        }
+        const initial: (readonly [string, Tuple, number])[] = [];
+        for (let slot = 0; slot < this.rows.length; slot += 1) {
+          const row = this.rows[slot];
+          if (row !== undefined) {
+            {
+              initial.push([(this.keys[slot] as string), row, slot]);
+            }
+          }
+        }
+        idx = new SortedColumnIndex(bounds.position, initial);
+        this.rangeIndexes.set(bounds.position, idx);
+      }
+    }
+    return idx.lookupRange(bounds);
   }
 
   /** A set with the same tuples, in the same order. */

@@ -14,12 +14,26 @@
 - Upgrades `@lionlang/agent` to a declarative reactive atom-graph harness (`harness.json` + Effect-native `ModelAdapter` and `WorkspaceAdapter` in `runtime.ts`) featuring rule-driven context compaction, policy-blocked unsafe tool invariants, counterfactual act previews, CoW subagent fork/merge, and kernel-verified `proof/refines` contract certification. (`declarative-reactive-agent-harness` added)
 - Adds durable `idempotencyKey` commit deduplication and `getReceipt(key)` lookup to `JournaledDatabase` and `ReadReplica` (surviving compaction and cold reopen, rejecting mismatched programs with `ConflictError`), plus bounded O(N log K) stable top-K selection in `applyQueryOptions` for ordered paged queries. (`journal-idempotency-and-topk-paging` added)
 - Add verified Lion spec specs/ui-vdom-kernel.lion.json (5 kernel-checked theorems, proof/valid? = true) extracted to packages/ui/src/vdom-kernel.ts (reconcileOp, canReuseDomNode, shouldSyncInputValue, isSafeHrefProtocol, isVoidHtmlTag). (`ui-vdom-verified-kernel` added)
+- db/as-of (`db/as-of` added)
+- db/excisions (`db/excisions` added)
+- db/filter (`db/filter` added)
+- db/history (`db/history` added)
+- db/pull (`db/pull` added)
+- db/since (`db/since` added)
+- db/tx-data (`db/tx-data` added)
+- db/tx-log (`db/tx-log` added)
+- db/tx-range (`db/tx-range` added)
 
 ### Changed
 
 - Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to resolve declared `[minArgs, maxArgs]` arities across local and `fromSpec`-imported spec functions (accounting for optional `?` params, default values, rest `...` params, and shadowed local/lambda bindings) and reject out-of-range positional calls before TypeScript emission. (`extract-spec-call-arity-guard` is `checked`)
 - Optimize `history/outputs.json` strictly behavior-preservingly by implementing `keyed` with `object/fromEntries`, `grouped` with $O(N \log N)$ index-preserving `array/sort` plus divide-and-conquer partitioning, and pre-indexed `TOPIC_RANK`, `RECORDS_HOME_IN`, `RECORDS_IN_TOPIC`, `CHOICES_BY_TOPIC`, `RELEASE_DATA`, and `RELEASE_DATE` tables; and update `.husky/pre-commit` to recognize `<git-common-dir>/lion-reach-map.json` and call `bunx turbo test --concurrency=1`. (`history-pages-linear-indexing` is `indexed`; `pre-commit-shared-reach-and-serial-turbo` is `configured`)
 - Upgrade brittle verbatim multi-line TypeScript snippet probes in `history/research/probes.json` to whitespace- and rename-resilient `string/matches?` or structural checks, and document this probe-authoring guideline in `docs-model/repo/guidelines.json` (regenerating `guidelines/recording-changes.md`). (`probes-resilient-to-ts-renames` is `resilient`)
+- db/filter (`datomic-predicate-filter-view` is `works`)
+- Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib` (`datomic-pull-projection` is `works`)
+- opt-in `query` `{"stats": true}` (`datomic-query-stats-option` is `works`)
+- selective range queries run in O(log N + k) (`datomic-range-index-pushdown` is `works`)
+- Present-time queries pay zero history penalty (`datomic-reified-tx-and-temporal` is `works`)
 
 ### Documentation
 
@@ -63,6 +77,7 @@
 - Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to resolve declared `[minArgs, maxArgs]` arities across local and `fromSpec`-imported spec functions (accounting for optional `?` params, default values, rest `...` params, and shadowed local/lambda bindings) and reject out-of-range positional calls before TypeScript emission. (`extract-spec-call-arity-validation`: `validate-local-and-imported-spec-call-arities-before-emit` over `rely-only-on-tsc-after-emit`)
 - Optimize `history/outputs.json` strictly behavior-preservingly by implementing `keyed` with `object/fromEntries`, `grouped` with $O(N \log N)$ index-preserving `array/sort` plus divide-and-conquer partitioning, and pre-indexed `TOPIC_RANK`, `RECORDS_HOME_IN`, `RECORDS_IN_TOPIC`, `CHOICES_BY_TOPIC`, `RELEASE_DATA`, and `RELEASE_DATE` tables; and update `.husky/pre-commit` to recognize `<git-common-dir>/lion-reach-map.json` and call `bunx turbo test --concurrency=1`. (`linear-history-outputs-and-shared-pre-commit-hook`: `from-entries-sort-partition-and-pre-indexed-topic-tables-in-lion-plus-shared-reach-pre-commit` over `rewrite-pages-in-typescript`)
 - Upgrade brittle verbatim multi-line TypeScript snippet probes in `history/research/probes.json` to whitespace- and rename-resilient `string/matches?` or structural checks, and document this probe-authoring guideline in `docs-model/repo/guidelines.json` (regenerating `guidelines/recording-changes.md`). (`resilient-behavioral-and-structural-probes`: `regex-and-structural-probes-documented-in-guidelines` over `verbatim-multiline-ts-snippet-probes`)
+- Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades (`datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades` over `universal-eavt-replacement`, `new-special-forms`)
 
 ### Rules
 
