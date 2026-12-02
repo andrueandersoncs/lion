@@ -303,12 +303,6 @@ export const extractModuleImports = (
   }
   return imports;
 };
-
-const TOOLING_SRC_DIRS = [
-  "packages/metrics/src",
-  "packages/history/src",
-  "packages/cli/src",
-] as const;
 const CLI_VERSION_RE = /export\s+const\s+VERSION\s*=\s*"([^"]+)"/;
 const MCP_VERSION_RE = /version:\s*"([^"]+)"/;
 const TAKES_BLOCK_RE = /const\s+TAKES\b[\s\S]*?=\s*\{([\s\S]*?)\n\};/;
@@ -324,7 +318,11 @@ const walkTsFiles = (dir: string, out: string[] = []): string[] => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name !== "node_modules" && entry.name !== "dist") {
+      if (
+        entry.name !== "node_modules" &&
+        entry.name !== "dist" &&
+        entry.name !== ".tanstack"
+      ) {
         walkTsFiles(full, out);
       }
     } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
@@ -485,6 +483,35 @@ const collectReadMessages = (repoRoot: string): string[] => {
   return [...readSet];
 };
 
+const isRuntimeCycleCandidate = (rel: string): boolean =>
+  (rel.endsWith(".ts") || rel.endsWith(".tsx")) &&
+  !rel.includes("/tests/") &&
+  !rel.endsWith(".test.ts") &&
+  !rel.endsWith(".test.tsx") &&
+  !rel.endsWith(".d.ts") &&
+  !rel.endsWith(".gen.ts");
+
+const resolveRelativeTsModule = (
+  fromAbs: string,
+  spec: string
+): string | undefined => {
+  const stripped = spec.endsWith(".js") ? spec.slice(0, -3) : spec;
+  const base = resolve(dirname(fromAbs), stripped);
+  const candidates = [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    join(base, "index.ts"),
+    join(base, "index.tsx"),
+  ];
+  return candidates.find(
+    (candidate) =>
+      existsSync(candidate) &&
+      !candidate.endsWith(".gen.ts") &&
+      !candidate.endsWith(".d.ts")
+  );
+};
+
 const collectFileRuntimeImports = (
   repoRoot: string,
   absPath: string,
@@ -497,12 +524,12 @@ const collectFileRuntimeImports = (
     if (imp.isTypeOnly || !imp.specifier.startsWith(".")) {
       continue;
     }
-    const resolved = resolve(dirname(absPath), imp.specifier);
-    const targetRel = relative(repoRoot, resolved).replaceAll("\\", "/");
-    if (
-      (targetRel.endsWith(".ts") || targetRel.endsWith(".tsx")) &&
-      !seen.has(targetRel)
-    ) {
+    const hit = resolveRelativeTsModule(absPath, imp.specifier);
+    if (hit === undefined) {
+      continue;
+    }
+    const targetRel = relative(repoRoot, hit).replaceAll("\\", "/");
+    if (targetRel !== rel && !seen.has(targetRel)) {
       seen.add(targetRel);
       edges.push({ from: rel, to: targetRel });
     }
@@ -510,15 +537,29 @@ const collectFileRuntimeImports = (
   return edges;
 };
 
-const collectToolingRuntimeImports = (
+/**
+ * Dynamically scans every non-core workspace package under `packages/*`
+ * (including top-level CLI scripts and `src/` modules, excluding tests and
+ * `.gen.ts`) for relative runtime value imports using TypeScript's AST parser
+ * so `module-import-cycle` covers the entire monorepo accurately without
+ * maintaining a hardcoded package list.
+ */
+export const collectWorkspaceRuntimeImports = (
   repoRoot: string
 ): RuntimeImportFact[] => {
+  const packagesDir = join(repoRoot, "packages");
+  if (!existsSync(packagesDir)) {
+    return [];
+  }
+  const pkgNames = readdirSync(packagesDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== "core")
+    .map((entry) => entry.name)
+    .sort();
   const edges: RuntimeImportFact[] = [];
-  for (const dirRel of TOOLING_SRC_DIRS) {
-    const dirAbs = join(repoRoot, dirRel);
-    for (const absPath of walkTsFiles(dirAbs)) {
+  for (const pkgName of pkgNames) {
+    for (const absPath of walkTsFiles(join(packagesDir, pkgName))) {
       const rel = relative(repoRoot, absPath).replaceAll("\\", "/");
-      if (rel.includes("/tests/") || rel.endsWith(".test.ts")) {
+      if (!isRuntimeCycleCandidate(rel)) {
         continue;
       }
       edges.push(...collectFileRuntimeImports(repoRoot, absPath, rel));
@@ -1654,7 +1695,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     mcpTools: docsData.mcpTools,
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
     readMessages: collectReadMessages(repoRoot),
-    runtimeImports: collectToolingRuntimeImports(repoRoot),
+    runtimeImports: collectWorkspaceRuntimeImports(repoRoot),
     semanticUnionPatterns: mergeAttrData.semanticUnionPatterns,
     sourceFiles: srcData.sourceFiles,
     specModules: specData.specModules,

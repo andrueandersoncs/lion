@@ -13,6 +13,7 @@ import {
   collectManifestDuplicateKeys,
   collectPolicyProgramFiles,
   collectRepoFacts,
+  collectWorkspaceRuntimeImports,
   diffRepoPolicy,
   evaluateRepoPolicy,
   extractModuleImports,
@@ -1077,6 +1078,63 @@ describe("declarative Lion repo policy gate", () => {
         }
       }),
     { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "collectWorkspaceRuntimeImports discovers cycles across arbitrary non-core packages and top-level CLI scripts",
+    {
+      cyclic: Schema.Boolean,
+      pkgName: identArb,
+    },
+    ({ cyclic, pkgName }) =>
+      Effect.gen(function* () {
+        const root = mkdtempSync(join(tmpdir(), "lion-ws-cycles-"));
+        try {
+          const pkg = `ws${pkgName}`;
+          mkdirSync(join(root, "packages", pkg, "src"), { recursive: true });
+          writeFileSync(
+            join(root, "packages", pkg, "cli.ts"),
+            'import { a } from "./src/a.js";\nexport const run = () => a;\n'
+          );
+          writeFileSync(
+            join(root, "packages", pkg, "src", "a.ts"),
+            'import "./b";\nexport const a = 1;\n'
+          );
+          writeFileSync(
+            join(root, "packages", pkg, "src", "b.ts"),
+            cyclic
+              ? 'import { run } from "../cli";\nexport const b = run;\n'
+              : "export const b = 2;\n"
+          );
+          const runtimeImports = collectWorkspaceRuntimeImports(root);
+          expect(runtimeImports.length).toBe(cyclic ? 3 : 2);
+          const lion = yield* load(join(REPOSITORY, CORE));
+          const report = yield* evaluateRepoPolicy(lion, policyProgram, {
+            ...emptyFacts(),
+            runtimeImports,
+          });
+          const hits = report.violations.filter(
+            (v) => v.kind === "module-import-cycle"
+          );
+          if (cyclic) {
+            expect(report.ok).toBe(false);
+            expect(hits.map((h) => h.subject).sort()).toEqual(
+              [
+                `packages/${pkg}/cli.ts`,
+                `packages/${pkg}/src/a.ts`,
+                `packages/${pkg}/src/b.ts`,
+              ].sort()
+            );
+            expect(hits.every((h) => h.proofValid)).toBe(true);
+          } else {
+            expect(hits).toEqual([]);
+            expect(report.ok).toBe(true);
+          }
+        } finally {
+          rmSync(root, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 12 } }
   );
 
   it.prop(

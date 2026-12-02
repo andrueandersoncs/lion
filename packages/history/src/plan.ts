@@ -34,7 +34,7 @@ import {
   preludeOf,
   stemOf,
 } from "./record.ts";
-import { REPO_PATH_OPS, readCommands } from "./repo.ts";
+import { globBaseDir, REPO_PATH_OPS, readCommands } from "./repo.ts";
 import { RESEARCH } from "./research.ts";
 
 export interface PlanAssertion {
@@ -1601,7 +1601,6 @@ export const writePlanScaffold = (
 };
 
 const REPO_PATH_OP_SET = new Set<string>(REPO_PATH_OPS);
-const GLOB_RE = /[*?]/;
 
 const literalPathArg = (term: unknown): string | undefined => {
   if (typeof term === "string") {
@@ -1612,20 +1611,6 @@ const literalPathArg = (term: unknown): string | undefined => {
     typeof term[1] === "string"
     ? term[1]
     : undefined;
-};
-
-const normalizeGlobBase = (pattern: string): string => {
-  if (!GLOB_RE.test(pattern)) {
-    return pattern;
-  }
-  const kept: string[] = [];
-  for (const seg of pattern.split("/")) {
-    if (GLOB_RE.test(seg)) {
-      break;
-    }
-    kept.push(seg);
-  }
-  return kept.length === 0 ? "." : kept.join("/");
 };
 
 const pathForRepoCall = (
@@ -1640,7 +1625,7 @@ const pathForRepoCall = (
   if (op === "repo/run") {
     return commands[arg]?.cwd ?? ".";
   }
-  return op === "repo/files" ? normalizeGlobBase(arg) : arg;
+  return op === "repo/files" ? globBaseDir(arg) : arg;
 };
 
 /** Extracts repository paths read by a probe's `repo/*` calls (`[]` for pure Lion probes). */
@@ -1738,7 +1723,7 @@ const evaluateDirectAtRiskProbes = (
   env: Record<string, unknown>
 ): Effect.Effect<readonly string[]> =>
   Effect.gen(function* () {
-    const changed = gitChangedSince(repository, "HEAD");
+    const changed = gitChangedForMode(repository, { kind: "ref", ref: "HEAD" });
     const direct = findDirectAtRiskProbes(
       readLocatedProbes(repository),
       changed,
@@ -1812,54 +1797,63 @@ const collectExpectedByProbeKey = (
   return expected;
 };
 
-const gitChangedSince = (
+export type AtRiskMode =
+  | { readonly kind: "ref"; readonly ref: string }
+  | { readonly kind: "staged" };
+
+/** Parses CLI arguments for `bun run history at-risk [--staged | <ref>]`. */
+export const parseAtRiskArgs = (args: readonly string[]): AtRiskMode =>
+  args.includes("--staged")
+    ? { kind: "staged" }
+    : { kind: "ref", ref: args[0] ?? "HEAD" };
+
+const runGitLines = (repository: string, args: readonly string[]): string[] => {
+  const res = spawnSync("git", args, { cwd: repository, encoding: "utf8" });
+  return res.status === 0
+    ? res.stdout
+        .split("\n")
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0)
+    : [];
+};
+
+const gitChangedForMode = (
   repository: string,
-  ref: string
+  mode: AtRiskMode
 ): readonly string[] => {
-  const run = (args: readonly string[]): string[] => {
-    const res = spawnSync("git", args, { cwd: repository, encoding: "utf8" });
-    return res.status === 0
-      ? res.stdout
-          .split("\n")
-          .map((s) => s.trim())
-          .filter((s) => s.length > 0)
-      : [];
-  };
+  if (mode.kind === "staged") {
+    return [
+      ...new Set(
+        runGitLines(repository, [
+          "diff",
+          "--cached",
+          "--name-only",
+          "--diff-filter=ACMR",
+        ])
+      ),
+    ].sort();
+  }
   return [
     ...new Set([
-      ...run(["diff", "--name-only", ref]),
-      ...run(["diff", "--cached", "--name-only"]),
-      ...run(["ls-files", "--others", "--exclude-standard"]),
+      ...runGitLines(repository, ["diff", "--name-only", mode.ref]),
+      ...runGitLines(repository, ["diff", "--cached", "--name-only"]),
+      ...runGitLines(repository, [
+        "ls-files",
+        "--others",
+        "--exclude-standard",
+      ]),
     ]),
   ].sort();
 };
 
-/**
- * Sub-second preflight: evaluates only existing probes whose `repo/*` paths
- * intersect files changed since `ref` (default `HEAD`) and reports any probe
- * that no longer matches its active rule/behavior expectation.
- */
-export const checkAtRiskProbes = (
+const normalizeAtRiskMode = (refOrMode: string | AtRiskMode): AtRiskMode =>
+  typeof refOrMode === "string" ? { kind: "ref", ref: refOrMode } : refOrMode;
+
+const evaluateAtRiskProbes = (
   repository: string,
-  ref = "HEAD"
-): Effect.Effect<{ readonly ok: boolean; readonly text: string }, unknown> =>
+  atRisk: readonly LocatedProbe[]
+): Effect.Effect<readonly string[], unknown> =>
   Effect.gen(function* () {
-    const changed = gitChangedSince(repository, ref);
-    if (changed.length === 0) {
-      return {
-        ok: true,
-        text: `No files changed since ${ref}; 0 at-risk probes to check.`,
-      };
-    }
-    const commands = readCommands(repository, RESEARCH);
-    const located = readLocatedProbes(repository);
-    const atRisk = findAtRiskProbes(located, changed, commands);
-    if (atRisk.length === 0) {
-      return {
-        ok: true,
-        text: `${changed.length} file(s) changed since ${ref}; 0 existing repo probes reference them.`,
-      };
-    }
     const expectedMap = collectExpectedByProbeKey(repository);
     const env = probeEnvironment(repository);
     const failures: string[] = [];
@@ -1880,6 +1874,45 @@ export const checkAtRiskProbes = (
         );
       }
     }
+    return failures;
+  });
+
+/**
+ * Sub-second preflight: evaluates only existing probes whose `repo/*` paths
+ * intersect files changed since `ref` (default `HEAD`) or currently staged
+ * (`--staged`), reporting any probe that no longer matches its active rule or
+ * behavior expectation.
+ */
+export const checkAtRiskProbes = (
+  repository: string,
+  refOrMode: string | AtRiskMode = "HEAD"
+): Effect.Effect<{ readonly ok: boolean; readonly text: string }, unknown> =>
+  Effect.gen(function* () {
+    const mode = normalizeAtRiskMode(refOrMode);
+    const scopeLabel =
+      mode.kind === "staged"
+        ? "staged files"
+        : `files changed since ${mode.ref}`;
+    const changed = gitChangedForMode(repository, mode);
+    if (changed.length === 0) {
+      return {
+        ok: true,
+        text: `No ${scopeLabel}; 0 at-risk probes to check.`,
+      };
+    }
+    const commands = readCommands(repository, RESEARCH);
+    const atRisk = findAtRiskProbes(
+      readLocatedProbes(repository),
+      changed,
+      commands
+    );
+    if (atRisk.length === 0) {
+      return {
+        ok: true,
+        text: `${changed.length} ${scopeLabel}; 0 existing repo probes reference them.`,
+      };
+    }
+    const failures = yield* evaluateAtRiskProbes(repository, atRisk);
     if (failures.length === 0) {
       return {
         ok: true,
