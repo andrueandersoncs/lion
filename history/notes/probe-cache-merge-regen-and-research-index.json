@@ -1,0 +1,129 @@
+{
+  "title": "Dist-aware error-free history probe cache, zero-dirty-tree pre-commit merge regeneration, and union-merged research README index guard",
+  "context": "Three concrete workflow defects surfaced during concurrent multi-worktree merges on `main`: (1) `packages/history/src/cache.ts` hashed only `packages/core/src` (omitting `packages/core/dist` and `packages/cli/dist`) and `packages/history/src/probes.ts` cached `error` outcomes, so running `history write` after a merge that added a new core builtin (`db/search`) pinned a stale `UnboundNameError` even after `bun run build` rebuilt `dist`; (2) `bun run merge-main` ran `git merge main --no-edit`, allowing `.husky/post-merge` to regenerate `CHANGELOG.md`, `DECISIONS.md`, and `docs/changelog.html` *after* the merge commit was already written, leaving dirty files on disk and forcing extra follow-up commits (such as `ab7eaf0` and `ee72b90`); and (3) concurrent research merges repeatedly conflicted on or silently dropped rows from `research/README.md` (with `set-theory-type-theory` already dropped on `main` at `8517c4b`).",
+  "decision": "Implement all three fixes cleanly without touching `@lionlang/core` and promote each into `policy/friction.json`: (1) include `packages/core/dist` and `packages/cli/dist` alongside `packages/core/src` in `probeInputPaths` (`packages/history/src/cache.ts`, `CACHE_VERSION = 2`), export `shouldCacheProbeObservation`, and refuse to read or write cached probe entries where `is === \"error\"` or `says === undefined` (`packages/history/src/probes.ts`); (2) upgrade `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` with a pure `planPreCommitMergeRegen` planner and a `--no-commit --no-ff` merge flow that detects core/cli changes (running `bun run build` before regenerating), consumes the `lion-generated` sentinel, regenerates `docs`/`history` and stages them *before* `git commit --no-edit`, and skips redundant merges when `main` is already an ancestor of `HEAD`; and (3) add `research/README.md merge=union` to `.gitattributes`, restore the dropped `set-theory-type-theory` row in `research/README.md`, and export `findMissingResearchReadmeRuns` plus a standing Lion probe verifying every `research/runs/<name>` folder appears in `research/README.md`.",
+  "consequences": "Rebuilding `@lionlang/core` or `@lionlang/cli` automatically invalidates cached history probes and transient probe errors are never pinned; `bun run merge-main` produces a single clean commit with up-to-date generated outputs and zero post-merge dirty files; and concurrent research runs union-merge their `research/README.md` rows safely while any missing run row is caught immediately by both tests and `history check`.",
+  "alternatives": [
+    {
+      "option": "Require developers to pass `LION_HISTORY_NO_CACHE=1` manually after every merge",
+      "rejected": "Error-prone and defeats the cache whenever a core/cli rebuild occurs."
+    },
+    {
+      "option": "Auto-amend merge commits inside `.husky/post-merge` with `--no-verify`",
+      "rejected": "Rewrites committed SHAs silently and bypasses pre-commit verification on regenerated outputs."
+    },
+    {
+      "option": "Add `research/README.md` to `merge=lion-generated`",
+      "rejected": "`research/README.md` contains hand-authored run summaries that neither `docs` nor `history write` regenerates, so `lion-generated` would silently discard the incoming branch's row."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implement all three fixes cleanly without touching `@lionlang/core` and promote each into `policy/friction.json`: (1) include `packages/core/dist` and `packages/cli/dist` alongside `packages/core/src` in `probeInputPaths` (`packages/history/src/cache.ts`, `CACHE_VERSION = 2`), export `shouldCacheProbeObservation`, and refuse to read or write cached probe entries where `is === \"error\"` or `says === undefined` (`packages/history/src/probes.ts`); (2) upgrade `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` with a pure `planPreCommitMergeRegen` planner and a `--no-commit --no-ff` merge flow that detects core/cli changes (running `bun run build` before regenerating), consumes the `lion-generated` sentinel, regenerates `docs`/`history` and stages them *before* `git commit --no-edit`, and skips redundant merges when `main` is already an ancestor of `HEAD`; and (3) add `research/README.md merge=union` to `.gitattributes`, restore the dropped `set-theory-type-theory` row in `research/README.md`, and export `findMissingResearchReadmeRuns` plus a standing Lion probe verifying every `research/runs/<name>` folder appears in `research/README.md`.",
+      "says": {
+        "area": "process",
+        "because": "hashing core/cli dist and skipping error caching prevents stale UnboundNameError pins, pre-commit --no-commit merge regeneration eliminates dirty post-merge trees without --no-verify amends, and merge=union plus a standing coverage probe keeps concurrent research/README.md rows intact",
+        "chose": "dist-aware-error-free-probe-cache-precommit-merge-regen-and-union-research-readme",
+        "decision": "probe-cache-merge-regen-and-research-index",
+        "over": [
+          "manual-no-cache-env-flag",
+          "post-merge-amend-no-verify",
+          "lion-generated-on-hand-authored-research-readme"
+        ]
+      }
+    },
+    {
+      "quote": "include `packages/core/dist` and `packages/cli/dist` alongside `packages/core/src` in `probeInputPaths` (`packages/history/src/cache.ts`, `CACHE_VERSION = 2`), export `shouldCacheProbeObservation`, and refuse to read or write cached probe entries where `is === \"error\"` or `says === undefined` (`packages/history/src/probes.ts`)",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "history-probe-cache-dist-and-no-errors",
+            "is": "supported"
+          }
+        ],
+        "rule": "history-probe-cache-invalidates-on-dist-and-never-caches-errors",
+        "statement": "packages/history/src/cache.ts fingerprints packages/core/dist and packages/cli/dist alongside packages/core/src, and packages/history/src/probes.ts never reads or writes cached probe entries with error or undefined says outcomes."
+      }
+    },
+    {
+      "quote": "upgrade `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` with a pure `planPreCommitMergeRegen` planner and a `--no-commit --no-ff` merge flow that detects core/cli changes (running `bun run build` before regenerating), consumes the `lion-generated` sentinel, regenerates `docs`/`history` and stages them *before* `git commit --no-edit`, and skips redundant merges when `main` is already an ancestor of `HEAD`",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "merge-main-precommit-regen-zero-dirty-tree",
+            "is": "supported"
+          }
+        ],
+        "rule": "merge-main-regenerates-before-commit",
+        "statement": "bun run merge-main merges with --no-commit --no-ff, builds when core/cli/specs changed, regenerates and stages generated outputs before committing, and never leaves post-merge dirty files."
+      }
+    },
+    {
+      "quote": "add `research/README.md merge=union` to `.gitattributes`, restore the dropped `set-theory-type-theory` row in `research/README.md`, and export `findMissingResearchReadmeRuns` plus a standing Lion probe verifying every `research/runs/<name>` folder appears in `research/README.md`",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "research-readme-union-merge-and-run-coverage",
+            "is": "complete"
+          }
+        ],
+        "rule": "research-readme-lists-every-run-and-union-merges",
+        "statement": ".gitattributes configures research/README.md with merge=union and every directory under research/runs/ is listed in research/README.md."
+      }
+    },
+    {
+      "quote": "include `packages/core/dist` and `packages/cli/dist` alongside `packages/core/src` in `probeInputPaths` (`packages/history/src/cache.ts`, `CACHE_VERSION = 2`), export `shouldCacheProbeObservation`, and refuse to read or write cached probe entries where `is === \"error\"` or `says === undefined` (`packages/history/src/probes.ts`)",
+      "says": {
+        "area": "process",
+        "behavior": "history-probe-cache-dist-and-no-errors",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "upgrade `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` with a pure `planPreCommitMergeRegen` planner and a `--no-commit --no-ff` merge flow that detects core/cli changes (running `bun run build` before regenerating), consumes the `lion-generated` sentinel, regenerates `docs`/`history` and stages them *before* `git commit --no-edit`, and skips redundant merges when `main` is already an ancestor of `HEAD`",
+      "says": {
+        "area": "process",
+        "behavior": "merge-main-precommit-regen-zero-dirty-tree",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "add `research/README.md merge=union` to `.gitattributes`, restore the dropped `set-theory-type-theory` row in `research/README.md`, and export `findMissingResearchReadmeRuns` plus a standing Lion probe verifying every `research/runs/<name>` folder appears in `research/README.md`",
+      "says": {
+        "area": "process",
+        "behavior": "research-readme-union-merge-and-run-coverage",
+        "is": "complete"
+      }
+    },
+    {
+      "quote": "include `packages/core/dist` and `packages/cli/dist` alongside `packages/core/src` in `probeInputPaths`",
+      "says": {
+        "feature": "history-probe-cache-dist-invalidation",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "upgrade `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts` with a pure `planPreCommitMergeRegen` planner and a `--no-commit --no-ff` merge flow",
+      "says": {
+        "feature": "merge-main-precommit-regen",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "add `research/README.md merge=union` to `.gitattributes`",
+      "says": {
+        "feature": "research-readme-union-merge-guard",
+        "kind": "capability",
+        "present": true
+      }
+    }
+  ]
+}

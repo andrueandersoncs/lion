@@ -60,24 +60,57 @@ const indexed = (text) => {
   };
 };
 
-export const normalize = (text) => indexed(text).text;
+const normalizeFast = (text) =>
+  text
+    .normalize("NFKC")
+    .replace(SINGLE_QUOTES, "'")
+    .replace(DOUBLE_QUOTES, '"')
+    .replace(DASHES, "-")
+    .replace(ELLIPSIS, "...")
+    .replace(WHITESPACE, " ")
+    .trim();
 
-// Quotes from one source come together, so the index of the source last
-// searched is kept: a long source is indexed once, not once per quote.
-let lastText;
-let lastIndex;
-const indexedSource = (text) => {
-  if (text !== lastText) {
-    lastText = text;
-    lastIndex = indexed(text);
+export const normalize = (text) => normalizeFast(text);
+
+// Claims in model.json frequently interleave sources, so normalized and
+// indexed source texts are cached in bounded Maps: each long source is
+// processed once, not once per claim.
+const MAX_INDEX_CACHE = 512;
+const indexCache = new Map();
+const normalizedCache = new Map();
+
+const cachePut = (cache, key, value) => {
+  if (cache.size >= MAX_INDEX_CACHE) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) {
+      cache.delete(oldest);
+    }
   }
-  return lastIndex;
+  cache.set(key, value);
+  return value;
+};
+
+const indexedSource = (text) => {
+  const cached = indexCache.get(text);
+  if (cached !== undefined) {
+    return cached;
+  }
+  return cachePut(indexCache, text, indexed(text));
+};
+
+const normalizedSource = (text) => {
+  const cached = normalizedCache.get(text);
+  if (cached !== undefined) {
+    return cached;
+  }
+  return cachePut(normalizedCache, text, normalizeFast(text));
 };
 
 /** Whether the quote is in the text, word for word. */
-export const hasQuote = (text, quote) =>
-  normalize(quote) !== "" &&
-  indexedSource(text).text.includes(normalize(quote));
+export const hasQuote = (text, quote) => {
+  const wanted = normalize(quote);
+  return wanted !== "" && normalizedSource(text).includes(wanted);
+};
 
 /**
  * Where the quote first stands in the text, as the start and end of that
@@ -113,8 +146,17 @@ export const claimsOf = (model) =>
  */
 export const checkQuotes = (claims, textOf) => {
   const result = { found: [], missing: [], unsaved: [] };
+  const sourceTextCache = new Map();
+  const readCached = (source) => {
+    if (sourceTextCache.has(source)) {
+      return sourceTextCache.get(source);
+    }
+    const text = textOf(source);
+    sourceTextCache.set(source, text);
+    return text;
+  };
   for (const claim of claims) {
-    const text = textOf(claim.source);
+    const text = readCached(claim.source);
     if (text === undefined) {
       result.unsaved.push(claim);
     } else if (hasQuote(text, String(claim.quote))) {

@@ -96,6 +96,7 @@ const BARE_GLOBAL_HINTS: Readonly<Record<string, string>> = {
 type ArityRange = readonly [number, number];
 
 const IDENT_TOKEN_REGEX = /[A-Za-z_$][A-Za-z0-9_$]*/g;
+const GENERIC_CALL_HEAD_REGEX = /^([A-Za-z_$][A-Za-z0-9_$.]*)<(.+)>$/;
 const IMPORT_ALIAS_SPLIT_REGEX = /\s+as\s+/;
 const LEADING_DOTS_REGEX = /^\.\.\./;
 const TRAILING_OPT_REGEX = /\?$/;
@@ -414,6 +415,7 @@ const walkCallForm = (
   shadowed: ReadonlySet<string>,
   ctx: WalkContext
 ): void => {
+  const genericMatch = GENERIC_CALL_HEAD_REGEX.exec(head);
   if (Object.hasOwn(INVALID_OPERATOR_HINTS, head)) {
     ctx.errors.push(
       `${ctx.where}: invalid Lion spec operator "${head}" (${INVALID_OPERATOR_HINTS[head]})`
@@ -421,6 +423,15 @@ const walkCallForm = (
   } else if ((head === "." || head === "?.") && expr.length !== 3) {
     ctx.errors.push(
       `${ctx.where}: "${head}" takes exactly 2 arguments (object, property), got ${expr.length - 1}`
+    );
+  } else if (head === "-" && expr.length === 2) {
+    ctx.errors.push(
+      `${ctx.where}: bare unary "-" is rejected in Lion specs (use ["number/subtract", 0, x] or a negative number literal)`
+    );
+  } else if (genericMatch !== null) {
+    const [, fnName, typeArgs] = genericMatch;
+    ctx.errors.push(
+      `${ctx.where}: generic call head "${head}" is rejected by the self-hosted compiler (use ["ts/call-t", "${fnName}", "${typeArgs}", ...])`
     );
   } else if (
     Object.hasOwn(BARE_GLOBAL_HINTS, head) &&
@@ -457,6 +468,12 @@ const walkSpecExpr = (
     return;
   }
   const head = expr[0];
+  if (typeof head === "number" || typeof head === "boolean" || head === null) {
+    ctx.errors.push(
+      `${ctx.where}: raw array literal starting with ${JSON.stringify(head)} compiles as a function call in a Lion spec (use ["array/make", ...] or ["quote", ...])`
+    );
+    return;
+  }
   if (typeof head === "string") {
     if (SKIP_SPEC_HEADS.has(head)) {
       return;
@@ -683,7 +700,7 @@ const checkStage0Parity = (
     if (stage0Code !== stage1Code) {
       const line = firstDiffLine(stage1Code, stage0Code);
       return [
-        `${spec.target}:${line}: Stage-0 parity mismatch between lion-compiler.ts and extract-ts-core.ts`,
+        `${spec.target}:${line}: Stage-0 parity mismatch (Stage-0/Stage-1 compiler output mismatch for ${specRelPath}; run \`bun run extract --bootstrap\` to inspect)`,
       ];
     }
     return [];
@@ -899,7 +916,7 @@ export const verifyAndExtractSpec = (
       syntaxErrors.length === 0
         ? checkStage0Parity(spec, specRelPath, theorems, code)
         : [];
-    const diagnostics = [...syntaxErrors, ...complexityErrors, ...parityErrors];
+    const diagnostics = [...parityErrors, ...syntaxErrors, ...complexityErrors];
     if (diagnostics.length > 0) {
       return {
         diagnostics,

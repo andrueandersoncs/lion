@@ -54,6 +54,43 @@ const SKIPPED = new Set([".claude", ".git", "node_modules"]);
 
 const HAS_GLOB = /[*?]/;
 const LEADING_DOT_SLASH = /^\.\//;
+const WHITESPACE_RUN_RE = /\s+/g;
+const SPACE_BEFORE_PUNCT_RE = /\s+([()[\]{},;:.])/g;
+const SPACE_AFTER_PUNCT_RE = /([()[\]{},;:.])\s+/g;
+
+/**
+ * Normalizes whitespace in source text so repository probes stay resilient
+ * across formatter line wraps and indentation changes while preserving
+ * identifier boundaries.
+ */
+export const normalizeProbeSource = (text: string): string =>
+  text
+    .replace(WHITESPACE_RUN_RE, " ")
+    .replace(SPACE_BEFORE_PUNCT_RE, "$1")
+    .replace(SPACE_AFTER_PUNCT_RE, "$1")
+    .trim();
+
+/** True when `needle` appears in `text` after formatting-insensitive normalization. */
+export const includesNormalized = (text: string, needle: string): boolean => {
+  const normalizedNeedle = normalizeProbeSource(needle);
+  return normalizedNeedle.length === 0
+    ? true
+    : normalizeProbeSource(text).includes(normalizedNeedle);
+};
+
+/** True when every token in `tokens` appears in `text` after formatting-insensitive normalization. */
+export const includesAllTokens = (
+  text: string,
+  tokens: readonly string[]
+): boolean => {
+  const normalizedText = normalizeProbeSource(text);
+  return tokens.every((token) => {
+    const normalizedToken = normalizeProbeSource(token);
+    return (
+      normalizedToken.length === 0 || normalizedText.includes(normalizedToken)
+    );
+  });
+};
 
 /** Compiles a repository-relative glob (`*`, `**`, `?`) into a RegExp matching POSIX paths. */
 const globToRegex = (pattern: string): RegExp => {
@@ -188,6 +225,14 @@ export const repositoryFunctions = (
         ? logicError(`repo/files: "${path}" is outside the repository.`)
         : Effect.succeed(filesAt(repository, full));
     }),
+    "repo/includes-normalized?": overEffect(
+      [Schema.String, Schema.String],
+      (text, needle) => Effect.succeed(includesNormalized(text, needle))
+    ),
+    "repo/includes-tokens?": overEffect(
+      [Schema.String, Schema.Array(Schema.String)],
+      (text, tokens) => Effect.succeed(includesAllTokens(text, tokens))
+    ),
     "repo/json": overEffect([Schema.String], (path) =>
       Effect.flatMap(readText(repository, "repo/json", path), (text) =>
         Effect.try({

@@ -9,6 +9,7 @@ import {
   collectRepoFacts,
   diffRepoPolicy,
   evaluateRepoPolicy,
+  formatPolicyHint,
   loadPolicyProgram,
   parseJsonWithTrailingCommas,
   type RepoFacts,
@@ -613,6 +614,55 @@ describe("declarative Lion repo policy gate", () => {
           expect(hit?.proofValid).toBe(true);
         }
       }),
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "formatPolicyHint emits actionable copy-paste snippets for unread-message-rule, unbacked-friction-gate, and guarantee-limit-drift",
+    {
+      detail: identArb,
+      msg: Arbitrary.schema(
+        Schema.Literals([
+          "Corrupt Prolly block: hash mismatch",
+          'db/search expects a "relation" name',
+          "Expected a number",
+        ])
+      ),
+    },
+    ({ detail, msg }) => {
+      const msgHint = formatPolicyHint({
+        detail: "packages/metrics/src/message-rules.json",
+        kind: "unread-message-rule",
+        subject: msg,
+      });
+      expect(msgHint).toBeDefined();
+      expect(msgHint).toContain(JSON.stringify(msg));
+      expect(msgHint).toContain("packages/metrics/src/message-rules.json");
+
+      const frictionHint = formatPolicyHint({
+        detail: `probe:${detail}`,
+        kind: "unbacked-friction-gate",
+        subject: detail,
+      });
+      expect(frictionHint).toContain(`probe:${detail}`);
+
+      const guaranteeHint = formatPolicyHint({
+        detail: "100 vs 200",
+        kind: "guarantee-limit-drift",
+        subject: detail,
+      });
+      expect(guaranteeHint).toContain(
+        "docs-model/pages/reference/guarantees.json"
+      );
+
+      expect(
+        formatPolicyHint({
+          detail,
+          kind: "forbidden-io",
+          subject: "packages/core/src/x.ts",
+        })
+      ).toBeUndefined();
+    },
     { arbitrary: { runs: 20 } }
   );
 });

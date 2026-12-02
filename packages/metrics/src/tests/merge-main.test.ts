@@ -1,3 +1,14 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
@@ -7,15 +18,24 @@ import {
 } from "../../../../vitest.shared.ts";
 import { runMergeMain } from "../../merge-main.ts";
 import {
+  DEFAULT_MERGE_RETRIES,
+  decideFastForwardRetry,
+  detectInProgressOp,
   evaluateMergeReadiness,
   findMainWorktree,
+  findMissingResearchReadmeRuns,
   type InProgressGitOp,
   isTransientMainBlocker,
+  MAX_MERGE_RETRIES,
   type MergeBlockerCode,
+  type MergeConflictKind,
   parseMergeMainArgs,
   parseWorktreeList,
+  planPreCommitMergeRegen,
   type WorktreeGitState,
 } from "../merge-main.ts";
+import { STATIC_GENERATED_FILES } from "../regen.ts";
+import { REPOSITORY } from "../sources.ts";
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -192,6 +212,197 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       }
     },
     { arbitrary: { runs: 100 } }
+  );
+
+  it.prop(
+    "parseMergeMainArgs parses --check/--dry-run and clamps --retries into [0, MAX_MERGE_RETRIES]",
+    {
+      checkFlag: int(0, 2),
+      inlineFormat: bool,
+      rawRetries: int(-3, 12),
+      specifyRetries: bool,
+    },
+    ({ checkFlag, inlineFormat, rawRetries, specifyRetries }) => {
+      const argv: string[] = [];
+      if (checkFlag === 1) {
+        argv.push("--check");
+      } else if (checkFlag === 2) {
+        argv.push("--dry-run");
+      }
+      if (specifyRetries) {
+        if (inlineFormat) {
+          argv.push(`--retries=${rawRetries}`);
+        } else {
+          argv.push("--retries", String(rawRetries));
+        }
+      }
+      const parsed = parseMergeMainArgs(argv);
+      expect(parsed.checkOnly).toBe(checkFlag > 0);
+      const expectedRetries =
+        specifyRetries && rawRetries >= 0
+          ? Math.min(MAX_MERGE_RETRIES, rawRetries)
+          : DEFAULT_MERGE_RETRIES;
+      expect(parsed.maxRetries).toBe(expectedRetries);
+      expect(parsed.maxRetries).toBeGreaterThanOrEqual(0);
+      expect(parsed.maxRetries).toBeLessThanOrEqual(MAX_MERGE_RETRIES);
+    },
+    { arbitrary: { runs: 80 } }
+  );
+
+  it.prop(
+    "decideFastForwardRetry aborts immediately on handwritten conflicts or busy main and retries ff races only while attempt < maxRetries",
+    {
+      attempt: int(0, 8),
+      conflictIdx: int(0, 2),
+      ffSucceeded: bool,
+      mainReadyAfter: bool,
+      maxRetries: int(0, 8),
+    },
+    ({ attempt, conflictIdx, ffSucceeded, mainReadyAfter, maxRetries }) => {
+      const kinds: readonly MergeConflictKind[] = [
+        "none",
+        "generated",
+        "handwritten",
+      ];
+      const mergeConflictKind = kinds[conflictIdx] ?? "none";
+      const decision = decideFastForwardRetry({
+        attempt,
+        ffSucceeded,
+        mainReadyAfter,
+        maxRetries,
+        mergeConflictKind,
+      });
+      const bounded = Math.min(MAX_MERGE_RETRIES, maxRetries);
+      if (mergeConflictKind === "handwritten") {
+        expect(decision).toBe("abort-handwritten-conflict");
+      } else if (!mainReadyAfter) {
+        expect(decision).toBe("abort-main-busy");
+      } else if (ffSucceeded) {
+        expect(decision).toBe("complete");
+      } else if (attempt < bounded) {
+        expect(decision).toBe("retry");
+      } else {
+        expect(decision).toBe("abort-max-retries");
+      }
+    },
+    { arbitrary: { runs: 100 } }
+  );
+
+  it.prop(
+    "detectInProgressOp flags active rebase only for rebase-merge/rebase-apply and ignores stale REBASE_HEAD",
+    {
+      hasCherryPick: bool,
+      hasRebaseApply: bool,
+      hasRebaseHead: bool,
+      hasRebaseMerge: bool,
+    },
+    ({ hasCherryPick, hasRebaseApply, hasRebaseHead, hasRebaseMerge }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-merge-op-"));
+      try {
+        if (hasRebaseHead) {
+          writeFileSync(join(root, "REBASE_HEAD"), "1234567890abcdef\n");
+        }
+        if (hasRebaseMerge) {
+          mkdirSync(join(root, "rebase-merge"));
+        }
+        if (hasRebaseApply) {
+          mkdirSync(join(root, "rebase-apply"));
+        }
+        if (hasCherryPick) {
+          writeFileSync(join(root, "CHERRY_PICK_HEAD"), "abcdef1234567890\n");
+        }
+        const detected = detectInProgressOp(root, root);
+        if (hasRebaseMerge || hasRebaseApply) {
+          expect(detected.inProgressOp).toBe("rebase");
+        } else if (hasCherryPick) {
+          expect(detected.inProgressOp).toBe("cherry-pick");
+        } else {
+          expect(detected.inProgressOp).toBeUndefined();
+        }
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 32 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen separates handwritten conflicts, requests build for core/cli/specs changes, and schedules docs/history regen from conflicts + sentinel",
+    {
+      coreChanged: bool,
+      docsSentinel: bool,
+      handwrittenConflict: bool,
+      historyConflict: bool,
+    },
+    ({ coreChanged, docsSentinel, handwrittenConflict, historyConflict }) => {
+      const conflicted = [
+        ...(historyConflict ? ["CHANGELOG.md"] : []),
+        ...(handwrittenConflict ? ["packages/metrics/src/foo.ts"] : []),
+      ];
+      const sentinelPaths = docsSentinel ? ["AGENTS.md"] : [];
+      const changedFiles = coreChanged
+        ? ["packages/core/src/modules/db.ts"]
+        : ["packages/metrics/src/merge-main.ts"];
+      const plan = planPreCommitMergeRegen({
+        changedFiles,
+        conflicted,
+        generatedTargets: STATIC_GENERATED_FILES,
+        sentinelPaths,
+      });
+
+      expect(plan.handwrittenConflicts).toEqual(
+        handwrittenConflict ? ["packages/metrics/src/foo.ts"] : []
+      );
+      expect(plan.needsBuild).toBe(coreChanged);
+      expect(plan.needsDocs).toBe(docsSentinel);
+      expect(plan.needsHistory).toBe(historyConflict);
+      if (historyConflict) {
+        expect(plan.generatedPathsToStage).toContain("CHANGELOG.md");
+      }
+      if (docsSentinel) {
+        expect(plan.generatedPathsToStage).toContain("AGENTS.md");
+      }
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.prop(
+    "findMissingResearchReadmeRuns reports exactly the runs absent from the markdown table, and the live repository research/README.md covers every run report",
+    {
+      includeA: bool,
+      includeB: bool,
+      runA: branchName,
+      runB: branchName,
+    },
+    ({ includeA, includeB, runA, runB }) => {
+      const distinctB = runB === runA ? `${runB}-b` : runB;
+      const lines = [
+        "| Run | Steps | Summary |",
+        ...(includeA ? [`| \`${runA}\` (2026-12-02) | 01 | A |`] : []),
+        ...(includeB ? [`| \`${distinctB}\` (2026-12-02) | 02 | B |`] : []),
+      ];
+      const missing = findMissingResearchReadmeRuns(lines.join("\n"), [
+        runA,
+        distinctB,
+      ]);
+      const expected = [
+        ...(includeA ? [] : [runA]),
+        ...(includeB ? [] : [distinctB]),
+      ].sort();
+      expect(missing).toEqual(expected);
+
+      // Live repository invariant: every research/runs/<name>/report.md is listed.
+      const readme = readFileSync(
+        join(REPOSITORY, "research/README.md"),
+        "utf8"
+      );
+      const runsDir = join(REPOSITORY, "research/runs");
+      const liveRuns = readdirSync(runsDir).filter((name) =>
+        existsSync(join(runsDir, name, "report.md"))
+      );
+      expect(findMissingResearchReadmeRuns(readme, liveRuns)).toEqual([]);
+    },
+    { arbitrary: { runs: 40 } }
   );
 
   it.prop(

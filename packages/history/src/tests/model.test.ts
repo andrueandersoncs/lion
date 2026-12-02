@@ -14,6 +14,7 @@ import {
   checkCachedPages,
   probeFingerprint,
   probeInputPaths,
+  shouldCacheProbeObservation,
 } from "../cache.ts";
 import { unsaidClaims } from "../model.ts";
 import { reportTextsOf } from "../pages.ts";
@@ -158,9 +159,45 @@ describe("history content-addressed cache", () => {
         } else {
           expect(afterWatched).toBe(before);
         }
+
+        // Rebuilding packages/core/dist or packages/cli/dist must invalidate
+        // every cacheable probe fingerprint so stale pre-build outcomes cannot persist.
+        mkdirSync(join(root, "packages/core/dist"), { recursive: true });
+        writeFileSync(
+          join(root, "packages/core/dist/index.mjs"),
+          `export const v = ${JSON.stringify(a1)};\n`
+        );
+        const afterCoreDist = probeFingerprint(root, probe, new Map());
+        expect(afterCoreDist).not.toBe(afterWatched);
+
+        mkdirSync(join(root, "packages/cli/dist"), { recursive: true });
+        writeFileSync(
+          join(root, "packages/cli/dist/bin.mjs"),
+          `export const cli = ${JSON.stringify(other1)};\n`
+        );
+        const afterCliDist = probeFingerprint(root, probe, new Map());
+        expect(afterCliDist).not.toBe(afterCoreDist);
       } finally {
         rmSync(root, { force: true, recursive: true });
       }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "shouldCacheProbeObservation refuses error or undefined-says observations and accepts valid outcomes",
+    {
+      isError: Arbitrary.schema(Schema.Boolean),
+      hasSays: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ isError, hasSays }) => {
+      const obs = {
+        is: isError ? "error" : "supported",
+        says: hasSays
+          ? ({ area: "process", behavior: "b", is: "supported" } as const)
+          : undefined,
+      };
+      expect(shouldCacheProbeObservation(obs)).toBe(!isError && hasSays);
     },
     { arbitrary: { runs: 40 } }
   );
