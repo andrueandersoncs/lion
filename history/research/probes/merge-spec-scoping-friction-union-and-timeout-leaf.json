@@ -4,7 +4,7 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "ext", ["repo/read", "packages/metrics/src/extract-ts.ts"]],
+      ["define", "ext", ["repo/read", "packages/metrics/src/extract-batch.ts"]],
       ["define", "fric", ["repo/read", "policy/friction.json"]],
       [
         "cond",

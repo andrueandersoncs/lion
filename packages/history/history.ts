@@ -4,6 +4,7 @@
  *   bun run history write          build the model and write every page history/outputs.json names
  *   bun run history check          build the model, and fail when a check finds something or a page is out of date
  *   bun run history plan <topic>        evaluate a plan note's Lion assertions and probes to check completion
+ *   bun run history new-note <topic>    scaffold a schema-valid plan note + starter probe under history/
  *   bun run history unclaimed [ref]     list feat/fix commits in <ref>..HEAD (default main) lacking a history claim
  *   bun run history merge-probes <ref>  fold legacy probes.json from <ref> into probes/*.json
  *   bun run history ask <lion>          evaluate a Lion expression, or a file holding one, against the model
@@ -22,13 +23,18 @@ import {
 } from "./src/cache.ts";
 import { buildModel, savedModel } from "./src/model.ts";
 import { checkModel, pagesOf, reportTextsOf, writePages } from "./src/pages.ts";
-import { checkPlan, checkUnclaimedCommits } from "./src/plan.ts";
+import {
+  checkPlan,
+  checkUnclaimedCommits,
+  parseNewNoteArgs,
+  writePlanScaffold,
+} from "./src/plan.ts";
 import { mergeProbesFromRef } from "./src/probes.ts";
 import { REPOSITORY } from "./src/record.ts";
 import { RESEARCH } from "./src/research.ts";
 
 const USAGE =
-  "Usage: bun run history write | check | plan <topic or file> | unclaimed [ref] | merge-probes <ref> | ask <expression or file>";
+  "Usage: bun run history write | check | plan <topic or file> | new-note <topic> [--area <area>] [--behavior <word>] [--title <title>] | unclaimed [ref] | merge-probes <ref> | ask <expression or file>";
 
 /** What a command printed, and whether it succeeded. */
 interface Outcome {
@@ -43,9 +49,9 @@ const expressionOf = (argument: string): unknown =>
 
 const COMMANDS: Record<
   string,
-  (argument?: string) => Effect.Effect<Outcome, unknown>
+  (args: readonly string[]) => Effect.Effect<Outcome, unknown>
 > = {
-  ask: (argument) =>
+  ask: ([argument]) =>
     argument === undefined
       ? Effect.succeed({ ok: false, text: USAGE })
       : Effect.gen(function* () {
@@ -100,7 +106,7 @@ const COMMANDS: Record<
       }
       return { ok: report.ok, text: report.text };
     }),
-  "merge-probes": (argument) =>
+  "merge-probes": ([argument]) =>
     argument === undefined
       ? Effect.succeed({ ok: false, text: USAGE })
       : Effect.sync(() => {
@@ -110,11 +116,19 @@ const COMMANDS: Record<
             text: `Merged legacy probes from ${argument}: ${added} added, ${updated} updated into history/research/probes/*.json.`,
           };
         }),
-  plan: (argument) =>
+  "new-note": (args) =>
+    Effect.sync(() => {
+      const parsed = parseNewNoteArgs(args);
+      if (parsed === undefined) {
+        return { ok: false, text: USAGE };
+      }
+      return writePlanScaffold(REPOSITORY, parsed);
+    }),
+  plan: ([argument]) =>
     argument === undefined
       ? Effect.succeed({ ok: false, text: USAGE })
       : checkPlan(REPOSITORY, argument),
-  unclaimed: (argument) =>
+  unclaimed: ([argument]) =>
     Effect.sync(() => checkUnclaimedCommits(REPOSITORY, argument ?? "main")),
   write: () =>
     Effect.gen(function* () {
@@ -186,7 +200,6 @@ export const unexpectedNoArgCommandError = (
 
 if (import.meta.main) {
   const [command = "", ...args] = process.argv.slice(2);
-  const argument = args[0];
   const extraError = unexpectedNoArgCommandError(command, args);
   const chosen = COMMANDS[command];
   let effect: Effect.Effect<Outcome, unknown>;
@@ -195,7 +208,7 @@ if (import.meta.main) {
   } else if (chosen === undefined) {
     effect = Effect.succeed({ ok: false, text: USAGE });
   } else {
-    effect = chosen(argument);
+    effect = chosen(args);
   }
   const exit = await Effect.runPromiseExit(effect);
 

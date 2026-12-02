@@ -10,11 +10,11 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { Effect } from "effect";
 import {
-  type ExtractionResult,
   listChangedSpecFiles,
   runAllExtractions,
   verifyBootstrapFixedPoint,
-} from "./src/extract-ts.ts";
+} from "./src/extract-batch.ts";
+import type { ExtractionResult } from "./src/extract-ts.ts";
 import { load } from "./src/lion.ts";
 import { findStaleMutations } from "./src/mutation.ts";
 import { MUTATIONS } from "./src/mutations.ts";
