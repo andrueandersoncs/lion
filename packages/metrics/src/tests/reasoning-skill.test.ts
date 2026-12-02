@@ -20,8 +20,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { canonical, evaluate, load } from "../lion.ts";
-import { scaledTestTimeout } from "../reach.ts";
+import {
+  canonical,
+  cloneDatabase,
+  evaluate,
+  load,
+  preloadDatabase,
+} from "../lion.ts";
+import { loadScaledTimeout, scaledTestTimeout } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { between, element, oneOf, text, word } from "./generators.ts";
 
@@ -29,7 +35,7 @@ const SKILL = join(REPOSITORY, "skills/lion-reasoning");
 // Each property runs a whole skill model 200 times, which takes seconds
 // alone, and longer beside the grid when every package's tests run at once.
 const OPTIONS = {
-  timeout: scaledTestTimeout(120_000),
+  timeout: loadScaledTimeout(scaledTestTimeout(120_000)),
   arbitrary: { runs: 200 },
 };
 
@@ -37,12 +43,25 @@ const core = JSON.parse(
   readFileSync(join(SKILL, "assets/core.json"), "utf8")
 ) as unknown;
 const lion = Effect.runPromise(load(join(REPOSITORY, CORE)));
+const baseCore = lion.then((evaluator) =>
+  Effect.runPromise(preloadDatabase(evaluator, core))
+);
 
 const answerOf = (program: unknown) =>
-  Effect.flatMap(
-    Effect.promise(() => lion),
-    (evaluator) => evaluate(evaluator, program)
-  );
+  Effect.gen(function* () {
+    const evaluator = yield* Effect.promise(() => lion);
+    if (
+      Array.isArray(program) &&
+      program[0] === "begin" &&
+      program[1] === core
+    ) {
+      const base = yield* Effect.promise(() => baseCore);
+      return yield* evaluate(evaluator, ["begin", ...program.slice(2)], {
+        database: cloneDatabase(evaluator, base),
+      });
+    }
+    return yield* evaluate(evaluator, program);
+  });
 
 const scripts = <A>(name: string) =>
   import(join(SKILL, "scripts", name)) as Promise<A>;
@@ -542,6 +561,22 @@ describe("the reasoning skill's core rules", () => {
       }),
     OPTIONS
   );
+
+  it.effect.prop(
+    "evaluate identically on a cloned preloaded core database and a fresh database",
+    { given: world },
+    ({ given }) =>
+      Effect.gen(function* () {
+        const evaluator = yield* Effect.promise(() => lion);
+        const program = programOf(given);
+        const cloned = yield* answerOf(program);
+        const fresh = yield* evaluate(evaluator, program);
+        expect(cloned.ok ? asSets(cloned.value as never) : cloned).toEqual(
+          fresh.ok ? asSets(fresh.value as never) : fresh
+        );
+      }),
+    { timeout: scaledTestTimeout(60_000), arbitrary: { runs: 15 } }
+  );
 });
 
 /** Rival explanations of one problem, each predicting the same questions. */
@@ -560,31 +595,37 @@ describe("the reasoning skill's rival explanations", () => {
     ({ given: { answers, predictions } }) =>
       Effect.gen(function* () {
         const questions = ["qa", "qb", "qc"];
-        const setup = [
-          core,
-          [
-            "fact",
-            ["source", "run", "ran", quoted("the run")],
-            ["observed", "o", "run", quoted("bad"), quoted({ shows: "p" }), 1],
-            ["problem", "p", quoted("it is bad"), quoted({ shows: "p" }), 1],
-            ["version", "now", 1],
-            ...predictions.flatMap((predicted, at) => [
-              ["belief", `b${at}`, quoted("a cause")],
-              ["explains", `b${at}`, "p"],
-              ...questions.map((q, which) => [
-                "predicts",
-                `b${at}`,
-                quoted({ asks: q }),
-                predicted[which],
-              ]),
+        const evaluator = yield* Effect.promise(() => lion);
+        const database = cloneDatabase(
+          evaluator,
+          yield* Effect.promise(() => baseCore)
+        );
+        const setupFacts = [
+          "fact",
+          ["source", "run", "ran", quoted("the run")],
+          ["observed", "o", "run", quoted("bad"), quoted({ shows: "p" }), 1],
+          ["problem", "p", quoted("it is bad"), quoted({ shows: "p" }), 1],
+          ["version", "now", 1],
+          ...predictions.flatMap((predicted, at) => [
+            ["belief", `b${at}`, quoted("a cause")],
+            ["explains", `b${at}`, "p"],
+            ...questions.map((q, which) => [
+              "predicts",
+              `b${at}`,
+              quoted({ asks: q }),
+              predicted[which],
             ]),
-          ],
+          ]),
         ];
-        const before = yield* answerOf([
-          "begin",
-          ...setup,
-          ["find", "?q", ["decisive", "p", { asks: "?q" }, "?_"]],
-        ]);
+        const before = yield* evaluate(
+          evaluator,
+          [
+            "begin",
+            setupFacts,
+            ["find", "?q", ["decisive", "p", { asks: "?q" }, "?_"]],
+          ],
+          { database }
+        );
         const splitting = questions.filter(
           (_, which) =>
             new Set(predictions.map((predicted) => predicted[which])).size > 1
@@ -596,26 +637,29 @@ describe("the reasoning skill's rival explanations", () => {
         }
         const which = questions.indexOf(asked);
         const found = answers[which] as number;
-        const after = yield* answerOf([
-          "begin",
-          ...setup,
+        const after = yield* evaluate(
+          evaluator,
           [
-            "fact",
-            ["source", "test", "ran", quoted("the experiment")],
+            "begin",
             [
-              "observed",
-              "o2",
-              "test",
-              quoted("x"),
-              quoted({ asks: asked }),
-              found,
+              "fact",
+              ["source", "test", "ran", quoted("the experiment")],
+              [
+                "observed",
+                "o2",
+                "test",
+                quoted("x"),
+                quoted({ asks: asked }),
+                found,
+              ],
             ],
+            {
+              holds: ["find", "?b", ["holds", "?b"]],
+              settled: ["find", "?b", ["settled", "p", "?b"]],
+            },
           ],
-          {
-            holds: ["find", "?b", ["holds", "?b"]],
-            settled: ["find", "?b", ["settled", "p", "?b"]],
-          },
-        ]);
+          { database }
+        );
         const standing = predictions.flatMap((predicted, at) =>
           predicted[which] === found ? [`b${at}`] : []
         );

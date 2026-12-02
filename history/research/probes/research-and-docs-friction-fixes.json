@@ -351,17 +351,17 @@
             [
               "string/includes",
               "docsScript",
-              "turbo build"
+              "turbo run docs"
             ],
             [
               "string/includes",
               "docsScript",
-              "@lionlang/core"
+              "--filter=@lionlang/site-runtime"
             ],
             [
               "string/includes",
               "docsScript",
-              "@lionlang/ui"
+              " --"
             ],
             [
               "object/has?",

@@ -5565,24 +5565,47 @@
             [
               "or",
               [
-                "not",
+                "or",
                 [
-                  "instanceof",
-                  "value",
-                  "LogicValue"
+                  "not",
+                  [
+                    "instanceof",
+                    "value",
+                    "LogicValue"
+                  ]
+                ],
+                [
+                  "isQuestion",
+                  "value"
                 ]
               ],
               [
-                "isQuestion",
-                "value"
+                "isForm",
+                "value",
+                [
+                  "quote",
+                  "some"
+                ]
               ]
             ],
             [
-              "isForm",
-              "value",
+              "and",
               [
-                "quote",
-                "some"
+                "instanceof",
+                "value",
+                "DeferredCall"
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "value",
+                  "callee"
+                ],
+                [
+                  "quote",
+                  "lambda"
+                ]
               ]
             ]
           ],

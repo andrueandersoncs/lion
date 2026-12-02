@@ -10,7 +10,7 @@
     "check": "ultracite check",
     "fix": "ultracite fix",
     "build": "turbo build",
-    "docs": "turbo build --filter=@lionlang/core --filter=@lionlang/ui && bun run --cwd packages/site-runtime docs",
+    "docs": "turbo run docs --filter=@lionlang/site-runtime --",
     "regen": "bun run packages/metrics/regen.ts",
     "typecheck": "turbo typecheck",
     "measure": "bun run --cwd packages/metrics measure",
