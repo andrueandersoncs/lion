@@ -1,0 +1,37 @@
+[
+  "begin",
+  ["relation", "user_attr", ["uid", "attr", "val"]],
+  [
+    "fact",
+    ["user_attr", "u1", "email", "ada@example.org"],
+    ["user_attr", "u1", "passwordHash", "secret-hash-123"],
+    ["user_attr", "u2", "email", "bob@example.org"],
+    ["user_attr", "u2", "passwordHash", "secret-hash-456"]
+  ],
+  {
+    "unfiltered_attrs": [
+      "find",
+      { "uid": "?u", "attr": "?a", "val": "?v" },
+      ["user_attr", "?u", "?a", "?v"]
+    ],
+    "assuming_retract_where_hides_password_hash": [
+      "assuming",
+      [
+        "retract",
+        ["user_attr", "?u", "?a", "?v"],
+        {
+          "where": [
+            "and",
+            ["user_attr", "?u", "?a", "?v"],
+            ["=", "?a", "passwordHash"]
+          ]
+        }
+      ],
+      [
+        "find",
+        { "uid": "?u", "attr": "?a", "val": "?v" },
+        ["user_attr", "?u", "?a", "?v"]
+      ]
+    ]
+  }
+]

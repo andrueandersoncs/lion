@@ -26,6 +26,7 @@
     {
       "from": "@/logic/database",
       "names": [
+        "ensureSpinesHydrated",
         "LogicDatabase",
         "relationDeclarationForm",
         "writtenRules"
@@ -781,21 +782,34 @@
       ],
       "returns": "Effect.Effect<unknown[], LogicError>",
       "body": [
-        "effect/try",
+        "effect/gen",
         [
-          "lambda",
-          [],
+          "yield*",
           [
-            "begin",
+            "ensureSpinesHydrated",
+            "database"
+          ]
+        ],
+        [
+          "return",
+          [
+            "yield*",
             [
-              "define",
-              "written",
+              "effect/try",
               [
-                "snapshotWriter",
-                "database",
-                "options"
-              ]
-            ],
+                "lambda",
+                [],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "written",
+                    [
+                      "snapshotWriter",
+                      "database",
+                      "options"
+                    ]
+                  ],
             [
               "define",
               "goal",
@@ -1039,6 +1053,9 @@
             }
           ]
         ]
+      ]
+        ]
+      ]
       ]
     },
     {

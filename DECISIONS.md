@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 296 questions have been decided, 150 records explain them, and of what the records assert, 750 hold when Lion is run, 0 are broken, 467 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 307 questions have been decided, 156 records explain them, and of what the records assert, 797 hold when Lion is run, 0 are broken, 478 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -292,6 +292,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-01 | [`fast-deterministic-verification-loops`](#fast-deterministic-verification-loops) | `cached-commit-sources-batched-invariants-warmed-docs-and-shared-reach-map` | [Developer ergonomics, extraction safety, deep query-in-assuming integration, and fast verification tooling](#dev-ergonomics-and-tooling) |
 | 2026-12-01 | [`hardened-atomic-extraction-and-diagnostics`](#hardened-atomic-extraction-and-diagnostics) | `atomic-syntax-checked-extraction-with-statement-roots-and-enclosing-names` | [Developer ergonomics, extraction safety, deep query-in-assuming integration, and fast verification tooling](#dev-ergonomics-and-tooling) |
 | 2026-12-01 | [`regen-workflow-glob-probes-and-friction-feedback`](#regen-workflow-glob-probes-and-friction-feedback) | `one-command-regen-glob-repo-files-and-agents-friction-prompt` | [Developer ergonomics, extraction safety, deep query-in-assuming integration, and fast verification tooling](#dev-ergonomics-and-tooling) |
+| 2026-12-01 | [`datomic-datascript-architecture`](#datomic-datascript-architecture) | `db-stdlib-plus-transparent-engine-upgrades` | [Adopt Datomic and DataScript mechanisms over Lion's n-ary relations: db/* pull, temporal views, reified transactions, filter views, excision, ordered range indexes, lazy Prolly restore, TxReport deltas, and query-stats](#datomic-datascript-architecture) |
 | 2026-12-01 | [`extract-spec-call-arity-validation`](#extract-spec-call-arity-validation) | `validate-local-and-imported-spec-call-arities-before-emit` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
 | 2026-12-01 | [`linear-history-outputs-and-shared-pre-commit-hook`](#linear-history-outputs-and-shared-pre-commit-hook) | `from-entries-sort-partition-and-pre-indexed-topic-tables-in-lion-plus-shared-reach-pre-commit` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
 | 2026-12-01 | [`resilient-behavioral-and-structural-probes`](#resilient-behavioral-and-structural-probes) | `regex-and-structural-probes-documented-in-guidelines` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
@@ -299,9 +300,19 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-01 | [`biome-excludes-json-files`](#biome-excludes-json-files) | `exclude-json-files-from-biome` | [Biome JSON exclusion, per-area probes directory, array/group-by stdlib primitive, Vitest caching with load-aware workers, and automatic pre-commit reach-map seeding](#probes-split-group-by-vitest-cache-and-reach-seed) |
 | 2026-12-01 | [`per-area-research-probes-directory`](#per-area-research-probes-directory) | `split-probes-into-per-area-files-with-fallback` | [Biome JSON exclusion, per-area probes directory, array/group-by stdlib primitive, Vitest caching with load-aware workers, and automatic pre-commit reach-map seeding](#probes-split-group-by-vitest-cache-and-reach-seed) |
 | 2026-12-01 | [`vitest-fs-cache-load-aware-workers-and-lazy-reach-seed`](#vitest-fs-cache-load-aware-workers-and-lazy-reach-seed) | `shared-vitest-cache-and-lazy-pre-commit-reach-seeding` | [Biome JSON exclusion, per-area probes directory, array/group-by stdlib primitive, Vitest caching with load-aware workers, and automatic pre-commit reach-map seeding](#probes-split-group-by-vitest-cache-and-reach-seed) |
+| 2026-12-02 | [`unified-site-navigation-and-generated-landing`](#unified-site-navigation-and-generated-landing) | `shared-site-catalog-generated-index-and-single-studio-runtime` | [Unify lionlang.dev navigation, generate docs/index.html from the site catalog, and consolidate all 19 live apps into Lion Studio](#unified-website-and-studio-bridge) |
+| 2026-12-02 | [`docs-cpu-time-budget`](#docs-cpu-time-budget) | `cpu-usage-budget-with-hard-wall-cap` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
+| 2026-12-02 | [`extract-bare-global-constructor-guard`](#extract-bare-global-constructor-guard) | `reject-unshadowed-bare-js-global-heads-before-emit` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
+| 2026-12-02 | [`history-merge-head-support`](#history-merge-head-support) | `union-head-and-merge-head-during-in-progress-merge` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
+| 2026-12-02 | [`reach-map-newest-sync-and-status`](#reach-map-newest-sync-and-status) | `select-newest-map-sync-to-common-dir-and-expose-status` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
+| 2026-12-02 | [`regen-resolve-generated-conflicts`](#regen-resolve-generated-conflicts) | `spec-derived-regen-cli-with-resolve-generated-flag` | [CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync](#dev-ergonomics-friction-fixes) |
+| 2026-12-02 | [`ui-grid-cell-overflow-proof-and-containment`](#ui-grid-cell-overflow-proof-and-containment) | `responsive-grid-css-plus-static-cell-fit-proof-and-container-overflow-oracle` | [Close UI grid-cell text overflow with responsive CSS containment, static Datalog/SMT cell-fit proofs, and browser container-overflow oracle verification](#ui-cell-overflow-proof-and-containment) |
 | 2026-12-02 | [`extract-transpiler-strict-mode-validation`](#extract-transpiler-strict-mode-validation) | `bun-transpiler-transform-sync-before-write` | [Bun.Transpiler strict-mode extraction guard, stale-mutation policy ratchet, and incremental reach-map refresh](#transpiler-extract-guard-mutation-ratchet-and-incremental-reach) |
 | 2026-12-02 | [`incremental-affected-reach-map-refresh`](#incremental-affected-reach-map-refresh) | `retrace-only-affected-and-new-tests-via-map-changed` | [Bun.Transpiler strict-mode extraction guard, stale-mutation policy ratchet, and incremental reach-map refresh](#transpiler-extract-guard-mutation-ratchet-and-incremental-reach) |
 | 2026-12-02 | [`mutation-catalog-refresh-and-stale-ratchet`](#mutation-catalog-refresh-and-stale-ratchet) | `refresh-mutations-and-enforce-monotonic-stale-ceiling-in-policy` | [Bun.Transpiler strict-mode extraction guard, stale-mutation policy ratchet, and incremental reach-map refresh](#transpiler-extract-guard-mutation-ratchet-and-incremental-reach) |
+| 2026-12-02 | [`ui-universal-overflow-containment-and-oracle-gate`](#ui-universal-overflow-containment-and-oracle-gate) | `universal-css-containment-plus-datalog-stylesheet-proof-glyph-oracle-and-all-apps-gate` | [Eliminate all UI text and container overflows permanently with universal CSS containment, static Datalog stylesheet proofs, universal text-glyph browser oracle, and an all-apps CI browser gate](#ui-universal-overflow-containment-and-oracle-gate) |
+| 2026-12-02 | [`reach-trace-timeout-scaling`](#reach-trace-timeout-scaling) | `scale-timeouts-only-under-v8-reach-tracing` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
+| 2026-12-02 | [`regen-history-convergence-pass`](#regen-history-convergence-pass) | `conditional-single-convergence-retry-when-history-outputs-changed` | [V8 reach-trace timeout scaling and single-command regen history convergence](#trace-timeout-scaling-and-regen-convergence) |
 
 <a id="program-representation"></a>
 
@@ -6742,6 +6753,49 @@ Now: `one-command-regen-glob-repo-files-and-agents-friction-prompt`.
 
 - 2026-12-01 `regen-workflow-glob-probes-and-friction-feedback`: `one-command-regen-glob-repo-files-and-agents-friction-prompt` over `dropping-committed-docs-from-main`: "Add a unified `bun run regen` script in `package.json`, add glob pattern support to `repo/files` in `packages/history/src/repo.ts`, and update `docs-model/repo/agents.json` (regenerating `AGENTS.md` under 200 lines) to instruct agents to report their highest development friction and Lion improvement ideas at the end of every task." (`dev-ergonomics-and-tooling.json`)
 
+<a id="datomic-datascript-architecture"></a>
+
+## datomic-datascript-architecture
+
+Now: `db-stdlib-plus-transparent-engine-upgrades`.
+
+- 2026-12-01 `datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades` over `universal-eavt-replacement`, `new-special-forms`: "Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades" (`datomic-datascript-architecture.json`)
+
+<a id="datomic-datascript-architecture"></a>
+
+### Adopt Datomic and DataScript mechanisms over Lion's n-ary relations: db/* pull, temporal views, reified transactions, filter views, excision, ordered range indexes, lazy Prolly restore, TxReport deltas, and query-stats
+
+Recorded 2026-12-01 in `history/notes/datomic-datascript-architecture.json`.
+
+**Context.** Deep research run `datomic` (steps 80-dt-frame through 84-dt-datascript) weighed twelve Datomic and DataScript mechanisms against Lion probes. Lion already matches or surpasses Datomic/DataScript on speculative counterfactuals (`assuming`), n-ary structural schemas, Generic Join, incremental maintenance (`weights.ts`), SWMR `ReadReplica`, CoW `ForkedJournalStore`, and querying plain collections (`in`). However, probes exposed six concrete gaps: selective range queries scan every row (`14.43 ms` vs `0.10 ms` hash lookup at N=20,000), `openJournal` eagerly reads all 159 Prolly blocks before any query runs, `JournalEntry.meta` and transaction history are invisible to Datalog, `CommitResult` lacks `txData` and `watchQuery` re-runs on unrelated relation writes, `query` lacks per-clause `stats`, and `retract` + `compact()` leaves retracted PII in WAL history.
+
+**Decision.** Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades: ordered sorted column indexes with comparison pushdown in `TupleSet`, lazy demand-paged Prolly checkpoint restore (`loadDatabaseFromProlly`), structured `TxReport` (`txData`, `touchedRelations`) + relation-scoped `watchQuery` and `listen`, and audit-preserving `excise()`.
+
+**Consequences.** Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib` without adding new special forms or surrendering structural schemas. Present-time queries pay zero history penalty, selective range queries run in O(log N + k), `openJournal` reads zero fact blocks until queried, and `watchQuery` skips unrelated relation writes.
+
+**Alternatives considered.**
+
+- Replace Lion's n-ary typed relations with a universal schema-free EAVT triple store. Lion's n-ary relations already express EAVT datoms natively when needed, whereas a universal triple store surrenders Lion's automatic structural `schema` enforcement and SMT verification over typed columns.
+- Add separate special forms for pull, as-of, since, history, and filter. A `db/*` library namespace using standard Scheme thunks for scoped views (`db/as-of`, `db/since`, `db/filter`) adds zero new special forms, composes inside plain code, `find`, `query`, and rules, and keeps semantic complexity minimal.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `datomic-datascript-architecture`: `db-stdlib-plus-transparent-engine-upgrades`. "Expose Datomic and DataScript database capabilities through a cohesive `db/*` standard library module (`db/pull`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/history`, `db/as-of`, `db/since`, `db/filter`, `db/excisions`), opt-in `query` `{"stats": true}`, per-relation `{"history": false}`, and transparent engine/journal upgrades"
+- Holds when Lion is run: `db/excisions` exists. "db/excisions"
+- Holds when Lion is run: `datomic-pull-projection` is `works`. "Every Datomic/DataScript capability integrates deeply with Lion's existing n-ary typed relations, declared `references` foreign keys, `find`, `query`, `assuming`, and `safeStdlib`"
+- Holds when Lion is run: `datomic-reified-tx-and-temporal` is `works`. "Present-time queries pay zero history penalty"
+- Holds when Lion is run: `datomic-predicate-filter-view` is `works`. "db/filter"
+- Holds when Lion is run: `datomic-query-stats-option` is `works`. "opt-in `query` `{"stats": true}`"
+- Holds when Lion is run: `datomic-range-index-pushdown` is `works`. "selective range queries run in O(log N + k)"
+- Holds when Lion is run: `db/pull` exists. "db/pull"
+- Holds when Lion is run: `db/tx-log` exists. "db/tx-log"
+- Holds when Lion is run: `db/tx-range` exists. "db/tx-range"
+- Holds when Lion is run: `db/tx-data` exists. "db/tx-data"
+- Holds when Lion is run: `db/history` exists. "db/history"
+- Holds when Lion is run: `db/as-of` exists. "db/as-of"
+- Holds when Lion is run: `db/since` exists. "db/since"
+- Holds when Lion is run: `db/filter` exists. "db/filter"
+
 <a id="extract-spec-call-arity-validation"></a>
 
 ## extract-spec-call-arity-validation
@@ -6863,6 +6917,150 @@ Now: `shared-vitest-cache-and-lazy-pre-commit-reach-seeding`.
 
 - 2026-12-01 `vitest-fs-cache-load-aware-workers-and-lazy-reach-seed`: `shared-vitest-cache-and-lazy-pre-commit-reach-seeding` over `seed-reach-map-inside-bun-prepare`: "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`." (`probes-split-group-by-vitest-cache-and-reach-seed.json`)
 
+<a id="unified-site-navigation-and-generated-landing"></a>
+
+## unified-site-navigation-and-generated-landing
+
+Now: `shared-site-catalog-generated-index-and-single-studio-runtime`.
+
+- 2026-12-02 `unified-site-navigation-and-generated-landing`: `shared-site-catalog-generated-index-and-single-studio-runtime` over `hand-edited-index-html-with-divergent-navbars`, `separate-landing-page-ui-stage-runtime`: "Create a single shared site catalog and chrome module (packages/site-runtime/src/site-catalog.ts) plus a pure landing-page generator (packages/site-runtime/src/render-index.ts) wired into bun run docs so docs/index.html, docs/docs.html, docs/playground.html, docs/artifacts/*.html, and docs/changelog.html (via history/outputs.json) share unified top-level navigation (Studio, Proof Apps, For agents, Packages, Docs, llms.txt, Changelog, GitHub) with zero dead anchors." (`unified-website-and-studio-bridge.json`)
+
+<a id="unified-website-and-studio-bridge"></a>
+
+### Unify lionlang.dev navigation, generate docs/index.html from the site catalog, and consolidate all 19 live apps into Lion Studio
+
+Recorded 2026-12-02 in `history/notes/unified-website-and-studio-bridge.json`.
+
+**Context.** Although docs/docs.html, docs/playground.html, docs/artifacts/*.html, and docs/changelog.html were generated from source models, docs/index.html remained hand-maintained. Four pages showed four different navigation bars (docs/docs.html and docs/changelog.html omitted Studio, docs/changelog.html carried dead anchors #features, #logic, and #editor, and standalone docs/artifacts/*.html omitted home/docs links), docs/index.html drifted to stale counts (14 apps, 6 flagship proof apps, 36 UI primitives) while omitting Verified UI/UX Studio, docs/playground.html kept a stale 'Explore 8 interactive' meta description, and docs/index.html embedded a second duplicate runtime (ui-stage.js + lion-ui.js) for 4 inline examples that overlapped with Lion Studio.
+
+**Decision.** Create a single shared site catalog and chrome module (packages/site-runtime/src/site-catalog.ts) plus a pure landing-page generator (packages/site-runtime/src/render-index.ts) wired into bun run docs so docs/index.html, docs/docs.html, docs/playground.html, docs/artifacts/*.html, and docs/changelog.html (via history/outputs.json) share unified top-level navigation (Studio, Proof Apps, For agents, Packages, Docs, llms.txt, Changelog, GitHub) with zero dead anchors. Move the 4 inline landing-page examples (research-stream, booking-rules, deploy-policy, service-graph) into first-class verified JSON programs in packages/examples/ under a Building Blocks group in Lion Studio (19 live apps total), remove the redundant docs/ui-stage.js and docs/lion-ui.js runtime, compute all landing-page and Studio counts dynamically from the catalog, package.json versions, and @lionlang/ui's live primitive count (41 primitives), and keep docs/index.html focused with a 3-button single-row hero and dual Open-in-Studio and Standalone links on all 7 flagship Proof App cards.
+
+**Consequences.** Every public page on lionlang.dev shares one consistent navigation graph with zero dead anchors, standalone artifacts link cleanly back to Home, All Artifacts, Docs, and Live Studio, docs/index.html is generated and freshness-checked by bun run docs --check with zero Web Worker boot overhead, and all 19 interactive apps (7 Lion-Only Proofs, 4 Building Blocks, 6 Graph-as-Code blueprints, 2 Protocol & Ontology studios) run on one unified formally verified Studio runtime.
+
+**Alternatives considered.**
+
+- Continue hand-editing docs/index.html and patching counts manually. Already drifted across app and primitive counts and left docs.html, changelog.html, and index.html with divergent navigation bars.
+- Keep the 4 inline examples on docs/index.html beside #proof-apps using a separate ui-stage.js runtime. Duplicated the interactive Studio runtime on the landing page, added extra hero buttons, and split live apps across two incompatible shells.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unified-site-navigation-and-generated-landing`: `shared-site-catalog-generated-index-and-single-studio-runtime`. "Create a single shared site catalog and chrome module (packages/site-runtime/src/site-catalog.ts) plus a pure landing-page generator (packages/site-runtime/src/render-index.ts) wired into bun run docs so docs/index.html, docs/docs.html, docs/playground.html, docs/artifacts/*.html, and docs/changelog.html (via history/outputs.json) share unified top-level navigation (Studio, Proof Apps, For agents, Packages, Docs, llms.txt, Changelog, GitHub) with zero dead anchors."
+- Holds when Lion is run: `unified-site-navigation` exists. "Every public page on lionlang.dev shares one consistent navigation graph with zero dead anchors, standalone artifacts link cleanly back to Home, All Artifacts, Docs, and Live Studio, docs/index.html is generated and freshness-checked by bun run docs --check with zero Web Worker boot overhead, and all 19 interactive apps (7 Lion-Only Proofs, 4 Building Blocks, 6 Graph-as-Code blueprints, 2 Protocol & Ontology studios) run on one unified formally verified Studio runtime."
+- Holds when Lion is run: rule `site-navigation-matches-live-anchors` holds. "Create a single shared site catalog and chrome module (packages/site-runtime/src/site-catalog.ts) plus a pure landing-page generator (packages/site-runtime/src/render-index.ts) wired into bun run docs so docs/index.html, docs/docs.html, docs/playground.html, docs/artifacts/*.html, and docs/changelog.html (via history/outputs.json) share unified top-level navigation (Studio, Proof Apps, For agents, Packages, Docs, llms.txt, Changelog, GitHub) with zero dead anchors."
+- Holds when Lion is run: `generated-index-html` exists. "Move the 4 inline landing-page examples (research-stream, booking-rules, deploy-policy, service-graph) into first-class verified JSON programs in packages/examples/ under a Building Blocks group in Lion Studio (19 live apps total), remove the redundant docs/ui-stage.js and docs/lion-ui.js runtime, compute all landing-page and Studio counts dynamically from the catalog, package.json versions, and @lionlang/ui's live primitive count (41 primitives), and keep docs/index.html focused with a 3-button single-row hero and dual Open-in-Studio and Standalone links on all 7 flagship Proof App cards."
+- Holds when Lion is run: rule `landing-page-generated-from-catalog` holds. "Move the 4 inline landing-page examples (research-stream, booking-rules, deploy-policy, service-graph) into first-class verified JSON programs in packages/examples/ under a Building Blocks group in Lion Studio (19 live apps total), remove the redundant docs/ui-stage.js and docs/lion-ui.js runtime, compute all landing-page and Studio counts dynamically from the catalog, package.json versions, and @lionlang/ui's live primitive count (41 primitives), and keep docs/index.html focused with a 3-button single-row hero and dual Open-in-Studio and Standalone links on all 7 flagship Proof App cards."
+- Holds when Lion is run: `unified-studio-building-blocks` exists. "Move the 4 inline landing-page examples (research-stream, booking-rules, deploy-policy, service-graph) into first-class verified JSON programs in packages/examples/ under a Building Blocks group in Lion Studio (19 live apps total), remove the redundant docs/ui-stage.js and docs/lion-ui.js runtime, compute all landing-page and Studio counts dynamically from the catalog, package.json versions, and @lionlang/ui's live primitive count (41 primitives), and keep docs/index.html focused with a 3-button single-row hero and dual Open-in-Studio and Standalone links on all 7 flagship Proof App cards."
+
+<a id="docs-cpu-time-budget"></a>
+
+## docs-cpu-time-budget
+
+Now: `cpu-usage-budget-with-hard-wall-cap`.
+
+- 2026-12-02 `docs-cpu-time-budget`: `cpu-usage-budget-with-hard-wall-cap` over `loadavg-heuristic-or-raised-wall-threshold`: "Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics." (`dev-ergonomics-friction-fixes.json`)
+
+<a id="dev-ergonomics-friction-fixes"></a>
+
+### CPU-gated docs speed checks, merge-safe regen and history, bare-global extraction guard, and shared reach map sync
+
+Recorded 2026-12-02 in `history/notes/dev-ergonomics-friction-fixes.json`.
+
+**Context.** During multi-worktree development and merging of the Datomic & DataScript implementation, five concrete developer-ergonomics friction points surfaced: (1) `packages/site-runtime/build-docs.ts` did not measure `process.cpuUsage()` on the initial example run and relied on a capped `loadavg()` heuristic during retries, causing valid commits to fail `docs --check` under high unrelated host CPU contention; (2) `bun run regen` failed to boot `extract` when git merges left conflict markers in generated targets (`packages/core/src/**`, `docs/*`, `CHANGELOG.md`, `DECISIONS.md`) even after all handwritten conflicts were resolved; (3) `packages/history/src/git.ts` only walked `HEAD`, causing `history write` and `history check` to fail during an in-progress merge when notes from `MERGE_HEAD` referenced commits not yet reachable from `HEAD`; (4) `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` did not flag bare JS global constructor heads such as `["Symbol", "db"]`, letting them pass initial extraction and fail only later in the Stage-1 === Stage-2 bootstrap test; and (5) `packages/metrics/src/reach.ts` preferred a potentially older local `out/reach/map.json` over `<git-common-dir>/lion-reach-map.json`, did not sync local maps into the shared common dir, and `bun run affected` lacked a `--status` check.
+
+**Decision.** Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics. Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted. Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`. Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `["ts/call", ["global", ...]]` / `["new", ...]` hints. Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map.
+
+**Consequences.** Docs speed checks stay deterministic under heavy multi-worktree host load while still catching slow or hung examples. Merging branches with generated-file conflicts becomes a single `bun run regen --resolve-generated` command, and `history write`/`check` succeed cleanly during in-progress merges in either direction. Bare JS global constructor mistakes in `specs/*.lion.json` fail fast in `extract --changed` instead of waiting for bootstrap tests, and worktrees automatically share the newest reach map.
+
+**Alternatives considered.**
+
+- Raise `SLOW_EXAMPLE_MS` in `build-docs.ts` to tolerate host load spikes. Raising the threshold masks genuinely slow examples on an idle machine; gating on `process.cpuUsage()` with a hard wall-clock hang guard keeps the strict 1500 ms browser budget while ignoring external CPU contention.
+- Require manual `git checkout --ours` on every generated file during merges. Listing dozens of generated `.ts`, `docs/`, and history outputs by hand is error-prone and slows every rebase or merge; deriving generated targets directly from `specs/*.lion.json` and docs/history outputs guarantees only generated files are reset.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `docs-cpu-time-budget`: `cpu-usage-budget-with-hard-wall-cap`. "Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics."
+- Holds when Lion is run: rule `reach-map-picks-newest-and-syncs-shared` holds. "Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map."
+- Holds when Lion is run: `docs-cpu-time-budget` is `cpu-gated`. "Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics."
+- Holds when Lion is run: `regen-resolve-generated` is `supported`. "Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted."
+- Holds when Lion is run: `history-git-merge-head` is `merge-aware`. "Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`."
+- Holds when Lion is run: `extract-bare-global-guard` is `checked`. "Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `["ts/call", ["global", ...]]` / `["new", ...]` hints."
+- Holds when Lion is run: `reach-map-sync-and-status` is `synced`. "Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map."
+- Stated, not checked by running Lion: decided `regen-resolve-generated-conflicts`: `spec-derived-regen-cli-with-resolve-generated-flag`. "Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted."
+- Stated, not checked by running Lion: decided `history-merge-head-support`: `union-head-and-merge-head-during-in-progress-merge`. "Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`."
+- Stated, not checked by running Lion: decided `extract-bare-global-constructor-guard`: `reject-unshadowed-bare-js-global-heads-before-emit`. "Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `["ts/call", ["global", ...]]` / `["new", ...]` hints."
+- Stated, not checked by running Lion: decided `reach-map-newest-sync-and-status`: `select-newest-map-sync-to-common-dir-and-expose-status`. "Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map."
+- Holds when Lion is run: rule `docs-speed-check-uses-cpu-time` holds. "Measure `process.cpuUsage()` on every doc example run in `packages/site-runtime/build-docs.ts` via a pure `effectiveExampleMs` helper gated on CPU time (with a `HARD_WALL_EXAMPLE_MS` hang cap) instead of `loadavg()` heuristics."
+- Holds when Lion is run: rule `regen-resolves-generated-merge-conflicts` holds. "Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted."
+- Holds when Lion is run: rule `history-reads-merge-head-during-merge` holds. "Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`."
+- Holds when Lion is run: rule `extract-rejects-bare-js-global-heads` holds. "Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `["ts/call", ["global", ...]]` / `["new", ...]` hints."
+
+<a id="extract-bare-global-constructor-guard"></a>
+
+## extract-bare-global-constructor-guard
+
+Now: `reject-unshadowed-bare-js-global-heads-before-emit`.
+
+- 2026-12-02 `extract-bare-global-constructor-guard`: `reject-unshadowed-bare-js-global-heads-before-emit` over `wait-for-stage2-bootstrap-failure`: "Extend `validateSpecExpressions` in `packages/metrics/src/extract-ts.ts` to reject unshadowed bare JS global constructor heads (`Symbol`, `Date`, `Math`, `JSON`, `Map`, `Set`, `RegExp`, `Error`, `Promise`, `BigInt`, etc.) with actionable `["ts/call", ["global", ...]]` / `["new", ...]` hints." (`dev-ergonomics-friction-fixes.json`)
+
+<a id="history-merge-head-support"></a>
+
+## history-merge-head-support
+
+Now: `union-head-and-merge-head-during-in-progress-merge`.
+
+- 2026-12-02 `history-merge-head-support`: `union-head-and-merge-head-during-in-progress-merge` over `walk-only-head`: "Update `packages/history/src/git.ts` to detect `MERGE_HEAD` via `git rev-parse --verify -q MERGE_HEAD`, union `HEAD` and `MERGE_HEAD` in commit and file-addition logs, and include both parents on `workingTree`." (`dev-ergonomics-friction-fixes.json`)
+
+<a id="reach-map-newest-sync-and-status"></a>
+
+## reach-map-newest-sync-and-status
+
+Now: `select-newest-map-sync-to-common-dir-and-expose-status`.
+
+- 2026-12-02 `reach-map-newest-sync-and-status`: `select-newest-map-sync-to-common-dir-and-expose-status` over `always-prefer-local-map-without-sync`: "Update `packages/metrics/src/reach.ts` to select the newest reach map between `out/reach/map.json` and `<git-common-dir>/lion-reach-map.json` (syncing local-only maps to the shared path), add `--status` to `packages/metrics/affected.ts`, and seed the shared reach map." (`dev-ergonomics-friction-fixes.json`)
+
+<a id="regen-resolve-generated-conflicts"></a>
+
+## regen-resolve-generated-conflicts
+
+Now: `spec-derived-regen-cli-with-resolve-generated-flag`.
+
+- 2026-12-02 `regen-resolve-generated-conflicts`: `spec-derived-regen-cli-with-resolve-generated-flag` over `manual-checkout-of-generated-files-during-merges`: "Back `bun run regen` with `packages/metrics/regen.ts` (and pure helper `packages/metrics/src/regen.ts`) supporting `--resolve-generated` to cleanly reset conflicted generated files while refusing when handwritten files remain conflicted." (`dev-ergonomics-friction-fixes.json`)
+
+<a id="ui-grid-cell-overflow-proof-and-containment"></a>
+
+## ui-grid-cell-overflow-proof-and-containment
+
+Now: `responsive-grid-css-plus-static-cell-fit-proof-and-container-overflow-oracle`.
+
+- 2026-12-02 `ui-grid-cell-overflow-proof-and-containment`: `responsive-grid-css-plus-static-cell-fit-proof-and-container-overflow-oracle` over `patching-single-metric-label-only`, `silently-truncating-metrics-with-ellipsis`: "Close the overflow class across all three layers of @lionlang/ui. First, upgrade packages/ui/src/styles.css so .lion-ui-grid reflows automatically via repeat(auto-fit, minmax(min(100%, max(175px, calc((100% - (var(--ui-cols, 2) - 1) * var(--ui-gap, 0.9rem)) / var(--ui-cols, 2)))), 1fr)), .lion-ui-metric sets min-width: 0 and container-type: inline-size, and .lion-ui-metric-value uses fluid container-query font sizing clamp(0.95rem, 11cqi, 1.35rem) with overflow-wrap: anywhere. Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid. Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule." (`ui-cell-overflow-proof-and-containment.json`)
+
+<a id="ui-cell-overflow-proof-and-containment"></a>
+
+### Close UI grid-cell text overflow with responsive CSS containment, static Datalog/SMT cell-fit proofs, and browser container-overflow oracle verification
+
+Recorded 2026-12-02 in `history/notes/ui-cell-overflow-proof-and-containment.json`.
+
+**Context.** In narrow containers such as Lion Studio's split preview pane, rigid multi-column ui/grid tracks (repeat(N, minmax(0, 1fr))) crushed ui/metric cards below 140px while fixed 1.35rem monospace values like EXPLOITABLE overflowed the card border. Neither build-time verification nor the browser oracle caught this because verifyUiProgram did not automatically check ui/grid cell text widths against track widths, packages/ui/src/styles.css omitted min-width: 0 and overflow-wrap on .lion-ui-metric/.lion-ui-metric-value, and packages/ui/src/oracle.ts checked only viewport overflow rather than element-clips-container overflow.
+
+**Decision.** Close the overflow class across all three layers of @lionlang/ui. First, upgrade packages/ui/src/styles.css so .lion-ui-grid reflows automatically via repeat(auto-fit, minmax(min(100%, max(175px, calc((100% - (var(--ui-cols, 2) - 1) * var(--ui-gap, 0.9rem)) / var(--ui-cols, 2)))), 1fr)), .lion-ui-metric sets min-width: 0 and container-type: inline-size, and .lion-ui-metric-value uses fluid container-query font sizing clamp(0.95rem, 11cqi, 1.35rem) with overflow-wrap: anywhere. Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid. Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule.
+
+**Consequences.** Metric cards in multi-column grids never overflow their borders at any desktop, Studio split-pane, or mobile width; static verification flags unbreakable text exceeding a grid track's width budget with why provenance and kernel-checked SMT proofs; and the browser oracle deterministically catches any element whose content overflows its non-scrollable container or parent border.
+
+**Alternatives considered.**
+
+- Shorten EXPLOITABLE in cloud-iam-spof-auditor.json only. Patches a single string while leaving rigid grid tracks, unwrapped metric values, and both verification gaps intact for every future app.
+- Truncate metric values with text-overflow: ellipsis. Silently hides critical security and financial status text (such as EXPLOITABLE or UNSAT VERIFIED) instead of reflowing tracks and scaling typography legibly.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ui-grid-cell-overflow-proof-and-containment`: `responsive-grid-css-plus-static-cell-fit-proof-and-container-overflow-oracle`. "Close the overflow class across all three layers of @lionlang/ui. First, upgrade packages/ui/src/styles.css so .lion-ui-grid reflows automatically via repeat(auto-fit, minmax(min(100%, max(175px, calc((100% - (var(--ui-cols, 2) - 1) * var(--ui-gap, 0.9rem)) / var(--ui-cols, 2)))), 1fr)), .lion-ui-metric sets min-width: 0 and container-type: inline-size, and .lion-ui-metric-value uses fluid container-query font sizing clamp(0.95rem, 11cqi, 1.35rem) with overflow-wrap: anywhere. Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid. Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule."
+- Holds when Lion is run: `ui-responsive-grid-and-fluid-metric-css` exists. "First, upgrade packages/ui/src/styles.css so .lion-ui-grid reflows automatically via repeat(auto-fit, minmax(min(100%, max(175px, calc((100% - (var(--ui-cols, 2) - 1) * var(--ui-gap, 0.9rem)) / var(--ui-cols, 2)))), 1fr)), .lion-ui-metric sets min-width: 0 and container-type: inline-size, and .lion-ui-metric-value uses fluid container-query font sizing clamp(0.95rem, 11cqi, 1.35rem) with overflow-wrap: anywhere."
+- Holds when Lion is run: rule `ui-css-prevents-metric-card-overflow` holds. "First, upgrade packages/ui/src/styles.css so .lion-ui-grid reflows automatically via repeat(auto-fit, minmax(min(100%, max(175px, calc((100% - (var(--ui-cols, 2) - 1) * var(--ui-gap, 0.9rem)) / var(--ui-cols, 2)))), 1fr)), .lion-ui-metric sets min-width: 0 and container-type: inline-size, and .lion-ui-metric-value uses fluid container-query font sizing clamp(0.95rem, 11cqi, 1.35rem) with overflow-wrap: anywhere."
+- Holds when Lion is run: `ui-grid-cell-text-fit-proof` exists. "Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid."
+- Holds when Lion is run: rule `ui-verify-checks-grid-cell-text-fit` holds. "Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid."
+- Holds when Lion is run: `ui-oracle-container-overflow-rule` exists. "Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule."
+- Holds when Lion is run: rule `ui-oracle-checks-container-overflow` holds. "Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule."
+
 <a id="extract-transpiler-strict-mode-validation"></a>
 
 ## extract-transpiler-strict-mode-validation
@@ -6915,3 +7113,82 @@ Now: `retrace-only-affected-and-new-tests-via-map-changed`.
 Now: `refresh-mutations-and-enforce-monotonic-stale-ceiling-in-policy`.
 
 - 2026-12-02 `mutation-catalog-refresh-and-stale-ratchet`: `refresh-mutations-and-enforce-monotonic-stale-ceiling-in-policy` over `allow-unbounded-mutation-staleness`: "Refresh stale catalog mutations in `packages/metrics/src/mutations.ts` (bringing all `packages/core/src/modules/array.ts` mutations plus an `array/group-by` mutation and whitespace-drifted entries up to date with extracted TypeScript) and add a declarative monotonic `stale-mutation-ratchet` (`mutation_catalog` + `mutation_stale_ceiling`) in `policy/repo-invariants.json` and `packages/metrics/src/policy.ts` so no future commit can introduce a new stale mutation." (`transpiler-extract-guard-mutation-ratchet-and-incremental-reach.json`)
+
+<a id="ui-universal-overflow-containment-and-oracle-gate"></a>
+
+## ui-universal-overflow-containment-and-oracle-gate
+
+Now: `universal-css-containment-plus-datalog-stylesheet-proof-glyph-oracle-and-all-apps-gate`.
+
+- 2026-12-02 `ui-universal-overflow-containment-and-oracle-gate`: `universal-css-containment-plus-datalog-stylesheet-proof-glyph-oracle-and-all-apps-gate` over `per-class-css-allowlist-whack-a-mole`, `single-app-manual-browser-spot-check`: "Close the entire horizontal-overflow bug class permanently across four layers. First, enforce universal CSS containment in packages/ui/src/styles.css using zero-specificity :where([class*="lion-ui-"]) { box-sizing: border-box; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }, replace rigid .lion-ui-kv-grid with responsive auto-fit minimum tracks, use minmax(0, ...) in ui/split ratios, and add flex-wrap: wrap to all flex headers, summaries, and list rows. Second, add a formal Lion Datalog stylesheet verifier verifyUiStylesheet(css) in packages/ui/src/verify.ts proving universal text wrapping, universal min-width: 0, zero rigid multi-column grids, zero uncontained nowrap rules, and wrapping flex headers, while extending static ui_grid_cell_fit checking beyond ui/metric to ui/kv and general grid children. Third, upgrade BROWSER_SNAPSHOT_SCRIPT in packages/ui/src/oracle.ts from a partial selector list to a universal sweep over every visible DOM element and every visible text node via TreeWalker(SHOW_TEXT) and Range.getClientRects() feeding browser/element-overflows-container. Fourth, add an automated multi-app Playwright + Lion browser-oracle gate in packages/site-runtime/src/tests/browser-overflow.test.ts that renders all 19 apps in Studio 3-pane split (JSON open), standalone mobile 375px, and desktop 1280px with accordions expanded and tabs clicked, asserting zero container or viewport overflows." (`ui-universal-overflow-containment-and-oracle-gate.json`)
+
+<a id="ui-universal-overflow-containment-and-oracle-gate"></a>
+
+### Eliminate all UI text and container overflows permanently with universal CSS containment, static Datalog stylesheet proofs, universal text-glyph browser oracle, and an all-apps CI browser gate
+
+Recorded 2026-12-02 in `history/notes/ui-universal-overflow-containment-and-oracle-gate.json`.
+
+**Context.** After patching .lion-ui-metric overflow alone, a universal DOM and text-glyph audit across all 19 live Lion apps immediately exposed three additional real overflows: (1) p.lion-ui-proof-note.is-error in treasury-ledger-conservation and verified-escrow painting long JSON counterexample traces past card borders because overflow-wrap: anywhere was only listed on a small class allowlist; (2) dl.lion-ui-kv-grid in graph-as-code crushing 5 rigid columns to 49px on mobile 375px because .lion-ui-kv-grid still used rigid repeat(var(--ui-kv-cols), minmax(0, 1fr)); and (3) summary.lion-ui-accordion-summary in research-graph clipping span.lion-ui-badge on mobile because flex-wrap: wrap was missing. None of these were caught earlier because (a) CSS containment used fragile per-class allowlists instead of a universal rule, (b) static verification did not verify packages/ui/src/styles.css or non-metric grid/kv cells, (c) BROWSER_SNAPSHOT_SCRIPT only inspected a partial selector allowlist without checking painted text glyph rects via Range.getClientRects(), and (d) no automated test ran the browser oracle across all 19 apps and Studio 3-pane split.
+
+**Decision.** Close the entire horizontal-overflow bug class permanently across four layers. First, enforce universal CSS containment in packages/ui/src/styles.css using zero-specificity :where([class*="lion-ui-"]) { box-sizing: border-box; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }, replace rigid .lion-ui-kv-grid with responsive auto-fit minimum tracks, use minmax(0, ...) in ui/split ratios, and add flex-wrap: wrap to all flex headers, summaries, and list rows. Second, add a formal Lion Datalog stylesheet verifier verifyUiStylesheet(css) in packages/ui/src/verify.ts proving universal text wrapping, universal min-width: 0, zero rigid multi-column grids, zero uncontained nowrap rules, and wrapping flex headers, while extending static ui_grid_cell_fit checking beyond ui/metric to ui/kv and general grid children. Third, upgrade BROWSER_SNAPSHOT_SCRIPT in packages/ui/src/oracle.ts from a partial selector list to a universal sweep over every visible DOM element and every visible text node via TreeWalker(SHOW_TEXT) and Range.getClientRects() feeding browser/element-overflows-container. Fourth, add an automated multi-app Playwright + Lion browser-oracle gate in packages/site-runtime/src/tests/browser-overflow.test.ts that renders all 19 apps in Studio 3-pane split (JSON open), standalone mobile 375px, and desktop 1280px with accordions expanded and tabs clicked, asserting zero container or viewport overflows.
+
+**Consequences.** No existing or future .lion-ui-* component can paint uncontained text past its card border; any stylesheet regression (rigid grid, uncontained nowrap, missing universal containment, non-wrapping flex bar) fails Lion Datalog verification at test/build time; the browser oracle inspects every element and painted text glyph rather than a hardcoded selector allowlist; and the automated 19-app browser test blocks any future overflow before commit.
+
+**Alternatives considered.**
+
+- Add .lion-ui-proof-note and .lion-ui-kv-value to the existing per-class overflow-wrap allowlist. Leaves the whack-a-mole pattern intact so the next new or unvisited component will overflow again.
+- Check only a single representative app in Playwright manually. Missed real overflows in treasury-ledger-conservation, verified-escrow, graph-as-code, and research-graph.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ui-universal-overflow-containment-and-oracle-gate`: `universal-css-containment-plus-datalog-stylesheet-proof-glyph-oracle-and-all-apps-gate`. "Close the entire horizontal-overflow bug class permanently across four layers. First, enforce universal CSS containment in packages/ui/src/styles.css using zero-specificity :where([class*="lion-ui-"]) { box-sizing: border-box; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }, replace rigid .lion-ui-kv-grid with responsive auto-fit minimum tracks, use minmax(0, ...) in ui/split ratios, and add flex-wrap: wrap to all flex headers, summaries, and list rows. Second, add a formal Lion Datalog stylesheet verifier verifyUiStylesheet(css) in packages/ui/src/verify.ts proving universal text wrapping, universal min-width: 0, zero rigid multi-column grids, zero uncontained nowrap rules, and wrapping flex headers, while extending static ui_grid_cell_fit checking beyond ui/metric to ui/kv and general grid children. Third, upgrade BROWSER_SNAPSHOT_SCRIPT in packages/ui/src/oracle.ts from a partial selector list to a universal sweep over every visible DOM element and every visible text node via TreeWalker(SHOW_TEXT) and Range.getClientRects() feeding browser/element-overflows-container. Fourth, add an automated multi-app Playwright + Lion browser-oracle gate in packages/site-runtime/src/tests/browser-overflow.test.ts that renders all 19 apps in Studio 3-pane split (JSON open), standalone mobile 375px, and desktop 1280px with accordions expanded and tabs clicked, asserting zero container or viewport overflows."
+- Holds when Lion is run: `ui-universal-css-containment` exists. "First, enforce universal CSS containment in packages/ui/src/styles.css using zero-specificity :where([class*="lion-ui-"]) { box-sizing: border-box; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }, replace rigid .lion-ui-kv-grid with responsive auto-fit minimum tracks, use minmax(0, ...) in ui/split ratios, and add flex-wrap: wrap to all flex headers, summaries, and list rows."
+- Holds when Lion is run: rule `ui-css-enforces-universal-containment` holds. "First, enforce universal CSS containment in packages/ui/src/styles.css using zero-specificity :where([class*="lion-ui-"]) { box-sizing: border-box; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }, replace rigid .lion-ui-kv-grid with responsive auto-fit minimum tracks, use minmax(0, ...) in ui/split ratios, and add flex-wrap: wrap to all flex headers, summaries, and list rows."
+- Holds when Lion is run: `ui-static-stylesheet-containment-proof` exists. "Second, add a formal Lion Datalog stylesheet verifier verifyUiStylesheet(css) in packages/ui/src/verify.ts proving universal text wrapping, universal min-width: 0, zero rigid multi-column grids, zero uncontained nowrap rules, and wrapping flex headers, while extending static ui_grid_cell_fit checking beyond ui/metric to ui/kv and general grid children."
+- Holds when Lion is run: rule `ui-verify-proves-stylesheet-containment` holds. "Second, add a formal Lion Datalog stylesheet verifier verifyUiStylesheet(css) in packages/ui/src/verify.ts proving universal text wrapping, universal min-width: 0, zero rigid multi-column grids, zero uncontained nowrap rules, and wrapping flex headers, while extending static ui_grid_cell_fit checking beyond ui/metric to ui/kv and general grid children."
+- Holds when Lion is run: `ui-universal-browser-glyph-oracle` exists. "Third, upgrade BROWSER_SNAPSHOT_SCRIPT in packages/ui/src/oracle.ts from a partial selector list to a universal sweep over every visible DOM element and every visible text node via TreeWalker(SHOW_TEXT) and Range.getClientRects() feeding browser/element-overflows-container."
+- Holds when Lion is run: rule `ui-oracle-sweeps-all-elements-and-glyphs` holds. "Third, upgrade BROWSER_SNAPSHOT_SCRIPT in packages/ui/src/oracle.ts from a partial selector list to a universal sweep over every visible DOM element and every visible text node via TreeWalker(SHOW_TEXT) and Range.getClientRects() feeding browser/element-overflows-container."
+- Holds when Lion is run: `site-all-apps-browser-overflow-gate` exists. "Fourth, add an automated multi-app Playwright + Lion browser-oracle gate in packages/site-runtime/src/tests/browser-overflow.test.ts that renders all 19 apps in Studio 3-pane split (JSON open), standalone mobile 375px, and desktop 1280px with accordions expanded and tabs clicked, asserting zero container or viewport overflows."
+- Holds when Lion is run: rule `site-tests-gate-all-apps-for-overflow` holds. "Fourth, add an automated multi-app Playwright + Lion browser-oracle gate in packages/site-runtime/src/tests/browser-overflow.test.ts that renders all 19 apps in Studio 3-pane split (JSON open), standalone mobile 375px, and desktop 1280px with accordions expanded and tabs clicked, asserting zero container or viewport overflows."
+
+<a id="reach-trace-timeout-scaling"></a>
+
+## reach-trace-timeout-scaling
+
+Now: `scale-timeouts-only-under-v8-reach-tracing`.
+
+- 2026-12-02 `reach-trace-timeout-scaling`: `scale-timeouts-only-under-v8-reach-tracing` over `raise-normal-test-timeouts-permanently`: "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs)." (`trace-timeout-scaling-and-regen-convergence.json`)
+
+<a id="trace-timeout-scaling-and-regen-convergence"></a>
+
+### V8 reach-trace timeout scaling and single-command regen history convergence
+
+Recorded 2026-12-02 in `history/notes/trace-timeout-scaling-and-regen-convergence.json`.
+
+**Context.** Running `bun run affected --map` and `bun run regen --resolve-generated` after landing `dev-ergonomics-friction-fixes` surfaced two remaining tooling friction points: (1) V8 precise-coverage tracing in `packages/metrics/src/reach-trace.ts` adds ~2-3x overhead to 200-300-run property suites (`packages/history/src/tests/research.test.ts` and `packages/metrics/src/tests/research-skill.test.ts`), hitting vitest's fixed `testTimeout` (120 s) and per-test `timeout: 60_000` caps so `refusedMap` aborts map generation even though all normal tests pass; and (2) during merges where `docs/changelog.html` template structure changed across branches, `bun run regen --resolve-generated` ran `history write`, which evaluated doc-navigation probes against the pre-merge `docs/changelog.html` before overwriting it and exited non-zero, requiring a manual second `history write` pass to reach the fixed point.
+
+**Decision.** Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs). Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`.
+
+**Consequences.** `bun run affected --map` completes reliably across all packages under V8 coverage instrumentation without weakening normal test timeouts, and `bun run regen --resolve-generated` converges changelog/decision outputs in a single command even when self-referencing doc probes inspect `docs/changelog.html`, while still failing fast on any real history violation.
+
+**Alternatives considered.**
+
+- Raise normal test timeouts permanently across `vitest.config.ts` and `research-skill.test.ts`. Permanently inflating normal test timeouts delays detection of genuine infinite loops or regressions in regular `bun run test` runs; scaling only when `LION_TRACE_TIMEOUT_SCALE` is set by `traceVitest` keeps normal runs strict.
+- Unconditionally run `history write` twice inside `bun run regen`. Running `history write` twice unconditionally wastes time on every normal `bun run regen`; checking whether `HISTORY_OUTPUT_FILES` actually changed on a non-zero exit triggers a convergence pass only when needed.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `reach-trace-timeout-scaling`: `scale-timeouts-only-under-v8-reach-tracing`. "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs)."
+- Stated, not checked by running Lion: decided `regen-history-convergence-pass`: `conditional-single-convergence-retry-when-history-outputs-changed`. "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`."
+- Holds when Lion is run: rule `reach-trace-scales-vitest-timeouts` holds. "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs)."
+- Holds when Lion is run: rule `regen-converges-history-write-in-one-command` holds. "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`."
+- Holds when Lion is run: `reach-trace-timeout-scaling` is `scaled`. "Scale vitest `testTimeout` and `hookTimeout` in `packages/metrics/src/reach.ts` via a pure `scaledTraceTimeout` helper (`TRACE_TIMEOUT_SCALE = 4`, floor `360_000 ms`) and pass `LION_TRACE_TIMEOUT_SCALE` in `traceVitest`'s environment, with `packages/metrics/src/tests/research-skill.test.ts` multiplying its explicit per-test timeouts by `LION_TRACE_TIMEOUT_SCALE` (defaulting to `1` during normal test runs)."
+- Holds when Lion is run: `regen-history-convergence` is `convergent`. "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`."
+
+<a id="regen-history-convergence-pass"></a>
+
+## regen-history-convergence-pass
+
+Now: `conditional-single-convergence-retry-when-history-outputs-changed`.
+
+- 2026-12-02 `regen-history-convergence-pass`: `conditional-single-convergence-retry-when-history-outputs-changed` over `unconditional-double-history-write`: "Add a pure `shouldRetryHistoryWrite` helper and `HISTORY_OUTPUT_FILES` list in `packages/metrics/src/regen.ts` so `packages/metrics/regen.ts` runs at most one convergence pass of `history write` when the first pass exited non-zero while mutating `CHANGELOG.md`, `DECISIONS.md`, or `docs/changelog.html`." (`trace-timeout-scaling-and-regen-convergence.json`)

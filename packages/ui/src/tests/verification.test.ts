@@ -2,6 +2,8 @@
  * Property-based tests for Lion's Formal UI/UX Verification, Skills,
  * Proof-Gated Compilers, and Generic Browser Oracle (`@lionlang/ui`).
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { verifyProofEnvelope } from "@lionlang/core/logic/envelope";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -33,6 +35,9 @@ import {
   type InteractionFlowSpec,
   synthesizeResponsiveLayout,
   type UiUxSpec,
+  verifyGridCellFitSmt,
+  verifyUiStylesheet,
+  verifyUiTree,
   verifyUiUx,
 } from "../verify.ts";
 
@@ -977,6 +982,197 @@ describe("@lionlang/ui/verify formal properties", () => {
       }),
     RUNS_SOLVER
   );
+
+  it.effect.prop(
+    "catches grid-cell metric text overflow across both cols and columns props via Datalog",
+    {
+      cols: int(2, 5),
+      containerWidth: pick([560, 640, 900] as const),
+      propKey: pick(["cols", "columns"] as const),
+      rigid: pick([false, true] as const),
+      tokenLen: int(5, 22),
+    },
+    ({ cols, containerWidth, propKey, rigid, tokenLen }) =>
+      Effect.gen(function* () {
+        const token = "X".repeat(tokenLen);
+        const tree: UiNode = {
+          $ui: "stack",
+          children: [
+            {
+              $ui: "heading",
+              children: ["Audit"],
+              props: { id: "h1", level: 1 },
+            },
+            {
+              $ui: "grid",
+              children: Array.from({ length: cols }, (_, i) => ({
+                $ui: "metric" as const,
+                children: [],
+                props: {
+                  id: `kpi-${i}`,
+                  label: `Metric ${i}`,
+                  value: i === 0 ? token : "OK",
+                },
+              })),
+              props: {
+                gap: "md",
+                id: "kpi-grid",
+                [propKey]: cols,
+                ...(rigid ? { rigid: true } : {}),
+              },
+            },
+          ],
+          props: { id: "root" },
+        };
+
+        const result = yield* verifyUiTree(tree, {
+          budgets: {
+            gridMinTrackPx: 175,
+            minGridContainerWidth: containerWidth,
+          },
+          id: "grid-fit-prop",
+        });
+
+        const charPx = rigid ? 13 : 9.5;
+        const requiredPx = Math.ceil(tokenLen * charPx) + 36;
+        const equalTrackPx = Math.floor(
+          (containerWidth - (cols - 1) * 14) / cols
+        );
+        const availablePx = rigid ? equalTrackPx : Math.max(175, equalTrackPx);
+        const expectedOverflow = requiredPx > availablePx;
+
+        const match = result.violations.find(
+          (v) => v.rule === "layout/grid-cell-text-overflow"
+        );
+        expect(match !== undefined).toBe(expectedOverflow);
+        if (expectedOverflow) {
+          expect(match?.nodeId).toBe("kpi-0");
+          expect(match?.why).toBeDefined();
+        }
+      }),
+    RUNS_FAST
+  );
+
+  it.effect.prop(
+    "verifyGridCellFitSmt proves or refutes cell text fit across all container widths",
+    {
+      columns: int(2, 4),
+      longestTokenChars: int(6, 20),
+      minTrackPx: pick([0, 140, 175, 220] as const),
+      viewportMin: pick([320, 600, 960] as const),
+    },
+    ({ columns, longestTokenChars, minTrackPx, viewportMin }) =>
+      Effect.gen(function* () {
+        const gap = 14;
+        const charWidthPx = minTrackPx > 0 ? 9.5 : 13;
+        const cardPaddingPx = 36;
+        const res = yield* verifyGridCellFitSmt({
+          cardPaddingPx,
+          charWidthPx,
+          columns,
+          gap,
+          longestTokenChars,
+          minTrackPx,
+          viewportMax: 1920,
+          viewportMin,
+        });
+
+        const requiredPx =
+          Math.ceil(longestTokenChars * charWidthPx) + cardPaddingPx;
+        const totalGap = (columns - 1) * gap;
+        const expectedProved =
+          minTrackPx > 0
+            ? viewportMin >= requiredPx &&
+              (minTrackPx >= requiredPx ||
+                viewportMin - totalGap >= columns * requiredPx)
+            : viewportMin - totalGap >= columns * requiredPx;
+
+        expect(res.proved).toBe(expectedProved);
+        if (expectedProved) {
+          expect(res.kernelValid).toBe(true);
+        } else {
+          const w = Number(
+            (res.counterexample as Record<string, unknown> | undefined)?.w
+          );
+          expect(Number.isFinite(w)).toBe(true);
+          expect(w).toBeGreaterThanOrEqual(viewportMin);
+          expect(w).toBeLessThanOrEqual(1920);
+        }
+      }),
+    RUNS_SOLVER
+  );
+
+  it.effect.prop(
+    "verifyUiStylesheet proves universal containment and catches CSS overflow defects with why provenance",
+    {
+      missingUniversalMinW: pick([false, true] as const),
+      missingUniversalWrap: pick([false, true] as const),
+      nonWrappingHeader: pick([false, true] as const),
+      rigidGrid: pick([false, true] as const),
+      uncontainedNowrap: pick([false, true] as const),
+    },
+    ({
+      missingUniversalMinW,
+      missingUniversalWrap,
+      nonWrappingHeader,
+      rigidGrid,
+      uncontainedNowrap,
+    }) =>
+      Effect.gen(function* () {
+        const css = `
+          :where([class*="lion-ui-"]) {
+            ${missingUniversalMinW ? "" : "min-width: 0;"}
+            ${missingUniversalWrap ? "" : "overflow-wrap: anywhere;"}
+          }
+          .lion-ui-kv-grid {
+            display: grid;
+            grid-template-columns: ${
+              rigidGrid
+                ? "repeat(var(--ui-kv-cols, 2), minmax(0, 1fr))"
+                : "repeat(auto-fit, minmax(min(100%, 135px), 1fr))"
+            };
+          }
+          .lion-ui-proof-note {
+            white-space: ${uncontainedNowrap ? "nowrap" : "normal"};
+          }
+          .lion-ui-accordion-summary {
+            display: flex;
+            ${nonWrappingHeader ? "" : "flex-wrap: wrap;"}
+          }
+        `;
+        const res = yield* verifyUiStylesheet(css);
+        const rules = new Set(res.violations.map((v) => v.rule));
+        expect(rules.has("css/missing-universal-text-containment")).toBe(
+          missingUniversalWrap
+        );
+        expect(rules.has("css/missing-universal-min-width-zero")).toBe(
+          missingUniversalMinW
+        );
+        expect(rules.has("css/rigid-multi-column-grid")).toBe(rigidGrid);
+        expect(rules.has("css/uncontained-nowrap-text")).toBe(
+          uncontainedNowrap
+        );
+        expect(rules.has("css/non-wrapping-flex-header")).toBe(
+          nonWrappingHeader
+        );
+        for (const v of res.violations) {
+          expect(v.why).toBeDefined();
+        }
+      }),
+    RUNS_FAST
+  );
+
+  it.effect(
+    "built-in @lionlang/ui styles.css passes formal Lion Datalog containment verification",
+    () =>
+      Effect.gen(function* () {
+        const cssPath = join(import.meta.dirname, "../styles.css");
+        const css = readFileSync(cssPath, "utf8");
+        const res = yield* verifyUiStylesheet(css);
+        expect(res.violations).toEqual([]);
+        expect(res.passed).toBe(true);
+      })
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -1458,5 +1654,63 @@ describe("@lionlang/ui/oracle browser physics & trace conformance properties", (
         );
       }),
     { arbitrary: { runs: 16 } }
+  );
+
+  it.effect.prop(
+    "detects child elements overflowing their parent or card container via Lion Datalog",
+    {
+      boxWidth: int(100, 240),
+      clientWidth: int(120, 200),
+      parentRightOffset: int(-40, 60),
+      scrollDelta: int(-20, 48),
+      visible: pick([true, false] as const),
+    },
+    ({ boxWidth, clientWidth, parentRightOffset, scrollDelta, visible }) =>
+      Effect.gen(function* () {
+        const spec = makeValidSpec("oracle-container-overflow");
+        const boxX = 24;
+        const scrollWidth = Math.max(0, clientWidth + scrollDelta);
+        const parentRight = boxX + boxWidth + parentRightOffset;
+        const snapshot: BrowserSnapshot = {
+          activeElementId: null,
+          horizontalOverflow: false,
+          id: "snap-overflow",
+          nodes: [
+            {
+              box: { height: 28, width: boxWidth, x: boxX, y: 40 },
+              clientWidth,
+              disabled: false,
+              fontSize: 18,
+              id: "metric-val",
+              inOpenDialog: false,
+              interactive: false,
+              name: "EXPLOITABLE",
+              occluded: false,
+              parentRight,
+              role: "text",
+              scrollWidth,
+              tag: "div",
+              visible,
+              zIndex: 1,
+            },
+          ],
+          openDialogIds: [],
+          viewport: { height: 800, width: 1024 },
+        };
+
+        const report = yield* verifyBrowserSnapshots(spec, [snapshot]);
+        const expectedOverflow =
+          visible &&
+          (scrollWidth > clientWidth + 1 || boxX + boxWidth > parentRight + 1);
+        const match = report.violations.find(
+          (v) => v.rule === "browser/element-overflows-container"
+        );
+        expect(match !== undefined).toBe(expectedOverflow);
+        if (expectedOverflow) {
+          expect(match?.nodeId).toBe("metric-val");
+          expect(match?.why).toBeDefined();
+        }
+      }),
+    RUNS_FAST
   );
 });

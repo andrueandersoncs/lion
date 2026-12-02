@@ -11,8 +11,9 @@ import { ConflictError, LogicError } from "@/errors/evaluation";
 import { run, type RunOptions, runWithMetrics } from "@/evaluation/evaluate";
 import { countBaseFacts, type DatabasePermissions, type ExecutionLimits, type ExecutionMetrics } from "@/evaluation/sandbox";
 import { decodeWire, encodeWire, stringifyWire } from "@/evaluation/wire";
-import { copyOf, LogicDatabase } from "@/logic/database";
+import { copyOf, exciseDatabase, type ExcisionRecord, listenDatabase, LogicDatabase, type TxDatom, type TxReport } from "@/logic/database";
 import { entryInRange, forkedCheckpointCap, forkedOverlayAfter, forkedParentReadCap, hasRevisionConflict, shouldReadOverlay } from "@/logic/journal-kernel";
+import type { Tuple } from "@/logic/model";
 import { type BlockStore, loadDatabaseFromProlly, MemoryBlockStore, type ProllyNode, type ProllyRoot, snapshotDatabaseToProlly } from "@/logic/prolly";
 import { loadDatabase, saveDatabase } from "@/logic/snapshot";
 import type { EvaluationError } from "@/types/evaluation";
@@ -70,6 +71,10 @@ export interface JournalStore {
     afterRevision: number,
     upToRevision?: number
   ) => Effect.Effect<readonly JournalEntry[], LogicError>;
+  /** Optional physical excision hook: purges prior WAL entries and checkpoints and installs a scrubbed post-excision checkpoint. */
+  readonly replaceHistory?: (
+    checkpoint: JournalCheckpoint
+  ) => Effect.Effect<void, LogicError>;
   readonly saveCheckpoint: (
     checkpoint: JournalCheckpoint
   ) => Effect.Effect<void, LogicError>;
@@ -92,6 +97,8 @@ export interface CommitResult {
   readonly entry: JournalEntry | undefined;
   readonly metrics: ExecutionMetrics;
   readonly revision: number;
+  readonly touchedRelations: readonly string[];
+  readonly txData: readonly TxDatom[];
   readonly value: unknown;
 }
 
@@ -141,7 +148,11 @@ const applyJournalEntries = (entries: readonly JournalEntry[], environment: Reco
   let lastRevision: number | undefined;
   for (const entry of entries) {
     const program = yield* decodeWire(entry.program);
-    yield* run(program, environment, { database });
+    const priorMeta = database.pendingTxMeta;
+    database.pendingTxMeta = entry.meta;
+    yield* (run(program, environment, { database })).pipe(Effect.ensuring(Effect.sync((() => {
+  database.pendingTxMeta = priorMeta;
+}))));
     if ((idempotency !== undefined) && (entry.idempotencyKey !== undefined)) {
       (idempotency).set(entry.idempotencyKey, { "programWire": JSON.stringify(entry.program), "result": entry.result, "revision": entry.revision });
     }
@@ -214,6 +225,14 @@ export class MemoryJournalStore implements JournalStore {
   saveCheckpoint(checkpoint: JournalCheckpoint): Effect.Effect<void, LogicError> {
     return Effect.sync((() => {
   this.checkpoints.push(checkpoint);
+}));
+  }
+
+  replaceHistory(checkpoint: JournalCheckpoint): Effect.Effect<void, LogicError> {
+    return Effect.sync((() => {
+  this.entries.length = 0;
+  this.checkpoints.length = 0;
+  return this.checkpoints.push(checkpoint);
 }));
   }
 }
@@ -408,7 +427,7 @@ export class JournaledDatabase extends JournalView {
       return Effect.fail(new ConflictError({ "actual": this._revision, "expected": prior.revision, "message": `Idempotency key "${idempotencyKey}" was already committed with a different program at revision ${prior.revision}.` }));
     }
     const totalFacts = countBaseFacts(this._database);
-    return Effect.map(decodeWire(prior.result), ((value) => ({ "changed": false, "deduplicated": true, "entry": undefined, "metrics": { "durationMs": 0, "steps": 0, totalFacts }, "revision": prior.revision, value })));
+    return Effect.map(decodeWire(prior.result), ((value) => ({ "changed": false, "deduplicated": true, "entry": undefined, "metrics": { "durationMs": 0, "steps": 0, totalFacts }, "revision": prior.revision, "touchedRelations": [], "txData": [], value })));
   }
 
   private replayWithPending(pendingEntries: readonly JournalEntry[]): Effect.Effect<void, EvaluationError> {
@@ -451,7 +470,21 @@ export class JournaledDatabase extends JournalView {
     return { "exit": pre };
   }
   const dbRevBefore = this._database.revision;
+  const collectedTxData: TxDatom[] = [];
+  const collectedTouched = new Set<string>();
+  const stopListen = listenDatabase(this._database, ((report) => {
+  for (const datom of report.txData) {
+    collectedTxData.push(datom);
+  }
+  for (const rel of report.touched) {
+    collectedTouched.add(rel);
+  }
+}));
+  const priorMeta = this._database.pendingTxMeta;
+  this._database.pendingTxMeta = opts.meta;
   const outcome = yield* Effect.exit(runWithMetrics(program, this.environment, buildRunOptions(this._database, opts)));
+  this._database.pendingTxMeta = priorMeta;
+  stopListen();
   if (Exit.isFailure(outcome)) {
     if (this._database.revision !== dbRevBefore) {
       yield* this.replayWithPending(pendingEntries);
@@ -461,11 +494,11 @@ export class JournaledDatabase extends JournalView {
   const { metrics, value } = outcome.value;
   if (this._database.revision === dbRevBefore) {
     recordIdempotent(pendingIdempotency, opts.idempotencyKey, programWire, encodeWire(value), baseRev);
-    return { "exit": Exit.succeed({ "changed": false, "entry": undefined, metrics, "revision": baseRev, value }) };
+    return { "exit": Exit.succeed({ "changed": false, "entry": undefined, metrics, "revision": baseRev, "touchedRelations": [], "txData": [], value }) };
   }
   const { encodedResult, entry } = buildJournalEntry(baseRev, program, value, opts);
   recordIdempotent(pendingIdempotency, opts.idempotencyKey, programWire, encodedResult, entry.revision);
-  return { entry, "exit": Exit.succeed({ "changed": true, entry, metrics, "revision": entry.revision, value }) };
+  return { entry, "exit": Exit.succeed({ "changed": true, entry, metrics, "revision": entry.revision, "touchedRelations": ([...(collectedTouched)]).sort(), "txData": collectedTxData, value }) };
 });
   }
 
@@ -561,6 +594,43 @@ export class JournaledDatabase extends JournalView {
   }
   const expectedRevision = options.requireBaseRevision === false ? undefined : branch.baseRevision;
   return yield* this.commit(combined, { ...((expectedRevision === undefined ? {  } : { expectedRevision })), ...((options.limits === undefined ? {  } : { "limits": options.limits })), ...((options.meta === undefined ? {  } : { "meta": options.meta })), ...((options.permissions === undefined ? {  } : { "permissions": options.permissions })) });
+});
+  }
+
+  /** Subscribes a listener to structured `TxReport` deltas emitted after each committed fact change. Returns an unsubscribe callback. */
+  listen(listener: (report: TxReport) => void): () => void {
+    return listenDatabase(this._database, listener);
+  }
+
+  /** Performs audit-preserving physical excision: permanently scrubs matching facts from the live database, `txLog`, WAL entries, and checkpoints while recording an un-excisable `ExcisionRecord`. */
+  excise(predicate: (datom: { readonly relation: string; readonly tuple: Tuple; readonly tx?: number }) => boolean, reason?: string): Effect.Effect<ExcisionRecord, LogicError> {
+    return Effect.gen({ self: this }, function* () {
+  const record = yield* exciseDatabase(this._database, predicate, reason);
+  this._revision += 1;
+  this._merkle.invalidate();
+  const isBound = (name: string) => Object.hasOwn(this.environment, name);
+  let checkpoint: JournalCheckpoint;
+  if (this.store.blockStore === undefined) {
+    {
+      const snapshot = yield* saveDatabase(this._database, { isBound });
+      checkpoint = { "revision": this._revision, "snapshot": encodeWire(snapshot), "timestampMs": Date.now() };
+    }
+  } else {
+    {
+      const prollyRoot = yield* snapshotDatabaseToProlly(this._database, this.store.blockStore, { isBound });
+      checkpoint = { prollyRoot, "revision": this._revision, "timestampMs": Date.now() };
+    }
+  }
+  if (this.store.replaceHistory !== undefined) {
+    {
+      yield* this.store.replaceHistory(checkpoint);
+    }
+  } else {
+    {
+      yield* this.store.saveCheckpoint(checkpoint);
+    }
+  }
+  return record;
 });
   }
 }

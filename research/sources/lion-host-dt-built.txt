@@ -1,0 +1,7 @@
+Lion Datomic/DataScript post-build host probe at commit efba3a0 (@lionlang/core 0.25.0, @lionlang/cli 0.24.0), 2026-12-02.
+
+== relation-scoped watchQuery & listen() TxReport
+Scoped watchQuery({ relations: ["item"] }): after 2 unrelated audit commits, ask() calls=1, onChange notifications=0, listen() TxReport count=2
+
+== audit-preserving physical excision
+jdb.excise(): excisedCount=2, reason="GDPR right to erasure", piiStillInWal=false, db/excisions count=1

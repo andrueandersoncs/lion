@@ -16,7 +16,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
-import { ownEnvironment, readHistory, WORKING_TREE } from "../git.ts";
+import {
+  ownEnvironment,
+  readHistory,
+  WORKING_TREE,
+  workingTreeParents,
+} from "../git.ts";
 
 const NAMES = ["a", "b", "c", "d"];
 
@@ -300,5 +305,71 @@ describe("git run for a folder, inside a git hook", () => {
       rmSync(decoy.root, { force: true, recursive: true });
     },
     { arbitrary: { runs: 20 }, timeout: 300_000 }
+  );
+
+  it.prop(
+    "readHistory includes commits and added files from both HEAD and MERGE_HEAD during an in-progress merge",
+    {
+      branchCommits: int(1, 3),
+      mainCommits: int(1, 3),
+    },
+    ({ branchCommits, mainCommits }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-history-merge-"));
+      try {
+        git(root, "init", "-b", "main");
+        git(root, "config", "user.name", "Test");
+        git(root, "config", "user.email", "test@example.com");
+        mkdirSync(join(root, "history/notes"), { recursive: true });
+        writeFileSync(join(root, "history/notes/base.json"), '{"base":1}\n');
+        git(root, "add", "-A");
+        git(root, "commit", "-m", "chore: base");
+
+        git(root, "checkout", "-b", "feature");
+        const featureHashes: string[] = [];
+        for (let i = 0; i < branchCommits; i += 1) {
+          writeFileSync(
+            join(root, `history/notes/feat-${i}.json`),
+            `{"feat":${i}}\n`
+          );
+          git(root, "add", "-A");
+          git(root, "commit", "-m", `feat: branch ${i}`);
+          featureHashes.push(git(root, "rev-parse", "HEAD"));
+        }
+
+        git(root, "checkout", "main");
+        const mainHashes: string[] = [];
+        for (let i = 0; i < mainCommits; i += 1) {
+          writeFileSync(
+            join(root, `history/notes/main-${i}.json`),
+            `{"main":${i}}\n`
+          );
+          git(root, "add", "-A");
+          git(root, "commit", "-m", `feat: main ${i}`);
+          mainHashes.push(git(root, "rev-parse", "HEAD"));
+        }
+
+        // Start a merge without committing so MERGE_HEAD is active
+        git(root, "merge", "--no-commit", "--no-ff", "feature");
+        const headHash = mainHashes.at(-1) as string;
+        const mergeHead = featureHashes.at(-1) as string;
+
+        const history = readHistory(root, "history");
+        const hashes = new Set(history.commits.map((c) => c.hash));
+        for (const h of [...mainHashes, ...featureHashes]) {
+          expect(hashes.has(h)).toBe(true);
+        }
+        const wt = history.commits.find((c) => c.hash === WORKING_TREE);
+        expect(wt?.parents).toEqual(workingTreeParents(headHash, mergeHead));
+        expect(history.added.get("history/notes/feat-0.json")).toBe(
+          featureHashes[0]
+        );
+        expect(history.added.get("history/notes/main-0.json")).toBe(
+          mainHashes[0]
+        );
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 6 }, timeout: 60_000 }
   );
 });

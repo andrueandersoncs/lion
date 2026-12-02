@@ -2,10 +2,11 @@
 // reached when it last ran, and runs them.
 //
 //   bun run affected --map           run every package's tests once, traced,
-//                                    and write out/reach/map.json
+//                                    and write out/reach/map.json + shared map
 //   bun run affected --map --changed incrementally re-trace only test files
 //                                    affected by changes since the map's commit
 //                                    (or --against <ref>) and merge into the map
+//   bun run affected --status        show local and shared reach map status
 //   bun run affected                 the test files and mutations the working
 //                                    tree's changes since HEAD can reach, and
 //                                    the rules of the project record they
@@ -50,6 +51,7 @@ import {
   filesAt,
   mapReach,
   mapReachChanged,
+  reachMapStatus,
   readMap,
   readRawMap,
   testFiles,
@@ -507,6 +509,23 @@ const refreshMapChanged = async () => {
 };
 
 const main = async () => {
+  if (args.flag("status")) {
+    const status = reachMapStatus();
+    const describe = (
+      label: string,
+      info: ReturnType<typeof reachMapStatus>["local"]
+    ) =>
+      info === undefined
+        ? `  ${label}: none`
+        : `  ${label}: ${info.path} (commit ${info.commit.slice(0, 7)}, ${info.testCount} tests, updated ${new Date(info.mtimeMs).toISOString()})`;
+    console.log(`Reach map status (active: ${status.active})`);
+    console.log(describe("local", status.local));
+    console.log(describe("shared", status.shared));
+    if (status.active === "none") {
+      process.exitCode = 1;
+    }
+    return;
+  }
   if (args.flag("map")) {
     if (args.flag("changed")) {
       await refreshMapChanged();

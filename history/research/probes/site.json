@@ -64,7 +64,7 @@
                   ],
                   [
                     "quote",
-                    "<script type=\"module\" src=\"ui-stage.js?v="
+                    "<script type=\"module\" src=\"script.js?v="
                   ]
                 ]
               ],
@@ -140,7 +140,7 @@
             ],
             [
               "quote",
-              "<script type=\"module\" src=\"ui-stage.js?v="
+              "<script type=\"module\" src=\"script.js?v="
             ]
           ]
         ],

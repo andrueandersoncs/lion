@@ -1,0 +1,100 @@
+{
+  "title": "Close UI grid-cell text overflow with responsive CSS containment, static Datalog/SMT cell-fit proofs, and browser container-overflow oracle verification",
+  "context": "In narrow containers such as Lion Studio's split preview pane, rigid multi-column ui/grid tracks (repeat(N, minmax(0, 1fr))) crushed ui/metric cards below 140px while fixed 1.35rem monospace values like EXPLOITABLE overflowed the card border. Neither build-time verification nor the browser oracle caught this because verifyUiProgram did not automatically check ui/grid cell text widths against track widths, packages/ui/src/styles.css omitted min-width: 0 and overflow-wrap on .lion-ui-metric/.lion-ui-metric-value, and packages/ui/src/oracle.ts checked only viewport overflow rather than element-clips-container overflow.",
+  "decision": "Close the overflow class across all three layers of @lionlang/ui. First, upgrade packages/ui/src/styles.css so .lion-ui-grid reflows automatically via repeat(auto-fit, minmax(min(100%, max(175px, calc((100% - (var(--ui-cols, 2) - 1) * var(--ui-gap, 0.9rem)) / var(--ui-cols, 2)))), 1fr)), .lion-ui-metric sets min-width: 0 and container-type: inline-size, and .lion-ui-metric-value uses fluid container-query font sizing clamp(0.95rem, 11cqi, 1.35rem) with overflow-wrap: anywhere. Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid. Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule.",
+  "consequences": "Metric cards in multi-column grids never overflow their borders at any desktop, Studio split-pane, or mobile width; static verification flags unbreakable text exceeding a grid track's width budget with why provenance and kernel-checked SMT proofs; and the browser oracle deterministically catches any element whose content overflows its non-scrollable container or parent border.",
+  "alternatives": [
+    {
+      "option": "Shorten EXPLOITABLE in cloud-iam-spof-auditor.json only",
+      "rejected": "Patches a single string while leaving rigid grid tracks, unwrapped metric values, and both verification gaps intact for every future app."
+    },
+    {
+      "option": "Truncate metric values with text-overflow: ellipsis",
+      "rejected": "Silently hides critical security and financial status text (such as EXPLOITABLE or UNSAT VERIFIED) instead of reflowing tracks and scaling typography legibly."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Close the overflow class across all three layers of @lionlang/ui. First, upgrade packages/ui/src/styles.css so .lion-ui-grid reflows automatically via repeat(auto-fit, minmax(min(100%, max(175px, calc((100% - (var(--ui-cols, 2) - 1) * var(--ui-gap, 0.9rem)) / var(--ui-cols, 2)))), 1fr)), .lion-ui-metric sets min-width: 0 and container-type: inline-size, and .lion-ui-metric-value uses fluid container-query font sizing clamp(0.95rem, 11cqi, 1.35rem) with overflow-wrap: anywhere. Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid. Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule.",
+      "says": {
+        "decision": "ui-grid-cell-overflow-proof-and-containment",
+        "chose": "responsive-grid-css-plus-static-cell-fit-proof-and-container-overflow-oracle",
+        "over": [
+          "patching-single-metric-label-only",
+          "silently-truncating-metrics-with-ellipsis"
+        ],
+        "area": "packages",
+        "because": "combining responsive CSS grid reflow and fluid metric containment with automatic static Datalog/SMT cell-fit proofs and browser container-overflow oracle rules eliminates the entire overflow bug class"
+      }
+    },
+    {
+      "quote": "First, upgrade packages/ui/src/styles.css so .lion-ui-grid reflows automatically via repeat(auto-fit, minmax(min(100%, max(175px, calc((100% - (var(--ui-cols, 2) - 1) * var(--ui-gap, 0.9rem)) / var(--ui-cols, 2)))), 1fr)), .lion-ui-metric sets min-width: 0 and container-type: inline-size, and .lion-ui-metric-value uses fluid container-query font sizing clamp(0.95rem, 11cqi, 1.35rem) with overflow-wrap: anywhere.",
+      "says": {
+        "feature": "ui-responsive-grid-and-fluid-metric-css",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "First, upgrade packages/ui/src/styles.css so .lion-ui-grid reflows automatically via repeat(auto-fit, minmax(min(100%, max(175px, calc((100% - (var(--ui-cols, 2) - 1) * var(--ui-gap, 0.9rem)) / var(--ui-cols, 2)))), 1fr)), .lion-ui-metric sets min-width: 0 and container-type: inline-size, and .lion-ui-metric-value uses fluid container-query font sizing clamp(0.95rem, 11cqi, 1.35rem) with overflow-wrap: anywhere.",
+      "says": {
+        "rule": "ui-css-prevents-metric-card-overflow",
+        "holds": true,
+        "statement": "packages/ui/src/styles.css gives .lion-ui-grid auto-fit minimum tracks, .lion-ui-metric min-width: 0 and container-type: inline-size, and .lion-ui-metric-value fluid clamp sizing with overflow-wrap: anywhere.",
+        "area": "packages",
+        "predicts": [
+          {
+            "behavior": "ui-metric-css-containment",
+            "is": "contained"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid.",
+      "says": {
+        "feature": "ui-grid-cell-text-fit-proof",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "Second, add automatic static grid-cell text-fit verification (layout/grid-cell-text-overflow Datalog rule plus kernel-checked verifyGridCellFitSmt SMT proof) to packages/ui/src/verify.ts handling both cols and columns props on ui/grid.",
+      "says": {
+        "rule": "ui-verify-checks-grid-cell-text-fit",
+        "holds": true,
+        "statement": "packages/ui/src/verify.ts extracts grid-cell text-fit facts across both cols and columns props, derives layout/grid-cell-text-overflow violations via Datalog, and exports verifyGridCellFitSmt.",
+        "area": "packages",
+        "predicts": [
+          {
+            "behavior": "ui-static-grid-cell-overflow-detection",
+            "is": "detected"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule.",
+      "says": {
+        "feature": "ui-oracle-container-overflow-rule",
+        "kind": "capability",
+        "present": true
+      }
+    },
+    {
+      "quote": "Third, extend packages/ui/src/oracle.ts (BROWSER_SNAPSHOT_SCRIPT and verifyBrowserSnapshots) with container-overflow telemetry and the browser/element-overflows-container Datalog rule.",
+      "says": {
+        "rule": "ui-oracle-checks-container-overflow",
+        "holds": true,
+        "statement": "packages/ui/src/oracle.ts collects scrollWidth/clientWidth/parentRight in BROWSER_SNAPSHOT_SCRIPT and enforces browser/element-overflows-container in verifyBrowserSnapshots.",
+        "area": "packages",
+        "predicts": [
+          {
+            "behavior": "ui-oracle-container-overflow-detection",
+            "is": "detected"
+          }
+        ]
+      }
+    }
+  ]
+}

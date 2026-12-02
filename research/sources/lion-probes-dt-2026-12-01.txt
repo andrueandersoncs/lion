@@ -1,0 +1,290 @@
+Lion programs run for research with @lionlang/cli 0.24.0 built at commit 6130872 (core 0.25.0), 2026-12-01.
+
+== program dt-temporal-history.json
+[
+  "begin",
+  ["relation", "pokemon_type", ["pokemon", "type"]],
+  ["fact", ["pokemon_type", "clefairy", "Normal"]],
+  ["retract", ["pokemon_type", "clefairy", "Normal"]],
+  ["fact", ["pokemon_type", "clefairy", "Fairy"]],
+  {
+    "current_types": ["find", "?t", ["pokemon_type", "clefairy", "?t"]],
+    "speculative_assuming_keeps_db_unchanged": [
+      "assuming",
+      ["fact", ["pokemon_type", "clefairy", "Dragon"]],
+      ["find", "?t", ["pokemon_type", "clefairy", "?t"]]
+    ],
+    "after_assuming_still_current": [
+      "find",
+      "?t",
+      ["pokemon_type", "clefairy", "?t"]
+    ],
+    "why_current_type": ["why", ["pokemon_type", "clefairy", "Fairy"]]
+  }
+]
+== gives
+{
+  "current_types": [
+    "Fairy"
+  ],
+  "speculative_assuming_keeps_db_unchanged": [
+    "Dragon",
+    "Fairy"
+  ],
+  "after_assuming_still_current": [
+    "Fairy"
+  ],
+  "why_current_type": {
+    "fact": [
+      "pokemon_type",
+      "clefairy",
+      "Fairy"
+    ],
+    "given": true
+  }
+}
+
+== program dt-asof-option.json
+[
+  "begin",
+  ["relation", "item", ["id", "count"], { "key": "id" }],
+  ["fact", ["item", "DLC-042", 100]],
+  ["query", ["item", "DLC-042", "?c"], { "asOf": 1 }]
+]
+== gives
+
+ERROR
+  Unknown query option "asOf". Query options are "order", "limit", "offset", "assert".
+
+== program dt-query-stats-option.json
+[
+  "begin",
+  ["relation", "pokemon", ["name", "speed"], { "key": "name" }],
+  ["fact", ["pokemon", "pikachu", 90], ["pokemon", "electrode", 140]],
+  ["query", ["pokemon", "?name", "?speed"], { "stats": true }]
+]
+== gives
+
+ERROR
+  Unknown query option "stats". Query options are "order", "limit", "offset", "assert".
+
+== program dt-pull-projection.json
+[
+  "begin",
+  ["relation", "pokemon", ["id", "name", "speed"], { "key": "id" }],
+  [
+    "relation",
+    "category",
+    ["pokemon_id", "label"],
+    { "key": "pokemon_id", "references": { "pokemon_id": ["pokemon", "id"] } }
+  ],
+  [
+    "relation",
+    "evolves_to",
+    ["from_id", "to_id"],
+    {
+      "references": {
+        "from_id": ["pokemon", "id"],
+        "to_id": ["pokemon", "id"]
+      }
+    }
+  ],
+  [
+    "fact",
+    ["pokemon", "p1", "Charmander", 65],
+    ["pokemon", "p2", "Charmeleon", 80],
+    ["pokemon", "p3", "Charizard", 100],
+    ["pokemon", "p4", "Articuno", 85],
+    ["category", "p4", "Legendary"],
+    ["evolves_to", "p1", "p2"],
+    ["evolves_to", "p2", "p3"]
+  ],
+  {
+    "all_pokemon_count": [
+      "aggregate/count",
+      ["find", "?id", ["pokemon", "?id", "?_", "?_"]]
+    ],
+    "inner_join_with_optional_category_drops_non_matching": [
+      "find",
+      { "name": "?name", "category": "?cat" },
+      ["and", ["pokemon", "?id", "?name", "?_"], ["category", "?id", "?cat"]]
+    ],
+    "manual_nested_subquery_for_single_hop_children": [
+      "find",
+      {
+        "name": "?name",
+        "next": [
+          "find",
+          "?next_name",
+          [
+            "and",
+            ["evolves_to", "?id", "?next_id"],
+            ["pokemon", "?next_id", "?next_name", "?_"]
+          ]
+        ]
+      },
+      ["pokemon", "?id", "?name", "?_"]
+    ]
+  }
+]
+== gives
+{
+  "all_pokemon_count": 4,
+  "inner_join_with_optional_category_drops_non_matching": [
+    {
+      "name": "Articuno",
+      "category": "Legendary"
+    }
+  ],
+  "manual_nested_subquery_for_single_hop_children": [
+    {
+      "name": "Articuno",
+      "next": []
+    },
+    {
+      "name": "Charizard",
+      "next": []
+    },
+    {
+      "name": "Charmander",
+      "next": [
+        "Charmeleon"
+      ]
+    },
+    {
+      "name": "Charmeleon",
+      "next": [
+        "Charizard"
+      ]
+    }
+  ]
+}
+
+== program dt-eavt-and-schemas.json
+[
+  "begin",
+  ["relation", "datom", ["e", "a", "v", "tx", "added"]],
+  [
+    "fact",
+    ["datom", 1, "pokemon/name", "Clefairy", 1001, true],
+    ["datom", 1, "pokemon/type", "Normal", 1001, true],
+    ["datom", 1, "pokemon/type", "Normal", 1006, false],
+    ["datom", 1, "pokemon/type", "Fairy", 1006, true]
+  ],
+  ["schema", "Person", { "name": "value/string?", "email": "value/string?" }],
+  ["relation", "person", ["name", "email"], { "schema": "Person" }],
+  ["fact", ["person", "Ada", "ada@example.org"]],
+  {
+    "eavt_history_query_in_lion": [
+      "find",
+      { "type": "?v", "tx": "?tx", "added": "?added" },
+      ["datom", 1, "pokemon/type", "?v", "?tx", "?added"]
+    ],
+    "typed_relation_rows": [
+      "find",
+      { "name": "?n", "email": "?e" },
+      ["person", "?n", "?e"]
+    ],
+    "missing_required_field_rejected_by_schema": [
+      "not",
+      ["Person", { "name": "Ada" }]
+    ]
+  }
+]
+== gives
+{
+  "eavt_history_query_in_lion": [
+    {
+      "type": "Normal",
+      "tx": 1006,
+      "added": false
+    },
+    {
+      "type": "Normal",
+      "tx": 1001,
+      "added": true
+    },
+    {
+      "type": "Fairy",
+      "tx": 1006,
+      "added": true
+    }
+  ],
+  "typed_relation_rows": [
+    {
+      "name": "Ada",
+      "email": "ada@example.org"
+    }
+  ],
+  "missing_required_field_rejected_by_schema": true
+}
+
+== program dt-filter-views.json
+[
+  "begin",
+  ["relation", "user_attr", ["uid", "attr", "val"]],
+  [
+    "fact",
+    ["user_attr", "u1", "email", "ada@example.org"],
+    ["user_attr", "u1", "passwordHash", "secret-hash-123"],
+    ["user_attr", "u2", "email", "bob@example.org"],
+    ["user_attr", "u2", "passwordHash", "secret-hash-456"]
+  ],
+  {
+    "unfiltered_attrs": [
+      "find",
+      { "uid": "?u", "attr": "?a", "val": "?v" },
+      ["user_attr", "?u", "?a", "?v"]
+    ],
+    "assuming_retract_where_hides_password_hash": [
+      "assuming",
+      [
+        "retract",
+        ["user_attr", "?u", "?a", "?v"],
+        { "where": ["and", ["user_attr", "?u", "?a", "?v"], ["=", "?a", "passwordHash"]] }
+      ],
+      [
+        "find",
+        { "uid": "?u", "attr": "?a", "val": "?v" },
+        ["user_attr", "?u", "?a", "?v"]
+      ]
+    ]
+  }
+]
+== gives
+{
+  "unfiltered_attrs": [
+    {
+      "uid": "u1",
+      "attr": "email",
+      "val": "ada@example.org"
+    },
+    {
+      "uid": "u2",
+      "attr": "email",
+      "val": "bob@example.org"
+    },
+    {
+      "uid": "u1",
+      "attr": "passwordHash",
+      "val": "secret-hash-123"
+    },
+    {
+      "uid": "u2",
+      "attr": "passwordHash",
+      "val": "secret-hash-456"
+    }
+  ],
+  "assuming_retract_where_hides_password_hash": [
+    {
+      "uid": "u1",
+      "attr": "email",
+      "val": "ada@example.org"
+    },
+    {
+      "uid": "u2",
+      "attr": "email",
+      "val": "bob@example.org"
+    }
+  ]
+}

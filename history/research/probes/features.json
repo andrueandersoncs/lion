@@ -2351,5 +2351,620 @@
       "value/function?",
       "array/group-by"
     ]
+  },
+  {
+    "feature": "db/pull",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/pull"
+    ]
+  },
+  {
+    "feature": "db/tx-log",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/tx-log"
+    ]
+  },
+  {
+    "feature": "db/tx-range",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/tx-range"
+    ]
+  },
+  {
+    "feature": "db/tx-data",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/tx-data"
+    ]
+  },
+  {
+    "feature": "db/history",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/history"
+    ]
+  },
+  {
+    "feature": "db/as-of",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/as-of"
+    ]
+  },
+  {
+    "feature": "db/since",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/since"
+    ]
+  },
+  {
+    "feature": "db/filter",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/filter"
+    ]
+  },
+  {
+    "feature": "db/excisions",
+    "kind": "function",
+    "program": [
+      "value/function?",
+      "db/excisions"
+    ]
+  },
+  {
+    "feature": "unified-site-navigation",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "idx",
+        [
+          "repo/read",
+          "docs/index.html"
+        ]
+      ],
+      [
+        "define",
+        "doc",
+        [
+          "repo/read",
+          "docs/docs.html"
+        ]
+      ],
+      [
+        "define",
+        "chg",
+        [
+          "repo/read",
+          "docs/changelog.html"
+        ]
+      ],
+      [
+        "define",
+        "pg",
+        [
+          "repo/read",
+          "docs/playground.html"
+        ]
+      ],
+      [
+        "define",
+        "art",
+        [
+          "repo/read",
+          "docs/artifacts/pricing-margin-guardrail.html"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "idx",
+          "href=\"playground.html\""
+        ],
+        [
+          "string/includes",
+          "doc",
+          "href=\"playground.html\""
+        ],
+        [
+          "string/includes",
+          "chg",
+          "href=\"playground.html\""
+        ],
+        [
+          "string/includes",
+          "chg",
+          "href=\"llms.txt\""
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "chg",
+            "index.html#features"
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "chg",
+            "index.html#logic"
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "chg",
+            "index.html#editor"
+          ]
+        ],
+        [
+          "string/includes",
+          "pg",
+          "href=\"./index.html\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "href=\"./docs.html\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "href=\"./llms.txt\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "href=\"./changelog.html\""
+        ],
+        [
+          "string/includes",
+          "art",
+          "href=\"../index.html\""
+        ],
+        [
+          "string/includes",
+          "art",
+          "href=\"../playground.html\""
+        ],
+        [
+          "string/includes",
+          "art",
+          "href=\"../docs.html\""
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "generated-index-html",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "idx",
+        [
+          "repo/read",
+          "docs/index.html"
+        ]
+      ],
+      [
+        "define",
+        "pg",
+        [
+          "repo/read",
+          "docs/playground.html"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "idx",
+          "Generated from Lion"
+        ],
+        [
+          "string/includes",
+          "idx",
+          "verified-ui-ux-studio"
+        ],
+        [
+          "string/includes",
+          "idx",
+          "playground.html#preset=verified-ui-ux-studio"
+        ],
+        [
+          "string/includes",
+          "idx",
+          "41 pure JSON UI primitives"
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "idx",
+            "14 live proof apps"
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "idx",
+            "36 pure JSON UI primitives"
+          ]
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "pg",
+            "Explore 8 interactive"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "unified-studio-building-blocks",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "idx",
+        [
+          "repo/read",
+          "docs/index.html"
+        ]
+      ],
+      [
+        "define",
+        "pg",
+        [
+          "repo/read",
+          "docs/playground.html"
+        ]
+      ],
+      [
+        "define",
+        "stageFiles",
+        [
+          "repo/files",
+          "docs/ui-stage.js"
+        ]
+      ],
+      [
+        "and",
+        [
+          "number/equals?",
+          [
+            "array/length",
+            "stageFiles"
+          ],
+          0
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "idx",
+            "ui-stage.js"
+          ]
+        ],
+        [
+          "string/includes",
+          "pg",
+          "Building Blocks"
+        ],
+        [
+          "string/includes",
+          "pg",
+          "data-preset-id=\"research-stream\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "data-preset-id=\"booking-rules\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "data-preset-id=\"deploy-policy\""
+        ],
+        [
+          "string/includes",
+          "pg",
+          "data-preset-id=\"service-graph\""
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-responsive-grid-and-fluid-metric-css",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "css",
+        [
+          "repo/read",
+          "packages/ui/src/styles.css"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "css",
+          "auto-fit"
+        ],
+        [
+          "string/includes",
+          "css",
+          "container-type: inline-size"
+        ],
+        [
+          "string/includes",
+          "css",
+          "clamp(0.95rem, 11cqi, 1.35rem)"
+        ],
+        [
+          "string/includes",
+          "css",
+          ".lion-ui-metric-value"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-grid-cell-text-fit-proof",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "v",
+        [
+          "repo/read",
+          "packages/ui/src/verify.ts"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "v",
+          "layout/grid-cell-text-overflow"
+        ],
+        [
+          "string/includes",
+          "v",
+          "export const verifyGridCellFitSmt"
+        ],
+        [
+          "string/includes",
+          "v",
+          "ui_grid_cell_fit"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-oracle-container-overflow-rule",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "o",
+        [
+          "repo/read",
+          "packages/ui/src/oracle.ts"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "o",
+          "browser/element-overflows-container"
+        ],
+        [
+          "string/includes",
+          "o",
+          "dom_container_overflow"
+        ],
+        [
+          "string/includes",
+          "o",
+          "scrollWidth"
+        ],
+        [
+          "string/includes",
+          "o",
+          "parentRight"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-universal-css-containment",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "css",
+        [
+          "repo/read",
+          "packages/ui/src/styles.css"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "css",
+          ":where([class*=\"lion-ui-\"])"
+        ],
+        [
+          "string/includes",
+          "css",
+          "overflow-wrap: anywhere"
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "css",
+            "repeat(var(--ui-kv-cols, 2), minmax(0, 1fr))"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-static-stylesheet-containment-proof",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "v",
+        [
+          "repo/read",
+          "packages/ui/src/verify.ts"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "v",
+          "export const verifyUiStylesheet"
+        ],
+        [
+          "string/includes",
+          "v",
+          "css/missing-universal-text-containment"
+        ],
+        [
+          "string/includes",
+          "v",
+          "css/rigid-multi-column-grid"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-universal-browser-glyph-oracle",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "o",
+        [
+          "repo/read",
+          "packages/ui/src/oracle.ts"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "o",
+          "createTreeWalker"
+        ],
+        [
+          "string/includes",
+          "o",
+          "getClientRects"
+        ],
+        [
+          "string/includes",
+          "o",
+          "browser/element-overflows-container"
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "site-all-apps-browser-overflow-gate",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "has",
+        [
+          "array/includes?",
+          [
+            "repo/files",
+            "packages/site-runtime/src/tests"
+          ],
+          "packages/site-runtime/src/tests/browser-overflow.test.ts"
+        ]
+      ],
+      [
+        "cond",
+        [
+          "has",
+          [
+            "begin",
+            [
+              "define",
+              "t",
+              [
+                "repo/read",
+                "packages/site-runtime/src/tests/browser-overflow.test.ts"
+              ]
+            ],
+            [
+              "and",
+              [
+                "string/includes",
+                "t",
+                "BROWSER_SNAPSHOT_SCRIPT"
+              ],
+              [
+                "string/includes",
+                "t",
+                "verifyBrowserSnapshots"
+              ],
+              [
+                "string/includes",
+                "t",
+                "browser/element-overflows-container"
+              ]
+            ]
+          ]
+        ],
+        [
+          "else",
+          false
+        ]
+      ]
+    ]
   }
 ]

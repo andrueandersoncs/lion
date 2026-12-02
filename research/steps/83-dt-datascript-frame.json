@@ -1,0 +1,119 @@
+[
+  "begin",
+  [
+    "fact",
+    ["concern", ["quote", "fast garbage collection of unreferenced storage blocks"]],
+    ["concern", ["quote", "avoiding cartesian intermediate blowups in multi-way Datalog joins"]],
+
+    [
+      "candidate",
+      "lazy-demand-paged-btree",
+      [
+        "quote",
+        "Make Prolly/B+ tree database restore lazy (zero reads on openJournal, faulting blocks on demand into an LRU/soft cache) and back hot relation indexes with persistent array-backed B+ trees (BTSet) so mutations share unmodified nodes and compact() writes only the dirty root-to-leaf path"
+      ]
+    ],
+    ["weighed_in", "lazy-demand-paged-btree", "datomic"],
+    ["uses", "lazy-demand-paged-btree", ["quote", "lazy demand-paged persistent array-backed B+ tree storage (BTSet / IStorage)"]],
+    [
+      "offers",
+      "lazy-demand-paged-btree",
+      ["quote", "zero-read lazy database restore loading only queried B-tree/Prolly blocks on demand"]
+    ],
+    [
+      "offers",
+      "lazy-demand-paged-btree",
+      ["quote", "persistent array-backed B+ tree indexes with structural sharing and dirty-path incremental persistence"]
+    ],
+    [
+      "offers",
+      "lazy-demand-paged-btree",
+      ["quote", "automatic unloading of cold index subtrees under memory pressure"]
+    ],
+
+    [
+      "candidate",
+      "tx-report-delta-listeners",
+      [
+        "quote",
+        "Emit structured TxReport deltas ({dbBefore, dbAfter, txData} of canonical asserted/retracted facts) from every JournaledDatabase.commit and add relation-scoped listen! subscriptions so watchers skip unrelated relation writes instead of re-running full queries"
+      ]
+    ],
+    ["weighed_in", "tx-report-delta-listeners", "datomic"],
+    ["uses", "tx-report-delta-listeners", ["quote", "structured TxReport assertion/retraction deltas and listen! reactive subscriptions"]],
+    [
+      "offers",
+      "tx-report-delta-listeners",
+      ["quote", "structured transaction delta reports (dbBefore, dbAfter, txData of asserted and retracted facts) on every commit"]
+    ],
+    [
+      "offers",
+      "tx-report-delta-listeners",
+      ["quote", "delta-driven reactive transaction listeners (listen!) skipping unrelated relation writes"]
+    ],
+
+    [
+      "candidate",
+      "query-plain-collections",
+      [
+        "quote",
+        "Query plain in-memory JSON collections and arrays directly inside Datalog goals alongside database facts without inserting them into relations"
+      ]
+    ],
+    ["weighed_in", "query-plain-collections", "datomic"],
+    ["uses", "query-plain-collections", ["quote", "direct Datalog querying over plain in-memory collections"]],
+    [
+      "offers",
+      "query-plain-collections",
+      ["quote", "querying plain in-memory JSON arrays and records directly in Datalog without database insertion"]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "assumption",
+      "dt-prolly-restore-is-lazy",
+      ["quote", "Opening a journal from a Prolly checkpoint (openJournal) restores lazily with zero block reads until queried, like DataScript d/restore"]
+    ],
+    [
+      "assumption",
+      "dt-watch-skips-unrelated-writes",
+      ["quote", "CommitResult exposes structured assertion/retraction txData deltas and watchQuery skips re-evaluating queries when unrelated relations change"]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "expects",
+      "dt-prolly-restore-is-lazy",
+      ["quote", { "lion has": "zero-read lazy database restore loading only queried B-tree/Prolly blocks on demand" }],
+      true
+    ],
+    [
+      "expects",
+      "dt-watch-skips-unrelated-writes",
+      ["quote", { "lion has": "structured transaction delta reports (dbBefore, dbAfter, txData of asserted and retracted facts) on every commit" }],
+      true
+    ]
+  ],
+  [
+    "fact",
+    [
+      "lead",
+      "dt-lead-datascript-internals",
+      ["quote", "Examine DataScript's open-source internals (BTSet persistent B+ trees, zero-read lazy IStorage, TxReport/listen!, protocol-driven DB filters, and state-machine pull) against Lion's Prolly, watch, and journal implementations"],
+      3
+    ],
+    [
+      "pursues",
+      "dt-lead-datascript-internals",
+      ["quote", { "covers": "zero-read lazy database restore loading only queried B-tree/Prolly blocks on demand" }]
+    ],
+    [
+      "pursues",
+      "dt-lead-datascript-internals",
+      ["quote", { "covers": "structured transaction delta reports (dbBefore, dbAfter, txData of asserted and retracted facts) on every commit" }]
+    ]
+  ],
+  "framed"
+]

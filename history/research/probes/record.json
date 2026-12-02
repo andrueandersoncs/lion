@@ -2493,5 +2493,55 @@
         ]
       ]
     ]
+  },
+  {
+    "case": "history-git-merge-head",
+    "area": "record",
+    "program": [
+      "begin",
+      [
+        "define",
+        "src",
+        [
+          "repo/read",
+          "packages/history/src/git.ts"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            [
+              "string/matches?",
+              "src",
+              [
+                "quote",
+                "MERGE_HEAD"
+              ]
+            ],
+            [
+              "string/matches?",
+              "src",
+              [
+                "quote",
+                "rev-parse"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "merge-aware"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "head-only"
+          ]
+        ]
+      ]
+    ]
   }
 ]

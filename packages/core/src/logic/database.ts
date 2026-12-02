@@ -61,6 +61,36 @@ export interface PersistedDefinition {
   readonly value: unknown;
 }
 
+export interface TxDatom {
+  readonly added: boolean;
+  readonly relation: string;
+  readonly tuple: Tuple;
+  readonly tx: number;
+}
+
+export interface TxRecord {
+  readonly meta?: Readonly<Record<string, unknown>>;
+  readonly timestampMs: number;
+  readonly tx: number;
+  readonly txData: readonly TxDatom[];
+}
+
+export interface TxReport {
+  readonly meta?: Readonly<Record<string, unknown>>;
+  readonly revision: number;
+  readonly touched: ReadonlySet<string>;
+  readonly tx: number;
+  readonly txData: readonly TxDatom[];
+}
+
+export interface ExcisionRecord {
+  readonly excisedCount: number;
+  readonly id: number;
+  readonly reason?: string;
+  readonly relations: readonly string[];
+  readonly timestampMs: number;
+}
+
 export interface RelationSpine {
   readonly add: (
     tuple: Tuple,
@@ -96,6 +126,7 @@ interface FactChange {
    */
   readonly net: () => { readonly gained: Rows; readonly lost: Rows };
   /** The relations whose facts the change wrote to. */
+  readonly log?: () => readonly Change[] | undefined;
   readonly touched: ReadonlySet<string>;
 }
 
@@ -172,6 +203,27 @@ export class LogicDatabase {
   /** Incremented whenever a committed change alters the database's state. */
   revision = 0;
 
+  /** Monotonic transaction counter assigned to each committed fact change. */
+  nextTxId = 1;
+
+  /** Append-only reified transaction log for `db/tx-log`, `db/tx-range`, `db/history`, `db/as-of`, and `db/since`. */
+  txLog: TxRecord[] = [];
+
+  /** Audit-preserving excision records that persist across physical data removal. */
+  excisions: ExcisionRecord[] = [];
+
+  /** Registered host listeners notified with a structured `TxReport` after each committed fact mutation. */
+  readonly txListeners = new Set<(report: TxReport) => void>();
+
+  /** Optional transaction metadata attached by the host (e.g. `JournaledDatabase.commit({ meta })`) during evaluation. */
+  pendingTxMeta: Readonly<Record<string, unknown>> | undefined;
+
+  /** Most recent committed `TxReport`, if any. */
+  lastTxReport: TxReport | undefined;
+
+  /** Base relations touched by the most recent committed mutation, or `undefined` when rules/invariants changed. */
+  lastTouched: ReadonlySet<string> | undefined;
+
   constructor(options: LogicDatabaseOptions = {  }) {
     this.goalDirected = options.goalDirected ?? true;
   }
@@ -213,7 +265,7 @@ const copyMetadata = (source: RelationMetadata | undefined, clone = false): Rela
   if (source === undefined) {
     return {  };
   }
-  return { ...((source.description === undefined ? {  } : { "description": source.description })), ...((source.synonyms === undefined ? {  } : { "synonyms": clone ? [...(source.synonyms)] : source.synonyms })), ...((source.certified === undefined ? {  } : { "certified": source.certified })), ...((source.references === undefined ? {  } : { "references": clone ? { ...(source.references) } : source.references })) };
+  return { ...((source.description === undefined ? {  } : { "description": source.description })), ...((source.synonyms === undefined ? {  } : { "synonyms": clone ? [...(source.synonyms)] : source.synonyms })), ...((source.certified === undefined ? {  } : { "certified": source.certified })), ...((source.history === undefined ? {  } : { "history": source.history })), ...((source.references === undefined ? {  } : { "references": clone ? { ...(source.references) } : source.references })) };
 };
 
 /** Returns only the populated ontology metadata fields of a relation. */
@@ -674,6 +726,136 @@ const snapshotBeforeModel = (database: LogicDatabase, rules: readonly CompiledRu
   return new Model(beforeFacts, rules);
 };
 
+/** Subscribes a listener to structured `TxReport` deltas emitted on every committed fact mutation. Returns an unsubscribe callback. */
+export const listenDatabase = (database: LogicDatabase, listener: (report: TxReport) => void): () => void => {
+  database.txListeners.add(listener);
+  return () => database.txListeners.delete(listener);
+};
+
+const pushDatomsForRows = (database: LogicDatabase, rowsByRel: Rows, added: boolean, tx: number, txData: TxDatom[], loggedData: TxDatom[]): void => {
+  for (const [relName, rows] of rowsByRel) {
+    const keepHistory = (database.relations.get(relName))?.history !== false;
+    for (const tuple of rows.values()) {
+      const datom: TxDatom = { added, "relation": relName, tuple, tx };
+      txData.push(datom);
+      if (keepHistory) {
+        loggedData.push(datom);
+      }
+    }
+  }
+};
+
+const collectPureInsertDatoms = (database: LogicDatabase, touched: ReadonlySet<string>, rawLog: readonly Change[], tx: number, txData: TxDatom[], loggedData: TxDatom[]): void => {
+  const names = new Map<TupleSet, string>();
+  for (const name of touched) {
+    const set = database.facts.get(name);
+    if (set !== undefined) {
+      names.set(set, name);
+    }
+  }
+  for (const entry of rawLog) {
+    const relName = names.get(entry[0]) ?? "";
+    const keepHistory = (database.relations.get(relName))?.history !== false;
+    const datom: TxDatom = { "added": true, "relation": relName, "tuple": entry[1], tx };
+    txData.push(datom);
+    if (keepHistory) {
+      loggedData.push(datom);
+    }
+  }
+};
+
+const recordCommittedFacts = (database: LogicDatabase, facts: FactChange | undefined): void => {
+  database.lastTouched = facts === undefined ? undefined : facts.touched;
+  if (facts === undefined) {
+    return;
+  }
+  const tx = database.nextTxId;
+  database.nextTxId = tx + 1;
+  const txData: TxDatom[] = [];
+  const loggedData: TxDatom[] = [];
+  const rawLog = facts?.log;
+  const entries = rawLog === undefined ? undefined : rawLog();
+  if ((entries !== undefined) && entries.every(((e) => e[3]))) {
+    collectPureInsertDatoms(database, facts.touched, entries, tx, txData, loggedData);
+  } else {
+    {
+      const { gained, lost } = facts.net();
+      pushDatomsForRows(database, lost, false, tx, txData, loggedData);
+      pushDatomsForRows(database, gained, true, tx, txData, loggedData);
+    }
+  }
+  const meta = database.pendingTxMeta;
+  if ((loggedData.length > 0) || (meta !== undefined)) {
+    database.txLog.push({ ...(meta === undefined ? {} : { meta }), "timestampMs": Date.now(), tx, "txData": loggedData });
+  }
+  const report: TxReport = { ...(meta === undefined ? {} : { meta }), "revision": database.revision, "touched": facts.touched, tx, txData };
+  database.lastTxReport = report;
+  for (const listener of database.txListeners) {
+    listener(report);
+  }
+};
+
+/** Permanently removes matching facts from live relations, attached spines, and historical `txLog` entries while recording an un-excisable `ExcisionRecord`. */
+export const exciseDatabase = (database: LogicDatabase, predicate: (datom: { readonly relation: string; readonly tuple: Tuple; readonly tx?: number }) => boolean, reason?: string): Effect.Effect<ExcisionRecord, LogicError> =>
+  Effect.gen(function* () {
+  yield* ensureSpinesHydrated(database);
+  let excisedCount = 0;
+  const touchedSet = new Set<string>();
+  for (const [name, rows] of database.facts) {
+    const toRemove: Tuple[] = [];
+    for (const tuple of rows.values()) {
+      if (predicate({ "relation": name, tuple })) {
+        {
+          toRemove.push(tuple);
+        }
+      }
+    }
+    if (toRemove.length > 0) {
+      {
+        touchedSet.add(name);
+        const spine = database.spines.get(name);
+        for (const tuple of toRemove) {
+          if (rows.delete(tuple)) {
+            {
+              excisedCount += 1;
+            }
+          }
+          if (spine !== undefined) {
+            {
+              yield* spine.remove(tuple, 1);
+            }
+          }
+        }
+        rows.tidy();
+      }
+    }
+  }
+  const nextLog: TxRecord[] = [];
+  for (const rec of database.txLog) {
+    const kept: TxDatom[] = [];
+    for (const datom of rec.txData) {
+      if (predicate({ "relation": datom.relation, "tuple": datom.tuple, "tx": datom.tx })) {
+        {
+          touchedSet.add(datom.relation);
+          excisedCount += 1;
+        }
+      } else {
+        {
+          kept.push(datom);
+        }
+      }
+    }
+    nextLog.push({ ...(rec), "txData": kept });
+  }
+  database.txLog = nextLog;
+  touch(database);
+  database.revision += 1;
+  database.lastTouched = touchedSet;
+  const record: ExcisionRecord = { excisedCount, "id": database.excisions.length + 1, ...(reason === undefined ? {} : { reason }), "relations": ([...(touchedSet)]).sort(), "timestampMs": Date.now() };
+  database.excisions.push(record);
+  return record;
+});
+
 const commit = (database: LogicDatabase, describe: string, change: () => Undo, upkeep: Upkeep, facts?: FactChange, checkLimit?: () => ResourceLimitError | undefined, beforeModel?: () => Model | undefined) =>
   Effect.suspend((() => {
   const prev = (beforeModel)?.();
@@ -691,6 +873,7 @@ const commit = (database: LogicDatabase, describe: string, change: () => Undo, u
   if (database.model !== undefined) {
     forgetBehind(database.model);
   }
+  return recordCommittedFacts(database, facts);
 })))), Effect.onError((() => Effect.suspend((() => {
   undo();
   return upkeep.undone;
@@ -707,7 +890,7 @@ const changeDatabase = (database: LogicDatabase, describe: string, write: (
   let log: Change[] | undefined;
   let net: Net | undefined;
   const change = () => {
-  log = (((((program?.invariants ?? invariants)).length === 0) && (database.model === undefined)) && (checkLimit === undefined)) && (database.spines.size === 0) ? undefined : [];
+  log = [];
   const changed = write(((relation) => {
   const facts = database.facts.get(relation);
   if (!(touched.has(relation))) {
@@ -727,7 +910,7 @@ const changeDatabase = (database: LogicDatabase, describe: string, write: (
   const facts = { "net": () => {
   net ??= netOf(database, touched, (log ?? []));
   return net;
-}, touched };
+}, "log": () => log, touched };
   const back = () => ({ "gained": (facts.net()).lost, "lost": (facts.net()).gained });
   let aside: Aside | undefined;
   const upkeep = program === undefined ? { "after": Effect.map(Effect.suspend((() => follow(database, facts.net(), touched))), ((kept) => {
@@ -1049,6 +1232,7 @@ const collectRetractMatches = (database: LogicDatabase, atom: Atom, whereGoal: u
 /** Retracts every base fact matching any target pattern `atom` where `whereGoal` holds, in one atomic change. */
 export const retractWhere = (database: LogicDatabase, atoms: readonly Atom[], whereGoal: unknown): LogicEffect<readonly unknown[]> =>
   Effect.gen(function* () {
+  yield* ensureSpinesHydrated(database);
   for (const atom of atoms) {
     yield* checkMutableRelation(database, atom, "a retract");
   }
@@ -1094,6 +1278,9 @@ export const copyOf = (database: LogicDatabase, changing: Iterable<string>, full
     copy.invariants = [...(database.invariants)];
     copy.revision = database.revision;
   }
+  copy.txLog = [...(database.txLog)];
+  copy.excisions = [...(database.excisions)];
+  copy.nextTxId = database.nextTxId;
   return copy;
 };
 
@@ -1130,6 +1317,7 @@ const withAsker = <A>(model: Model, effect: LogicEffect<A>): LogicEffect<A> =>
 
 const assumeIn = (database: LogicDatabase) =>
   (changes: readonly LogicForm[], expression: unknown): LogicEffect<unknown> => Effect.gen(function* () {
+  yield* ensureSpinesHydrated(database);
   const copy = copyOf(database, changes.flatMap(((change) => change.form === "rule" ? [] : change.parts.flatMap(((part) => part instanceof Atom ? [part.relation.name] : [])))));
   const prev = usesWas(expression) ? snapshotBeforeModel(database, database.rules) : undefined;
   for (const change of changes) {
@@ -1162,7 +1350,7 @@ export const queryIn = (database: LogicDatabase, goal: unknown, options: unknown
 });
 
 /** Reads the database's model. While `use` runs, the model also answers the questions that waiting forms ask when they run. */
-const reading = <A>(database: LogicDatabase, use: (model: Model) => LogicEffect<A>): LogicEffect<A> =>
+export const reading = <A>(database: LogicDatabase, use: (model: Model) => LogicEffect<A>): LogicEffect<A> =>
   (ensureSpinesHydrated(database)).pipe(Effect.andThen(Effect.suspend((() => {
   database.model ??= modelOf(database);
   return withAsker(database.model, use(database.model));

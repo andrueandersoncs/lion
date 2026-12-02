@@ -867,12 +867,12 @@
     [
       "quote",
       [
-        ["index.html#features", "Features"],
-        ["index.html#examples", "Examples"],
-        ["index.html#logic", "Logic"],
-        ["index.html#editor", "Editor"],
+        ["playground.html", "Studio"],
+        ["index.html#proof-apps", "Proof Apps"],
+        ["index.html#agents", "For agents"],
         ["index.html#packages", "Packages"],
-        ["docs.html", "Docs"]
+        ["docs.html", "Docs"],
+        ["llms.txt", "llms.txt"]
       ]
     ]
   ],

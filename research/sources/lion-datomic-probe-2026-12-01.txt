@@ -1,0 +1,20 @@
+Lion Datomic-architecture probe run at commit 6130872 (@lionlang/core 0.25.0, @lionlang/cli 0.24.0), 2026-12-01.
+
+== range query vs equality point lookup (1 matching row out of N facts in item(id, price))
+N=1000: point_lookup=0.14 ms (1 row), range_gt=1.36 ms (1 row), range_over_point=9.71x
+N=5000: point_lookup=0.15 ms (1 row), range_gt=4.39 ms (1 row), range_over_point=29.27x
+N=20000: point_lookup=0.1 ms (1 row), range_gt=14.43 ms (1 row), range_over_point=144.3x
+range_gt growth power (log-log slope over N=1000..20000): 0.79
+
+== journal time-travel, reified tx metadata, SWMR read replica, and excision check
+tx1 revision=1 meta={"generation":"Gen I","actor":"importer"}
+tx2 revision=2 meta={"generation":"Gen VI","actor":"patcher"}
+SWMR ReadReplica before sync: ["Normal"]; sync applied=1 (rev 1->2); after sync: ["Fairy"]
+Host JournaledDatabase.checkout(1) types: ["Normal"]
+Live database relations visible to Datalog: ["pokemon_type","user_pii"] (system tx/journal relation exposed: false)
+After retract + compact(): live user_pii rows=0, retracted PII still present in WAL readRange(0)=true
+
+== explainPlan and profileRun inspection vs Datomic query-stats
+explainPlan keys: ["invariants","relations","revision","rules","schemas","strata","totalBaseFacts","totalDerivedRows"]
+ExecutionMetrics keys: ["durationMs","steps","totalFacts"]
+Per-clause query-stats (sched/rows-in/rows-out/binds-in/expansion/unbound-vars) present: false

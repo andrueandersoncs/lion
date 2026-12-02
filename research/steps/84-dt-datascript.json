@@ -1,0 +1,1217 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "dt-datascript-storage"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/tonsky/datascript/master/docs/storage.md"
+   ],
+   [
+    "quote",
+    "DataScript — Storing DataScript on Disk (IStorage & Lazy Restore)"
+   ],
+   [
+    "quote",
+    "DataScript"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datascript-internals"
+   ],
+   [
+    "quote",
+    "https://tonsky.me/blog/datascript-internals/"
+   ],
+   [
+    "quote",
+    "A Shallow Dive into DataScript Internals (Nikita Prokopov)"
+   ],
+   [
+    "quote",
+    "DataScript"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datascript-queries"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/tonsky/datascript/master/docs/queries.md"
+   ],
+   [
+    "quote",
+    "DataScript — Return Maps and Query Functions"
+   ],
+   [
+    "quote",
+    "DataScript"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "dt-datascript-tuples"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/tonsky/datascript/master/docs/tuples.md"
+   ],
+   [
+    "quote",
+    "DataScript — Composite, Heterogeneous, and Homogeneous Tuples"
+   ],
+   [
+    "quote",
+    "DataScript"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-datascript-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "file://research/probes/datomic/run-datascript.mjs"
+   ],
+   [
+    "quote",
+    "Lion host probe for Prolly lazy restore reads, incremental compact(), CommitResult TxReport deltas, and watchQuery re-evaluation at 0dd5b4a"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-ds-2026-12-01"
+   ],
+   [
+    "quote",
+    "file://research/probes/run.mjs"
+   ],
+   [
+    "quote",
+    "Lion language probe for querying plain in-memory JSON collections directly via in at 0dd5b4a"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds1"
+   ],
+   [
+    "quote",
+    "dt-datascript-storage"
+   ],
+   [
+    "quote",
+    "The fun part is, that `d/restore` does exactly zero reads! That’s right, restoring a database is lazy (and thus, super-fast). Only when you start accessing it, only relevant part will be fetched."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero-read lazy database restore loading only queried B-tree/Prolly blocks on demand",
+     "by": "lazy demand-paged persistent array-backed B+ tree storage (BTSet / IStorage)",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds1"
+   ],
+   [
+    "quote",
+    "Storage"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds2"
+   ],
+   [
+    "quote",
+    "dt-datascript-storage"
+   ],
+   [
+    "quote",
+    "The good part about this is, if you modify your database, it’ll remember which parts of the B-tree were stored, and on a next store do an incremental update!"
+   ],
+   [
+    "quote",
+    {
+     "covers": "persistent array-backed B+ tree indexes with structural sharing and dirty-path incremental persistence",
+     "by": "lazy demand-paged persistent array-backed B+ tree storage (BTSet / IStorage)",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds2"
+   ],
+   [
+    "quote",
+    "Storage"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds3"
+   ],
+   [
+    "quote",
+    "dt-datascript-storage"
+   ],
+   [
+    "quote",
+    "`:soft` is a sweet spot. It uses `SoftReference` to store the values. It means that normally values will not be unloaded, but under memory pressure, they just might."
+   ],
+   [
+    "quote",
+    {
+     "covers": "automatic unloading of cold index subtrees under memory pressure",
+     "by": "lazy demand-paged persistent array-backed B+ tree storage (BTSet / IStorage)",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds3"
+   ],
+   [
+    "quote",
+    "Options — :ref-type"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds4"
+   ],
+   [
+    "quote",
+    "dt-datascript-storage"
+   ],
+   [
+    "quote",
+    "In the current implementation, expect that `d/collect-garbage` might be slow."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fast garbage collection of unreferenced storage blocks",
+     "by": "lazy demand-paged persistent array-backed B+ tree storage (BTSet / IStorage)",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds4"
+   ],
+   [
+    "quote",
+    "Garbage collection"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds5"
+   ],
+   [
+    "quote",
+    "dt-datascript-internals"
+   ],
+   [
+    "quote",
+    "Due to usage of continuous js arrays as tree nodes, range scans over BTSet are ~3 times faster than over built-in sorted-set which is a Red-Black binary tree."
+   ],
+   [
+    "quote",
+    {
+     "result": "lazy demand-paged persistent array-backed B+ tree storage (BTSet / IStorage)",
+     "measure": "BTSet range scan speedup over Red-Black sorted-set",
+     "bound": "about",
+     "times": 3
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds5"
+   ],
+   [
+    "quote",
+    "BTSet"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds6"
+   ],
+   [
+    "quote",
+    "dt-datascript-internals"
+   ],
+   [
+    "quote",
+    "Each DataScript index is stored as datascript.btset . It’s an immutable, persistent implementation of B+ tree data structure."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "lazy demand-paged persistent array-backed B+ tree storage (BTSet / IStorage)",
+     "in": "DataScript"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds6"
+   ],
+   [
+    "quote",
+    "BTSet"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds7"
+   ],
+   [
+    "quote",
+    "sc-datomic-arch"
+   ],
+   [
+    "quote",
+    "When a query requires a segment, it first checks the object cache. On a miss, it then populates the object cache from cache/storage."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero-read lazy database restore loading only queried B-tree/Prolly blocks on demand",
+     "by": "lazy demand-paged persistent array-backed B+ tree storage (BTSet / IStorage)",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds7"
+   ],
+   [
+    "quote",
+    "Data Structures — Indexes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds8"
+   ],
+   [
+    "quote",
+    "sc-datomic-arch"
+   ],
+   [
+    "quote",
+    "Databases can exceed the size of application memory, with most of the database available through tiers of least-recently-used (LRU) caches."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "lazy demand-paged persistent array-backed B+ tree storage (BTSet / IStorage)",
+     "in": "Datomic"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds8"
+   ],
+   [
+    "quote",
+    "Data Structures — Indexes"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds9"
+   ],
+   [
+    "quote",
+    "dt-datascript-internals"
+   ],
+   [
+    "quote",
+    "TxReport is a log of everything that has happened during transaction. It stores temporary entity ids resolution table ( tempids ) and raw datoms which were used to modify DB ( tx-data ). Given TxReport and db-before , it’s trivial to replay transaction and calculate db-after :"
+   ],
+   [
+    "quote",
+    {
+     "covers": "structured transaction delta reports (dbBefore, dbAfter, txData of asserted and retracted facts) on every commit",
+     "by": "structured TxReport assertion/retraction deltas and listen! reactive subscriptions",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds9"
+   ],
+   [
+    "quote",
+    "Adding data to DB"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds10"
+   ],
+   [
+    "quote",
+    "dt-datascript-internals"
+   ],
+   [
+    "quote",
+    "There’s also a listen! machinery for listening for DB changes. It was added because regular atom watchers receive value-before and value-after, but database changes have more useful information: list of datoms added and temporary ids resolution table."
+   ],
+   [
+    "quote",
+    {
+     "covers": "delta-driven reactive transaction listeners (listen!) skipping unrelated relation writes",
+     "by": "structured TxReport assertion/retraction deltas and listen! reactive subscriptions",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds10"
+   ],
+   [
+    "quote",
+    "Database mutation"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds11"
+   ],
+   [
+    "quote",
+    "dt-datascript-internals"
+   ],
+   [
+    "quote",
+    "TxReport is also the only place where you can see datoms with added == false for datoms which were retracted."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "structured TxReport assertion/retraction deltas and listen! reactive subscriptions",
+     "in": "DataScript"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds11"
+   ],
+   [
+    "quote",
+    "Adding data to DB"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds12"
+   ],
+   [
+    "quote",
+    "dt-datomic-tx-processing"
+   ],
+   [
+    "quote",
+    "The queue delivers a report for every transaction submitted while a\npeer is connected to the database, even those submitted by other\npeers."
+   ],
+   [
+    "quote",
+    {
+     "covers": "structured transaction delta reports (dbBefore, dbAfter, txData of asserted and retracted facts) on every commit",
+     "by": "structured TxReport assertion/retraction deltas and listen! reactive subscriptions",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds12"
+   ],
+   [
+    "quote",
+    "Monitoring Transactions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds13"
+   ],
+   [
+    "quote",
+    "dt-datomic-tx-processing"
+   ],
+   [
+    "quote",
+    "In the Peer API, tx-report-queue\nreturns a queue of transaction notifications."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "structured TxReport assertion/retraction deltas and listen! reactive subscriptions",
+     "in": "Datomic"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds13"
+   ],
+   [
+    "quote",
+    "Monitoring Transactions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds14"
+   ],
+   [
+    "quote",
+    "dt-datascript-internals"
+   ],
+   [
+    "quote",
+    "It’s a recursive algorithm implemented as a state machine that emulates stack so it can handle unlimited recursion depth."
+   ],
+   [
+    "quote",
+    {
+     "covers": "cycle-safe bounded and unbounded recursive entity projection",
+     "by": "declarative hierarchical pull projection over entity references",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds14"
+   ],
+   [
+    "quote",
+    "Pull API"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds15"
+   ],
+   [
+    "quote",
+    "dt-datascript-internals"
+   ],
+   [
+    "quote",
+    "Filtered databases are implemented in datascript.core by just extending couple of protocols: IDB , ISearch , IIndexAccess — mostly by adding additional filter post-process step."
+   ],
+   [
+    "quote",
+    {
+     "covers": "reusable predicate-filtered database views for row-level access control and error quarantine",
+     "by": "composable predicate-filtered database views",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds15"
+   ],
+   [
+    "quote",
+    "Filtered DBs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds16"
+   ],
+   [
+    "quote",
+    "dt-datascript-internals"
+   ],
+   [
+    "quote",
+    "In our case, R3 has intersection with both R1 (by ?e ) and R2 (by ?e2 ), so what happens is we first do cartesian product of R1 and R2 , thus getting single relation to join with, then hash-join result with R3 by (?e ?e2) compound key:"
+   ],
+   [
+    "quote",
+    {
+     "defines": "DataScript clause-by-clause cartesian hash-join limitation"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds16"
+   ],
+   [
+    "quote",
+    "Queries"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds17"
+   ],
+   [
+    "quote",
+    "dt-datascript-readme"
+   ],
+   [
+    "quote",
+    "* Query over DB or regular collections"
+   ],
+   [
+    "quote",
+    {
+     "covers": "querying plain in-memory JSON arrays and records directly in Datalog without database insertion",
+     "by": "direct Datalog querying over plain in-memory collections",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds17"
+   ],
+   [
+    "quote",
+    "Query engine features"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds18"
+   ],
+   [
+    "quote",
+    "dt-datascript-internals"
+   ],
+   [
+    "quote",
+    "Query engine implements Datalog over DBs and collections."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "direct Datalog querying over plain in-memory collections",
+     "in": "DataScript"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds18"
+   ],
+   [
+    "quote",
+    "Queries"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds19"
+   ],
+   [
+    "quote",
+    "dt-datascript-queries"
+   ],
+   [
+    "quote",
+    "If you need a query to return a set of maps instead set of tuples, specify one of `:keys` / `:syms` / `:strs`, followed by a list of symbols:"
+   ],
+   [
+    "quote",
+    {
+     "defines": "Datomic/DataScript return-map :keys specification"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds19"
+   ],
+   [
+    "quote",
+    "Return maps"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-ds20"
+   ],
+   [
+    "quote",
+    "dt-datascript-tuples"
+   ],
+   [
+    "quote",
+    "Composite attributes are entirely managed by DataScript–you never assert or retract them yourself."
+   ],
+   [
+    "quote",
+    {
+     "defines": "managed composite tuple attributes for multi-attribute keys"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-ds20"
+   ],
+   [
+    "quote",
+    "Composite tuples"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-dsl1"
+   ],
+   [
+    "quote",
+    "lion-datascript-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "Reopen via openJournal() BEFORE any query: time=22.35 ms, blockStore.get calls=159 (DataScript d/restore target=0), point lookup matches=1"
+   ],
+   [
+    "quote",
+    {
+     "lion": "zero-read lazy database restore loading only queried B-tree/Prolly blocks on demand",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-dsl1"
+   ],
+   [
+    "quote",
+    "Prolly checkpoint restore & incremental store"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-dsl2"
+   ],
+   [
+    "quote",
+    "lion-datascript-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "Reopen via openJournal() BEFORE any query: time=22.35 ms, blockStore.get calls=159 (DataScript d/restore target=0), point lookup matches=1"
+   ],
+   [
+    "quote",
+    {
+     "counted": "Prolly blockStore.get calls during openJournal at N=5000 before any query",
+     "n": 159
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-dsl2"
+   ],
+   [
+    "quote",
+    "Prolly checkpoint restore & incremental store"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-dsl3"
+   ],
+   [
+    "quote",
+    "lion-datascript-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "After 1 new fact, second compact(): time=6.37 ms, blockStore.put calls=3, root height=3, entries=5003"
+   ],
+   [
+    "quote",
+    {
+     "lion": "persistent array-backed B+ tree indexes with structural sharing and dirty-path incremental persistence",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-dsl3"
+   ],
+   [
+    "quote",
+    "Prolly checkpoint restore & incremental store: Prolly deduplicates 3 changed blocks on put, but re-encodes all 5003 facts in 6.37 ms because live TupleSet is not a persistent B+ tree"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-dsl4"
+   ],
+   [
+    "quote",
+    "lion-datascript-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "Reopen via openJournal() BEFORE any query: time=22.35 ms, blockStore.get calls=159 (DataScript d/restore target=0), point lookup matches=1"
+   ],
+   [
+    "quote",
+    {
+     "lion": "automatic unloading of cold index subtrees under memory pressure",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-dsl4"
+   ],
+   [
+    "quote",
+    "Prolly checkpoint restore & incremental store"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-dsl5"
+   ],
+   [
+    "quote",
+    "lion-datascript-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "CommitResult keys: [\"changed\",\"entry\",\"metrics\",\"revision\",\"value\"] (structured TxReport dbBefore/dbAfter/txData present: false)"
+   ],
+   [
+    "quote",
+    {
+     "lion": "structured transaction delta reports (dbBefore, dbAfter, txData of asserted and retracted facts) on every commit",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-dsl5"
+   ],
+   [
+    "quote",
+    "CommitResult TxReport delta & watchQuery inspection"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-dsl6"
+   ],
+   [
+    "quote",
+    "lion-datascript-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "watchQuery on item relation: initial ask() calls=1; after 2 commits to unrelated audit relation: total ask() calls=3, onChange notifications=0"
+   ],
+   [
+    "quote",
+    {
+     "lion": "delta-driven reactive transaction listeners (listen!) skipping unrelated relation writes",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-dsl6"
+   ],
+   [
+    "quote",
+    "CommitResult TxReport delta & watchQuery inspection"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-dsl7"
+   ],
+   [
+    "quote",
+    "lion-datascript-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "watchQuery on item relation: initial ask() calls=1; after 2 commits to unrelated audit relation: total ask() calls=3, onChange notifications=0"
+   ],
+   [
+    "quote",
+    {
+     "counted": "watchQuery ask() calls after 2 unrelated commits",
+     "n": 3
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-dsl7"
+   ],
+   [
+    "quote",
+    "CommitResult TxReport delta & watchQuery inspection"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-dsl8"
+   ],
+   [
+    "quote",
+    "lion-datascript-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "Reopen via openJournal() BEFORE any query: time=22.35 ms, blockStore.get calls=159 (DataScript d/restore target=0), point lookup matches=1"
+   ],
+   [
+    "quote",
+    {
+     "lion measured": "openJournal Prolly restore at N=5000",
+     "ms": 22.35
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-dsl8"
+   ],
+   [
+    "quote",
+    "Prolly checkpoint restore & incremental store"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-dsl9"
+   ],
+   [
+    "quote",
+    "lion-datascript-probe-2026-12-01"
+   ],
+   [
+    "quote",
+    "After 1 new fact, second compact(): time=6.37 ms, blockStore.put calls=3, root height=3, entries=5003"
+   ],
+   [
+    "quote",
+    {
+     "lion measured": "Prolly compact after 1-fact mutation at N=5000",
+     "ms": 6.37
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-dsl9"
+   ],
+   [
+    "quote",
+    "Prolly checkpoint restore & incremental store"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "dt-dsl10"
+   ],
+   [
+    "quote",
+    "lion-probes-ds-2026-12-01"
+   ],
+   [
+    "quote",
+    "\"query_plain_json_collection_without_database_facts\": [\n    {\n      \"k\": \"a\",\n      \"x\": 2\n    },\n    {\n      \"k\": \"a\",\n      \"x\": 4\n    },\n    {\n      \"k\": \"a\",\n      \"x\": 6\n    },\n    {\n      \"k\": \"b\",\n      \"x\": 2\n    }\n  ]"
+   ],
+   [
+    "quote",
+    {
+     "lion": "querying plain in-memory JSON arrays and records directly in Datalog without database insertion",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "dt-dsl10"
+   ],
+   [
+    "quote",
+    "program dt-datascript-collections.json"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datascript-storage"
+   ],
+   [
+    "quote",
+    "dt-lead-datascript-internals"
+   ],
+   74
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datascript-internals"
+   ],
+   [
+    "quote",
+    "dt-lead-datascript-internals"
+   ],
+   75
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datascript-queries"
+   ],
+   [
+    "quote",
+    "dt-lead-datascript-internals"
+   ],
+   76
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "dt-datascript-tuples"
+   ],
+   [
+    "quote",
+    "dt-lead-datascript-internals"
+   ],
+   77
+  ]
+ ],
+ "recorded"
+]

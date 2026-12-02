@@ -1,0 +1,30 @@
+[
+  "begin",
+  ["relation", "datom", ["e", "a", "v", "tx", "added"]],
+  [
+    "fact",
+    ["datom", 1, "pokemon/name", "Clefairy", 1001, true],
+    ["datom", 1, "pokemon/type", "Normal", 1001, true],
+    ["datom", 1, "pokemon/type", "Normal", 1006, false],
+    ["datom", 1, "pokemon/type", "Fairy", 1006, true]
+  ],
+  ["schema", "Person", { "name": "value/string?", "email": "value/string?" }],
+  ["relation", "person", ["name", "email"], { "schema": "Person" }],
+  ["fact", ["person", "Ada", "ada@example.org"]],
+  {
+    "eavt_history_query_in_lion": [
+      "find",
+      { "type": "?v", "tx": "?tx", "added": "?added" },
+      ["datom", 1, "pokemon/type", "?v", "?tx", "?added"]
+    ],
+    "typed_relation_rows": [
+      "find",
+      { "name": "?n", "email": "?e" },
+      ["person", "?n", "?e"]
+    ],
+    "missing_required_field_rejected_by_schema": [
+      "not",
+      ["Person", { "name": "Ada" }]
+    ]
+  }
+]

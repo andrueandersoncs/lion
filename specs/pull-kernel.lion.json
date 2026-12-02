@@ -1,0 +1,112 @@
+{
+  "target": "packages/core/src/logic/pull-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified declarative pull-projection cycle-guard, recursion-depth, and result-limit kernel.",
+  "functions": [
+    {
+      "name": "shouldRecursePull",
+      "doc": "Whether a recursive pull step may expand an entity at `depth` given `maxDepth` (`-1` for unbounded) and whether the entity was already visited on the current path.",
+      "params": [
+        ["depth", "number"],
+        ["maxDepth", "number"],
+        ["seenBefore", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["not", "seenBefore"],
+        [
+          "or",
+          ["number/lessThan", "maxDepth", 0],
+          ["number/lessThan", "depth", "maxDepth"]
+        ]
+      ]
+    },
+    {
+      "name": "clampPullLimit",
+      "doc": "Clamps a pull cardinality-many result count against an optional non-negative `limit` (`-1` means unlimited).",
+      "params": [
+        ["count", "number"],
+        ["limit", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "count", 0], 0],
+        [["number/lessThan", "limit", 0], "count"],
+        [["number/lessThan", "limit", "count"], "limit"],
+        ["else", "count"]
+      ]
+    },
+    {
+      "name": "isReverseRefName",
+      "doc": "Whether a pull reference spec starts with a leading underscore (`_`) indicating reverse FK traversal.",
+      "params": [
+        ["name", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", ["string/length", "name"], 1],
+        ["string/startsWith", "name", ["quote", "_"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "shouldRecursePull always halts on previously visited entities to guarantee cycle safety",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?d", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?d", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["shouldRecursePull", "?d", "?m", true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldRecursePull never exceeds a non-negative maxDepth bound",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?d", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?d", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?m", 0],
+            ["number/greaterThanOrEqualTo", "?d", "?m"],
+            ["shouldRecursePull", "?d", "?m", false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampPullLimit always returns a count within [0, count] for non-negative count",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c", "?l"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?l", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            [
+              "or",
+              ["number/lessThan", ["clampPullLimit", "?c", "?l"], 0],
+              ["number/greaterThan", ["clampPullLimit", "?c", "?l"], "?c"]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

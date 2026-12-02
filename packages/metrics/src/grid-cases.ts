@@ -1099,6 +1099,46 @@ export const EXPRESSIONS: readonly Expression[] = [
     ],
     boolean: true,
   },
+  {
+    name: "db/pull projection",
+    form: ["db/pull", "n", X, ["quote", ["x"]]],
+  },
+  {
+    name: "db/as-of temporal view",
+    form: [
+      "db/as-of",
+      1,
+      [
+        "lambda",
+        [],
+        ["find", "?y", ["and", ["n", "?y"], ["number/equals?", "?y", X]]],
+      ],
+    ],
+  },
+  {
+    name: "db/filter predicate view",
+    form: [
+      "db/filter",
+      [
+        "lambda",
+        ["d"],
+        ["=", ["object/get", "d", "relation"], ["quote", "small"]],
+      ],
+      [
+        "lambda",
+        [],
+        ["find", "?y", ["and", ["small", "?y"], ["number/equals?", "?y", X]]],
+      ],
+    ],
+  },
+  {
+    name: "range-indexed find",
+    form: [
+      "find",
+      "?y",
+      ["and", ["n", "?y"], ["number/lessThanOrEqualTo", "?y", X]],
+    ],
+  },
 ];
 
 /** What plain code gives an expression for each value of `?x`, in order. */

@@ -7,11 +7,13 @@
  */
 import { spawnSync } from "node:child_process";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -156,16 +158,40 @@ export const testScript = (
   };
 };
 
-/** A vitest config that is the package's own with the tracer added. */
-const wrapperConfig = (packageRoot: string) => {
+/** Timeout multiplier applied to vitest runs while V8 coverage tracing is active. */
+export const TRACE_TIMEOUT_SCALE = 4;
+
+/** Minimum vitest timeout (ms) while V8 coverage tracing is active. */
+export const MIN_TRACE_TEST_TIMEOUT_MS = 360_000;
+
+/** Computes the vitest timeout under V8 coverage tracing without weakening normal runs. */
+export const scaledTraceTimeout = (
+  baseTimeoutMs: number,
+  scale: number = TRACE_TIMEOUT_SCALE
+): number => {
+  const safeBase = Number.isFinite(baseTimeoutMs)
+    ? Math.max(0, baseTimeoutMs)
+    : 0;
+  const safeScale = Number.isFinite(scale) ? Math.max(1, scale) : 1;
+  return Math.max(Math.round(safeBase * safeScale), MIN_TRACE_TEST_TIMEOUT_MS);
+};
+
+/** A vitest config that is the package's own with the tracer and scaled timeouts added. */
+export const wrapperConfig = (
+  packageRoot: string,
+  scale: number = TRACE_TIMEOUT_SCALE
+) => {
   const own = join(packageRoot, "vitest.config.ts");
   const base = existsSync(own)
     ? `import base from ${JSON.stringify(own)};`
     : "const base = {};";
+  const safeScale = Math.max(1, scale);
   return [
     'import { mergeConfig } from "vitest/config";',
     base,
-    `export default mergeConfig(base, { test: { setupFiles: [${JSON.stringify(TRACER)}], testTimeout: 600_000 } });`,
+    "const baseTest = (base as { test?: { hookTimeout?: number; testTimeout?: number } }).test ?? {};",
+    `const scaled = (ms: number) => Math.max(Math.round(ms * ${safeScale}), ${MIN_TRACE_TEST_TIMEOUT_MS});`,
+    `export default mergeConfig(base, { test: { hookTimeout: scaled(baseTest.hookTimeout ?? 10_000), setupFiles: [${JSON.stringify(TRACER)}], testTimeout: scaled(baseTest.testTimeout ?? 5_000) } });`,
     "",
   ].join("\n");
 };
@@ -207,7 +233,11 @@ const traceVitest = (
     {
       cwd: join(root, folder),
       encoding: "utf8",
-      env: { ...process.env, LION_REACH_DIR: traces },
+      env: {
+        ...process.env,
+        LION_REACH_DIR: traces,
+        LION_TRACE_TIMEOUT_SCALE: String(TRACE_TIMEOUT_SCALE),
+      },
     }
   );
   const scope =
@@ -524,16 +554,116 @@ export const filesAt = (commit: string): string[] | undefined => {
     : undefined;
 };
 
+export interface MapFileStat {
+  readonly mtimeMs: number;
+  readonly path: string;
+}
+
+/**
+ * Selects the newest reach map between the worktree-local `out/reach/map.json`
+ * and the git-common-dir shared `lion-reach-map.json`, indicating whether the
+ * local copy should be synced to the shared path.
+ */
+export const selectNewestMapPath = (
+  local: MapFileStat | undefined,
+  shared: MapFileStat | undefined
+): { readonly path: string; readonly syncToShared: boolean } | undefined => {
+  if (local === undefined && shared === undefined) {
+    return undefined;
+  }
+  if (local !== undefined && shared === undefined) {
+    return { path: local.path, syncToShared: true };
+  }
+  if (local === undefined && shared !== undefined) {
+    return { path: shared.path, syncToShared: false };
+  }
+  const localStat = local as MapFileStat;
+  const sharedStat = shared as MapFileStat;
+  return localStat.mtimeMs > sharedStat.mtimeMs
+    ? { path: localStat.path, syncToShared: true }
+    : { path: sharedStat.path, syncToShared: false };
+};
+
+const statIfPresent = (path: string | undefined): MapFileStat | undefined => {
+  if (path === undefined || !existsSync(path)) {
+    return undefined;
+  }
+  return { mtimeMs: statSync(path).mtimeMs, path };
+};
+
+export interface ReachMapInfo {
+  readonly commit: string;
+  readonly mtimeMs: number;
+  readonly path: string;
+  readonly testCount: number;
+}
+
+export interface ReachMapStatus {
+  readonly active: "local" | "none" | "shared";
+  readonly local: ReachMapInfo | undefined;
+  readonly shared: ReachMapInfo | undefined;
+}
+
+const readMapInfo = (path: string | undefined): ReachMapInfo | undefined => {
+  const stat = statIfPresent(path);
+  if (stat === undefined) {
+    return undefined;
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(stat.path, "utf8")) as ReachMap;
+    return {
+      commit: parsed.commit,
+      mtimeMs: stat.mtimeMs,
+      path: stat.path,
+      testCount: parsed.tests.length,
+    };
+  } catch {
+    return undefined;
+  }
+};
+
+/** Reports local and shared reach map presence, commits, and which map is active. */
+export const reachMapStatus = (root: string = REPOSITORY): ReachMapStatus => {
+  const localPath = join(root, "out/reach/map.json");
+  const sharedPath = sharedReachMapPath(root);
+  const local = readMapInfo(localPath);
+  const shared = readMapInfo(sharedPath);
+  const selected = selectNewestMapPath(
+    local === undefined
+      ? undefined
+      : { mtimeMs: local.mtimeMs, path: local.path },
+    shared === undefined
+      ? undefined
+      : { mtimeMs: shared.mtimeMs, path: shared.path }
+  );
+  let active: ReachMapStatus["active"] = "none";
+  if (selected !== undefined) {
+    active = selected.path === localPath ? "local" : "shared";
+  }
+  return { active, local, shared };
+};
+
 /**
  * The map the last `--map` wrote, with the test files there are now and the
  * files its commit held, or undefined when there is none.
  */
 const resolveMapPath = (): string | undefined => {
-  if (existsSync(MAP)) {
-    return MAP;
+  const sharedPath = sharedReachMapPath(REPOSITORY);
+  const selected = selectNewestMapPath(
+    statIfPresent(MAP),
+    statIfPresent(sharedPath)
+  );
+  if (selected === undefined) {
+    return undefined;
   }
-  const shared = sharedReachMapPath(REPOSITORY);
-  return shared !== undefined && existsSync(shared) ? shared : undefined;
+  if (selected.syncToShared && sharedPath !== undefined) {
+    try {
+      copyFileSync(selected.path, sharedPath);
+    } catch {
+      // Ignore read-only git common dir; selected local map is still readable.
+    }
+  }
+  return selected.path;
 };
 
 /** The persisted reach map as written by `--map`, without synthetic unmapped placeholders. */

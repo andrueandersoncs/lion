@@ -81,11 +81,18 @@
       ]
     },
     {
+      "from": "@/logic/datomic",
+      "names": [
+        "queryDatabaseWithStats"
+      ]
+    },
+    {
       "from": "@/logic/database",
       "names": [
         "addInvariant",
         "addRule",
         "assertFacts",
+        "checkAssertion",
         "declareRelation",
         "declareSchemas",
         "queryIn",
@@ -119,8 +126,10 @@
     {
       "from": "@/logic/query-options",
       "names": [
+        "applyQueryOptions",
         "isMergeLambdaForm",
         "parseInvariantOptions",
+        "parseQueryOptions",
         "parseRelationOptions",
         "parseRetractOptions",
         "validateRelationParts"
@@ -1980,6 +1989,15 @@
         ],
         [
           "define",
+          "revBefore",
+          [
+            ".",
+            "db",
+            "revision"
+          ]
+        ],
+        [
+          "define",
           "made",
           [
             "yield*",
@@ -1990,10 +2008,33 @@
           ]
         ],
         [
-          "yield*",
+          "if",
           [
-            "tellWatchers",
-            "db"
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "db",
+                "revision"
+              ],
+              "revBefore"
+            ]
+          ],
+          [
+            "block",
+            [
+              "yield*",
+              [
+                "tellWatchers",
+                "db",
+                [
+                  ".",
+                  "db",
+                  "lastTouched"
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -4066,6 +4107,100 @@
           [
             "yield*",
             "database"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "isPlainObject",
+              "options"
+            ],
+            [
+              "=",
+              [
+                ".",
+                "options",
+                "stats"
+              ],
+              true
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "query",
+              [
+                "yield*",
+                [
+                  "compileQuery",
+                  "goalValue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "parsed",
+              [
+                "yield*",
+                [
+                  "parseQueryOptions",
+                  "options",
+                  [
+                    ".",
+                    "query",
+                    "outputs"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define-destr",
+              "{ rows, stats }",
+              [
+                "rows",
+                "stats"
+              ],
+              [
+                "yield*",
+                [
+                  "queryDatabaseWithStats",
+                  "store",
+                  "query"
+                ]
+              ]
+            ],
+            [
+              "yield*",
+              [
+                "checkAssertion",
+                "store",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  ".",
+                  "parsed",
+                  "assert"
+                ],
+                "rows",
+                "goalValue"
+              ]
+            ],
+            [
+              "return",
+              {
+                "rows": [
+                  "applyQueryOptions",
+                  "rows",
+                  "parsed"
+                ],
+                "stats": "stats"
+              }
+            ]
           ]
         ],
         [

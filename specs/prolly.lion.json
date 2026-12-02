@@ -18,6 +18,12 @@
       ]
     },
     {
+      "from": "@/evaluation/evaluate",
+      "names": [
+        "run"
+      ]
+    },
+    {
       "from": "@/evaluation/wire",
       "names": [
         "decodeWire",
@@ -27,7 +33,8 @@
     {
       "from": "@/logic/database",
       "typeNames": [
-        "LogicDatabase"
+        "LogicDatabase",
+        "RelationSpine"
       ]
     },
     {
@@ -35,6 +42,15 @@
       "names": [
         "canonicalJson",
         "sha256Hex"
+      ]
+    },
+    {
+      "from": "@/logic/model",
+      "names": [
+        "TupleSet"
+      ],
+      "typeNames": [
+        "Tuple"
       ]
     },
     {
@@ -789,6 +805,806 @@
                         "hash",
                         "node"
                       ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LazyProllySpine",
+      "doc": "Demand-paged `RelationSpine` backed directly by a Prolly checkpoint root and LRU `CachedBlockStore`, avoiding eager fact hydration on open.",
+      "afterFunctions": true,
+      "implements": "RelationSpine",
+      "fields": [
+        {
+          "name": "root",
+          "modifiers": "private readonly",
+          "type": "ProllyRoot"
+        },
+        {
+          "name": "store",
+          "modifiers": "private readonly",
+          "type": "BlockStore"
+        },
+        {
+          "name": "relationName",
+          "modifiers": "private readonly",
+          "type": "string"
+        },
+        {
+          "name": "arity",
+          "modifiers": "private readonly",
+          "type": "number"
+        },
+        {
+          "name": "database",
+          "modifiers": "private readonly",
+          "type": "LogicDatabase"
+        },
+        {
+          "name": "environment",
+          "modifiers": "private readonly",
+          "type": "Record<string, unknown>"
+        },
+        {
+          "name": "added",
+          "modifiers": "private readonly",
+          "init": [
+            "new",
+            "Map<string, Tuple>"
+          ]
+        },
+        {
+          "name": "removed",
+          "modifiers": "private readonly",
+          "init": [
+            "new",
+            "Set<string>"
+          ]
+        }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [
+            [
+              "root",
+              "ProllyRoot"
+            ],
+            [
+              "store",
+              "BlockStore"
+            ],
+            [
+              "relationName",
+              "string"
+            ],
+            [
+              "arity",
+              "number"
+            ],
+            [
+              "database",
+              "LogicDatabase"
+            ],
+            [
+              "environment",
+              "Record<string, unknown>"
+            ]
+          ],
+          "body": [
+            "begin",
+            [
+              "set-prop!",
+              "this",
+              "root",
+              "root"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "store",
+              "store"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "relationName",
+              "relationName"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "arity",
+              "arity"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "database",
+              "database"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "environment",
+              "environment"
+            ]
+          ]
+        },
+        {
+          "name": "add",
+          "params": [
+            [
+              "tuple",
+              "Tuple"
+            ]
+          ],
+          "returns": "Effect.Effect<void, LogicError>",
+          "body": [
+            "begin",
+            [
+              "define",
+              "k",
+              [
+                "valueKey",
+                "tuple"
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "removed"
+              ],
+              "delete",
+              "k"
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "added"
+              ],
+              "set",
+              "k",
+              "tuple"
+            ],
+            [
+              "return",
+              [
+                ".",
+                "Effect",
+                "void"
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "remove",
+          "params": [
+            [
+              "tuple",
+              "Tuple"
+            ]
+          ],
+          "returns": "Effect.Effect<void, LogicError>",
+          "body": [
+            "begin",
+            [
+              "define",
+              "k",
+              [
+                "valueKey",
+                "tuple"
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "added"
+              ],
+              "delete",
+              "k"
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "removed"
+              ],
+              "add",
+              "k"
+            ],
+            [
+              "return",
+              [
+                ".",
+                "Effect",
+                "void"
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "lookup",
+          "params": [
+            [
+              "positions",
+              "readonly number[]"
+            ],
+            [
+              "values",
+              "readonly unknown[]"
+            ]
+          ],
+          "returns": "Effect.Effect<readonly Tuple[], LogicError>",
+          "body": [
+            "begin",
+            [
+              "define",
+              "self",
+              "this"
+            ],
+            [
+              "return",
+              [
+                "effect/gen",
+                [
+                  "define",
+                  "posMap",
+                  [
+                    "new",
+                    "Map<number, unknown>"
+                  ]
+                ],
+                [
+                  "for-range",
+                  "i",
+                  0,
+                  [
+                    ".",
+                    "positions",
+                    "length"
+                  ],
+                  [
+                    ".call",
+                    "posMap",
+                    "set",
+                    [
+                      "as",
+                      [
+                        "index",
+                        "positions",
+                        "i"
+                      ],
+                      "number"
+                    ],
+                    [
+                      "index",
+                      "values",
+                      "i"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "prefixVals",
+                  [
+                    "array/make"
+                  ],
+                  "unknown[]"
+                ],
+                [
+                  "let",
+                  "col",
+                  0
+                ],
+                [
+                  "while",
+                  [
+                    ".call",
+                    "posMap",
+                    "has",
+                    "col"
+                  ],
+                  [
+                    ".call",
+                    "prefixVals",
+                    "push",
+                    [
+                      ".call",
+                      "posMap",
+                      "get",
+                      "col"
+                    ]
+                  ],
+                  [
+                    "assign",
+                    "col",
+                    "+=",
+                    1
+                  ]
+                ],
+                [
+                  "define",
+                  "base",
+                  [
+                    "template",
+                    "4:fact:",
+                    [
+                      ".",
+                      "self",
+                      "relationName"
+                    ],
+                    "\u0000"
+                  ]
+                ],
+                [
+                  "let",
+                  "prefix",
+                  "base"
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "prefixVals",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "block",
+                    [
+                      "if",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "prefixVals",
+                          "length"
+                        ],
+                        [
+                          ".",
+                          "self",
+                          "arity"
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "set!",
+                          "prefix",
+                          [
+                            "template",
+                            "base",
+                            [
+                              "valueKey",
+                              "prefixVals"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "set!",
+                          "prefix",
+                          [
+                            "template",
+                            "base",
+                            "[",
+                            [
+                              ".call",
+                              [
+                                ".call",
+                                "prefixVals",
+                                "map",
+                                "valueKey"
+                              ],
+                              "join",
+                              ","
+                            ],
+                            ","
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "entries",
+                  [
+                    "yield*",
+                    [
+                      "scanProllyRange",
+                      [
+                        ".",
+                        "self",
+                        "root"
+                      ],
+                      [
+                        ".",
+                        "self",
+                        "store"
+                      ],
+                      {
+                        "prefix": "prefix"
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "expectedKeys",
+                  [
+                    ".call",
+                    "values",
+                    "map",
+                    "valueKey"
+                  ]
+                ],
+                [
+                  "define",
+                  "seen",
+                  [
+                    "new",
+                    "Map<string, Tuple>"
+                  ]
+                ],
+                [
+                  "for-of",
+                  "entry",
+                  "entries",
+                  [
+                    "define",
+                    "tuple",
+                    [
+                      "yield*",
+                      [
+                        "decodeProllyFactTuple",
+                        "entry",
+                        [
+                          ".",
+                          "self",
+                          "database"
+                        ],
+                        [
+                          ".",
+                          "self",
+                          "environment"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "tk",
+                    [
+                      "valueKey",
+                      "tuple"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "self",
+                        "removed"
+                      ],
+                      "has",
+                      "tk"
+                    ],
+                    [
+                      "block",
+                      [
+                        "continue"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "tupleMatchesPositions",
+                      "tuple",
+                      "positions",
+                      "expectedKeys"
+                    ],
+                    [
+                      "block",
+                      [
+                        ".call",
+                        "seen",
+                        "set",
+                        "tk",
+                        "tuple"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  [
+                    "tk",
+                    "tuple"
+                  ],
+                  [
+                    ".",
+                    "self",
+                    "added"
+                  ],
+                  [
+                    "if",
+                    [
+                      "tupleMatchesPositions",
+                      "tuple",
+                      "positions",
+                      "expectedKeys"
+                    ],
+                    [
+                      "block",
+                      [
+                        ".call",
+                        "seen",
+                        "set",
+                        "tk",
+                        "tuple"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      [
+                        ".call",
+                        "seen",
+                        "values"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "scan",
+          "params": [],
+          "returns": "Effect.Effect<readonly { readonly tuple: Tuple; readonly weight: number }[], LogicError>",
+          "body": [
+            "begin",
+            [
+              "define",
+              "self",
+              "this"
+            ],
+            [
+              "return",
+              [
+                "effect/gen",
+                [
+                  "define",
+                  "entries",
+                  [
+                    "yield*",
+                    [
+                      "scanProllyRange",
+                      [
+                        ".",
+                        "self",
+                        "root"
+                      ],
+                      [
+                        ".",
+                        "self",
+                        "store"
+                      ],
+                      {
+                        "prefix": [
+                          "template",
+                          "4:fact:",
+                          [
+                            ".",
+                            "self",
+                            "relationName"
+                          ],
+                          "\u0000"
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "seen",
+                  [
+                    "new",
+                    "Map<string, Tuple>"
+                  ]
+                ],
+                [
+                  "for-of",
+                  "entry",
+                  "entries",
+                  [
+                    "define",
+                    "tuple",
+                    [
+                      "yield*",
+                      [
+                        "decodeProllyFactTuple",
+                        "entry",
+                        [
+                          ".",
+                          "self",
+                          "database"
+                        ],
+                        [
+                          ".",
+                          "self",
+                          "environment"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "tk",
+                    [
+                      "valueKey",
+                      "tuple"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "self",
+                          "removed"
+                        ],
+                        "has",
+                        "tk"
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        ".call",
+                        "seen",
+                        "set",
+                        "tk",
+                        "tuple"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  [
+                    "tk",
+                    "tuple"
+                  ],
+                  [
+                    ".",
+                    "self",
+                    "added"
+                  ],
+                  [
+                    ".call",
+                    "seen",
+                    "set",
+                    "tk",
+                    "tuple"
+                  ]
+                ],
+                [
+                  "define",
+                  "out",
+                  [
+                    "array/make"
+                  ],
+                  "{ readonly tuple: Tuple; readonly weight: number }[]"
+                ],
+                [
+                  "for-of",
+                  "tuple",
+                  [
+                    ".call",
+                    "seen",
+                    "values"
+                  ],
+                  [
+                    ".call",
+                    "out",
+                    "push",
+                    {
+                      "tuple": "tuple",
+                      "weight": 1
+                    }
+                  ]
+                ],
+                [
+                  "return",
+                  "out"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "toTupleSet",
+          "params": [],
+          "returns": "Effect.Effect<TupleSet, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "map",
+                [
+                  ".call",
+                  "this",
+                  "scan"
+                ],
+                [
+                  "lambda",
+                  [
+                    "rows"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "set",
+                      [
+                        "new",
+                        "TupleSet"
+                      ]
+                    ],
+                    [
+                      "for-of",
+                      "row",
+                      "rows",
+                      [
+                        ".call",
+                        "set",
+                        "add",
+                        [
+                          ".",
+                          "row",
+                          "tuple"
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      "set"
                     ]
                   ]
                 ]
@@ -5222,8 +6038,442 @@
       ]
     },
     {
+      "name": "tupleMatchesPositions",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "tuple",
+          "Tuple"
+        ],
+        [
+          "positions",
+          "readonly number[]"
+        ],
+        [
+          "expectedKeys",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "for-range",
+          "i",
+          0,
+          [
+            ".",
+            "positions",
+            "length"
+          ],
+          [
+            "define",
+            "pos",
+            [
+              "as",
+              [
+                "index",
+                "positions",
+                "i"
+              ],
+              "number"
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                [
+                  "valueKey",
+                  [
+                    "index",
+                    "tuple",
+                    "pos"
+                  ]
+                ],
+                [
+                  "index",
+                  "expectedKeys",
+                  "i"
+                ]
+              ]
+            ],
+            [
+              "block",
+              [
+                "return",
+                false
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "decodeProllyEntry",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "entry",
+          "ProllyEntry"
+        ]
+      ],
+      "returns": "Effect.Effect<unknown, LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "parsed",
+          [
+            "yield*",
+            [
+              ".call",
+              "Effect",
+              "try",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "catch",
+                  [
+                    "lambda",
+                    [
+                      "error"
+                    ],
+                    [
+                      "new",
+                      "LogicError",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "message",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "Cannot build Prolly snapshot: "
+                            ],
+                            [
+                              "errorMessage",
+                              "error"
+                            ],
+                            [
+                              "quote",
+                              "."
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "kv",
+                  "try",
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "as",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "parse",
+                        [
+                          ".",
+                          "entry",
+                          "value"
+                        ]
+                      ],
+                      "unknown"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "yield*",
+            [
+              "decodeWire",
+              "parsed"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "decodeProllyFactTuple",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "entry",
+          "ProllyEntry"
+        ],
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "environment",
+          "Record<string, unknown>"
+        ]
+      ],
+      "returns": "Effect.Effect<Tuple, LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "decoded",
+          [
+            "yield*",
+            [
+              "decodeProllyEntry",
+              "entry"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "decoded"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Effect",
+                  "fail",
+                  [
+                    "new",
+                    "LogicError",
+                    {
+                      "message": "Cannot decode Prolly fact tuple: expected array."
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tuple",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "for-range",
+          "i",
+          1,
+          [
+            ".",
+            "decoded",
+            "length"
+          ],
+          [
+            "define",
+            "raw",
+            [
+              "index",
+              "decoded",
+              "i"
+            ]
+          ],
+          [
+            "if",
+            [
+              "or",
+              [
+                "or",
+                [
+                  "=",
+                  "raw",
+                  null
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "raw"
+                  ],
+                  "number"
+                ]
+              ],
+              [
+                "or",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "raw"
+                  ],
+                  "boolean"
+                ],
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "raw"
+                  ],
+                  "string"
+                ]
+              ]
+            ],
+            [
+              "block",
+              [
+                ".call",
+                "tuple",
+                "push",
+                "raw"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    "raw"
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "raw",
+                      "length"
+                    ],
+                    2
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "index",
+                    "raw",
+                    0
+                  ],
+                  "quote"
+                ]
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "tuple",
+                  "push",
+                  [
+                    "index",
+                    "raw",
+                    1
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "val",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        "run",
+                        "raw",
+                        "environment",
+                        {
+                          "database": "database"
+                        }
+                      ],
+                      "pipe",
+                      [
+                        ".call",
+                        "Effect",
+                        "mapError",
+                        [
+                          "lambda",
+                          [
+                            "err"
+                          ],
+                          [
+                            "new",
+                            "LogicError",
+                            {
+                              "message": [
+                                "template",
+                                "Cannot decode Prolly fact value: ",
+                                [
+                                  "errorMessage",
+                                  "err"
+                                ],
+                                "."
+                              ]
+                            }
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "tuple",
+                  "push",
+                  "val"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "tuple"
+        ]
+      ]
+    },
+    {
       "name": "loadDatabaseFromProlly",
-      "doc": "Reconstructs a `LogicDatabase` directly from an incremental content-addressed Prolly checkpoint root stored in `store`.",
+      "doc": "Reconstructs a `LogicDatabase` from a Prolly checkpoint root. When no invariants require eager validation, attaches demand-paged `LazyProllySpine` handles so open performs zero fact-block reads.",
       "runtimeOnly": true,
       "params": [
         [
@@ -5244,13 +6494,55 @@
         "effect/gen",
         [
           "define",
-          "entries",
+          "cachedStore",
+          [
+            "cond",
+            [
+              [
+                "instanceof",
+                "store",
+                "CachedBlockStore"
+              ],
+              "store"
+            ],
+            [
+              "else",
+              [
+                "new",
+                "CachedBlockStore",
+                "store"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "preludeEntries",
           [
             "yield*",
             [
-              "readProllyEntries",
+              "scanProllyRange",
               "root",
-              "store"
+              "cachedStore",
+              {
+                "endKey": "4:",
+                "startKey": "0:"
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "invariantEntries",
+          [
+            "yield*",
+            [
+              "scanProllyRange",
+              "root",
+              "cachedStore",
+              {
+                "prefix": "5:"
+              }
             ]
           ]
         ],
@@ -5263,12 +6555,21 @@
           "unknown[]"
         ],
         [
-          "define",
-          "facts",
+          "for-of",
+          "entry",
+          "preludeEntries",
           [
-            "array/make"
-          ],
-          "unknown[]"
+            ".call",
+            "prelude",
+            "push",
+            [
+              "yield*",
+              [
+                "decodeProllyEntry",
+                "entry"
+              ]
+            ]
+          ]
         ],
         [
           "define",
@@ -5281,144 +6582,134 @@
         [
           "for-of",
           "entry",
-          "entries",
+          "invariantEntries",
           [
-            "define",
-            "parsed",
+            ".call",
+            "invariants",
+            "push",
             [
               "yield*",
               [
-                ".call",
-                "Effect",
-                "try",
+                "decodeProllyEntry",
+                "entry"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "invariants",
+              "length"
+            ],
+            0
+          ],
+          [
+            "block",
+            [
+              "define",
+              "database",
+              [
+                "yield*",
                 [
-                  "object/spread",
+                  "loadDatabase",
                   [
-                    "kv",
-                    "catch",
+                    "array/make",
+                    "begin",
                     [
-                      "lambda",
-                      [
-                        "error"
-                      ],
-                      [
-                        "new",
-                        "LogicError",
-                        [
-                          "object/spread",
-                          [
-                            "kv",
-                            "message",
-                            [
-                              "template",
-                              [
-                                "quote",
-                                "Cannot build Prolly snapshot: "
-                              ],
-                              [
-                                "errorMessage",
-                                "error"
-                              ],
-                              [
-                                "quote",
-                                "."
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
+                      "spread",
+                      "prelude"
                     ]
                   ],
-                  [
-                    "kv",
-                    "try",
-                    [
-                      "lambda",
-                      [],
-                      [
-                        "as",
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "JSON"
-                          ],
-                          "parse",
-                          [
-                            ".",
-                            "entry",
-                            "value"
-                          ]
-                        ],
-                        "unknown"
-                      ]
-                    ]
-                  ]
+                  "environment"
                 ]
               ]
-            ]
-          ],
-          [
-            "define",
-            "decoded",
+            ],
             [
-              "yield*",
+              "for-of",
               [
-                "decodeWire",
-                "parsed"
-              ]
-            ]
-          ],
-          [
-            "if",
-            [
-              ".call",
+                "name",
+                "rel"
+              ],
               [
                 ".",
-                "entry",
-                "key"
+                "database",
+                "relations"
               ],
-              "startsWith",
-              "4:fact:"
-            ],
-            [
-              "begin",
-              [
-                ".call",
-                "facts",
-                "push",
-                "decoded"
-              ]
-            ],
-            [
-              "if",
               [
                 ".call",
                 [
                   ".",
-                  "entry",
-                  "key"
+                  "database",
+                  "spines"
                 ],
-                "startsWith",
-                "5:inv:"
-              ],
-              [
-                "begin",
+                "set",
+                "name",
                 [
-                  ".call",
-                  "invariants",
-                  "push",
-                  "decoded"
+                  "new",
+                  "LazyProllySpine",
+                  "root",
+                  "cachedStore",
+                  "name",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "rel",
+                      "columns"
+                    ],
+                    "length"
+                  ],
+                  "database",
+                  "environment"
                 ]
-              ],
+              ]
+            ],
+            [
+              "return",
+              "database"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "factEntries",
+          [
+            "yield*",
+            [
+              "scanProllyRange",
+              "root",
+              "cachedStore",
+              {
+                "prefix": "4:fact:"
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "facts",
+          [
+            "array/make"
+          ],
+          "unknown[]"
+        ],
+        [
+          "for-of",
+          "entry",
+          "factEntries",
+          [
+            ".call",
+            "facts",
+            "push",
+            [
+              "yield*",
               [
-                "begin",
-                [
-                  ".call",
-                  "prelude",
-                  "push",
-                  "decoded"
-                ]
+                "decodeProllyEntry",
+                "entry"
               ]
             ]
           ]

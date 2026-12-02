@@ -132,8 +132,38 @@ const follow = (
   }
 };
 
-const addedCommits = (repository: string, folder: string) => {
+const mergeHeadHash = (repository: string): string | undefined => {
+  const hash = git(
+    repository,
+    "rev-parse",
+    "--verify",
+    "-q",
+    "MERGE_HEAD"
+  ).trim();
+  return hash === "" ? undefined : hash;
+};
+
+/** Parents of the synthetic working-tree commit, including `MERGE_HEAD` during a merge. */
+export const workingTreeParents = (
+  head: string | undefined,
+  mergeHead: string | undefined
+): readonly string[] => {
+  if (head === undefined) {
+    return mergeHead === undefined ? [] : [mergeHead];
+  }
+  if (mergeHead === undefined || mergeHead === head) {
+    return [head];
+  }
+  return [head, mergeHead];
+};
+
+const addedCommits = (
+  repository: string,
+  folder: string,
+  mergeHead?: string
+) => {
   const added = new Map<string, string>();
+  const refs = mergeHead === undefined ? ["HEAD"] : ["HEAD", mergeHead];
   const log = git(
     repository,
     "log",
@@ -141,7 +171,7 @@ const addedCommits = (repository: string, folder: string) => {
     "-M100%",
     "--name-status",
     `--format=${RECORD}%H`,
-    "HEAD",
+    ...refs,
     "--",
     `${folder}/`
   );
@@ -177,31 +207,36 @@ const day = (now: Date) =>
 /**
  * Reads the history of `repository`. `folder` is the record's folder, whose
  * files are traced to the commit that added them. `now` dates the working
- * tree.
+ * tree. During an in-progress git merge (`MERGE_HEAD` present), commits from
+ * both `HEAD` and `MERGE_HEAD` are included so the record stays complete
+ * before the merge commit is written.
  */
 export const readHistory = (
   repository: string,
   folder: string,
   now: Date = new Date()
 ): History => {
+  const mergeHead = mergeHeadHash(repository);
+  const refs = mergeHead === undefined ? ["HEAD"] : ["HEAD", mergeHead];
   const commits = parseCommits(
     git(
       repository,
       "log",
       `--format=${RECORD}%H${UNIT}%P${UNIT}%ct${UNIT}%cs${UNIT}%B`,
-      "HEAD"
+      ...refs
     )
   );
-  const head = commits[0]?.hash;
+  const head = git(repository, "rev-parse", "--verify", "-q", "HEAD").trim();
+  const resolvedHead = head === "" ? commits[0]?.hash : head;
   const workingTree: Commit = {
     date: day(now),
     hash: WORKING_TREE,
     message: "",
-    parents: head === undefined ? [] : [head],
+    parents: workingTreeParents(resolvedHead, mergeHead),
     time: Math.floor(now.getTime() / 1000),
   };
   return {
-    added: addedCommits(repository, folder),
+    added: addedCommits(repository, folder, mergeHead),
     commits: [...commits, workingTree],
     tags: parseTags(
       git(

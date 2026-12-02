@@ -8,7 +8,7 @@
       "reference",
       4,
       "Query options",
-      "The options record of a query: order, offset, limit, and assert, and the order Lion sorts values in."
+      "The options record of a query: order, offset, limit, assert, and stats, and the order Lion sorts values in."
     ]
   ],
   [
@@ -52,7 +52,7 @@
       [
         "quote",
         {
-          "html": "<table>\n  <thead><tr><th>Option</th><th>Value</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"order\"><td><code>\"order\"</code></td><td>A variable name, or a list of them</td><td>Sorts answers by each variable in turn. A leading <code>-</code> sorts that variable from largest to smallest. The <code>?</code> is optional. Each must be a variable of the query.</td></tr>\n    <tr data-entry=\"offset\"><td><code>\"offset\"</code></td><td>A whole number of at least 0</td><td>Skips that many answers, after sorting.</td></tr>\n    <tr data-entry=\"limit\"><td><code>\"limit\"</code></td><td>A whole number of at least 0</td><td>Returns at most that many answers, after the offset.</td></tr>\n    <tr data-entry=\"assert\"><td><code>\"assert\"</code></td><td><code>\"some\"</code> or <code>\"none\"</code></td><td>Fails the query when it has no answers (<code>\"some\"</code>) or any (<code>\"none\"</code>). It sees every answer, before offset and limit.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"value-order\">Value order</h2>\n<p>Sorting compares values of different types in a fixed order: <code>null</code>, then booleans (<code>false</code> before <code>true</code>), numbers, strings, lists, records, and <a href=\"#form-some\">unknowns</a>. Lists compare item by item, records by their entries sorted by key, and unknowns by how they are written. Strings compare by UTF-16 code units, so uppercase letters sort before lowercase ones.</p>"
+          "html": "<table>\n  <thead><tr><th>Option</th><th>Value</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"order\"><td><code>\"order\"</code></td><td>A variable name, or a list of them</td><td>Sorts answers by each variable in turn. A leading <code>-</code> sorts that variable from largest to smallest. The <code>?</code> is optional. Each must be a variable of the query.</td></tr>\n    <tr data-entry=\"offset\"><td><code>\"offset\"</code></td><td>A whole number of at least 0</td><td>Skips that many answers, after sorting.</td></tr>\n    <tr data-entry=\"limit\"><td><code>\"limit\"</code></td><td>A whole number of at least 0</td><td>Returns at most that many answers, after the offset.</td></tr>\n    <tr data-entry=\"assert\"><td><code>\"assert\"</code></td><td><code>\"some\"</code> or <code>\"none\"</code></td><td>Fails the query when it has no answers (<code>\"some\"</code>) or any (<code>\"none\"</code>). It sees every answer, before offset and limit.</td></tr>\n    <tr data-entry=\"stats\"><td><code>\"stats\"</code></td><td><code>true</code> or <code>false</code></td><td>When <code>true</code>, returns <code>{\"rows\", \"stats\"}</code> where <code>stats</code> reports per-clause <code>rowsIn</code>, <code>rowsOut</code>, <code>bindsIn</code>, <code>bindsOut</code>, <code>expansion</code>, elapsed <code>ms</code>, <code>topExpansions</code>, and unbound-variable Cartesian warnings.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"value-order\">Value order</h2>\n<p>Sorting compares values of different types in a fixed order: <code>null</code>, then booleans (<code>false</code> before <code>true</code>), numbers, strings, lists, records, and <a href=\"#form-some\">unknowns</a>. Lists compare item by item, records by their entries sorted by key, and unknowns by how they are written. Strings compare by UTF-16 code units, so uppercase letters sort before lowercase ones.</p>"
         }
       ]
     ]
@@ -155,6 +155,57 @@
         "quote",
         {
           "html": "<p>An <a href=\"#form-invariant\">invariant</a> uses the same assertions and the same wording.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "query-options",
+      8,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Query stats",
+          "program": [
+            "begin",
+            ["relation", "score", ["id", "val"], { "key": "id" }],
+            [
+              "fact",
+              ["score", "a", 10],
+              ["score", "b", 50],
+              ["score", "c", 90]
+            ],
+            [
+              "define",
+              "res",
+              [
+                "query",
+                [
+                  "and",
+                  ["score", "?id", "?v"],
+                  ["number/greaterThan", "?v", 20]
+                ],
+                { "order": "id", "stats": true }
+              ]
+            ],
+            {
+              "rows": ["object/get", "res", "rows"],
+              "clauseCount": [
+                "array/length",
+                ["object/get", ["object/get", "res", "stats"], "clauses"]
+              ],
+              "warnings": [
+                "object/get",
+                ["object/get", "res", "stats"],
+                "warnings"
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"score\", [\"id\", \"val\"], {\"key\": \"id\"}],\n  [\"fact\", [\"score\", \"a\", 10], [\"score\", \"b\", 50], [\"score\", \"c\", 90]],\n  [\"define\", \"res\", [\"query\", [\"and\", [\"score\", \"?id\", \"?v\"], [\"number/greaterThan\", \"?v\", 20]], {\"order\": \"id\", \"stats\": true}]],\n  {\"rows\": [\"object/get\", \"res\", \"rows\"],\n   \"clauseCount\": [\"array/length\", [\"object/get\", [\"object/get\", \"res\", \"stats\"], \"clauses\"]],\n   \"warnings\": [\"object/get\", [\"object/get\", \"res\", \"stats\"], \"warnings\"]}]"
         }
       ]
     ]

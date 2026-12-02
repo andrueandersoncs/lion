@@ -13,7 +13,6 @@
 //   bun run docs            write every generated doc file
 //   bun run docs --check    fail when any generated file is out of date
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { cpus, loadavg } from "node:os";
 import { dirname, join } from "node:path";
 import { assetVersion, stampPage } from "./site.ts";
 import {
@@ -25,6 +24,11 @@ import {
 } from "./src/docs-model.ts";
 import { evaluateSource } from "./src/evaluate.ts";
 import {
+  effectiveExampleMs,
+  HARD_WALL_EXAMPLE_MS,
+  SLOW_EXAMPLE_MS,
+} from "./src/example-speed.ts";
+import {
   type LlmsDoc,
   type LlmsExample,
   type LlmsKindGroup,
@@ -33,17 +37,21 @@ import {
   renderLlmsTxt,
 } from "./src/llms-txt.ts";
 import { packageReadme } from "./src/package-readme.ts";
+import { renderIndexHtml } from "./src/render-index.ts";
 import {
   escapeAttribute,
   escapeHtml,
   renderUiNodeToHtml,
   renderUiNodeToMarkdown,
 } from "./src/render-ui-html.ts";
+import {
+  ARTIFACT_SPECS,
+  countUiPrimitives,
+  renderSiteNav,
+} from "./src/site-catalog.ts";
 
 const REPOSITORY = join(import.meta.dirname, "../..");
-
-/** Examples slower than this in Bun risk the page's 1.5 s browser timeout. */
-const SLOW_EXAMPLE_MS = 400;
+const MAX_SLOW_RETRIES = 2;
 const MAX_AGENT_DOC_LINES = 200;
 
 interface Heading {
@@ -126,7 +134,20 @@ const runExampleBlock = async (pageId: string, block: DocBlock) => {
       `An example block in "${pageId}" (seq ${block.seq}) has no name.`
     );
   }
-  let response = await evaluateSource({ id: 0, source });
+  const runTimed = async () => {
+    const cpuStart = process.cpuUsage();
+    const res = await evaluateSource({ id: 0, source });
+    const cpuDelta = process.cpuUsage(cpuStart);
+    const cpuMs = (cpuDelta.user + cpuDelta.system) / 1000;
+    const wallMs = res.ms ?? 0;
+    return {
+      effectiveMs: effectiveExampleMs(wallMs, cpuMs),
+      res,
+      wallMs,
+    };
+  };
+  let best = await runTimed();
+  let response = best.res;
   const where = `Example "${name}" in "${pageId}"`;
   if (expectMode === "error" && response.ok) {
     return fail(`${where} should fail, but returned ${response.value}.`);
@@ -136,25 +157,18 @@ const runExampleBlock = async (pageId: string, block: DocBlock) => {
   }
   for (
     let attempt = 0;
-    (response.ms ?? 0) > SLOW_EXAMPLE_MS && attempt < 4;
+    best.effectiveMs > SLOW_EXAMPLE_MS &&
+    best.wallMs <= HARD_WALL_EXAMPLE_MS &&
+    attempt < MAX_SLOW_RETRIES;
     attempt += 1
   ) {
-    const cpuStart = process.cpuUsage();
-    const retry = await evaluateSource({ id: 0, source });
-    const cpuDelta = process.cpuUsage(cpuStart);
-    const cpuMs = (cpuDelta.user + cpuDelta.system) / 1000;
-    const loadFactor = Math.max(
-      1,
-      (loadavg()[0] ?? 0) / Math.max(1, cpus().length)
-    );
-    const effectiveWallMs = (retry.ms ?? 0) / Math.min(loadFactor, 4);
-    const effectiveCpuMs = cpuMs / Math.min(Math.sqrt(loadFactor), 2.5);
-    const retryMs = Math.min(effectiveWallMs, effectiveCpuMs);
-    if (retry.ok === response.ok && retryMs < (response.ms ?? 0)) {
-      response = { ...retry, ms: retryMs };
+    const retry = await runTimed();
+    if (retry.res.ok === response.ok && retry.effectiveMs < best.effectiveMs) {
+      best = retry;
+      response = retry.res;
     }
   }
-  const ms = response.ms ?? 0;
+  const ms = best.effectiveMs;
   if (ms > SLOW_EXAMPLE_MS) {
     return fail(
       `${where} took ${Math.round(ms)} ms, too slow for the browser.`
@@ -362,14 +376,6 @@ ${docs
       </nav>
     </aside>`;
 
-const GITHUB_ICON = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>`;
-
-const NAV_LINKS = [
-  ["index.html#examples", "Examples"],
-  ["index.html#agents", "For agents"],
-  ["index.html#packages", "Packages"],
-] as const;
-
 const renderPage = (
   docs: readonly BuiltDoc[],
   quadrants: readonly DocQuadrant[],
@@ -379,9 +385,6 @@ const renderPage = (
     .map((doc, at) => renderDoc(doc, docs[at - 1], docs[at + 1]))
     .join("\n");
   const index = JSON.stringify(search).replaceAll("<", "\\u003c");
-  const links = NAV_LINKS.map(
-    ([href, text]) => `<a href="${href}">${text}</a>`
-  );
   return `<!DOCTYPE html>
 <html lang="en">
   <head>
@@ -423,33 +426,7 @@ const renderPage = (
   </head>
   <body class="docs-page">
     <!-- Generated from Lion docs-model/ by \`bun run docs\`. Edit \`docs-model/\`, not this file. -->
-    <nav class="nav is-scrolled">
-      <div class="nav-content">
-        <a href="index.html" class="logo" aria-label="Lion home">
-          <span class="logo-mark" aria-hidden="true">[ ]</span>
-          <span class="logo-icon">Lion</span>
-        </a>
-        <div class="nav-links">
-          ${links.join("\n          ")}
-          <a href="docs.html" aria-current="page">Docs</a>
-          <a href="llms.txt">llms.txt</a>
-          <a href="changelog.html">Changelog</a>
-          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github">${GITHUB_ICON}GitHub</a>
-        </div>
-        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
-          <span></span>
-          <span></span>
-          <span></span>
-        </button>
-      </div>
-      <div class="mobile-menu" id="mobile-menu">
-        ${links.join("\n        ")}
-        <a href="docs.html" aria-current="page">Docs</a>
-        <a href="llms.txt">llms.txt</a>
-        <a href="changelog.html">Changelog</a>
-        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
-      </div>
-    </nav>
+    ${renderSiteNav({ page: "docs", scrolled: true })}
 
     <div class="docs-shell">
       <button type="button" class="docs-menu-btn" aria-expanded="false" aria-controls="docs-sidebar">
@@ -680,12 +657,25 @@ const build = async () => {
     identify(doc, used, search);
   }
 
+  const version = assetVersion();
+  const packageVersions = readPackageVersions();
   const html = stampPage(
     "docs.html",
     renderPage(docs, model.quadrants, search),
-    assetVersion()
+    version
   );
   checkLinks(html);
+
+  const indexHtml = stampPage(
+    "index.html",
+    renderIndexHtml({
+      artifacts: ARTIFACT_SPECS,
+      packageVersions,
+      uiPrimitiveCount: countUiPrimitives(),
+    }),
+    version
+  );
+  checkLinks(indexHtml);
 
   const groups: LlmsKindGroup[] = model.quadrants.map((kind) => ({
     docs: docs
@@ -693,15 +683,16 @@ const build = async () => {
       .map((doc) => ({ id: doc.id, summary: doc.summary, title: doc.title })),
     title: kind.title,
   }));
-  const llmsTxt = renderLlmsTxt(groups, readPackageVersions());
+  const llmsTxt = renderLlmsTxt(groups, packageVersions);
   const llmsFullTxt = renderLlmsFullTxt(llmsTxt, llmsDocs);
 
-  return { html, llmsFullTxt, llmsTxt, repo: model.repo };
+  return { html, indexHtml, llmsFullTxt, llmsTxt, repo: model.repo };
 };
 
 const built = await build();
 
 const written: readonly (readonly [path: string, text: string])[] = [
+  ["docs/index.html", built.indexHtml],
   ["docs/docs.html", built.html],
   ["docs/llms.txt", built.llmsTxt],
   ["docs/llms-full.txt", built.llmsFullTxt],

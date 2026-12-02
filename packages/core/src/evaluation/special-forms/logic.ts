@@ -13,11 +13,12 @@ import { boundNames, declares, type Environment, lookup, madeNow, makeEnvironmen
 import { compile, compileAll, evaluate } from "@/evaluation/evaluate";
 import { dataStrings, lambdaOf, suspend } from "@/evaluation/special-forms/lambda";
 import { compileQuery } from "@/logic/compile";
-import { addInvariant, addRule, assertFacts, declareRelation, declareSchemas, type LogicDatabase, queryIn, relationValue, retract, retractWhere, type SchemaDeclaration } from "@/logic/database";
+import { queryDatabaseWithStats } from "@/logic/datomic";
+import { addInvariant, addRule, assertFacts, checkAssertion, declareRelation, declareSchemas, type LogicDatabase, queryIn, relationValue, retract, retractWhere, type SchemaDeclaration } from "@/logic/database";
 import { makeSchema } from "@/logic/fit";
 import { plainValue } from "@/logic/model";
 import { certifyMergeAci } from "@/logic/proof";
-import { isMergeLambdaForm, parseInvariantOptions, parseRelationOptions, parseRetractOptions, validateRelationParts } from "@/logic/query-options";
+import { applyQueryOptions, isMergeLambdaForm, parseInvariantOptions, parseQueryOptions, parseRelationOptions, parseRetractOptions, validateRelationParts } from "@/logic/query-options";
 import { saveDatabase } from "@/logic/snapshot";
 import { Atom, callsOf, type CustomMerge, DeferredCall, type Goal, invoke, isForm, isGoal, isLogicVariableName, isPlainObject, isQuestion, isWaitingForm, lambdaInfo, type LionFunction, LogicForm, LogicValue, LogicVariable, type RelationInfo, render, replaceVariables, sameValue, schemaOf, show, termVariables } from "@/logic/terms";
 import { tellWatchers } from "@/logic/watch";
@@ -156,8 +157,13 @@ const requirePermissions = (meter: Environment["meter"], action: "declare-schema
 const mutateDatabase = <A, E, R>(effect: (db: LogicDatabase) => Effect.Effect<A, E, R>) =>
   Effect.gen(function* () {
   const db = yield* database;
+  const revBefore = db.revision;
   const made = yield* effect(db);
-  yield* tellWatchers(db);
+  if (db.revision !== revBefore) {
+    {
+      yield* tellWatchers(db, db.lastTouched);
+    }
+  }
   return made;
 });
 
@@ -325,6 +331,15 @@ export const evaluateQuery = ([_, goal, options]: typeof QueryFormSchema.Type, p
     return new LogicForm("query", [goalValue, options]);
   }
   const store = yield* database;
+  if (isPlainObject(options) && (options.stats === true)) {
+    {
+      const query = yield* compileQuery(goalValue);
+      const parsed = yield* parseQueryOptions(options, query.outputs);
+      const { rows, stats } = yield* queryDatabaseWithStats(store, query);
+      yield* checkAssertion(store, "query", parsed.assert, rows, goalValue);
+      return { "rows": applyQueryOptions(rows, parsed), stats };
+    }
+  }
   return yield* queryIn(store, goalValue, options, new Map());
 });
 

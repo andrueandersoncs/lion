@@ -1,4 +1,4 @@
-// Generates all 8 shareable public Lion UI artifacts (docs/artifacts/*.html)
+// Generates all shareable public Lion UI artifacts (docs/artifacts/*.html)
 // and the calm, gallery-first Lion Artifact Gallery & Live Studio
 // (docs/playground.html) from the flagship JSON programs in packages/examples/.
 //
@@ -7,209 +7,19 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildPublicArtifactHtml } from "@lionlang/ui/artifact";
-import { verifyUiProgram } from "@lionlang/ui/verify";
+import { verifyUiProgram, verifyUiStylesheet } from "@lionlang/ui/verify";
 import { Effect } from "effect";
+import {
+  ARTIFACT_SPECS,
+  type ArtifactSpec,
+  GITHUB_REPO_URL,
+} from "./src/site-catalog.ts";
 
 const REPOSITORY = join(import.meta.dirname, "../..");
 const DOCS_DIR = join(REPOSITORY, "docs");
 const ARTIFACTS_DIR = join(DOCS_DIR, "artifacts");
 const EXAMPLES_DIR = join(REPOSITORY, "packages/examples");
 const UI_STYLES_PATH = join(REPOSITORY, "packages/ui/src/styles.css");
-
-interface ArtifactSpec {
-  readonly category: string;
-  readonly description: string;
-  readonly exampleFile: string;
-  readonly group: "blueprints" | "demos" | "flagship";
-  readonly id: string;
-  readonly shortTitle: string;
-  readonly slug: string;
-  readonly summary: string;
-  readonly title: string;
-}
-
-const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
-  {
-    category: "SMT Pricing Proof",
-    description:
-      "Unbounded DPLL(T) proof across every possible order ($100-$5k) exposing stackable promo-margin loopholes or certifying zero revenue leakage.",
-    exampleFile: "pricing-margin-guardrail.json",
-    group: "flagship",
-    id: "pricing-margin-guardrail",
-    shortTitle: "Promo & Margin Guardrail",
-    slug: "pricing-margin-guardrail.html",
-    summary: "Unbounded SMT proof blocking promo-stacking margin leaks",
-    title: "Autonomous Promo & Margin Guardrail Prover (Lion SMT)",
-  },
-  {
-    category: "IAM + Dominators",
-    description:
-      "Detects hidden Single Points of Failure with graph/dominators, traces transitive IAM privilege escalation with why(), and certifies fixes with CDCL SAT.",
-    exampleFile: "cloud-iam-spof-auditor.json",
-    group: "flagship",
-    id: "cloud-iam-spof-auditor",
-    shortTitle: "Zero-Trust IAM & SPOF",
-    slug: "cloud-iam-spof-auditor.html",
-    summary: "graph/dominators SPOF + transitive IAM + RUP SAT seal",
-    title: "Zero-Trust IAM & Single-Point-of-Failure Auditor (Lion SAT)",
-  },
-  {
-    category: "Fintech Conservation",
-    description:
-      "Proves double-entry money conservation across unbounded transactions with exact rationals, QF_AUFLIA array frame isolation, and BMC exploit synthesis.",
-    exampleFile: "treasury-ledger-conservation.json",
-    group: "flagship",
-    id: "treasury-ledger-conservation",
-    shortTitle: "Treasury Conservation",
-    slug: "treasury-ledger-conservation.html",
-    summary: "Exact rationals, unbounded induction & BMC fault traces",
-    title: "Treasury & Double-Entry Conservation Verifier (Lion Proofs)",
-  },
-  {
-    category: "Regulatory + SAT",
-    description:
-      "Executable GDPR, HIPAA, and EU AI Act rules in stratified Datalog with live fine exposure, why() audit trails, and SAT Catch-22 deadlock detection.",
-    exampleFile: "regulatory-compliance-prover.json",
-    group: "flagship",
-    id: "regulatory-compliance-prover",
-    shortTitle: "Compliance & Deadlock",
-    slug: "regulatory-compliance-prover.html",
-    summary: "GDPR/HIPAA/AI Act Datalog + SAT Catch-22 deadlock prover",
-    title: "Multi-Jurisdiction Compliance & Policy Deadlock Prover (Lion)",
-  },
-  {
-    category: "TLA+ Liveness + WAL",
-    description:
-      "Proves consensus quorum progress under Weak Fairness (proof/liveness) and stuttering-invariant buffered WAL refinement (proof/refines), or synthesizes live lasso & skip counterexamples.",
-    exampleFile: "consensus-liveness-refinement.json",
-    group: "flagship",
-    id: "consensus-liveness-refinement",
-    shortTitle: "Consensus & WAL Proof",
-    slug: "consensus-liveness-refinement.html",
-    summary: "TLA+ Weak Fairness liveness + WAL refinement prover",
-    title: "Consensus Liveness & WAL Refinement Verifier (Lion Temporal)",
-  },
-  {
-    category: "Certified Optimization",
-    description:
-      "Solves mixed-integer cloud cluster sizing with proof/optimize and emits a Farkas / Chvátal-Gomory duality proof certifying no cheaper SLA-compliant fleet exists.",
-    exampleFile: "cloud-cost-sla-optimizer.json",
-    group: "flagship",
-    id: "cloud-cost-sla-optimizer",
-    shortTitle: "Cloud Cost Optimizer",
-    slug: "cloud-cost-sla-optimizer.html",
-    summary: "Duality-certified mixed-integer SLA cost optimization",
-    title: "SLA-Verified Cloud Cost Optimizer (Lion proof/optimize)",
-  },
-  {
-    category: "UI/UX Formal Proof",
-    description:
-      "Live interactive UI/UX proof studio combining Datalog accessibility/craft rules, unbounded viewport SMT layout proofs, TLA+ modal safety, and skill-consistency checking.",
-    exampleFile: "verified-ui-ux-studio.json",
-    group: "flagship",
-    id: "verified-ui-ux-studio",
-    shortTitle: "Verified UI/UX Studio",
-    slug: "verified-ui-ux-studio.html",
-    summary: "Unified Datalog craft + unbounded SMT layout + TLA+ modal proofs",
-    title: "Formally Verified UI/UX Proof Studio (Lion)",
-  },
-  {
-    category: "Graph-as-Code",
-    description:
-      "Operational agent knowledge graph: schema as code, assuming counterfactual branch diffs, SMT forall + arrays, PDR strengthening, and interactive Lion UI.",
-    exampleFile: "graph-as-code-agent-memory.json",
-    group: "blueprints",
-    id: "graph-as-code",
-    shortTitle: "Agent Knowledge Graph",
-    slug: "graph-as-code.html",
-    summary: "Schema, counterfactual assuming branches, SMT & PDR proofs",
-    title: "Agent Operational Knowledge Graph (Lion Graph-as-Code)",
-  },
-  {
-    category: "Company Brain",
-    description:
-      "Unify people, initiatives, ADRs, and cited commitments in one graph with live Datalog contradiction detection and evidence provenance.",
-    exampleFile: "company-brain.json",
-    group: "blueprints",
-    id: "company-brain",
-    shortTitle: "Company Brain",
-    slug: "company-brain.html",
-    summary: "Org knowledge, cited commitments & contradiction detection",
-    title: "Company Brain & Decision Alignment (Lion Graph-as-Code)",
-  },
-  {
-    category: "Dev Graph",
-    description:
-      "Specs, PRs, migrations, services, and release gates with transitive blast-radius queries and counterfactual release simulation.",
-    exampleFile: "engineering-dev-graph.json",
-    group: "blueprints",
-    id: "engineering-dev-graph",
-    shortTitle: "Engineering Dev Graph",
-    slug: "engineering-dev-graph.html",
-    summary: "PR-to-service blast radius & counterfactual release gate",
-    title: "Engineering Dependency & Blast-Radius Graph (Lion Dev Graph)",
-  },
-  {
-    category: "Hardware Program",
-    description:
-      "Flight hardware subsystems, power/mass buses, interactive payload mass stress-test slider, and live SMT margin certification.",
-    exampleFile: "hardware-program.json",
-    group: "blueprints",
-    id: "hardware-program",
-    shortTitle: "Hardware Program",
-    slug: "hardware-program.html",
-    summary: "Live mass/power budgets & formal SMT margin verification",
-    title: "Orbital Bus Hardware Program & Budget Verifier (Lion SMT)",
-  },
-  {
-    category: "Research Graph",
-    description:
-      "Hypotheses, empirical probes, and verbatim citations with automatic dispute derivation and human-in-the-loop review sign-off.",
-    exampleFile: "research-graph.json",
-    group: "blueprints",
-    id: "research-graph",
-    shortTitle: "Research Evidence Graph",
-    slug: "research-graph.html",
-    summary: "Hypotheses, probes, dispute provenance & human review",
-    title: "Research Evidence & Contradiction Graph (Lion Research)",
-  },
-  {
-    category: "Agent Queue",
-    description:
-      "Beads-style dependency-aware agent work queue where Datalog derives ready vs blocked tasks and unlocks downstream work live.",
-    exampleFile: "agent-work-queue.json",
-    group: "blueprints",
-    id: "agent-work-queue",
-    shortTitle: "Agent Work Queue",
-    slug: "agent-work-queue.html",
-    summary: "Beads-style task DAG with live ready/blocked unlocking",
-    title: "Dependency-Aware Agent Work Queue (Lion Multi-Agent)",
-  },
-  {
-    category: "Formal Verification",
-    description:
-      "Interactive formal verification studio in Lion: live QF_AUFLIA array proofs, k-induction invariants, and bounded model checking counterexamples.",
-    exampleFile: "verified-escrow-protocol.json",
-    group: "demos",
-    id: "verified-escrow",
-    shortTitle: "Verified Escrow Protocol",
-    slug: "verified-escrow.html",
-    summary: "QF_AUFLIA arrays, automated k-induction & BMC traces",
-    title: "Verified Escrow Protocol Studio (Lion SMT + k-Induction)",
-  },
-  {
-    category: "Governed Ontology",
-    description:
-      "Foreign-key governed enterprise supply-chain ontology with fanout-safe pre-aggregation, interactive region filtering, and schema lineage graph.",
-    exampleFile: "governed-enterprise-ontology.json",
-    group: "demos",
-    id: "governed-ontology",
-    shortTitle: "Governed Ontology",
-    slug: "governed-ontology.html",
-    summary: "FK-governed semantic layer with zero join fanout",
-    title: "Governed Supply Chain Ontology (Lion Semantic Layer)",
-  },
-];
 
 const escapeScriptJson = (value: unknown): string =>
   JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
@@ -224,13 +34,16 @@ const escapeHtml = (text: string): string =>
 const buildPlaygroundHtml = (
   css: string,
   presets: readonly (ArtifactSpec & { readonly program: unknown })[]
-): string => `<!doctype html>
+): string => {
+  const flagshipCount = presets.filter((p) => p.group === "flagship").length;
+  const blueprintCount = presets.length - flagshipCount;
+  return `<!doctype html>
 <html lang="en" data-lion-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lion Artifact Gallery &amp; Live Studio</title>
-  <meta name="description" content="Explore 8 interactive Lion Graph-as-Code apps running live in the browser, edit their JSON source, share URLs, or export standalone offline HTML artifacts.">
+  <meta name="description" content="Explore ${presets.length} interactive Lion apps (${flagshipCount} formal proof apps and ${blueprintCount} Graph-as-Code blueprints) running live in the browser, edit their JSON source, share URLs, or export standalone offline HTML artifacts.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -542,7 +355,9 @@ const buildPlaygroundHtml = (
       <span class="pg-brand-sub">Artifact Gallery &amp; Live Studio</span>
       <nav aria-label="Site navigation">
         <a href="./docs.html">Docs</a>
+        <a href="./llms.txt">llms.txt</a>
         <a href="./changelog.html">Changelog</a>
+        <a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub</a>
       </nav>
     </div>
     <div class="pg-toolbar">
@@ -561,6 +376,7 @@ const buildPlaygroundHtml = (
       ${(
         [
           ["flagship", "Lion-Only Proofs"],
+          ["building-blocks", "Building Blocks"],
           ["blueprints", "Graph-as-Code"],
           ["demos", "Protocol & Ontology"],
         ] as const
@@ -777,6 +593,7 @@ const buildPlaygroundHtml = (
 </body>
 </html>
 `;
+};
 
 const checkOnly = process.argv.includes("--check");
 const uiCss = readFileSync(UI_STYLES_PATH, "utf8");
@@ -790,6 +607,19 @@ const presets = ARTIFACT_SPECS.map((spec) => ({
 
 // Automatically interpret and formally verify every generated Lion UI artifact
 // against Lion's unified craft Datalog rules before emitting HTML.
+const cssVerification = await Effect.runPromise(verifyUiStylesheet(uiCss));
+if (!cssVerification.passed) {
+  console.error(
+    `UI stylesheet containment verification failed (${cssVerification.violations.length} violation(s)):`
+  );
+  for (const violation of cssVerification.violations) {
+    console.error(
+      `  - [${violation.rule}] ${violation.nodeId}: ${violation.message}`
+    );
+  }
+  process.exit(1);
+}
+
 const verifications = new Map<
   string,
   { readonly passed: boolean; readonly violationCount: number }
@@ -834,7 +664,9 @@ const outputs: { readonly content: string; readonly path: string }[] = [
       content: buildPublicArtifactHtml({
         css: uiCss,
         description: preset.description,
+        docsHref: "../docs.html",
         galleryHref: "../playground.html",
+        homeHref: "../index.html",
         program: preset.program,
         runtimeScriptUrl: "../lion-artifact-runtime.js",
         studioHref: `../playground.html#preset=${preset.id}`,

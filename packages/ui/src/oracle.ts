@@ -35,6 +35,8 @@ export interface DomBox {
 
 export interface BrowserNodeFact {
   readonly box: DomBox;
+  /** Inner clientWidth of this element when measured in a live browser (for container overflow detection). */
+  readonly clientWidth?: number;
   readonly disabled: boolean;
   /** Monotonic per-Element DOM identity stamped by BROWSER_SNAPSHOT_SCRIPT to detect mid-interaction remounts. */
   readonly domInstanceId?: number;
@@ -44,7 +46,13 @@ export interface BrowserNodeFact {
   readonly interactive: boolean;
   readonly name: string;
   readonly occluded: boolean;
+  /** True when the element or its content visibly overflows a non-scrollable container border. */
+  readonly overflowsContainer?: boolean;
+  /** Right edge of the nearest non-scrollable card/metric/alert/button ancestor box, if any. */
+  readonly parentRight?: number;
   readonly role: string;
+  /** Horizontal scrollWidth of this element when measured in a live browser. */
+  readonly scrollWidth?: number;
   readonly tag: string;
   readonly visible: boolean;
   readonly zIndex: number;
@@ -271,7 +279,7 @@ export const generateOracleCases = (
  * Self-contained browser evaluation snippet runnable via Playwright/Puppeteer/CDP
  * `page.evaluate(BROWSER_SNAPSHOT_SCRIPT, snapshotId)` — zero custom test code.
  */
-export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
+export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId, rootSelector) {
   var vw = window.innerWidth || document.documentElement.clientWidth || 0;
   var vh = window.innerHeight || document.documentElement.clientHeight || 0;
   var scrollW = Math.max(
@@ -291,6 +299,32 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
     }
     return existing;
   };
+  var isScrollableX = function (el, st) {
+    var cs = st || window.getComputedStyle(el);
+    return (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && (el.scrollWidth || 0) > (el.clientWidth || 0) + 1;
+  };
+  var isClippedX = function (st) {
+    return st.overflowX === 'hidden' || st.overflowX === 'clip';
+  };
+  var isInsideScrollableOrClipped = function (el, stopAt) {
+    var cur = el.parentElement;
+    while (cur && cur !== document.documentElement) {
+      var cs = window.getComputedStyle(cur);
+      if (isScrollableX(cur, cs) || isClippedX(cs)) return true;
+      if (cur === stopAt) break;
+      cur = cur.parentElement;
+    }
+    return false;
+  };
+  var describeEl = function (el, fallbackIdx) {
+    if (el.id) return el.id;
+    var uiKey = el.getAttribute && el.getAttribute('data-ui-key');
+    if (uiKey) return uiKey;
+    var cls = typeof el.className === 'string'
+      ? el.className.trim().split(/\\s+/).filter(Boolean).slice(0, 2).join('.')
+      : '';
+    return el.tagName.toLowerCase() + (cls ? '.' + cls : '') + '-' + fallbackIdx;
+  };
   var interactiveSelector = 'button, a[href], input, select, textarea, [tabindex], [role="button"], [role="link"], [role="dialog"]';
   var openDialogs = Array.prototype.slice.call(
     document.querySelectorAll('[role="dialog"], dialog[open]')
@@ -304,8 +338,10 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
   var active = document.activeElement;
   var activeId = active && active !== document.body ? (active.id || active.getAttribute('data-ui-key') || active.tagName.toLowerCase()) : null;
 
-  var all = document.querySelectorAll('h1,h2,h3,h4,h5,h6,nav,form,[role="dialog"],dialog,' + interactiveSelector);
+  var containerSelector = '.lion-ui-metric, .lion-ui-metric-value, .lion-ui-card, .lion-ui-alert, .lion-ui-badge, .lion-ui-proof, .lion-ui-proof-note';
+  var all = document.querySelectorAll('h1,h2,h3,h4,h5,h6,nav,form,[role="dialog"],dialog,' + containerSelector + ',' + interactiveSelector);
   var nodes = [];
+  var emittedOverflowEls = new WeakSet();
   for (var i = 0; i < all.length; i++) {
     var el = all[i];
     var rect = el.getBoundingClientRect();
@@ -332,6 +368,24 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
       }
     }
     var inOpenDialog = openDialogs.some(function (dlg) { return dlg === el || dlg.contains(el); });
+    var scrollableX = style.overflowX === 'auto' || style.overflowX === 'scroll';
+    var elScrollW = Math.round(el.scrollWidth || 0);
+    var elClientW = Math.round(el.clientWidth || 0);
+    var parentCard = el.parentElement && el.parentElement.closest ? el.parentElement.closest('.lion-ui-metric, .lion-ui-card, .lion-ui-alert, .lion-ui-proof, .lion-ui-accordion, .lion-ui-kv-item') : null;
+    var parentRight = 0;
+    if (parentCard && parentCard !== el) {
+      var pStyle = window.getComputedStyle(parentCard);
+      if (pStyle.overflowX !== 'auto' && pStyle.overflowX !== 'scroll' && pStyle.overflowX !== 'hidden' && pStyle.overflowX !== 'clip') {
+        parentRight = parentCard.getBoundingClientRect().right;
+      }
+    }
+    var overflowsContainer = visible && !scrollableX && !isClippedX(style) && !isInsideScrollableOrClipped(el, document.body) && (
+      (elClientW > 0 && elScrollW > elClientW + 2) ||
+      (parentRight > 0 && rect.right > parentRight + 2)
+    );
+    if (overflowsContainer) {
+      emittedOverflowEls.add(el);
+    }
     nodes.push({
       id: el.id || el.getAttribute('data-ui-key') || (el.tagName.toLowerCase() + '-' + i),
       domInstanceId: getInstanceId(el),
@@ -343,10 +397,110 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
       disabled: disabled,
       occluded: occluded,
       inOpenDialog: inOpenDialog,
+      scrollWidth: elScrollW,
+      clientWidth: elClientW,
+      parentRight: parentRight,
+      overflowsContainer: overflowsContainer,
       fontSize: parseFloat(style.fontSize || '16') || 16,
       zIndex: parseInt(style.zIndex || '0', 10) || 0,
       box: { x: rect.left, y: rect.top, width: rect.width, height: rect.height }
     });
+  }
+
+  // Universal element & painted text-glyph overflow sweep across the entire DOM tree
+  var scanRoot = (rootSelector && document.querySelector(rootSelector)) ||
+    document.querySelector('#pg-preview, #lion-artifact-root, main, .lion-ui-stack') ||
+    document.body;
+  var extraIdx = 0;
+  var pushOverflowNode = function (el, elScrollW, elClientW, ancRight, label) {
+    if (emittedOverflowEls.has(el)) return;
+    emittedOverflowEls.add(el);
+    extraIdx += 1;
+    var r = el.getBoundingClientRect();
+    var st = window.getComputedStyle(el);
+    nodes.push({
+      id: 'overflow:' + describeEl(el, extraIdx),
+      domInstanceId: getInstanceId(el),
+      tag: el.tagName.toLowerCase(),
+      role: el.getAttribute('role') || el.tagName.toLowerCase(),
+      name: (label || el.textContent || '').trim().slice(0, 120),
+      interactive: false,
+      visible: true,
+      disabled: false,
+      occluded: false,
+      inOpenDialog: openDialogs.some(function (dlg) { return dlg === el || dlg.contains(el); }),
+      scrollWidth: Math.round(elScrollW),
+      clientWidth: Math.round(elClientW),
+      parentRight: Math.round(ancRight),
+      overflowsContainer: true,
+      fontSize: parseFloat(st.fontSize || '16') || 16,
+      zIndex: parseInt(st.zIndex || '0', 10) || 0,
+      box: { x: r.left, y: r.top, width: r.width, height: r.height }
+    });
+  };
+  if (scanRoot && scanRoot.querySelectorAll) {
+    var everyEl = scanRoot.querySelectorAll('*');
+    for (var j = 0; j < everyEl.length; j++) {
+      var uEl = everyEl[j];
+      if (typeof SVGElement !== 'undefined' && uEl instanceof SVGElement) continue;
+      var uCs = window.getComputedStyle(uEl);
+      if (uCs.display === 'none' || uCs.visibility === 'hidden' || uCs.opacity === '0') continue;
+      var uRect = uEl.getBoundingClientRect();
+      if (uRect.width === 0 || uRect.height === 0) continue;
+      if (isInsideScrollableOrClipped(uEl, scanRoot)) continue;
+      if (!isScrollableX(uEl, uCs) && !isClippedX(uCs) && uEl.clientWidth > 0 && uEl.scrollWidth > uEl.clientWidth + 2) {
+        pushOverflowNode(uEl, uEl.scrollWidth, uEl.clientWidth, 0, uEl.textContent);
+        continue;
+      }
+      var anc = uEl.parentElement;
+      while (anc && anc !== document.documentElement) {
+        var acs = window.getComputedStyle(anc);
+        if (isScrollableX(anc, acs) || isClippedX(acs)) break;
+        var ar = anc.getBoundingClientRect();
+        if (ar.width > 0 && uRect.right > ar.right + 2) {
+          pushOverflowNode(uEl, uEl.scrollWidth || uRect.width, uEl.clientWidth || uRect.width, ar.right, uEl.textContent);
+          break;
+        }
+        if (anc === scanRoot) break;
+        anc = anc.parentElement;
+      }
+    }
+    if (document.createTreeWalker && document.createRange) {
+      var walker = document.createTreeWalker(scanRoot, NodeFilter.SHOW_TEXT);
+      var tNode;
+      while ((tNode = walker.nextNode())) {
+        var txt = (tNode.nodeValue || '').trim();
+        if (!txt) continue;
+        var tParent = tNode.parentElement;
+        if (!tParent || (typeof SVGElement !== 'undefined' && tParent instanceof SVGElement)) continue;
+        var tpCs = window.getComputedStyle(tParent);
+        if (tpCs.display === 'none' || tpCs.visibility === 'hidden' || tpCs.opacity === '0') continue;
+        if (isScrollableX(tParent, tpCs) || isClippedX(tpCs) || isInsideScrollableOrClipped(tParent, scanRoot)) continue;
+        var range = document.createRange();
+        range.selectNodeContents(tNode);
+        var rects = range.getClientRects();
+        var maxGlyphRight = 0;
+        for (var k = 0; k < rects.length; k++) {
+          if (rects[k].width > 0 && rects[k].height > 0 && rects[k].right > maxGlyphRight) {
+            maxGlyphRight = rects[k].right;
+          }
+        }
+        if (maxGlyphRight === 0) continue;
+        var tAnc = tParent;
+        while (tAnc && tAnc !== document.documentElement) {
+          var tAcs = window.getComputedStyle(tAnc);
+          if (isScrollableX(tAnc, tAcs) || isClippedX(tAcs)) break;
+          var tAr = tAnc.getBoundingClientRect();
+          if (tAr.width > 0 && maxGlyphRight > tAr.right + 2) {
+            var pr = tParent.getBoundingClientRect();
+            pushOverflowNode(tParent, Math.max(tParent.scrollWidth || 0, maxGlyphRight - pr.left), tParent.clientWidth || pr.width, tAr.right, txt);
+            break;
+          }
+          if (tAnc === scanRoot) break;
+          tAnc = tAnc.parentElement;
+        }
+      }
+    }
   }
   return {
     id: snapshotId || ('snap-' + vw + 'x' + vh),
@@ -361,6 +515,30 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
 // ---------------------------------------------------------------------------
 // Lion Datalog Verification of Rendered Browser Snapshots
 // ---------------------------------------------------------------------------
+
+const emitContainerOverflowFact = (
+  snapId: string,
+  node: BrowserNodeFact,
+  facts: unknown[]
+): void => {
+  if (
+    node.overflowsContainer === undefined &&
+    node.scrollWidth === undefined &&
+    node.clientWidth === undefined &&
+    node.parentRight === undefined
+  ) {
+    return;
+  }
+  facts.push([
+    "dom_container_overflow",
+    snapId,
+    node.id,
+    node.scrollWidth ?? 0,
+    node.clientWidth ?? 0,
+    node.parentRight ?? 0,
+    node.overflowsContainer ? 1 : 0,
+  ]);
+};
 
 const lowerSnapshotNodes = (
   snapId: string,
@@ -393,6 +571,7 @@ const lowerSnapshotNodes = (
     if (node.domInstanceId !== undefined) {
       facts.push(["dom_instance", snapId, node.id, node.domInstanceId]);
     }
+    emitContainerOverflowFact(snapId, node, facts);
   }
 };
 
@@ -479,6 +658,11 @@ export const verifyBrowserSnapshots = (
         ],
         ["relation", "dom_box", ["snap", "id", "x", "y", "w", "h"]],
         ["relation", "dom_instance", ["snap", "id", "instance"]],
+        [
+          "relation",
+          "dom_container_overflow",
+          ["snap", "id", "scroll_w", "client_w", "parent_right", "overflows"],
+        ],
         ["relation", "snap_transition", ["prev", "next", "target"]],
         ["relation", "browser_violation", ["rule", "snap", "node", "message"]],
 
@@ -526,6 +710,63 @@ export const verifyBrowserSnapshots = (
             "number/greaterThan",
             ["number/add", "?x", "?w"],
             ["number/add", "?vw", 1],
+          ],
+        ],
+
+        // 2b. Element or its text overflows its own non-scrollable card/container
+        [
+          "rule",
+          [
+            "browser_violation",
+            "browser/element-overflows-container",
+            "?s",
+            "?id",
+            "Visible element content overflows its non-scrollable container border (scrollWidth > clientWidth or child extends past parent).",
+          ],
+          [
+            "dom_node",
+            "?s",
+            "?id",
+            "?_",
+            "?_",
+            "?_",
+            "?_",
+            1,
+            "?_",
+            "?_",
+            "?_",
+          ],
+          ["dom_box", "?s", "?id", "?x", "?_", "?w", "?_"],
+          [
+            "dom_container_overflow",
+            "?s",
+            "?id",
+            "?scroll_w",
+            "?client_w",
+            "?parent_right",
+            "?overflows",
+          ],
+          [
+            "or",
+            ["=", "?overflows", 1],
+            [
+              "and",
+              ["number/greaterThan", "?client_w", 0],
+              [
+                "number/greaterThan",
+                "?scroll_w",
+                ["number/add", "?client_w", 1],
+              ],
+            ],
+            [
+              "and",
+              ["number/greaterThan", "?parent_right", 0],
+              [
+                "number/greaterThan",
+                ["number/add", "?x", "?w"],
+                ["number/add", "?parent_right", 1],
+              ],
+            ],
           ],
         ],
 
