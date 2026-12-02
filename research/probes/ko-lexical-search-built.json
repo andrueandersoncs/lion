@@ -1,0 +1,48 @@
+[
+  "begin",
+  ["relation", "passage", ["id", "body"], { "key": ["id"] }],
+  [
+    "fact",
+    ["passage", "p1", "breach of contract notice"],
+    ["passage", "p2", "merger antitrust review"],
+    ["passage", "p3", "receive the contract notice today"]
+  ],
+  {
+    "bm25_top_id": [
+      "object/get",
+      [
+        "array/head",
+        ["db/search", "passage", "body", "breach contract", { "limit": 5 }]
+      ],
+      "id"
+    ],
+    "fuzzy_typo_top_id": [
+      "object/get",
+      [
+        "array/head",
+        [
+          "db/search",
+          "passage",
+          "body",
+          "recieve",
+          { "fuzziness": 1, "limit": 5 }
+        ]
+      ],
+      "id"
+    ],
+    "rrf_fused_ids": [
+      "array/map",
+      [
+        "db/search",
+        "passage",
+        "body",
+        "contract",
+        {
+          "limit": 2,
+          "rrfLists": ["quote", [[{ "id": "p3" }, { "id": "p1" }]]]
+        }
+      ],
+      ["lambda", ["h"], ["object/get", "h", "id"]]
+    ]
+  }
+]

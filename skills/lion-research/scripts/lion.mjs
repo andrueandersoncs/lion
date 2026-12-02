@@ -1,10 +1,11 @@
 // The Lion command every script of this skill runs: the one `LION_CLI`
-// names, such as "bun ~/lion/packages/cli/dist/bin.mjs", or else the
-// published one. The replay builds the model with it, and the page runs the
-// Lion it gives with `lion worker`, so a page's check and the page run the
-// same Lion.
+// names, such as "bun ~/lion/packages/cli/dist/bin.mjs", or an auto-detected
+// local monorepo build (`packages/cli/dist/bin.mjs`), or else the published
+// package. The replay builds the model with it, and the page runs the Lion it
+// gives with `lion worker`, so a page's check and the page run the same Lion.
 import { spawnSync } from "node:child_process";
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** What separates the words of a command. */
@@ -13,10 +14,54 @@ const SPACES = /\s+/;
 /** A model, or a page's engine, is larger than spawnSync's default buffer. */
 const MAX_BUFFER = 512 * 1024 * 1024;
 
-/** The command and its first arguments, as `LION_CLI` names them, if it does. */
+/** Walk up from `startDir` looking for a local built `packages/cli/dist/bin.mjs`. */
+const walkForLocalCli = (startDir) => {
+  let dir = resolve(startDir);
+  for (;;) {
+    const candidate = join(dir, "packages/cli/dist/bin.mjs");
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+    const parent = dirname(dir);
+    if (parent === dir) {
+      return undefined;
+    }
+    dir = parent;
+  }
+};
+
+/** Walk up from `startDir` to check if we are inside a Lion checkout lacking a built CLI. */
+const isUnbuiltLionRepo = (startDir) => {
+  let dir = resolve(startDir);
+  for (;;) {
+    if (
+      existsSync(join(dir, "packages/cli/package.json")) &&
+      !existsSync(join(dir, "packages/cli/dist/bin.mjs"))
+    ) {
+      return true;
+    }
+    const parent = dirname(dir);
+    if (parent === dir) {
+      return false;
+    }
+    dir = parent;
+  }
+};
+
+/** Auto-detected local Lion CLI binary when running inside a Lion checkout. */
+const localCli = () => {
+  const scriptDir = dirname(fileURLToPath(import.meta.url));
+  const found = walkForLocalCli(process.cwd()) ?? walkForLocalCli(scriptDir);
+  return found === undefined ? undefined : [process.execPath, found];
+};
+
+/** The command and its first arguments, from `LION_CLI` or a local build. */
 const named = () => {
   const words = process.env.LION_CLI?.trim().split(SPACES) ?? [];
-  return words.length > 0 && words[0] !== "" ? words : undefined;
+  if (words.length > 0 && words[0] !== "") {
+    return words;
+  }
+  return localCli();
 };
 
 /** How the scripts run the Lion command, as a person would type it. */
@@ -34,9 +79,17 @@ export const lion = (args, encoding = "utf8") => {
     return spawnSync(command, [...rest, ...args], options);
   }
   const first = spawnSync("bunx", ["@lionlang/cli", ...args], options);
-  return first.error
+  const result = first.error
     ? spawnSync("npx", ["-y", "@lionlang/cli", ...args], options)
     : first;
+  if (
+    result.status !== 0 &&
+    isUnbuiltLionRepo(process.cwd()) &&
+    typeof result.stderr === "string"
+  ) {
+    result.stderr = `${result.stderr}\nHint: build the local Lion CLI with \`bunx turbo build --filter=@lionlang/cli\` (or set LION_CLI).\n`;
+  }
+  return result;
 };
 
 const isMain = () => {

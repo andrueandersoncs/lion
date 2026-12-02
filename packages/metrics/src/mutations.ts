@@ -4274,8 +4274,8 @@ export const MUTATIONS: readonly Mutation[] = [
   researchScript(
     "the scripts run the published lion command though LION_CLI names another",
     "lion.mjs",
-    '  return words.length > 0 && words[0] !== "" ? words : undefined;',
-    "  return undefined;"
+    '  if (words.length > 0 && words[0] !== "") {\n    return words;\n  }',
+    "  if (false) {\n    return words;\n  }"
   ),
   {
     name: "a page's worker runs programs on a new database, not the one it loaded",
@@ -5143,8 +5143,9 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a test that runs git is picked only for a file it reached",
     file: "packages/metrics/src/affected.json",
-    find: '    ["changed", "?c", "?_"],\n    ["reads_repository", "?t"]',
-    replace: '    ["changed", "?c", "?_"],\n    ["reads_repository", "?c"]',
+    find: '    ["changed", "?c", "?_"],\n    ["reads_repository", "?t"],\n    ["not", ["has_scope", "?t"]]',
+    replace:
+      '    ["changed", "?c", "?_"],\n    ["reads_repository", "?c"],\n    ["not", ["has_scope", "?t"]]',
     package: "metrics",
     tests: ["src/tests/affected.test.ts"],
   },

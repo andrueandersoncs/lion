@@ -1,0 +1,98 @@
+Lion programs run for research with @lionlang/cli 0.24.0 built at commit af3e65f (core 0.25.0), 2026-12-02.
+
+== program ko-conditional-write.json
+[
+  "begin",
+  ["relation", "doc", ["id", "ver", "body"], {"key": ["id"]}],
+  ["fact", ["doc", "d1", 1, "initial contract"]],
+  [
+    "define",
+    "cond_upsert",
+    [
+      "lambda",
+      ["id", "new_ver", "new_body"],
+      [
+        "begin",
+        ["define", "cur", ["find", "?v", ["doc", "id", "?v", "?_"]]],
+        [
+          "cond",
+          [
+            ["value/equals?", ["array/length", "cur"], 0],
+            ["begin", ["fact", ["doc", "id", "new_ver", "new_body"]], "applied"]
+          ],
+          [
+            ["number/lessThan", ["array/at", "cur", 0], "new_ver"],
+            ["begin", ["fact", ["doc", "id", "new_ver", "new_body"]], "applied"]
+          ],
+          ["else", "skipped"]
+        ]
+      ]
+    ]
+  ],
+  ["define", "r_stale", ["cond_upsert", "d1", 1, "stale overwrite"]],
+  ["define", "r_fresh", ["cond_upsert", "d1", 2, "newer contract"]],
+  ["define", "r_new", ["cond_upsert", "d2", 1, "second doc"]],
+  {
+    "r_stale": "r_stale",
+    "r_fresh": "r_fresh",
+    "r_new": "r_new",
+    "docs": ["query", ["doc", "?id", "?ver", "?body"], {"order": "id"}]
+  }
+]
+== gives
+{
+  "r_stale": "skipped",
+  "r_fresh": "applied",
+  "r_new": "applied",
+  "docs": [
+    {
+      "id": "d1",
+      "ver": 2,
+      "body": "newer contract"
+    },
+    {
+      "id": "d2",
+      "ver": 1,
+      "body": "second doc"
+    }
+  ]
+}
+
+== program ko-lexical-search.json
+[
+  "begin",
+  ["relation", "passage", ["id", "body"], {"key": ["id"]}],
+  [
+    "fact",
+    ["passage", "p1", "breach of contract notice"],
+    ["passage", "p2", "merger antitrust review"],
+    ["passage", "p3", "receive the contract notice today"]
+  ],
+  {
+    "exact_substring_hits": [
+      "find",
+      "?id",
+      [
+        "and",
+        ["passage", "?id", "?b"],
+        ["string/includes", "?b", "breach"]
+      ]
+    ],
+    "typo_substring_hits": [
+      "find",
+      "?id",
+      [
+        "and",
+        ["passage", "?id", "?b"],
+        ["string/includes", "?b", "recieve"]
+      ]
+    ]
+  }
+]
+== gives
+{
+  "exact_substring_hits": [
+    "p1"
+  ],
+  "typo_substring_hits": []
+}
