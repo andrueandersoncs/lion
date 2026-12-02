@@ -11,7 +11,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
+  cleanGitEnv as cleanSharedGitEnv,
   consumeMergedGeneratedPaths,
+  gitEnvForCwd,
   installMergeDriver,
   isFrictionLedgerPath,
   mergeFrictionJsonTexts,
@@ -608,11 +610,7 @@ describe("policy/friction.json 3-way union merge", () => {
         const mergeRes = git("merge", "--no-commit", "--no-ff", "main");
         expect(mergeRes.status).not.toBe(0);
 
-        const resolved = resolveFrictionConflictInRepo(
-          root,
-          mergeFrictionJson,
-          env
-        );
+        const resolved = resolveFrictionConflictInRepo(root, mergeFrictionJson);
         expect(resolved.resolved).toBe(true);
         const content = readFileSync(fullPath, "utf8");
         expect(content).not.toContain("<<<<<<<");
@@ -623,5 +621,38 @@ describe("policy/friction.json 3-way union merge", () => {
       }
     },
     { arbitrary: { runs: 5 } }
+  );
+
+  it.prop(
+    "gitEnvForCwd strips REPO_GIT_ENV_KEYS iff cwd differs from repoRoot while preserving unrelated env vars",
+    {
+      customVal: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      sameDir: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ customVal, sameDir }) => {
+      const repoRoot = "/tmp/lion-repo";
+      const cwd = sameDir ? "/tmp/lion-repo" : "/tmp/other-temp-repo";
+      const inputEnv: NodeJS.ProcessEnv = {
+        CUSTOM_FLAG: customVal,
+        GIT_DIR: "/tmp/lion-repo/.git",
+        GIT_INDEX_FILE: "/tmp/lion-repo/.git/index",
+        GIT_WORK_TREE: "/tmp/lion-repo",
+      };
+      const result = gitEnvForCwd(cwd, repoRoot, inputEnv);
+      expect(result.CUSTOM_FLAG).toBe(customVal);
+      for (const key of REPO_GIT_ENV_KEYS) {
+        if (sameDir && key in inputEnv) {
+          expect(result[key]).toBe(inputEnv[key]);
+        } else {
+          expect(result[key]).toBeUndefined();
+        }
+      }
+      const cleaned = cleanSharedGitEnv(inputEnv);
+      expect(cleaned.CUSTOM_FLAG).toBe(customVal);
+      expect(cleaned.GIT_DIR).toBeUndefined();
+    },
+    { arbitrary: { runs: 25 } }
   );
 });
