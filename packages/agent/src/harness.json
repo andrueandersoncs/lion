@@ -125,6 +125,52 @@
     ["not", ["supersedes", "?_", "?id"]]
   ],
   [
+    "relation",
+    "codelet_fact",
+    ["turn_seq", "codelet", "priority", "topic", "content"],
+    {
+      "certified": true,
+      "description": "Deterministic pure-Lion Global Workspace codelet derivations available to inference in priority order"
+    }
+  ],
+  [
+    "relation",
+    "codelet_reflex",
+    ["id", "kind", "pattern", "priority"],
+    {
+      "certified": true,
+      "description": "Opt-in effectful reflex codelets (such as System-1 Jev classifiers) triggered on matching user turns before inference",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "codelet_reflex_disabled",
+    ["id", "reason"],
+    {
+      "certified": true,
+      "description": "Explicitly disabled or policy-blocked reflex codelets",
+      "key": ["id"]
+    }
+  ],
+  ["relation", "codelet_reflex_blocked", ["id", "reason"]],
+  [
+    "rule",
+    ["codelet_reflex_blocked", "?id", "?reason"],
+    ["codelet_reflex_disabled", "?id", "?reason"]
+  ],
+  [
+    "rule",
+    [
+      "codelet_reflex_blocked",
+      "?id",
+      ["string/concat", "Blocked reflex kind policy: ", "?prefix"]
+    ],
+    ["codelet_reflex", "?id", "?kind", "?_", "?_"],
+    ["policy_blocked_prefix", "?prefix"],
+    ["string/includes", "?kind", "?prefix"]
+  ],
+  [
     "fact",
     ["config", "compact_threshold", 4000],
     ["config", "max_tool_steps", 8],
@@ -227,6 +273,65 @@
     ["awaiting_inference_role", "user"],
     ["awaiting_inference_role", "tool"]
   ],
+  [
+    "relation",
+    "pending_codelet_reflex",
+    ["id", "turn_seq", "reflex", "kind", "prompt", "priority"]
+  ],
+  [
+    "rule",
+    [
+      "pending_codelet_reflex",
+      [
+        "string/concat",
+        "codelet:",
+        "?rid",
+        ":",
+        ["object/json-stringify", "?seq"]
+      ],
+      "?seq",
+      "?rid",
+      "?kind",
+      "?content",
+      "?prio"
+    ],
+    ["latest_msg_seq", "?seq"],
+    ["message", "?seq", "user", "?content", "?_"],
+    ["codelet_reflex", "?rid", "?kind", "?pat", "?prio"],
+    ["or", ["=", "?pat", "*"], ["string/includes", "?content", "?pat"]],
+    [
+      "=",
+      "?aid",
+      [
+        "string/concat",
+        "codelet:",
+        "?rid",
+        ":",
+        ["object/json-stringify", "?seq"]
+      ]
+    ],
+    ["not", ["act_done", "?aid", "?_"]],
+    ["not", ["act_failed", "?aid", "?_"]]
+  ],
+  [
+    "relation",
+    "safe_pending_codelet_reflex",
+    ["id", "turn_seq", "reflex", "kind", "prompt", "priority"]
+  ],
+  [
+    "rule",
+    [
+      "safe_pending_codelet_reflex",
+      "?aid",
+      "?seq",
+      "?rid",
+      "?kind",
+      "?prompt",
+      "?prio"
+    ],
+    ["pending_codelet_reflex", "?aid", "?seq", "?rid", "?kind", "?prompt", "?prio"],
+    ["not", ["codelet_reflex_blocked", "?rid", "?_"]]
+  ],
   ["relation", "needs_inference", ["turn_seq"]],
   [
     "rule",
@@ -236,6 +341,7 @@
     ["awaiting_inference_role", "?role"],
     ["not", ["needs_compaction", "?_", "?_"]],
     ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
+    ["not", ["safe_pending_codelet_reflex", "?_", "?_", "?_", "?_", "?_", "?_"]],
     [
       "=",
       "?iid",
@@ -252,12 +358,20 @@
     ["not", ["needs_compaction", "?_", "?_"]],
     ["safe_pending_tool", "?_", "?_", "?_", "?_"]
   ],
+  [
+    "rule",
+    ["agent_phase", "reflexing"],
+    ["not", ["needs_compaction", "?_", "?_"]],
+    ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
+    ["safe_pending_codelet_reflex", "?_", "?_", "?_", "?_", "?_", "?_"]
+  ],
   ["rule", ["agent_phase", "inferring"], ["needs_inference", "?_"]],
   [
     "rule",
     ["agent_phase", "idle"],
     ["not", ["needs_compaction", "?_", "?_"]],
     ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
+    ["not", ["safe_pending_codelet_reflex", "?_", "?_", "?_", "?_", "?_", "?_"]],
     ["not", ["needs_inference", "?_"]]
   ],
   ["relation", "want_act", ["id", "kind", "payload"]],
@@ -286,6 +400,24 @@
     "rule",
     [
       "want_act",
+      "?aid",
+      "codelet",
+      {
+        "kind": "?kind",
+        "priority": "?prio",
+        "prompt": "?prompt",
+        "reflex": "?rid",
+        "turn_seq": "?seq"
+      }
+    ],
+    ["not", ["needs_compaction", "?_", "?_"]],
+    ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
+    ["safe_pending_codelet_reflex", "?aid", "?seq", "?rid", "?kind", "?prompt", "?prio"]
+  ],
+  [
+    "rule",
+    [
+      "want_act",
       ["string/concat", "infer:", ["object/json-stringify", "?seq"]],
       "infer",
       { "turn_seq": "?seq" }
@@ -305,6 +437,15 @@
     "invariant",
     [
       "and",
+      ["want_act", "?_", "codelet", "?payload"],
+      ["codelet_reflex_blocked", ["object/get", "?payload", "reflex"], "?_"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
       ["want_act", "?_", "infer", "?_"],
       ["needs_compaction", "?_", "?_"]
     ],
@@ -316,6 +457,15 @@
       "and",
       ["want_act", "?_", "infer", "?_"],
       ["safe_pending_tool", "?_", "?_", "?_", "?_"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["want_act", "?_", "infer", "?_"],
+      ["safe_pending_codelet_reflex", "?_", "?_", "?_", "?_", "?_", "?_"]
     ],
     { "assert": "none" }
   ]
