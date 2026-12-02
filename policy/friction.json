@@ -217,6 +217,33 @@
       "promoted",
       "packages/metrics/src/affected-cli.ts",
       "probe:affected-parallel-progress-streaming"
+    ],
+    [
+      "friction_lesson",
+      "merge-main-post-merge-race",
+      "agent",
+      "build",
+      "promoted",
+      "packages/metrics/merge-main.ts",
+      "probe:merge-main-documented-and-retry-resilient"
+    ],
+    [
+      "friction_lesson",
+      "affected-buried-replay-tokens",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/affected-cli.ts",
+      "probe:affected-surfaces-vitest-replay-tokens"
+    ],
+    [
+      "friction_lesson",
+      "waiting-test-constant-failing-filter-flake",
+      "agent",
+      "tests",
+      "promoted",
+      "packages/core/src/logic/tests/waiting.test.ts",
+      "probe:waiting-test-handles-constant-failing-filters"
     ]
   ]
 ]

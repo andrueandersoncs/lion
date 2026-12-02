@@ -19,6 +19,7 @@ import {
   resolveGitDir,
 } from "./src/merge-driver.ts";
 import {
+  classifyPostMergeDirtyFiles,
   decideFastForwardRetry,
   evaluateMergeReadiness,
   findMainWorktree,
@@ -207,6 +208,37 @@ const finalizeStagedMerge = (): {
   };
 };
 
+const commitPostMergeGeneratedFiles = (): boolean => {
+  const dirty = inspectWorktreeGitState(REPOSITORY).dirtyFiles;
+  if (dirty.length === 0) {
+    return true;
+  }
+  const { generated, handwritten } = classifyPostMergeDirtyFiles(
+    dirty,
+    generatedPathsOf(REPOSITORY)
+  );
+  if (handwritten.length > 0) {
+    console.error(
+      `merge-main stopped: ${handwritten.length} handwritten dirty file(s) after merge:\n  ${handwritten.join("\n  ")}`
+    );
+    return false;
+  }
+  if (generated.length === 0) {
+    return true;
+  }
+  console.log(
+    `Committing ${generated.length} generated post-merge file(s): ${generated.join(", ")}...`
+  );
+  if (!runChecked(REPOSITORY, "git", ["add", ...generated])) {
+    return false;
+  }
+  return runChecked(REPOSITORY, "git", [
+    "commit",
+    "-m",
+    "chore(history): regenerate generated outputs after merging main",
+  ]);
+};
+
 const attemptMergeAndFastForward = (input: {
   readonly attempt: number;
   readonly branch: string;
@@ -238,6 +270,10 @@ const attemptMergeAndFastForward = (input: {
     if (!finalized.ok) {
       return "failed";
     }
+  }
+
+  if (!commitPostMergeGeneratedFiles()) {
+    return "failed";
   }
 
   const afterCheck = waitForReadiness(waitSeconds);
