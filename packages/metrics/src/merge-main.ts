@@ -43,7 +43,8 @@ export type MergeBlockerCode =
   | "main-in-progress-op"
   | "main-index-locked"
   | "main-worktree-missing"
-  | "on-main-branch";
+  | "on-main-branch"
+  | "unclaimed-commits";
 
 export interface MergeBlocker {
   readonly code: MergeBlockerCode;
@@ -277,6 +278,15 @@ const collectWorktreeBlockers = (
   return blockers;
 };
 
+const UNCLAIMED_LINE_RE = /^([0-9a-f]{7,40})\s+/;
+
+/** Extracts short commit hashes from `bun run history unclaimed` output. */
+export const parseUnclaimedCommitsOutput = (text: string): readonly string[] =>
+  text
+    .split(LINE_SPLIT_RE)
+    .map((line) => UNCLAIMED_LINE_RE.exec(line.trim())?.[1])
+    .filter((hash): hash is string => hash !== undefined);
+
 /**
  * Pure readiness check determining whether the current feature worktree can
  * safely sync with `main` and fast-forward `main` without interfering with
@@ -286,6 +296,7 @@ export const evaluateMergeReadiness = (input: {
   readonly current: WorktreeGitState;
   readonly main: WorktreeGitState | undefined;
   readonly mainBranch?: string;
+  readonly unclaimedCommits?: readonly string[] | undefined;
 }): MergeReadiness => {
   const mainBranch = input.mainBranch ?? "main";
   const blockers: MergeBlocker[] = [];
@@ -303,6 +314,16 @@ export const evaluateMergeReadiness = (input: {
   }
 
   blockers.push(...collectWorktreeBlockers("current", input.current));
+
+  if (
+    input.unclaimedCommits !== undefined &&
+    input.unclaimedCommits.length > 0
+  ) {
+    blockers.push({
+      code: "unclaimed-commits",
+      detail: `${input.unclaimedCommits.length} unclaimed feat/fix commit(s) in ${mainBranch}..HEAD (${input.unclaimedCommits.join(", ")}); run \`bun run history unclaimed\` to add grounded claims before merging.`,
+    });
+  }
 
   if (input.main === undefined) {
     blockers.push({
