@@ -26,6 +26,7 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
+import { cpus } from "node:os";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
@@ -348,6 +349,19 @@ export const mergeProbesFromRef = (
   return { added: merged.added, updated: merged.updated };
 };
 
+/** Bounded concurrency for evaluating history probes in parallel. */
+export const probeConcurrency = (): number =>
+  Math.max(1, Math.min(4, cpus().length));
+
+/** Writes `content` to `file` only when missing or different, avoiding redundant disk writes. */
+export const writeIfChanged = (file: string, content: string): boolean => {
+  if (existsSync(file) && readFileSync(file, "utf8") === content) {
+    return false;
+  }
+  writeFileSync(file, content);
+  return true;
+};
+
 /**
  * Runs every probe, writes `sources/run-<case>.txt` for each, and writes
  * `notes/20-runs.json`. `published` dates the observations, as the research
@@ -379,48 +393,52 @@ export const writeObservations = (
     const priorCache = useCache ? readProbeCache(repository, folder) : {};
     const nextCache: Record<string, CachedProbeEntry> = {};
     const hashMemo = new Map<string, string>();
-    const observations = yield* Effect.forEach(probes, (probe) => {
-      const id = runId(probe);
-      const fingerprint = useCache
-        ? probeFingerprint(repository, probe, hashMemo)
-        : undefined;
-      const hit = fingerprint === undefined ? undefined : priorCache[id];
-      if (
-        hit !== undefined &&
-        hit.fingerprint === fingerprint &&
-        shouldCacheProbeObservation(hit)
-      ) {
-        nextCache[id] = hit;
-        return Effect.succeed<Observation>({
-          is: hit.is,
-          line: hit.line,
-          probe,
-          says: hit.says,
-        });
-      }
-      return observe(probe, environment).pipe(
-        Effect.tap((observation) =>
-          Effect.sync(() => {
-            if (
-              fingerprint !== undefined &&
-              shouldCacheProbeObservation(observation)
-            ) {
-              nextCache[id] = {
-                fingerprint,
-                is: observation.is,
-                line: observation.line,
-                says: observation.says,
-              };
-            }
-          })
-        )
-      );
-    });
+    const observations = yield* Effect.forEach(
+      probes,
+      (probe) => {
+        const id = runId(probe);
+        const fingerprint = useCache
+          ? probeFingerprint(repository, probe, hashMemo)
+          : undefined;
+        const hit = fingerprint === undefined ? undefined : priorCache[id];
+        if (
+          hit !== undefined &&
+          hit.fingerprint === fingerprint &&
+          shouldCacheProbeObservation(hit)
+        ) {
+          nextCache[id] = hit;
+          return Effect.succeed<Observation>({
+            is: hit.is,
+            line: hit.line,
+            probe,
+            says: hit.says,
+          });
+        }
+        return observe(probe, environment).pipe(
+          Effect.tap((observation) =>
+            Effect.sync(() => {
+              if (
+                fingerprint !== undefined &&
+                shouldCacheProbeObservation(observation)
+              ) {
+                nextCache[id] = {
+                  fingerprint,
+                  is: observation.is,
+                  line: observation.line,
+                  says: observation.says,
+                };
+              }
+            })
+          )
+        );
+      },
+      { concurrency: probeConcurrency() }
+    );
     if (useCache) {
       writeProbeCache(repository, nextCache, folder);
     }
     for (const { line, probe, says } of observations) {
-      writeFileSync(
+      writeIfChanged(
         join(repository, folder, "sources", `${runId(probe)}.txt`),
         `A probe of ${subjectOf(probe)}, run on Lion at HEAD.\nprogram: ${JSON.stringify(probe.program)}\n${line}\n`
       );

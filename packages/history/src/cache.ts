@@ -435,6 +435,19 @@ const dirtyPathsFromPorcelain = (raw: string): string[] => {
 };
 
 /**
+ * Keeps only staged rename lines (`R...`) from `git diff --cached --name-status`.
+ * `readHistory()` inspects staged index state exclusively to preserve original
+ * add commits across staged renames (`status.startsWith("R")`), so non-rename
+ * `A`/`M`/`D` staging must not invalidate `report.json` after `git add`.
+ */
+export const filterStagedHistoryRenames = (rawDiff: string): string =>
+  rawDiff
+    .split("\n")
+    .filter((line) => line.startsWith("R"))
+    .sort()
+    .join("\n");
+
+/**
  * Computes a fast content-addressed fingerprint of all git and working-tree
  * inputs to `history write` / `history check` (excluding the generated history
  * output pages and ephemeral cache files). Returns `undefined` outside git.
@@ -455,16 +468,18 @@ export const historyFingerprint = (
       "--format=%(refname:short)%09%(objectname)%09%(*objectname)",
       "refs/tags",
     ]) ?? "";
-  const stagedHistory =
+  const stagedHistoryRenames = filterStagedHistoryRenames(
     runGit(repository, [
       "diff",
       "--cached",
       "-M100%",
+      "--diff-filter=R",
       "--name-status",
       "HEAD",
       "--",
       "history/",
-    ]) ?? "";
+    ]) ?? ""
+  );
   const status = runGit(repository, [
     "status",
     "--porcelain=v1",
@@ -479,7 +494,7 @@ export const historyFingerprint = (
   hash.update(`HEAD=${head.trim()}\n`);
   hash.update(`MERGE_HEAD=${mergeHead.trim()}\n`);
   hash.update(`TAGS=${tags}\n`);
-  hash.update(`STAGED_HISTORY=${stagedHistory}\n`);
+  hash.update(`STAGED_HISTORY_RENAMES=${stagedHistoryRenames}\n`);
   hash.update(`DIST=${distFreshnessDigest(repository)}\n`);
   for (const rel of dirtyPathsFromPorcelain(status)) {
     if (isIgnoredForHistoryKey(rel, folder)) {

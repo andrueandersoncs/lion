@@ -25,6 +25,7 @@ import {
   loadPolicyProgram,
   mergeFrictionLessonSources,
   mergePolicyPrograms,
+  parseGitattributesMergeDrivers,
   parseGitattributesMerges,
   parseJsonWithTrailingCommas,
   type RepoFacts,
@@ -1454,5 +1455,48 @@ describe("declarative Lion repo policy gate", () => {
       expect(bySpec.has("./fake-template.ts")).toBe(false);
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "flags unregistered-semantic-merge-target with kernel-verified why proofs iff a semantic merge pattern lacks merge=lion-generated in .gitattributes",
+    {
+      driver: Arbitrary.schema(
+        Schema.Literals(["lion-generated", "union", "missing"])
+      ),
+      slug: identArb,
+    },
+    ({ driver, slug }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const pattern = `policy/${slug}.json`;
+        const parsed = parseGitattributesMergeDrivers(
+          driver === "missing" ? "# comment\n" : `${pattern} merge=${driver}\n`
+        );
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          gitattributesMergeDrivers: parsed,
+          semanticMergeTargets: [pattern],
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const hit = report.violations.find(
+          (v) =>
+            v.kind === "unregistered-semantic-merge-target" &&
+            v.subject === pattern
+        );
+        if (driver === "lion-generated") {
+          expect(hit).toBeUndefined();
+          expect(report.ok).toBe(true);
+        } else {
+          expect(report.ok).toBe(false);
+          expect(hit).toBeDefined();
+          if (hit !== undefined) {
+            expect(hit.proofValid).toBe(true);
+            expect(formatPolicyHint(hit)).toContain(
+              `${pattern} merge=lion-generated`
+            );
+          }
+        }
+      }),
+    { arbitrary: { runs: 15 } }
   );
 });

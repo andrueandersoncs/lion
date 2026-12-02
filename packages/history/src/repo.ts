@@ -15,7 +15,7 @@
  * shell between them. A command runs once in a build, however many probes
  * ask for it, so every probe is told the same.
  */
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { logicError } from "@lionlang/core/errors/evaluation";
@@ -190,12 +190,84 @@ const readText = (repository: string, name: string, path: string) => {
   return Effect.succeed(readFileSync(full, "utf8"));
 };
 
+const spawnDeclaredCommand = (
+  name: string,
+  program: string,
+  args: readonly string[],
+  cwd: string
+): Promise<
+  | { readonly ok: true; readonly ran: Ran }
+  | { readonly error: string; readonly ok: false }
+> =>
+  new Promise((resolvePromise) => {
+    const child = spawn(program, [...args], {
+      cwd,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    const finish = (
+      outcome:
+        | { readonly ok: true; readonly ran: Ran }
+        | { readonly error: string; readonly ok: false }
+    ) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      resolvePromise(outcome);
+    };
+    const timer = setTimeout(() => {
+      child.kill("SIGTERM");
+      finish({
+        error: `repo/run: the command "${name}" did not finish: timed out after ${COMMAND_TIMEOUT}ms.`,
+        ok: false,
+      });
+    }, COMMAND_TIMEOUT);
+    child.stdout?.setEncoding("utf8");
+    child.stderr?.setEncoding("utf8");
+    child.stdout?.on("data", (chunk: string) => {
+      stdout += chunk;
+    });
+    child.stderr?.on("data", (chunk: string) => {
+      stderr += chunk;
+    });
+    child.on("error", (err) => {
+      finish({
+        error: `repo/run: the command "${name}" did not finish: ${err.message}.`,
+        ok: false,
+      });
+    });
+    child.on("close", (code, signal) => {
+      if (code === null) {
+        finish({
+          error: `repo/run: the command "${name}" did not finish: ${signal ?? "stopped"}.`,
+          ok: false,
+        });
+        return;
+      }
+      finish({
+        ok: true,
+        ran: { exit: code, output: `${stdout}${stderr}` },
+      });
+    });
+  });
+
 /** The functions a probe of the repository at `repository` is given. */
 export const repositoryFunctions = (
   repository: string,
   commands: Readonly<Record<string, Command>> = {}
 ) => {
   const ran = new Map<string, Ran>();
+  const inFlight = new Map<
+    string,
+    Promise<
+      | { readonly ok: true; readonly ran: Ran }
+      | { readonly error: string; readonly ok: false }
+    >
+  >();
   const runCommand = (name: string) => {
     const declared = Object.hasOwn(commands, name) ? commands[name] : undefined;
     const [program, ...args] = declared?.command ?? [];
@@ -214,22 +286,22 @@ export const repositoryFunctions = (
     if (before !== undefined) {
       return Effect.succeed(before);
     }
-    const result = spawnSync(program, args, {
-      cwd,
-      encoding: "utf8",
-      timeout: COMMAND_TIMEOUT,
-    });
-    if (result.status === null) {
-      return logicError(
-        `repo/run: the command "${name}" did not finish: ${result.error?.message ?? result.signal ?? "stopped"}.`
-      );
+    let pending = inFlight.get(name);
+    if (pending === undefined) {
+      pending = spawnDeclaredCommand(name, program, args, cwd).then((res) => {
+        inFlight.delete(name);
+        if (res.ok) {
+          ran.set(name, res.ran);
+        }
+        return res;
+      });
+      inFlight.set(name, pending);
     }
-    const gave = {
-      exit: result.status,
-      output: `${result.stdout}${result.stderr}`,
-    };
-    ran.set(name, gave);
-    return Effect.succeed(gave);
+    return Effect.flatMap(
+      Effect.promise(() => pending),
+      (outcome) =>
+        outcome.ok ? Effect.succeed(outcome.ran) : logicError(outcome.error)
+    );
   };
   return {
     "repo/files": overEffect([Schema.String], (path) => {
