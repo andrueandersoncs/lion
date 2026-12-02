@@ -315,5 +315,52 @@
     ["changed", "?m", "?f"],
     ["mutation_test", "?m", "?t"],
     ["not", ["picked", "?m", "?t"]]
+  ],
+
+  ["relation", "merge_change", ["merge", "conflict", "head", "other"]],
+  [
+    "rule",
+    ["picked", "?m", "?t"],
+    ["merge_change", "?m", "?c", "?_", "?_"],
+    ["picked", "?c", "?t"]
+  ],
+  [
+    "rule",
+    ["picked", "?m", "?t"],
+    ["merge_change", "?m", "?_", "?h", "?o"],
+    ["picked", "?h", "?t"],
+    ["picked", "?o", "?t"]
+  ],
+  [
+    "rule",
+    ["picked_mutation", "?m", "?mut"],
+    ["merge_change", "?m", "?c", "?_", "?_"],
+    ["picked_mutation", "?c", "?mut"]
+  ],
+  [
+    "rule",
+    ["picked_mutation", "?m", "?mut"],
+    ["merge_change", "?m", "?_", "?h", "?o"],
+    ["picked_mutation", "?h", "?mut"],
+    ["picked_mutation", "?o", "?mut"]
+  ],
+  [
+    "rule",
+    ["at_risk", "?m", "?r"],
+    ["merge_change", "?m", "?c", "?_", "?_"],
+    ["at_risk", "?c", "?r"]
+  ],
+  [
+    "rule",
+    ["at_risk", "?m", "?r"],
+    ["merge_change", "?m", "?_", "?h", "?o"],
+    ["at_risk", "?h", "?r"],
+    ["at_risk", "?o", "?r"]
+  ],
+  [
+    "rule",
+    ["unmapped", "?m", "?f"],
+    ["merge_change", "?m", "?c", "?_", "?_"],
+    ["unmapped", "?c", "?f"]
   ]
 ]

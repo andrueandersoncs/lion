@@ -12,6 +12,7 @@
     "mutate": "bun run mutate.ts",
     "compare": "bun run compare.ts",
     "affected": "bun run affected.ts",
+    "merge-main": "bun run merge-main.ts",
     "loop": "bun run loop.ts",
     "oracle": "bun run oracle.ts",
     "variants": "bun run variants.ts",
