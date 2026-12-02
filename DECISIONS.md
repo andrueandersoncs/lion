@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 370 questions have been decided, 188 records explain them, and of what the records assert, 1002 hold when Lion is run, 0 are broken, 541 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 371 questions have been decided, 189 records explain them, and of what the records assert, 1004 hold when Lion is run, 0 are broken, 542 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -376,6 +376,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`fast-history-unclaimed-commit-check`](#fast-history-unclaimed-commit-check) | `add-read-only-history-unclaimed-subcommand-with-grounded-scaffold` | [Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check](#probe-binding-lint-friction-union-merge-and-history-unclaimed) |
 | 2026-12-02 | [`probe-unquoted-binding-lint-in-history-plan`](#probe-unquoted-binding-lint-in-history-plan) | `lint-unquoted-non-string-env-bindings-in-evaluate-plan` | [Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check](#probe-binding-lint-friction-union-merge-and-history-unclaimed) |
 | 2026-12-02 | [`semantic-union-merge-driver-for-friction-json`](#semantic-union-merge-driver-for-friction-json) | `three-way-union-merge-by-friction-lesson-id-in-lion-generated-driver` | [Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check](#probe-binding-lint-friction-union-merge-and-history-unclaimed) |
+| 2026-12-02 | [`history-plan-surfaces-probe-errors-and-substring-hints`](#history-plan-surfaces-probe-errors-and-substring-hints) | `surface-probe-error-line-and-includes-hint` | [Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main](#plan-probe-hints-and-merge-main-history-trigger) |
 
 <a id="program-representation"></a>
 
@@ -8657,3 +8658,29 @@ Now: `lint-unquoted-non-string-env-bindings-in-evaluate-plan`.
 Now: `three-way-union-merge-by-friction-lesson-id-in-lion-generated-driver`.
 
 - 2026-12-02 `semantic-union-merge-driver-for-friction-json`: `three-way-union-merge-by-friction-lesson-id-in-lion-generated-driver` over `split-friction-json-into-directory-or-resolve-append-conflicts-manually`: "Add pure 3-way `mergeFrictionJsonTexts` in `packages/metrics/src/merge-driver.ts`, wire `policy/friction.json` into `resolveGeneratedMerge` and `packages/metrics/merge-generated.ts`, and register `policy/friction.json merge=lion-generated` in `.gitattributes` so concurrent appends union-merge cleanly by `friction_lesson` id without conflict markers or breaking existing probes, verified with property and live git-merge tests in `packages/metrics/src/tests/regen.test.ts`." (`probe-binding-lint-friction-union-merge-and-history-unclaimed.json`)
+
+<a id="history-plan-surfaces-probe-errors-and-substring-hints"></a>
+
+## history-plan-surfaces-probe-errors-and-substring-hints
+
+Now: `surface-probe-error-line-and-includes-hint`.
+
+- 2026-12-02 `history-plan-surfaces-probe-errors-and-substring-hints`: `surface-probe-error-line-and-includes-hint` over `opaque-got-error-or-missing`: "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json." (`plan-probe-hints-and-merge-main-history-trigger.json`)
+
+<a id="plan-probe-hints-and-merge-main-history-trigger"></a>
+
+### Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main
+
+Recorded 2026-12-02 in `history/notes/plan-probe-hints-and-merge-main-history-trigger.json`.
+
+**Context.** Two friction gaps remained after syncing with main. First, when a probe in bun run history plan evaluates to error or fails while using string/matches? on repo/read, formatPlanReport printed only got error or got missing without showing the probe's error message or suggesting string/includes for literal substring checks. Second, planPreCommitMergeRegen in packages/metrics/src/merge-main.ts only triggered pre-commit history write when CHANGELOG.md/DECISIONS.md/docs/changelog.html conflicted or appeared in the sentinel, missing clean merges that bring in new history/notes/ or history/research/probes/ files, and only rebuilt packages/core, packages/cli, and specs/.
+
+**Decision.** Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json. Extend planPreCommitMergeRegen in packages/metrics/src/merge-main.ts to trigger needsHistory whenever merged files touch history/notes/, history/releases/, history/research/probes/, history/core.json, or history/outputs.json, and expand BUILD_TRIGGER_PREFIXES to cover packages/ui/ and packages/typesafe-ai/. Record both lessons as promoted gates in policy/friction.json.
+
+**Consequences.** Failing plan probes immediately display their runtime error or literal-substring fix hint instead of opaque got error/missing lines, and bun run merge-main rebuilds and regenerates history outputs reliably even on clean merges of history sources or UI/AI packages.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `history-plan-surfaces-probe-errors-and-substring-hints`: `surface-probe-error-line-and-includes-hint`. "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json."
+- Holds when Lion is run: rule `history-plan-surfaces-probe-failure-hints` holds. "Extend packages/history/src/plan.ts with probeFailureHint and error-line propagation on pending assertions so bun run history plan surfaces the underlying probe error line and suggests string/includes when a failing repo/read probe uses string/matches?, and document preferring string/includes for literal file checks in docs-model/repo/guidelines.json."
+- Holds when Lion is run: rule `merge-main-triggers-history-and-build-on-source-merges` holds. "Extend planPreCommitMergeRegen in packages/metrics/src/merge-main.ts to trigger needsHistory whenever merged files touch history/notes/, history/releases/, history/research/probes/, history/core.json, or history/outputs.json, and expand BUILD_TRIGGER_PREFIXES to cover packages/ui/ and packages/typesafe-ai/."
