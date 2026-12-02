@@ -21,7 +21,11 @@ import {
 } from "@lionlang/core/analysis/autofix";
 import { lint } from "@lionlang/core/analysis/lint";
 import { run } from "@lionlang/core/evaluation/evaluate";
-import { relationBindings } from "@lionlang/core/logic/database";
+import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
+import {
+  type LogicDatabase,
+  relationBindings,
+} from "@lionlang/core/logic/database";
 import {
   type Branch,
   type JournaledDatabase,
@@ -40,7 +44,7 @@ import {
   reconcileUntilIdle,
 } from "@lionlang/core/logic/reconcile";
 import { watchQuery } from "@lionlang/core/logic/watch";
-import { stdlib } from "@lionlang/core/modules";
+import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { Effect } from "effect";
 import harnessProgram from "./harness.json" with { type: "json" };
@@ -101,6 +105,48 @@ export interface AgentMemorySnapshot {
   readonly notes: readonly AgentMemoryNote[];
 }
 
+export interface AgentL0Entry {
+  readonly content: string;
+  readonly expiresAfterSeq: number | null;
+  readonly id: string;
+  readonly lastUsedSeq: number;
+  readonly sourceSeqs: readonly number[];
+  readonly topic: string;
+  readonly usageCount: number;
+}
+
+export interface ConsolidationCheckpoint {
+  readonly expected?: unknown;
+  readonly goal: unknown;
+  readonly id: string;
+}
+
+export interface ConsolidationVariant {
+  readonly id: string;
+  readonly program: unknown;
+}
+
+export interface ConsolidationVariantScore {
+  readonly applied: boolean;
+  readonly error?: string;
+  readonly heldOutErrors: number;
+  readonly heldOutPassed: number;
+  readonly id: string;
+  readonly rejectedRegression: boolean;
+  readonly trainErrors: number;
+  readonly trainPassed: number;
+}
+
+export interface ConsolidationResult {
+  readonly baselineHeldOutErrors: number;
+  readonly baselineTrainErrors: number;
+  readonly promoted: boolean;
+  readonly promotionError?: string;
+  readonly revision: number;
+  readonly scores: readonly ConsolidationVariantScore[];
+  readonly winnerId: string | null;
+}
+
 export interface AgentCodeletFact {
   readonly codelet: string;
   readonly content: string;
@@ -132,7 +178,9 @@ export interface AgentModelRequest {
   readonly codelets?: readonly AgentCodeletFact[];
   readonly compactionSummary?: string;
   readonly decisions: readonly AgentMemoryDecision[];
+  readonly evictedL0Count?: number;
   readonly frozenMemory?: AgentMemorySnapshot;
+  readonly l0Entries?: readonly AgentL0Entry[];
   readonly memoryDelta?: AgentMemorySnapshot;
   readonly messages: readonly AgentContextMessage[];
   readonly notes: readonly AgentMemoryNote[];
@@ -331,7 +379,12 @@ export interface AgentHostOptions {
   readonly codelet?: CodeletAdapter;
   readonly compactThreshold?: number;
   readonly contextLimit?: number;
+  readonly l0MaxChars?: number;
+  readonly l0MaxEntries?: number;
+  readonly maxRetrievalRows?: number;
+  readonly maxToolOutputChars?: number;
   readonly model?: ModelAdapter;
+  readonly queryLimits?: ExecutionLimits;
   readonly store?: JournalStore;
   readonly workspace?: WorkspaceAdapter;
 }
@@ -351,6 +404,12 @@ export interface AgentHost {
     readonly revision: number;
     readonly value?: unknown;
   };
+  readonly consolidateMemory: (request: {
+    readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];
+    readonly promote?: boolean;
+    readonly trainCheckpoints: readonly ConsolidationCheckpoint[];
+    readonly variants: readonly ConsolidationVariant[];
+  }) => Promise<ConsolidationResult>;
   readonly forkSubagent: (name?: string) => Promise<{
     readonly branch: Branch;
     readonly host: AgentHost;
@@ -358,6 +417,10 @@ export interface AgentHost {
   readonly getContext: (limit?: number) => {
     readonly compactionSummary?: string;
     readonly messages: readonly AgentContextMessage[];
+  };
+  readonly getL0Context: () => {
+    readonly entries: readonly AgentL0Entry[];
+    readonly evictedCount: number;
   };
   readonly getStatus: () => AgentStatus;
   readonly getUsageSummary: () => AgentUsageSummary;
@@ -861,12 +924,86 @@ const collectBlockedReplies = (
   return blocked;
 };
 
+const DEFAULT_QUERY_LIMITS: ExecutionLimits = {
+  maxDurationMs: 2000,
+  maxSteps: 50_000,
+};
+
+const capToolOutput = (value: unknown, maxChars: number): unknown => {
+  const serialized =
+    typeof value === "string" ? value : JSON.stringify(value ?? null);
+  if (serialized.length <= maxChars) {
+    return value;
+  }
+  const makeEnvelope = (previewLen: number) => ({
+    maxChars,
+    originalChars: serialized.length,
+    preview: serialized.slice(0, Math.max(0, previewLen)),
+    truncated: true,
+  });
+  let hi = Math.max(0, maxChars);
+  let lo = 0;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (JSON.stringify(makeEnvelope(mid)).length <= maxChars) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return makeEnvelope(lo);
+};
+
+const evaluateCheckpoint = (
+  database: LogicDatabase,
+  checkpoint: ConsolidationCheckpoint,
+  limits: ExecutionLimits
+): boolean => {
+  try {
+    const value = Effect.runSync(
+      run(parseJsonIfString(checkpoint.goal), safeStdlib, {
+        database,
+        limits,
+        permissions: { readOnly: true },
+      })
+    );
+    if (checkpoint.expected !== undefined) {
+      return JSON.stringify(value) === JSON.stringify(checkpoint.expected);
+    }
+    if (typeof value === "boolean") {
+      return value;
+    }
+    return Array.isArray(value) ? value.length > 0 : value !== null;
+  } catch {
+    return false;
+  }
+};
+
+const scoreCheckpoints = (
+  database: LogicDatabase,
+  checkpoints: readonly ConsolidationCheckpoint[],
+  limits: ExecutionLimits
+): { readonly errors: number; readonly passed: number } => {
+  let passed = 0;
+  for (const cp of checkpoints) {
+    if (evaluateCheckpoint(database, cp, limits)) {
+      passed += 1;
+    }
+  }
+  return { errors: checkpoints.length - passed, passed };
+};
+
 const buildAgentHost = (
   journal: JournaledDatabase,
   options: {
     readonly codelet?: CodeletAdapter;
     readonly contextLimit: number;
+    readonly l0MaxChars: number;
+    readonly l0MaxEntries: number;
+    readonly maxRetrievalRows: number;
+    readonly maxToolOutputChars: number;
     readonly model: ModelAdapter;
+    readonly queryLimits: ExecutionLimits;
     readonly workspace: WorkspaceAdapter;
   }
 ): AgentHost => {
@@ -954,7 +1091,11 @@ const buildAgentHost = (
     try {
       const program = parseJsonIfString(programOrJson);
       const value = Effect.runSync(
-        run(program, stdlib, { database: journal.database })
+        run(program, safeStdlib, {
+          database: journal.database,
+          limits: options.queryLimits,
+          permissions: { readOnly: true },
+        })
       );
       return {
         ok: true,
@@ -968,6 +1109,81 @@ const buildAgentHost = (
         revision: journal.revision,
       };
     }
+  };
+
+  const getL0Context = (): {
+    readonly entries: readonly AgentL0Entry[];
+    readonly evictedCount: number;
+  } => {
+    const rawRows = Effect.runSync(
+      journal.read([
+        "query",
+        [
+          "active_l0_entry",
+          "?id",
+          "?topic",
+          "?content",
+          "?source_seqs",
+          "?usage_count",
+          "?last_used_seq",
+          "?expires_after_seq",
+        ],
+      ])
+    ) as readonly {
+      readonly content: string;
+      readonly expires_after_seq: number | null;
+      readonly id: string;
+      readonly last_used_seq: number;
+      readonly source_seqs: readonly number[];
+      readonly topic: string;
+      readonly usage_count: number;
+    }[];
+
+    const ranked: AgentL0Entry[] = rawRows
+      .map((row) => ({
+        content: String(row.content),
+        expiresAfterSeq:
+          typeof row.expires_after_seq === "number"
+            ? row.expires_after_seq
+            : null,
+        id: String(row.id),
+        lastUsedSeq: Number(row.last_used_seq ?? 0),
+        sourceSeqs: Array.isArray(row.source_seqs)
+          ? row.source_seqs.filter((n): n is number => typeof n === "number")
+          : [],
+        topic: String(row.topic),
+        usageCount: Number(row.usage_count ?? 0),
+      }))
+      .sort((a, b) => {
+        if (b.usageCount !== a.usageCount) {
+          return b.usageCount - a.usageCount;
+        }
+        if (b.lastUsedSeq !== a.lastUsedSeq) {
+          return b.lastUsedSeq - a.lastUsedSeq;
+        }
+        return a.id.localeCompare(b.id);
+      });
+
+    const selected: AgentL0Entry[] = [];
+    let usedChars = 0;
+    for (const entry of ranked) {
+      if (selected.length >= options.l0MaxEntries) {
+        break;
+      }
+      const entryChars = entry.topic.length + entry.content.length;
+      if (usedChars + entryChars > options.l0MaxChars) {
+        continue;
+      }
+      selected.push(entry);
+      usedChars += entryChars;
+    }
+
+    // Stable ascending ID order keeps LLM prompt-cache prefixes intact across turns.
+    selected.sort((a, b) => a.id.localeCompare(b.id));
+    return {
+      entries: selected,
+      evictedCount: ranked.length - selected.length,
+    };
   };
 
   const previewAssuming = (changesOrJson: unknown, goalOrJson: unknown) => {
@@ -1085,6 +1301,72 @@ const buildAgentHost = (
     };
   };
 
+  const boundedLimit = (raw: unknown, fallback = 20): number => {
+    const parsed =
+      typeof raw === "number" && Number.isFinite(raw) ? raw : fallback;
+    return Math.max(1, Math.min(Math.floor(parsed), options.maxRetrievalRows));
+  };
+
+  const runLogRead = (args: Readonly<Record<string, unknown>>) => {
+    const limit = boundedLimit(args.limit);
+    const fromSeq = Math.max(
+      1,
+      Math.floor(Number(args.fromSeq ?? args.from_seq ?? 1))
+    );
+    const toSeq = Math.max(
+      fromSeq,
+      Math.floor(Number(args.toSeq ?? args.to_seq ?? fromSeq + limit - 1))
+    );
+    const res = queryMemory([
+      "query",
+      [
+        "and",
+        ["message", "?seq", "?role", "?content", "?tokens"],
+        ["number/greaterThanOrEqualTo", "?seq", fromSeq],
+        ["number/lessThanOrEqualTo", "?seq", toSeq],
+      ],
+      { limit, order: "seq" },
+    ]);
+    return capToolOutput(
+      res.ok ? { fromSeq, limit, messages: res.value, toSeq } : res,
+      options.maxToolOutputChars
+    );
+  };
+
+  const runSessionsRead = (args: Readonly<Record<string, unknown>>) => {
+    const sessionId = String(args.sessionId ?? args.session_id ?? "");
+    const limit = boundedLimit(args.limit);
+    const fromSeq = Math.max(
+      1,
+      Math.floor(Number(args.fromSeq ?? args.from_seq ?? 1))
+    );
+    const toSeq = Math.max(
+      fromSeq,
+      Math.floor(Number(args.toSeq ?? args.to_seq ?? fromSeq + limit - 1))
+    );
+    const res = queryMemory([
+      "query",
+      [
+        "and",
+        [
+          "session_message",
+          quoteData(sessionId),
+          "?seq",
+          "?role",
+          "?content",
+          "?tokens",
+        ],
+        ["number/greaterThanOrEqualTo", "?seq", fromSeq],
+        ["number/lessThanOrEqualTo", "?seq", toSeq],
+      ],
+      { limit, order: "seq" },
+    ]);
+    return capToolOutput(
+      res.ok ? { fromSeq, limit, messages: res.value, sessionId, toSeq } : res,
+      options.maxToolOutputChars
+    );
+  };
+
   const runTool = (
     tool: string,
     args: Readonly<Record<string, unknown>>
@@ -1108,6 +1390,88 @@ const buildAgentHost = (
         return Effect.succeed(commitMemory(args.programJson));
       case "memory-preview":
         return Effect.succeed(previewAssuming(args.changesJson, args.goalJson));
+      case "memory-query":
+        return Effect.succeed(
+          capToolOutput(
+            queryMemory(args.programJson ?? args.program),
+            options.maxToolOutputChars
+          )
+        );
+      case "log-search": {
+        const relation = String(args.relation ?? "message");
+        const query = String(args.query ?? "");
+        const limit = boundedLimit(args.limit);
+        return Effect.succeed(
+          capToolOutput(
+            queryMemory([
+              "db/search",
+              quoteData(relation),
+              quoteData(query),
+              { limit },
+            ]),
+            options.maxToolOutputChars
+          )
+        );
+      }
+      case "log-read":
+        return Effect.succeed(runLogRead(args));
+      case "log-describe": {
+        const limit = boundedLimit(args.limit, 100);
+        const cursor = Math.max(0, Math.floor(Number(args.cursor ?? 0)));
+        const opts = {
+          cursor,
+          includeSamples: args.includeSamples === true,
+          limit,
+        };
+        const program =
+          args.all === true
+            ? ["db/describe", opts]
+            : [
+                "db/describe",
+                quoteData(String(args.relation ?? "message")),
+                opts,
+              ];
+        return Effect.succeed(
+          capToolOutput(queryMemory(program), options.maxToolOutputChars)
+        );
+      }
+      case "sessions-list": {
+        const limit = boundedLimit(args.limit);
+        return Effect.succeed(
+          capToolOutput(
+            queryMemory([
+              "query",
+              [
+                "session",
+                "?id",
+                "?started_at",
+                "?ended_at",
+                "?turn_count",
+                "?summary",
+              ],
+              { limit, order: "-started_at" },
+            ]),
+            options.maxToolOutputChars
+          )
+        );
+      }
+      case "sessions-search": {
+        const query = String(args.query ?? "");
+        const limit = boundedLimit(args.limit);
+        return Effect.succeed(
+          capToolOutput(
+            queryMemory([
+              "db/search",
+              quoteData("session_message"),
+              quoteData(query),
+              { limit },
+            ]),
+            options.maxToolOutputChars
+          )
+        );
+      }
+      case "sessions-read":
+        return Effect.succeed(runSessionsRead(args));
       default:
         return Effect.fail(new Error(`Unknown tool "${tool}".`));
     }
@@ -1177,6 +1541,7 @@ const buildAgentHost = (
           ["agent_note", "?id", "?topic", "?content"],
           { order: "id" },
         ])) as readonly AgentMemoryNote[];
+        const l0 = getL0Context();
         const codeletRows = (yield* journal.read([
           "query",
           [
@@ -1250,7 +1615,9 @@ const buildAgentHost = (
             ? {}
             : { compactionSummary: ctx.compactionSummary }),
           decisions,
+          evictedL0Count: l0.evictedCount,
           frozenMemory,
+          l0Entries: l0.entries,
           memoryDelta,
           messages,
           notes,
@@ -1603,11 +1970,157 @@ const buildAgentHost = (
     };
   };
 
+  const evaluateConsolidationVariant = async (
+    variant: ConsolidationVariant,
+    trainCheckpoints: readonly ConsolidationCheckpoint[],
+    heldOutCheckpoints: readonly ConsolidationCheckpoint[],
+    baselineHeldOutErrors: number
+  ): Promise<{
+    readonly branch?: Branch;
+    readonly score: ConsolidationVariantScore;
+  }> => {
+    const branch = await Effect.runPromise(
+      journal.fork(`consolidate:${variant.id}`)
+    );
+    try {
+      await Effect.runPromise(
+        branch.journal.commit(parseJsonIfString(variant.program))
+      );
+    } catch (err) {
+      return {
+        score: {
+          applied: false,
+          error: err instanceof Error ? err.message : String(err),
+          heldOutErrors: heldOutCheckpoints.length,
+          heldOutPassed: 0,
+          id: variant.id,
+          rejectedRegression: true,
+          trainErrors: trainCheckpoints.length,
+          trainPassed: 0,
+        },
+      };
+    }
+    const trainScore = scoreCheckpoints(
+      branch.journal.database,
+      trainCheckpoints,
+      options.queryLimits
+    );
+    const heldOutScore = scoreCheckpoints(
+      branch.journal.database,
+      heldOutCheckpoints,
+      options.queryLimits
+    );
+    return {
+      branch,
+      score: {
+        applied: true,
+        heldOutErrors: heldOutScore.errors,
+        heldOutPassed: heldOutScore.passed,
+        id: variant.id,
+        rejectedRegression: heldOutScore.errors > baselineHeldOutErrors,
+        trainErrors: trainScore.errors,
+        trainPassed: trainScore.passed,
+      },
+    };
+  };
+
+  const isBetterScore = (
+    score: ConsolidationVariantScore,
+    bestHeldOut: number,
+    bestTrain: number
+  ): boolean =>
+    !score.rejectedRegression &&
+    (score.heldOutErrors < bestHeldOut ||
+      (score.heldOutErrors === bestHeldOut && score.trainErrors < bestTrain));
+
+  const tryPromoteWinner = async (
+    winnerBranch: Branch | undefined
+  ): Promise<{
+    readonly promoted: boolean;
+    readonly promotionError?: string;
+  }> => {
+    if (winnerBranch === undefined) {
+      return { promoted: false };
+    }
+    try {
+      await Effect.runPromise(
+        journal.merge(winnerBranch, { requireBaseRevision: true })
+      );
+      return { promoted: true };
+    } catch (err) {
+      return {
+        promoted: false,
+        promotionError: err instanceof Error ? err.message : String(err),
+      };
+    }
+  };
+
+  const consolidateMemory = async (request: {
+    readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];
+    readonly promote?: boolean;
+    readonly trainCheckpoints: readonly ConsolidationCheckpoint[];
+    readonly variants: readonly ConsolidationVariant[];
+  }): Promise<ConsolidationResult> => {
+    const baselineTrain = scoreCheckpoints(
+      journal.database,
+      request.trainCheckpoints,
+      options.queryLimits
+    );
+    const baselineHeldOut = scoreCheckpoints(
+      journal.database,
+      request.heldOutCheckpoints,
+      options.queryLimits
+    );
+    const scores: ConsolidationVariantScore[] = [];
+    let winnerId: string | null = null;
+    let winnerBranch: Branch | undefined;
+    let bestHeldOutErrors = baselineHeldOut.errors;
+    let bestTrainErrors = baselineTrain.errors;
+
+    for (const variant of request.variants) {
+      const evaluated = await evaluateConsolidationVariant(
+        variant,
+        request.trainCheckpoints,
+        request.heldOutCheckpoints,
+        baselineHeldOut.errors
+      );
+      scores.push(evaluated.score);
+      if (
+        evaluated.branch !== undefined &&
+        isBetterScore(evaluated.score, bestHeldOutErrors, bestTrainErrors)
+      ) {
+        bestHeldOutErrors = evaluated.score.heldOutErrors;
+        bestTrainErrors = evaluated.score.trainErrors;
+        winnerId = variant.id;
+        winnerBranch = evaluated.branch;
+      }
+    }
+
+    const promo =
+      request.promote === true
+        ? await tryPromoteWinner(winnerBranch)
+        : { promoted: false };
+
+    return {
+      baselineHeldOutErrors: baselineHeldOut.errors,
+      baselineTrainErrors: baselineTrain.errors,
+      promoted: promo.promoted,
+      ...(promo.promotionError === undefined
+        ? {}
+        : { promotionError: promo.promotionError }),
+      revision: journal.revision,
+      scores,
+      winnerId,
+    };
+  };
+
   return {
     checkLion,
     commitMemory,
+    consolidateMemory,
     forkSubagent,
     getContext,
+    getL0Context,
     getStatus,
     getUsageSummary,
     journal,
@@ -1643,7 +2156,12 @@ export const createAgentHost = (
     return buildAgentHost(journal, {
       ...(opts.codelet === undefined ? {} : { codelet: opts.codelet }),
       contextLimit: opts.contextLimit ?? 40,
+      l0MaxChars: opts.l0MaxChars ?? 25_000,
+      l0MaxEntries: opts.l0MaxEntries ?? 20,
+      maxRetrievalRows: opts.maxRetrievalRows ?? 25,
+      maxToolOutputChars: opts.maxToolOutputChars ?? 8000,
       model: opts.model ?? defaultModelAdapter,
+      queryLimits: opts.queryLimits ?? DEFAULT_QUERY_LIMITS,
       workspace: opts.workspace ?? createNodeWorkspace(),
     });
   });

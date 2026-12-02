@@ -28,8 +28,8 @@ import {
   load,
   preloadDatabase,
 } from "../lion.ts";
-import { loadScaledTimeout } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import { loadScaledTimeout } from "../timeout.ts";
 import { between, element, oneOf, text } from "./generators.ts";
 
 const SKILL = join(REPOSITORY, "skills/lion-research");

@@ -1,0 +1,44 @@
+[
+  {
+    "feature": "post-merge-ff-sentinel-guard",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "driver", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/merge-generated.ts"]],
+      ["define", "mergeMain", ["repo/read", "packages/metrics/merge-main.ts"]],
+      [
+        "and",
+        ["string/includes", "driver", "shouldRegenerateAfterMerge"],
+        ["string/includes", "driver", "parseHeadParentCount"],
+        ["string/includes", "cli", "shouldRegenerateAfterMerge"],
+        ["string/includes", "mergeMain", "consumeMergedGeneratedPaths"]
+      ]
+    ]
+  },
+  {
+    "case": "post-merge-ff-sentinel-guard",
+    "area": "process",
+    "program": [
+      "begin",
+      ["define", "driver", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/merge-generated.ts"]],
+      ["define", "mergeMain", ["repo/read", "packages/metrics/merge-main.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "driver", "shouldRegenerateAfterMerge"],
+            ["string/includes", "driver", "parseHeadParentCount"],
+            ["string/includes", "cli", "shouldRegenerateAfterMerge"],
+            ["string/includes", "cli", "rev-list"],
+            ["string/includes", "mergeMain", "consumeMergedGeneratedPaths"]
+          ],
+          "supported"
+        ],
+        ["else", "missing"]
+      ]
+    ]
+  }
+]

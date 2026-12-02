@@ -98,6 +98,7 @@
             "merge",
             "backfill",
             "description",
+            "fulltext",
             "synonyms",
             "certified",
             "history",
@@ -1558,6 +1559,28 @@
       ]
     },
     {
+      "name": "validateStringListOption",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["label", "string"],
+        ["raw", "unknown"]
+      ],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          ["and", ["value/array?", "raw"], ["array/every?", "raw", "isNonEmptyString"]],
+          ["undefined"]
+        ],
+        [
+          "else",
+          ["template", "The ", "label", " of \"", "name", "\" must be a list of non-empty strings, but found ", ["show", "raw"], "."]
+        ]
+      ]
+    },
+    {
       "name": "parseRelationMetadata",
       "export": false,
       "runtimeOnly": true,
@@ -1571,7 +1594,7 @@
           "Record<string, unknown>"
         ]
       ],
-      "returns": "Effect.Effect<{ certified?: boolean; description?: string; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }, LogicError>",
+      "returns": "Effect.Effect<{ certified?: boolean; description?: string; fulltext?: readonly string[]; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }, LogicError>",
       "body": [
         "begin",
         [
@@ -1590,6 +1613,15 @@
             ".",
             "raw",
             "description"
+          ]
+        ],
+        [
+          "define",
+          "fulltext",
+          [
+            ".",
+            "raw",
+            "fulltext"
           ]
         ],
         [
@@ -1623,7 +1655,7 @@
           "define",
           "out",
           {},
-          "{ certified?: boolean; description?: string; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }"
+          "{ certified?: boolean; description?: string; fulltext?: readonly string[]; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }"
         ],
         [
           "if",
@@ -1691,48 +1723,29 @@
             ]
           ],
           [
-            "begin",
+            "block",
+            ["define", "err", ["validateStringListOption", "name", ["quote", "synonyms"], "synonyms"]],
+            ["if", ["not", ["=", "err", ["undefined"]]], ["return", ["fail", "err"]]],
+            ["set-prop!", "out", "synonyms", ["as", "synonyms", "readonly string[]"]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
             [
-              "if",
+              "=",
+              "fulltext",
               [
-                "not",
-                [
-                  "and",
-                  [
-                    "value/array?",
-                    "synonyms"
-                  ],
-                  [
-                    "array/every?",
-                    "synonyms",
-                    "isNonEmptyString"
-                  ]
-                ]
-              ],
-              [
-                "return",
-                [
-                  "fail",
-                  [
-                    "template",
-                    "The synonyms of \"",
-                    "name",
-                    "\" must be a list of non-empty strings, but found ",
-                    [
-                      "show",
-                      "synonyms"
-                    ],
-                    "."
-                  ]
-                ]
+                "undefined"
               ]
-            ],
-            [
-              "set-prop!",
-              "out",
-              "synonyms",
-              "synonyms"
             ]
+          ],
+          [
+            "block",
+            ["define", "err", ["validateStringListOption", "name", ["quote", "fulltext option"], "fulltext"]],
+            ["if", ["not", ["=", "err", ["undefined"]]], ["return", ["fail", "err"]]],
+            ["set-prop!", "out", "fulltext", ["as", "fulltext", "readonly string[]"]]
           ]
         ],
         [

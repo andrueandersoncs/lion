@@ -5,7 +5,7 @@
  * `index.lock`, or uncommitted files.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { regenActionsFor, resolveGitDir } from "./merge-driver.ts";
 import { classifyConflicts } from "./regen.ts";
@@ -50,9 +50,146 @@ export interface MergeReadiness {
   readonly ready: boolean;
 }
 
+export const DEFAULT_MERGE_RETRIES = 2;
+export const MAX_MERGE_RETRIES = 5;
+const DEFAULT_WAIT_SECONDS = 120;
+
+export interface MergeMainCliOptions {
+  readonly checkOnly: boolean;
+  readonly maxRetries: number;
+  readonly waitSeconds: number;
+}
+
+export type MergeConflictKind = "generated" | "handwritten" | "none";
+
+export type FastForwardRetryDecision =
+  | "abort-handwritten-conflict"
+  | "abort-main-busy"
+  | "abort-max-retries"
+  | "complete"
+  | "retry";
+
+const parseWaitValue = (raw: string | undefined): number => {
+  if (raw === undefined || raw.startsWith("--")) {
+    return DEFAULT_WAIT_SECONDS;
+  }
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+};
+
+const parseRetryValue = (raw: string | undefined, fallback: number): number => {
+  if (raw === undefined) {
+    return fallback;
+  }
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0
+    ? Math.min(MAX_MERGE_RETRIES, Math.floor(parsed))
+    : fallback;
+};
+
+/** Parses `bun run merge-main` CLI flags (`--check`, `--dry-run`, `--wait [seconds]`, `--retries N`). */
+export const parseMergeMainArgs = (
+  argv: readonly string[]
+): MergeMainCliOptions => {
+  let checkOnly = false;
+  let maxRetries = DEFAULT_MERGE_RETRIES;
+  let waitSeconds = 0;
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i] ?? "";
+    if (arg === "--check" || arg === "--dry-run") {
+      checkOnly = true;
+    } else if (arg === "--wait") {
+      const next = argv[i + 1];
+      waitSeconds = parseWaitValue(next);
+      if (next !== undefined && !next.startsWith("--")) {
+        i += 1;
+      }
+    } else if (arg.startsWith("--wait=")) {
+      waitSeconds = parseWaitValue(arg.slice("--wait=".length));
+    } else if (arg === "--retries") {
+      const next = argv[i + 1];
+      if (next !== undefined) {
+        maxRetries = parseRetryValue(next, maxRetries);
+        i += 1;
+      }
+    } else if (arg.startsWith("--retries=")) {
+      maxRetries = parseRetryValue(arg.slice("--retries=".length), maxRetries);
+    }
+  }
+  return { checkOnly, maxRetries, waitSeconds };
+};
+
+/**
+ * Pure state transition for bounded fast-forward retries in `bun run merge-main`.
+ * Aborts immediately on handwritten conflicts or a busy `main` worktree, and
+ * retries transient fast-forward races only while `attempt < maxRetries`.
+ */
+export const decideFastForwardRetry = (input: {
+  readonly attempt: number;
+  readonly ffSucceeded: boolean;
+  readonly mainReadyAfter: boolean;
+  readonly maxRetries: number;
+  readonly mergeConflictKind: MergeConflictKind;
+}): FastForwardRetryDecision => {
+  if (input.mergeConflictKind === "handwritten") {
+    return "abort-handwritten-conflict";
+  }
+  if (!input.mainReadyAfter) {
+    return "abort-main-busy";
+  }
+  if (input.ffSucceeded) {
+    return "complete";
+  }
+  const boundedMax = Math.max(
+    0,
+    Math.min(MAX_MERGE_RETRIES, Math.floor(input.maxRetries))
+  );
+  return input.attempt < boundedMax ? "retry" : "abort-max-retries";
+};
+
 const BRANCH_REF_PREFIX = "refs/heads/";
 const BLOCK_SPLIT_RE = /\r?\n\r?\n/;
 const LINE_SPLIT_RE = /\r?\n/;
+const PORCELAIN_PREFIX_RE = /^[ MADRCU?!]{1,2}\s+/;
+
+/** Extracts the repository-relative path from a `git status --porcelain` line. */
+export const parsePorcelainPath = (line: string): string => {
+  const withoutStatus = line.replace(PORCELAIN_PREFIX_RE, "").trim();
+  const arrow = withoutStatus.indexOf(" -> ");
+  return arrow === -1 ? withoutStatus : withoutStatus.slice(arrow + 4).trim();
+};
+
+/**
+ * Classifies dirty working-tree lines produced after a clean merge (for
+ * example by `.husky/post-merge` regenerating changelog or docs) into
+ * generated-only paths safe to auto-commit vs handwritten paths that must
+ * block fast-forward.
+ */
+export const classifyPostMergeDirtyFiles = (
+  dirtyStatusLines: readonly string[],
+  generatedPaths: ReadonlySet<string>
+): {
+  readonly generated: readonly string[];
+  readonly handwritten: readonly string[];
+} => {
+  const generated: string[] = [];
+  const handwritten: string[] = [];
+  for (const line of dirtyStatusLines) {
+    const file = parsePorcelainPath(line);
+    if (file.length === 0) {
+      continue;
+    }
+    if (generatedPaths.has(file)) {
+      generated.push(file);
+    } else {
+      handwritten.push(file);
+    }
+  }
+  return {
+    generated: [...new Set(generated)].sort(),
+    handwritten: [...new Set(handwritten)].sort(),
+  };
+};
 
 const parseWorktreeBlock = (block: string): WorktreeEntry | undefined => {
   let path = "";
@@ -183,69 +320,54 @@ export const isTransientMainBlocker = (blocker: MergeBlocker): boolean =>
   blocker.code === "main-in-progress-op" ||
   blocker.code === "main-index-locked";
 
-export interface MergeMainCliOptions {
-  readonly checkOnly: boolean;
-  readonly waitSeconds: number;
-}
-
-const DEFAULT_WAIT_SECONDS = 120;
-
-const parseWaitValue = (raw: string | undefined): number => {
-  if (raw === undefined || raw.startsWith("--")) {
-    return DEFAULT_WAIT_SECONDS;
-  }
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
-};
-
-/** Parses `bun run merge-main` CLI flags (`--check`, `--dry-run`, `--wait [seconds]`). */
-export const parseMergeMainArgs = (
-  argv: readonly string[]
-): MergeMainCliOptions => {
-  let checkOnly = false;
-  let waitSeconds = 0;
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i] ?? "";
-    if (arg === "--check" || arg === "--dry-run") {
-      checkOnly = true;
-    } else if (arg === "--wait") {
-      const next = argv[i + 1];
-      waitSeconds = parseWaitValue(next);
-      if (next !== undefined && !next.startsWith("--")) {
-        i += 1;
-      }
-    } else if (arg.startsWith("--wait=")) {
-      waitSeconds = parseWaitValue(arg.slice("--wait=".length));
-    }
-  }
-  return { checkOnly, waitSeconds };
+const cleanGitEnv = (): NodeJS.ProcessEnv => {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  env.GIT_DIR = undefined;
+  env.GIT_WORK_TREE = undefined;
+  env.GIT_INDEX_FILE = undefined;
+  env.GIT_COMMON_DIR = undefined;
+  return env;
 };
 
 const runGit = (cwd: string, args: readonly string[]): string | undefined => {
-  const res = spawnSync("git", args, { cwd, encoding: "utf8" });
+  const res = spawnSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    env: cleanGitEnv(),
+  });
   return res.status === 0 ? res.stdout.trim() : undefined;
 };
 
-const detectInProgressOp = (
+/**
+ * Detects an active git operation in `gitDir`. Matches git's `wt-status.c`:
+ * reads `MERGE_HEAD`, `rebase-merge/`, `rebase-apply/`, and `CHERRY_PICK_HEAD`
+ * directly from `gitDir` (immune to inherited hook `GIT_DIR` env vars), and
+ * ignores stale `REBASE_HEAD` ref files left behind after finished rebases.
+ */
+export const detectInProgressOp = (
   gitDir: string | undefined,
-  cwd: string
+  _cwd?: string
 ): {
   readonly inProgressOp?: InProgressGitOp | undefined;
   readonly mergeHead?: string | undefined;
 } => {
-  const mergeHead = runGit(cwd, ["rev-parse", "--verify", "-q", "MERGE_HEAD"]);
-  if (mergeHead !== undefined && mergeHead.length > 0) {
-    return { inProgressOp: "merge", mergeHead };
+  if (gitDir === undefined) {
+    return {};
+  }
+  const mergeHeadPath = join(gitDir, "MERGE_HEAD");
+  if (existsSync(mergeHeadPath)) {
+    const mergeHead = readFileSync(mergeHeadPath, "utf8").trim();
+    if (mergeHead.length > 0) {
+      return { inProgressOp: "merge", mergeHead };
+    }
   }
   if (
-    gitDir !== undefined &&
-    (existsSync(join(gitDir, "rebase-merge")) ||
-      existsSync(join(gitDir, "rebase-apply")) ||
-      existsSync(join(gitDir, "REBASE_HEAD")))
+    existsSync(join(gitDir, "rebase-merge")) ||
+    existsSync(join(gitDir, "rebase-apply"))
   ) {
     return { inProgressOp: "rebase" };
   }
-  if (gitDir !== undefined && existsSync(join(gitDir, "CHERRY_PICK_HEAD"))) {
+  if (existsSync(join(gitDir, "CHERRY_PICK_HEAD"))) {
     return { inProgressOp: "cherry-pick" };
   }
   return {};
@@ -255,7 +377,7 @@ const detectInProgressOp = (
 export const inspectWorktreeGitState = (
   worktreePath: string
 ): WorktreeGitState => {
-  const gitDir = resolveGitDir(worktreePath);
+  const gitDir = resolveGitDir(worktreePath, cleanGitEnv());
   const branch = runGit(worktreePath, [
     "symbolic-ref",
     "--short",
@@ -291,19 +413,39 @@ export interface PreCommitMergeRegenPlan {
 const BUILD_TRIGGER_PREFIXES = [
   "packages/core/",
   "packages/cli/",
+  "packages/ui/",
+  "packages/typesafe-ai/",
   "specs/",
 ] as const;
+
+const HISTORY_SOURCE_PREFIXES = [
+  "history/notes/",
+  "history/releases/",
+  "history/research/probes/",
+] as const;
+
+const HISTORY_SOURCE_FILES = new Set([
+  "history/core.json",
+  "history/outputs.json",
+]);
+
+const isHistorySourcePath = (file: string): boolean =>
+  HISTORY_SOURCE_FILES.has(file) ||
+  HISTORY_SOURCE_PREFIXES.some((prefix) => file.startsWith(prefix));
 
 /**
  * Plans the pre-commit merge resolution and regeneration actions for
  * `bun run merge-main` before `git commit --no-edit` runs:
  * - Stops immediately if any handwritten file conflicted.
- * - Schedules `bun run build` whenever merged changes touch `@lionlang/core`,
- *   `@lionlang/cli`, or `specs/` so downstream `history write` / `docs` never
- *   evaluate against stale `dist/` artifacts.
- * - Combines conflicted generated outputs and `lion-generated` sentinel paths
- *   to determine whether `bun run docs` and/or `bun run history write` must
- *   run before committing (eliminating post-merge dirty working trees).
+ * - Schedules `bun run build` whenever merged changes touch compiled workspace
+ *   packages (`@lionlang/core`, `@lionlang/cli`, `@lionlang/ui`,
+ *   `@lionlang/typesafe-ai`) or `specs/` so downstream `history write` / `docs`
+ *   never evaluate against stale `dist/` artifacts.
+ * - Combines conflicted generated outputs, `lion-generated` sentinel paths, and
+ *   merged history source files (`history/notes/`, `history/releases/`,
+ *   `history/research/probes/`, `history/core.json`, `history/outputs.json`) to
+ *   determine whether `bun run docs` and/or `bun run history write` must run
+ *   before committing (eliminating post-merge dirty working trees).
  */
 export const planPreCommitMergeRegen = (input: {
   readonly changedFiles: readonly string[];
@@ -322,12 +464,14 @@ export const planPreCommitMergeRegen = (input: {
   const needsBuild = input.changedFiles.some((file) =>
     BUILD_TRIGGER_PREFIXES.some((prefix) => file.startsWith(prefix))
   );
+  const needsHistory =
+    actions.history || input.changedFiles.some(isHistorySourcePath);
   return {
     generatedPathsToStage: allGenerated,
     handwrittenConflicts: handwritten,
     needsBuild,
     needsDocs: actions.docs,
-    needsHistory: actions.history,
+    needsHistory,
   };
 };
 

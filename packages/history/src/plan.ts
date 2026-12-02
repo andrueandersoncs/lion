@@ -30,6 +30,7 @@ export interface PlanAssertion {
 export interface PendingAssertion {
   readonly actual: string;
   readonly expected: boolean | string;
+  readonly hint?: string | undefined;
   readonly kind: "behavior" | "feature";
   readonly subject: string;
 }
@@ -51,24 +52,71 @@ const FRAME_PATH = join(
   import.meta.dirname,
   "../../../history/research/steps/01-frame.src.json"
 );
+const RECORD_CORE_PATH = join(
+  import.meta.dirname,
+  "../../../history/core.json"
+);
 
 const planRules = (): readonly unknown[] =>
   (JSON.parse(readFileSync(RULES_PATH, "utf8")) as unknown[]).slice(1);
 
 let cachedFrameSchemaForms: readonly unknown[] | undefined;
+let cachedRecordSchemaForms: readonly unknown[] | undefined;
 
-const frameSchemaForms = (): readonly unknown[] => {
-  if (cachedFrameSchemaForms !== undefined) {
-    return cachedFrameSchemaForms;
-  }
-  const forms = (
-    JSON.parse(readFileSync(FRAME_PATH, "utf8")) as unknown[]
-  ).slice(1);
-  cachedFrameSchemaForms = forms.filter(
+const schemaAndDefineFormsFrom = (filePath: string): readonly unknown[] => {
+  const forms = (JSON.parse(readFileSync(filePath, "utf8")) as unknown[]).slice(
+    1
+  );
+  return forms.filter(
     (form) =>
       Array.isArray(form) && (form[0] === "define" || form[0] === "schema")
   );
+};
+
+const frameSchemaForms = (): readonly unknown[] => {
+  if (cachedFrameSchemaForms === undefined) {
+    cachedFrameSchemaForms = schemaAndDefineFormsFrom(FRAME_PATH);
+  }
   return cachedFrameSchemaForms;
+};
+
+const recordSchemaForms = (): readonly unknown[] => {
+  if (cachedRecordSchemaForms === undefined) {
+    cachedRecordSchemaForms = schemaAndDefineFormsFrom(RECORD_CORE_PATH);
+  }
+  return cachedRecordSchemaForms;
+};
+
+const recordNotesKeys = (): readonly string[] => {
+  for (const form of recordSchemaForms()) {
+    if (!Array.isArray(form) || form[0] !== "schema") {
+      continue;
+    }
+    for (let i = 1; i + 1 < form.length; i += 2) {
+      if (form[i] === "Notes" && isRecord(form[i + 1])) {
+        return Object.keys(form[i + 1] as Record<string, unknown>);
+      }
+    }
+  }
+  return [];
+};
+
+/**
+ * Formats an actionable error when a plan note fails the `Notes` schema from
+ * `history/core.json`, highlighting unexpected top-level keys (such as `date`)
+ * and listing the allowed `Notes` fields.
+ */
+export const formatNotesSchemaError = (notes: unknown): string => {
+  const allowed = recordNotesKeys();
+  const allowedSet = new Set(allowed);
+  const unexpected = isRecord(notes)
+    ? Object.keys(notes).filter((key) => !allowedSet.has(key))
+    : [];
+  const extraDetail =
+    unexpected.length > 0
+      ? `unexpected field(s): ${unexpected.map((k) => JSON.stringify(k)).join(", ")}; `
+      : "";
+  return `note does not fit Notes schema in history/core.json (${extraDetail}allowed Notes fields: ${allowed.join(", ")})`;
 };
 
 const quoted = (value: unknown) => ["quote", value];
@@ -217,23 +265,76 @@ const factsForObservation = (
   ];
 };
 
+const containsFormHead = (expr: unknown, head: string): boolean => {
+  if (Array.isArray(expr)) {
+    return (
+      expr[0] === head || expr.some((item) => containsFormHead(item, head))
+    );
+  }
+  if (isRecord(expr)) {
+    return Object.values(expr).some((value) => containsFormHead(value, head));
+  }
+  return false;
+};
+
+/**
+ * Formats an actionable diagnostic hint for a pending plan probe:
+ * - When a probe throws (`actual === "error"`), surfaces the observed error line.
+ * - When a failing file-reading probe uses `string/matches?`, reminds the author
+ *   to prefer `string/includes` for literal substring checks on files.
+ */
+export const probeFailureHint = (
+  probe: Probe,
+  actual: string,
+  observedLine?: string
+): string | undefined => {
+  if (
+    actual === "error" &&
+    observedLine !== undefined &&
+    observedLine.length > 0
+  ) {
+    return observedLine;
+  }
+  if (
+    containsFormHead(probe.program, "repo/read") &&
+    containsFormHead(probe.program, "string/matches?")
+  ) {
+    return 'prefer ["string/includes", text, literal] for literal substring checks on files (string/matches? uses regex syntax)';
+  }
+  return undefined;
+};
+
 const observeNeededProbes = (
   neededKeys: ReadonlySet<string>,
   probeMap: ReadonlyMap<string, Probe>,
   environment: Record<string, unknown>
-): Effect.Effect<readonly unknown[]> =>
+): Effect.Effect<{
+  readonly facts: readonly unknown[];
+  readonly linesByKey: ReadonlyMap<string, string>;
+}> =>
   Effect.gen(function* () {
     const facts: unknown[] = [];
+    const linesByKey = new Map<string, string>();
     for (const key of neededKeys) {
       const probe = probeMap.get(key);
       if (probe === undefined) {
         continue;
       }
       const obs = yield* observe(probe, environment);
+      linesByKey.set(key, obs.line);
       facts.push(...factsForObservation(probe, obs));
     }
-    return facts;
+    return { facts, linesByKey };
   });
+
+const formatProbeSchemaError = (
+  probe: Probe,
+  allowedAreas: readonly string[],
+  allowedKinds: readonly string[]
+): string =>
+  "feature" in probe
+    ? `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (valid FeatureKind: ${allowedKinds.join(", ")})`
+    : `behavior probe "${probe.case}" has invalid area "${probe.area}" (valid Area: ${allowedAreas.join(", ")})`;
 
 const checkClaimsAndProbesSchema = (
   notes: Notes,
@@ -253,8 +354,10 @@ const checkClaimsAndProbesSchema = (
     const program = [
       "begin",
       ...frameSchemaForms(),
+      ...recordSchemaForms(),
       {
         claims: ["array/make", ...claimChecks],
+        note: ["schema/fits?", quoted(notes), "Notes"],
         probes: ["array/make", ...probeChecks],
       },
     ];
@@ -262,10 +365,14 @@ const checkClaimsAndProbesSchema = (
       database: new LogicDatabase(),
     })) as {
       readonly claims: readonly boolean[];
+      readonly note: boolean;
       readonly probes: readonly boolean[];
     };
 
     const errors: string[] = [];
+    if (!checked.note) {
+      errors.push(formatNotesSchemaError(notes));
+    }
     for (const [idx, fits] of checked.claims.entries()) {
       if (!fits) {
         const says = notes.claims[idx]?.says;
@@ -277,17 +384,9 @@ const checkClaimsAndProbesSchema = (
     const allowedKinds = frameEnumValues("FeatureKind");
     const allowedAreas = frameEnumValues("Area");
     for (const [idx, fits] of checked.probes.entries()) {
-      if (!fits) {
-        const probe = probes[idx];
-        if (probe && "feature" in probe) {
-          errors.push(
-            `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (valid FeatureKind: ${allowedKinds.join(", ")})`
-          );
-        } else if (probe) {
-          errors.push(
-            `behavior probe "${probe.case}" has invalid area "${probe.area}" (valid Area: ${allowedAreas.join(", ")})`
-          );
-        }
+      const probe = probes[idx];
+      if (!fits && probe !== undefined) {
+        errors.push(formatProbeSchemaError(probe, allowedAreas, allowedKinds));
       }
     }
     return errors;
@@ -317,12 +416,12 @@ export const evaluatePlan = (
       }
     }
     const schemaErrors = yield* checkClaimsAndProbesSchema(notes, neededProbes);
-    const probeFacts = yield* observeNeededProbes(
+    const observed = yield* observeNeededProbes(
       neededKeys,
       probeMap,
       environment
     );
-    const facts = [...expectedFactsOf(assertions), ...probeFacts];
+    const facts = [...expectedFactsOf(assertions), ...observed.facts];
     const program = [
       "begin",
       ...planRules(),
@@ -356,12 +455,24 @@ export const evaluatePlan = (
       kind: row.kind as "behavior" | "feature",
       subject: String(row.subject),
     }));
-    const pending: PendingAssertion[] = result.pending.map((row) => ({
-      actual: String(row.actual),
-      expected: row.expected as boolean | string,
-      kind: row.kind as "behavior" | "feature",
-      subject: String(row.subject),
-    }));
+    const pending: PendingAssertion[] = result.pending.map((row) => {
+      const kind = row.kind as "behavior" | "feature";
+      const subject = String(row.subject);
+      const actual = String(row.actual);
+      const key = `${kind}:${subject}`;
+      const probe = probeMap.get(key);
+      const hint =
+        probe === undefined
+          ? undefined
+          : probeFailureHint(probe, actual, observed.linesByKey.get(key));
+      return {
+        actual,
+        expected: row.expected as boolean | string,
+        ...(hint === undefined ? {} : { hint }),
+        kind,
+        subject,
+      };
+    });
     const unprobed = result.unprobed.map((row) => ({
       kind: row.kind as "behavior" | "feature",
       subject: String(row.subject),
@@ -410,6 +521,9 @@ export const formatPlanReport = (topic: string, report: PlanReport): string => {
     lines.push(
       `[TODO] ${item.kind} ${item.subject}: expected ${String(item.expected)}, got ${item.actual}`
     );
+    if (item.hint !== undefined) {
+      lines.push(`  hint: ${item.hint}`);
+    }
   }
   for (const item of report.unprobed) {
     lines.push(

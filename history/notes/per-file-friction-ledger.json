@@ -1,0 +1,62 @@
+{
+  "title": "Support conflict-free per-topic policy/friction/*.json files alongside policy/friction.json",
+  "context": "Concurrent worktree branches recording promoted friction lessons in the single shared JSON array `policy/friction.json` repeatedly collide on the trailing comma at the end of the file (just as monolithic `probes.json` did before being split into `history/research/probes/*.json`). Keeping `policy/friction.json` intact preserves backward compatibility with existing probes and docs while loading all `policy/friction/*.json` files eliminates concurrent append conflicts.",
+  "decision": "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation, dogfood `policy/friction/per-file-friction-ledger.json` for this lesson, and update `docs-model/repo/agents.json` (rebuilt via `bun run docs`) to guide agents to add new lessons under `policy/friction/<topic>.json` (or `policy/friction.json`).",
+  "consequences": "Concurrent branches can each add `policy/friction/<topic>.json` with zero merge conflicts while every lesson continues to be validated by `bun run policy` (`invalid-friction-lesson`, `unbacked-friction-gate`, and key uniqueness on `id`) and existing `policy/friction.json` entries remain untouched.",
+  "alternatives": [
+    {
+      "option": "Apply `merge=union` to `policy/friction.json`",
+      "rejected": "Git line-level union merge produces invalid JSON syntax (missing or trailing commas) when two branches append elements to the end of a JSON array."
+    },
+    {
+      "option": "Delete `policy/friction.json` and migrate every existing entry immediately",
+      "rejected": "Would undo an existing recorded probe constraint (`policy-friction-promotion-ledger`) and create a large merge conflict with concurrent branches still appending to `policy/friction.json`."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation, dogfood `policy/friction/per-file-friction-ledger.json` for this lesson, and update `docs-model/repo/agents.json` (rebuilt via `bun run docs`) to guide agents to add new lessons under `policy/friction/<topic>.json` (or `policy/friction.json`).",
+      "says": {
+        "area": "process",
+        "because": "loading per-topic policy/friction/*.json files alongside policy/friction.json eliminates concurrent JSON-array merge conflicts without breaking backward compatibility",
+        "chose": "additive-per-file-friction-ledger-directory",
+        "decision": "per-file-friction-ledger",
+        "over": [
+          "union-merge-on-json-array",
+          "delete-monolithic-policy-friction-json"
+        ]
+      }
+    },
+    {
+      "quote": "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "per-file-friction-ledger-support",
+            "is": "supported"
+          }
+        ],
+        "rule": "policy-loads-per-file-friction-lessons",
+        "statement": "bun run policy loads both policy/friction.json and every policy/friction/*.json file into the friction_lesson relation and verifies every promoted gate."
+      }
+    },
+    {
+      "quote": "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers so `collectFrictionLedgerData` loads `policy/friction.json` (when present) plus every sorted `policy/friction/*.json` file into the `friction_lesson` relation",
+      "says": {
+        "area": "process",
+        "behavior": "per-file-friction-ledger-support",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Extend `packages/metrics/src/policy.ts` with exported `collectFrictionLedgerFiles` and `mergeFrictionLessonSources` helpers",
+      "says": {
+        "feature": "per-file-friction-ledger",
+        "kind": "capability",
+        "present": true
+      }
+    }
+  ]
+}
