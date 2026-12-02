@@ -254,9 +254,7 @@ export const programOf = (
       )
     );
   };
-  return [
-    "begin",
-    ...sources.rules,
+  const allFacts = [
     ...facts(
       "commit",
       commits.map((commit) => [
@@ -370,8 +368,129 @@ export const programOf = (
         )
       )
     ),
+  ].flatMap((form) => form.slice(1));
+  return [
+    "begin",
+    ...sources.rules,
+    ...(allFacts.length === 0 ? [] : [["fact", ...allFacts]]),
     expression,
   ];
+};
+
+export interface UnindexedNegatedSchemaScan {
+  readonly relation: string;
+  readonly rule: string;
+}
+
+const isLogicVar = (value: unknown): value is string =>
+  typeof value === "string" && value.startsWith("?") && value !== "?_";
+
+const collectVars = (form: unknown, out: Set<string>): void => {
+  if (isLogicVar(form)) {
+    out.add(form);
+    return;
+  }
+  if (Array.isArray(form)) {
+    if (form[0] === "not" || form[0] === "quote") {
+      return;
+    }
+    for (const item of form) {
+      collectVars(item, out);
+    }
+    return;
+  }
+  if (typeof form === "object" && form !== null) {
+    for (const value of Object.values(form)) {
+      collectVars(value, out);
+    }
+  }
+};
+
+const containsSchemaOpen = (form: unknown): boolean => {
+  if (Array.isArray(form)) {
+    return form[0] === "schema/open" || form.some(containsSchemaOpen);
+  }
+  if (typeof form === "object" && form !== null) {
+    return Object.values(form).some(containsSchemaOpen);
+  }
+  return false;
+};
+
+const scanNegatedAtom = (
+  node: unknown,
+  ruleName: string,
+  boundOuter: ReadonlySet<string>,
+  boundInner: Set<string>,
+  hits: UnindexedNegatedSchemaScan[]
+): void => {
+  if (!Array.isArray(node) || node.length === 0) {
+    return;
+  }
+  if (node[0] === "and" || node[0] === "or") {
+    for (const child of node.slice(1)) {
+      scanNegatedAtom(child, ruleName, boundOuter, boundInner, hits);
+    }
+    return;
+  }
+  if (node[0] === "not") {
+    for (const child of node.slice(1)) {
+      scanNegatedAtom(
+        child,
+        ruleName,
+        new Set([...boundOuter, ...boundInner]),
+        new Set(),
+        hits
+      );
+    }
+    return;
+  }
+  const rel = typeof node[0] === "string" ? node[0] : undefined;
+  const keyArg = node[1];
+  if (
+    rel !== undefined &&
+    containsSchemaOpen(node.slice(1)) &&
+    (keyArg === "?_" ||
+      (isLogicVar(keyArg) &&
+        !boundOuter.has(keyArg) &&
+        !boundInner.has(keyArg)))
+  ) {
+    hits.push({ relation: rel, rule: ruleName });
+  }
+  collectVars(node, boundInner);
+};
+
+/**
+ * Static anti-recurrence check for Lion Datalog models: finds any `rule` whose
+ * `not` subquery performs a `schema/open` scan over a relation with an unbound
+ * key (first) argument (which causes O(N^2) full-table scans on large models
+ * like `history/core.json` and `01-frame.src.json`).
+ */
+export const findUnindexedNegatedSchemaScans = (
+  program: unknown
+): UnindexedNegatedSchemaScan[] => {
+  const forms = formsOf(program);
+  const hits: UnindexedNegatedSchemaScan[] = [];
+  for (const form of forms) {
+    if (!Array.isArray(form) || form[0] !== "rule" || form.length < 3) {
+      continue;
+    }
+    const head = form[1];
+    const ruleName =
+      Array.isArray(head) && typeof head[0] === "string"
+        ? head[0]
+        : String(head);
+    const bound = new Set<string>();
+    for (const literal of form.slice(2)) {
+      if (Array.isArray(literal) && literal[0] === "not") {
+        for (const inner of literal.slice(1)) {
+          scanNegatedAtom(inner, ruleName, bound, new Set(), hits);
+        }
+      } else {
+        collectVars(literal, bound);
+      }
+    }
+  }
+  return hits;
 };
 
 /**

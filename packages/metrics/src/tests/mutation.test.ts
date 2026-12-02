@@ -281,6 +281,27 @@ describe("reanchorMutation", () => {
       expect(broken).toContain(replace);
     }
   );
+
+  it.prop(
+    "reanchors optional-chaining drift where extracted code uses ?. instead of .",
+    {
+      field: ident,
+      nested: ident,
+      obj: ident,
+    },
+    ({ field, nested, obj }) => {
+      const extracted = `export const read = (${obj}: any) => {\n  const x = ${obj}?.${field}?.${nested};\n  return x;\n};\n`;
+      const find = `const x = ${obj}.${field}.${nested};`;
+      const replace = "const x = undefined;";
+      const anchored = reanchorMutation(extracted, { find, replace });
+      expect(anchored).toBe(`const x = ${obj}?.${field}?.${nested};`);
+      const broken = mutated(extracted, {
+        find: anchored as string,
+        replace,
+      });
+      expect(broken).toContain(replace);
+    }
+  );
 });
 
 describe("summarizeMutationVerdicts and parseMutateArgs", () => {

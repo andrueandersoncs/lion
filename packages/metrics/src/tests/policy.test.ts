@@ -860,6 +860,45 @@ describe("declarative Lion repo policy gate", () => {
   );
 
   it.effect.prop(
+    "flags auto-recoverable-mutations with kernel-verified why proofs iff autoRecoverable > 0",
+    {
+      autoRecoverable: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 12 }))
+      ),
+    },
+    ({ autoRecoverable }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          mutationCatalog: {
+            autoRecoverable,
+            stale: autoRecoverable,
+            total: 200,
+          },
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const hit = report.violations.find(
+          (v) => v.kind === "auto-recoverable-mutations"
+        );
+        if (autoRecoverable > 0) {
+          expect(report.ok).toBe(false);
+          expect(hit).toBeDefined();
+          if (hit !== undefined) {
+            expect(hit.proofValid).toBe(true);
+            expect(formatPolicyHint(hit)).toContain(
+              "bun run mutate --reanchor --write"
+            );
+          }
+        } else {
+          expect(hit).toBeUndefined();
+          expect(report.ok).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 15 } }
+  );
+
+  it.effect.prop(
     "enforces missing-vitest-project-config and chained-vitest-test-script across all workspace packages with kernel-verified why proofs",
     {
       allowlisted: Schema.Boolean,
