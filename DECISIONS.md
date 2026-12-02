@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 351 questions have been decided, 176 records explain them, and of what the records assert, 940 hold when Lion is run, 0 are broken, 522 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 356 questions have been decided, 178 records explain them, and of what the records assert, 952 hold when Lion is run, 0 are broken, 527 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -357,6 +357,11 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`load-aware-affected-concurrency`](#load-aware-affected-concurrency) | `drop-affected-concurrency-to-one-when-host-load-reaches-cpu-count` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`staged-tree-telemetry-check-cache`](#staged-tree-telemetry-check-cache) | `reuse-latest-passing-telemetry-checks-for-identical-clean-git-tree` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
 | 2026-12-02 | [`utf8-byte-equivalence-in-probe-fingerprint-test`](#utf8-byte-equivalence-in-probe-fingerprint-test) | `compare-utf8-buffers-for-written-probe-files` | [Load-aware affected concurrency, staged-tree telemetry check cache, early pre-commit docs guard, and UTF-8 probe fingerprint test equivalence](#load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test) |
+| 2026-12-02 | [`tuple-reanchor-and-merge-main-wait`](#tuple-reanchor-and-merge-main-wait) | `tuple-aware-reanchor-ratchet-172-and-merge-main-wait-flag` | [Support tuple/value-matched mutation re-anchoring, ratchet stale ceiling to 172, add merge-main --wait for transient main locks, and harden test-time-limit probe](#tuple-reanchor-and-merge-main-wait) |
+| 2026-12-02 | [`affected-vitest-worker-budget`](#affected-vitest-worker-budget) | `per-package-vitest-max-workers-and-contention-timeout-scale` | [DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage](#devex-hardening) |
+| 2026-12-02 | [`atomic-extract-and-stage0-guard`](#atomic-extract-and-stage0-guard) | `two-phase-atomic-extract-with-stage0-parity-and-operator-guards` | [DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage](#devex-hardening) |
+| 2026-12-02 | [`inclusion-structural-same-schema`](#inclusion-structural-same-schema) | `kind-tagged-structural-schema-equality` | [DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage](#devex-hardening) |
+| 2026-12-02 | [`policy-stdlib-docs-gate`](#policy-stdlib-docs-gate) | `unified-policy-check-for-stdlib-docs-arity-and-messages` | [DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage](#devex-hardening) |
 
 <a id="program-representation"></a>
 
@@ -8173,3 +8178,101 @@ Now: `reuse-latest-passing-telemetry-checks-for-identical-clean-git-tree`.
 Now: `compare-utf8-buffers-for-written-probe-files`.
 
 - 2026-12-02 `utf8-byte-equivalence-in-probe-fingerprint-test`: `compare-utf8-buffers-for-written-probe-files` over `compare-utf16-js-strings-with-lone-surrogates`: "Compare UTF-8 encoded byte equality (`Buffer.from(a1, "utf8").equals(Buffer.from(a2, "utf8"))`) in `packages/history/src/tests/model.test.ts` so `probeFingerprint` property checks match on-disk UTF-8 semantics even for lone UTF-16 surrogates." (`load-aware-concurrency-tree-cache-precommit-guard-and-utf8-probe-test.json`)
+
+<a id="tuple-reanchor-and-merge-main-wait"></a>
+
+## tuple-reanchor-and-merge-main-wait
+
+Now: `tuple-aware-reanchor-ratchet-172-and-merge-main-wait-flag`.
+
+- 2026-12-02 `tuple-reanchor-and-merge-main-wait`: `tuple-aware-reanchor-ratchet-172-and-merge-main-wait-flag` over `manual-one-off-tuple-edits`, `wait-on-permanent-dirty-blockers`: "Resolve all three cleanly. First, extend applyReanchorsToSource() in packages/metrics/src/mutation.ts to rewrite find literals in array-tuple declarations and arbitrary-position helper calls by matching previousFind alongside mutation name, run bun run mutate --reanchor --write to recover all 10 remaining auto-recoverable guard/shared anchors (leaving 0 auto-recoverable and 172 manual), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 185 down to 172. Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both. Third, update the test-time-limit probe in history/research/probes/tests.json to recognize BASE_VITEST_TIMEOUT_MS = 120_000 in vitest.shared.ts." (`tuple-reanchor-and-merge-main-wait.json`)
+
+<a id="tuple-reanchor-and-merge-main-wait"></a>
+
+### Support tuple/value-matched mutation re-anchoring, ratchet stale ceiling to 172, add merge-main --wait for transient main locks, and harden test-time-limit probe
+
+Recorded 2026-12-02 in `history/notes/tuple-reanchor-and-merge-main-wait.json`.
+
+**Context.** After syncing with main (8517c4b), three concrete polish gaps remained: (1) bun run mutate --reanchor still reported 10 auto-recoverable formatting-drift anchors in packages/core/src/modules/lib/{guard,shared}.ts because they are declared as 4-element array tuples [name, file, find, replace] in packages/metrics/src/mutations.ts rather than object literals or 3-arg helper calls; (2) packages/metrics/merge-main.ts exited immediately on transient main-in-progress-op or main-index-locked blockers from concurrent worktrees and lacked an import.meta.main guard for direct test reach; and (3) history/research/probes/tests.json's test-time-limit probe did not recognize the BASE_VITEST_TIMEOUT_MS = 120_000 constant now exported by vitest.shared.ts.
+
+**Decision.** Resolve all three cleanly. First, extend applyReanchorsToSource() in packages/metrics/src/mutation.ts to rewrite find literals in array-tuple declarations and arbitrary-position helper calls by matching previousFind alongside mutation name, run bun run mutate --reanchor --write to recover all 10 remaining auto-recoverable guard/shared anchors (leaving 0 auto-recoverable and 172 manual), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 185 down to 172. Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both. Third, update the test-time-limit probe in history/research/probes/tests.json to recognize BASE_VITEST_TIMEOUT_MS = 120_000 in vitest.shared.ts.
+
+**Consequences.** Zero auto-recoverable stale mutations remain in packages/metrics/src/mutations.ts with policy enforcing mutation_stale_ceiling = 172; bun run merge-main --wait <seconds> cleanly waits out concurrent worktree merges without polling by hand and fails fast on permanent blockers; merge-main.ts is directly covered in tests; and test-time-limit stays resilient to vitest.shared.ts parameter naming.
+
+**Alternatives considered.**
+
+- Hand-edit the 10 array-tuple mutation anchors in mutations.ts without upgrading applyReanchorsToSource(). Leaves bun run mutate --reanchor --write incomplete for array-tuple mutation tables whenever future extractions drift formatting.
+- Have merge-main --wait also wait on main-dirty or current-dirty. Dirty uncommitted files are permanent blockers requiring human or agent action, unlike transient MERGE_HEAD or index.lock states.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `tuple-reanchor-and-merge-main-wait`: `tuple-aware-reanchor-ratchet-172-and-merge-main-wait-flag`. "Resolve all three cleanly. First, extend applyReanchorsToSource() in packages/metrics/src/mutation.ts to rewrite find literals in array-tuple declarations and arbitrary-position helper calls by matching previousFind alongside mutation name, run bun run mutate --reanchor --write to recover all 10 remaining auto-recoverable guard/shared anchors (leaving 0 auto-recoverable and 172 manual), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 185 down to 172. Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both. Third, update the test-time-limit probe in history/research/probes/tests.json to recognize BASE_VITEST_TIMEOUT_MS = 120_000 in vitest.shared.ts."
+- Holds when Lion is run: rule `tuple-reanchor-recovers-all-auto-anchors-and-ratchets-to-172` holds. "First, extend applyReanchorsToSource() in packages/metrics/src/mutation.ts to rewrite find literals in array-tuple declarations and arbitrary-position helper calls by matching previousFind alongside mutation name, run bun run mutate --reanchor --write to recover all 10 remaining auto-recoverable guard/shared anchors (leaving 0 auto-recoverable and 172 manual), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 185 down to 172."
+- Holds when Lion is run: `merge-main-wait-option` exists. "Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both."
+- Holds when Lion is run: rule `merge-main-supports-wait-for-transient-blockers` holds. "Second, export isTransientMainBlocker() and parseMergeMainArgs() in packages/metrics/src/merge-main.ts, wire --wait <seconds> polling for transient main-in-progress-op/main-index-locked blockers plus an import.meta.main guard into packages/metrics/merge-main.ts, and add property tests covering both."
+- Holds when Lion is run: rule `test-time-limit-probe-recognizes-base-timeout-constant` holds. "Third, update the test-time-limit probe in history/research/probes/tests.json to recognize BASE_VITEST_TIMEOUT_MS = 120_000 in vitest.shared.ts."
+
+<a id="affected-vitest-worker-budget"></a>
+
+## affected-vitest-worker-budget
+
+Now: `per-package-vitest-max-workers-and-contention-timeout-scale`.
+
+- 2026-12-02 `affected-vitest-worker-budget`: `per-package-vitest-max-workers-and-contention-timeout-scale` over `force-concurrency-1`, `uncapped-vitest-workers`: "add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`, appending `--maxWorkers=<n>` to `vitest run` commands in `planPackageRuns` and scaling `LION_TRACE_TIMEOUT_SCALE` automatically when `concurrency > 1` and unset" (`devex-hardening.json`)
+
+<a id="devex-hardening"></a>
+
+### DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage
+
+Recorded 2026-12-02 in `history/notes/devex-hardening.json`.
+
+**Context.** During the Strata adoption and merge cycle, four concrete DevEx and soundness gaps surfaced: (1) `bun run affected --run` ran up to 3 packages concurrently without passing `--maxWorkers` to `vitest run`, causing ~30 workers on a 10-core machine to push 60–70s property suites into spurious timeouts; (2) `schema/includes?` used `tryShow(inner) === tryShow(outer)` in `sameSchema`, making `schema/includes?(Loop, ["quote", "Loop"])` return `true` even though `schema/fits?(1, ["quote", "Loop"])` is `false`; (3) `bun run extract` wrote early spec targets before a later spec failed, did not verify Stage-0/Stage-1 parity during `extract`, and lacked explicit errors for `!=` and 3-argument member access (`.`, `?.`); and (4) `bun run policy` checked `arity.test.ts` and `message-rules.json` for stdlib functions, leaving `docs-model/pages/reference/standard-library.json` coverage as a separate late failure.
+
+**Decision.** Implement all four hardening fixes in one coherent pass: (1) add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`, appending `--maxWorkers=<n>` to `vitest run` commands in `planPackageRuns` and scaling `LION_TRACE_TIMEOUT_SCALE` automatically when `concurrency > 1` and unset; (2) replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey` (removing `tryShow` and `sameSchema` altogether) so named schemas, built schemas, closures, and quoted literal strings never alias; (3) make `runAllExtractions` in `packages/metrics/src/extract-ts.ts` verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file, and reject `!=` and non-2-arg `.`/`?.` in `validateSpecExpressions` and `packages/metrics/src/extract-ts-core.ts`; and (4) collect `docStdlibEntries` (`doc_stdlib_entry`) from `docs-model/pages/reference/standard-library.json` in `packages/metrics/src/policy.ts` and derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`.
+
+**Consequences.** Parallel pre-commit test runs stay within host CPU capacity without false timeout failures, `schema/includes?` preserves soundness against `schema/fits?` even when schema names collide with literal strings, `bun run extract` never leaves half-written core trees or hidden Stage-0 divergence, and `bun run policy` verifies stdlib arity, message rules, and reference-doc entries in a single sub-second preflight check.
+
+**Alternatives considered.**
+
+- Force `bun run affected --run` back to concurrency 1. Throws away legitimate multi-package parallelism when budgeting `--maxWorkers` across concurrent packages eliminates CPU oversubscription while keeping parallel speedup.
+- Exclude colliding names from `inclusion.test.ts` instead of fixing `sameSchema`. Masks a genuine soundness violation where `schema/includes?` claims `Loop` is included in the literal string `"Loop"`.
+- Keep Stage-0 parity checking only in `extract-ts.test.ts`. Leaves Pure Lion Core / Stage-0 incompatibilities invisible until the full test suite runs instead of failing fast during `bun run extract --changed`.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `affected-vitest-worker-budget`: `per-package-vitest-max-workers-and-contention-timeout-scale`. "add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`, appending `--maxWorkers=<n>` to `vitest run` commands in `planPackageRuns` and scaling `LION_TRACE_TIMEOUT_SCALE` automatically when `concurrency > 1` and unset"
+- Holds when Lion is run: `devex-inclusion-same-schema` is `supported`. "replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey`"
+- Holds when Lion is run: `devex-atomic-extract-and-stage0-parity` is `supported`. "verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file"
+- Holds when Lion is run: `devex-policy-stdlib-docs-coverage` is `supported`. "derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`"
+- Stated, not checked by running Lion: decided `inclusion-structural-same-schema`: `kind-tagged-structural-schema-equality`. "replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey` (removing `tryShow` and `sameSchema` altogether) so named schemas, built schemas, closures, and quoted literal strings never alias"
+- Stated, not checked by running Lion: decided `atomic-extract-and-stage0-guard`: `two-phase-atomic-extract-with-stage0-parity-and-operator-guards`. "make `runAllExtractions` in `packages/metrics/src/extract-ts.ts` verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file, and reject `!=` and non-2-arg `.`/`?.` in `validateSpecExpressions` and `packages/metrics/src/extract-ts-core.ts`"
+- Stated, not checked by running Lion: decided `policy-stdlib-docs-gate`: `unified-policy-check-for-stdlib-docs-arity-and-messages`. "collect `docStdlibEntries` (`doc_stdlib_entry`) from `docs-model/pages/reference/standard-library.json` in `packages/metrics/src/policy.ts` and derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`"
+- Holds when Lion is run: rule `affected-caps-vitest-workers` holds. "add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`, appending `--maxWorkers=<n>` to `vitest run` commands in `planPackageRuns` and scaling `LION_TRACE_TIMEOUT_SCALE` automatically when `concurrency > 1` and unset"
+- Holds when Lion is run: rule `inclusion-distinguishes-named-schema-from-literal-string` holds. "replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey` (removing `tryShow` and `sameSchema` altogether) so named schemas, built schemas, closures, and quoted literal strings never alias"
+- Holds when Lion is run: rule `extract-is-atomic-and-stage0-verified` holds. "make `runAllExtractions` in `packages/metrics/src/extract-ts.ts` verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file, and reject `!=` and non-2-arg `.`/`?.` in `validateSpecExpressions` and `packages/metrics/src/extract-ts-core.ts`"
+- Holds when Lion is run: rule `policy-checks-stdlib-docs-coverage` holds. "collect `docStdlibEntries` (`doc_stdlib_entry`) from `docs-model/pages/reference/standard-library.json` in `packages/metrics/src/policy.ts` and derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`"
+- Holds when Lion is run: `devex-vitest-worker-cap` is `supported`. "add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`"
+
+<a id="atomic-extract-and-stage0-guard"></a>
+
+## atomic-extract-and-stage0-guard
+
+Now: `two-phase-atomic-extract-with-stage0-parity-and-operator-guards`.
+
+- 2026-12-02 `atomic-extract-and-stage0-guard`: `two-phase-atomic-extract-with-stage0-parity-and-operator-guards` over `write-per-spec-incrementally`, `defer-stage0-parity-to-tests`: "make `runAllExtractions` in `packages/metrics/src/extract-ts.ts` verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file, and reject `!=` and non-2-arg `.`/`?.` in `validateSpecExpressions` and `packages/metrics/src/extract-ts-core.ts`" (`devex-hardening.json`)
+
+<a id="inclusion-structural-same-schema"></a>
+
+## inclusion-structural-same-schema
+
+Now: `kind-tagged-structural-schema-equality`.
+
+- 2026-12-02 `inclusion-structural-same-schema`: `kind-tagged-structural-schema-equality` over `tryShow-string-equality`, `exclude-colliding-names-in-tests`: "replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey` (removing `tryShow` and `sameSchema` altogether) so named schemas, built schemas, closures, and quoted literal strings never alias" (`devex-hardening.json`)
+
+<a id="policy-stdlib-docs-gate"></a>
+
+## policy-stdlib-docs-gate
+
+Now: `unified-policy-check-for-stdlib-docs-arity-and-messages`.
+
+- 2026-12-02 `policy-stdlib-docs-gate`: `unified-policy-check-for-stdlib-docs-arity-and-messages` over `separate-docs-check-only`: "collect `docStdlibEntries` (`doc_stdlib_entry`) from `docs-model/pages/reference/standard-library.json` in `packages/metrics/src/policy.ts` and derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`" (`devex-hardening.json`)

@@ -5004,8 +5004,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a schema does not include itself",
     file: core("logic/inclusion.ts"),
-    find: "  inner === outer || sameWritten(inner, outer)",
-    replace: "  inner === outer",
+    find: "  if (innerKey === outerKey) {",
+    replace: "  if (false && innerKey === outerKey) {",
     tests: [
       "src/analysis/tests/match-cases.test.ts",
       "src/logic/tests/inclusion.test.ts",
@@ -5214,9 +5214,9 @@ export const MUTATIONS: readonly Mutation[] = [
   },
   {
     name: "schema inclusion across kinds disables broad shapes",
-    file: core("logic/inclusion.ts"),
-    find: "      broad: true,",
-    replace: "      broad: false,",
+    file: core("logic/symbolic.ts"),
+    find: '"broad": true, checkIncludes,',
+    replace: '"broad": false, checkIncludes,',
     tests: [
       "src/logic/tests/inclusion.test.ts",
       "src/analysis/tests/match-cases.test.ts",
@@ -5279,6 +5279,13 @@ export const MUTATIONS: readonly Mutation[] = [
     find: "    if (baseDepth > addedAt) {\n      return Effect.succeed(true);\n    }",
     replace:
       "    if (false && baseDepth > addedAt) {\n      return Effect.succeed(true);\n    }",
+    tests: ["src/logic/tests/inclusion.test.ts"],
+  },
+  {
+    name: "schema/includes? aliases named predicates with quoted strings via show instead of logicKey",
+    file: core("logic/inclusion.ts"),
+    find: "  const text = logicKey(schema);",
+    replace: "  const text = show(schema);",
     tests: ["src/logic/tests/inclusion.test.ts"],
   },
   {

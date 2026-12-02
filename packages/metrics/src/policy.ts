@@ -118,6 +118,7 @@ export interface RepoFacts {
   readonly docGuaranteeErrors?: readonly GuaranteeErrorFact[];
   readonly docGuaranteeLimits?: readonly GuaranteeLimitFact[];
   readonly docReleaseGuides?: readonly (readonly [string, string])[];
+  readonly docStdlibEntries?: readonly string[];
   readonly fileImports: readonly FileImportFact[];
   readonly frictionLessons?: readonly FrictionLessonFact[];
   readonly httpRoutes?: readonly string[];
@@ -392,6 +393,8 @@ const MCP_TOOL_RE = /name:\s*"(lion_[a-z_]+)"/g;
 const HTTP_ROUTE_RE = /(?:case\s+|pathname\s*===\s*)"(\/v1\/[a-z0-9/-]+)"/g;
 const DATA_RELEASE_RE = /data-release="([^"]+)"/g;
 const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/g;
+const STDLIB_DATA_ENTRY_RE = /data-entry="([^"]+)"/g;
+const STDLIB_DT_CODE_RE = /<dt><code>([^<]+)<\/code><\/dt>/g;
 
 const pushCsvVersions = (raw: string, pkg: string, out: [string, string][]) => {
   for (const v of raw
@@ -462,6 +465,32 @@ const extractReleaseGuidesFromModel = (relDoc: string): [string, string][] => {
   return out;
 };
 
+const extractStdlibEntriesFromModel = (stdlibDoc: string): string[] => {
+  const parsed = stdlibDoc ? (JSON.parse(stdlibDoc) as unknown) : null;
+  if (!Array.isArray(parsed)) {
+    return [];
+  }
+  const entries = new Set<string>();
+  for (const stmt of parsed.slice(1)) {
+    const block = unwrapDocBlock(stmt);
+    if (block?.kind !== "html" || typeof block.payload.html !== "string") {
+      continue;
+    }
+    const html = block.payload.html;
+    for (const match of html.matchAll(STDLIB_DATA_ENTRY_RE)) {
+      if (match[1] !== undefined) {
+        entries.add(match[1]);
+      }
+    }
+    for (const match of html.matchAll(STDLIB_DT_CODE_RE)) {
+      if (match[1] !== undefined) {
+        entries.add(match[1]);
+      }
+    }
+  }
+  return [...entries].sort();
+};
+
 const readIfExists = (filePath: string): string =>
   existsSync(filePath) ? readFileSync(filePath, "utf8") : "";
 
@@ -474,6 +503,9 @@ const collectDocsCoverageData = (repoRoot: string) => {
   );
   const relDoc = readIfExists(
     join(repoRoot, "docs-model/pages/reference/releases.json")
+  );
+  const stdlibDoc = readIfExists(
+    join(repoRoot, "docs-model/pages/reference/standard-library.json")
   );
 
   const cliSubcommands = [
@@ -506,6 +538,7 @@ const collectDocsCoverageData = (repoRoot: string) => {
     cliSubcommands,
     docCliMentions,
     docReleaseGuides: extractReleaseGuidesFromModel(relDoc),
+    docStdlibEntries: extractStdlibEntriesFromModel(stdlibDoc),
     httpRoutes,
     mcpTools,
   };
@@ -1025,6 +1058,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     docGuaranteeErrors: guaranteeData.docGuaranteeErrors,
     docGuaranteeLimits: guaranteeData.docGuaranteeLimits,
     docReleaseGuides: docsData.docReleaseGuides,
+    docStdlibEntries: docsData.docStdlibEntries,
     fileImports: srcData.fileImports,
     frictionLessons: frictionData.frictionLessons,
     httpRoutes: docsData.httpRoutes,
@@ -1147,6 +1181,7 @@ export const factsToLionAtoms = (facts: RepoFacts): unknown[] => {
   pushUnary(atoms, "mcp_tool", facts.mcpTools);
   pushUnary(atoms, "http_route", facts.httpRoutes);
   pushUnary(atoms, "doc_cli_mentions", facts.docCliMentions);
+  pushUnary(atoms, "doc_stdlib_entry", facts.docStdlibEntries);
   for (const [pkg, ver] of facts.docReleaseGuides ?? []) {
     atoms.push(["doc_release_guide", q(pkg), q(ver)]);
   }

@@ -189,6 +189,16 @@
   ],
   [
     "relation",
+    "doc_stdlib_entry",
+    ["name"],
+    {
+      "certified": true,
+      "description": "Standard library function documented in docs-model/pages/reference/standard-library.json",
+      "key": ["name"]
+    }
+  ],
+  [
+    "relation",
     "doc_release_guide",
     ["pkg", "version"],
     {
@@ -703,6 +713,17 @@
       "packages/core/src/modules/tests/arity.test.ts"
     ],
     ["missing_stdlib_arity", "?name"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "undocumented-stdlib-fn",
+      "?name",
+      "docs-model/pages/reference/standard-library.json"
+    ],
+    ["stdlib_fn", "?name"],
+    ["not", ["doc_stdlib_entry", "?name"]]
   ],
   [
     "rule",
